@@ -28,8 +28,10 @@ test.describe('People › Leave', () => {
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     })
     await page.goto('/people/leave')
-    await page.getByRole('row', { name: /Dipak Basnet/ }).getByRole('button', { name: "Turn down Dipak Basnet's leave" }).click()
+    // Someone is already away on those days, so the row asks for a review first.
+    await page.getByRole('row', { name: /Dipak Basnet/ }).getByRole('button', { name: 'Review' }).click()
     const look = page.getByRole('complementary', { name: 'Leave request' })
+    await look.getByRole('button', { name: 'Turn down' }).click()
     await look.getByLabel(/Why it's turned down/).fill('Exam week')
     await look.getByRole('button', { name: 'Turn down' }).click()
     await expect.poll(() => rejects).toEqual([{ rejectionReason: 'Exam week' }])

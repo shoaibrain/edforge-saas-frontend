@@ -1863,7 +1863,16 @@
       "days_one": "{{n}} working day",
       "days_other": "{{n}} working days",
       "overlaps_one": "{{count}} other away then",
-      "overlaps_other": "{{count}} others away then"
+      "overlaps_other": "{{count}} others away then",
+      "person": "Person",
+      "type": "Type",
+      "classes": "Classes",
+      "answer": "Answer",
+      "notTeacher": "not a teacher",
+      "rooms_one": "{{n}} classroom",
+      "rooms_other": "{{n}} classrooms",
+      "asked": "asked {{when}}",
+      "footer": "{{shown}} shown · {{total}} requests in {{month}}"
     },
     "state": {
       "wait": "Waiting",
@@ -1905,7 +1914,17 @@
       "coverHint": "Who covers which class comes from the timetable, in Academics.",
       "note": "Note to them",
       "reason": "Why it's turned down",
-      "cancelReason": "Why it's cancelled"
+      "cancelReason": "Why it's cancelled",
+      "waitingAsked": "Waiting · asked {{when}}",
+      "back": "back {{date}}",
+      "onDays": "On those days",
+      "classes": "Classes",
+      "cover": "Cover",
+      "yearT": "Leave this year",
+      "noneYear": "No leave taken this year yet.",
+      "policyLeft": "Days left under the school's policy",
+      "noteTo": "Note to {{name}}",
+      "notePh": "e.g. Approved if Dipak covers 8 A"
     },
     "record": {
       "open": "Record leave",
@@ -1924,7 +1943,44 @@
       "why": "Why",
       "whyPh": "Phoned in with a fever",
       "note": "Recorded by the office"
-    }
+    },
+    "showingA": "Showing",
+    "showingB": "who is away in {{month}}",
+    "daysOff": "days off",
+    "dayOffKey": "{{days}}: day off",
+    "awayUnit_one": "person · {{date}}",
+    "awayUnit_other": "people · {{date}}",
+    "cover": "Cover for their classes",
+    "monthUnit_one": "working days off, by {{n}} person",
+    "monthUnit_other": "working days off, by {{n}} people",
+    "mostly": "Most of it is {{name}}'s {{type}} leave",
+    "toAnswerT": "To answer",
+    "flag": {
+      "wait": "waiting for you",
+      "back": "back next week"
+    },
+    "pickOne": "Pick one to show those requests",
+    "allAnswered": "Nothing is waiting",
+    "search2": "Name or reason",
+    "type": "Type",
+    "anyType": "Any",
+    "role": "Role",
+    "anyRole": "Any role",
+    "sort": "Sort",
+    "sortSoon": "Starts soonest",
+    "sortAsked": "Asked first",
+    "sortName": "Name",
+    "showingWhat": {
+      "wait": "Showing requests waiting for you",
+      "away": "Showing who is away now",
+      "ok": "Showing approved leave",
+      "no": "Showing turned-down requests",
+      "all": "Showing every request",
+      "back": "Showing who is back next week",
+      "match": "Showing matches",
+      "day": "Showing leave on {{date}}"
+    },
+    "datesNote": "dates in BS, AD beneath"
   },
   "attendance": {
     "title": "Attendance",

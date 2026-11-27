@@ -4,6 +4,7 @@
  * counted; days the school is closed are shaded; today is underlined. Each
  * open day is a button that filters the list to it (`?day=`).
  */
+import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { cn } from '@edforge/ui'
@@ -19,17 +20,22 @@ const HATCH: Record<string, string> = {
   muted: 'rgb(var(--text-tertiary))',
 }
 
-export function DayStrip({ days, selected, onPick, weekdayName }: {
+export function DayStrip({ days, selected, onPick, weekdayName, total, legend }: {
   days: readonly StripDay[]
   selected?: string
   onPick: (day: string | undefined) => void
   weekdayName: (weekday: number) => string
+  /** Working days off in the month, beside the strip. */
+  total?: ReactNode
+  /** The key under the strip. */
+  legend?: ReactNode
 }) {
   const { t, i18n } = useTranslation('people')
   const most = Math.max(4, ...days.map((d) => d.marks.length))
   return (
-    <div className="overflow-x-auto px-5 py-3">
-      <div className="grid min-w-176 gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} role="group" aria-label={t('leaveBoard.strip.label')}>
+    <div className="flex flex-col gap-2 px-5 pb-3 pt-3">
+      <div className="flex items-stretch gap-3 overflow-x-auto">
+      <div className="grid min-w-176 flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} role="group" aria-label={t('leaveBoard.strip.label')}>
         {days.map((d) => {
           const on = selected === d.day
           const label = d.off
@@ -47,13 +53,16 @@ export function DayStrip({ days, selected, onPick, weekdayName }: {
                   />
                 ))}
               </span>
-              <span className={cn('text-xs tabular-nums', d.today ? 'font-bold text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')}>
+              <span className={cn('text-xs tabular-nums', d.today ? 'font-bold text-[rgb(var(--area-people-ink))]' : 'text-[rgb(var(--text-secondary))]')}>
                 {localDigits(d.num, i18n.language)}
+              </span>
+              <span className={cn('text-[0.625rem] font-semibold uppercase', d.today ? 'text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
+                {weekdayName(d.weekday).slice(0, 2)}
               </span>
             </>
           )
           return d.off ? (
-            <span key={d.day} role="img" aria-label={label} className="flex flex-col items-center gap-1 rounded-lg bg-[rgb(var(--background-tertiary)/0.7)] px-0.5 py-1">
+            <span key={d.day} role="img" aria-label={label} className="flex flex-col items-center gap-1 rounded-lg px-0.5 py-1 opacity-70">
               {body}
             </span>
           ) : (
@@ -73,6 +82,9 @@ export function DayStrip({ days, selected, onPick, weekdayName }: {
           )
         })}
       </div>
+      {total && <div className="flex min-w-16 flex-col items-center justify-end border-l border-[rgb(var(--border-primary)/0.3)] pb-1 pl-3 text-center">{total}</div>}
+      </div>
+      {legend}
     </div>
   )
 }

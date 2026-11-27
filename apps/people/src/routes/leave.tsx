@@ -9,7 +9,7 @@
  * Record leave form in the quick-look slot. One call reads the school's leave
  * for the month (GET /schools/:schoolId/leave).
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,7 +17,8 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, PulseBand, PulseSection, SearchPill, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, StackBar, cn, type StackPart } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
 import { useApproveLeave, useCancelLeave, useCreateLeaveRequest, useRejectLeave } from '../hooks/useStaff'
@@ -27,8 +28,12 @@ import {
   addDays,
   buildLeaveBoard,
   calendarKindOf,
+  JOB_FAMILIES,
   isTaken,
+  jobKey,
   leaveHue,
+  offeredLeaveTypes,
+  type LeaveHue,
   leaveTypeKey,
   monthLabel,
   schoolMonthOf,
@@ -42,6 +47,9 @@ import { LeaveList } from '../components/leave/LeaveList'
 import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { FILL } from '../components/people-ui/tones'
+import { Pending, TileButton } from '../components/people-ui/kit'
+
+const BAR: Record<LeaveHue, StackPart['tone']> = { orange: 'orange', blue: 'blue', gold: 'part', violet: 'violet', teal: 'done', muted: 'rest' }
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
@@ -56,7 +64,7 @@ export default function LeavePage() {
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
   const archetype = useTenantContext().archetype ?? null
-  const { today, calendar, format } = useSchoolDate()
+  const { today, calendar, format, formatRange } = useSchoolDate()
   const kind = calendarKindOf(calendar)
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
@@ -66,10 +74,11 @@ export default function LeavePage() {
   const earlier = addDays(today, -31)
   const leaveQuery = useSchoolLeave(schoolId, month.from < earlier ? month.from : earlier, month.to > later ? month.to : later, isLead)
   const leaves = useMemo(() => leaveQuery.data?.items ?? [], [leaveQuery.data])
-  const chip: BoardChip = (search.f && (BOARD_CHIPS as readonly string[]).includes(search.f) ? search.f : 'wait') as BoardChip
+  const chip: BoardChip = (search.f && ([...BOARD_CHIPS, 'back'] as readonly string[]).includes(search.f) ? search.f : 'wait') as BoardChip
+  const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
   const board = useMemo(
-    () => buildLeaveBoard({ leaves, month, today, schoolDays, chip, day: search.day, q: search.q }),
-    [leaves, month, today, schoolDays, chip, search.day, search.q],
+    () => buildLeaveBoard({ leaves, month, today, schoolDays, chip, day: search.day, q: search.q, type: search.type, job: search.job, jobOf, sort: search.sort }),
+    [leaves, month, today, schoolDays, chip, search.day, search.q, search.type, search.job, jobOf, search.sort],
   )
   const approve = useApproveLeave()
   const reject = useRejectLeave()
@@ -85,6 +94,7 @@ export default function LeavePage() {
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const weekdayName = (w: number) => t(`leaveBoard.weekday.${WEEKDAYS[w]}`)
   const n = (v: number) => localDigits(v, i18n.language)
+  const offDays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !schoolDays.includes(w)).map((w) => weekdayName(w).slice(0, 3))
 
   const decide = async (row: LeaveRow, run: () => Promise<unknown>, done: string) => {
     setBusyId(row.leave.leaveId)
@@ -153,59 +163,112 @@ export default function LeavePage() {
         label={t('leaveBoard.band')}
         head={
           <>
-            <span className="flex items-center gap-1">
-              <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.prevMonth')} onClick={() => set({ month: shiftMonth(month, -1), day: undefined, sel: undefined })}>
+            <span className="flex items-center rounded-xl border border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))]">
+              <button type="button" className="grid h-9 w-9 place-items-center rounded-l-xl hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.prevMonth')} onClick={() => set({ month: shiftMonth(month, -1), day: undefined, sel: undefined })}>
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <b className="min-w-36 text-center text-base text-[rgb(var(--text-primary))]" aria-live="polite">{monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en')}</b>
-              <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.nextMonth')} onClick={() => set({ month: shiftMonth(month, 1), day: undefined, sel: undefined })}>
+              <b className="min-w-32 text-center text-base text-[rgb(var(--text-primary))]" aria-live="polite">{monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en')}</b>
+              <button type="button" className="grid h-9 w-9 place-items-center rounded-r-xl hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.nextMonth')} onClick={() => set({ month: shiftMonth(month, 1), day: undefined, sel: undefined })}>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              {search.month && (
-                <button type="button" className="ml-1 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => set({ month: undefined, day: undefined })}>{t('leaveBoard.thisMonth')}</button>
-              )}
             </span>
-            <span className="ml-auto flex flex-wrap items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]" aria-hidden="true">
-              {(['orange', 'blue', 'gold', 'violet', 'teal'] as const).map((h) => (
-                <span key={h} className="inline-flex items-center gap-1"><i className={cn('block h-2.5 w-2.5 rounded-sm', FILL[h])} />{t(`leaveBoard.key.${h}`)}</span>
-              ))}
-              <span>{t('leaveBoard.key.hatched')}</span>
+            <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
+              {t('leaveBoard.showingA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('leaveBoard.showingB', { month: monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en').split(' ')[0] })}</b>
+              {kind === 'bs' && <> · {formatRange(month.from, month.to, 'monthDay', { calendar: 'gregorian' })}</>}
             </span>
+            {search.month && (
+              <button type="button" className="text-sm font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={() => set({ month: undefined, day: undefined })}>{t('leaveBoard.thisMonth')}</button>
+            )}
+            {isAdmin && (
+              <span className="ml-auto">
+                <TileButton hue="orange" icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>
+              </span>
+            )}
           </>
         }
-        lead={<DayStrip days={board.strip} selected={search.day} onPick={(day) => set({ day, sel: undefined, f: day ? 'all' : undefined })} weekdayName={weekdayName} />}
+        lead={
+          <DayStrip
+            days={board.strip}
+            selected={search.day}
+            onPick={(day) => set({ day, sel: undefined, f: day ? 'all' : undefined })}
+            weekdayName={weekdayName}
+            total={<><b className="text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{ready ? n(board.monthDays) : '—'}</b><span className="text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.daysOff')}</span></>}
+            legend={
+              <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]" aria-hidden="true">
+                {(['orange', 'blue', 'gold', 'violet', 'teal'] as const).map((h) => (
+                  <span key={h} className="inline-flex items-center gap-1.5"><i className={cn('block h-2 w-2 rounded-full', FILL[h])} />{t(`leaveBoard.key.${h}`)}</span>
+                ))}
+                <span>{t('leaveBoard.key.hatched')}</span>
+                {offDays.length > 0 && <span>{t('leaveBoard.dayOffKey', { days: offDays.join(', ') })}</span>}
+              </span>
+            }
+          />
+        }
       >
-        <PulseSection tone="blue" label={t('leaveBoard.awayToday')} value={ready ? n(board.awayToday) : '—'} unit={t('leaveBoard.ofStaff', { n: n(roster.counts.onStaff) })} />
-        <PulseSection tone="orange" label={t('leaveBoard.thisMonthDays')} value={ready ? n(board.monthDays) : '—'} unit={t('leaveBoard.workingDays')}>
-          <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
-            {board.monthByType.map((x) => (
-              <span key={x.type} className="inline-flex items-center gap-1"><i className={cn('block h-2 w-2 rounded-full', FILL[leaveHue(x.type)])} aria-hidden="true" />{t(leaveTypeKey(x.type, archetype))} {n(x.days)}</span>
-            ))}
+        <PulseSection tone="blue" label={t('leaveBoard.awayToday')} value={ready ? n(board.awayToday) : '—'} unit={t('leaveBoard.awayUnit', { count: board.awayToday, date: format(today, 'weekday').split(' · ')[0] })}>
+          <span className="flex flex-wrap items-center gap-3">
+            {board.awayIds.length > 0 && (
+              <span className="flex -space-x-1">
+                {board.awayIds.slice(0, 6).map((id) => {
+                  const p = personOf(id)
+                  return <Avatar key={id} name={p?.name ?? '?'} src={avatarUrl('staff', id)} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                })}
+              </span>
+            )}
+            {board.awayIds.some((id) => (personOf(id)?.teaching.classrooms.length ?? 0) > 0) && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.cover')} <Pending>{t('staffLook.needsBackend')}</Pending></span>
+            )}
           </span>
         </PulseSection>
         <PulseSection
-          tone="gold"
-          label={t('leaveBoard.waiting')}
-          value={ready ? n(board.waiting) : '—'}
-          unit={t('leaveBoard.toAnswer')}
-          action={
-            isAdmin ? (
-              <button type="button" className={buttonVariants({ size: 'sm' })} onClick={() => set({ rec: true, sel: undefined })}>
-                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-                {t('leaveBoard.record.open')}
-              </button>
-            ) : undefined
-          }
-        />
+          tone="orange"
+          label={t('leaveBoard.thisMonthDays')}
+          value={ready ? n(board.monthDays) : '—'}
+          unit={t('leaveBoard.monthUnit', { count: board.monthPeople, n: n(board.monthPeople) })}
+          caption={board.mostly ? t('leaveBoard.mostly', { name: board.mostly.name, type: t(leaveTypeKey(board.mostly.type, archetype)).toLowerCase() }) : undefined}
+        >
+          <StackBar
+            label={board.monthByType.map((x) => `${t(leaveTypeKey(x.type, archetype))} ${x.days}`).join(', ')}
+            parts={board.monthByType.map((x) => ({ value: x.days, tone: BAR[leaveHue(x.type)] }))}
+          />
+        </PulseSection>
+        <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} caption={board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>
+          <span className="flex flex-wrap gap-2" role="group" aria-label={t('leaveBoard.toAnswerT')}>
+            {(board.waiting > 0 || chip === 'wait') && <Flag tone="orange" count={board.waiting} label={t('leaveBoard.flag.wait')} pressed={!searching && chip === 'wait'} onClick={() => set({ f: undefined, q: undefined, sel: undefined, day: undefined })} />}
+            {(board.backSoon > 0 || chip === 'back') && <Flag tone="teal" count={board.backSoon} label={t('leaveBoard.flag.back')} pressed={!searching && chip === 'back'} onClick={() => set({ f: chip === 'back' ? undefined : 'back', q: undefined, sel: undefined, day: undefined })} />}
+          </span>
+        </PulseSection>
       </PulseBand>
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={t('leaveBoard.search')} />
+        <SearchPill className="w-72 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={t('leaveBoard.search2')} />
+        <PillSelect
+          label={t('leaveBoard.type')}
+          value={search.type ?? ''}
+          active={!!search.type}
+          options={[{ value: '', label: t('leaveBoard.anyType') }, ...offeredLeaveTypes(archetype).map((k) => ({ value: k, label: t(leaveTypeKey(k, archetype)) }))]}
+          onChange={(v) => set({ type: v || undefined, sel: undefined })}
+        />
+        <PillSelect
+          label={t('leaveBoard.role')}
+          value={search.job ?? ''}
+          active={!!search.job}
+          options={[{ value: '', label: t('leaveBoard.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
+          onChange={(v) => set({ job: v || undefined, sel: undefined })}
+        />
         {search.day && (
           <button type="button" className={cn(CHIP, CHIP_ON)} onClick={() => set({ day: undefined })} aria-label={t('leaveBoard.clearDay')}>
             {format(search.day, 'monthDay')} ×
           </button>
         )}
+        <span className="ml-auto">
+          <PillSelect
+            label={t('leaveBoard.sort')}
+            value={search.sort ?? ''}
+            options={[{ value: '', label: t('leaveBoard.sortSoon') }, { value: 'asked', label: t('leaveBoard.sortAsked') }, { value: 'name', label: t('leaveBoard.sortName') }]}
+            onChange={(v) => set({ sort: (v || undefined) as LeaveSearch['sort'] })}
+          />
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -219,6 +282,10 @@ export default function LeavePage() {
             )
           })}
         </div>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-live="polite">
+          {searching ? t('leaveBoard.showingWhat.match') : search.day ? t('leaveBoard.showingWhat.day', { date: format(search.day, 'monthDay') }) : t(`leaveBoard.showingWhat.${chip}`)}
+          {kind === 'bs' && <> · {t('leaveBoard.datesNote')}</>}
+        </span>
       </div>
 
       {!ready && !leaveQuery.isError ? (
@@ -237,6 +304,12 @@ export default function LeavePage() {
               setTurnDownId(r.leave.leaveId)
               set({ sel: r.leave.leaveId, rec: undefined })
             }}
+            classesOf={(id) => {
+              const p = personOf(id)
+              return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
+            }}
+            today={today}
+            footer={t('leaveBoard.table.footer', { shown: n(board.rows.length), total: n(board.total), month: monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en').split(' ')[0] })}
             emptyText={chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
             onClear={searching || search.day || chip !== 'wait' ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
           />
@@ -252,6 +325,9 @@ export default function LeavePage() {
                 startTurningDown={turnDownId === selected.leave.leaveId}
                 row={selected}
                 person={personOf(selected.leave.staffId)}
+                today={today}
+                schoolDays={schoolDays}
+                yearStart={roster.yearStart}
                 others={othersFor(selected)}
                 canDecide={isAdmin}
                 busy={busyId === selected.leave.leaveId}

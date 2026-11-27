@@ -80,6 +80,9 @@ export interface LeaveSearch {
   /** Record leave is open in the quick-look slot. */
   rec?: true
   q?: string
+  type?: string
+  job?: string
+  sort?: 'asked' | 'name'
 }
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
@@ -90,6 +93,9 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     sel: str(raw.sel),
     rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
     q: typed(raw.q),
+    type: str(raw.type),
+    job: str(raw.job),
+    sort: oneOf(raw.sort, ['asked', 'name'] as const),
   }
 }
 
