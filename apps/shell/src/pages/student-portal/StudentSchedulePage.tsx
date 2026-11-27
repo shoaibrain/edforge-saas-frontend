@@ -6,7 +6,7 @@
  */
 
 import { useMemo } from 'react'
-import { WidgetErrorBoundaryV2 } from '@edforge/ui'
+import { WidgetErrorBoundaryV2, type TimetableSlot, type TimetableClassBlock } from '@edforge/ui'
 import { addIsoDays, formatSchoolDateRange, schoolToday } from '@edforge/date-utils'
 import { useAppStore } from '../../stores/app.store'
 import { useShell } from '../../lib/shell-context'
@@ -48,21 +48,8 @@ export default function StudentSchedulePage() {
 
   const { periodMap, timetableSlots, timetableBlocks } = useMemo(() => {
     const map = new Map<string, BellSchedulePeriod>()
-    const slots: Array<{
-      periodNumber: number
-      periodName: string
-      startTime: string
-      endTime: string
-    }> = []
-    const blocks: Array<{
-      periodNumber: number
-      dayOfWeek: number
-      courseName: string
-      courseCode?: string
-      room?: string
-      teacherName?: string
-      sectionId?: string
-    }> = []
+    const slots: TimetableSlot[] = []
+    const blocks: TimetableClassBlock[] = []
 
     if (!defaultSchedule) return { periodMap: map, timetableSlots: slots, timetableBlocks: blocks }
 
@@ -75,6 +62,8 @@ export default function StudentSchedulePage() {
           periodName: p.classPeriodName,
           startTime: p.startTime,
           endTime: p.endTime,
+          periodType: p.periodType,
+          isAcademic: p.isAcademic,
         })
       }
     }
