@@ -2397,5 +2397,96 @@
     "conflict": "Someone else changed this while you were editing. Their version is loaded; check it and save again.",
     "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
     "failed": "Something went wrong. Try again."
+  },
+  "home": {
+    "pulse": {
+      "label": "Your organization today",
+      "invite": "Invite person",
+      "people": {
+        "label": "People who can sign in",
+        "unit_one": "across {{count}} school",
+        "unit_other": "across {{count}} schools",
+        "loading": "Counting…",
+        "capped": "Too many to count here yet",
+        "unavailable": "Couldn't count right now",
+        "caption": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
+        "bar": "{{active}} active, {{invited}} invited, {{expired}} invitations expired, {{disabled}} disabled",
+        "link": "Users & access →"
+      },
+      "schools": {
+        "label": "Schools",
+        "unit_one": "school",
+        "unit_other": "schools",
+        "capped": "More than one page; open Organization for the list",
+        "caption": "{{active}} active · {{setup}} setting up",
+        "bar": "{{active}} active, {{setup}} setting up",
+        "link": "Organization →"
+      },
+      "check": {
+        "label": "To check",
+        "expired_one": "invitation expired",
+        "expired_other": "invitations expired",
+        "twoStepOff": "Your two-step sign-in is off",
+        "caption": "Pick one to fix it",
+        "none": "Nothing to check"
+      }
+    },
+    "twoStep": {
+      "title": "Two-step sign-in is off.",
+      "body": "Add a code from your phone so a stolen password isn't enough to sign in.",
+      "action": "Turn on"
+    },
+    "theme": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "This device"
+    },
+    "you": {
+      "title": "You",
+      "sub": "You and your organization's admins can see this",
+      "profile": "Your profile",
+      "profileSub": "Name, phone and address",
+      "preferences": "Preferences",
+      "preferencesSub": "Theme, language, dates and the school you start in",
+      "security": "Sign-in & security",
+      "securitySub": "Password, two-step sign-in and devices"
+    },
+    "school": {
+      "sub": "The school picked in the header",
+      "profile": "School profile",
+      "profileSub": "Name, codes, address and grade levels",
+      "branding": "Branding",
+      "brandingSub": "Logo and colour on report cards and receipts",
+      "activity": "Activity",
+      "activitySub": "Who changed whose access at this school",
+      "fees": "Fee structures",
+      "feesSub": "What each grade pays",
+      "gateways": "Payment gateways",
+      "gatewaysSub": "Online payments and bank accounts",
+      "opensInFinance": "Opens in Finance"
+    },
+    "yourSchools": {
+      "title": "Your schools",
+      "sub": "Your roles at each school. Ask the school to change one.",
+      "unknown": "A school"
+    },
+    "org": {
+      "title": "Organization",
+      "sub": "Applies to every school",
+      "workspace": "Workspace",
+      "workspaceSub": "Currency, calendar, time zone and display formats",
+      "organization": "Organization",
+      "organizationSub": "Schools and how they are grouped",
+      "access": "Users & access",
+      "accessSub": "People, invitations and roles at each school",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "roles": "Roles & permissions",
+      "rolesSub": "What each of the 9 school roles can do",
+      "activity": "Activity",
+      "activitySub": "Who changed whose access, where and when"
+    },
+    "privacy": "You and your organization's admins can see your personal settings.",
+    "privacyLink": "How EdForge keeps your data"
   }
 }

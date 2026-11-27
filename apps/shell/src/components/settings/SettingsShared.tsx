@@ -8,7 +8,6 @@
 import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import {
   ChevronDown,
   ChevronRight,
@@ -454,54 +453,6 @@ export function SettingsAlert({
           <X className="w-4 h-4" />
         </button>
       )}
-    </motion.div>
-  )
-}
-
-// ============================================================================
-// QUICK ACTION PILL
-// ============================================================================
-
-export interface QuickActionProps {
-  label: string
-  icon: LucideIcon
-  href: string
-  delay?: number
-  /** Signature glyph for this pill; falls back to the original icon + generic motion. */
-  signature?: IconName
-}
-
-export function QuickActionPill({ label, icon: Icon, href, delay = 0, signature }: QuickActionProps) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: delay * 0.05, duration: 0.3 }}
-    >
-      {/* ef-motion on the focusable <a> drives the icon signature on hover + focus-visible. */}
-      <Link to={href} className="ef-motion block">
-        <motion.div
-          whileHover={{ scale: 1.02, y: -2 }}
-          whileTap={{ scale: 0.98 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-          className={cn(
-            'flex items-center gap-2 px-4 py-2.5 rounded-full',
-            'border border-[rgb(var(--border-primary))]',
-            'bg-[rgb(var(--background-secondary))]',
-            'hover:bg-[rgb(var(--background-tertiary))] hover:border-[rgb(var(--border-focus)/0.35)]',
-            'transition-colors cursor-pointer'
-          )}
-        >
-          <AnimatedIcon
-            name={signature}
-            icon={Icon}
-            size={16}
-            applyAccent={false}
-            className="text-[rgb(var(--text-tertiary))]"
-          />
-          <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{label}</span>
-        </motion.div>
-      </Link>
     </motion.div>
   )
 }
