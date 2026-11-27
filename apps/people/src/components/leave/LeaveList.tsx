@@ -7,7 +7,7 @@ import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, cn } from '@edforge/ui'
+import { Avatar, cn, useMediaQuery } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { isHalfDay, leaveHue, leaveTypeKey, type LeaveRow } from '../../lib/people'
 import { Chip } from '../people-ui/parts'
@@ -29,6 +29,7 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
   onClear?: () => void
 }) {
   const { t, i18n } = useTranslation('people')
+  const phone = useMediaQuery('(max-width: 767px)')
   const { formatRange, format } = useSchoolDate()
   const archetype = useTenantContext().archetype ?? null
   const onKey = (e: KeyboardEvent<HTMLElement>, r: LeaveRow) => {
@@ -48,6 +49,34 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
   }
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+      {/* Phone width: a card per request; Approve and Turn down under it. */}
+      {phone ? (
+      <ul className="divide-y divide-[rgb(var(--border-secondary))]" aria-label={t('leaveBoard.table.caption')}>
+        {rows.map((r) => {
+          const l = r.leave
+          return (
+            <li key={l.leaveId} className={cn('flex flex-col gap-2 px-4 py-3', selectedId === l.leaveId && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
+              <button type="button" className="flex min-h-11 flex-col items-start gap-1 text-left" onClick={() => onOpen(r)}>
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{l.staffName}</b>
+                <span className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
+                  <Chip hue={leaveHue(l.leaveType)}>{t(leaveTypeKey(l.leaveType, archetype))}</Chip>
+                  {l.startDate === l.endDate ? format(l.startDate, 'monthDay') : formatRange(l.startDate, l.endDate, 'monthDay')}
+                  <span>{t(`leaveBoard.state.${r.state}`)}</span>
+                </span>
+              </button>
+              {canDecide && r.state === 'wait' && (
+                <span className="flex gap-2">
+                  <button type="button" className={cn(tonal(r.overlaps > 0 ? 'blue' : 'teal'), 'h-11 flex-1')} disabled={busyId === l.leaveId} onClick={() => (r.overlaps > 0 ? onReview(r) : onApprove(r))}>
+                    {r.overlaps > 0 ? t('leaveBoard.do.review') : t('leaveBoard.do.approve')}
+                  </button>
+                  <button type="button" className={cn(tonal('red'), 'h-11 flex-1')} disabled={busyId === l.leaveId} onClick={() => onTurnDown(r)}>{t('leaveBoard.do.turnDown')}</button>
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-max text-sm xl:min-w-0">
           <caption className="sr-only">{t('leaveBoard.table.caption')}</caption>
@@ -128,6 +157,7 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
           </tbody>
         </table>
       </div>
+      )}
     </div>
   )
 }

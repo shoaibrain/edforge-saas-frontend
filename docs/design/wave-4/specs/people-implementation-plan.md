@@ -1,8 +1,30 @@
 # People: implementation plan
 
-2026-11-27 · proposed with the canvas, awaiting the owner's approval
+2026-11-27 · approved and built (status below)
 
 > The designs are claude.ai artifacts, not static boards in this repo. The **EdForge People redesign** canvas holds 7 interactive artboards, and the **EdForge Design System** holds the tokens, the brand book, the People rules (`people.md`) and the component cards (links in [../README.md](../README.md)). This file keeps what a reader of the code needs: what each ticket builds, where each figure comes from, which backend issue replaces which browser computation, and what is retired.
+
+## Status
+
+Built on `claude/wonderful-knuth-orl1hv` in both repositories, one commit per ticket:
+
+| Ticket | State | Notes |
+| --- | --- | --- |
+| Backend: school leave | Done (edforge) | `GET /schools/:schoolId/leave?from&to&status`, GSI1 school partition, TenantAdmin or the school's principal/VP |
+| Backend: staff attendance | Done (edforge) | `features.staffAttendance` (off by default) + `GET /schools/:id/staff-attendance`, `PUT …/:date` |
+| P0 roster model, URL state | Done | `apps/people/src/lib/people` |
+| P1 Staff | Done | |
+| P2 Profile | Done | Overview, Work, Leave, Records, Access, History; old `?tab=` links map |
+| P3 Add staff | Done | Replaces the wizard |
+| P6 Lifecycle | Done | Status chips, Back to working, Rehire, Archive; bulk Give N logins in P1 |
+| P4 Leave board, P5 Overview | Done | |
+| P9 Staff attendance | Done | Switch in Settings › school › Attendance; sidebar item only while on |
+| P7 Phone width | Partial | People lists turn into cards below 768px. The shell keeps its full sidebar on phones for every module; collapsing it is a shell task |
+| P8 Clean-up, e2e | Done | Wizard, drawer, table, bulk delete and unused hooks removed; People e2e rewritten (14 specs) |
+
+Already on the server, so no asks: rehire and back to working (`TRANSITIONS`), turning the login off when someone leaves (`disable_login`, unless another grant such as Parent remains, which is why "left, still signs in" can still happen), emergency contacts, `mfaEnabled`. Record leave is a create plus an approval. Leave balances stay unbuilt until a leave policy exists. Licence expiry is not a requirement yet.
+
+Before deploying: the identity changes ride `tenant-template-stack-basic` (code) and `shared-infra-stack` (the three new API routes); `@aibrains/shared-types` gains the attendance schemas and `features.staffAttendance` (publish and bump consumers when the frontend switches from its local types in `lib/people/types.ts`).
 
 ## Scope
 
@@ -85,8 +107,8 @@ The suggestion is a default only; the operator can change it in Add staff › Lo
 
 ## Open questions
 
-- Do Teacher Service Commission licences expire, or only fixed-term permits? (Decides whether "Licences end soon" applies to every teacher.)
-- Is staff attendance (hajiri) wanted in People later? It is out of scope for V1; "Away" means recorded leave.
+- Licence expiry: not a requirement yet; the Records tab keeps licences, nothing warns on expiry.
+- Staff attendance: built, off by default; a school admin turns it on per school.
 
 ## Verification per ticket
 

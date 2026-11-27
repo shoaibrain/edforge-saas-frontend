@@ -44,3 +44,6 @@ export function teaches(job: string): boolean {
 export function jobKey(job: string): string {
   return `roles.${job.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
 }
+
+/** Every job, for pickers that list them flat (assignment dialogs). */
+export const STAFF_ROLE_OPTIONS = JOB_FAMILIES.flatMap((f) => f.jobs).map((value) => ({ value, label: value }))

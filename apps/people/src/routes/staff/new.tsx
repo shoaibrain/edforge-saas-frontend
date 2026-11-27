@@ -39,7 +39,7 @@ import {
 } from '../../lib/people'
 import { JobPicker } from '../../components/add-staff/JobPicker'
 import { Segmented } from '../../components/people-ui/choices'
-import { SchoolDateField } from '../../components/staff/wizard/steps/shared'
+import { SchoolDateField } from '../../components/people-ui/SchoolDateField'
 
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
 const WORKS: EmploymentType[] = ['full_time', 'part_time', 'contract', 'temporary', 'volunteer']

@@ -11,7 +11,6 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from '@tanstack/react-query'
-import { useIsSchoolLead } from '@edforge/abac'
 import type {
   StaffResponseDto,
   StaffFilterDto,
@@ -35,13 +34,10 @@ import type {
   ApproveLeaveDto,
   RejectLeaveDto,
   CancelLeaveDto,
-  StaffSummaryDto,
   StaffLifecyclePlanDto,
   StaffAccountResultDto,
 } from '@aibrains/shared-types'
-import { isCode } from '@edforge/api-client/errors'
 import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
-import { usePaginatedQuery, type PaginatedResponse } from './usePaginatedQuery'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -71,46 +67,6 @@ export const staffKeys = {
 // ============================================================================
 // QUERY HOOKS
 // ============================================================================
-
-/**
- * Paginated staff list with cursor-based pagination
- */
-export function useStaffList(filters?: Partial<Omit<StaffFilterDto, 'limit' | 'cursor'>>) {
-  return usePaginatedQuery<StaffResponseDto>({
-    queryKey: [...staffKeys.list(filters)],
-    queryFn: async ({ limit, cursor }) => {
-      const response = await staffService.listStaff({
-        ...filters,
-        limit,
-        cursor,
-      })
-      return {
-        items: response.items,
-        lastEvaluatedKey: response.lastEvaluatedKey,
-        hasMore: response.hasMore,
-        partial: response.partial,
-      } as PaginatedResponse<StaffResponseDto>
-    },
-    limit: 20,
-  })
-}
-
-/**
- * The school's directory counts (`GET /staff/summary`), over the same people
- * as the school's staff list. TenantAdmin and the school's leaders only: anyone
- * else is not sent, and `restricted` says the counts are not theirs to see.
- */
-export function useStaffSummary(schoolId: string | null | undefined) {
-  const canRead = useIsSchoolLead(schoolId)
-  const query = useQuery<StaffSummaryDto, Error>({
-    queryKey: staffKeys.summary(schoolId ?? ''),
-    queryFn: () => staffService.getStaffSummary(schoolId!),
-    enabled: !!schoolId && canRead,
-    staleTime: 30_000,
-    retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
-  })
-  return { ...query, restricted: !canRead || isCode(query.error, 'STAFF_SUMMARY_RESTRICTED') }
-}
 
 /**
  * Get a single staff member by ID

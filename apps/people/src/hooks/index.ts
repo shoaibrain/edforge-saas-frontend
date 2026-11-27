@@ -2,24 +2,8 @@
  * Hooks Barrel Export
  */
 
-export { usePaginatedQuery } from './usePaginatedQuery'
-export type {
-  PaginatedResponse,
-  UsePaginatedQueryOptions,
-  UsePaginatedQueryResult,
-} from './usePaginatedQuery'
-
-export { useModalState } from './useModalState'
-export type {
-  ModalMode,
-  ModalState,
-  UseModalStateResult,
-} from './useModalState'
-
 export {
   staffKeys,
-  useStaffList,
-  useStaffSummary,
   useStaffDetail,
   useStaffAssignments,
   useStaffEmploymentHistory,
@@ -58,4 +42,3 @@ export type { School, UseSchoolsResult } from './useSchools'
 export { useCurrentAcademicYear } from './useAcademicYear'
 export type { AcademicYear } from './useAcademicYear'
 
-export { useSchoolEnrolledTotal } from './useSchoolEnrollment'

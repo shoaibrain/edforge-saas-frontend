@@ -6,7 +6,7 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Pager, cn } from '@edforge/ui'
+import { Pager, cn, useMediaQuery } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import { PAGE_SIZES, pageOf, type PersonRow } from '../../lib/people'
 import { LoginChip, PersonCell, ReadyDots, TodayChip } from '../people-ui/parts'
@@ -34,6 +34,7 @@ export function StaffList(p: {
   directory?: boolean
 }) {
   const { t, i18n } = useTranslation('people')
+  const phone = useMediaQuery('(max-width: 767px)')
   const slice = pageOf(p.rows, p.page, p.size)
   const side = p.compact ? 'hidden 2xl:table-cell' : ''
   const onKey = (e: KeyboardEvent<HTMLElement>, r: PersonRow) => {
@@ -54,6 +55,28 @@ export function StaffList(p: {
   const allOnPage = !!p.checked && pageIds.length > 0 && pageIds.every((id) => p.checked!.has(id))
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+      {/* Phone width: a card per person (name, today, set up), no columns to scroll. */}
+      {phone ? (
+      <ul className="divide-y divide-[rgb(var(--border-secondary))]" aria-label={t('staffList.table.caption')}>
+        {slice.rows.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              data-row-id={r.id}
+              onClick={() => p.onOpen(r)}
+              aria-current={p.selectedId === r.id || undefined}
+              className={cn('flex w-full min-h-11 flex-col gap-2 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', p.selectedId === r.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}
+            >
+              <PersonCell row={r} />
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <TodayChip today={r.today} compact />
+                {!p.directory && <ReadyDots row={r} />}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-max text-sm xl:min-w-0">
           <caption className="sr-only">{t('staffList.table.caption')}</caption>
@@ -128,6 +151,7 @@ export function StaffList(p: {
           </tbody>
         </table>
       </div>
+      )}
       <Pager
         className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"
         page={slice.page}

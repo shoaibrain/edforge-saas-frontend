@@ -13,7 +13,7 @@ import { Button, QuickLookPanel } from '@edforge/ui'
 import { Combobox, Field, Textarea } from '@edforge/ui/forms'
 import { leaveHue, leaveTypeKey, offeredLeaveTypes, type PersonRow } from '../../lib/people'
 import { ChoiceChip, Segmented } from '../people-ui/choices'
-import { SchoolDateField } from '../staff/wizard/steps/shared'
+import { SchoolDateField } from '../people-ui/SchoolDateField'
 
 export interface RecordLeaveInput {
   staffId: string

@@ -14,6 +14,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
+// Staff attendance has its own test; this file covers the student attendance mode.
+vi.mock('@/components/settings/StaffAttendanceSetting', () => ({ StaffAttendanceSetting: () => null }))
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))

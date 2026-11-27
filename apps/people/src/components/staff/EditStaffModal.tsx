@@ -18,7 +18,7 @@ import { updateStaffSchema, type UpdateStaffDto, type StaffResponseDto } from '@
 import { Modal, ModalFooter, Button } from '../ui'
 import { TextField, SelectField, DateField } from '@edforge/forms'
 import { staffService } from '../../services/staff.service'
-import { useDepartments } from './wizard/steps/AssignmentStep'
+import { useDepartments } from '../../hooks/useDepartments'
 import { parseApiError } from '../../services/people.service'
 import { roleLabel, statusLabel } from '../../lib/staff-lifecycle'
 
