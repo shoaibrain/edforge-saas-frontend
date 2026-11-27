@@ -25,7 +25,7 @@ import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster } from '../hooks/usePeopleData'
 import { invalidatePeople } from '../hooks/useStaff'
 import { staffService } from '../services/staff.service'
-import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
+import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
 import { StaffBand } from '../components/staff-list/StaffBand'
 import { STAFF_PAGE, StaffList } from '../components/staff-list/StaffList'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
@@ -118,7 +118,7 @@ export default function StaffPage() {
 
   const checkedRows = all.filter((r) => checked.has(r.id))
   const loginable = checkedRows.filter((r) => r.login === 'none' && r.onStaff && r.today.kind !== 'suspended')
-  const shared = FLAGS.find((f) => checkedRows.length > 0 && checkedRows.every((r) => r.flag === f))
+  const shared = FLAGS.find((f) => checkedRows.length > 0 && checkedRows.every((r) => hasFlag(r, f)))
   const giveLogins = async () => {
     setBulkBusy(true)
     let sent = 0

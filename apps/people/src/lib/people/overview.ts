@@ -4,7 +4,7 @@
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { isTaken, isWaiting } from './leave'
-import type { PersonRow, StaffFlag } from './roster'
+import { hasFlag, type PersonRow, type StaffFlag } from './roster'
 
 export type NeedKind = 'requests' | StaffFlag
 
@@ -18,7 +18,7 @@ export interface Need {
 const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
 
 export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
-  const byFlag = (f: StaffFlag) => rows.filter((r) => r.flag === f)
+  const byFlag = (f: StaffFlag) => rows.filter((r) => hasFlag(r, f))
   const waiting = leaves.filter((l) => isWaiting(l.status))
   return NEED_ORDER.map((kind): Need => {
     if (kind === 'requests') return { kind, count: waiting.length, names: waiting.slice(0, 3).map((l) => l.staffName) }

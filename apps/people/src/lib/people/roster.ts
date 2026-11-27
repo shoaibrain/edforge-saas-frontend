@@ -31,7 +31,7 @@ export interface Readiness {
   classrooms: boolean | null
 }
 
-/** Mutually exclusive, in this order, so the flags add up. */
+/** In priority order: a row's primary `flag` is the first of its `flags` that applies. */
 export const FLAGS = ['leftlogin', 'nologin', 'invited', 'noroom', 'nophone'] as const
 export type StaffFlag = (typeof FLAGS)[number]
 
@@ -66,6 +66,9 @@ export interface PersonRow {
   nextLeave?: LeaveRequestResponseDto
   /** From the user account, when the caller may read it. */
   account?: AccountInfo
+  /** Every flag that applies, in FLAGS order: counts, names and the ?flag= filter read these. */
+  flags: StaffFlag[]
+  /** The first of `flags`: what the row itself shows and sorts by. */
   flag?: StaffFlag
 }
 
@@ -110,14 +113,18 @@ function loginOf(staff: StaffResponseDto): Login {
   return staff.accessStatus ?? 'unknown'
 }
 
-function flagOf(row: Omit<PersonRow, 'flag'>): StaffFlag | undefined {
-  if (row.today.kind === 'left') return row.login === 'active' ? 'leftlogin' : undefined
-  if (row.login === 'none') return 'nologin'
-  if (row.login === 'invited') return 'invited'
-  if (row.readiness.classrooms === false) return 'noroom'
-  if (!row.staff.phone) return 'nophone'
-  return undefined
+function flagsOf(row: Omit<PersonRow, 'flag' | 'flags'>): StaffFlag[] {
+  if (row.today.kind === 'left') return row.login === 'active' ? ['leftlogin'] : []
+  const out: StaffFlag[] = []
+  if (row.login === 'none') out.push('nologin')
+  if (row.login === 'invited') out.push('invited')
+  if (row.readiness.classrooms === false) out.push('noroom')
+  if (!row.staff.phone) out.push('nophone')
+  return out
 }
+
+/** Whether `flag` applies to the row (not only its primary flag). */
+export const hasFlag = (row: Pick<PersonRow, 'flags'>, flag: StaffFlag): boolean => row.flags.includes(flag)
 
 export interface RosterInput {
   staff: readonly StaffResponseDto[]
@@ -173,7 +180,8 @@ export function buildRoster(input: RosterInput): PersonRow[] {
       nextLeave: leaves.find((l) => isTaken(l.status) && l.startDate.slice(0, 10) > input.today),
       account: staff.userId ? input.accounts?.get(staff.userId) : undefined,
     }
-    return { ...base, flag: flagOf(base) }
+    const flags = flagsOf(base)
+    return { ...base, flags, flag: flags[0] }
   })
 }
 
@@ -219,7 +227,7 @@ export interface RosterCounts {
 
 export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): RosterCounts {
   const on = rows.filter((r) => r.onStaff)
-  const flags = Object.fromEntries(FLAGS.map((f) => [f, rows.filter((r) => r.flag === f).length])) as Record<StaffFlag, number>
+  const flags = Object.fromEntries(FLAGS.map((f) => [f, rows.filter((r) => hasFlag(r, f)).length])) as Record<StaffFlag, number>
   const chips = Object.fromEntries(CHIPS.map((c) => [c, rows.filter((r) => inChip(r, c)).length])) as Record<StaffChip, number>
   const login = { active: 0, invited: 0, none: 0, disabled: 0 }
   for (const r of on) if (r.login !== 'unknown') login[r.login] += 1
@@ -260,7 +268,7 @@ export function filterRoster(
   const text = q.text?.trim().toLowerCase()
   let rows = all.filter((r) => {
     if (text) return [r.name, r.staff.email, r.staff.staffUniqueId, r.staff.title].some((v) => v?.toLowerCase().includes(text))
-    if (q.flag) return r.flag === q.flag
+    if (q.flag) return hasFlag(r, q.flag)
     return inChip(r, q.chip ?? 'staff')
   })
   if (q.job) rows = rows.filter((r) => r.staff.role === q.job)

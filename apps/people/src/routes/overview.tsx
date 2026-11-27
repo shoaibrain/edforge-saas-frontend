@@ -18,7 +18,7 @@ import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants,
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
-import { addDays, awayToday, comingUp, isWaiting, jobKey, leaveTypeKey, needsYou, teaches, workingDaysOff, type ComingUp, type JobFamily, type Need, type PersonRow } from '../lib/people'
+import { addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needsYou, teaches, workingDaysOff, type ComingUp, type JobFamily, type Need, type PersonRow, type StaffFlag } from '../lib/people'
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
 import { BandHead, HeadLink, Legend, PCard, Pending, TileButton } from '../components/people-ui/kit'
 import { useBackLabel } from '../components/people-ui/back'
@@ -101,7 +101,7 @@ export function Overview() {
   const leaveType = (l: LeaveRequestResponseDto) => t(leaveTypeKey(l.leaveType, archetype))
 
   const needText = (need: Need): { title: string; sub: string } => {
-    const people = rows.filter((r) => r.flag === need.kind)
+    const people = rows.filter((r) => hasFlag(r, need.kind as StaffFlag))
     const one = people[0]
     const names = need.names.join(', ') + (need.count > need.names.length ? t('peopleOverview.needs.more', { count: need.count - need.names.length }) : '')
     const title = t(`peopleOverview.needs.t.${need.kind}`, { count: need.count, n: n(need.count), name: need.kind === 'requests' ? '' : one?.name })
@@ -137,7 +137,7 @@ export function Overview() {
       ? t(`peopleOverview.needs.do.${need.kind}`, { count: need.count })
       : t(`peopleOverview.needs.do.${need.kind}`)
   const needLink = (need: Need) =>
-    need.kind === 'requests' ? { to: '/leave' as const, search: {} } : need.count === 1 && need.kind !== 'noroom' ? { to: '/staff' as const, search: { sel: rows.find((r) => r.flag === need.kind)?.id } } : { to: '/staff' as const, search: { flag: need.kind } }
+    need.kind === 'requests' ? { to: '/leave' as const, search: {} } : need.count === 1 && need.kind !== 'noroom' ? { to: '/staff' as const, search: { sel: rows.find((r) => hasFlag(r, need.kind as StaffFlag))?.id } } : { to: '/staff' as const, search: { flag: need.kind } }
 
   const comingText = (c: ComingUp) => {
     const row = rows.find((r) => r.id === c.staffId)

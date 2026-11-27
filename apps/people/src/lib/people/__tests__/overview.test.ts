@@ -30,6 +30,20 @@ describe('overview lists', () => {
     ])
   })
 
+  it('counts and names everyone a need applies to, not only those it is the first flag of', () => {
+    const team = buildRoster({
+      staff: [s('a', { role: 'teacher', accessStatus: 'none' }), s('b', { role: 'teacher', accessStatus: 'invited', phone: undefined }), s('c', { role: 'teacher' })],
+      schoolId: 'sch',
+      today: TODAY,
+    })
+    expect(needsYou(team, [])).toEqual([
+      { kind: 'noroom', count: 3, names: ['a Rai', 'b Rai', 'c Rai'] },
+      { kind: 'invited', count: 1, names: ['b Rai'] },
+      { kind: 'nologin', count: 1, names: ['a Rai'] },
+      { kind: 'nophone', count: 1, names: ['b Rai'] },
+    ])
+  })
+
   it('lists leave that starts, people who come back, and new starters, by date', () => {
     expect(comingUp(rows, leaves, TODAY, '2026-12-27').map((c) => [c.kind, c.date, c.staffId])).toEqual([
       ['returns', '2026-11-29', 'anita'],

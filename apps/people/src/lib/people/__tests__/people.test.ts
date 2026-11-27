@@ -175,6 +175,20 @@ describe('buildRoster and rosterCounts', () => {
     expect(row(suspended).flag).toBeUndefined()
   })
 
+  it('gives each person every flag that applies, so counts and the flag filter use membership', () => {
+    const quiet = staff({ role: 'teacher', accessStatus: 'none', phone: undefined })
+    const invitedTeacher = staff({ role: 'teacher', accessStatus: 'invited' })
+    const more = buildRoster({ staff: [quiet, invitedTeacher, leftStillIn], schoolId: SCHOOL, today: TODAY })
+    const of = (s: StaffResponseDto) => more.find((r) => r.id === s.staffId)!
+    expect(of(quiet).flags).toEqual(['nologin', 'noroom', 'nophone'])
+    expect(of(quiet).flag).toBe('nologin')
+    expect(of(invitedTeacher).flags).toEqual(['invited', 'noroom'])
+    expect(of(leftStillIn).flags).toEqual(['leftlogin'])
+    expect(rosterCounts(more).flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
+    expect(filterRoster(more, { flag: 'noroom' }).map((r) => r.id).sort()).toEqual([quiet.staffId, invitedTeacher.staffId].sort())
+    expect(filterRoster(more, { flag: 'nophone' }).map((r) => r.id)).toEqual([quiet.staffId])
+  })
+
   it('makes the figures agree', () => {
     const c = rosterCounts(rows)
     expect(c.onStaff).toBe(9)
