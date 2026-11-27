@@ -2362,5 +2362,40 @@
       "apply": "Make {{year}} current",
       "done": "{{year}} is now the current year."
     }
+  },
+  "parts": {
+    "saveBar": {
+      "label": "Unsaved changes",
+      "unsaved": "You have changes that aren't saved.",
+      "discard": "Discard"
+    },
+    "waitingOnBackend": "Waiting on the backend",
+    "languages": {
+      "ne": "Nepali"
+    },
+    "receipt": {
+      "label": "Sample fee receipt",
+      "sample": "Sample",
+      "number": "Receipt",
+      "sampleNumber": "RCT-2083-00412",
+      "student": "Student",
+      "sampleStudent": "Aarav Sharma, Class 6 B",
+      "item": "Tuition fee",
+      "paid": "Paid"
+    }
+  },
+  "serverErrors": {
+    "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",
+    "self": "You can't change your own role, disable or remove yourself. Ask another organization admin.",
+    "emailInUse": "Someone in EdForge already uses that email.",
+    "delegation": "Your role at this school can't make that change.",
+    "refused": "Your role can't do this. Ask an organization admin.",
+    "accountDisabled": "This account is disabled. Enable it first.",
+    "accountActive": "This account is already active.",
+    "invalid": "That change wasn't accepted. Check the values and try again.",
+    "notFound": "We couldn't find that. It may have been removed.",
+    "conflict": "Someone else changed this while you were editing. Their version is loaded; check it and save again.",
+    "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
+    "failed": "Something went wrong. Try again."
   }
 }
