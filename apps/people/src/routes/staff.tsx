@@ -47,7 +47,7 @@ export default function StaffPage() {
   const listTop = useRef<HTMLDivElement>(null)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
-  const [statusFor, setStatusFor] = useState<PersonRow | null>(null)
+  const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
   const [editFor, setEditFor] = useState<PersonRow | null>(null)
   const [bulkBusy, setBulkBusy] = useState(false)
 
@@ -73,7 +73,7 @@ export default function StaffPage() {
 
   const onAction = (row: PersonRow, action: QuickAction) => {
     if (action === 'giveLogin') setGiveLoginFor(row)
-    else if (action === 'backToWorking') setStatusFor(row)
+    else if (action === 'backToWorking') setStatusFor({ row, back: true })
     else if (action === 'addPhone' || action === 'completeRecord') setEditFor(row)
     else if (action === 'assignClassroom') openProfile(row, 'work')
     else openProfile(row, 'access')
@@ -230,7 +230,7 @@ export default function StaffPage() {
                 returnFocus={() => focusRow(selectedShown.id)}
                 onOpen={() => openProfile(selectedShown)}
                 onAction={(a) => onAction(selectedShown, a)}
-                onChangeStatus={() => setStatusFor(selectedShown)}
+                onChangeStatus={() => setStatusFor({ row: selectedShown })}
               />
             </div>
           )}
@@ -258,7 +258,7 @@ export default function StaffPage() {
       )}
 
       {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} onClose={() => setGiveLoginFor(null)} />}
-      {statusFor && <EmploymentStatusDialog staff={statusFor.staff} onClose={() => setStatusFor(null)} />}
+      {statusFor && <EmploymentStatusDialog staff={statusFor.row.staff} initialStatus={statusFor.back ? 'active' : undefined} onClose={() => setStatusFor(null)} />}
       <EditStaffModal open={!!editFor} onClose={() => setEditFor(null)} staff={editFor?.staff ?? null} />
     </div>
   )

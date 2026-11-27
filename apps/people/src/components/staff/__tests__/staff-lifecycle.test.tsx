@@ -84,8 +84,7 @@ afterEach(() => resetSchoolContext())
 
 async function choose(user: ReturnType<typeof userEvent.setup>, status: string) {
   const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
-  await user.click(within(dialog).getByRole('button', { name: /New status/ }))
-  await user.click(screen.getByRole('option', { name: status }))
+  await user.click(within(dialog).getByRole('radio', { name: status }))
   await user.click(within(dialog).getByRole('button', { name: 'See what happens' }))
   return dialog
 }
@@ -111,7 +110,7 @@ describe('EmploymentStatusDialog', () => {
     expect(lines.map((li) => li.getAttribute('data-tone'))).toEqual(['red', 'red', 'teal', 'red', 'muted'])
     expect(within(dialog).getByText(`Active → Resigned, from ${when(TODAY)}`)).toBeInTheDocument()
 
-    const apply = within(dialog).getByRole('button', { name: 'Apply now' })
+    const apply = within(dialog).getByRole('button', { name: 'Asha resigns' })
     expect(apply).toBeDisabled()
     await user.click(within(dialog).getByLabelText('I understand Asha loses this access now.'))
     await user.click(apply)
@@ -151,20 +150,25 @@ describe('EmploymentStatusDialog', () => {
     expect(within(dialog).getByRole('button', { name: `Schedule for ${when(TODAY)}` })).toBeInTheDocument()
   })
 
-  it('closes the status list on choosing, so a click on the date field cannot pick another status', async () => {
+  it('groups the statuses it can move to, and says what the one picked means', async () => {
     const user = userEvent.setup()
     wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
     const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
-    const statusField = within(dialog).getByRole('button', { name: /New status/ })
+    const stay = within(dialog).getByRole('radiogroup', { name: 'Stays on staff' })
+    const go = within(dialog).getByRole('radiogroup', { name: 'Leaves the school' })
+    expect(within(stay).getAllByRole('radio').map((r) => r.textContent)).toEqual(['On long leave', 'Suspended'])
+    expect(within(go).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Resigned', 'Retired', 'Let go'])
 
-    await user.click(statusField)
-    await user.click(screen.getByRole('option', { name: 'On Leave' }))
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('radio', { name: 'On long leave' }))
+    expect(within(dialog).getByRole('radio', { name: /On long leave/ })).toHaveAttribute('aria-checked', 'true')
+    expect(within(dialog).getByText('Away for weeks. Asha stays on staff and keeps the login.')).toBeInTheDocument()
+  })
 
-    await user.click(within(dialog).getByLabelText(/From/))
-    expect(statusField).toHaveTextContent('On Leave')
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  it('opens as Rehire for someone who left, with the status already chosen', async () => {
+    wrap(<EmploymentStatusDialog staff={{ ...STAFF, employmentStatus: 'resigned' }} initialStatus="active" onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Rehire Asha Rai' })
+    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/old profile comes back/)).toBeInTheDocument()
   })
 
   it('a cleared date asks for the day it starts instead of doing nothing', async () => {
@@ -172,8 +176,7 @@ describe('EmploymentStatusDialog', () => {
     wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
     const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
 
-    await user.click(within(dialog).getByRole('button', { name: /New status/ }))
-    await user.click(screen.getByRole('option', { name: 'Resigned' }))
+    await user.click(within(dialog).getByRole('radio', { name: 'Resigned' }))
     await user.click(within(dialog).getByRole('button', { name: 'Clear date' }))
     await user.click(within(dialog).getByRole('button', { name: 'See what happens' }))
 
@@ -200,10 +203,10 @@ describe('EmploymentStatusDialog', () => {
     mock(apiPatch).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { response: undefined })).mockResolvedValue({ outcome: 'planned', plan: plan({ effects: [] }) })
     wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
 
-    const dialog = await choose(user, 'On Leave')
+    const dialog = await choose(user, 'On long leave')
     await user.click(await within(dialog).findByRole('button', { name: 'Try again' }))
     expect(await within(dialog).findByText('Only the employment status changes. Access stays as it is.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Apply now' })).toBeEnabled()
+    expect(within(dialog).getByRole('button', { name: 'Start long leave' })).toBeEnabled()
   })
 
   it('INVALID_EMPLOYMENT_TRANSITION goes back to the choice, in plain words, with the server list', async () => {
@@ -213,8 +216,7 @@ describe('EmploymentStatusDialog', () => {
 
     const dialog = await choose(user, 'Resigned')
     expect(await within(dialog).findByText("That change isn't allowed from Asha's current status. Allowed now: Active.")).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: /New status/ }))
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Active'])
+    expect(within(dialog).getAllByRole('radio').map((o) => o.textContent)).toEqual(['Back to working'])
   })
 
   it.each([
@@ -229,7 +231,7 @@ describe('EmploymentStatusDialog', () => {
     wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
 
     const dialog = await choose(user, 'Resigned')
-    await user.click(await within(dialog).findByRole('button', { name: 'Apply now' }))
+    await user.click(await within(dialog).findByRole('button', { name: 'Asha resigns' }))
     expect(await within(dialog).findByText(words)).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
   })
@@ -244,7 +246,7 @@ describe('EmploymentStatusDialog', () => {
     wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
 
     const dialog = await choose(user, 'Resigned')
-    await user.click(await within(dialog).findByRole('button', { name: 'Apply now' }))
+    await user.click(await within(dialog).findByRole('button', { name: 'Asha resigns' }))
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith("Asha's status changed while this was open. It has been reloaded.", { id: 'version-conflict' }))
     expect(onClose).toHaveBeenCalled()
   })

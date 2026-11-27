@@ -1345,5 +1345,46 @@
       "plain": "{{name}} added",
       "withLogin": "{{name}} added. Login sent to {{email}}."
     }
+  },
+  "statusChange": {
+    "from": "From",
+    "group": {
+      "stay": "Stays on staff",
+      "go": "Leaves the school"
+    },
+    "chip": {
+      "active": "Back to working",
+      "on_leave": "On long leave",
+      "suspended": "Suspended",
+      "resigned": "Resigned",
+      "retired": "Retired",
+      "terminated": "Let go"
+    },
+    "describe": {
+      "active": "{{name}} is working again.",
+      "on_leave": "Away for weeks. {{name}} stays on staff and keeps the login.",
+      "suspended": "A pause while something is looked into. The login is off until {{name}} is back.",
+      "resigned": "{{name}} chose to leave, and moves to Left.",
+      "retired": "End of service. {{name}} moves to Left.",
+      "terminated": "The school ended {{name}}'s job. They move to Left.",
+      "back": "{{name}} shows as working again. A login that was turned off comes back on.",
+      "rehire": "{{name}}'s old profile comes back: the staff ID, records and history. Classrooms and a school role come with a new assignment."
+    },
+    "title": {
+      "back": "{{name}} back to working",
+      "rehire": "Rehire {{name}}"
+    },
+    "do": {
+      "active": "Back to working",
+      "on_leave": "Start long leave",
+      "suspended": "Suspend {{name}}",
+      "resigned": "{{name}} resigns",
+      "retired": "{{name}} retires",
+      "terminated": "Let {{name}} go",
+      "back": "Back to working",
+      "rehire": "Rehire {{name}}"
+    },
+    "rehire": "Rehire",
+    "archive": "Archive"
   }
 }

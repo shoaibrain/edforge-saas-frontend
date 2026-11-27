@@ -58,6 +58,7 @@ import {
     CredentialsSection,
     TrainingsSection,
     EmploymentHistory,
+    ArchiveStaffDialog,
     EditStaffModal,
     EmploymentStatusDialog,
     GiveLoginDialog,
@@ -1090,7 +1091,8 @@ export default function StaffDetailPage() {
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
-    const [isStatusOpen, setIsStatusOpen] = useState(false)
+    const [statusOpen, setStatusOpen] = useState<null | { initial?: 'active' }>(null)
+    const [isArchiveOpen, setIsArchiveOpen] = useState(false)
     const [isEditOpen, setIsEditOpen] = useState(false)
 
     const { schoolMap } = useSchools()
@@ -1195,8 +1197,14 @@ export default function StaffDetailPage() {
                     isTenantAdmin ? (
                         <>
                             {openGiveLogin && <Button size="sm" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
+                            {row.today.kind === 'left' && !staff.archivedAt && <Button size="sm" onClick={() => setStatusOpen({ initial: 'active' })}>{t('statusChange.rehire')}</Button>}
+                            {row.today.kind === 'suspended' && <Button size="sm" onClick={() => setStatusOpen({ initial: 'active' })}>{t('staffLook.do.backToWorking')}</Button>}
                             <Button size="sm" variant="outline" onClick={() => setIsEditOpen(true)}>{t('profile.edit')}</Button>
-                            <Button size="sm" variant="outline" onClick={() => setIsStatusOpen(true)}>{t('staffLook.changeStatus')}</Button>
+                            {row.today.kind === 'left' ? (
+                                !staff.archivedAt && <Button size="sm" variant="outline" onClick={() => setIsArchiveOpen(true)}>{t('statusChange.archive')}</Button>
+                            ) : (
+                                <Button size="sm" variant="outline" onClick={() => setStatusOpen({})}>{t('staffLook.changeStatus')}</Button>
+                            )}
                         </>
                     ) : undefined
                 }
@@ -1266,7 +1274,18 @@ export default function StaffDetailPage() {
             </Modal>
 
             {isGiveLoginOpen && <GiveLoginDialog staff={staff} onClose={() => setIsGiveLoginOpen(false)} />}
-            {isStatusOpen && <EmploymentStatusDialog staff={staff} onClose={() => setIsStatusOpen(false)} />}
+            {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
+            {isArchiveOpen && (
+                <ArchiveStaffDialog
+                    staff={staff}
+                    onClose={() => setIsArchiveOpen(false)}
+                    onArchived={() => void navigate({ to: '/staff' })}
+                    onEndEmployment={() => {
+                        setIsArchiveOpen(false)
+                        setStatusOpen({})
+                    }}
+                />
+            )}
             <EditStaffModal open={isEditOpen} onClose={() => setIsEditOpen(false)} staff={staff} />
             <AssignToSchoolModal open={isAssignModalOpen} onClose={() => setIsAssignModalOpen(false)} staffId={staffId} staffName={row.name} />
         </div>
