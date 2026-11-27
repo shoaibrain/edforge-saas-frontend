@@ -19,6 +19,7 @@ import { Modal, ModalFooter, Button } from '../ui'
 import { TextField, SelectField, DateField } from '@edforge/forms'
 import { staffService } from '../../services/staff.service'
 import { useDepartments } from '../../hooks/useDepartments'
+import { invalidatePeople } from '../../hooks/useStaff'
 import { parseApiError } from '../../services/people.service'
 import { roleLabel, statusLabel } from '../../lib/staff-lifecycle'
 
@@ -125,7 +126,7 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
     },
     onSuccess: () => {
       toast.success(t('editStaff.toasts.updated'))
-      queryClient.invalidateQueries({ queryKey: ['staff'] })
+      invalidatePeople(queryClient)
       onClose()
     },
     onError: (error) => {

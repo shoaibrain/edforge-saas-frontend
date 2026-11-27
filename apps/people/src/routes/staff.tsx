@@ -23,7 +23,7 @@ import { InlineAlert, PillSelect, SearchPill, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster } from '../hooks/usePeopleData'
-import { staffKeys } from '../hooks/useStaff'
+import { invalidatePeople } from '../hooks/useStaff'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
 import { StaffBand } from '../components/staff-list/StaffBand'
@@ -89,7 +89,7 @@ export default function StaffPage() {
     try {
       await staffService.sendInvitation(row.staff.userId)
       toast.success(t('staffLook.sent', { name: row.name }))
-      void qc.invalidateQueries({ queryKey: ['people', 'accounts'] })
+      invalidatePeople(qc)
     } catch {
       toast.error(t('staffLook.sendFailed'))
     }
@@ -132,7 +132,7 @@ export default function StaffPage() {
       }
     }
     setBulkBusy(false)
-    void qc.invalidateQueries({ queryKey: staffKeys.all })
+    invalidatePeople(qc)
     if (sent) toast.success(t('staffList.bulk.sent', { count: sent }))
     if (failed.length) toast.error(t('staffList.bulk.failed', { count: failed.length, names: failed.join(', ') }))
     setChecked(new Set())

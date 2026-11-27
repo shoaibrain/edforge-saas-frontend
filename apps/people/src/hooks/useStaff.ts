@@ -37,6 +37,7 @@ import type {
   StaffLifecyclePlanDto,
   StaffAccountResultDto,
 } from '@aibrains/shared-types'
+import type { QueryClient } from '@tanstack/react-query'
 import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
 
 // ============================================================================
@@ -62,6 +63,18 @@ export const staffKeys = {
     [...staffKeys.all, 'trainings', id] as const,
   leave: (id: string) =>
     [...staffKeys.all, 'leave', id] as const,
+}
+
+/**
+ * After any change to a staff member: every staff read (lists, the People
+ * roster, details, school leave), the People reads built on them (accounts,
+ * audit) and user accounts. The roster drives the profile header, the
+ * Overview and the Staff list, so a narrower refresh leaves them stale.
+ */
+export function invalidatePeople(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: staffKeys.all })
+  void queryClient.invalidateQueries({ queryKey: ['people'] })
+  void queryClient.invalidateQueries({ queryKey: ['users'] })
 }
 
 // ============================================================================
@@ -120,10 +133,7 @@ export function useCreateStaff() {
 
   return useMutation<StaffResponseDto, Error, CreateStaffDto>({
     mutationFn: (data) => staffService.createStaff(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -135,11 +145,7 @@ export function useCreateStaffWithUser() {
 
   return useMutation<StaffWithUserResponseDto, Error, CreateStaffWithUserDto>({
     mutationFn: (data) => staffService.createStaffWithUser(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -155,11 +161,7 @@ export function useUpdateStaff() {
     { staffId: string; data: UpdateStaffDto }
   >({
     mutationFn: ({ staffId, data }) => staffService.updateStaff(staffId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -171,11 +173,7 @@ export function useArchiveStaff() {
 
   return useMutation<void, Error, { staffId: string; terminate?: boolean }>({
     mutationFn: ({ staffId, terminate }) => staffService.archiveStaff(staffId, { terminate }),
-    onSettled: (_, __, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-    },
+    onSettled: () => invalidatePeople(queryClient),
   })
 }
 
@@ -187,12 +185,7 @@ export function useGiveLogin() {
 
   return useMutation<StaffAccountResultDto, Error, string>({
     mutationFn: (staffId) => staffService.giveLogin(staffId),
-    onSettled: (_, __, staffId) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-    },
+    onSettled: () => invalidatePeople(queryClient),
   })
 }
 
@@ -209,10 +202,7 @@ export function useCreateAssignment() {
   >({
     mutationFn: ({ staffId, data }) =>
       staffService.createAssignment(staffId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.assignments(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -229,10 +219,7 @@ export function useUpdateAssignment() {
   >({
     mutationFn: ({ staffId, assignmentId, data }) =>
       staffService.updateAssignment(staffId, assignmentId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.assignments(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -245,10 +232,7 @@ export function useRemoveAssignment() {
   return useMutation<void, Error, { staffId: string; assignmentId: string }>({
     mutationFn: ({ staffId, assignmentId }) =>
       staffService.removeAssignment(staffId, assignmentId),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.assignments(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -289,12 +273,7 @@ export function useUpdateEmploymentStatus() {
   >({
     mutationFn: ({ staffId, data }) =>
       staffService.updateEmploymentStatus(staffId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.history(staffId) })
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -469,10 +448,7 @@ export function useCreateLeaveRequest() {
   >({
     mutationFn: ({ staffId, data }) =>
       staffService.createLeaveRequest(staffId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
-      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -489,10 +465,7 @@ export function useApproveLeave() {
   >({
     mutationFn: ({ staffId, leaveId, data }) =>
       staffService.approveLeaveRequest(staffId, leaveId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
-      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -509,10 +482,7 @@ export function useRejectLeave() {
   >({
     mutationFn: ({ staffId, leaveId, data }) =>
       staffService.rejectLeaveRequest(staffId, leaveId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
-      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 
@@ -529,9 +499,6 @@ export function useCancelLeave() {
   >({
     mutationFn: ({ staffId, leaveId, data }) =>
       staffService.cancelLeaveRequest(staffId, leaveId, data),
-    onSuccess: (_, { staffId }) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
-      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
-    },
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }

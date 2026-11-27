@@ -4,6 +4,7 @@
 
 export {
   staffKeys,
+  invalidatePeople,
   useStaffDetail,
   useStaffAssignments,
   useStaffEmploymentHistory,

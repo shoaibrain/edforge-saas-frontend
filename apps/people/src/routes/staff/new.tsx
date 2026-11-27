@@ -25,7 +25,7 @@ import { NEPAL_PROVINCES, type StaffResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { staffService } from '../../services/staff.service'
 import { parseApiError } from '../../services/people.service'
-import { staffKeys } from '../../hooks/useStaff'
+import { invalidatePeople } from '../../hooks/useStaff'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
 import {
@@ -149,7 +149,7 @@ export default function StaffNewPage() {
       const dto = toCreateStaff({ ...form, staffUniqueId: staffId }, schoolId, { nepal })
       const created = form.sendLogin ? await staffService.createStaffWithUser(dto as never) : await staffService.createStaff(dto as never)
       const newId = (created as { staff?: { staffId: string }; staffId?: string }).staff?.staffId ?? (created as { staffId: string }).staffId
-      void qc.invalidateQueries({ queryKey: staffKeys.all })
+      invalidatePeople(qc)
       toast.success(form.sendLogin ? t('addStaff.done.withLogin', { name, email: form.email.trim() }) : t('addStaff.done.plain', { name }))
       if (another) {
         setForm(emptyAddStaffForm(today))

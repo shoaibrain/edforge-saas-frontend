@@ -71,7 +71,7 @@ import { staffAccessOf } from '../../lib/staff-access'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
+import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
@@ -1192,7 +1192,7 @@ export default function StaffDetailPage() {
         try {
             await staffService.sendInvitation(staff.userId)
             toast.success(t('staffLook.sent', { name: row.name }))
-            void queryClient.invalidateQueries({ queryKey: ['people', 'accounts'] })
+            invalidatePeople(queryClient)
         } catch {
             toast.error(t('staffLook.sendFailed'))
         }
