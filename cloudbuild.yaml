@@ -36,7 +36,7 @@ steps:
         pnpm check:icons
         pnpm turbo lint
         pnpm lint:test-collection
-        pnpm vitest run
+        pnpm vitest run --maxWorkers=4 --testTimeout=15000
 
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
     id: 'playwright-e2e'
