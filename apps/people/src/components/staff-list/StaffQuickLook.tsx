@@ -1,25 +1,26 @@
 /**
- * One staff member at a glance, kept short: today, three figures, the set-up
- * strip, the one thing that needs doing, and Open full profile. Details live
- * on the profile.
+ * One staff member at a glance, as on the canvas: who (job, subject, staff
+ * ID) with call and email, today; classrooms, students and leave this year;
+ * the four set-up steps as bars; what needs doing; Message, Open full profile
+ * and the status change.
  */
-import { Check, Mail, Phone } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { Mail, Phone, RefreshCw, Send, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { Button, QuickLookPanel, cn } from '@edforge/ui'
-import type { PersonRow, Readiness } from '../../lib/people'
-import { ACTION_HUE, nextAction, type QuickAction } from './quick-action'
-import { PersonCell, TodayChip } from '../people-ui/parts'
-import { tonal } from '../people-ui/tones'
+import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
+import { isTaken, jobKey, workingDaysOff, type PersonRow, type Readiness } from '../../lib/people'
+import { useStaffLeaveRequests } from '../../hooks/useStaff'
+import { useSchoolDays } from '../../hooks/usePeopleData'
+import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
+import { ACTION_HUE, daysAgo, nextAction, type QuickAction } from './quick-action'
+import { TodayChip } from '../people-ui/parts'
+import { Pending } from '../people-ui/kit'
+import { SOFT, tonal } from '../people-ui/tones'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
-
-function years(from: string, to: string): { y: number; m: number } {
-  const a = new Date(`${from.slice(0, 10)}T00:00:00Z`)
-  const b = new Date(`${to.slice(0, 10)}T00:00:00Z`)
-  const months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0)
-  return { y: Math.floor(Math.max(0, months) / 12), m: Math.max(0, months) % 12 }
-}
+const ICON = 'grid h-8 w-8 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] [&_svg]:h-4 [&_svg]:w-4'
 
 export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAction, onChangeStatus, canManage }: {
   row: PersonRow
@@ -29,16 +30,39 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
   onOpen: () => void
   onAction: (action: QuickAction) => void
   onChangeStatus?: () => void
-  /** TenantAdmin or a lead of the school: may act on the person. */
+  /** TenantAdmin: may act on the person. */
   canManage: boolean
 }) {
   const { t, i18n } = useTranslation('people')
   const { format } = useSchoolDate()
   const n = (v: number) => localDigits(v, i18n.language)
+  const schoolId = row.staff.primarySchoolId
+  const schoolDays = useSchoolDays(schoolId)
+  const year = useCurrentAcademicYear(schoolId).data
+  const leave = useStaffLeaveRequests(row.id).data
+  const leaveDays = useMemo(() => {
+    if (!leave || !year?.startDate) return null
+    const from = year.startDate.slice(0, 10)
+    const to = (year.endDate ?? today).slice(0, 10)
+    return leave.filter((l) => isTaken(l.status)).reduce((sum, l) => sum + workingDaysOff(l, schoolDays, from, to), 0)
+  }, [leave, year?.startDate, year?.endDate, schoolDays, today])
   const action = canManage ? nextAction(row) : undefined
-  const tenure = row.staff.hireDate ? years(row.staff.hireDate, today) : null
   const facts = FACTS.filter((k) => row.readiness[k] !== null)
-  const iconLink = cn('grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]')
+  const job = t(jobKey(row.staff.role), { defaultValue: row.staff.role })
+  const todos: Array<{ id: string; text: ReactNode; act?: ReactNode }> = []
+  if (action) {
+    const invited = action === 'resendLogin' && row.account?.lastInvitedAt
+    todos.push({
+      id: action,
+      text: invited ? t('staffLook.invitedAgo', { when: daysAgo(t, row.account?.lastInvitedAt, today) }) : t(`staffLook.todo.${action}`, { name: row.staff.firstName }),
+      act: <button type="button" className={tonal(ACTION_HUE[action])} onClick={() => onAction(action)}>{t(`staffLook.do.${action}`)}</button>,
+    })
+  }
+  if ((row.today.kind === 'leave' || row.today.kind === 'long') && row.teaching.classrooms.length > 0) {
+    todos.push({ id: 'cover', text: <>{t('staffLook.cover', { name: row.staff.firstName })} <Pending>{t('staffLook.needsBackend')}</Pending></> })
+  }
+  if (row.waiting) todos.push({ id: 'waiting', text: t('staffLook.waiting', { dates: format(row.waiting.startDate, 'monthDay') }) })
+
   return (
     <QuickLookPanel
       label={t('staffLook.label')}
@@ -46,73 +70,81 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       closeLabel={t('staffLook.close')}
       returnFocus={returnFocus}
       status={
-        <span className="flex items-center">
+        <span className="flex items-center gap-1.5">
           {row.staff.phone && (
-            <a href={`tel:${row.staff.phone.replace(/\s+/g, '')}`} className={iconLink} aria-label={t('staffLook.call', { name: row.name })}>
-              <Phone className="h-4 w-4" aria-hidden="true" />
+            <a href={`tel:${row.staff.phone.replace(/\s+/g, '')}`} className={cn(ICON, SOFT.blue)} aria-label={t('staffLook.call', { name: row.name })}>
+              <Phone aria-hidden="true" />
             </a>
           )}
           {row.staff.email && (
-            <a href={`mailto:${row.staff.email}`} className={iconLink} aria-label={t('staffLook.email', { name: row.name })}>
-              <Mail className="h-4 w-4" aria-hidden="true" />
+            <a href={`mailto:${row.staff.email}`} className={cn(ICON, SOFT.blue)} aria-label={t('staffLook.email', { name: row.name })}>
+              <Mail aria-hidden="true" />
             </a>
           )}
         </span>
       }
       top={
-        <>
-          <PersonCell row={row} size="lg" />
-          {row.today.kind !== 'working' && <span className="flex flex-wrap items-center gap-2"><TodayChip today={row.today} /></span>}
-        </>
+        <span className="flex min-w-0 items-start gap-3.5">
+          <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" />
+          <span className="flex min-w-0 flex-col gap-1.5 pt-1">
+            <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
+            <span className="text-xs text-[rgb(var(--text-secondary))]">
+              {[job, row.staff.title].filter(Boolean).join(' · ')}
+              {row.staff.staffUniqueId && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{row.staff.staffUniqueId}</b></>}
+            </span>
+            {row.today.kind !== 'working' && <span><TodayChip today={row.today} joined /></span>}
+          </span>
+        </span>
       }
-      actions={
-        <>
-          <Button className="flex-1" onClick={onOpen}>{t('staffLook.openProfile')}</Button>
-          {canManage && onChangeStatus && <Button variant="outline" onClick={onChangeStatus}>{t('staffLook.changeStatus')}</Button>}
-        </>
+      footer={
+        <div className="-mx-5 -mb-4 flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-3">
+          {row.staff.email && (
+            <a href={`mailto:${row.staff.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {t('staffLook.message')}
+            </a>
+          )}
+          <button type="button" className={cn(tonal('teal'), 'h-9')} onClick={onOpen}>
+            <User className="h-4 w-4" aria-hidden="true" />
+            {t('staffLook.openProfile')}
+          </button>
+          {canManage && onChangeStatus && (
+            <button type="button" className={cn(ICON, SOFT.red, 'ml-auto')} onClick={onChangeStatus} aria-label={t('staffLook.statusIcon')} title={t('staffLook.statusIcon')}>
+              <RefreshCw aria-hidden="true" />
+            </button>
+          )}
+        </div>
       }
     >
       <div className="grid grid-cols-3 gap-2">
-        <Stat value={row.readiness.classrooms === null && row.teaching.classrooms.length === 0 ? '—' : n(row.teaching.classrooms.length)} label={t('staffLook.classrooms')} />
-        <Stat value={row.teaching.periods === null ? '—' : n(row.teaching.periods)} label={t('staffLook.periods')} />
-        <Stat
-          value={tenure ? (tenure.y > 0 ? t('staffLook.years', { count: tenure.y, n: n(tenure.y) }) : t('staffLook.months', { count: tenure.m, n: n(tenure.m) })) : '—'}
-          label={row.staff.hireDate ? t('staffLook.since', { date: format(row.staff.hireDate, 'monthDay') }) : t('staffLook.joined')}
-        />
+        <Stat value={row.readiness.classrooms === null && row.teaching.classrooms.length === 0 ? '—' : n(row.teaching.classrooms.length)} label={t('staffLook.classroomsLow')} />
+        <Stat value={row.teaching.students ? n(row.teaching.students) : '—'} label={t('staffLook.students')} />
+        <Stat value={leaveDays === null ? '—' : t('staffLook.days', { count: leaveDays, n: n(leaveDays) })} label={t('staffLook.leaveYear')} />
       </div>
 
       {row.readyOf > 0 && (
-        <section aria-label={t('staffLook.setUp')}>
-          <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('staffLook.setUpCount', { ready: row.ready, of: row.readyOf })}</h3>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {facts.map((k) => {
-              const done = row.readiness[k]
-              return (
-                <li key={k} className={cn('flex items-center gap-1.5 text-xs font-semibold', done ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--crayon-gold-ink))]')}>
-                  <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full', done ? 'bg-[rgb(var(--crayon-teal-soft))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} aria-hidden="true">
-                    {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                  </span>
-                  <span>{t(`ready.fact.${k}`)}</span>
-                  <span className="sr-only">{done ? t('ready.done') : t('ready.missing')}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <ul className={cn('grid gap-1.5', facts.length === 4 ? 'grid-cols-4' : 'grid-cols-3')} aria-label={t('staffLook.setUpCount', { ready: row.ready, of: row.readyOf })}>
+          {facts.map((k) => {
+            const done = row.readiness[k]
+            return (
+              <li key={k} className="flex flex-col gap-1.5">
+                <i className={cn('block h-1.5 rounded-full', done ? 'bg-[rgb(var(--crayon-teal))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} aria-hidden="true" />
+                <span className={cn('text-center text-xs', done ? 'text-[rgb(var(--text-secondary))]' : 'font-bold text-[rgb(var(--crayon-gold-ink))]')}>
+                  {t(`ready.fact.${k}`)}
+                  <span className="sr-only"> {done ? t('ready.done') : t('ready.missing')}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
-      {action && (
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--crayon-gold-soft)/0.6)] py-2 pl-3 pr-2 text-sm text-[rgb(var(--text-primary))]">
-          <span className="min-w-0">{t(`staffLook.todo.${action}`, { name: row.staff.firstName })}</span>
-          <button type="button" className={tonal(ACTION_HUE[action])} onClick={() => onAction(action)}>{t(`staffLook.do.${action}`)}</button>
+      {todos.map((d) => (
+        <div key={d.id} className="flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--crayon-gold-soft)/0.7)] py-2.5 pl-3 pr-2 text-sm leading-5 text-[rgb(var(--text-primary))]">
+          <span className="min-w-0">{d.text}</span>
+          {d.act}
         </div>
-      )}
-
-      {row.waiting && (
-        <p className="text-sm text-[rgb(var(--text-secondary))]">
-          {t('staffLook.waiting', { dates: format(row.waiting.startDate, 'monthDay') })}
-        </p>
-      )}
+      ))}
     </QuickLookPanel>
   )
 }

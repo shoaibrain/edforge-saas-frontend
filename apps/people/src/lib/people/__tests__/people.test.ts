@@ -7,14 +7,12 @@ import {
   leaveHue,
   leaveTypeKey,
   offeredLeaveTypes,
-  pageOf,
   rosterCounts,
   suggestedSignInRole,
   teachingByStaff,
   validateLeaveSearch,
   validateProfileSearch,
   validateStaffSearch,
-  withPageReset,
   workingDaysOff,
   familyOf,
 } from '..'
@@ -197,25 +195,21 @@ describe('buildRoster and rosterCounts', () => {
     expect(filterRoster(rows, { text: 'sita' }).length).toBe(2)
     expect(filterRoster(rows, { job: 'teacher' }).length).toBe(3)
     expect(filterRoster(rows, { sort: 'joined' })[0].id).toBe(noLogin.staffId)
+    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 2)).toEqual([suspended.staffId, noLogin.staffId])
+    expect(filterRoster(rows, { login: 'invited' }).map((r) => r.id)).toEqual([invited.staffId])
   })
 })
 
 describe('URL state', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', page: '3', size: '50', sort: 'ready', q: 'sita ' })).toEqual({
-      q: 'sita ', chip: 'left', flag: undefined, job: undefined, sort: 'ready', sel: undefined, page: 3, size: 50,
+    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', shown: '30', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
+      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, shown: 30,
     })
-    expect(validateStaffSearch({ page: '1', size: '13' })).toMatchObject({ page: undefined, size: undefined })
+    expect(validateStaffSearch({ shown: '10', view: 'grid' })).toMatchObject({ shown: undefined, view: undefined })
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })
     expect(validateLeaveSearch({ f: 'exam', day: '2026-12-09', month: 'nope', rec: '1' })).toMatchObject({ f: 'exam', day: '2026-12-09', month: undefined, rec: true })
   })
 
-  it('resets the page unless the patch sets it, and slices a page', () => {
-    expect(withPageReset<{ page?: number; chip?: string }>({ chip: 'left' })).toEqual({ chip: 'left', page: undefined })
-    expect(withPageReset<{ page?: number }>({ page: 2 })).toEqual({ page: 2 })
-    expect(pageOf([1, 2, 3, 4, 5], 2, 2)).toEqual({ rows: [3, 4], page: 2, pages: 3, from: 3, to: 4, total: 5 })
-    expect(pageOf([1], 9, 25).page).toBe(1)
-  })
 })

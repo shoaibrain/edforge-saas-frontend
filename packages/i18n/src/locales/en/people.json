@@ -960,7 +960,7 @@
     "missing": "missing",
     "fact": {
       "record": "Record",
-      "job": "Job",
+      "job": "Role",
       "login": "Login",
       "classrooms": "Classrooms"
     }
@@ -975,7 +975,9 @@
       "terminated": "Let go",
       "resigned": "Resigned",
       "retired": "Retired"
-    }
+    },
+    "back": "back {{date}}",
+    "endsToday": "today"
   },
   "login": {
     "active": "Signs in",
@@ -1047,16 +1049,33 @@
       "cantSignIn_one": "{{n}} can't sign in",
       "cantSignIn_other": "{{n}} can't sign in",
       "todo": "To do",
-      "allClear": "Nothing needs you"
+      "allClear": "Nothing needs you",
+      "everyone": "everyone who works here",
+      "workingToday2": "Working today",
+      "ofOnStaff2": "of {{n}} on staff",
+      "leftThisYear_one": "{{n}} left this year",
+      "leftThisYear_other": "{{n}} left this year",
+      "seeAway": "See who's away",
+      "canSignIn": "of {{n}} can sign in",
+      "loginWhy": "Teachers need a login to take attendance and record marks",
+      "pickOne": "Pick one to show those staff"
     },
     "toolbar": {
-      "search": "Search name, email or staff ID",
+      "search": "Name, staff ID, phone or email",
       "job": "Job",
       "anyJob": "Any job",
       "sort": "Sort",
       "sortName": "Name",
       "sortReady": "Least set up",
-      "sortJoined": "Newest"
+      "sortJoined": "Newest",
+      "role": "Role",
+      "anyRole": "Any role",
+      "login": "Login",
+      "anyLogin": "Any",
+      "sortLook": "Needs a look first",
+      "view": "View",
+      "list": "List",
+      "cards": "Cards"
     },
     "showing": {
       "search_one": "{{count}} match",
@@ -1064,7 +1083,11 @@
       "flag_one": "{{count}} {{what}}",
       "flag_other": "{{count}} {{what}}",
       "chip_one": "{{count}} {{what}}",
-      "chip_other": "{{count}} {{what}}"
+      "chip_other": "{{count}} {{what}}",
+      "everyone": "Showing everyone on staff",
+      "what": "Showing {{what}}",
+      "match_one": "Showing {{count}} match",
+      "match_other": "Showing {{count}} matches"
     },
     "table": {
       "caption": "Staff at this school",
@@ -1084,7 +1107,9 @@
     "empty": {
       "none": "Nobody on file yet",
       "filtered": "Nobody matches these filters",
-      "clear": "Clear the filters"
+      "clear": "Clear the filters",
+      "searched": "No one on staff matches “{{q}}”",
+      "tryAnother": "Try another name, or"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",
@@ -1092,7 +1117,9 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {{page}}",
-      "nav": "Pages"
+      "nav": "Pages",
+      "showing": "Showing {{shown}} of {{total}}",
+      "showMore": "Show {{n}} more"
     },
     "bulk": {
       "label": "Selected staff",
@@ -1104,7 +1131,30 @@
       "sent_one": "Login sent to {{count}} person",
       "sent_other": "Logins sent to {{count}} people",
       "failed_one": "Could not send to {{names}}",
-      "failed_other": "Could not send to {{count}} people: {{names}}"
+      "failed_other": "Could not send to {{count}} people: {{names}}",
+      "selected": "{{n}} selected",
+      "message": "Message",
+      "clear": "Clear selection"
+    },
+    "key": {
+      "setUp": "Set up",
+      "facts": "record · role · login · classrooms (teachers only)",
+      "today": "Today",
+      "dates": "Dates in BS, AD beneath"
+    },
+    "row": {
+      "noPhone": "No phone number",
+      "stillSignsIn": "Left, still signs in",
+      "classrooms_one": "classroom",
+      "classrooms_other": "classrooms",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
+      "none": "None",
+      "coveredAway": "covered while away",
+      "noClassroom": "No classroom",
+      "paused": "Paused",
+      "lastSeen": "last seen {{when}}",
+      "since": "since {{date}}"
     }
   },
   "staffLook": {
@@ -1141,8 +1191,21 @@
       "assignClassroom": "Assign classroom",
       "addPhone": "Add phone",
       "backToWorking": "Back to working",
-      "completeRecord": "Complete record"
-    }
+      "completeRecord": "Complete record",
+      "findCover": "Find cover"
+    },
+    "classroomsLow": "classrooms",
+    "students": "students",
+    "leaveYear": "leave this year",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "message": "Message",
+    "statusIcon": "Change status",
+    "invitedAgo": "Invited {{when}}, not signed in yet",
+    "cover": "Classes need cover while {{name}} is away",
+    "needsBackend": "needs backend",
+    "sent": "Invite sent again to {{name}}",
+    "sendFailed": "The invite could not be sent"
   },
   "profile": {
     "crumbs": "Back",
@@ -1630,5 +1693,10 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}"
+  },
+  "time": {
+    "today": "today",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
   }
 }

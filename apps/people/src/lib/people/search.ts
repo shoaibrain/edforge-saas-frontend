@@ -17,18 +17,8 @@ const isoDay = (v: unknown): string | undefined => {
   const s = str(v)
   return s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : undefined
 }
-export const PAGE_SIZES = [25, 50, 100] as const
-export type PageSize = (typeof PAGE_SIZES)[number]
-const pageNo = (v: unknown): number | undefined => {
-  const n = Number(str(v))
-  return Number.isInteger(n) && n > 1 ? n : undefined
-}
-const pageSize = (v: unknown): PageSize | undefined => {
-  const n = Number(str(v))
-  return (PAGE_SIZES as readonly number[]).includes(n) ? (n as PageSize) : undefined
-}
-
-export const STAFF_SORTS = ['name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
+export const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
+export const LOGIN_FILTERS = ['active', 'invited', 'none', 'disabled'] as const
 
 export interface StaffSearch {
   q?: string
@@ -36,10 +26,12 @@ export interface StaffSearch {
   chip?: StaffChip
   flag?: StaffFlag
   job?: string
+  login?: (typeof LOGIN_FILTERS)[number]
   sort?: StaffSort
+  view?: 'cards'
   sel?: string
-  page?: number
-  size?: PageSize
+  /** How many rows show: 15, then "Show N more". */
+  shown?: number
 }
 
 export function validateStaffSearch(raw: Raw): StaffSearch {
@@ -48,16 +40,15 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
     chip: oneOf(raw.chip, CHIPS),
     flag: oneOf(raw.flag, FLAGS),
     job: str(raw.job),
+    login: oneOf(raw.login, LOGIN_FILTERS),
     sort: oneOf(raw.sort, STAFF_SORTS),
+    view: oneOf(raw.view, ['cards'] as const),
     sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
+    shown: (() => {
+      const n = Number(str(raw.shown))
+      return Number.isInteger(n) && n > 15 ? n : undefined
+    })(),
   }
-}
-
-/** A change to what is listed goes back to page 1. */
-export function withPageReset<T extends { page?: number }>(patch: Partial<T>): Partial<T> {
-  return 'page' in patch ? patch : { ...patch, page: undefined }
 }
 
 export const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
@@ -109,22 +100,4 @@ export interface AttendanceSearch {
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
   return { date: isoDay(raw.date), q: typed(raw.q) }
-}
-
-export interface PageSlice<T> {
-  rows: T[]
-  page: number
-  pages: number
-  from: number
-  to: number
-  total: number
-}
-
-export function pageOf<T>(rows: readonly T[], page: number | undefined, size: number): PageSlice<T> {
-  const total = rows.length
-  const pages = Math.max(1, Math.ceil(total / size))
-  const at = Math.min(Math.max(1, page ?? 1), pages)
-  const start = (at - 1) * size
-  const shown = rows.slice(start, start + size)
-  return { rows: shown, page: at, pages, from: total ? start + 1 : 0, to: start + shown.length, total }
 }

@@ -8,7 +8,7 @@
  */
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
-import { teaches } from './jobs'
+import { familyOf, teaches, type JobFamily } from './jobs'
 import type { SectionLite } from './types'
 
 export const ENDED: ReadonlySet<string> = new Set(['terminated', 'resigned', 'retired'])
@@ -40,6 +40,8 @@ export type StaffChip = (typeof CHIPS)[number]
 
 export interface Teaching {
   classrooms: SectionLite[]
+  /** Students across the classrooms. */
+  students: number
   /** Meetings a week across the classrooms; null when none of them has a timetable. */
   periods: number | null
 }
@@ -62,7 +64,17 @@ export interface PersonRow {
   waiting?: LeaveRequestResponseDto
   /** The next approved leave that starts after today, if any. */
   nextLeave?: LeaveRequestResponseDto
+  /** From the user account, when the caller may read it. */
+  account?: AccountInfo
   flag?: StaffFlag
+}
+
+/** The parts of a user account People shows: when the last invite went, the last sign-in, 2-step, sign-in roles. */
+export interface AccountInfo {
+  lastInvitedAt?: string
+  lastLoginAt?: string
+  mfaEnabled?: boolean
+  roles: string[]
 }
 
 export const fullName = (s: Pick<StaffResponseDto, 'firstName' | 'middleName' | 'lastSurname'>): string =>
@@ -76,8 +88,9 @@ export function teachingByStaff(sections: readonly SectionLite[]): Map<string, T
       ? s.staff.filter((m) => !m.endDate).map((m) => m.staffId)
       : [s.primaryTeacherId, ...(s.coTeacherIds ?? [])].filter((x): x is string => !!x)
     for (const id of new Set(ids)) {
-      const t = out.get(id) ?? { classrooms: [], periods: null }
+      const t = out.get(id) ?? { classrooms: [], students: 0, periods: null }
       t.classrooms.push(s)
+      t.students += s.enrolledCount ?? s.studentCount ?? 0
       if (s.meetings?.length) t.periods = (t.periods ?? 0) + s.meetings.length
       out.set(id, t)
     }
@@ -116,6 +129,8 @@ export interface RosterInput {
   today: string
   /** First day of the current academic year; people hired on or after it are new. */
   yearStart?: string
+  /** User accounts by userId (GET /users?schoolId). */
+  accounts?: ReadonlyMap<string, AccountInfo>
 }
 
 export function buildRoster(input: RosterInput): PersonRow[] {
@@ -132,7 +147,7 @@ export function buildRoster(input: RosterInput): PersonRow[] {
     const leaves = (leavesBy.get(staff.staffId) ?? []).slice().sort((a, b) => a.startDate.localeCompare(b.startDate))
     const today = todayOf(staff, leaves, input.today)
     const login = loginOf(staff)
-    const t = teaching.get(staff.staffId) ?? { classrooms: [], periods: null }
+    const t = teaching.get(staff.staffId) ?? { classrooms: [], students: 0, periods: null }
     const assigned = (staff.schoolAssignments ?? []).some((a) => a.schoolId === input.schoolId && !a.endDate) || staff.primarySchoolId === input.schoolId
     const readiness: Readiness = {
       record: !!(staff.staffUniqueId && staff.phone && staff.birthDate),
@@ -156,6 +171,7 @@ export function buildRoster(input: RosterInput): PersonRow[] {
       teaching: t,
       waiting: leaves.find((l) => isWaiting(l.status)),
       nextLeave: leaves.find((l) => isTaken(l.status) && l.startDate.slice(0, 10) > input.today),
+      account: staff.userId ? input.accounts?.get(staff.userId) : undefined,
     }
     return { ...base, flag: flagOf(base) }
   })
@@ -193,9 +209,15 @@ export interface RosterCounts {
   chips: Record<StaffChip, number>
   /** Teachers by classroom count: none, 1–2, 3–4, 5–6, 7+. */
   load: [number, number, number, number, number]
+  /** People on staff by job family. */
+  families: Record<JobFamily, number>
+  /** Left since the start of the year. */
+  leftThisYear: number
+  /** Signs in with 2-step on, of those who sign in; null when accounts weren't read. */
+  mfaOn: number | null
 }
 
-export function rosterCounts(rows: readonly PersonRow[]): RosterCounts {
+export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): RosterCounts {
   const on = rows.filter((r) => r.onStaff)
   const flags = Object.fromEntries(FLAGS.map((f) => [f, rows.filter((r) => r.flag === f).length])) as Record<StaffFlag, number>
   const chips = Object.fromEntries(CHIPS.map((c) => [c, rows.filter((r) => inChip(r, c)).length])) as Record<StaffChip, number>
@@ -206,7 +228,13 @@ export function rosterCounts(rows: readonly PersonRow[]): RosterCounts {
     const n = r.teaching.classrooms.length
     load[n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4] += 1
   }
+  const families: Record<JobFamily, number> = { teaching: 0, leadership: 0, office: 0, care: 0 }
+  for (const r of on) families[familyOf(r.staff.role)] += 1
+  const anyAccount = rows.some((r) => r.account)
   return {
+    families,
+    leftThisYear: rows.filter((r) => r.today.kind === 'left' && (!r.today.on || r.today.on.slice(0, 10) >= yearStart)).length,
+    mfaOn: anyAccount ? on.filter((r) => r.login === 'active' && r.account?.mfaEnabled).length : null,
     onStaff: on.length,
     working: chips.working,
     away: chips.leave,
@@ -222,12 +250,12 @@ export function rosterCounts(rows: readonly PersonRow[]): RosterCounts {
   }
 }
 
-export type StaffSort = 'name' | 'ready' | 'joined'
+export type StaffSort = 'look' | 'name' | 'ready' | 'joined'
 
 
 export function filterRoster(
   all: readonly PersonRow[],
-  q: { text?: string; chip?: StaffChip; flag?: StaffFlag; job?: string; sort?: StaffSort },
+  q: { text?: string; chip?: StaffChip; flag?: StaffFlag; job?: string; login?: string; sort?: StaffSort },
 ): PersonRow[] {
   const text = q.text?.trim().toLowerCase()
   let rows = all.filter((r) => {
@@ -236,11 +264,14 @@ export function filterRoster(
     return inChip(r, q.chip ?? 'staff')
   })
   if (q.job) rows = rows.filter((r) => r.staff.role === q.job)
+  if (q.login) rows = rows.filter((r) => r.login === q.login)
+  const lookRank = (r: PersonRow) => (r.flag ? FLAGS.indexOf(r.flag) : r.today.kind === 'suspended' ? -1 : FLAGS.length + (r.today.kind === 'working' ? 1 : 0))
   const byName = (a: PersonRow, b: PersonRow) => a.name.localeCompare(b.name)
   const sorters: Record<StaffSort, (a: PersonRow, b: PersonRow) => number> = {
+    look: (a, b) => lookRank(a) - lookRank(b) || a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),
     name: byName,
     ready: (a, b) => a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),
     joined: (a, b) => (b.staff.hireDate ?? '').localeCompare(a.staff.hireDate ?? '') || byName(a, b),
   }
-  return rows.slice().sort(sorters[q.sort ?? 'name'])
+  return rows.slice().sort(sorters[q.sort ?? 'look'])
 }

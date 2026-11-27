@@ -104,8 +104,7 @@ describe('People › Staff', () => {
   it('makes the band, chips and flags agree with the rows', async () => {
     renderPage()
     const band = await screen.findByRole('region', { name: 'staffList.band.label' })
-    await within(band).findByText('3')
-    expect(screen.getByRole('button', { name: /chips\.staff 3/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /chips\.staff 3/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /chips\.leave 1/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /chips\.left 1/ })).toBeTruthy()
     expect(within(band).getByRole('button', { name: /flags\.leftlogin\(1\)/ })).toBeTruthy()

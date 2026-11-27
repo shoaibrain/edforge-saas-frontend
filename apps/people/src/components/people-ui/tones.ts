@@ -14,7 +14,8 @@ export const SOFT: Record<Hue | 'muted', string> = {
   muted: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
-const RING: Record<Hue, string> = {
+const RING: Record<Hue | 'muted', string> = {
+  muted: 'hover:shadow-[inset_0_0_0_1.5px_rgb(var(--border-primary))]',
   teal: 'hover:shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-teal))]',
   blue: 'hover:shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-blue))]',
   gold: 'hover:shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]',
@@ -38,7 +39,7 @@ export const softOf = (hue: Hue | 'muted') => SOFT[hue]
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
 
 /** Teal opens or gives, red ends (always through a preview), blue messages or exports. */
-export function tonal(hue: Hue, size: 'sm' | 'md' = 'sm'): string {
+export function tonal(hue: Hue | 'muted', size: 'sm' | 'md' = 'sm'): string {
   return cn(
     'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-shadow disabled:opacity-50',
     size === 'sm' ? 'h-8 rounded-lg px-3 text-sm' : 'h-10 rounded-xl px-4 text-sm',

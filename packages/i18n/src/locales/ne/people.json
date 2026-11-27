@@ -960,7 +960,7 @@
     "missing": "बाँकी",
     "fact": {
       "record": "अभिलेख",
-      "job": "काम",
+      "job": "भूमिका",
       "login": "लगइन",
       "classrooms": "कक्षा"
     }
@@ -975,7 +975,9 @@
       "terminated": "हटाइएको",
       "resigned": "राजीनामा",
       "retired": "अवकाश"
-    }
+    },
+    "back": "{{date}} फर्कने",
+    "endsToday": "आज"
   },
   "login": {
     "active": "लगइन गर्छ",
@@ -1047,16 +1049,33 @@
       "cantSignIn_one": "{{n}} लगइन गर्न सक्दैन",
       "cantSignIn_other": "{{n}} लगइन गर्न सक्दैनन्",
       "todo": "गर्नुपर्ने",
-      "allClear": "केही गर्नुपर्ने छैन"
+      "allClear": "केही गर्नुपर्ने छैन",
+      "everyone": "यहाँ काम गर्ने सबै",
+      "workingToday2": "आज काममा",
+      "ofOnStaff2": "{{n}} कर्मचारीमध्ये",
+      "leftThisYear_one": "यो वर्ष {{n}} जना छाडे",
+      "leftThisYear_other": "यो वर्ष {{n}} जना छाडे",
+      "seeAway": "को बिदामा छ हेर्नुहोस्",
+      "canSignIn": "{{n}} मध्ये साइन इन गर्न सक्ने",
+      "loginWhy": "हाजिरी लिन र अङ्क राख्न शिक्षकलाई लगइन चाहिन्छ",
+      "pickOne": "ती कर्मचारी देखाउन एउटा छान्नुहोस्"
     },
     "toolbar": {
-      "search": "नाम, इमेल वा कर्मचारी आईडी खोज्नुहोस्",
+      "search": "नाम, कर्मचारी ID, फोन वा इमेल",
       "job": "काम",
       "anyJob": "जुनसुकै काम",
       "sort": "क्रम",
       "sortName": "नाम",
       "sortReady": "कम तयार",
-      "sortJoined": "नयाँ पहिले"
+      "sortJoined": "नयाँ पहिले",
+      "role": "भूमिका",
+      "anyRole": "कुनै पनि भूमिका",
+      "login": "लगइन",
+      "anyLogin": "कुनै पनि",
+      "sortLook": "पहिले हेर्नुपर्ने",
+      "view": "दृश्य",
+      "list": "सूची",
+      "cards": "कार्ड"
     },
     "showing": {
       "search_one": "{{count}} मिल्यो",
@@ -1064,7 +1083,11 @@
       "flag_one": "{{count}} {{what}}",
       "flag_other": "{{count}} {{what}}",
       "chip_one": "{{count}} {{what}}",
-      "chip_other": "{{count}} {{what}}"
+      "chip_other": "{{count}} {{what}}",
+      "everyone": "सबै कर्मचारी देखाउँदै",
+      "what": "{{what}} देखाउँदै",
+      "match_one": "{{count}} मेल देखाउँदै",
+      "match_other": "{{count}} मेल देखाउँदै"
     },
     "table": {
       "caption": "यो विद्यालयका कर्मचारी",
@@ -1084,7 +1107,9 @@
     "empty": {
       "none": "अहिलेसम्म कोही अभिलेखमा छैन",
       "filtered": "यी फिल्टरसँग कोही मिलेन",
-      "clear": "फिल्टर हटाउनुहोस्"
+      "clear": "फिल्टर हटाउनुहोस्",
+      "searched": "“{{q}}” सँग कोही मेल खाँदैन",
+      "tryAnother": "अर्को नाम खोज्नुहोस्, वा"
     },
     "footer": {
       "range": "{{total}} मध्ये {{from}}–{{to}}",
@@ -1092,7 +1117,9 @@
       "previous": "अघिल्लो",
       "next": "अर्को",
       "page": "पृष्ठ {{page}}",
-      "nav": "पृष्ठहरू"
+      "nav": "पृष्ठहरू",
+      "showing": "{{total}} मध्ये {{shown}} देखाउँदै",
+      "showMore": "थप {{n}} देखाउनुहोस्"
     },
     "bulk": {
       "label": "छानिएका कर्मचारी",
@@ -1104,7 +1131,30 @@
       "sent_one": "{{count}} जनालाई लगइन पठाइयो",
       "sent_other": "{{count}} जनालाई लगइन पठाइयो",
       "failed_one": "{{names}} लाई पठाउन सकिएन",
-      "failed_other": "{{count}} जनालाई पठाउन सकिएन: {{names}}"
+      "failed_other": "{{count}} जनालाई पठाउन सकिएन: {{names}}",
+      "selected": "{{n}} छानिए",
+      "message": "सन्देश",
+      "clear": "छनोट हटाउनुहोस्"
+    },
+    "key": {
+      "setUp": "तयारी",
+      "facts": "विवरण · भूमिका · लगइन · कक्षा (शिक्षक मात्र)",
+      "today": "आज",
+      "dates": "मिति वि.सं.मा, तल ई.सं."
+    },
+    "row": {
+      "noPhone": "फोन नम्बर छैन",
+      "stillSignsIn": "छाडिसके, अझै साइन इन हुन्छ",
+      "classrooms_one": "कक्षा",
+      "classrooms_other": "कक्षा",
+      "students_one": "{{n}} विद्यार्थी",
+      "students_other": "{{n}} विद्यार्थी",
+      "none": "छैन",
+      "coveredAway": "बिदामा हुँदा अरूले हेर्ने",
+      "noClassroom": "कक्षा छैन",
+      "paused": "रोकिएको",
+      "lastSeen": "अन्तिम पटक {{when}}",
+      "since": "{{date}} देखि"
     }
   },
   "staffLook": {
@@ -1141,8 +1191,21 @@
       "assignClassroom": "कक्षा दिनुहोस्",
       "addPhone": "फोन थप्नुहोस्",
       "backToWorking": "काममा फर्काउनुहोस्",
-      "completeRecord": "अभिलेख पूरा गर्नुहोस्"
-    }
+      "completeRecord": "अभिलेख पूरा गर्नुहोस्",
+      "findCover": "सट्टा खोज्नुहोस्"
+    },
+    "classroomsLow": "कक्षा",
+    "students": "विद्यार्थी",
+    "leaveYear": "यो वर्षको बिदा",
+    "days_one": "{{n}} दिन",
+    "days_other": "{{n}} दिन",
+    "message": "सन्देश",
+    "statusIcon": "स्थिति बदल्नुहोस्",
+    "invitedAgo": "{{when}} निम्तो पठाइयो, अझै साइन इन गरेका छैनन्",
+    "cover": "{{name}} बिदामा हुँदा कक्षा हेर्ने कोही चाहिन्छ",
+    "needsBackend": "ब्याकइन्ड चाहिन्छ",
+    "sent": "{{name}} लाई फेरि निम्तो पठाइयो",
+    "sendFailed": "निम्तो पठाउन सकिएन"
   },
   "profile": {
     "crumbs": "पछाडि",
@@ -1630,5 +1693,10 @@
     "unsaved": "परिवर्तन सुरक्षित भएका छैनन्",
     "save": "{{date}} सुरक्षित गर्नुहोस्",
     "saved": "{{date}} को हाजिरी सुरक्षित भयो"
+  },
+  "time": {
+    "today": "आज",
+    "daysAgo_one": "{{count}} दिन अघि",
+    "daysAgo_other": "{{count}} दिन अघि"
   }
 }

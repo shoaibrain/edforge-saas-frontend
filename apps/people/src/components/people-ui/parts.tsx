@@ -7,11 +7,20 @@ import type { ReactNode } from 'react'
 import { Avatar, cn } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
-import { useSchoolDate } from '@edforge/date-utils'
+import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import type { LeaveHue, Login, PersonRow, Readiness, Today } from '../../lib/people'
 import { SOFT, type Hue } from './tones'
-import { jobKey, leaveHue, leaveTypeKey } from '../../lib/people'
+import { addDays, jobKey, leaveHue, leaveTypeKey, teaches } from '../../lib/people'
+import { useActiveSchoolId } from '../../stores/app.store'
+import { useSchoolDays } from '../../hooks/usePeopleData'
+
+/** The first school day after `end`. */
+function backOn(end: string, schoolDays: readonly number[]): string {
+  let d = addDays(end, 1)
+  for (let i = 0; i < 7 && !schoolDays.includes(new Date(`${d}T00:00:00Z`).getUTCDay()); i += 1) d = addDays(d, 1)
+  return d
+}
 
 export function Chip({ hue, children, className }: { hue: Hue | 'muted'; children: ReactNode; className?: string }) {
   return <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-semibold', SOFT[hue], className)}>{children}</span>
@@ -26,7 +35,8 @@ export function Tile({ hue, size = 'md', children }: { hue: Hue | 'muted'; size?
 /** Avatar, name, then "Job · Subject" (or the job title). The staff ID shows only when two people share a name. */
 export function PersonCell({ row, size = 'md', sub }: { row: Pick<PersonRow, 'id' | 'name' | 'sameName' | 'staff'>; size?: 'sm' | 'md' | 'lg'; sub?: ReactNode }) {
   const { t } = useTranslation('people')
-  const line = sub ?? [t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title].filter(Boolean).join(' · ')
+  const job = t(jobKey(row.staff.role), { defaultValue: row.staff.role })
+  const line = sub ?? (teaches(row.staff.role) ? [job, row.staff.title].filter(Boolean).join(' · ') : row.staff.title || job)
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size={size} />
@@ -75,10 +85,19 @@ export function ReadyDots({ row }: { row: Pick<PersonRow, 'readiness' | 'ready' 
 const LEAVE_CHIP: Record<LeaveHue, Hue | 'muted'> = { orange: 'orange', blue: 'blue', gold: 'gold', violet: 'violet', teal: 'teal', muted: 'muted' }
 
 /** Plain "Working" for most people; a chip only for exceptions. */
-export function TodayChip({ today, compact = false }: { today: Today; compact?: boolean }) {
+export function TodayChip({ today, compact = false, joined = false }: { today: Today; compact?: boolean; joined?: boolean }) {
   const { t } = useTranslation('people')
   const archetype = useTenantContext().archetype ?? null
   const { format } = useSchoolDate()
+  const now = useSchoolToday()
+  const schoolDays = useSchoolDays(useActiveSchoolId())
+  /** "Sun 14" within the week, "1 Poush" further out. */
+  const back = (end: string) => {
+    const d = backOn(end, schoolDays)
+    const day = format(d, 'monthDay')
+    if ((Date.parse(d) - Date.parse(now)) / 86_400_000 > 6) return day
+    return `${format(d, 'weekday').split(',')[0].slice(0, 3)} ${day.split(' ')[0]}`
+  }
   switch (today.kind) {
     case 'working':
       return <span className="text-sm text-[rgb(var(--text-secondary))]">{t('today.working')}</span>
@@ -86,10 +105,13 @@ export function TodayChip({ today, compact = false }: { today: Today; compact?: 
     case 'long': {
       const hue = today.kind === 'long' ? 'violet' : LEAVE_CHIP[leaveHue(today.leave.leaveType)]
       const label = today.kind === 'long' ? t('today.longLeave') : t(leaveTypeKey(today.leave.leaveType, archetype))
+      const word = today.kind === 'leave' && today.half ? t('today.halfDay', { what: label }) : label
+      const end = today.leave.endDate.slice(0, 10)
+      if (joined) return <Chip hue={hue}>{word} · {end <= now ? t('today.endsToday') : t('today.back', { date: back(end) })}</Chip>
       return (
         <span className="flex flex-col items-start gap-0.5">
-          <Chip hue={hue}>{today.kind === 'leave' && today.half ? t('today.halfDay', { what: label }) : label}</Chip>
-          {!compact && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('today.backAfter', { date: format(today.leave.endDate, 'monthDay') })}</span>}
+          <Chip hue={hue}>{word}</Chip>
+          {!compact && <span className="text-xs text-[rgb(var(--text-tertiary))]">{today.leave.endDate.slice(0, 10) <= now ? t('today.endsToday') : t('today.back', { date: back(today.leave.endDate.slice(0, 10)) })}</span>}
         </span>
       )
     }

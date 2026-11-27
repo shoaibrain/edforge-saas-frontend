@@ -11,7 +11,8 @@ import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
-import type { SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceEntry, StaffAttendanceRange } from '../lib/people'
+import type { AccountInfo, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceEntry, StaffAttendanceRange } from '../lib/people'
+import { useIsSchoolLead } from '@edforge/abac'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
 
@@ -27,6 +28,7 @@ export const peopleKeys = {
   attendance: (schoolId: string, from: string, to: string) => ['people', 'staff-attendance', schoolId, from, to] as const,
   attendanceAll: (schoolId: string) => ['people', 'staff-attendance', schoolId] as const,
   audit: (schoolId: string) => ['people', 'audit', schoolId] as const,
+  accounts: (schoolId: string) => ['people', 'accounts', schoolId] as const,
 }
 
 /** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
@@ -131,6 +133,39 @@ export function usePeopleAudit(schoolId: string | null | undefined, enabled = tr
   })
 }
 
+interface UserRow {
+  userId: string
+  lastInvitedAt?: string
+  lastLoginAt?: string
+  mfaEnabled?: boolean
+  schoolRoles?: Array<{ schoolId: string; roles?: string[]; role?: string }>
+}
+
+/** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Leaders only. */
+export function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
+  return useQuery<Map<string, AccountInfo>>({
+    queryKey: peopleKeys.accounts(schoolId ?? ''),
+    enabled: enabled && !!schoolId,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const out = new Map<string, AccountInfo>()
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<{ items?: UserRow[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/users', { schoolId, limit: 100, ...(cursor && { cursor }) })
+        for (const u of page.items ?? []) {
+          const here = (u.schoolRoles ?? []).filter((r) => r.schoolId === schoolId)
+          out.set(u.userId, { lastInvitedAt: u.lastInvitedAt, lastLoginAt: u.lastLoginAt, mfaEnabled: u.mfaEnabled, roles: here.flatMap((r) => r.roles ?? (r.role ? [r.role] : [])) })
+        }
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < 10)
+      return out
+    },
+  })
+}
+
 /** The window the roster reads leave in: a month back (who is away now) to two months ahead (coming up). */
 export function rosterLeaveWindow(today: string): { from: string; to: string } {
   return { from: addDays(today, -31), to: addDays(today, 62) }
@@ -147,6 +182,7 @@ export function usePeopleRoster(schoolId: string | null | undefined) {
   const window = rosterLeaveWindow(today)
   const leave = useSchoolLeave(schoolId, window.from, window.to)
   const sections = useSchoolSections(schoolId, year?.yearId)
+  const accounts = useSchoolAccounts(schoolId, useIsSchoolLead(schoolId))
   const rows = useMemo(
     () =>
       buildRoster({
@@ -156,14 +192,17 @@ export function usePeopleRoster(schoolId: string | null | undefined) {
         sections: sections.data ?? [],
         today,
         yearStart: year?.startDate?.slice(0, 10),
+        accounts: accounts.data,
       }),
-    [roster.data, leave.data, sections.data, schoolId, today, year?.startDate],
+    [roster.data, leave.data, sections.data, schoolId, today, year?.startDate, accounts.data],
   )
-  const counts = useMemo(() => rosterCounts(rows), [rows])
+  const counts = useMemo(() => rosterCounts(rows, year?.startDate?.slice(0, 10) ?? ''), [rows, year?.startDate])
   return {
     rows,
     counts,
     today,
+    yearStart: year?.startDate?.slice(0, 10),
+    yearName: year?.name,
     leaves: leave.data?.items ?? ([] as LeaveRequestResponseDto[]),
     ready: roster.isSuccess && (leave.isSuccess || leave.isError),
     /** The school-wide leave read failed (an older server, or no permission): leave shows as unknown. */
