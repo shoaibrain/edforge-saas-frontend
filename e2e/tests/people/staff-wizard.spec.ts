@@ -24,7 +24,7 @@ test.describe('People › Add staff', () => {
     await page.getByRole('radio', { name: 'Teacher', exact: true }).click()
     await page.getByLabel('Job title').fill('Nepali')
     await page.getByRole('textbox', { name: /^Email/ }).fill('sabina.shrestha@e2e.edforge.test')
-    await expect(page.getByText('Classrooms come later, from their profile, once the timetable is set.')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Later, from their profile' })).toBeChecked()
     await page.getByRole('button', { name: 'Add staff', exact: true }).click()
 
     await expect.poll(() => writes.staffCreates.length).toBe(1)

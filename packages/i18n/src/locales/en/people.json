@@ -1394,13 +1394,14 @@
       "pickJob": "Pick a job",
       "email": "Use a working email, like name@school.edu.np",
       "phone": "Check the number",
-      "emergency": "Add both a name and a phone"
+      "emergency": "Write a name and a phone, like Bikram Rai, husband, 98510 33021",
+      "mobile": "Enter 10 digits, starting 97 or 98"
     },
     "gender": {
       "female": "Female",
       "male": "Male",
-      "non_binary": "Non-binary",
-      "prefer_not_to_say": "Not saying"
+      "non_binary": "Other",
+      "prefer_not_to_say": "Prefer not to say"
     },
     "who": {
       "title": "Who",
@@ -1409,7 +1410,9 @@
       "gender": "Gender",
       "born": "Born",
       "staffId": "Staff ID",
-      "staffIdHint": "Made from the initials. Change it if your school uses its own."
+      "staffIdHint": "Made from the initials. Change it if your school uses its own.",
+      "middle": "Middle name",
+      "dob": "Date of birth"
     },
     "job": {
       "title": "Job",
@@ -1436,13 +1439,39 @@
         "librarian": "Library",
         "support_staff": "Driver, Bus 2"
       },
-      "starts": "Starts on",
+      "starts": "Starts",
       "works": "Works",
       "classroomsLater": {
         "she": "Classrooms come later, from her profile, once the timetable is set.",
         "he": "Classrooms come later, from his profile, once the timetable is set.",
         "they": "Classrooms come later, from their profile, once the timetable is set."
-      }
+      },
+      "for": {
+        "she": "what she will do at {{school}}",
+        "he": "what he will do at {{school}}",
+        "they": "what they will do at {{school}}"
+      },
+      "forHere": {
+        "she": "what she will do here",
+        "he": "what he will do here",
+        "they": "what they will do here"
+      },
+      "titleHint": "Shown on the staff card and in lists, for example Accounts or Driver, Bus 2",
+      "titlePh": "e.g. Head of English",
+      "inDays_one": "in {{n}} day",
+      "inDays_other": "in {{n}} days",
+      "startsToday": "today",
+      "teaches": "Teaches",
+      "another": "Another subject",
+      "anotherPh": "Subject, then Enter",
+      "classrooms": "Classrooms",
+      "later": {
+        "she": "Later, from her profile",
+        "he": "Later, from his profile",
+        "they": "Later, from their profile"
+      },
+      "pickNow": "Pick now",
+      "classroomsHint": "Most schools set sections once the timetable is ready. Assign them any time from the profile, under Work, or from the classroom itself."
     },
     "contact": {
       "title": "Contact",
@@ -1455,15 +1484,37 @@
       "eName": "Name",
       "eRelation": "Relationship",
       "eRelationPh": "Husband, mother…",
-      "ePhone": "Phone"
+      "ePhone": "Phone",
+      "reach": {
+        "she": "so the school can reach her",
+        "he": "so the school can reach him",
+        "they": "so the school can reach them"
+      },
+      "mobile": "Mobile",
+      "emailNeeded": "needed for a login",
+      "province": "Province",
+      "municipality": "Municipality",
+      "ward": "Ward and tole",
+      "state": "State",
+      "city": "City",
+      "street": "Street",
+      "pickProvince": "Pick a province",
+      "emergencyPh": "Name, relation and phone"
     },
     "login": {
       "title": "Login",
-      "hint": "A login lets them take attendance and record marks.",
+      "hint": "you can always give one later",
       "now": "Send now",
       "later": "Not now",
       "signsInAs": "Signs in as {{role}}, from the job. Another role, like Accountant, can be given after, on the Access tab.",
-      "pickJobFirst": "Pick a job to see what they'll sign in as."
+      "pickJobFirst": "Pick a job to see what they'll sign in as.",
+      "send": "Send a login",
+      "notNow": {
+        "she": "She goes on the staff list without a login. Send one from her profile a few days before she starts.",
+        "he": "He goes on the staff list without a login. Send one from his profile a few days before he starts.",
+        "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
+      },
+      "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days."
     },
     "rail": {
       "label": "What gets made",
@@ -1493,11 +1544,69 @@
       },
       "subject": "Set up your EdForge login",
       "link": "Sent to {{email}}. The link works for 7 days.",
-      "theirEmail": "their email"
+      "theirEmail": "their email",
+      "cardHead": "{{school}} · Staff card",
+      "photo": "Photo later",
+      "starts": "Starts {{date}}",
+      "count": "{{n}} of {{of}}",
+      "recordT": "Staff record",
+      "recordDone": "Staff ID {{id}} · phone and date of birth",
+      "recordTodo": "Staff ID {{id}} · finish the {{what}}",
+      "whatMobile": "mobile number",
+      "whatDob": "date of birth",
+      "whatBoth": "mobile number and date of birth",
+      "roleT": "School role",
+      "roleDone": "{{job}} from {{date}}",
+      "roleTodo": "Pick a job",
+      "loginT": "Login",
+      "loginNow": "Sent when you press Add staff",
+      "loginLater2": {
+        "she": "Send it from her profile a few days before she starts",
+        "he": "Send it from his profile a few days before he starts",
+        "they": "Send it from their profile a few days before they start"
+      },
+      "roomsT": "Classrooms",
+      "roomsLater": {
+        "she": "Assign later, from her profile",
+        "he": "Assign later, from his profile",
+        "they": "Assign later, from their profile"
+      },
+      "roomsNow": "Pick them right after saving",
+      "noteA": "Nothing is saved or sent until you press",
+      "noteB": "Staff IDs are made from the name and checked against everyone on file, including people who left."
     },
     "done": {
       "plain": "{{name}} added",
       "withLogin": "{{name}} added. Login sent to {{email}}."
+    },
+    "sub": "One person at a time. They get a staff ID now, and a login only if you send one. You can fill the rest in later from their profile.",
+    "onStaff": "{{n}} on staff",
+    "dup": {
+      "left": "{{name}} might already be here.",
+      "leftMore": {
+        "she": "A {{name}} left on {{date}} ({{what}}). If she is coming back, rehire her so her history stays in one place.",
+        "he": "A {{name}} left on {{date}} ({{what}}). If he is coming back, rehire him so his history stays in one place.",
+        "they": "A {{name}} left on {{date}} ({{what}}). If they are coming back, rehire them so their history stays in one place."
+      },
+      "onStaff": "{{name}} is already on staff ({{what}}).",
+      "rehire": "Rehire instead",
+      "open": "Open their profile",
+      "someoneElse": "This is someone else"
+    },
+    "subjects": {
+      "prePrimary": "Pre-primary",
+      "english": "English",
+      "nepali": "Nepali",
+      "maths": "Maths",
+      "science": "Science",
+      "social": "Social studies",
+      "computer": "Computer"
+    },
+    "dock": {
+      "toFinish_one": "{{n}} thing to finish: {{what}}",
+      "toFinish_other": "{{n}} things to finish: {{what}}",
+      "another": "Add another after this",
+      "starts": "starts {{date}}"
     }
   },
   "statusChange": {
