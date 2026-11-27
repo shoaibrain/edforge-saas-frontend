@@ -8,8 +8,8 @@
 
 import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import { useTranslation } from '@edforge/i18n'
 import {
   createStaffTrainingSchema,
   type CreateStaffTrainingDto,
@@ -19,6 +19,7 @@ import { TextField, SelectField, DateField, TextareaField } from '@edforge/forms
 import { Modal, ModalFooter, Button } from '../ui'
 import { useCreateStaffTraining, useUpdateStaffTraining } from '../../hooks'
 import { parseApiError } from '../../services/people.service'
+import { friendlyZodResolver } from '../../lib/form-validation'
 
 // ============================================================================
 // CONSTANTS — mirror the backend Sprint B Zod enums (CEHRD vocabulary)
@@ -65,13 +66,21 @@ export function TrainingModal({
   staffId,
   training,
 }: TrainingModalProps) {
+  const { t } = useTranslation('people')
   const firstInputRef = useRef<HTMLInputElement>(null)
   const isEditing = !!training
   const createTraining = useCreateStaffTraining()
   const updateTraining = useUpdateStaffTraining()
 
   const methods = useForm<CreateStaffTrainingDto>({
-    resolver: zodResolver(createStaffTrainingSchema),
+    // Blank optionals (end date, certificate number / URL, notes) are dropped
+    // before validation and left out of the body; errors read as plain copy,
+    // including the schema's end-before-start check.
+    resolver: friendlyZodResolver<CreateStaffTrainingDto>(createStaffTrainingSchema, {
+      t,
+      pick: { trainingType: t('formErrors.pickType'), status: t('formErrors.pickOne') },
+      dateOrder: [['startDate', 'endDate']],
+    }),
     defaultValues: {
       trainingTitle: '',
       trainingType: 'pedagogical',
@@ -136,15 +145,8 @@ export function TrainingModal({
 
   const onSubmit = handleSubmit(async (data) => {
     try {
-      // Coerce empty strings on optional fields → undefined so the
-      // backend Zod doesn't see them as malformed values.
-      const payload: CreateStaffTrainingDto = {
-        ...data,
-        endDate: data.endDate || undefined,
-        certificateNumber: data.certificateNumber || undefined,
-        certificateUrl: data.certificateUrl || undefined,
-        notes: data.notes || undefined,
-      }
+      // The resolver already dropped blank optionals from `data`.
+      const payload: CreateStaffTrainingDto = data
       if (isEditing && training) {
         await updateTraining.mutateAsync({
           staffId,

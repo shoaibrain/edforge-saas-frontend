@@ -7,7 +7,7 @@
 
 import { useEffect } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
 import { Loader2, Save } from 'lucide-react'
 import { updateStaffAssignmentSchema, type UpdateStaffAssignmentDto, type StaffAssignmentResponseDto } from '@aibrains/shared-types'
@@ -45,7 +45,12 @@ export function EditAssignmentModal({
   const updateAssignment = useUpdateAssignment()
 
   const methods = useForm<UpdateStaffAssignmentDto>({
-    resolver: zodResolver(updateStaffAssignmentSchema),
+    // Blank optionals are dropped before validation and left out of the
+    // PATCH body (so they keep their stored value); errors read as plain copy.
+    resolver: friendlyZodResolver<UpdateStaffAssignmentDto>(updateStaffAssignmentSchema, {
+      t,
+      pick: { role: t('formErrors.pickRole'), departmentId: t('formErrors.pickOne') },
+    }),
   })
 
   const {
