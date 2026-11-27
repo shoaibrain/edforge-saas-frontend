@@ -164,7 +164,13 @@ export function Overview() {
           <Tile hue="orange" size="lg"><UserPlus /></Tile>
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('peopleOverview.first.title')}</h2>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.body')}</p>
-          {isAdmin && <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</button>}
+          {isAdmin && (
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</button>
+              <button type="button" className={buttonVariants({ variant: 'outline' })} disabled>{t('peopleOverview.first.import')}</button>
+            </span>
+          )}
+          {isAdmin && <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.importNote')} <Pending>{t('staffLook.needsBackend')}</Pending></span>}
         </section>
       </div>
     )

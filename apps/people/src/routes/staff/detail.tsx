@@ -1305,11 +1305,12 @@ export default function StaffDetailPage() {
                 </div>
             </Modal>
 
-            {isGiveLoginOpen && <GiveLoginDialog staff={staff} onClose={() => setIsGiveLoginOpen(false)} />}
+            {isGiveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setIsGiveLoginOpen(false)} />}
             {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
             {isArchiveOpen && (
                 <ArchiveStaffDialog
                     staff={staff}
+                    lastLoginAt={row.account?.lastLoginAt}
                     onClose={() => setIsArchiveOpen(false)}
                     onArchived={() => void navigate({ to: '/staff' })}
                     onEndEmployment={() => {

@@ -94,7 +94,7 @@ describe('staff profile lifecycle', () => {
     const header = await screen.findByRole('banner')
     await user.click(within(header).getByRole('button', { name: 'Give login' }))
     const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
-    await user.click(within(dialog).getByRole('button', { name: 'Give login' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Send login' }))
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/account', {}))
     expect(toast.success).toHaveBeenCalledWith('Login created for Asha Rai.', { description: 'An invite was emailed to asha@school.example.' })

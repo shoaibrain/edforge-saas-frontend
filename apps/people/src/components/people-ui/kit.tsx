@@ -130,9 +130,9 @@ export function WhatHappens({ title, lines }: { title: ReactNode; lines: Readonl
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--background-primary))] px-3.5 py-3">
       <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</span>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2" aria-label={typeof title === 'string' ? title : undefined}>
         {lines.map((l, i) => (
-          <li key={l.id ?? i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2 text-sm leading-5 text-[rgb(var(--text-primary))]">
+          <li key={l.id ?? i} data-kind={l.kind} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2 text-sm leading-5 text-[rgb(var(--text-primary))]">
             <span
               className={cn(
                 'grid h-6 w-6 place-items-center rounded-md [&_svg]:h-3.5 [&_svg]:w-3.5',

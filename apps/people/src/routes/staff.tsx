@@ -319,7 +319,7 @@ export default function StaffPage() {
         />
       )}
 
-      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} onClose={() => setGiveLoginFor(null)} />}
+      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} row={giveLoginFor} onClose={() => setGiveLoginFor(null)} />}
       {statusFor && <EmploymentStatusDialog staff={statusFor.row.staff} initialStatus={statusFor.back ? 'active' : undefined} onClose={() => setStatusFor(null)} />}
       <EditStaffModal open={!!editFor} onClose={() => setEditFor(null)} staff={editFor?.staff ?? null} />
     </div>
