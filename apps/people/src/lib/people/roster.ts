@@ -221,7 +221,7 @@ export interface RosterCounts {
   families: Record<JobFamily, number>
   /** Left since the start of the year. */
   leftThisYear: number
-  /** Signs in with 2-step on, of those who sign in; null when accounts weren't read. */
+  /** Signs in with 2-step on, of those who sign in; null unless some account says whether 2-step is on. */
   mfaOn: number | null
 }
 
@@ -238,11 +238,11 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
   }
   const families: Record<JobFamily, number> = { teaching: 0, leadership: 0, office: 0, care: 0 }
   for (const r of on) families[familyOf(r.staff.role)] += 1
-  const anyAccount = rows.some((r) => r.account)
+  const mfaKnown = rows.some((r) => typeof r.account?.mfaEnabled === 'boolean')
   return {
     families,
     leftThisYear: rows.filter((r) => r.today.kind === 'left' && (!r.today.on || r.today.on.slice(0, 10) >= yearStart)).length,
-    mfaOn: anyAccount ? on.filter((r) => r.login === 'active' && r.account?.mfaEnabled).length : null,
+    mfaOn: mfaKnown ? on.filter((r) => r.login === 'active' && r.account?.mfaEnabled).length : null,
     onStaff: on.length,
     working: chips.working,
     away: chips.leave,

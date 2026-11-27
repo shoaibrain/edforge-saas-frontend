@@ -202,6 +202,22 @@ describe('buildRoster and rosterCounts', () => {
     expect(c.load).toEqual([2, 1, 0, 0, 0])
   })
 
+  it('leaves 2-step unknown unless an account says whether it is on', () => {
+    const withAccounts = (mfa?: boolean) =>
+      rosterCounts(
+        buildRoster({
+          staff: [{ ...teacher, userId: 'u1' }],
+          schoolId: SCHOOL,
+          today: TODAY,
+          accounts: new Map([['u1', { roles: [], ...(mfa !== undefined && { mfaEnabled: mfa }) }]]),
+        }),
+      ).mfaOn
+    expect(rosterCounts(rows).mfaOn).toBeNull()
+    expect(withAccounts()).toBeNull()
+    expect(withAccounts(true)).toBe(1)
+    expect(withAccounts(false)).toBe(0)
+  })
+
   it('filters by chip, flag, search and job, and sorts', () => {
     expect(filterRoster(rows, {}).length).toBe(9)
     expect(filterRoster(rows, { chip: 'left' }).map((r) => r.id).sort()).toEqual([leftStillIn.staffId, leftOff.staffId].sort())
