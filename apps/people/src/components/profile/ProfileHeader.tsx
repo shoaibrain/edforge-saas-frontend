@@ -32,6 +32,15 @@ export interface ProfileMenuItem {
   danger?: boolean
 }
 
+/** "phone and date of birth", in the reader's language. */
+function listOf(items: string[], language: string | undefined): string {
+  try {
+    return new Intl.ListFormat(language?.startsWith('ne') ? 'ne' : 'en', { type: 'conjunction' }).format(items)
+  } catch {
+    return items.join(', ')
+  }
+}
+
 export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, onRecordLeave, menu }: {
   row: PersonRow
   schoolName?: string
@@ -63,7 +72,9 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
       if (!c) return t('profile.card.classrooms.missing')
       return row.teaching.students ? t('profile.card.classrooms.done', { n: n(c), students: n(row.teaching.students) }) : t('profile.card.classrooms.doneNoStudents', { n: n(c) })
     }
-    return t(`profile.card.record.${done ? 'done' : 'missing'}`)
+    if (done) return t('profile.card.record.done')
+    const pieces = [!s.phone && 'phone', !s.birthDate && 'dob', !s.staffUniqueId && 'id'].filter((x): x is string => !!x).map((p) => t(`profile.card.record.piece.${p}`))
+    return pieces.length ? t('profile.card.record.missingWhat', { what: listOf(pieces, i18n.language) }) : t('profile.card.record.missing')
   }
 
   return (

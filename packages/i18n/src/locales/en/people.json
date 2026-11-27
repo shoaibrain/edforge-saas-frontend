@@ -1317,7 +1317,13 @@
       "record": {
         "title": "Staff record",
         "done": "ID, phone, date of birth",
-        "missing": "Add phone, date of birth or ID"
+        "missing": "Add phone, date of birth or ID",
+        "missingWhat": "Add {{what}}",
+        "piece": {
+          "phone": "phone",
+          "dob": "date of birth",
+          "id": "ID"
+        }
       },
       "job": {
         "title": "School role",
@@ -1347,6 +1353,7 @@
       "captionAll": "{{range}}",
       "today": "Today",
       "working": "Working",
+      "notStarted": "Not started",
       "dayOff": "Day off",
       "classes_one": "{{n}} class",
       "classes_other": "{{n}} classes",
@@ -1358,6 +1365,7 @@
       "captionNoYear": "{{n}} classrooms, {{students}} students",
       "all": "All classrooms",
       "line": "Section {{id}} · {{n}} students",
+      "lineNamed": "{{id}} · {{n}} students",
       "lineNoId": "{{n}} students",
       "fill": "{{n}} of {{max}} places taken",
       "open": "Open classroom",
@@ -1365,8 +1373,10 @@
       "periodsN": "Periods a week: {{n}}"
     },
     "leaveCard": {
-      "caption": "{{year}} · {{n}} days taken",
-      "captionNoYear": "{{n}} days taken",
+      "caption_one": "{{year}} · {{n}} day taken",
+      "caption_other": "{{year}} · {{n}} days taken",
+      "captionNoYear_one": "{{n}} day taken",
+      "captionNoYear_other": "{{n}} days taken",
       "all": "All leave",
       "allowed": "Allowed by policy",
       "note": "Days allowed come from the school's leave policy, which isn't stored yet. Until then the bar shows days taken only."

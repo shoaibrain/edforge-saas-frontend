@@ -91,7 +91,8 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
             <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
               {week.map((d) => {
                 const isToday = d === today
-                const off = !schoolDays.includes(dow(d))
+                const notYet = !!s.hireDate && d < s.hireDate.slice(0, 10)
+                const off = !notYet && !schoolDays.includes(dow(d))
                 const leave = off ? undefined : taken.find((l) => covers(l, d))
                 const classes = classesOn(d)
                 const day = format(d, 'weekday').split(',')[0].slice(0, 3)
@@ -102,13 +103,13 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                     aria-current={isToday ? 'date' : undefined}
                     className={cn(
                       'flex min-h-24 flex-col gap-1 rounded-xl px-3 py-2.5',
-                      off ? 'shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]' : leave ? SOFT[leaveHue(leave.leaveType)] : 'bg-[rgb(var(--crayon-teal-soft)/0.45)]',
+                      off || notYet ? 'shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]' : leave ? SOFT[leaveHue(leave.leaveType)] : 'bg-[rgb(var(--crayon-teal-soft)/0.45)]',
                       isToday && 'shadow-[inset_0_0_0_2px_rgb(var(--crayon-orange))]',
                     )}
                   >
                     <span className="text-xs font-bold uppercase tracking-wide opacity-80">{day} {num}{isToday && <> · {t('profile.week.today')}</>}</span>
-                    <b className="text-sm font-semibold">{off ? t('profile.week.dayOff') : leave ? typeName(leave.leaveType) : t('profile.week.working')}</b>
-                    {!off && (timetabled ? <span className="text-xs opacity-80">{t('profile.week.classes', { count: classes, n: n(classes) })}</span> : leave && d < today ? <span className="text-xs opacity-80">{t('profile.week.recorded')}</span> : null)}
+                    <b className="text-sm font-semibold">{notYet ? t('profile.week.notStarted') : off ? t('profile.week.dayOff') : leave ? typeName(leave.leaveType) : t('profile.week.working')}</b>
+                    {!off && !notYet && (timetabled ? <span className="text-xs opacity-80">{t('profile.week.classes', { count: classes, n: n(classes) })}</span> : leave && d < today ? <span className="text-xs opacity-80">{t('profile.week.recorded')}</span> : null)}
                   </li>
                 )
               })}
@@ -140,7 +141,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                         <Tile hue="violet"><b className="text-sm font-bold">Aa</b></Tile>
                         <span className="min-w-0 flex-1">
                           <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{[c.courseName ?? c.courseCode, c.gradeLevel].filter(Boolean).join(' ')}</b>
-                          <span className="block text-xs text-[rgb(var(--text-secondary))]">{id ? t('profile.rooms.line', { id, n: n(students ?? 0) }) : t('profile.rooms.lineNoId', { n: n(students ?? 0) })}</span>
+                          <span className="block text-xs text-[rgb(var(--text-secondary))]">{id ? t(/section|सेक्सन/i.test(id) ? 'profile.rooms.lineNamed' : 'profile.rooms.line', { id, n: n(students ?? 0) }) : t('profile.rooms.lineNoId', { n: n(students ?? 0) })}</span>
                         </span>
                         {students !== undefined && c.maxEnrollment ? (
                           <span className="hidden items-center gap-2.5 sm:flex" role="img" aria-label={t('profile.rooms.fill', { n: students, max: c.maxEnrollment })}>
@@ -165,7 +166,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
 
         <PCard
           title={t('profile.summary.leaveYear')}
-          caption={yearName ? t('profile.leaveCard.caption', { year: yearName, n: n(total) }) : t('profile.leaveCard.captionNoYear', { n: n(total) })}
+          caption={yearName ? t('profile.leaveCard.caption', { year: yearName, count: total, n: n(total) }) : t('profile.leaveCard.captionNoYear', { count: total, n: n(total) })}
           aside={<HeadLink onClick={() => onTab('leave')}>{t('profile.leaveCard.all')}</HeadLink>}
           bodyClassName="flex flex-col gap-3 px-4 py-4"
         >
