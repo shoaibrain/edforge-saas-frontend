@@ -2089,7 +2089,8 @@
     "notSavedTag": "Not saved",
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
-    "saved": "Attendance saved for {{date}}"
+    "saved": "Attendance saved for {{date}}",
+    "conflict": "Someone else saved this day; reload to see their changes."
   },
   "time": {
     "today": "today",

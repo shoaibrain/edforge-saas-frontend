@@ -11,7 +11,7 @@ import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
-import type { AccountInfo, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceEntry, StaffAttendanceRange } from '../lib/people'
+import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
 import { useIsSchoolLead } from '@edforge/abac'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
@@ -116,8 +116,9 @@ export function useStaffAttendance(schoolId: string | null | undefined, from: st
 
 export function useMarkStaffAttendance(schoolId: string) {
   const qc = useQueryClient()
-  return useMutation<StaffAttendanceDay, Error, { date: string; entries: StaffAttendanceEntry[] }>({
-    mutationFn: ({ date, entries }) => apiPut<StaffAttendanceDay>(`/schools/${schoolId}/staff-attendance/${date}`, { entries }),
+  return useMutation<StaffAttendanceDay, Error, MarkStaffAttendanceBody & { date: string }>({
+    mutationFn: ({ date, entries, expectedVersion }) =>
+      apiPut<StaffAttendanceDay>(`/schools/${schoolId}/staff-attendance/${date}`, { entries, ...(expectedVersion !== undefined && { expectedVersion }) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) }),
   })
 }

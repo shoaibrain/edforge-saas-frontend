@@ -20,9 +20,11 @@ import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn } from '@e
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
+import { readApiError } from '@edforge/api-client/errors'
 import { parseApiError } from '../services/people.service'
 import {
   ATTENDANCE_STATUSES,
+  STAFF_ATTENDANCE_VERSION_CONFLICT,
   addDays,
   buildRegister,
   calendarKindOf,
@@ -81,11 +83,18 @@ export default function AttendancePage() {
 
   const save = async () => {
     try {
-      await mark.mutateAsync({ date, entries: toEntries(lines) })
+      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
       setDirty(false)
       toast.success(t('attendance.saved', { date: format(date, 'medium') }))
     } catch (err) {
-      toast.error(parseApiError(err).message)
+      const parsed = parseApiError(err)
+      if (readApiError(err).status === 409 && parsed.code === STAFF_ATTENDANCE_VERSION_CONFLICT) {
+        // Someone saved this day after it was read: show their register.
+        toast.error(t('attendance.conflict'))
+        void att.refetch()
+        return
+      }
+      toast.error(parsed.message)
     }
   }
 

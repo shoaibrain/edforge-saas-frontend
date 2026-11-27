@@ -31,6 +31,19 @@ export interface StaffAttendanceDay {
   version: number
 }
 
+/**
+ * PUT /schools/:schoolId/staff-attendance/:date. `expectedVersion` is the
+ * version of the day the register was read at (none for a day never saved);
+ * a stale one is refused with 409 STAFF_ATTENDANCE_VERSION_CONFLICT.
+ */
+export interface MarkStaffAttendanceBody {
+  entries: StaffAttendanceEntry[]
+  expectedVersion?: number
+}
+
+/** The code a stale attendance write is refused with (HTTP 409). */
+export const STAFF_ATTENDANCE_VERSION_CONFLICT = 'STAFF_ATTENDANCE_VERSION_CONFLICT'
+
 /** GET /schools/:schoolId/staff-attendance */
 export interface StaffAttendanceRange {
   enabled: boolean
