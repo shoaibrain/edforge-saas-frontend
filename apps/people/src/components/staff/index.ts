@@ -2,7 +2,6 @@
  * Staff Components Barrel Export
  */
 
-export { EditStaffModal, type EditStaffModalProps } from './EditStaffModal'
 export { ArchiveStaffDialog, type ArchiveStaffDialogProps } from './ArchiveStaffDialog'
 export { EmploymentStatusDialog, type EmploymentStatusDialogProps } from './EmploymentStatusDialog'
 export { GiveLoginDialog, type GiveLoginDialogProps } from './GiveLoginDialog'

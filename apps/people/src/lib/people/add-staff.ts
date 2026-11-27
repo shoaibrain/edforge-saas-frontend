@@ -55,7 +55,7 @@ export interface AddStaffForm {
   kept?: { address?: StaffAddress; emergency?: StaffEmergencyContact[] }
 }
 
-/** The legacy register option lists (EditStaffModal, Sprint B.9), unchanged. */
+/** The register option lists, as the retired edit modal had them (Sprint B.9). */
 export const MARITAL_STATUSES: MaritalStatus[] = ['single', 'married', 'divorced', 'widowed', 'other', 'prefer_not_to_say']
 export const APPOINTMENT_TYPES: AppointmentType[] = ['permanent', 'temporary', 'contract', 'honorary', 'volunteer']
 /** ISO-3166 alpha-3; Nepal first as the pilot market. */

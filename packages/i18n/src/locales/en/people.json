@@ -520,61 +520,6 @@
       "hireDate": "Hire Date"
     }
   },
-  "editStaff": {
-    "title": "Edit Staff Member",
-    "description": "Update information for {{name}}",
-    "emailReadOnly": "Email address cannot be changed",
-    "errors": {
-      "noStaff": "No staff member to update"
-    },
-    "toasts": {
-      "updated": "Staff member updated successfully"
-    },
-    "placeholders": {
-      "selectDepartment": "Select department..."
-    },
-    "iemis": {
-      "title": "IEMIS / CEHRD Identity",
-      "description": "Optional — populate to support CEHRD Flash-II Staff register exports.",
-      "staffId": "IEMIS Staff ID",
-      "staffIdHelp": "CEHRD-issued 16-digit identifier (V1 placeholder format).",
-      "nationality": "Nationality",
-      "maritalStatus": "Marital Status",
-      "appointmentType": "Appointment Type",
-      "appointmentDate": "Appointment Date",
-      "appointmentDateHelp": "Per CEHRD register.",
-      "maritalStatusOptions": {
-        "single": "Single",
-        "married": "Married",
-        "divorced": "Divorced",
-        "widowed": "Widowed",
-        "other": "Other",
-        "prefer_not_to_say": "Prefer not to say"
-      },
-      "appointmentTypeOptions": {
-        "permanent": "Permanent",
-        "temporary": "Temporary",
-        "contract": "Contract",
-        "honorary": "Honorary",
-        "volunteer": "Volunteer"
-      }
-    },
-    "locked": {
-      "role": "Change it in Assignments: a role belongs to a school assignment.",
-      "employmentStatus": "Change it in Employment history, which shows what the change does first."
-    },
-    "notEditable": "These can't be changed here:",
-    "lockedField": {
-      "employmentStatus": "Employment status: change it in Employment history.",
-      "terminationDate": "End date: set when employment ends, in Employment history.",
-      "terminationReason": "End reason: set when employment ends, in Employment history.",
-      "status": "Record status: it follows the employment status, in Employment history.",
-      "role": "Role: it belongs to a school assignment. Change it in Assignments.",
-      "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
-      "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
-      "userId": "Login: use Give login on their profile."
-    }
-  },
   "credentials": {
     "description": "Teaching licenses, certifications, and professional credentials",
     "emptyTitle": "No Credentials",

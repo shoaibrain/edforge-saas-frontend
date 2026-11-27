@@ -2,7 +2,7 @@
  * EnrollExistingStudentModal Component
  *
  * Modal for enrolling an existing student in an academic year.
- * Follows EditStaffModal pattern: react-hook-form + zodResolver,
+ * Uses react-hook-form + zodResolver,
  * @edforge/ui Modal, dirty form guard, field error mapping.
  *
  * Ed-Fi aligned: Creates a StudentSchoolAssociation with required
