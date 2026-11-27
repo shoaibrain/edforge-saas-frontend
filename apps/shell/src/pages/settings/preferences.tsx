@@ -40,7 +40,7 @@ const notificationsCardEnabled = () => import.meta.env.PUBLIC_SETTINGS_NOTIFICAT
  */
 function clockExample(language: string, timeFormat: '12h' | '24h', timeZone: string): string {
   const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12h' }
-  const locale = language === 'ne' ? 'ne-NP' : 'en-GB'
+  const locale = language === 'ne' ? 'ne-NP-u-nu-deva' : 'en-GB'
   try {
     return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date())
   } catch {

@@ -24,18 +24,6 @@ vi.mock('framer-motion', () => {
   const Plain = (p: { children?: ReactNode }) => <div>{p.children}</div>
   return { motion: new Proxy({}, { get: () => Plain }), AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</> }
 })
-vi.mock('@/components/settings/SettingsShared', () => ({
-  SettingsPageHeader: (p: { title?: string }) => <div>{p.title}</div>,
-  SettingsRow: (p: { title: string; description: string; action?: ReactNode }) => (
-    <section aria-label={p.title}>
-      <p>{p.description}</p>
-      {p.action}
-    </section>
-  ),
-  SettingsSkeleton: () => <div>loading</div>,
-  staggerChildren: {},
-  fadeInUp: {},
-}))
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
@@ -53,6 +41,8 @@ vi.mock('@/services/users.service', () => ({
       passwordLastChanged: null,
       recommendations: ['Enable two-factor authentication for enhanced security'],
     }),
+    getActiveSessions: vi.fn().mockResolvedValue([]),
+    getLoginHistory: vi.fn().mockResolvedValue({ entries: [] }),
   },
 }))
 
@@ -69,7 +59,7 @@ function renderPage() {
   )
 }
 
-const twoStepRow = () => screen.findByRole('region', { name: 'security.twoStep.title' })
+const twoStepRow = async () => (await screen.findAllByRole('group', { name: 'security.twoStep.title' }))[0]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -83,18 +73,32 @@ describe('SecurityPage — two-step sign-in', () => {
     renderPage()
     const row = await twoStepRow()
     expect(await within(row).findByText('security.twoStep.offDescription')).toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'security.twoStep.turnOn' })).toBeInTheDocument()
-    expect(screen.getByText('security.twoStep.recommendation')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'security.twoStep.turnOn' })).toBeInTheDocument()
+    expect(screen.getByText('security.page.offStrip')).toBeInTheDocument()
     expect(screen.queryByText('Enable two-factor authentication for enhanced security')).not.toBeInTheDocument()
+  })
+
+  it('opens on what it takes, and asks Cognito for a secret only after that', async () => {
+    amplify.fetchMFAPreference.mockResolvedValue({})
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'security.twoStep.turnOn' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('security.page.intro.appTitle')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('img', { name: 'security.twoStep.setup.qrLabel' })).not.toBeInTheDocument()
+    expect(amplify.setUpTOTP).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'security.page.intro.start' }))
+    expect(await within(dialog).findByRole('img', { name: 'security.twoStep.setup.qrLabel' })).toBeInTheDocument()
+    expect(amplify.setUpTOTP).toHaveBeenCalledTimes(1)
   })
 
   it('turns it on: QR and key, then the first code, then done', async () => {
     amplify.fetchMFAPreference.mockResolvedValueOnce({}).mockResolvedValue({ enabled: ['TOTP'], preferred: 'TOTP' })
     amplify.verifyTOTPSetup.mockResolvedValue(undefined)
     renderPage()
-    fireEvent.click(await within(await twoStepRow()).findByRole('button', { name: 'security.twoStep.turnOn' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'security.twoStep.turnOn' }))
 
     const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'security.page.intro.start' }))
     expect(await within(dialog).findByRole('img', { name: 'security.twoStep.setup.qrLabel' })).toBeInTheDocument()
     expect(within(dialog).getByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')).toBeInTheDocument()
     expect(amplify.setUpTOTP).toHaveBeenCalledTimes(1)
@@ -113,15 +117,16 @@ describe('SecurityPage — two-step sign-in', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'security.twoStep.setup.done' }))
     const row = await twoStepRow()
     expect(await within(row).findByText('security.twoStep.onDescription')).toBeInTheDocument()
-    expect(screen.queryByText('security.twoStep.recommendation')).not.toBeInTheDocument()
+    expect(screen.queryByText('security.page.offStripTitle')).not.toBeInTheDocument()
   })
 
   it('says a wrong first code plainly and leaves TOTP off', async () => {
     amplify.fetchMFAPreference.mockResolvedValue({})
     amplify.verifyTOTPSetup.mockRejectedValue(Object.assign(new Error('Code mismatch'), { name: 'EnableSoftwareTokenMFAException' }))
     renderPage()
-    fireEvent.click(await within(await twoStepRow()).findByRole('button', { name: 'security.twoStep.turnOn' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'security.twoStep.turnOn' }))
     const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'security.page.intro.start' }))
     await within(dialog).findByRole('img', { name: 'security.twoStep.setup.qrLabel' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'security.twoStep.setup.next' }))
     fireEvent.change(within(dialog).getByLabelText(/security.twoStep.setup.code/), { target: { value: '000000' } })
@@ -136,8 +141,9 @@ describe('SecurityPage — two-step sign-in', () => {
     amplify.fetchMFAPreference.mockResolvedValue({})
     amplify.setUpTOTP.mockRejectedValueOnce(new Error('network'))
     renderPage()
-    fireEvent.click(await within(await twoStepRow()).findByRole('button', { name: 'security.twoStep.turnOn' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'security.twoStep.turnOn' }))
     const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'security.page.intro.start' }))
     expect(await within(dialog).findByText('security.twoStep.setup.startFailed')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'security.twoStep.setup.next' })).toBeDisabled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'security.retry' }))

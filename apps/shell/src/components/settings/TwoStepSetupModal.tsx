@@ -1,7 +1,8 @@
 /**
- * Turn on two-step sign-in: scan the QR code (or type the key) into an
- * authenticator app, enter the first code it shows, done. Cognito turns TOTP
- * on only once that first code checks out.
+ * Turn on two-step sign-in: what it takes first, then scan the QR code (or
+ * type the key) into an authenticator app, enter the first code it shows,
+ * done. The secret is asked for only after the intro, so no QR shows until the
+ * person is ready. Cognito turns TOTP on only once that first code checks out.
  */
 
 import { useMemo, useState } from 'react'
@@ -12,7 +13,7 @@ import { Button, Field, InlineAlert, Input, Modal, ModalFooter } from '@edforge/
 import { useConfirmTotp, useTotpSetup } from '@/hooks/useMfa'
 import { qrModules } from '@/lib/qr-code'
 
-type Step = 'scan' | 'confirm' | 'done'
+type Step = 'intro' | 'scan' | 'confirm' | 'done'
 
 const QUIET_ZONE = 4
 
@@ -35,10 +36,10 @@ function QrCode({ value, label }: { value: string; label: string }) {
 
 export function TwoStepSetupModal({ accountName, onClose }: { accountName: string; onClose: () => void }) {
   const { t } = useTranslation('settings')
-  const [step, setStep] = useState<Step>('scan')
+  const [step, setStep] = useState<Step>('intro')
   const [code, setCode] = useState('')
   const [copied, setCopied] = useState(false)
-  const setup = useTotpSetup(accountName)
+  const setup = useTotpSetup(accountName, step !== 'intro')
   const confirm = useConfirmTotp()
 
   const secret = setup.data?.secret ?? ''
@@ -60,6 +61,24 @@ export function TwoStepSetupModal({ accountName, onClose }: { accountName: strin
 
   return (
     <Modal open onClose={onClose} title={t('security.twoStep.setup.title')} description={t(`security.twoStep.setup.${step}Description`)} size="md">
+      {step === 'intro' && (
+        <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
+          {(['app', 'scan', 'code'] as const).map((key, i) => (
+            <li key={key} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5">
+              <span
+                aria-hidden="true"
+                className="grid h-5.5 w-5.5 place-items-center rounded-full bg-[rgb(var(--crayon-teal-soft))] text-xs font-bold text-[rgb(var(--crayon-teal-ink))]"
+              >
+                {i + 1}
+              </span>
+              <span>
+                <b className="font-semibold">{t(`security.page.intro.${key}Title`)}</b> {t(`security.page.intro.${key}Body`)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
       {step === 'scan' &&
         (setup.isPending ? (
           <div className="mx-auto h-48 w-48 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
@@ -105,9 +124,15 @@ export function TwoStepSetupModal({ accountName, onClose }: { accountName: strin
       {step === 'done' && <InlineAlert variant="success">{t('security.twoStep.setup.doneBody')}</InlineAlert>}
 
       <ModalFooter>
-        {step === 'scan' && (
+        {step === 'intro' && (
           <>
             <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button onClick={() => setStep('scan')}>{t('security.page.intro.start')}</Button>
+          </>
+        )}
+        {step === 'scan' && (
+          <>
+            <Button variant="outline" onClick={() => setStep('intro')}>{t('security.twoStep.setup.back')}</Button>
             <Button onClick={() => setStep('confirm')} disabled={!setup.isSuccess}>{t('security.twoStep.setup.next')}</Button>
           </>
         )}

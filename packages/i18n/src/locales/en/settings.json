@@ -181,7 +181,8 @@
         "code": "Code from the app",
         "codeHelp": "The code changes every 30 seconds.",
         "done": "Done",
-        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone."
+        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone.",
+        "introDescription": "Three steps, about two minutes."
       },
       "errors": {
         "wrongCode": "That code isn't right. Check the app and enter the current code.",
@@ -247,6 +248,60 @@
       "title": "Security Overview",
       "description": "Quick summary of your account security.",
       "loadFailed": "Unable to load security overview."
+    },
+    "page": {
+      "title": "Sign-in & security",
+      "lead": "How you sign in, and where your account is signed in right now.",
+      "offStripTitle": "Two-step sign-in is off.",
+      "offStripAdmin": "Organization admins will need it to sign in. Setting it up takes about two minutes.",
+      "offStrip": "Add a code from your phone so a stolen password isn't enough to sign in.",
+      "onStripTitle": "Two-step sign-in is on.",
+      "onStrip": "You'll enter a code from your authenticator app when you sign in.",
+      "howTitle": "How you sign in",
+      "on": "On",
+      "off": "Off",
+      "passwordRule": "At least 8 characters, with upper and lower case letters, a number and a symbol.",
+      "passwordSet": "Set on {{date}}.",
+      "passwordDateUnknown": "There's no record of when it was set.",
+      "passwordChanged": "Password changed. Devices already signed in stay signed in; use Sign out everywhere else if you need to.",
+      "whereTitle": "Where you're signed in",
+      "whereSub": "Signing a device out takes effect within an hour.",
+      "signOutEverywhereElse": "Sign out everywhere else",
+      "signOutOthersBody": "Every other device will need to sign in again, within the hour. This one stays signed in.",
+      "signOutOneBody": "That device will need to sign in again, within the hour.",
+      "signedOutOne": "Signed out. That device may stay in for up to an hour.",
+      "signedOutOthers_one": "{{count}} other device signed out. It may stay in for up to an hour.",
+      "signedOutOthers_other": "{{count}} other devices signed out. They may stay in for up to an hour.",
+      "deviceName": "{{browser}} on {{os}}",
+      "unknownBrowser": "A browser",
+      "unknownOs": "an unknown system",
+      "lastActive": "last active {{when}}",
+      "thisDevice": "This device",
+      "signOutDevice": "Sign out {{device}}",
+      "recentTitle": "Recent sign-ins",
+      "recentSub": "If one of these wasn't you, change your password and sign out everywhere else.",
+      "recentFoot": "Kept for 180 days. Your organization's admins can also see this list.",
+      "showMore": "Show {{count}} more",
+      "signedIn": "Signed in",
+      "failure": {
+        "wrongPassword": "Didn't sign in: wrong password",
+        "wrongCode": "Didn't sign in: wrong code",
+        "tooManyAttempts": "Didn't sign in: too many tries",
+        "accountDisabled": "Didn't sign in: account disabled",
+        "twoStepRequired": "Didn't sign in: two-step sign-in needed",
+        "blocked": "Sign-in blocked",
+        "other": "Didn't sign in"
+      },
+      "intro": {
+        "appTitle": "Get an authenticator app",
+        "appBody": "on your phone. Google Authenticator, Microsoft Authenticator and 1Password all work.",
+        "scanTitle": "Scan your code",
+        "scanBody": "with the app. It appears on the next step, only on this screen.",
+        "codeTitle": "Enter the 6-digit code",
+        "codeBody": "the app shows, so we know it works.",
+        "start": "Show my code"
+      },
+      "adminTwoStepRequired": "Organization admins need two-step sign-in, and it isn't set up on your account. Ask another organization admin or EdForge support to help you set it up."
     }
   },
   "preferences": {
