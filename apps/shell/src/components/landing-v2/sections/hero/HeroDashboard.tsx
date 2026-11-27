@@ -32,7 +32,7 @@ export function HeroDashboard() {
             // allow-presentation-style: editorial 20px wordmark
             style={{ fontSize: 20, fontWeight: 700, color: 'var(--lp-primary)' }}
           >
-            Edforge
+            EdForge
           </div>
           <div
             // allow-presentation-style: editorial 12px subtitle

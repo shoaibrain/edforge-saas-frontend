@@ -11,7 +11,7 @@ type EdforgeLogoProps = {
   label?: string
 }
 
-export function EdforgeLogo({ size = 34, label = 'Edforge' }: EdforgeLogoProps) {
+export function EdforgeLogo({ size = 34, label = 'EdForge' }: EdforgeLogoProps) {
   return (
     <div className="gap-2.5" style={{ display: 'flex', alignItems: 'center' }}>
       <svg
@@ -45,7 +45,7 @@ export function EdforgeLogo({ size = 34, label = 'Edforge' }: EdforgeLogoProps) 
             letterSpacing: '-0.02em',
           }}
         >
-          Edforge
+          EdForge
         </span>
         <span
           // allow-presentation-style: editorial 9.5px sub-wordmark size, no scale class

@@ -14,13 +14,14 @@ describe('LaptopFrame', () => {
     expect(video?.playsInline).toBe(true)
     expect(video?.preload).toBe('metadata')
     expect(video?.getAttribute('src')).toContain('platform-overview.mp4')
+    expect(video?.getAttribute('poster')).toContain('platform-overview-poster.jpg')
     cleanup()
   })
 
   it('labels the video for assistive tech', () => {
     const { container } = render(<LaptopFrame staticFallback={false} />)
     const video = container.querySelector('video')
-    expect(video?.getAttribute('aria-label')).toMatch(/Edforge platform overview/)
+    expect(video?.getAttribute('aria-label')).toMatch(/EdForge platform overview/)
     cleanup()
   })
 

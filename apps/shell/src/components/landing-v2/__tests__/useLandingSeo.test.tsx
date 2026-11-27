@@ -24,7 +24,7 @@ describe('useLandingSeo', () => {
 
   it('sets document.title to the default landing title on mount', () => {
     render(<Harness />)
-    expect(document.title).toMatch(/Edforge/)
+    expect(document.title).toMatch(/EdForge/)
   })
 
   it('sets a custom title when provided', () => {

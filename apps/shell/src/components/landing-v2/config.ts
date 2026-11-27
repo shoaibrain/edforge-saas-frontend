@@ -31,4 +31,11 @@ export const LANDING_VIDEOS = {
   students: 'students.mp4',
 } as const
 
+export const LANDING_VIDEO_POSTERS = {
+  platformOverview: 'platform-overview-poster.jpg',
+  district: 'district-poster.jpg',
+  teachers: 'teachers-poster.jpg',
+  students: 'students-poster.jpg',
+} as const
+
 export type LandingVideoKey = keyof typeof LANDING_VIDEOS

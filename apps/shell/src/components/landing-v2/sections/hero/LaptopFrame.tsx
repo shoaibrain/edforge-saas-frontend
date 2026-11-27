@@ -1,4 +1,4 @@
-import { resolveAssetUrl, LANDING_VIDEOS } from '../../config'
+import { resolveAssetUrl, LANDING_VIDEOS, LANDING_VIDEO_POSTERS } from '../../config'
 import { HeroDashboard } from './HeroDashboard'
 
 type LaptopFrameProps = {
@@ -14,6 +14,7 @@ type LaptopFrameProps = {
  */
 export function LaptopFrame({ staticFallback }: LaptopFrameProps) {
   const videoUrl = resolveAssetUrl(LANDING_VIDEOS.platformOverview)
+  const posterUrl = resolveAssetUrl(LANDING_VIDEO_POSTERS.platformOverview)
 
   return (
     <div
@@ -56,22 +57,23 @@ export function LaptopFrame({ staticFallback }: LaptopFrameProps) {
           position: 'relative',
         }}
       >
-        {staticFallback ? <HeroDashboard /> : <HeroVideo src={videoUrl} />}
+        {staticFallback ? <HeroDashboard /> : <HeroVideo src={videoUrl} poster={posterUrl} />}
       </div>
     </div>
   )
 }
 
-function HeroVideo({ src }: { src: string }) {
+function HeroVideo({ src, poster }: { src: string; poster: string }) {
   return (
     <video
       src={src}
+      poster={poster}
       autoPlay
       muted
       loop
       playsInline
       preload="metadata"
-      aria-label="Edforge platform overview, short ambient loop"
+      aria-label="EdForge platform overview, short ambient loop"
       style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
     />
   )
