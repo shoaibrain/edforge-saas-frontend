@@ -54,7 +54,7 @@ describe('labels and values', () => {
 
   it('names roles, global roles, statuses and yes/no in words', () => {
     expect(value('roles', ['Teacher', 'VicePrincipal'])).toBe('Teacher, Vice principal')
-    expect(value('globalRole', 'TenantAdmin')).toBe('Tenant admin')
+    expect(value('globalRole', 'TenantAdmin')).toBe('Organization admin')
     expect(value('employmentStatus', 'on_leave')).toBe('On leave')
     expect(value('status', 'some_new_state')).toBe('Some new state')
     expect(value('isActive', false)).toBe('No')

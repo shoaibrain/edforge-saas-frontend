@@ -13,6 +13,8 @@ export interface LanguagePickerProps {
   label: string
   disabled?: boolean
   size?: 'md' | 'sm'
+  /** Open the list in place rather than in a portal, e.g. inside a popover. */
+  inline?: boolean
   className?: string
 }
 
@@ -20,10 +22,10 @@ export interface LanguagePickerProps {
  * One language picker everywhere: each option shows its own name first, in its
  * own script, with the English name under it.
  */
-export function LanguagePicker({ value, onChange, label, disabled, size = 'md', className }: LanguagePickerProps) {
+export function LanguagePicker({ value, onChange, label, disabled, size = 'md', inline, className }: LanguagePickerProps) {
   const { t } = useTranslation('settings')
   return (
-    <Listbox value={value} onChange={onChange} disabled={disabled}>
+    <Listbox as="div" className="relative" value={value} onChange={onChange} disabled={disabled}>
       <ListboxButton
         aria-label={`${label}: ${LANGUAGE_LABELS[value]}`}
         className={cn(
@@ -37,8 +39,11 @@ export function LanguagePicker({ value, onChange, label, disabled, size = 'md', 
         <ChevronDown className="h-3.5 w-3.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
       </ListboxButton>
       <ListboxOptions
-        anchor="bottom end"
-        className="z-[60] w-60 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] p-1.5 shadow-popover [--anchor-gap:6px] focus:outline-none"
+        anchor={inline ? undefined : 'bottom end'}
+        className={cn(
+          'z-[60] w-60 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] p-1.5 shadow-popover [--anchor-gap:6px] focus:outline-none',
+          inline && 'absolute right-0 top-full mt-1.5',
+        )}
       >
         {PICKER_LANGUAGES.map((code) => (
           <ListboxOption

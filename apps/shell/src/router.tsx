@@ -28,10 +28,12 @@ import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useAppStore } from './stores/app.store'
 import { isAuthenticated } from '@edforge/auth'
 import { useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
+import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
@@ -186,6 +188,7 @@ function ProtectedLayout() {
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
+  useSignInLanguage()
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -644,6 +647,19 @@ const settingsOrgSchoolDetailRoute = createRoute({
   }),
 })
 
+// "School profile" in the sidebar: the school picked in the header.
+const settingsOrgSchoolsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/organization/schools',
+  beforeLoad: () => {
+    const schoolId = useAppStore.getState().activeSchoolId
+    if (schoolId) {
+      throw redirect({ to: '/settings/organization/schools/$schoolId', params: { schoolId }, search: { tab: undefined } })
+    }
+    throw redirect({ to: '/settings' })
+  },
+})
+
 // New: School creation under organization hierarchy
 const settingsOrgSchoolCreateRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -951,6 +967,7 @@ const routeTree = rootRoute.addChildren([
       settingsGeneralRoute,
       settingsWorkspaceRoute,
       settingsOrganizationRoute,
+      settingsOrgSchoolsRoute,
       settingsOrgSchoolDetailRoute,
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,

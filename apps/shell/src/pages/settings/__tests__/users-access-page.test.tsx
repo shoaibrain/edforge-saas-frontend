@@ -203,7 +203,7 @@ describe('Users & Access page', () => {
     renderAt('/settings/access')
     await screen.findByText('Avery Example')
     expect(screen.getByRole('columnheader', { name: 'Global role' })).toHaveClass('hidden', '2xl:table-cell')
-    const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Tenant admin')
+    const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Organization admin')
     expect(underName).toHaveClass('2xl:hidden')
     expect(inColumn.closest('td')).toHaveClass('hidden', '2xl:table-cell')
     expect(within(rowOf('Avery Example')).getByRole('button', { name: 'New invite' })).toBeInTheDocument()

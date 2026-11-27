@@ -10,7 +10,6 @@ import type { ExtraConfig } from '@edforge/api-client'
 import type {
   Tenant,
   School,
-  SchoolYear,
   WorkspaceSettings,
   SchoolConfiguration,
   Department,
@@ -284,27 +283,6 @@ export async function getActivationRequirements(
  */
 export async function deleteSchool(schoolId: string): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}`)
-}
-
-// ============================================================================
-// SCHOOL YEAR API (Legacy - kept for backward compatibility)
-// ============================================================================
-
-/**
- * Get school years for a tenant
- * @deprecated Use getAcademicYears instead
- */
-export async function getSchoolYears(tenantId: string): Promise<SchoolYear[]> {
-  return apiGet<SchoolYear[]>(`/school-years`, { tenantId })
-}
-
-/**
- * Get the current/active school year
- * @deprecated Use getCurrentAcademicYear instead
- */
-export async function getCurrentSchoolYear(tenantId: string): Promise<SchoolYear | null> {
-  const years = await getSchoolYears(tenantId)
-  return years.find(y => y.isCurrent) ?? null
 }
 
 // ============================================================================
@@ -999,8 +977,6 @@ export const tenantService = {
   deleteHoliday,
 
   // School Years (Legacy)
-  getSchoolYears,
-  getCurrentSchoolYear,
 
   // Audit Log
   getAuditLog,

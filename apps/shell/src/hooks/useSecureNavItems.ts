@@ -32,6 +32,8 @@ function useNavItemVisible(): (item: NavItem) => boolean {
         if (!heldAtASchool) return false
       }
 
+      if (item.visibleTo && !item.visibleTo(user)) return false
+
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },

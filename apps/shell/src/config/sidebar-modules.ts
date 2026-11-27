@@ -18,8 +18,6 @@ import {
   GalleryVerticalEnd,
   Users,
   Settings,
-  Layers,
-  ShieldCheck,
   School,
   UsersRound,
   CreditCard,
@@ -28,22 +26,27 @@ import {
   TicketPercent,
   BadgePercent,
   type LucideIcon,
-  BrickWallShield,
   Calendars,
   ClipboardPlus,
   ClipboardList,
   BookOpen,
   Calendar,
   Baby,
-  Building2,
   Bug,
   Paintbrush,
-  UserCog,
   BarChart3,
   History,
+  CircleUser,
+  SlidersHorizontal,
+  KeyRound,
+  Globe,
+  Network,
+  UserCheck,
+  ShieldUser,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
-import type { GlobalRole, RoleCategory, SchoolRole } from '@edforge/types'
+import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
+import { schoolsWithRole } from '../lib/school-roles'
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -78,6 +81,9 @@ export interface NavItem {
 
   // Variant for styling (e.g., danger for delete actions)
   variant?: 'default' | 'danger'
+
+  /** A last say on who sees the item, for audiences the role lists can't express. */
+  visibleTo?: (user: UserIdentity) => boolean
 }
 
 export interface NavItemGroup {
@@ -277,10 +283,13 @@ const parentHomeModule: ModuleConfig = {
 }
 
 // ============================================================================
-// SETTINGS MODULE - System Administration (Consolidated: 12 → 4 items)
-// Design: User preferences moved to avatar dropdown; system config remains here
-// Note: My Account, Preferences, Notifications, Security → Avatar dropdown menu
+// SETTINGS MODULE — three levels (D2): You, This school (the school picked in
+// the header), Organization (every school; organization admins only, N2).
+// A principal's people activity sits under This school.
 // ============================================================================
+
+const isPrincipalNotAdmin = (user: UserIdentity) =>
+  user.globalRole !== 'TenantAdmin' && schoolsWithRole(user, 'Principal').length > 0
 
 const settingsModule: ModuleConfig = {
   id: 'settings',
@@ -301,64 +310,44 @@ const settingsModule: ModuleConfig = {
       ],
     },
     {
-      id: 'account',
-      label: 'ACCOUNT',
+      id: 'you',
+      label: 'You',
       items: [
         {
           id: 'my-account',
-          label: 'My Account',
-          icon: Users,
+          label: 'Your profile',
+          icon: CircleUser,
           href: '/settings/account',
           permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'preferences',
           label: 'Preferences',
-          icon: Layers,
+          icon: SlidersHorizontal,
           href: '/settings/preferences',
           permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'security',
-          label: 'Security',
-          icon: ShieldCheck,
+          label: 'Sign-in & security',
+          icon: KeyRound,
           href: '/settings/security',
           permission: { action: 'view', resource: 'settings' },
         },
       ],
     },
     {
-      id: 'workspace',
-      label: 'WORKSPACE',
+      id: 'this-school',
+      label: 'This school',
       items: [
         {
-          id: 'workspace-settings',
-          label: 'Workspace Settings',
-          icon: Settings,
-          href: '/settings/workspace',
-          permission: { action: 'view', resource: 'settings:tenant' },
-        },
-        {
-          id: 'organization',
-          label: 'Organization',
-          icon: Building2,
-          href: '/settings/organization',
-          permission: { action: 'view', resource: 'education-organizations' },
-        },
-        {
-          id: 'users-access',
-          label: 'Users & Access',
-          icon: UserCog,
-          href: '/settings/access',
-          tenantRoles: ['TenantAdmin'],
-        },
-        {
-          id: 'audit-trail',
-          label: 'Audit trail',
-          icon: History,
-          href: '/settings/audit',
-          tenantRoles: ['TenantAdmin'],
-          schoolRoles: ['Principal'],
+          id: 'school-profile',
+          label: 'School profile',
+          icon: School,
+          // Redirects to the header's school; also the prefix of every school page.
+          href: '/settings/organization/schools',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
         },
         {
           id: 'branding',
@@ -369,11 +358,52 @@ const settingsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
+          id: 'audit-trail',
+          label: 'Activity',
+          icon: History,
+          href: '/settings/audit',
+          visibleTo: isPrincipalNotAdmin,
+        },
+      ],
+    },
+    {
+      id: 'organization',
+      label: 'Organization',
+      items: [
+        {
+          id: 'workspace-settings',
+          label: 'Workspace',
+          icon: Globe,
+          href: '/settings/workspace',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'organization',
+          label: 'Organization',
+          icon: Network,
+          href: '/settings/organization',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'users-access',
+          label: 'Users & access',
+          icon: UserCheck,
+          href: '/settings/access',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
           id: 'rbac-security',
-          label: 'RBAC Security',
-          icon: BrickWallShield,
+          label: 'Roles & permissions',
+          icon: ShieldUser,
           href: '/settings/security-policies',
-          permission: { action: 'manage', resource: 'settings' },
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'audit-trail',
+          label: 'Activity',
+          icon: History,
+          href: '/settings/audit',
+          tenantRoles: ['TenantAdmin'],
         },
         ...(import.meta.env.DEV
           ? [

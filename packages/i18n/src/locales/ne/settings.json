@@ -1616,7 +1616,7 @@
       "disabled": "साइन इन गर्न सक्नुहुन्न"
     },
     "globalRole": {
-      "TenantAdmin": "टेनेन्ट प्रशासक",
+      "TenantAdmin": "संस्था प्रशासक",
       "StandardUser": "सामान्य प्रयोगकर्ता"
     },
     "globalRoleHelp": {
