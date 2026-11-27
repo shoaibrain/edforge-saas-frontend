@@ -1412,6 +1412,82 @@
     }
   },
   "addStaff": {
+    "edit": {
+      "title": "Edit {{name}}",
+      "sub": "The same record as Add staff. Only what you change is saved.",
+      "adminOnly": "Only a school admin can edit staff details.",
+      "save": "Save changes",
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "railLabel": "Their staff card",
+      "staffIdHint": "Given when they were added. It doesn't change.",
+      "startsLocked": "Set when they were added. A rehire is a status change.",
+      "jobLocked": "The job belongs to their school assignment, so it is changed on the Work tab.",
+      "jobOpenWork": "Open the Work tab",
+      "status": "Employment status: {{status}}. It isn't edited here, because a change runs its own steps.",
+      "emailLocked": "This is their login's email, so it can't be edited here. Use Change email on the Access tab.",
+      "openAccess": "Open the Access tab",
+      "manageLogin": "Manage on the Access tab",
+      "login": {
+        "none": "No login",
+        "invited": "Invited, not signed in yet",
+        "active": "Signs in",
+        "disabled": "Login off"
+      },
+      "rooms_one": "{{n}} classroom, from the Work tab",
+      "rooms_other": "{{n}} classrooms, from the Work tab",
+      "roomsNone": "None yet. Pick them on the Work tab.",
+      "notEditable": "These can't be changed here:",
+      "lockedField": {
+        "employmentStatus": "Employment status: change it in Employment history.",
+        "terminationDate": "End date: set when employment ends, in Employment history.",
+        "terminationReason": "End reason: set when employment ends, in Employment history.",
+        "status": "Record status: it follows the employment status, in Employment history.",
+        "role": "Role: it belongs to a school assignment. Change it in Assignments.",
+        "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
+        "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
+        "userId": "Login: use Give login on their profile."
+      }
+    },
+    "register": {
+      "title": "Government register",
+      "hint": "optional · fills the IEMIS Flash-II staff export",
+      "staffId": "IEMIS staff ID",
+      "staffIdHelp": "The 16-digit ID CEHRD gives each teacher and staff member.",
+      "nationality": "Nationality",
+      "maritalStatus": "Marital status",
+      "appointmentType": "Appointment type",
+      "appointmentDate": "Appointment date",
+      "appointmentDateHelp": "As on the CEHRD register.",
+      "pick": "Pick one",
+      "maritalStatuses": {
+        "single": "Single",
+        "married": "Married",
+        "divorced": "Divorced",
+        "widowed": "Widowed",
+        "other": "Other",
+        "prefer_not_to_say": "Prefer not to say"
+      },
+      "appointmentTypes": {
+        "permanent": "Permanent",
+        "temporary": "Temporary",
+        "contract": "Contract",
+        "honorary": "Honorary",
+        "volunteer": "Volunteer"
+      },
+      "nationalities": {
+        "NPL": "Nepal (NPL)",
+        "IND": "India (IND)",
+        "BTN": "Bhutan (BTN)",
+        "BGD": "Bangladesh (BGD)",
+        "CHN": "China (CHN)",
+        "PAK": "Pakistan (PAK)",
+        "USA": "United States (USA)",
+        "GBR": "United Kingdom (GBR)",
+        "AUS": "Australia (AUS)",
+        "CAN": "Canada (CAN)"
+      }
+    },
     "title": "Add staff",
     "adminOnly": "Only a school admin can add staff.",
     "optional": "optional",
@@ -1426,7 +1502,8 @@
       "email": "Use a working email, like name@school.edu.np",
       "phone": "Check the number",
       "emergency": "Write a name and a phone, like Bikram Rai, husband, 98510 33021",
-      "mobile": "Enter 10 digits, starting 97 or 98"
+      "mobile": "Enter 10 digits, starting 97 or 98",
+      "emis": "Enter the 16 digits, numbers only"
     },
     "gender": {
       "female": "Female",
@@ -1502,7 +1579,9 @@
         "they": "Later, from their profile"
       },
       "pickNow": "Pick now",
-      "classroomsHint": "Most schools set sections once the timetable is ready. Assign them any time from the profile, under Work, or from the classroom itself."
+      "classroomsHint": "Most schools set sections once the timetable is ready. Assign them any time from the profile, under Work, or from the classroom itself.",
+      "department": "Department",
+      "pickDepartment": "Pick a department"
     },
     "contact": {
       "title": "Contact",

@@ -24,6 +24,10 @@ vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: ro
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
 vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} /> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+const tenant = vi.hoisted(() => ({ archetype: null as string | null }))
+vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: tenant.archetype }) }))
+const departments = vi.hoisted(() => ({ value: [] as Array<{ id: string; name: string; code: string }> }))
+vi.mock('../../hooks/useDepartments', () => ({ useDepartments: () => ({ data: departments.value }) }))
 
 import StaffNewPage from '../staff/new'
 
@@ -42,6 +46,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  tenant.archetype = null
+  departments.value = []
   staffService.getStaffByEmail.mockRejectedValue(new Error('404'))
   staffService.createStaff.mockResolvedValue({ staffId: 'new-1' })
   staffService.createStaffWithUser.mockResolvedValue({ staff: { staffId: 'new-2' }, user: { userId: 'u' } })
@@ -123,5 +129,30 @@ describe('Add staff', () => {
     expect(note).toHaveTextContent('A Bibhuti Mukhiya left (Principal).')
     expect(note).not.toHaveTextContent('11e3bdca')
     expect(note).not.toHaveTextContent(' on ')
+  })
+
+  it('asks for the government register only where the school is PABSON, and sends it with the create', async () => {
+    const user = userEvent.setup()
+    const first = renderPage()
+    expect(screen.queryByRole('heading', { name: 'Government register' })).not.toBeInTheDocument()
+    first.unmount()
+
+    tenant.archetype = 'PABSON'
+    renderPage()
+    expect(screen.getByRole('heading', { level: 2, name: 'Government register' })).toBeInTheDocument()
+    expect(screen.getByText(/fills the IEMIS Flash-II staff export/)).toBeInTheDocument()
+    await fillBasics(user)
+    await user.type(screen.getByLabelText(/IEMIS staff ID/), '1234567890123456')
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ emisStaffId: '1234567890123456' }))
+  })
+
+  it('offers the school departments in the Job section, when it has any', async () => {
+    const first = renderPage()
+    expect(screen.queryByText('Department')).not.toBeInTheDocument()
+    first.unmount()
+    departments.value = [{ id: 'dept-sci', name: 'Science', code: 'SCI' }]
+    renderPage()
+    expect(within(screen.getByRole('region', { name: 'Job' })).getByText('Department')).toBeInTheDocument()
   })
 })

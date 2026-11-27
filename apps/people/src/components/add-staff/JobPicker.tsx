@@ -2,6 +2,7 @@
  * The job, picked from four labelled families of chips (Teaching violet,
  * Leadership orange, Office gold, Care and support teal). The sign-in role
  * that follows from it is shown under the picker, never as a second list here.
+ * Disabled in Edit staff: the job belongs to a school assignment (Work tab).
  */
 import type { ReactNode } from 'react'
 import { BookOpen, Briefcase, Building2, Crown, HandHeart, HeartPulse, Laptop, Library, School, Sparkles, UserRoundCog } from 'lucide-react'
@@ -26,7 +27,7 @@ const ICON: Record<StaffRole, ReactNode> = {
   support_staff: <Sparkles />,
 }
 
-export function JobPicker({ value, onChange, invalid, describedBy }: { value?: StaffRole; onChange: (job: StaffRole) => void; invalid?: boolean; describedBy?: string }) {
+export function JobPicker({ value, onChange, invalid, describedBy, disabled }: { value?: StaffRole; onChange: (job: StaffRole) => void; invalid?: boolean; describedBy?: string; disabled?: boolean }) {
   const { t } = useTranslation('people')
   return (
     <div
@@ -35,6 +36,7 @@ export function JobPicker({ value, onChange, invalid, describedBy }: { value?: S
       aria-label={t('addStaff.job.label')}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
+      aria-disabled={disabled || undefined}
     >
       {JOB_FAMILIES.map((f) => (
         <div key={f.family} className="grid grid-cols-1 items-center gap-2 py-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-3">
@@ -44,7 +46,7 @@ export function JobPicker({ value, onChange, invalid, describedBy }: { value?: S
           </span>
           <span className="flex flex-wrap gap-2">
             {f.jobs.map((j) => (
-              <ChoiceChip key={j} on={value === j} hue={f.hue} icon={ICON[j]} onClick={() => onChange(j)}>
+              <ChoiceChip key={j} on={value === j} hue={f.hue} icon={ICON[j]} disabled={disabled} onClick={() => onChange(j)}>
                 {t(jobKey(j))}
               </ChoiceChip>
             ))}

@@ -142,6 +142,7 @@ describe('edit staff', () => {
     expect(patch).not.toHaveProperty('staffUniqueId')
     expect(patch).not.toHaveProperty('primarySchoolId')
     expect(patch).not.toHaveProperty('employmentStatus')
+    expect(toUpdateStaff(before, { ...before, hireDate: '2025-01-01' }, { nepal: true })).toEqual({})
   })
 
   it('rewrites the address and first emergency contact without losing what the form does not show', () => {

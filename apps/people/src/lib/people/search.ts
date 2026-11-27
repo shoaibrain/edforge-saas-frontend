@@ -58,6 +58,15 @@ export interface ProfileSearch {
   tab?: ProfileTab
 }
 
+/** Edit staff (`/staff/$staffId/edit?from=`): the profile tab Edit was opened from. */
+export interface StaffEditSearch {
+  from?: ProfileTab
+}
+
+export function validateStaffEditSearch(raw: Raw): StaffEditSearch {
+  return { from: oneOf(raw.from, PROFILE_TABS) }
+}
+
 /** Old `?tab=` values and the tab they now live in, so existing links keep working. */
 const LEGACY_TABS: Record<string, ProfileTab> = { profile: 'overview', assignments: 'work', credentials: 'records', trainings: 'records', 'employment-history': 'history', security: 'access' }
 
