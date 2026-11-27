@@ -1394,14 +1394,14 @@
     },
     "register": {
       "title": "Government register",
-      "hint": "optional · fills the IEMIS Flash-II staff export",
-      "staffId": "IEMIS staff ID",
-      "staffIdHelp": "The 16-digit ID CEHRD gives each teacher and staff member.",
+      "hint": "optional · fills government reporting exports",
+      "staffId": "Government staff ID (16 digits)",
+      "staffIdHelp": "The 16-digit ID the education authority gives each teacher and staff member.",
       "nationality": "Nationality",
       "maritalStatus": "Marital status",
       "appointmentType": "Appointment type",
       "appointmentDate": "Appointment date",
-      "appointmentDateHelp": "As on the CEHRD register.",
+      "appointmentDateHelp": "As on the government staff register.",
       "pick": "Pick one",
       "maritalStatuses": {
         "single": "Single",

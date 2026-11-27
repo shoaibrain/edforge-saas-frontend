@@ -243,13 +243,13 @@ describe('Edit staff', () => {
     renderPage()
     await screen.findByLabelText(/First name/)
     expect(screen.queryByRole('heading', { name: 'Government register' })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/IEMIS staff ID/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Government staff ID/)).not.toBeInTheDocument()
   })
 
-  it('checks the IEMIS staff ID and sends it when it changes', async () => {
+  it('checks the government staff ID and sends it when it changes', async () => {
     const user = userEvent.setup()
     renderPage()
-    const emis = await screen.findByLabelText(/IEMIS staff ID/)
+    const emis = await screen.findByLabelText(/Government staff ID/)
     await user.type(emis, '1234')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText('Enter the 16 digits, numbers only')).toBeInTheDocument()

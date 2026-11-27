@@ -233,7 +233,6 @@ export function TrainingModal({
               label="Provider"
               type="text"
               required
-              placeholder="CEHRD Bagmati Resource Center"
               disabled={isSubmitting}
             />
             <DateField

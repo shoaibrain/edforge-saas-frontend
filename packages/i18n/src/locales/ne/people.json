@@ -1394,14 +1394,14 @@
     },
     "register": {
       "title": "सरकारी अभिलेख",
-      "hint": "ऐच्छिक · IEMIS Flash-II कर्मचारी निर्यातमा जान्छ",
-      "staffId": "IEMIS कर्मचारी ID",
-      "staffIdHelp": "CEHRD ले हरेक शिक्षक र कर्मचारीलाई दिने १६ अङ्कको ID।",
+      "hint": "ऐच्छिक · सरकारी प्रतिवेदन निर्यातमा जान्छ",
+      "staffId": "सरकारी कर्मचारी ID (१६ अङ्क)",
+      "staffIdHelp": "शिक्षा निकायले हरेक शिक्षक र कर्मचारीलाई दिने १६ अङ्कको ID।",
       "nationality": "राष्ट्रियता",
       "maritalStatus": "वैवाहिक स्थिति",
       "appointmentType": "नियुक्ति प्रकार",
       "appointmentDate": "नियुक्ति मिति",
-      "appointmentDateHelp": "CEHRD अभिलेख अनुसार।",
+      "appointmentDateHelp": "सरकारी कर्मचारी अभिलेख अनुसार।",
       "pick": "एउटा छान्नुहोस्",
       "maritalStatuses": {
         "single": "अविवाहित",

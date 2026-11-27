@@ -140,9 +140,9 @@ describe('Add staff', () => {
     tenant.archetype = 'PABSON'
     renderPage()
     expect(screen.getByRole('heading', { level: 2, name: 'Government register' })).toBeInTheDocument()
-    expect(screen.getByText(/fills the IEMIS Flash-II staff export/)).toBeInTheDocument()
+    expect(screen.getByText(/fills government reporting exports/)).toBeInTheDocument()
     await fillBasics(user)
-    await user.type(screen.getByLabelText(/IEMIS staff ID/), '1234567890123456')
+    await user.type(screen.getByLabelText(/Government staff ID/), '1234567890123456')
     await user.click(screen.getByRole('button', { name: 'Add staff' }))
     expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ emisStaffId: '1234567890123456' }))
   })
