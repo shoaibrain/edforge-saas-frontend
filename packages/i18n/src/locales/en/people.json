@@ -2099,5 +2099,23 @@
   "trainings": {
     "typeOther": "Other",
     "untitled": "Training"
+  },
+  "formErrors": {
+    "required": "Required",
+    "pickOne": "Pick one",
+    "pickRole": "Pick a role",
+    "pickSchool": "Pick a school",
+    "pickType": "Pick a type",
+    "pickDate": "Pick a date",
+    "tooShort": "Use at least {{min}} characters",
+    "tooLong": "Keep it under {{max}} characters",
+    "number": "Enter a number",
+    "wholeNumber": "Enter a whole number",
+    "min": "Must be at least {{min}}",
+    "max": "Must be at most {{max}}",
+    "url": "Enter a full link starting with https://",
+    "email": "Enter a valid email",
+    "endBeforeStart": "End date is before the start date",
+    "invalid": "Check this value"
   }
 }
