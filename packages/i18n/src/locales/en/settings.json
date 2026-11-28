@@ -2954,6 +2954,22 @@
       "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:"
     }
   },
+  "brandingPage": {
+    "title": "Branding",
+    "lead": "How {{name}} appears on invoices, receipts and other printed documents. Each school has its own.",
+    "readOnly": "You can see this school's branding. Organization admins and the principal can change it.",
+    "cardLabel": "Document branding",
+    "sections": {
+      "identity": "School identity",
+      "contact": "Contact on documents",
+      "colours": "Colours",
+      "assets": "Logo and signature"
+    },
+    "receiptTitle": "On a receipt",
+    "receiptSub": "Updates as you type",
+    "sampleAmount": "NPR 12,500.00",
+    "saveMessage": "New documents use these details. Documents already sent stay as they were."
+  },
   "wizard": {
     "header": {
       "back": "Back",

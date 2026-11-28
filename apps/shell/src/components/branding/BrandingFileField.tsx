@@ -94,6 +94,8 @@ function labelMime(mime: string): string {
  * PDF; rendering it as <img> shows broken-image. Falls back to <img>
  * on parse failure (acceptable — alt text handles the broken state).
  */
+const DOCUMENT_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const
+
 function isLikelyPdf(url: string): boolean {
   try {
     const u = new URL(url)
@@ -203,7 +205,8 @@ function BrandingFileFieldInner({
   // click Save next. Resets to false on the next pick.
   const justUploaded = upload.isSuccess && !!upload.data?.s3Key
 
-  const allowlist = BRANDING_ASSET_MIME_ALLOWLIST[assetType]
+  // PNG and JPEG only: the document renderer takes nothing else (BA20), so SVG is refused here.
+  const allowlist = BRANDING_ASSET_MIME_ALLOWLIST[assetType].filter((m: string) => (DOCUMENT_IMAGE_TYPES as readonly string[]).includes(m))
   const maxBytes = BRANDING_ASSET_MAX_BYTES[assetType]
 
   const acceptAttr = allowlist.join(',')
@@ -211,6 +214,15 @@ function BrandingFileFieldInner({
   const handlePick = useCallback(
     async (file: File) => {
       setLocalError(null)
+      if (!allowlist.includes(file.type)) {
+        setLocalError(
+          t('form.upload.mimeError', {
+            allowed: allowlist.map(labelMime).join(', '),
+            defaultValue: `Use a ${allowlist.map(labelMime).join(' or ')} file.`,
+          }),
+        )
+        return
+      }
       try {
         const result = await upload.mutateAsync({ schoolId, assetType, file })
         field.onChange(result.s3Key)
