@@ -302,6 +302,41 @@
         "start": "Show my code"
       },
       "adminTwoStepRequired": "Organization admins need two-step sign-in, and it isn't set up on your account. Ask another organization admin or EdForge support to help you set it up."
+    },
+    "v2": {
+      "status": {
+        "protectedTitle": "Your account is protected",
+        "stepsTitle_one": "{{count}} step to protect your account",
+        "stepsTitle_other": "{{count}} steps to protect your account",
+        "unknownTitle": "We couldn't check your two-step sign-in",
+        "unknownBody": "The sign-in service didn't answer, so we can't say yet whether two-step sign-in is on.",
+        "checkingTitle": "Checking your account…",
+        "turnOn": "Turn on two-step sign-in",
+        "checkAgain": "Check again"
+      },
+      "safe": {
+        "title": "How EdForge keeps your account safe",
+        "strongPassword": "Every password has to meet a strong rule.",
+        "adminTwoStep": "Organization admins must use two-step sign-in.",
+        "devices": "You can see every device you're signed in on, and sign any of them out.",
+        "recorded": "Every sign-in is recorded and kept for 180 days.",
+        "keptApart": "Each organization's data is kept apart from every other organization's."
+      },
+      "devices": {
+        "groupName_one": "{{device}} · {{count}} session",
+        "groupName_other": "{{device}} · {{count}} sessions",
+        "showAll": "Show all ({{total}})",
+        "showFewer": "Show fewer",
+        "signOutGroupTitle": "Sign out {{device}}?",
+        "signOutGroupBody_one": "That session will need to sign in again, within the hour.",
+        "signOutGroupBody_other": "All {{count}} sessions will need to sign in again, within the hour.",
+        "signedOutGroup_one": "{{count}} session signed out. It may stay in for up to an hour.",
+        "signedOutGroup_other": "{{count}} sessions signed out. They may stay in for up to an hour.",
+        "loading": "Loading your devices…"
+      },
+      "recent": {
+        "loading": "Loading recent sign-ins…"
+      }
     }
   },
   "preferences": {

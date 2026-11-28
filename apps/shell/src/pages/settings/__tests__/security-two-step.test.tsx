@@ -75,6 +75,8 @@ describe('SecurityPage — two-step sign-in', () => {
     expect(await within(row).findByText('security.twoStep.offDescription')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'security.twoStep.turnOn' })).toBeInTheDocument()
     expect(screen.getByText('security.page.offStrip')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'security.v2.status.stepsTitle' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'security.v2.status.turnOn' })).toBeInTheDocument()
     expect(screen.queryByText('Enable two-factor authentication for enhanced security')).not.toBeInTheDocument()
   })
 
@@ -118,6 +120,7 @@ describe('SecurityPage — two-step sign-in', () => {
     const row = await twoStepRow()
     expect(await within(row).findByText('security.twoStep.onDescription')).toBeInTheDocument()
     expect(screen.queryByText('security.page.offStripTitle')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'security.v2.status.protectedTitle' })).toBeInTheDocument()
   })
 
   it('says a wrong first code plainly and leaves TOTP off', async () => {
@@ -180,6 +183,9 @@ describe('SecurityPage — two-step sign-in', () => {
     renderPage()
     const row = await twoStepRow()
     expect(await within(row).findByText('security.twoStep.loadFailed')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'security.v2.status.unknownTitle' })).toBeInTheDocument()
+    expect(screen.queryByText('security.v2.status.protectedTitle')).not.toBeInTheDocument()
+    expect(screen.queryByText('security.v2.status.stepsTitle')).not.toBeInTheDocument()
     fireEvent.click(within(row).getByRole('button', { name: 'security.retry' }))
     expect(await within(row).findByText('security.twoStep.offDescription')).toBeInTheDocument()
   })

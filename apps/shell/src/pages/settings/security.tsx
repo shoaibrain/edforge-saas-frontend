@@ -1,43 +1,44 @@
 /**
- * Sign-in & security (/settings/security), one page: how you sign in
- * (password, two-step), where you're signed in, and recent sign-ins.
+ * Sign-in & security (/settings/security), one page in the shape of a
+ * personal security check: a status header (protected, one step to go, or
+ * "we couldn't check"), how you sign in (password, two-step), where you're
+ * signed in (grouped by browser and system), recent sign-ins, and a short
+ * card on what EdForge does today.
  *
  * Honest copy: the password rule is the pool's (8+ with upper and lower case,
  * a digit and a symbol); changing the password does not sign out other
  * devices; sign-out takes effect within an hour because issued tokens live up
- * to 60 minutes; admins can read this sign-in list too. No lost-phone promise
- * until BA2.
+ * to 60 minutes; admins can read this sign-in list too. Two-step state comes
+ * from Cognito only, and when Cognito can't be read the page says so. No
+ * lost-phone or two-step reset promise until BA2.
  */
 
 import { useState, useEffect, useMemo } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Laptop,
-  Smartphone,
-  Tablet,
-  X,
-  XCircle,
-} from 'lucide-react'
+import { AlertTriangle, Check, CheckCircle2, Clock, Eye, EyeOff, KeyRound, Laptop, Smartphone, X, XCircle } from 'lucide-react'
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { changePassword } from '@edforge/auth'
-import { Button, InlineAlert, Modal, ModalFooter, StatusBadge } from '@edforge/ui'
-import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
+import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
 import { TextField } from '@/components/forms/fields'
 import { TwoStepSetupModal } from '@/components/settings/TwoStepSetupModal'
+import { SettingsCard, SettingsFrame } from '@/components/settings/SettingsShared'
+import { DeviceList } from '@/components/settings/security/DeviceList'
+import { useDeviceName } from '@/components/settings/security/useDeviceName'
+import { IconTile, type IconTileTone } from '@/components/settings/security/IconTile'
+import { ListSkeleton } from '@/components/settings/security/ListSkeleton'
+import { SafetyCard } from '@/components/settings/security/SafetyCard'
+import { SecurityRow } from '@/components/settings/security/SecurityRow'
+import { SecurityStatusHeader } from '@/components/settings/security/SecurityStatusHeader'
+import { useWhen } from '@/components/settings/security/useWhen'
 import { isTotpOn, useDisableTotp, useMfaPreference } from '@/hooks/useMfa'
 import { useAuthStore } from '@/stores/auth.store'
 import { passwordChangeSchema, type PasswordChangeFormValues } from '@/schemas/person.schema'
-import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
-import { signInFailureKey } from '@/lib/settings/security'
+import { groupSessions, protectionStatus, signInFailureKey, type DeviceGroup } from '@/lib/settings/security'
 import { cn } from '@/lib/utils'
 import { usersService, type LoginHistoryEntry, type SecurityOverview, type UserSession } from '@/services/users.service'
 
@@ -312,40 +313,6 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
 // ROWS
 // ============================================================================
 
-const DEVICE_ICON = { desktop: Laptop, mobile: Smartphone, tablet: Tablet, unknown: Laptop } as const
-
-function useWhen() {
-  const { i18n } = useTranslation()
-  const settings = useSchoolSettings()
-  const { format } = useSchoolDate()
-  return (iso: string) => `${format(iso, 'medium')}, ${formatSchoolTime(iso, { timeZone: settings?.timezone, language: i18n.language })}`
-}
-
-function DeviceRow({ session, onSignOut, busy }: { session: UserSession; onSignOut: (id: string) => void; busy: boolean }) {
-  const { t } = useTranslation('settings')
-  const when = useWhen()
-  const Icon = DEVICE_ICON[session.deviceType] ?? Laptop
-  const name = t('security.page.deviceName', { browser: session.browser || t('security.page.unknownBrowser'), os: session.os || t('security.page.unknownOs') })
-  return (
-    <li className="flex min-h-15 items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] py-2.5 first:border-t-0">
-      <Icon className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <b className="block text-sm font-semibold">{name}</b>
-        <span className="block text-sm text-[rgb(var(--text-secondary))]">
-          {[session.location, t('security.page.lastActive', { when: when(session.lastActivityAt) })].filter(Boolean).join(' · ')}
-        </span>
-      </span>
-      {session.isCurrent ? (
-        <StatusBadge tone="success">{t('security.page.thisDevice')}</StatusBadge>
-      ) : (
-        <Button variant="outline" size="sm" onClick={() => onSignOut(session.sessionId)} disabled={busy} aria-label={t('security.page.signOutDevice', { device: name })}>
-          {t('security.signOutConfirm')}
-        </Button>
-      )}
-    </li>
-  )
-}
-
 function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
   const { t } = useTranslation('settings')
   const when = useWhen()
@@ -358,7 +325,7 @@ function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
   return (
     <li className="flex min-h-12 items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] py-1.5 first:border-t-0">
       <Icon
-        className={cn('h-5 w-5 flex-none', ok ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--state-danger-fg))]')}
+        className={cn('h-5 w-5 flex-none', ok ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--state-danger-fg))]')}
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1">
@@ -380,6 +347,16 @@ function passwordLine(overview: SecurityOverview | undefined, t: (k: string, o?:
   return `${base} ${t('security.page.passwordSet', { date: format(overview.passwordLastChangedAt, 'medium') })}`
 }
 
+/** A card title with its coloured tile; the tile is hidden, so the region's name is the words. */
+function TileTitle({ icon, tone, children }: { icon: typeof Clock; tone: IconTileTone; children: string }) {
+  return (
+    <>
+      <IconTile icon={icon} tone={tone} />
+      {children}
+    </>
+  )
+}
+
 const HISTORY_FIRST = 5
 const HISTORY_MORE = 20
 
@@ -392,14 +369,16 @@ export default function SecurityPage() {
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
   const { format } = useSchoolDate()
+  const deviceName = useDeviceName()
   const [showPasswordModal, setShowPasswordModal] = useState(false)
-  const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null)
+  const [groupToRevoke, setGroupToRevoke] = useState<DeviceGroup | null>(null)
   const [confirmSignOutOthers, setConfirmSignOutOthers] = useState(false)
   const [settingUpTwoStep, setSettingUpTwoStep] = useState(false)
   const [confirmTwoStepOff, setConfirmTwoStepOff] = useState(false)
 
   const mfa = useMfaPreference()
   const twoStepOn = mfa.isSuccess ? isTotpOn(mfa.data) : undefined
+  const status = protectionStatus({ isPending: mfa.isPending, isError: mfa.isError, twoStepOn })
   const disableTwoStep = useDisableTotp()
   const turnOffTwoStep = () =>
     disableTwoStep.mutate(undefined, {
@@ -427,21 +406,26 @@ export default function SecurityPage() {
     staleTime: 30 * 1000,
   })
   // Never let an unexpected shape take the page down.
-  const sessionList = Array.isArray(sessions.data) ? sessions.data : []
-  const others = sessionList.filter((s) => !s.isCurrent)
+  const sessionList = useMemo(() => (Array.isArray(sessions.data) ? sessions.data : []), [sessions.data])
+  const deviceGroups = useMemo(() => groupSessions(sessionList), [sessionList])
+  const hasOthers = sessionList.some((s) => !s.isCurrent)
 
   const invalidateSessions = () => {
     void queryClient.invalidateQueries({ queryKey: ['security-sessions', user?.id] })
     void queryClient.invalidateQueries({ queryKey: ['security', user?.id] })
   }
 
+  // A row can hold several sessions; each is ended with the one-session call.
   const revokeMutation = useMutation({
-    mutationFn: (sessionId: string) => usersService.revokeSession(user!.id, sessionId),
-    onSuccess: () => {
-      toast.success(t('security.page.signedOutOne'))
-      invalidateSessions()
+    mutationFn: async (sessionIds: string[]) => {
+      for (const id of sessionIds) await usersService.revokeSession(user!.id, id)
+      return sessionIds.length
+    },
+    onSuccess: (count) => {
+      toast.success(count > 1 ? t('security.v2.devices.signedOutGroup', { count }) : t('security.page.signedOutOne'))
     },
     onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onSettled: invalidateSessions,
   })
 
   const signOutOthersMutation = useMutation({
@@ -470,8 +454,6 @@ export default function SecurityPage() {
     void overview.refetch()
   }
 
-  if (overview.isLoading) return <SettingsSkeleton rows={4} className="mx-auto max-w-4xl px-7 py-6" />
-
   const twoStepAction = mfa.isPending ? null : mfa.isError ? (
     <Button variant="outline" size="sm" onClick={() => void mfa.refetch()}>
       {t('security.retry')}
@@ -484,39 +466,51 @@ export default function SecurityPage() {
       </Button>
     </>
   ) : (
-    <StatusBadge tone="warning">{t('security.page.off')}</StatusBadge>
+    <>
+      <StatusBadge tone="warning">{t('security.page.off')}</StatusBadge>
+      <Button variant="outline" size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
+        {t('security.twoStep.turnOn')}
+      </Button>
+    </>
   )
+
+  const revokeCount = groupToRevoke?.sessions.length ?? 0
 
   return (
     <SettingsFrame title={t('security.page.title')} lead={t('security.page.lead')} width="narrow">
-      {twoStepOn === false && (
-        <InlineAlert variant="warning" title={t('security.page.offStripTitle')}>
-          <span className="flex flex-wrap items-center justify-between gap-3">
-            {user?.globalRole === 'TenantAdmin' ? t('security.page.offStripAdmin') : t('security.page.offStrip')}
-            <Button size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
-              {t('security.twoStep.turnOn')}
-            </Button>
-          </span>
-        </InlineAlert>
-      )}
-      {twoStepOn === true && (
-        <InlineAlert variant="success" title={t('security.page.onStripTitle')}>
-          {t('security.page.onStrip')}
-        </InlineAlert>
-      )}
+      <SecurityStatusHeader
+        status={status}
+        isAdmin={user?.globalRole === 'TenantAdmin'}
+        onTurnOn={() => setSettingUpTwoStep(true)}
+        canTurnOn={!!user?.email}
+        onRetry={() => void mfa.refetch()}
+        retrying={mfa.isFetching}
+      />
 
       <SettingsCard title={t('security.page.howTitle')} description={user?.email}>
         <div>
-          <SettingsRow
+          <SecurityRow
+            icon={KeyRound}
+            tone="blue"
             title={t('security.password')}
-            description={overview.isError ? t('security.page.passwordRule') : passwordLine(overview.data, t, format)}
+            description={
+              overview.isPending && !!user?.id ? (
+                <Skeleton className="mt-1.5 h-3.5 w-4/5" />
+              ) : overview.isError ? (
+                t('security.page.passwordRule')
+              ) : (
+                passwordLine(overview.data, t, format)
+              )
+            }
             action={
               <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
                 {t('security.changePassword')}
               </Button>
             }
           />
-          <SettingsRow
+          <SecurityRow
+            icon={Smartphone}
+            tone="violet"
             title={t('security.twoStep.title')}
             description={
               mfa.isPending
@@ -533,18 +527,22 @@ export default function SecurityPage() {
       </SettingsCard>
 
       <SettingsCard
-        title={t('security.page.whereTitle')}
+        title={
+          <TileTitle icon={Laptop} tone="orange">
+            {t('security.page.whereTitle')}
+          </TileTitle>
+        }
         description={t('security.page.whereSub')}
         actions={
-          others.length > 0 && (
+          hasOthers && (
             <Button variant="outline" size="sm" onClick={() => setConfirmSignOutOthers(true)} disabled={signOutOthersMutation.isPending}>
               {t('security.page.signOutEverywhereElse')}
             </Button>
           )
         }
       >
-        {sessions.isLoading ? (
-          <SettingsSkeleton rows={2} showHeader={false} />
+        {sessions.isPending ? (
+          <ListSkeleton rows={2} label={t('security.v2.devices.loading')} />
         ) : sessions.isError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[rgb(var(--text-secondary))]">
             {t('security.sessionsError')}
@@ -552,19 +550,19 @@ export default function SecurityPage() {
               {t('security.retry')}
             </Button>
           </div>
-        ) : sessionList.length === 0 ? (
+        ) : deviceGroups.length === 0 ? (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('security.noSessions')}</p>
         ) : (
-          <ul className="m-0 list-none p-0">
-            {sessionList.map((s) => (
-              <DeviceRow key={s.sessionId} session={s} onSignOut={setSessionToRevoke} busy={revokeMutation.isPending} />
-            ))}
-          </ul>
+          <DeviceList groups={deviceGroups} onSignOut={setGroupToRevoke} busy={revokeMutation.isPending} />
         )}
       </SettingsCard>
 
       <SettingsCard
-        title={t('security.page.recentTitle')}
+        title={
+          <TileTitle icon={Clock} tone="gold">
+            {t('security.page.recentTitle')}
+          </TileTitle>
+        }
         description={t('security.page.recentSub')}
         footer={
           <>
@@ -577,8 +575,8 @@ export default function SecurityPage() {
           </>
         }
       >
-        {history.isLoading ? (
-          <SettingsSkeleton rows={3} showHeader={false} />
+        {history.isPending ? (
+          <ListSkeleton rows={HISTORY_FIRST} label={t('security.v2.recent.loading')} />
         ) : history.isError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[rgb(var(--text-secondary))]">
             {t('security.loginHistoryError')}
@@ -589,13 +587,18 @@ export default function SecurityPage() {
         ) : historyEntries.length === 0 ? (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('security.noLoginHistory')}</p>
         ) : (
-          <ul className="m-0 list-none p-0">
-            {historyEntries.map((entry) => (
-              <SignInRow key={entry.id} entry={entry} />
-            ))}
-          </ul>
+          <>
+            <ul className="m-0 list-none p-0">
+              {historyEntries.map((entry) => (
+                <SignInRow key={entry.id} entry={entry} />
+              ))}
+            </ul>
+            {history.isFetchingNextPage && <ListSkeleton rows={2} label={t('security.v2.recent.loading')} />}
+          </>
         )}
       </SettingsCard>
+
+      <SafetyCard />
 
       <PasswordChangeModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} onSuccess={handlePasswordSuccess} />
 
@@ -614,20 +617,26 @@ export default function SecurityPage() {
       </Modal>
 
       <Modal
-        open={sessionToRevoke !== null}
-        onClose={() => setSessionToRevoke(null)}
-        title={t('security.signOutSessionConfirmTitle')}
-        description={t('security.page.signOutOneBody')}
+        open={groupToRevoke !== null}
+        onClose={() => setGroupToRevoke(null)}
+        title={revokeCount > 1 ? t('security.v2.devices.signOutGroupTitle', { device: groupToRevoke ? deviceName(groupToRevoke) : '' }) : t('security.signOutSessionConfirmTitle')}
+        description={revokeCount > 1 ? t('security.v2.devices.signOutGroupBody', { count: revokeCount }) : t('security.page.signOutOneBody')}
         size="sm"
       >
         <ModalFooter>
-          <Button variant="outline" onClick={() => setSessionToRevoke(null)} disabled={revokeMutation.isPending}>
+          <Button variant="outline" onClick={() => setGroupToRevoke(null)} disabled={revokeMutation.isPending}>
             {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
             isLoading={revokeMutation.isPending}
-            onClick={() => sessionToRevoke && revokeMutation.mutate(sessionToRevoke, { onSettled: () => setSessionToRevoke(null) })}
+            onClick={() =>
+              groupToRevoke &&
+              revokeMutation.mutate(
+                groupToRevoke.sessions.map((s) => s.sessionId),
+                { onSettled: () => setGroupToRevoke(null) },
+              )
+            }
           >
             {t('security.signOutConfirm')}
           </Button>

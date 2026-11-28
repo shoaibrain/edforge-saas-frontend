@@ -8,7 +8,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 
-vi.mock('aws-amplify/auth', () => ({ fetchMFAPreference: vi.fn().mockResolvedValue({}), setUpTOTP: vi.fn(), verifyTOTPSetup: vi.fn(), updateMFAPreference: vi.fn() }))
+const amplify = vi.hoisted(() => ({ fetchMFAPreference: vi.fn(), setUpTOTP: vi.fn(), verifyTOTPSetup: vi.fn(), updateMFAPreference: vi.fn() }))
+vi.mock('aws-amplify/auth', () => amplify)
 vi.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const user = { id: 'user-asha', email: 'asha.karki@example.edu', globalRole: 'TenantAdmin', assignments: {} }
@@ -50,7 +51,9 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.clearAllMocks()
   await i18n.changeLanguage('en')
+  amplify.fetchMFAPreference.mockResolvedValue({})
   svc.getSecurityOverview.mockResolvedValue(OVERVIEW)
+  svc.revokeSession.mockResolvedValue(undefined)
   svc.getActiveSessions.mockResolvedValue(SESSIONS)
   svc.getLoginHistory.mockImplementation(async (_id: string, { cursor }: { cursor?: string }) =>
     cursor
@@ -110,5 +113,75 @@ describe('Sign-in & security', () => {
   it('tells an admin with two-step off that admins will need it', async () => {
     renderPage()
     expect(await screen.findByText('Organization admins will need it to sign in. Setting it up takes about two minutes.')).toBeInTheDocument()
+  })
+
+  it('heads the page with one step to go and the one next action when two-step is off', async () => {
+    renderPage()
+    expect(await screen.findByRole('heading', { name: '1 step to protect your account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn on two-step sign-in' })).toBeEnabled()
+    expect(screen.queryByText('Your account is protected')).not.toBeInTheDocument()
+  })
+
+  it('says the account is protected when Cognito reports two-step on', async () => {
+    amplify.fetchMFAPreference.mockResolvedValue({ enabled: ['TOTP'], preferred: 'TOTP' })
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'Your account is protected' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Turn on two-step sign-in' })).not.toBeInTheDocument()
+  })
+
+  it('claims neither state when two-step cannot be read', async () => {
+    amplify.fetchMFAPreference.mockRejectedValue(new Error('network'))
+    renderPage()
+    expect(await screen.findByRole('heading', { name: "We couldn't check your two-step sign-in" })).toBeInTheDocument()
+    expect(screen.queryByText('Your account is protected')).not.toBeInTheDocument()
+    expect(screen.queryByText(/step to protect your account/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument()
+  })
+
+  it('groups the same browser and system into one row, this device first', async () => {
+    const same = (i: number, isCurrent = false) => ({ ...SESSIONS[0], sessionId: `c${i}`, isCurrent, lastActivityAt: `2026-11-2${i}T09:00:00Z` })
+    svc.getActiveSessions.mockResolvedValue([same(1), same(2), same(3, true), same(4), same(5), same(6), same(7)])
+    renderPage()
+    const card = await screen.findByRole('region', { name: "Where you're signed in" })
+    await within(card).findByText('Chrome on macOS · 6 sessions')
+    const rows = within(card).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).getByText('Chrome on macOS')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('This device')).toBeInTheDocument()
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Sign out Chrome on macOS · 6 sessions' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(svc.revokeSession).toHaveBeenCalledTimes(6))
+    expect(svc.revokeSession).not.toHaveBeenCalledWith('user-asha', 'c3')
+  })
+
+  it('shows three device rows, then all of them behind a real button', async () => {
+    svc.getActiveSessions.mockResolvedValue([
+      SESSIONS[0],
+      SESSIONS[1],
+      { ...SESSIONS[1], sessionId: 's3', browser: 'Firefox', os: 'Windows', deviceType: 'desktop', ipAddress: '198.51.100.20' },
+      { ...SESSIONS[1], sessionId: 's4', browser: 'Edge', os: 'Windows', deviceType: 'desktop', ipAddress: '203.0.113.40' },
+    ])
+    renderPage()
+    const card = await screen.findByRole('region', { name: "Where you're signed in" })
+    const more = await within(card).findByRole('button', { name: 'Show all (4)' })
+    expect(within(card).getAllByRole('listitem')).toHaveLength(3)
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(more)
+    expect(within(card).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(card).getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('holds the recent sign-ins card with a skeleton while they load', async () => {
+    svc.getLoginHistory.mockImplementation(() => new Promise(() => undefined))
+    renderPage()
+    const card = await screen.findByRole('region', { name: 'Recent sign-ins' })
+    expect(within(card).getByRole('status')).toHaveTextContent('Loading recent sign-ins…')
+    expect(within(card).queryByText('No login history yet.')).not.toBeInTheDocument()
+  })
+
+  it('says how EdForge keeps the account safe in five plain claims, no more', async () => {
+    renderPage()
+    const card = await screen.findByRole('complementary', { name: 'How EdForge keeps your account safe' })
+    expect(within(card).getAllByRole('listitem')).toHaveLength(5)
   })
 })
