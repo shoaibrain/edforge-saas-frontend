@@ -521,10 +521,35 @@ const devDesignSystemRoute = createRoute({
 // SETTINGS ROUTES
 // ============================================================================
 
+/** Old `/settings?tab=<name>` links (the menu used `?tab=account`) go to the page that replaced the tab. */
+const SETTINGS_TAB_PAGES: Record<string, string> = {
+  account: '/settings/account',
+  profile: '/settings/account',
+  preferences: '/settings/preferences',
+  notifications: '/settings/preferences',
+  security: '/settings/security',
+  workspace: '/settings/workspace',
+  organization: '/settings/organization',
+  branding: '/settings/branding',
+  access: '/settings/access',
+  users: '/settings/access',
+  people: '/settings/access',
+  roles: '/settings/roles',
+  rbac: '/settings/roles',
+  audit: '/settings/audit',
+  activity: '/settings/audit',
+}
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/settings',
   component: SettingsPage,
+  beforeLoad: ({ location }) => {
+    const tab = (location.search as Record<string, unknown>)?.tab
+    if (location.pathname.replace(/\/$/, '') === '/settings' && typeof tab === 'string' && Object.hasOwn(SETTINGS_TAB_PAGES, tab)) {
+      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, replace: true })
+    }
+  },
 })
 
 const settingsIndexRoute = createRoute({

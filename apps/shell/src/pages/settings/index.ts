@@ -13,7 +13,7 @@ export { default as PreferencesPage } from './preferences'
 export { default as WorkspaceSettingsPage } from './workspace'
 export { default as SchoolDetailPage } from './school-detail'
 export { default as SchoolCreatePage } from './school-create'
-export { default as RBACSecurityPage } from './rbac-security'
+export { default as RolesPage } from './roles'
 // Branding (Sprint M2 — read; Sprint M3 will extend with write)
 export { default as BrandingSettingsPage } from './branding'
 
