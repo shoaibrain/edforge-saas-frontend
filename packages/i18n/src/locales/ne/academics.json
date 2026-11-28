@@ -1447,6 +1447,70 @@
         "capacity": "क्षमता",
         "dataQuality": "डेटा गुणस्तर"
       }
+    },
+    "today": {
+      "greeting": {
+        "morning": "शुभ प्रभात, {{name}}",
+        "afternoon": "शुभ दिन, {{name}}",
+        "evening": "शुभ साँझ, {{name}}"
+      },
+      "greetingPlain": {
+        "morning": "शुभ प्रभात",
+        "afternoon": "शुभ दिन",
+        "evening": "शुभ साँझ"
+      },
+      "termWeek": "{{term}}, हप्ता {{week}}",
+      "enrol": "विद्यार्थी भर्ना",
+      "takeAttendance": "हाजिरी लिनुहोस्",
+      "todoTitle": "आज गर्नुपर्ने",
+      "todoHelp": "सबैभन्दा जरुरी पहिले · काम गर्दै जाँदा हट्छ",
+      "todoNone": "अहिले केही गर्नुपर्दैन।",
+      "loading": "आजको स्थिति हेर्दै…",
+      "todo": {
+        "endsTitle": "{{name}} आज सकिन्छ",
+        "endedTitle": "{{name}} सकियो",
+        "endsBody": "अंक अझै खुला छन्। हरेक पत्रको अंक आएपछि बन्द गर्नुहोस्।",
+        "endsCta": "को पछि छ हेर्नुहोस्",
+        "failedTitle": "{{name}}: नतिजा बन्न सकेन",
+        "failedBody": "नतिजा पत्र बन्न सकेनन्। अंक सुरक्षित छन्।",
+        "failedCta": "नतिजा खोल्नुहोस्",
+        "publishTitle": "{{name}} को नतिजा प्रकाशन गर्नुहोस्",
+        "publishBody_one": "{{count}}{{plus}} नतिजा पत्र हेर्न तयार छ।",
+        "publishBody_other": "{{count}}{{plus}} नतिजा पत्र हेर्न तयार छन्।",
+        "publishBodyUncounted": "नतिजा पत्र हेर्न तयार छन्।",
+        "publishCta": "हेरेर प्रकाशन गर्नुहोस्",
+        "attendanceTitle": "हाजिरी अझै आउँदैछ",
+        "attendanceBody": "आज अहिलेसम्म {{total}} मध्ये {{recorded}} विद्यार्थीको हाजिरी।",
+        "attendanceCta": "हाजिरी लिनुहोस्",
+        "atRiskTitle_one": "{{count}} विद्यार्थी विद्यालय छुटाउँदैछ",
+        "atRiskTitle_other": "{{count}} विद्यार्थी विद्यालय छुटाउँदैछन्",
+        "atRiskBody": "{{names}} ८०% भन्दा कम दिन उपस्थित छन्।",
+        "atRiskBodyMore_one": "{{names}} र अरू {{count}} ८०% भन्दा कम दिन उपस्थित छन्।",
+        "atRiskBodyMore_other": "{{names}} र अरू {{count}} ८०% भन्दा कम दिन उपस्थित छन्।",
+        "atRiskCta": "विद्यार्थी हेर्नुहोस्"
+      },
+      "facts": "विद्यालय तथ्य",
+      "factStudents": "भर्ना भएका विद्यार्थी",
+      "factGrades": "कक्षा",
+      "factSections": "सक्रिय सेक्सन",
+      "factAttendance": "हाजिरी, पछिल्लो ३० दिन",
+      "factExams": "यस सत्रका परीक्षा",
+      "pipeline": {
+        "title": "परीक्षा · कुन कहाँ छ",
+        "all": "सबै परीक्षा",
+        "none": "छैन",
+        "grades": "कक्षा {{grades}}",
+        "noSubjects": "विषय छैन",
+        "starts": "{{date}} मा सुरु",
+        "ends": "{{date}} मा सकिन्छ",
+        "endsToday": "आज सकिन्छ",
+        "failed": "नतिजा बन्न सकेन",
+        "ready": "नतिजा प्रकाशन गर्न तयार",
+        "building": "नतिजा बन्दैछ…",
+        "published": "{{date}} मा प्रकाशित",
+        "more_one": "र {{count}} थप",
+        "more_other": "र {{count}} थप"
+      }
     }
   },
   "examModule": {

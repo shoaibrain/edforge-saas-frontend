@@ -1447,6 +1447,70 @@
         "capacity": "Capacity",
         "dataQuality": "Data quality"
       }
+    },
+    "today": {
+      "greeting": {
+        "morning": "Good morning, {{name}}",
+        "afternoon": "Good afternoon, {{name}}",
+        "evening": "Good evening, {{name}}"
+      },
+      "greetingPlain": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "termWeek": "{{term}}, week {{week}}",
+      "enrol": "Enrol student",
+      "takeAttendance": "Take attendance",
+      "todoTitle": "To do today",
+      "todoHelp": "Most urgent first · clears as you act",
+      "todoNone": "Nothing needs you right now.",
+      "loading": "Looking at today…",
+      "todo": {
+        "endsTitle": "{{name}} ends today",
+        "endedTitle": "{{name}} has ended",
+        "endsBody": "Marks are still open. Close it once every paper is marked.",
+        "endsCta": "See who is behind",
+        "failedTitle": "{{name}}: results failed",
+        "failedBody": "Result cards could not be built. Marks are kept.",
+        "failedCta": "Open results",
+        "publishTitle": "Publish {{name}} results",
+        "publishBody_one": "{{count}}{{plus}} result card is ready to review.",
+        "publishBody_other": "{{count}}{{plus}} result cards are ready to review.",
+        "publishBodyUncounted": "Result cards are ready to review.",
+        "publishCta": "Review and publish",
+        "attendanceTitle": "Attendance is still coming in",
+        "attendanceBody": "{{recorded}} of {{total}} students marked so far today.",
+        "attendanceCta": "Take attendance",
+        "atRiskTitle_one": "{{count}} student is missing school",
+        "atRiskTitle_other": "{{count}} students are missing school",
+        "atRiskBody": "{{names}} attend less than 80% of days.",
+        "atRiskBodyMore_one": "{{names}} and {{count}} more attend less than 80% of days.",
+        "atRiskBodyMore_other": "{{names}} and {{count}} more attend less than 80% of days.",
+        "atRiskCta": "See students"
+      },
+      "facts": "School facts",
+      "factStudents": "students enrolled",
+      "factGrades": "grades",
+      "factSections": "active sections",
+      "factAttendance": "attendance, last 30 days",
+      "factExams": "exams this term",
+      "pipeline": {
+        "title": "Exams · where each one is",
+        "all": "All exams",
+        "none": "None",
+        "grades": "Grade {{grades}}",
+        "noSubjects": "no subjects yet",
+        "starts": "starts {{date}}",
+        "ends": "Ends {{date}}",
+        "endsToday": "Ends today",
+        "failed": "Results failed to build",
+        "ready": "Results ready to publish",
+        "building": "Building results…",
+        "published": "Published {{date}}",
+        "more_one": "and {{count}} more",
+        "more_other": "and {{count}} more"
+      }
     }
   },
   "examModule": {
