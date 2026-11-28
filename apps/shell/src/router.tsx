@@ -545,9 +545,10 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: SettingsPage,
   beforeLoad: ({ location }) => {
-    const tab = (location.search as Record<string, unknown>)?.tab
+    const { tab, ...rest } = (location.search ?? {}) as Record<string, unknown>
     if (location.pathname.replace(/\/$/, '') === '/settings' && typeof tab === 'string' && Object.hasOwn(SETTINGS_TAB_PAGES, tab)) {
-      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, replace: true })
+      // Other params (a school, a person) go along; the target page drops what it doesn't read.
+      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, search: rest as never, replace: true })
     }
   },
 })

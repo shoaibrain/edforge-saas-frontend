@@ -27,18 +27,6 @@ export function byCategory(permissions: readonly PermissionDefinition[]): { cate
   return [...groups].map(([category, resources]) => ({ category, resources }))
 }
 
-/** Every action a role holds across the catalog, out of every action the catalog lists. */
-export function coverage(patterns: readonly string[], permissions: readonly PermissionDefinition[]): { granted: number; total: number; pct: number } {
-  let granted = 0
-  let total = 0
-  for (const p of permissions) {
-    for (const action of p.actions) {
-      total += 1
-      if (grants(patterns, p.resource, action)) granted += 1
-    }
-  }
-  return { granted, total, pct: total ? Math.round((granted / total) * 100) : 0 }
-}
 
 export const humanize = (key: string): string => {
   const words = key.replace(/[-_:]/g, ' ')

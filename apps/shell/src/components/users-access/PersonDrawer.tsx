@@ -135,7 +135,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
           t={t}
           language={language}
         />
-        <TwoStepBlock t={t} />
+        {!isSelf && status === 'active' && <TwoStepBlock t={t} />}
         <PersonInvitations
           userId={userId}
           name={name}
@@ -156,24 +156,16 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
 
 /**
  * Another person's two-step state isn't readable yet: the server's flag isn't
- * kept in step with Cognito (BA1), and an admin can't turn it off for someone
- * who lost their phone (BA2). Both say so instead of guessing.
+ * kept in step with Cognito (BA1). No reset control and no lost-phone promise
+ * until BA2 is live (plan §3). Your own state is on Sign-in & security.
  */
 function TwoStepBlock({ t }: { t: Translate }) {
   return (
     <QuickLookBlock title={t('usersAccess.drawer.twoStep.title')}>
-      <div className="flex flex-col gap-2.5 rounded-xl border border-[rgb(var(--border-primary)/0.3)] p-3.5 text-sm">
-        <span className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.twoStep.state')}</span>
-          <WaitingOnBackend item="BA1" />
-        </span>
-        <span className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" size="sm" disabled>
-            {t('usersAccess.drawer.twoStep.reset')}
-          </Button>
-          <WaitingOnBackend item="BA2" />
-        </span>
-      </div>
+      <span className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgb(var(--border-primary)/0.3)] p-3.5 text-sm">
+        <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.twoStep.state')}</span>
+        <WaitingOnBackend item="BA1" />
+      </span>
     </QuickLookBlock>
   )
 }

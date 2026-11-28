@@ -106,8 +106,12 @@ export function formatAuditValue(field: string, value: unknown, ctx: ChangeConte
   if (FREE_TEXT_FIELDS.has(field)) return text
   if (TOKEN.test(text)) return t(`audit.enum.${text}`, { defaultValue: humanize(text) })
   if (CAPITALISED.test(text)) {
+    // A word on record wins. An UPPER_SNAKE code is an enum, so it reads in plain words;
+    // a single capitalised word or acronym (KVS, NPR, McKenzie) stays as written.
     const token = enumToken(text)
-    return t(`audit.enum.${token}`, { defaultValue: humanize(token) })
+    const word = t(`audit.enum.${token}`, { defaultValue: '' })
+    if (word) return word
+    return text.includes('_') ? humanize(token) : text
   }
   return text
 }

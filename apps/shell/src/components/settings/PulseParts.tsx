@@ -18,11 +18,22 @@ export function ShareBar({ parts, label }: { parts: Part[]; label: string }) {
   )
 }
 
-export function CheckFlag({ to, search, tone, children }: { to: string; search?: Record<string, string>; tone: 'gold' | 'red'; children: ReactNode }) {
+export function CheckFlag({
+  to,
+  search,
+  tone,
+  children,
+}: {
+  to: string
+  /** An object, or a function of the current search (to keep what the page already shows). */
+  search?: Record<string, string> | ((prev: Record<string, unknown>) => Record<string, unknown>)
+  tone: 'gold' | 'red'
+  children: ReactNode
+}) {
   return (
     <Link
       to={to}
-      search={search}
+      search={search as never}
       className={cn(
         'inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline hover:shadow-[inset_0_0_0_1px_currentColor]',
         tone === 'gold'

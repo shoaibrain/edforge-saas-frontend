@@ -261,7 +261,12 @@ export function rowActionsOf(
   ]
 }
 
-/** The one active organization admin left, when the census could count them. */
+/**
+ * The one active organization admin left, when the census could count them.
+ * Defensive: today only an active admin opens this page, so that admin is
+ * usually the viewer (already "self"); the server's LAST_TENANT_ADMIN refusal
+ * is the real guard, shown in words.
+ */
 export function isLastActiveAdmin(user: Pick<UserListItem, 'globalRole' | 'accountStatus'>, census: AccountCensus): boolean {
   return census.kind === 'counted' && census.activeAdmins === 1 && user.globalRole === 'TenantAdmin' && user.accountStatus === 'active'
 }

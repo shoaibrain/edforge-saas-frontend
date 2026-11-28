@@ -121,3 +121,12 @@ describe('server values', () => {
     }
   })
 })
+
+describe('capitalised values without a word on record', () => {
+  it('leaves codes, acronyms and names as written', () => {
+    expect(value('shortName', 'KVS')).toBe('KVS')
+    expect(value('currency', 'NPR')).toBe('NPR')
+    expect(value('room', 'LAB2')).toBe('LAB2')
+    expect(value('guardianName', 'McKenzie')).toBe('McKenzie')
+  })
+})

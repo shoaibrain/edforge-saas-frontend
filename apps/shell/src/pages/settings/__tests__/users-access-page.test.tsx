@@ -258,6 +258,13 @@ describe('Users & Access page', () => {
     expect(view.compareDocumentPosition(exportCsv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('shows the school-role filter from the Roles page as a pill that clears it', async () => {
+    renderAt('/settings/access?schoolRole=Teacher')
+    await screen.findByText('Avery Example')
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, role: 'Teacher' })
+    expect(screen.getByRole('button', { name: /School role/ })).toBeInTheDocument()
+  })
+
   it('drops URL values outside the allowed sets before GET /users, and the pills say All', async () => {
     renderAt('/settings/access?account=bogus&role=Owner&view=grid')
     await screen.findByText('Avery Example')

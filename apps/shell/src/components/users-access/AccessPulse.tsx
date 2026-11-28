@@ -69,13 +69,13 @@ export function AccessPulse({ census, t, language, tenantName }: { census: Accou
         {toCheck && (
           <span className="flex flex-wrap gap-2">
             {counts.expired > 0 && (
-              <CheckFlag to="/settings/access" search={{ account: 'expired' }} tone="gold">
+              <CheckFlag to="/settings/access" search={(prev) => ({ ...prev, account: 'expired', person: undefined })} tone="gold">
                 <b className="text-base font-bold tabular-nums">{counts.expired}</b>
                 {t('usersAccess.pulse.expiredFlag', { count: counts.expired })}
               </CheckFlag>
             )}
             {counts.invited > 0 && (
-              <CheckFlag to="/settings/access" search={{ account: 'invited' }} tone="gold">
+              <CheckFlag to="/settings/access" search={(prev) => ({ ...prev, account: 'invited', person: undefined })} tone="gold">
                 <b className="text-base font-bold tabular-nums">{counts.invited}</b>
                 {t('usersAccess.pulse.invitedFlag', { count: counts.invited })}
               </CheckFlag>

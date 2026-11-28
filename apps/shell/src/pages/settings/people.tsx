@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download, LayoutGrid, List, Search, ShieldX, UserCog, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
-import type { AccountStatus } from '@aibrains/shared-types'
+import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
@@ -335,6 +335,20 @@ export default function PeopleSettingsPage() {
             options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
             onChange={(v) => setSearch({ school: v || undefined })}
           />
+          {search.schoolRole && (
+            // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
+            <PillSelect
+              label={t('usersAccess.toolbar.schoolRole')}
+              value={search.schoolRole}
+              active
+              hue="teal"
+              options={[
+                { value: '', label: t('usersAccess.toolbar.all') },
+                ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
+              ]}
+              onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
+            />
+          )}
           <SegmentedControl
             aria-label={t('usersAccess.toolbar.view')}
             value={view}
@@ -429,7 +443,7 @@ export default function PeopleSettingsPage() {
             setInviting(false)
             committed.current = email
             setText(email)
-            setSearch({ q: email, account: undefined, role: undefined, school: undefined, person: undefined })
+            setSearch({ q: email, account: undefined, role: undefined, schoolRole: undefined, school: undefined, person: undefined })
           }}
         />
       )}

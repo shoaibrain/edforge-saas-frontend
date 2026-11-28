@@ -1851,7 +1851,7 @@
       "health-records": "Health records",
       "student-portal": "Student portal",
       "parent-portal": "Parent portal",
-      "iemis": "IEMIS",
+      "iemis": "Government reporting",
       "education-organizations": "Schools and groups",
       "gradelevels": "Grade levels",
       "staff-assignments": "Staff assignments",
@@ -2302,8 +2302,7 @@
       },
       "twoStep": {
         "title": "Two-step sign-in",
-        "state": "Whether it's on",
-        "reset": "Turn off for a lost phone"
+        "state": "Whether it's on"
       }
     }
   },

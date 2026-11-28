@@ -1851,7 +1851,7 @@
       "health-records": "स्वास्थ्य अभिलेख",
       "student-portal": "विद्यार्थी पोर्टल",
       "parent-portal": "अभिभावक पोर्टल",
-      "iemis": "IEMIS",
+      "iemis": "सरकारी प्रतिवेदन",
       "education-organizations": "विद्यालय र समूह",
       "gradelevels": "कक्षाहरू",
       "staff-assignments": "कर्मचारी जिम्मेवारी",
@@ -2302,8 +2302,7 @@
       },
       "twoStep": {
         "title": "दुई-चरण साइन इन",
-        "state": "सक्रिय छ कि छैन",
-        "reset": "फोन हराएमा बन्द गर्नुहोस्"
+        "state": "सक्रिय छ कि छैन"
       }
     }
   },
