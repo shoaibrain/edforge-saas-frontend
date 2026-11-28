@@ -87,11 +87,12 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   const totalEnrolled = students.length
 
   // Universal gate — every academics page waits on the current AY.
-  await page.route('**/api/schools/*/academic-years/current**', (r) =>
-    r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
-  )
   await page.route('**/api/schools/*/academic-years**', (r) =>
     r.fulfill(json({ items: [{ yearId: AY_ID, id: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active', terms: [] }] })),
+  )
+  // Registered after the list glob, which also matches /current (later routes win).
+  await page.route('**/api/schools/*/academic-years/current**', (r) =>
+    r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
   )
   await page.route('**/api/schools/*/academic-years/*/grading-periods**', (r) =>
     r.fulfill(json({ items: [{ id: 'term-1', gradingPeriodId: 'term-1', name: 'Term 1', schoolId: SCHOOL_ID, academicYearId: AY_ID }] })),

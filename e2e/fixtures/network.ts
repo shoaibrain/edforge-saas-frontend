@@ -68,6 +68,15 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
     ),
   )
 
+  // The server's resolved permissions (shell ABAC). The catch-all `{}` has no
+  // `schools`, which the shell maps over; TenantAdmin is full access, other roles
+  // get a failed read so the UI falls back to ROLE_PERMISSIONS (the server's defaults).
+  await page.route('**/api/users/me/permissions**', (route) =>
+    user.globalRole === 'TenantAdmin'
+      ? route.fulfill(json({ isFullAccess: true, schools: [] }))
+      : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not mocked' }) }),
+  )
+
   await page.route(`**/api/tenants/${E2E_TENANT.tenantId}`, (route) =>
     route.fulfill(
       json({
