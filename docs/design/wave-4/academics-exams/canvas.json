@@ -1,0 +1,147 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-27T10:30:00Z"
+  },
+  "title": "EdForge Academics · Exams and Course detail",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1240,
+      "title": "Exams · list (finance table system) (/academics/exams)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ExamDetail.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1560,
+      "title": "Exam details · lifecycle, Subjects, Scores, Result cards (/academics/exams/:examId)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CourseDetail.dc.html": {
+      "x": 0,
+      "y": 1980,
+      "w": 1440,
+      "h": 1320,
+      "title": "Course details · Overview, Sections, Standards (/academics/curriculum/:courseId)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Overview.dc.html": {
+      "x": 1520,
+      "y": 1980,
+      "w": 1440,
+      "h": 1240,
+      "title": "Academics overview · exams this term (/academics)",
+      "expand": "fill"
+    },
+    "ExamForm.dc.html": {
+      "x": 0,
+      "y": 3720,
+      "w": 1440,
+      "h": 2300,
+      "title": "Create exam · full page (/academics/exams/new)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ExamEdit.dc.html": {
+      "x": 1520,
+      "y": 3720,
+      "w": 1440,
+      "h": 2300,
+      "title": "Edit exam · full page (/academics/exams/:examId/edit)",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ExamDetail.dc.html",
+    "CourseDetail.dc.html",
+    "Overview.dc.html",
+    "ExamForm.dc.html",
+    "ExamEdit.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -300,
+      "text": "Exams: create, run, mark, publish",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "title2": {
+      "x": 0,
+      "y": 1680,
+      "text": "Course details and the Academics overview",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "prod": {
+      "x": 3040,
+      "y": 0,
+      "w": 620,
+      "fill": "red",
+      "size": "s",
+      "text": "Production walk-through (test tenant, read-only), checked against code and the Ed-Fi model. Test data is not taken as truth.\n\nSYSTEM BEHAVIOUR (verified in code)\n1. A missing paper (no ExamScore row) gets the policy's NG letter via resolveNotGradedLetter: isTerminalFail row, else the FIRST non-passing row, else the lowest. A policy without an NG row turns absence into an ordinary fail grade (seen: D · 1.20 beside an AB pill). courseScores[].notGraded already exists, so the card can say AB/NG today; the policy needs a required NG row.\n2. termGpa counts NG subjects as 0 points (credit-weighted) and overallGrade comes from the overall %, so a student absent in one paper still gets a letter and GPA. A failed theory part only sets pass=false.\n3. Exam publish doesn't touch result cards (per-card publish only). No guard on closing with 0 subjects or publishing before generation.\n4. Scores tab shows its empty state while paging the whole year's enrolments client-side.\n5. 'Back to Scheduled' is labelled 'Schedule' (i18n keyed by target status).\n6. Type and Term are required but labelled (optional); termId isn't checked against grading periods.\n7. Course Standards tab is a placeholder; learning standards, learningStandardIds and coverage exist.\n8. Permissions: backend checks exams:* / result-cards:*, which no school role holds; frontend checks assessments:edit, which Teacher holds, so Teachers see buttons that 403.\n\nTEST-DATA ARTEFACTS (not truth, but they expose missing constraints)\n• enabledGradeLevels mixes canonical, alias and US codes (ECD + PG + PK + K…).\n• Exams with no term or no grades predate the required fields."
+    },
+    "asks": {
+      "x": 3040,
+      "y": 900,
+      "w": 620,
+      "fill": "blue",
+      "size": "s",
+      "text": "Backend asks (enable, not new features)\n\nPERMISSIONS\nB1. Split actions: exams:view|create|update|transition|delete, exam-scores:enter (scoped to the teacher's own section-course assignments), result-cards:view|update|publish. Grant to Principal/VicePrincipal; Teacher gets view + exam-scores:enter. Align the frontend ABAC map (assessments → exams).\n\nLIFECYCLE GUARDS (409 + reason code)\nB2. Schedule needs ≥1 subject and every grade covered; close needs subjects; publish needs resultGenerationStatus=generated.\nB3. Exam publish cascades to all draft cards (or bulk publish route).\nB4. POST /exams/:id/results/regenerate (replaces cards; also for pending > 10 min — the close event is fire-and-forget).\nB5. lastGenerationError as a code (NO_DEFAULT_POLICY…), not a raw string.\nB6. deleteExam: draft/scheduled only. updateExam: type/grades draft only; dates locked from in_progress; read-only when published.\nB7. Score writes only in in_progress (today also scheduled).\nB8. Block exam-course delete or maxMarks cut once scores exist; PATCH must apply components (dropped today).\n\nMARKS\nB9. ExamScore.attendance: present | absent | exempt. Exempt is left out of full marks, GPA weight and pass/fail.\nB10. Upsert on (examCourseId, enrollmentId) + dedupe existing duplicates; DELETE / clear a score; componentScores on PATCH.\nB11. GET /exams/:id/roster with the SAME predicate as the result Lambda (isActive + gradeLevel), paged server-side.\nB12. creditHours defaults from course.credits.\n\nRESULTS\nB13. Grading policy requires one isTerminalFail (NG) row.\nB14. NEB/CEHRD rule: a part below its pass mark → NG for that subject; any NG subject → overall NG and GPA withheld (rank '—').\nB15. classRank partitioned by grade; NG students unranked; fill sectionRank.\nB16. Exam ↔ gradingPolicyId (defaults to school default).\nB17. GET /exams/:id/summary (per-subject completion, pass rate, mean, distribution); cursor paging on result cards.\n\nOTHER\nB18. Validate termId and dates inside the term.\nB19. Exam/score/card writes in /academics/audit.\nB20. i18n transition labels keyed by from→to.\nB21. GET /academics/exams?courseId= (course page 'In exams this year')."
+    },
+    "tables": {
+      "x": 3740,
+      "y": 0,
+      "w": 560,
+      "fill": "teal",
+      "size": "s",
+      "text": "Table system: same as Finance (Invoices, Payments, Student accounts)\n\nEvery list uses the page-kit already in @edforge/ui, not StatBand + DataTable:\n• PulseBand header: title line + tinted actions (Export blue, primary teal), an optional strip (MonthStrip → TermStrip), 3 PulseSections with dot eyebrows; the last one is To do Flags that filter the table.\n• Toolbar: SearchPill, PillSelects (gold when active), Sort on the right, segmented Tabs for grouping.\n• Count chips (gold when pressed) + a separated red alert chip, 'Showing …' on the right, and a key line (bar legend · 'Dates in BS, AD beneath').\n• rounded-2xl table, uppercase 12px headers, mono IDs, avatar + name + sub line, StackBar progress, rounded-md tinted status chips, red 'n days late' / blue 'in n days' lines.\n• Row click → QuickLookPanel on the right, table compacts. Checkbox selection → floating bar with a count, scoped actions and 'Select all'.\n\nApplied to: Exams list, Marks, Result cards, Subjects, Course standards."
+    },
+    "review": {
+      "x": 3740,
+      "y": 1000,
+      "w": 560,
+      "fill": "purple",
+      "size": "s",
+      "text": "Independent review applied (v2)\n\n• Result rules now shown as the target NEB/CEHRD behaviour and backed by B14 (the backend computes them differently today).\n• Confirm copy keyed from→to; 'Back to Scheduled' warns that marks exist and subjects reopen (B8).\n• Role switch (Principal / Teacher) on Exams and Exam details: Teacher marks own subjects only, no lifecycle or publish.\n• Archetype switch (PABSON / GENERIC) on Exams: types and grade bands follow the archetype; grading switch (letter_gpa / division) on Exam details.\n• Marks lock outside In progress (B7); Exempt defined (B9).\n• Result card lines now add up to each student's total; real remark textarea + save.\n• Standards coverage matches the coverage service: one 'Assessed' state on outcomes, competencies derived from parents, aligning a competency includes its outcomes.\n• BS dates computed from the 2083 month table (Chaitra 30 days, Term 4 ends 14 Apr).\n• Numbers reconciled across artboards; scrim asks before discarding; radiogroups, tabpanel, aria-invalid, no live-region stat tiles."
+    },
+    "title3": {
+      "x": 0,
+      "y": 3420,
+      "text": "Create and edit exam: full pages, the drawer is retired",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "ux": {
+      "x": 3040,
+      "y": 3720,
+      "w": 560,
+      "fill": "orange",
+      "size": "s",
+      "text": "Design principles applied in v3 (from your comments)\n\n• Create/edit is a full page, like Add course: numbered sections in the order the data depends on (type and term → name → grades → dates → papers), a live summary, a readiness checklist and a 'How it's recorded' map. Papers are added on the same page, so a new exam can be schedulable on first save. The drawer is gone.\n• Exam details (Apple HIG): one sentence says where the exam is; ONE primary action; everything else in the ⋯ menu; consequential steps open a centred sheet that carries the checklist (progressive disclosure), instead of a permanent checklist panel.\n• Course and Overview (Google for Education): a Classroom-style banner, plain-language tabs (About · Classes · Learning goals), 'Happening now' cards, and an Overview that opens on a greeting and a To-do feed, each item one sentence and one action. Numbers move to a quiet facts line.\n• Tables stay in the Finance system; colour stays the crayon box."
+    }
+  },
+  "designSystems": [
+    {
+      "title": "EdForge",
+      "namespace": "edforge",
+      "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+      "version": "1795045239-7d03",
+      "copiedAt": "2026-11-27T10:30:00Z"
+    }
+  ]
+}

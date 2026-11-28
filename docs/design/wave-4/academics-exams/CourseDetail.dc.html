@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Course details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="curriculum.css">
+<link rel="stylesheet" href="exams.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="cv-app ex-rel" style="min-height: 1320px;">
+  <header class="cv-top">
+    <button class="cv-iconbtn" type="button" aria-label="Collapse sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="cv-school"><span class="cv-school__mark">SM</span><span><span class="cv-school__name">Scoggins Middle School</span><span class="cv-school__code">DPPSW</span></span></div>
+    <nav class="cv-crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><a href="Overview.dc.html">Academics</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><a href="#">Curriculum</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>C. Mathematics</b></nav>
+    <span class="cv-avatar" aria-label="Account">SR</span>
+  </header>
+
+  <aside class="cv-side">
+    <nav class="ef-nav" aria-label="Academics">
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Home</a>
+      <div class="ef-nav__rule"></div>
+      <a class="ef-nav__item" href="Overview.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg>Students</a>
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l9-6 9 6v11M9 21v-5h6v5"/><circle cx="12" cy="10.5" r="2"/></svg>Classrooms</a>
+      <a class="ef-nav__item ef-hue-violet" href="#" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Curriculum</a>
+      <a class="ef-nav__item" href="Main.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>Exams</a>
+    </nav>
+  </aside>
+
+  <main class="cv-pane">
+    <section class="gc-banner" aria-label="Course">
+      <div class="gc-banner__main">
+        <span class="cv-code" style="align-self: flex-start; background: rgb(255 255 255 / .6);">NCF-MATH-G910</span>
+        <h1>C. Mathematics</h1>
+        <p>Compulsory mathematics · Grade 9 and 10 · 2083 BS</p>
+      </div>
+      <div class="gc-banner__side">
+        <span class="ef-badge ef-badge--md ef-badge--success"><span class="ef-dot"></span>Active</span>
+        <a class="ef-btn ef-btn--outline" href="#" style="text-decoration: none; background: var(--background-secondary);">Edit course</a>
+        <button class="ef-btn ef-btn--outline ef-btn--icon" type="button" aria-label="More actions" style="background: var(--background-secondary);"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      </div>
+    </section>
+    <div class="gc-facts"><span><b>4</b> credit hours</span><span><b>6</b> periods a week</span><span><b>2</b> classes</span><span><b>32</b> students</span><span><b>3</b> exams this year</span><span>Subject area <b>Mathematics</b></span></div>
+
+    <div class="cv-tabs" role="tablist" aria-label="Course">
+      <button class="cv-tab" type="button" role="tab" aria-selected="{{ tOverview }}" onClick="{{ goOverview }}">About</button>
+      <button class="cv-tab" type="button" role="tab" aria-selected="{{ tSections }}" onClick="{{ goSections }}">Classes <span class="cv-n">2</span></button>
+      <button class="cv-tab" type="button" role="tab" aria-selected="{{ tStandards }}" onClick="{{ goStandards }}">Learning goals <span class="cv-n">{{ stdCount }}</span></button>
+    </div>
+
+    <sc-if value="{{ tOverview }}" hint-placeholder-val="{{ true }}">
+      <div class="ex-col" style="gap: 20px;">
+        <div class="ex-col" style="gap: 8px;">
+          <span class="cv-caption">Happening now</span>
+          <div class="gc-now">
+            <a class="gc-card" href="ExamDetail.dc.html"><span class="fx-av fx-av--1" aria-hidden="true"><svg class="i i-sm" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span><b>Mid-term marks</b><span>24 of 32 papers marked · exam ends today</span><em>Open mark sheet</em></span></a>
+            <a class="gc-card" href="#" onClick="{{ goStandards }}"><span class="fx-av fx-av--5" aria-hidden="true"><svg class="i i-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1"/></svg></span><span><b>{{ notYet }} learning goals not checked yet</b><span>No classwork or exam paper is tagged with them</span><em>See learning goals</em></span></a>
+            <a class="gc-card" href="ExamDetail.dc.html"><span class="fx-av fx-av--4" aria-hidden="true"><svg class="i i-sm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></span><span><b>Second Terminal Exam</b><span>Starts 29 Mangsir · Theory 75 + Practical 25</span><em>View exam</em></span></a>
+          </div>
+        </div>
+        <div class="cv-cols">
+          <div class="cv-stack">
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Description<a class="cv-box__act" href="#">Edit</a></div>
+              <div class="cv-box__body">Compulsory mathematics for the secondary level, following the CDC Grade 9–10 curriculum: sets, arithmetic, mensuration, algebra, geometry, statistics and probability. Terminal exams this year mark it as Theory 75 and Practical 25.</div>
+            </section>
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Learning objectives<a class="cv-box__act" href="#">Edit</a></div>
+              <div class="cv-box__body" style="padding-top: 8px; padding-bottom: 8px;">
+                <div class="cv-obj"><span class="dot"></span>Solve problems with sets, using Venn diagrams with up to three sets.</div>
+                <div class="cv-obj"><span class="dot"></span>Work out compound interest, depreciation and population growth.</div>
+                <div class="cv-obj"><span class="dot"></span>Find area and volume of prisms, cylinders, cones and spheres.</div>
+                <div class="cv-obj"><span class="dot"></span>Factorise, simplify and solve linear and quadratic equations.</div>
+              </div>
+            </section>
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Materials<a class="cv-box__act" href="#">Add</a></div>
+              <div class="cv-box__body">
+                <div class="cv-tokenlist">
+                  <div class="cv-token"><span class="dot"></span><span><b class="ex-strong">Compulsory Mathematics, Grade 10</b> · CDC · Textbook · required</span></div>
+                  <div class="cv-token"><span class="dot"></span><span><b class="ex-strong">Compulsory Mathematics, Grade 9</b> · CDC · Textbook · required</span></div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="cv-stack">
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/></svg>Classification</div>
+              <div class="cv-box__body"><dl class="cv-dl">
+                <div><dt>Subject</dt><dd>Mathematics</dd></div>
+                <div><dt>Subject area</dt><dd>Mathematics</dd></div>
+                <div><dt>Requirement</dt><dd>Compulsory</dd></div>
+                <div><dt>Course type</dt><dd>Core</dd></div>
+                <div><dt>Curriculum</dt><dd>CDC Secondary 2078</dd></div>
+                <div><dt>Duration</dt><dd>Full year</dd></div>
+                <div><dt>Course code</dt><dd><span class="cv-code">NCF-MATH-G910</span></dd></div>
+                <div><dt>Grades</dt><dd>9, 10</dd></div>
+              </dl></div>
+            </section>
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 10h6M9 14h6"/></svg>In exams this year</div>
+              <div class="cv-box__body ex-col" style="gap: 10px;">
+                <a class="ex-row" href="ExamDetail.dc.html" style="text-decoration: none; justify-content: space-between;"><span><b class="ex-strong">Mid-term Exam</b><span class="ex-bs">Theory 75 + Practical 25 · pass each part</span></span><span class="ex-status ex-status--live">In progress</span></a>
+                <a class="ex-row" href="ExamDetail.dc.html" style="text-decoration: none; justify-content: space-between;"><span><b class="ex-strong">Second Terminal Exam</b><span class="ex-bs">Theory 75 + Practical 25 · pass each part</span></span><span class="ex-status ex-status--scheduled">Scheduled</span></a>
+                <a class="ex-row" href="ExamDetail.dc.html" style="text-decoration: none; justify-content: space-between;"><span><b class="ex-strong">First Terminal Exam</b><span class="ex-bs">Theory 75 + Practical 25 · pass each part</span></span><span class="ex-status ex-status--closed">Closed</span></a>
+              </div>
+            </section>
+            <section class="cv-box">
+              <div class="cv-box__head"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Record</div>
+              <div class="cv-box__body"><dl class="cv-dl"><div><dt>Created</dt><dd>23 May 2026</dd></div><div><dt>Last updated</dt><dd>4 Nov 2026</dd></div></dl></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ tSections }}" hint-placeholder-val="{{ false }}">
+      <div class="ex-col" style="gap: 12px;">
+        <div class="ex-row"><span style="font-size: 14px; color: var(--text-secondary);"><b class="ex-strong">2 sections</b> · 32 students · 2083 BS</span><span class="cv-spacer"></span><a class="ef-btn ef-btn--outline ef-btn--sm" href="#" style="text-decoration: none;"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add section</a></div>
+        <a class="cv-section" href="#">
+          <span class="cv-tile ef-hue-blue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <div class="cv-section__main"><div class="cv-section__name">Grade 9 · Section A</div><div class="cv-section__meta"><span><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Hari Prasad Adhikari</span><span><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Room 204</span><span>Sun–Fri · period 2</span></div></div>
+          <div class="cv-cap"><div class="cv-cap__row"><span>Enrolled</span><span><b>15</b> / 40</span></div><div class="cv-cap__track"><div class="cv-cap__fill" style="width: 38%;"></div></div></div>
+          <span class="ef-badge ef-badge--success"><span class="ef-dot"></span>Active</span>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--text-tertiary);"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <a class="cv-section" href="#">
+          <span class="cv-tile ef-hue-blue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <div class="cv-section__main"><div class="cv-section__name">Grade 10 · Section A</div><div class="cv-section__meta"><span><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Sunita Shrestha</span><span><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Room 301</span><span>Sun–Fri · period 1</span></div></div>
+          <div class="cv-cap"><div class="cv-cap__row"><span>Enrolled</span><span><b>17</b> / 40</span></div><div class="cv-cap__track"><div class="cv-cap__fill" style="width: 43%;"></div></div></div>
+          <span class="ef-badge ef-badge--success"><span class="ef-dot"></span>Active</span>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--text-tertiary);"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <div class="cv-caption" style="margin-top: 12px;">When a course has no sections</div>
+        <div class="cv-empty"><span class="cv-empty__tile"><svg class="i i-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span><h3>No sections yet</h3><p>A section puts this course on the timetable with a teacher, a room and its students. Exams can still use the course; only students in a section are on its mark sheet.</p><a class="ef-btn ef-btn--primary" href="#" style="text-decoration: none;"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a section</a></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ tStandards }}" hint-placeholder-val="{{ false }}">
+      <div class="ex-col" style="gap: 12px;">
+        <section class="fx-pulse" aria-label="Learning goals coverage">
+          <div class="fx-pulse__head"><span><b>Learning goals</b> · CDC standards · coverage for 2083 BS</span><span class="cv-spacer"></span><button class="fx-btn fx-btn--primary" type="button" onClick="{{ openPicker }}"><span class="fx-btn__ic"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Align standards</button></div>
+          <div class="fx-pulse__grid">
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-violet"></i>Outcomes planned</span><span class="fx-big"><b>{{ planned }}</b><span>under {{ compCount }} competencies</span></span><span class="fx-line">Aligning a competency includes every outcome under it.</span></div>
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-teal"></i>Assessed</span><span class="fx-big"><b>{{ assessed }}</b><span>of {{ planned }}</span></span><span class="fx-stack" role="img" aria-label="{{ assessed }} of {{ planned }} assessed"><span class="fx-p-teal" style="flex: {{ assessedFlex }};"></span><span class="fx-p-gold" style="flex: {{ notYetFlex }};"></span></span><span class="fx-line">Tagged on published classwork or an exam paper</span></div>
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-gold"></i>To do</span><div class="fx-flags"><button class="fx-flag fx-flag--gold" type="button" aria-pressed="{{ fGap }}" onClick="{{ pickGap }}"><b>{{ notYet }}</b>not assessed yet</button></div><span class="fx-hint">Pick it to show those outcomes</span></div>
+          </div>
+        </section>
+        <div class="fx-tools">
+          <label class="fx-search"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" aria-label="Search standards" placeholder="Code or words"></label>
+          <button class="fx-pill" type="button">Grade <b>Both</b><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <span class="cv-spacer"></span>
+          <a class="fx-pill" href="#" style="text-decoration: none;">Manage frameworks</a>
+        </div>
+        <div class="fx-chips"><div class="fx-chips" role="group" aria-label="Show"><button class="fx-chip" type="button" aria-pressed="{{ cAll }}" onClick="{{ pickAll }}">All <b>{{ planned }}</b></button><button class="fx-chip" type="button" aria-pressed="{{ cAss }}" onClick="{{ pickAss }}">Assessed <b>{{ assessed }}</b></button><button class="fx-chip" type="button" aria-pressed="{{ fGap }}" onClick="{{ pickGap }}">Not yet <b>{{ notYet }}</b></button></div><span class="fx-showing">Competency = a standard with outcomes under it</span></div>
+        <div class="fx-tablebox"><div class="cv-scroll">
+          <table class="fx-table">
+            <thead><tr><th>Code</th><th>Standard</th><th>Grades</th><th>Coverage</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Remove</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+                <tr class="fx-group"><td colspan="5"><b>{{ g.code }}</b> · {{ g.desc }} <span class="fx-st fx-st--blue" style="margin-left: 6px;">Competency</span><small>{{ g.sum }}<sc-if value="{{ g.aligned }}" hint-placeholder-val="{{ false }}"> · <button type="button" onClick="{{ g.remove }}" style="all: unset; cursor: pointer; color: var(--state-danger-fg); font-weight: 600;">Remove</button></sc-if></small></td></tr>
+                <sc-for list="{{ g.items }}" as="o" hint-placeholder-count="2">
+                  <tr style="cursor: default;">
+                    <td><span class="fx-id">{{ o.code }}</span></td>
+                    <td><span style="color: var(--text-primary);">{{ o.desc }}</span><span class="fx-sub">{{ o.via }}</span></td>
+                    <td>{{ o.grades }}</td>
+                    <td><span class="{{ o.cls }}">{{ o.cov }}</span></td>
+                    <td><sc-if value="{{ o.own }}" hint-placeholder-val="{{ false }}"><button class="ex-iconbtn" type="button" aria-label="Remove {{ o.code }} from this course" onClick="{{ o.remove }}"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></sc-if></td>
+                  </tr>
+                </sc-for>
+              </sc-for>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ picker }}" hint-placeholder-val="{{ false }}">
+    <div class="ex-stage">
+      <div class="cv-scrim" onClick="{{ closePicker }}"></div>
+      <aside class="cv-drawer ex-drawer" role="dialog" aria-modal="true" aria-labelledby="pk-title">
+        <div class="cv-drawer__head"><span class="ex-drawer__icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><div class="ex-col" style="flex: 1;"><h2 class="cv-drawer__title" id="pk-title">Align standards</h2><span class="cv-help">Showing Mathematics standards for Grade 9 and 10, the course's grades.</span></div><button class="cv-iconbtn" type="button" aria-label="Close" onClick="{{ closePicker }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="cv-drawer__body">
+          <div class="ex-row"><label class="cv-search" style="max-width: none; flex: 1;"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" aria-label="Search standards" placeholder="Search by code or words"></label><button class="cv-tool" type="button">CDC Grade 9–10 Mathematics<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <sc-for list="{{ options }}" as="o" hint-placeholder-count="5">
+            <label class="ex-switchrow" style="cursor: pointer;">
+              <input type="checkbox" checked="{{ o.on }}" onChange="{{ o.toggle }}" disabled="{{ o.already }}" style="width: 18px; height: 18px; margin-top: 2px;">
+              <span class="ex-col"><b><span class="ex-std__code">{{ o.code }}</span> {{ o.desc }}</b><span>{{ o.meta }}</span></span>
+            </label>
+          </sc-for>
+        </div>
+        <div class="cv-drawer__foot"><span class="ex-foot-note">{{ pickNote }}</span><button class="ef-btn ef-btn--outline" type="button" onClick="{{ closePicker }}">Cancel</button><button class="ef-btn ef-btn--primary" type="button" onClick="{{ applyPicker }}" disabled="{{ noPick }}">{{ applyLabel }}</button></div>
+      </aside>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startTab":{"editor":"enum","options":["overview","sections","standards"],"default":"overview"},"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: props.startTab ?? 'overview', aligned: ['C1', 'C2', 'C3.1'], picker: false, picks: {}, show: 'all' };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => () => this.setState(p);
+    const STD = {
+      C1: ['MA.9-10.C1', 'Use sets and arithmetic to solve everyday problems', null, 'Grades 9–10'],
+      'C1.1': ['MA.9-10.C1.1', 'Solve problems with up to three sets using Venn diagrams', 'C1', 'Grade 9', true],
+      'C1.2': ['MA.9-10.C1.2', 'Calculate compound interest, depreciation and growth', 'C1', 'Grade 10', true],
+      C2: ['MA.9-10.C2', 'Measure area and volume of solids', null, 'Grades 9–10'],
+      'C2.1': ['MA.9-10.C2.1', 'Find surface area and volume of prisms and cylinders', 'C2', 'Grade 9', true],
+      'C2.2': ['MA.9-10.C2.2', 'Find surface area and volume of cones and spheres', 'C2', 'Grade 10', false],
+      C3: ['MA.9-10.C3', 'Reason with algebraic expressions and equations', null, 'Grades 9–10'],
+      'C3.1': ['MA.9-10.C3.1', 'Solve quadratic equations by factorising', 'C3', 'Grade 10', false],
+      'C3.2': ['MA.9-10.C3.2', 'Simplify rational expressions', 'C3', 'Grade 10', false],
+      C4: ['MA.9-10.C4', 'Prove and apply properties of triangles and circles', null, 'Grades 9–10'],
+      'C4.1': ['MA.9-10.C4.1', 'Use the angle in a semicircle and cyclic quadrilaterals', 'C4', 'Grade 10', false],
+    };
+    const keys = Object.keys(STD);
+    const al = {}; s.aligned.forEach((k) => { al[k] = true; });
+    const comps = keys.filter((k) => !STD[k][2]);
+    const planned = {};
+    keys.filter((k) => STD[k][2]).forEach((k) => { if (al[k] || al[STD[k][2]]) planned[k] = true; });
+    const outs = Object.keys(planned);
+    const nAss = outs.filter((k) => STD[k][4]).length;
+    const groups = comps.map((c) => {
+      let items = keys.filter((k) => STD[k][2] === c && planned[k]);
+      if (s.show === 'ass') items = items.filter((k) => STD[k][4]);
+      if (s.show === 'gap') items = items.filter((k) => !STD[k][4]);
+      const total = keys.filter((k) => STD[k][2] === c && planned[k]);
+      return {
+        code: STD[c][0], desc: STD[c][1], aligned: !!al[c], show: total.length > 0,
+        sum: (al[c] ? 'aligned · all ' : '') + total.length + ' outcome' + (total.length === 1 ? '' : 's') + ' planned · ' + total.filter((k) => STD[k][4]).length + ' assessed',
+        remove: () => this.setState({ aligned: this.state.aligned.filter((x) => x !== c) }),
+        items: items.map((k) => ({ code: STD[k][0], desc: STD[k][1], grades: STD[k][3], cov: STD[k][4] ? 'Assessed' : 'Not yet assessed', cls: STD[k][4] ? 'fx-st fx-st--teal' : 'fx-st fx-st--gold', via: al[k] ? 'Aligned on its own' : 'Included through ' + STD[c][0], own: !!al[k], remove: () => this.setState({ aligned: this.state.aligned.filter((x) => x !== k) }) })),
+      };
+    }).filter((g) => g.show);
+    const options = keys.map((k) => {
+      const covered = !!al[k] || (STD[k][2] && al[STD[k][2]]);
+      return { code: STD[k][0], desc: STD[k][1], meta: (STD[k][2] ? 'Outcome under ' + STD[STD[k][2]][0] : 'Competency · includes its outcomes') + ' · ' + STD[k][3] + (covered ? ' · already covered' : ''), already: covered, on: covered || !!s.picks[k], toggle: () => { const p = { ...this.state.picks }; if (p[k]) delete p[k]; else p[k] = true; this.setState({ picks: p }); } };
+    });
+    const nPick = Object.keys(s.picks).length;
+    return {
+      tOverview: s.tab === 'overview', tSections: s.tab === 'sections', tStandards: s.tab === 'standards',
+      goOverview: set({ tab: 'overview' }), goSections: set({ tab: 'sections' }), goStandards: set({ tab: 'standards' }),
+      stdCount: outs.length, planned: outs.length, compCount: groups.length, assessed: nAss, notYet: outs.length - nAss,
+      assessedFlex: nAss || 0.001, notYetFlex: outs.length - nAss,
+      cAll: s.show === 'all', cAss: s.show === 'ass', fGap: s.show === 'gap', pickAll: set({ show: 'all' }), pickAss: set({ show: 'ass' }), pickGap: set({ show: s.show === 'gap' ? 'all' : 'gap' }),
+      groups,
+      picker: s.picker, openPicker: set({ picker: true, picks: {} }), closePicker: set({ picker: false }),
+      options, noPick: nPick === 0, applyLabel: nPick ? 'Align ' + nPick + ' standard' + (nPick > 1 ? 's' : '') : 'Align standards',
+      pickNote: nPick ? nPick + ' selected' : 'Pick one or more',
+      applyPicker: () => this.setState({ aligned: this.state.aligned.concat(Object.keys(this.state.picks)), picker: false, picks: {} }),
+    };
+  }
+}
+</script>
+</body>
+</html>

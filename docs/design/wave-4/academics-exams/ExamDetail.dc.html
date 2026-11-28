@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exam details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="curriculum.css">
+<link rel="stylesheet" href="exams.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="cv-app ex-rel" style="min-height: 1560px;">
+  <header class="cv-top">
+    <button class="cv-iconbtn" type="button" aria-label="Collapse sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="cv-school"><span class="cv-school__mark">SM</span><span><span class="cv-school__name">Scoggins Middle School</span><span class="cv-school__code">DPPSW</span></span></div>
+    <nav class="cv-crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><a href="Overview.dc.html">Academics</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><a href="Main.dc.html">Exams</a><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>Mid-term Exam</b></nav>
+    <span class="cv-avatar" aria-label="Account">{{ userIni }}</span>
+  </header>
+
+  <aside class="cv-side">
+    <nav class="ef-nav" aria-label="Academics">
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Home</a>
+      <div class="ef-nav__rule"></div>
+      <a class="ef-nav__item" href="Overview.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg>Students</a>
+      <a class="ef-nav__item" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l9-6 9 6v11M9 21v-5h6v5"/><circle cx="12" cy="10.5" r="2"/></svg>Classrooms</a>
+      <a class="ef-nav__item" href="CourseDetail.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Curriculum</a>
+      <a class="ef-nav__item ef-hue-violet" href="Main.dc.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>Exams</a>
+    </nav>
+  </aside>
+
+  <main class="cv-pane">
+    <a class="cf-back" href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); text-decoration: none;"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Exams</a>
+    <section class="ap-hero" aria-label="Exam">
+      <div class="ap-hero__main">
+        <h1 class="ap-title">Mid-term Exam</h1>
+        <p class="ap-sub">Terminal · Term 3 · Grade 9 and 10 · 5 – 12 Mangsir 2083 <span class="ex-muted">(20 – 27 Nov)</span></p>
+        <p class="ap-state"><span class="{{ statusClass }}">{{ statusLabel }}</span>{{ statusSentence }}</p>
+        <div class="ap-progress" role="img" aria-label="Step {{ stepNo }} of 5: {{ statusLabel }}"><sc-for list="{{ steps }}" as="st" hint-placeholder-count="5"><span class="{{ st.seg }}"></span></sc-for></div>
+        <span class="ap-step">Step {{ stepNo }} of 5 · next: {{ nextStep }}</span>
+      </div>
+      <div class="ap-hero__side">
+        <sc-if value="{{ showPrimary }}" hint-placeholder-val="{{ true }}"><button class="ap-cta" type="button" onClick="{{ primaryGo }}" disabled="{{ primaryBlocked }}">{{ primaryLabel }}</button></sc-if>
+        <sc-if value="{{ primaryBlocked }}" hint-placeholder-val="{{ false }}"><span class="cv-help" style="text-align: right;">{{ blockedWhy }}</span></sc-if>
+        <sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ false }}"><span class="cv-help" style="max-width: 260px; text-align: right;">You enter marks for your subjects. The principal moves the exam between stages.</span></sc-if>
+        <div class="ex-rel">
+          <button class="ef-btn ef-btn--outline ef-btn--icon" type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="{{ moreOpen }}" onClick="{{ toggleMore }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+          <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+            <div class="ex-menu" role="menu" style="top: 46px; right: 0;">
+              <sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><a href="ExamEdit.dc.html" role="menuitem">Edit exam…</a></sc-if>
+              <sc-if value="{{ hasBack }}" hint-placeholder-val="{{ false }}"><button type="button" role="menuitem" onClick="{{ backGo }}">{{ backLabel }}…</button></sc-if>
+              <button type="button" role="menuitem">Print mark sheets</button>
+              <div class="ex-menu__rule"></div>
+              <button type="button" role="menuitem" class="ex-menu__danger" disabled="{{ noDelete }}">Delete exam…</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <div class="cv-tabs" role="tablist" aria-label="Exam">
+      <button class="cv-tab" type="button" role="tab" id="tab-o" aria-controls="panel" aria-selected="{{ tOverview }}" onClick="{{ goOverview }}">Overview</button>
+      <button class="cv-tab" type="button" role="tab" id="tab-s" aria-controls="panel" aria-selected="{{ tSubjects }}" onClick="{{ goSubjects }}">Subjects <span class="cv-n">6</span></button>
+      <button class="cv-tab" type="button" role="tab" id="tab-m" aria-controls="panel" aria-selected="{{ tScores }}" onClick="{{ goScores }}">Marks <span class="cv-n">{{ marksPct }}</span></button>
+      <button class="cv-tab" type="button" role="tab" id="tab-c" aria-controls="panel" aria-selected="{{ tCards }}" onClick="{{ goCards }}">Result cards <span class="cv-n">{{ cardsBadge }}</span></button>
+    </div>
+
+    <div id="panel" role="tabpanel" aria-labelledby="{{ panelLabel }}" class="ex-col" style="gap: 16px;">
+    <sc-if value="{{ tOverview }}" hint-placeholder-val="{{ true }}">
+      <div class="ex-col" style="gap: 16px;">
+        <section class="fx-pulse" aria-label="Exam summary">
+          <div class="fx-pulse__grid">
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-violet"></i>Students sitting</span><span class="fx-big"><b>32</b><span>active enrolments</span></span><span class="fx-line">15 in Grade 9 · 17 in Grade 10</span></div>
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-teal"></i>Papers marked</span><span class="fx-big"><b>{{ marksPct }}</b><span>{{ marksSub }}</span></span><span class="fx-stack" role="img" aria-label="{{ marksSub }}"><span class="fx-p-teal" style="flex: {{ markedN }};"></span><span class="fx-p-gold" style="flex: {{ leftN }};"></span></span><span class="fx-line">6 subjects × 32 students</span></div>
+            <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-orange"></i>Result cards</span><span class="fx-big"><b>{{ cardsValue }}</b><span>{{ cardsSub }}</span></span></div>
+          </div>
+        </section>
+        <div class="cv-cols">
+          <section class="cv-box">
+            <div class="cv-box__head">Marks by subject<button class="cv-box__act" type="button" onClick="{{ goScores }}" style="border: 0; background: none; cursor: pointer;">Open mark sheets</button></div>
+            <div class="cv-box__body ex-col" style="gap: 12px;">
+              <sc-for list="{{ subjects }}" as="s" hint-placeholder-count="6">
+                <div class="fx-mini" style="grid-template-columns: minmax(0, 1fr) 160px 70px;"><span>{{ s.name }}</span><span class="fx-stack"><span class="fx-p-teal" style="flex: {{ s.done }};"></span><span class="fx-p-gold" style="flex: {{ s.left }};"></span></span><small>{{ s.done }} / 32</small></div>
+              </sc-for>
+            </div>
+          </section>
+          <div class="cv-stack">
+            <section class="cv-box">
+              <div class="cv-box__head">Exam</div>
+              <div class="cv-box__body"><dl class="cv-dl">
+                <div><dt>Type</dt><dd>Terminal</dd></div>
+                <div><dt>Term</dt><dd>Term 3 · Kartik–Poush</dd></div>
+                <div><dt>Dates (BS)</dt><dd>5 – 12 Mangsir 2083</dd></div>
+                <div><dt>Dates (AD)</dt><dd>20 – 27 Nov 2026</dd></div>
+                <div><dt>Grades</dt><dd>Grade 9, Grade 10</dd></div>
+                <div><dt>Academic year</dt><dd>2083 BS</dd></div>
+                <div style="grid-column: 1 / -1;"><dt>Grading</dt><dd>{{ gradingText }}</dd></div>
+                <div style="grid-column: 1 / -1;"><dt>Promotion</dt><dd>Not used: only a Final exam's published cards feed promotion</dd></div>
+              </dl></div>
+            </section>
+            <section class="cv-box">
+              <div class="cv-box__head">History</div>
+              <div class="cv-box__body ex-col" style="gap: 8px; font-size: 13px;">
+                <span><b class="ex-strong">Started</b> · 5 Mangsir, 08:02 · Sita Rana</span>
+                <span><b class="ex-strong">Scheduled</b> · 17 Kartik · Sita Rana</span>
+                <span><b class="ex-strong">Created</b> · 15 Kartik · Sita Rana · subjects copied from First Terminal Exam</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ tSubjects }}" hint-placeholder-val="{{ false }}">
+      <div class="ex-col" style="gap: 12px;">
+        <sc-if value="{{ subjectsLocked }}" hint-placeholder-val="{{ true }}">
+          <div class="ex-lock"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>{{ subjectsLockText }}</span></div>
+        </sc-if>
+        <div class="fx-tools"><span style="font-size: 14px; color: var(--text-secondary);"><b class="ex-strong">6 subjects</b> · full marks 600 · each is a course taught in Grade 9 or 10</span><span class="cv-spacer"></span><sc-if value="{{ canManage }}" hint-placeholder-val="{{ true }}"><button class="fx-btn fx-btn--primary" type="button" disabled="{{ subjectsLocked }}"><span class="fx-btn__ic"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add subject</button></sc-if></div>
+        <div class="fx-tablebox"><div class="cv-scroll">
+          <table class="fx-table">
+            <thead><tr><th>Subject (course)</th><th>Marks scheme</th><th class="num">Full marks</th><th>Pass rule</th><th class="num">Credit hours</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Actions</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{ subjects }}" as="s" hint-placeholder-count="6">
+                <tr style="cursor: default;">
+                  <td><span class="fx-name">{{ s.name }}</span><span class="fx-id" style="font-weight: 500; color: var(--text-secondary);">{{ s.code }}</span></td>
+                  <td><div class="ex-split"><sc-for list="{{ s.parts }}" as="p" hint-placeholder-count="2"><span>{{ p }}</span></sc-for></div></td>
+                  <td class="num"><b class="ex-strong">{{ s.full }}</b></td>
+                  <td>Pass each part</td>
+                  <td class="num">{{ s.credit }}<span class="fx-sub">from the course</span></td>
+                  <td><span class="ex-row" style="justify-content: flex-end; gap: 2px;"><button class="ex-iconbtn" type="button" aria-label="Edit {{ s.name }}" disabled="{{ subjectsLocked }}"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ex-iconbtn" type="button" aria-label="Remove {{ s.name }}" disabled="{{ subjectsLocked }}"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ tScores }}" hint-placeholder-val="{{ false }}">
+      <div class="ex-col" style="gap: 12px;">
+        <div class="fx-tools">
+          <label class="fx-search"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" aria-label="Find a student" placeholder="Student or roll number"></label>
+          <button class="fx-pill fx-pill--on" type="button" onClick="{{ cycleSubj }}">Subject <b>{{ cur.name }}</b><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="fx-pill" type="button">Section <b>All</b><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <span class="cv-spacer"></span>
+          <div class="fx-segm" role="group" aria-label="Grade"><button type="button" aria-pressed="{{ gAll }}" onClick="{{ gPickAll }}">Both grades</button><button type="button" aria-pressed="{{ g9 }}" onClick="{{ gPick9 }}">Grade 9</button><button type="button" aria-pressed="{{ g10 }}" onClick="{{ gPick10 }}">Grade 10</button></div>
+        </div>
+        <div class="fx-chips">
+          <div class="fx-chips" role="group" aria-label="Show">
+            <button class="fx-chip" type="button" aria-pressed="{{ cAll }}" onClick="{{ cPickAll }}">All <b>32</b></button>
+            <button class="fx-chip" type="button" aria-pressed="{{ cTodo }}" onClick="{{ cPickTodo }}">To mark <b>{{ curLeft }}</b></button>
+            <button class="fx-chip" type="button" aria-pressed="false">Marked <b>{{ cur.done }}</b></button>
+            <button class="fx-chip" type="button" aria-pressed="false">Absent <b>1</b></button>
+          </div>
+          <span class="fx-vsep" aria-hidden="true"></span>
+          <button class="fx-chip fx-chip--alert" type="button" aria-pressed="false"><i aria-hidden="true"></i>Below pass <b>1</b></button>
+          <span class="fx-showing">{{ cur.scheme }} · pass each part</span>
+        </div>
+        <div class="fx-key"><span><b>Your subjects</b> {{ yourSubjects }}</span><span><b>Absent</b> graded NG on the result card</span><span><b>Exempt</b> left out of full marks, GPA and pass/fail</span></div>
+        <sc-if value="{{ marksLocked }}" hint-placeholder-val="{{ false }}"><div class="ex-lock"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>{{ marksLockText }}</span></div></sc-if>
+        <sc-if value="{{ switchGuard }}" hint-placeholder-val="{{ false }}"><div class="ex-callout ex-callout--warn" role="alert"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/></svg><span><b>{{ dirtyCount }} unsaved mark(s) in {{ cur.name }}.</b> Save or discard them before switching subject.</span></div></sc-if>
+        <div class="fx-tablebox">
+          <div class="cv-scroll">
+            <table class="fx-table">
+              <thead><tr><th>Student</th><th>Sat the paper</th><sc-for list="{{ cur.cols }}" as="c" hint-placeholder-count="2"><th class="num">{{ c }}</th></sc-for><th class="num">Total / 100</th><th>Result</th></tr></thead>
+              <tbody>
+                <sc-for list="{{ sheet }}" as="r" hint-placeholder-count="8">
+                  <tr style="cursor: default;">
+                    <td><div class="fx-who"><span class="{{ r.av }}">{{ r.ini }}</span><span><span class="fx-name">{{ r.name }}</span><span class="fx-sub">{{ r.grade }} · Section A · Roll {{ r.roll }}</span></span></div></td>
+                    <td><div class="ex-att" role="radiogroup" aria-label="Attendance for {{ r.name }}"><button type="button" role="radio" aria-checked="{{ r.isP }}" aria-pressed="{{ r.isP }}" onClick="{{ r.setP }}" disabled="{{ marksLocked }}">Present</button><button type="button" role="radio" class="ex-att--ab" aria-checked="{{ r.isA }}" aria-pressed="{{ r.isA }}" onClick="{{ r.setA }}" disabled="{{ marksLocked }}">Absent</button><button type="button" role="radio" aria-checked="{{ r.isE }}" aria-pressed="{{ r.isE }}" onClick="{{ r.setE }}" disabled="{{ marksLocked }}">Exempt</button></div></td>
+                    <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="2">
+                      <td class="num"><span class="ex-mark"><input class="{{ c.cls }}" inputmode="numeric" aria-label="{{ c.label }}" aria-invalid="{{ c.invalid }}" value="{{ c.v }}" onInput="{{ c.set }}" disabled="{{ c.off }}"><span>/ {{ c.max }}</span></span><sc-if value="{{ c.invalid }}" hint-placeholder-val="{{ false }}"><span class="fx-late">Max {{ c.max }}</span></sc-if></td>
+                    </sc-for>
+                    <td class="num"><b class="ex-strong">{{ r.total }}</b></td>
+                    <td><span class="{{ r.resCls }}">{{ r.res }}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="ex-savebar">
+            <span>{{ saveText }}</span>
+            <span class="ex-muted" style="font-size: 12px;"><span class="ex-kbd">Enter</span> next row · <span class="ex-kbd">Tab</span> next mark</span>
+            <span class="cv-spacer"></span>
+            <button class="ef-btn ef-btn--outline ef-btn--sm" type="button" onClick="{{ discard }}" disabled="{{ noDirty }}">Discard</button>
+            <button class="ef-btn ef-btn--primary ef-btn--sm" type="button" onClick="{{ save }}" disabled="{{ cantSave }}">Save marks</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ tCards }}" hint-placeholder-val="{{ false }}">
+      <div class="ex-col" style="gap: 16px;">
+        <sc-if value="{{ cardsNone }}" hint-placeholder-val="{{ false }}">
+          <div class="cv-empty"><span class="cv-empty__tile"><svg class="i i-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></span><h3>Result cards appear when the exam closes</h3><p>Closing locks the marks. EdForge then works out each student's grades and rank with the school's grading policy and makes one draft card per student.</p></div>
+        </sc-if>
+        <sc-if value="{{ cardsPending }}" hint-placeholder-val="{{ false }}">
+          <div class="cv-empty"><span class="cv-empty__tile"><span class="ef-spin" aria-hidden="true"></span></span><h3 role="status">Working out results for 32 students</h3><p>This usually takes under a minute. If it takes longer than 10 minutes you'll be offered Try again.</p></div>
+        </sc-if>
+        <sc-if value="{{ cardsFailed }}" hint-placeholder-val="{{ false }}">
+          <div class="ex-callout ex-callout--danger" role="alert"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span><b>Results could not be built.</b> The school has no default grading policy, so marks can't be turned into grades. Set one in Settings › Academics › Grading, then try again. Marks are kept.<br><button class="ef-btn ef-btn--outline ef-btn--sm" type="button" style="margin-top: 8px;" onClick="{{ retryGen }}" disabled="{{ isTeacher }}">Try again</button></span></div>
+        </sc-if>
+        <sc-if value="{{ cardsReady }}" hint-placeholder-val="{{ false }}">
+          <div class="ex-col" style="gap: 12px;">
+            <section class="fx-pulse" aria-label="Results summary">
+              <div class="fx-pulse__grid">
+                <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-teal"></i>{{ passLabel }}</span><span class="fx-big"><b>{{ passPct }}</b><span>{{ passSub }}</span></span><span class="fx-stack" role="img" aria-label="{{ passSub }}"><span class="fx-p-teal" style="flex: {{ passN }};"></span><span class="fx-p-red" style="flex: {{ ngN }};"></span></span></div>
+                <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-violet"></i>{{ avgLabel }}</span><span class="fx-big"><b>{{ avgValue }}</b><span>{{ avgSub }}</span></span></div>
+                <div class="fx-sec"><span class="fx-eyebrow"><i class="fx-tone-red"></i>To check</span><div class="fx-flags"><button class="fx-flag fx-flag--red" type="button" aria-pressed="{{ fNg }}" onClick="{{ pickNg }}"><b>{{ ngN }}</b>{{ ngWord }}</button><button class="fx-flag fx-flag--gold" type="button" aria-pressed="false"><b>{{ remarkN }}</b>no remark yet</button></div><span class="fx-hint">{{ pubLine }}</span></div>
+              </div>
+            </section>
+            <div class="fx-tools">
+              <label class="fx-search"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" aria-label="Find a student" placeholder="Student or EMIS number"></label>
+              <button class="fx-pill" type="button">Grade <b>Both</b><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <span class="cv-spacer"></span>
+              <button class="fx-pill" type="button">Sort <b>Rank in grade</b><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button class="fx-btn fx-btn--blue" type="button"><span class="fx-btn__ic"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Mark ledger</button>
+            </div>
+            <div class="fx-wrap fx-wrap--ql">
+              <div class="fx-tablebox"><div class="cv-scroll">
+                <table class="fx-table">
+                  <thead><tr><th>Student</th><th>Class</th><th class="num">Total / 600</th><sc-for list="{{ cardCols }}" as="h" hint-placeholder-count="2"><th>{{ h }}</th></sc-for><th class="num">Rank in grade</th><th>Card</th></tr></thead>
+                  <tbody>
+                    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="8">
+                      <tr aria-selected="{{ c.sel }}" onClick="{{ c.pick }}">
+                        <td><div class="fx-who"><span class="{{ c.av }}">{{ c.ini }}</span><span><button type="button" onClick="{{ c.pick }}" style="all: unset; cursor: pointer;" class="fx-name">{{ c.name }}</button><span class="fx-sub">EMIS {{ c.emis }}</span></span></div></td>
+                        <td>{{ c.grade }}</td>
+                        <td class="num"><b class="ex-strong">{{ c.total }}</b></td>
+                        <td><span class="{{ c.aCls }}">{{ c.a }}</span></td>
+                        <td><span class="{{ c.bCls }}">{{ c.b }}</span></td>
+                        <td class="num">{{ c.rank }}</td>
+                        <td><span class="{{ c.stCls }}">{{ c.stLabel }}</span></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div><div class="fx-tfoot"><span>Showing 1–8 of 32</span><div class="fx-pager"><button type="button" disabled>Prev</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></div></div></div>
+              <aside class="fx-ql" aria-label="Result card">
+                <div class="fx-ql__top">
+                  <div class="fx-ql__row"><span class="fx-id">EMIS {{ sel.emis }}</span><span class="cv-spacer"></span><span class="{{ sel.stCls }}">{{ sel.stLabel }}</span></div>
+                  <span style="font-size: 15px; color: var(--text-secondary);"><b class="ex-strong">{{ sel.name }}</b> · {{ sel.grade }} · Section A</span>
+                  <div class="fx-ql__big"><b>{{ sel.headline }}</b><span>{{ sel.headNote }}</span></div>
+                </div>
+                <div class="fx-ql__block">
+                  <span class="fx-eyebrow">Subjects</span>
+                  <sc-for list="{{ sel.lines }}" as="l" hint-placeholder-count="6"><div class="fx-ql__line"><span>{{ l.subj }}<span class="fx-sub">{{ l.parts }}</span></span><span class="ex-row" style="gap: 8px;"><small>{{ l.marks }}</small><span class="{{ l.gCls }}">{{ l.letter }}</span></span></div></sc-for>
+                  <div class="fx-ql__line" style="border-top: 1px solid var(--border-secondary); padding-top: 8px;"><b>Total</b><b class="ex-num">{{ sel.total }} / 600</b></div>
+                </div>
+                <sc-if value="{{ sel.hasNg }}" hint-placeholder-val="{{ false }}"><div class="fx-ql__block"><div class="ex-callout ex-callout--warn"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/></svg><span><b>NG in Opt. Mathematics.</b> {{ sel.ngWhy }}</span></div></div></sc-if>
+                <div class="fx-ql__block">
+                  <div class="cv-field"><label class="cv-label" for="cd-conduct">Conduct</label><div class="cv-input"><input id="cd-conduct" value="Good" disabled="{{ cardLocked }}"></div></div>
+                  <div class="cv-field"><label class="cv-label" for="cd-remark">Class teacher's remark</label><textarea id="cd-remark" class="cv-textarea" style="font: inherit;" disabled="{{ cardLocked }}">{{ sel.remark }}</textarea></div>
+                </div>
+                <div class="fx-ql__acts"><button class="ef-btn ef-btn--primary ef-btn--sm" type="button" disabled="{{ cardLocked }}">Save conduct and remark</button><button class="ef-btn ef-btn--outline ef-btn--sm" type="button">Print card</button></div>
+                <div class="fx-ql__links"><span class="cv-help">{{ sel.footNote }}</span></div>
+              </aside>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="ex-stage" style="display: grid; place-items: center;">
+      <div class="cv-scrim" onClick="{{ confirmCancel }}"></div>
+      <div class="ap-sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-b">
+        <h2 id="cf-t">{{ confirmTitle }}</h2>
+        <p id="cf-b">{{ confirmBody }}</p>
+        <sc-if value="{{ sheetChecks }}" hint-placeholder-val="{{ false }}"><div class="ex-checks" style="text-align: left;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="3"><div class="{{ c.cls }}"><span class="ex-check__ic"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ c.icon }}"/></svg></span><span><b>{{ c.title }}</b> {{ c.body }}</span></div></sc-for></div></sc-if>
+        <div class="ap-sheet__acts"><button class="ef-btn ef-btn--outline" type="button" onClick="{{ confirmCancel }}">Cancel</button><button class="ef-btn ef-btn--primary" type="button" onClick="{{ confirmGo }}">{{ confirmCta }}</button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startStatus":{"editor":"enum","options":["draft","scheduled","in_progress","closed","published"],"default":"in_progress"},"role":{"editor":"enum","options":["Principal","Teacher"],"default":"Principal"},"grading":{"editor":"enum","options":["letter_gpa","division"],"default":"letter_gpa"},"generation":{"editor":"enum","options":["succeeds","fails"],"default":"succeeds"},"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const st = props.startStatus ?? 'in_progress';
+    const late = st === 'closed' || st === 'published';
+    this.state = { status: st, gen: late ? 'generated' : 'none', closedWith: late ? 191 : null, tab: late ? 'cards' : 'overview', confirm: null, subj: 5, grade: 'all', chip: 'all', edits: {}, att: { 's5-3': 'A' }, saved: {}, guard: false, selCard: 'c6', editOpen: false, ngOnly: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => () => this.setState(p);
+    const teacher = (this.props.role ?? 'Principal') === 'Teacher';
+    const canManage = !teacher;
+    const division = (this.props.grading ?? 'letter_gpa') === 'division';
+    const SUBJ = [
+      ['C. English', 'NCF-ENG-G910', 32], ['C. Nepali', 'NCF-NEP-G910', 32], ['C. Mathematics', 'NCF-MATH-G910', 24],
+      ['C. Science and Technology', 'NCF-SCI-G910', 14], ['C. Social Studies', 'NCF-SOC-G910', 8], ['Opt. Mathematics', 'NCF-OPMATH-G910', 9],
+    ];
+    const MINE = { 2: true, 5: true };
+    const PARTS = [['TH', 'Theory', 75, 27], ['PR', 'Practical', 25, 9]];
+    const STU = [['Aashik Gupta', '9', 1], ['Isha Gurung', '9', 2], ['Anish Chaudhary', '9', 3], ['Rohan Thakur', '9', 4], ['Elisha Limbu', '10', 1], ['Bikash Rai', '10', 2], ['Kritika Magar', '10', 3], ['Laxmi Thapa', '10', 4]];
+    const ini = (n) => n.split(' ').map((w) => w[0]).join('');
+    const st = s.status;
+    const order = ['draft', 'scheduled', 'in_progress', 'closed', 'published'];
+    const idx = order.indexOf(st);
+    const late = idx >= 3;
+    const markedTotal = late ? s.closedWith : (st === 'in_progress' ? 119 : 0);
+    const marksPct = Math.round(markedTotal / 192 * 100) + '%';
+    const partial = late && s.closedWith < 191;
+
+    const LABELS = ['Draft', 'Scheduled', 'In progress', 'Closed', 'Published'];
+    const SUBS = ['Set up subjects', 'Dates announced', 'Marks being entered', 'Marks locked, results built', 'Visible to families'];
+    const steps = order.map((k, i) => ({ label: LABELS[i], sub: SUBS[i], done: i < idx, seg: 'ap-seg' + (i < idx ? ' ap-seg--done' : (i === idx ? ' ap-seg--now' : '')), cur: i === idx ? 'step' : 'false', cls: 'ex-step ' + (i < idx ? 'ex-step--done' : (i === idx ? 'ex-step--now' : '')) }));
+    const OK = 'M20 6 9 17l-5-5', TODO = 'M12 8v4M12 16h.01', WARN = 'M12 9v4M12 17h.01';
+    let nextTitle = '', nextBody = '', primaryLabel = '', primaryTo = null, backLabel = '', backTo = null, gateTitle = '', checks = [], blocked = false, blockedWhy = '';
+    if (st === 'draft') {
+      nextTitle = 'Next: schedule the exam'; nextBody = 'Scheduling announces the dates to staff. Subjects stay editable until the exam starts.';
+      primaryLabel = 'Schedule exam'; primaryTo = 'scheduled'; gateTitle = 'Needed to schedule';
+      checks = [{ cls: 'ex-check ex-check--ok', icon: OK, title: '6 subjects added.', body: 'At least one is required.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'Both grades have subjects.', body: 'Every grade sitting it has a paper.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'Dates inside Term 3.', body: '5 – 12 Mangsir.' }];
+    } else if (st === 'scheduled') {
+      nextTitle = 'Next: start the exam on its first day'; nextBody = 'Starting opens the mark sheets and locks subjects and marks schemes.';
+      primaryLabel = 'Start exam'; primaryTo = 'in_progress'; backLabel = 'Back to Draft'; backTo = 'draft'; gateTitle = 'Needed to start';
+      checks = [{ cls: 'ex-check ex-check--ok', icon: OK, title: '32 students on the roster.', body: 'Active enrolments in Grade 9 and 10.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'First day reached.', body: '5 Mangsir.' }];
+    } else if (st === 'in_progress') {
+      nextTitle = 'Next: close the exam when marking is done'; nextBody = 'Closing locks every mark and builds a draft result card for each student. It can’t be reopened in this version.';
+      primaryLabel = 'Close exam and build results'; primaryTo = 'closed'; backLabel = 'Back to Scheduled'; backTo = 'scheduled'; gateTitle = 'Before you close';
+      checks = [{ cls: 'ex-check ex-check--warn', icon: WARN, title: '73 papers not marked yet.', body: 'Unmarked papers are graded NG on result cards.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'No invalid marks.', body: 'Every mark is within its part’s full marks.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'Grading policy set.', body: division ? 'Division scheme, school default.' : 'PABSON letter grades, school default.' }];
+    } else if (st === 'closed') {
+      const g = s.gen;
+      nextTitle = g === 'generated' ? 'Next: review and publish results' : (g === 'pending' ? 'Building result cards…' : 'Results could not be built');
+      nextBody = g === 'generated' ? 'Publishing makes the exam and all 32 result cards visible to students and parents at once.' : (g === 'pending' ? 'Usually under a minute. Publishing unlocks when every card is ready.' : 'Fix the cause in Result cards, then try again. Marks are kept.');
+      primaryLabel = 'Publish exam and 32 result cards'; primaryTo = 'published'; gateTitle = 'Needed to publish';
+      blocked = g !== 'generated'; blockedWhy = g === 'failed' ? 'Results failed to build.' : 'Waiting for result cards.';
+      checks = [
+        { cls: 'ex-check ex-check--ok', icon: OK, title: 'Marks locked.', body: s.closedWith + ' of 192 papers marked' + (partial ? ' · ' + (192 - s.closedWith) + ' graded NG.' : ' · 1 absent.') },
+        { cls: g === 'generated' ? 'ex-check ex-check--ok' : (g === 'failed' ? 'ex-check ex-check--block' : 'ex-check ex-check--todo'), icon: g === 'generated' ? OK : TODO, title: g === 'generated' ? '32 draft result cards.' : (g === 'failed' ? 'Generation failed.' : 'Building result cards.'), body: g === 'generated' ? 'Review conduct and remarks before publishing.' : (g === 'failed' ? 'No default grading policy.' : 'This page updates on its own.') },
+        { cls: 'ex-check ex-check--warn', icon: WARN, title: (partial ? '21' : '2') + ' students have an NG.', body: 'Check them in Result cards.' },
+      ];
+    } else {
+      nextTitle = 'Results published'; nextBody = 'Published 12 Mangsir by Sita Rana. Students and parents can see their cards. Published results are final in this version.';
+      gateTitle = 'Published';
+      checks = [{ cls: 'ex-check ex-check--ok', icon: OK, title: '32 of 32 cards published.', body: 'Together with the exam.' }, { cls: 'ex-check ex-check--ok', icon: OK, title: 'Mark ledger available.', body: 'Download it from Result cards.' }];
+    }
+    const CONF = {
+      'draft>scheduled': ['Schedule this exam?', 'Staff see the dates. Subjects stay editable until the exam starts.', 'Schedule exam'],
+      'scheduled>draft': ['Move back to Draft?', 'Type and grades become editable again.', 'Move to Draft'],
+      'scheduled>in_progress': ['Start the exam now?', 'Mark sheets open for 32 students. Subjects and marks schemes lock.', 'Start exam'],
+      'in_progress>scheduled': ['Pause marking and go back to Scheduled?', '119 marks are already entered and will be kept. Mark sheets close, and subjects become editable again: subjects that already have marks can’t be removed or have their full marks lowered.', 'Back to Scheduled'],
+      'in_progress>closed': ['Close the exam?', '73 papers have no marks and will be graded NG. Marks lock and draft result cards are built. This can’t be undone in this version.', 'Close and build results'],
+      'closed>published': ['Publish results to families?', 'The exam and all 32 result cards become visible to students and parents. Published results are final in this version.', 'Publish exam and cards'],
+    };
+    const go = (to) => {
+      const p = { status: to, confirm: null };
+      if (to === 'closed') {
+        p.gen = 'pending'; p.tab = 'cards'; p.closedWith = 119;
+        const fails = (this.props.generation ?? 'succeeds') === 'fails';
+        setTimeout(() => this.setState({ gen: fails ? 'failed' : 'generated' }), 1800);
+      }
+      this.setState(p);
+    };
+    const confirm = s.confirm ? CONF[st + '>' + s.confirm] : null;
+
+    const subjects = SUBJ.map((x, i) => {
+      const done = late ? (partial ? x[2] : (i === 5 ? 31 : 32)) : (st === 'in_progress' ? x[2] : 0);
+      return {
+        name: x[0], code: x[1], full: 100, credit: 4, done, left: 32 - done,
+        parts: PARTS.map((p) => p[1] + ' ' + p[2] + ' · pass ' + p[3]),
+        pick: () => { if (Object.keys(this.state.edits).length) { this.setState({ guard: true }); return; } this.setState({ subj: i, guard: false }); },
+      };
+    });
+    const cur = SUBJ[s.subj];
+    const curDone = subjects[s.subj].done;
+    const notMine = teacher && !MINE[s.subj];
+    const marksLocked = st !== 'in_progress' || notMine;
+    const marksLockText = notMine ? 'You don’t teach this subject in Grade 9 or 10, so you can read these marks but not change them.' : (idx < 2 ? 'Mark sheets open when the exam starts.' : 'Marks are locked because the exam is ' + LABELS[idx].toLowerCase() + '. Result cards use them as they are.');
+    const base = (i, j, k) => k === 0 ? 30 + ((i * 7 + j * 11) % 40) : 12 + ((i + j * 3) % 12);
+    const shownN = curDone >= 24 ? 8 : (curDone >= 14 ? 5 : 3);
+    let rows = STU.filter((x) => s.grade === 'all' || x[1] === s.grade).map((x) => {
+      const i = STU.indexOf(x);
+      const id = 's' + s.subj + '-' + i;
+      const att = s.att[id] || 'P';
+      const marked = late || i < shownN;
+      let total = 0, any = false, bad = false, partFail = false;
+      const cells = PARTS.map((p, k) => {
+        const key = id + '-' + k;
+        let v = s.edits[key] !== undefined ? s.edits[key] : (s.saved[key] !== undefined ? s.saved[key] : (marked ? String(s.subj === 5 && i === 2 && k === 0 ? 22 : base(i, s.subj, k)) : ''));
+        if (att !== 'P') v = '';
+        const n = Number(v);
+        const invalid = v !== '' && (isNaN(n) || n < 0 || n > p[2]);
+        if (invalid) bad = true;
+        if (v !== '' && !invalid) { total += n; any = true; if (n < p[3]) partFail = true; }
+        return { v, max: p[2], label: p[1] + ' mark for ' + x[0] + ', out of ' + p[2], invalid, off: marksLocked || att !== 'P', cls: invalid ? 'ex-bad' : '', set: (e) => this.setState({ edits: { ...this.state.edits, [key]: e.target.value } }) };
+      });
+      let res = 'Not marked', resCls = 'fx-sub';
+      if (att === 'A') { res = 'Absent · NG'; resCls = 'fx-st fx-st--red'; }
+      else if (att === 'E') { res = 'Exempt'; resCls = 'fx-st fx-st--draft'; }
+      else if (bad) { res = 'Check marks'; resCls = 'fx-late'; }
+      else if (any) { res = partFail ? 'Below a part’s pass mark' : 'Passed both parts'; resCls = partFail ? 'fx-st fx-st--gold' : 'fx-st fx-st--teal'; }
+      const setAtt = (v) => () => this.setState({ att: { ...this.state.att, [id]: v } });
+      return { name: x[0], ini: ini(x[0]), av: 'fx-av fx-av--' + ((i % 6) + 1), grade: 'Grade ' + x[1], roll: x[2], cells, total: any ? total : '—', res, resCls, isP: att === 'P', isA: att === 'A', isE: att === 'E', setP: setAtt('P'), setA: setAtt('A'), setE: setAtt('E'), bad, any };
+    });
+    if (s.chip === 'todo') rows = rows.filter((r) => !r.any && !r.isA && !r.isE);
+    const dirtyKeys = Object.keys(s.edits);
+    const anyBad = rows.some((r) => r.bad);
+    const saveText = marksLocked ? 'Read only' : (anyBad ? 'Fix the marks in red before saving' : (dirtyKeys.length ? dirtyKeys.length + ' unsaved change(s)' : 'All changes saved'));
+
+    const CARDS = [
+      ['c1', 'Elisha Limbu', '10', 548, 'P', '3.93', 'A+', '91.3%', 'Distinction', '1', 5, '9821003', [95, 88, 92, 90, 91, 92]],
+      ['c2', 'Aashik Gupta', '9', 521, 'P', '3.67', 'A', '86.8%', 'Distinction', '1', 1, '9821017', [88, 84, 90, 86, 85, 88]],
+      ['c3', 'Isha Gurung', '9', 486, 'P', '3.53', 'A', '81.0%', 'Distinction', '2', 2, '9821029', [82, 80, 78, 84, 80, 82]],
+      ['c4', 'Bikash Rai', '10', 452, 'P', '3.20', 'B+', '75.3%', 'First', '2', 6, '9821036', [78, 74, 76, 75, 72, 77]],
+      ['c5', 'Kritika Magar', '10', 398, 'P', '2.87', 'B', '66.3%', 'First', '5', 7, '9821044', [66, 64, 70, 68, 62, 68]],
+      ['c6', 'Rohan Thakur', '9', 325, 'A', '—', 'NG', '—', 'Fail', '—', 4, '9821052', [64, 58, 72, 61, 70, 'AB']],
+      ['c7', 'Anish Chaudhary', '9', 336, 'F', '—', 'NG', '—', 'Fail', '—', 3, '9821061', [62, 55, 60, 58, 64, 37]],
+      ['c8', 'Laxmi Thapa', '10', 330, 'P', '2.40', 'C+', '55.0%', 'Second', '9', 8, '9821078', [58, 55, 54, 56, 52, 55]],
+    ];
+    const LT = (p) => p >= 90 ? 'A+' : p >= 80 ? 'A' : p >= 70 ? 'B+' : p >= 60 ? 'B' : p >= 50 ? 'C+' : p >= 40 ? 'C' : p >= 35 ? 'D+' : 'NG';
+    const published = st === 'published';
+    let cardRows = CARDS;
+    if (s.ngOnly) cardRows = CARDS.filter((c) => c[4] !== 'P');
+    const cards = cardRows.map((c, n) => ({
+      id: c[0], name: c[1], ini: ini(c[1]), av: 'fx-av fx-av--' + ((CARDS.indexOf(c) % 6) + 1), grade: 'Grade ' + c[2], total: c[3], emis: c[11], rank: c[9],
+      a: division ? c[7] : c[5], aCls: 'ex-num ex-strong', b: division ? c[8] : c[6],
+      bCls: (division ? c[8] === 'Fail' : c[6] === 'NG') ? 'fx-st fx-st--red' : 'fx-st fx-st--violet',
+      stCls: published ? 'fx-st fx-st--teal' : 'fx-st fx-st--draft', stLabel: published ? 'Published' : 'Draft',
+      sel: s.selCard === c[0] ? 'true' : 'false', pick: set({ selCard: c[0] }),
+    }));
+    const sc = CARDS.find((c) => c[0] === s.selCard) || CARDS[0];
+    const lines = sc[12].map((m, k) => {
+      const nm = SUBJ[k][0];
+      if (m === 'AB') return { subj: nm, parts: 'Absent', marks: 'AB', letter: 'NG', gCls: 'fx-st fx-st--red' };
+      const th = Math.round(m * 0.75), pr = m - th;
+      if (sc[4] === 'F' && k === 5) return { subj: nm, parts: 'Theory 22 · Practical 15', marks: '37', letter: 'NG', gCls: 'fx-st fx-st--red' };
+      return { subj: nm, parts: 'Theory ' + th + ' · Practical ' + pr, marks: String(m), letter: division ? (m >= 32 ? 'Pass' : 'Fail') : LT(m), gCls: 'fx-st fx-st--violet' };
+    });
+    const hasNg = sc[4] !== 'P';
+    const sel = {
+      name: sc[1], grade: 'Grade ' + sc[2], emis: sc[11], total: sc[3], lines, hasNg,
+      headline: division ? (hasNg ? 'Fail' : sc[8]) : (hasNg ? 'NG' : sc[5] + ' GPA'),
+      headNote: division ? (hasNg ? 'one subject not passed' : sc[7] + ' · rank ' + sc[9] + ' in grade') : (hasNg ? 'overall, until the retest' : sc[6] + ' · rank ' + sc[9] + ' in grade'),
+      ngWhy: sc[4] === 'A' ? 'Absent for this paper.' : 'Theory 22 is below the theory pass mark of 27.',
+      remark: hasNg ? 'Needs to sit the Opt. Mathematics retest.' : 'Steady work this term. Keep practising algebra.',
+      stCls: published ? 'fx-st fx-st--teal' : 'fx-st fx-st--draft', stLabel: published ? 'Published' : 'Draft',
+      footNote: published ? 'Published 12 Mangsir · visible to parents' : 'Publishes with the exam',
+    };
+    const passN = partial ? 11 : 30, ngN = partial ? 21 : 2;
+    const gen = s.gen;
+    return {
+      userIni: teacher ? 'HA' : 'SR', canManage, isTeacher: teacher,
+      statusClass: 'ex-status ' + ['ex-status--draft', 'ex-status--scheduled', 'ex-status--live', 'ex-status--closed', 'ex-status--published'][idx], statusLabel: LABELS[idx],
+      steps, nextTitle, nextBody, checks, gateTitle,
+      showActions: canManage && !confirm && st !== 'published', showPrimary: canManage && st !== 'published' && !!primaryTo,
+      stepNo: idx + 1, nextStep: idx < 4 ? LABELS[idx + 1] : 'none, results are with families',
+      statusSentence: [' Add papers, then schedule.', ' Starts 5 Mangsir. Papers can still change.', ' Ends today · 119 of 192 papers marked.', s.gen === 'generated' ? ' 32 result cards ready to review.' : (s.gen === 'failed' ? ' Results could not be built.' : ' Building result cards…'), ' Results are with families since 12 Mangsir.'][idx],
+      moreOpen: !!s.more, toggleMore: set({ more: !s.more }), canEdit: canManage && idx < 2, noDelete: !canManage || idx >= 2, sheetChecks: !!confirm && (s.confirm === 'closed' || s.confirm === 'published'), hasPrimary: !!primaryTo, primaryLabel, primaryBlocked: blocked, blockedWhy,
+      primaryGo: () => this.setState({ confirm: primaryTo, more: false }), hasBack: !!backTo, backLabel, backGo: () => this.setState({ confirm: backTo, more: false }),
+      confirmOpen: !!confirm, confirmTitle: confirm ? confirm[0] : '', confirmBody: confirm ? confirm[1] : '', confirmCta: confirm ? confirm[2] : '',
+      confirmGo: () => go(s.confirm), confirmCancel: set({ confirm: null }),
+      tOverview: s.tab === 'overview', tSubjects: s.tab === 'subjects', tScores: s.tab === 'scores', tCards: s.tab === 'cards',
+      panelLabel: { overview: 'tab-o', subjects: 'tab-s', scores: 'tab-m', cards: 'tab-c' }[s.tab],
+      goOverview: set({ tab: 'overview' }), goSubjects: set({ tab: 'subjects' }), goScores: set({ tab: 'scores' }), goCards: set({ tab: 'cards' }),
+      marksPct, marksSub: markedTotal + ' of 192 papers', markedN: markedTotal || 0.001, leftN: 192 - markedTotal,
+      cardsValue: gen === 'generated' ? '32' : '—', cardsSub: gen === 'generated' ? (published ? 'all published' : 'draft · publish with the exam') : (gen === 'pending' ? 'building…' : (gen === 'failed' ? 'generation failed' : 'built when the exam closes')),
+      cardsBadge: gen === 'generated' ? '32' : (gen === 'pending' ? '…' : (gen === 'failed' ? '!' : '—')),
+      gradingText: division ? 'Division scheme (Distinction, First, Second, Third), school default · pass every subject' : 'PABSON letter grades (A+ … NG), school default · GPA weighted by credit hours',
+      subjects, subjectsLocked: !canManage || idx >= 2, subjectsLockText: !canManage ? 'Only the principal or exam coordinator changes subjects.' : 'Subjects and marks schemes lock once the exam starts, so every paper is marked against the same scheme.',
+      cur: { name: cur[0], done: curDone, scheme: 'Theory 75 + Practical 25', cols: PARTS.map((p) => p[1] + ' /' + p[2]) }, curLeft: 32 - curDone,
+      cycleSubj: () => { if (Object.keys(this.state.edits).length) { this.setState({ guard: true }); return; } this.setState({ subj: (s.subj + 1) % 6, guard: false }); },
+      yourSubjects: teacher ? 'C. Mathematics and Opt. Mathematics are yours; others are read only' : 'all six (principal)',
+      gAll: s.grade === 'all', g9: s.grade === '9', g10: s.grade === '10', gPickAll: set({ grade: 'all' }), gPick9: set({ grade: '9' }), gPick10: set({ grade: '10' }),
+      cAll: s.chip === 'all', cTodo: s.chip === 'todo', cPickAll: set({ chip: 'all' }), cPickTodo: set({ chip: 'todo' }),
+      sheet: rows, marksLocked, marksLockText, switchGuard: s.guard, dirtyCount: dirtyKeys.length,
+      saveText, noDirty: dirtyKeys.length === 0 || marksLocked, cantSave: dirtyKeys.length === 0 || anyBad || marksLocked,
+      save: () => this.setState({ saved: { ...this.state.saved, ...this.state.edits }, edits: {}, guard: false }), discard: set({ edits: {}, guard: false }),
+      cardsNone: gen === 'none', cardsPending: gen === 'pending', cardsFailed: gen === 'failed', cardsReady: gen === 'generated',
+      retryGen: () => { this.setState({ gen: 'pending' }); setTimeout(() => this.setState({ gen: 'generated' }), 1500); },
+      passLabel: division ? 'Passed every subject' : 'Graded in every subject', passPct: Math.round(passN / 32 * 100) + '%', passSub: passN + ' of 32 students', passN, ngN,
+      ngWord: division ? 'failed a subject' : 'with an NG', remarkN: 32,
+      avgLabel: division ? 'Average percentage' : 'Average GPA', avgValue: division ? (partial ? '41.2%' : '64.8%') : (partial ? '—' : '2.91'), avgSub: division ? 'of students who passed every subject' : (partial ? 'shown when fewer than half have an NG' : 'students without an NG'),
+      fNg: s.ngOnly, pickNg: set({ ngOnly: !s.ngOnly }),
+      pubLine: published ? 'Published with the exam on 12 Mangsir' : 'All 32 cards publish together with the exam',
+      cardCols: division ? ['Percentage', 'Division'] : ['GPA', 'Grade'], cards, sel, cardLocked: published || teacher,
+      editOpen: s.editOpen, openEdit: set({ editOpen: true }), closeEdit: set({ editOpen: false }), isPublished: published,
+      isDraft: st === 'draft', notDraft: st !== 'draft', datesLocked: idx >= 2,
+      editHint: st === 'draft' ? 'Everything except the term can change while the exam is a draft.' : 'Type, term and grades are fixed after Draft.',
+    };
+  }
+}
+</script>
+</body>
+</html>
