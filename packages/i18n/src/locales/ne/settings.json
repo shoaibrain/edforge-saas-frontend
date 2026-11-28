@@ -3379,5 +3379,41 @@
       "cannot": "गर्न नसक्ने: {{actions}}"
     },
     "empty": "सर्भरबाट कुनै विद्यालय भूमिका आएन। केही बेरपछि फेरि प्रयास गर्नुहोस्।"
+  },
+  "calendar": {
+    "today": "आज",
+    "prevMonth": "अघिल्लो महिना",
+    "nextMonth": "अर्को महिना",
+    "dayDateBs": "{{weekday}} {{bs}}, {{ad}}",
+    "dayDateAd": "{{weekday}} {{ad}}",
+    "holiday": "बिदा: {{name}}",
+    "event": "कार्यक्रम: {{name}}",
+    "exam": "परीक्षा: {{name}}",
+    "examOfTerm": "{{term}} को परीक्षा",
+    "details": {
+      "label": "{{date}} मा के छ",
+      "close": "दिनको विवरण बन्द गर्नुहोस्",
+      "noTerm": "कुनै सत्रमा पर्दैन",
+      "nothing": "यो दिन पात्रोमा केही छैन।"
+    },
+    "legend": {
+      "label": "पात्रोका सङ्केत",
+      "holiday": "बिदा (विद्यालय बन्द)",
+      "event": "कार्यक्रम (विद्यालय खुला)",
+      "exam": "परीक्षाका दिन"
+    },
+    "month": {
+      "terms": "यो महिनाका सत्र",
+      "gridLabel": "{{month}} का दिनहरू"
+    },
+    "year": {
+      "label": "शैक्षिक वर्ष",
+      "noTerm": "सत्र छैन",
+      "exams": "परीक्षा: {{names}}",
+      "holidays_one": "{{n}} बिदा",
+      "holidays_other": "{{n}} वटा बिदा",
+      "events_one": "{{n}} कार्यक्रम",
+      "events_other": "{{n}} वटा कार्यक्रम"
+    }
   }
 }

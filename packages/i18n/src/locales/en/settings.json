@@ -3379,5 +3379,41 @@
       "cannot": "Can't: {{actions}}"
     },
     "empty": "No school roles came back from the server. Try again in a moment."
+  },
+  "calendar": {
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayDateBs": "{{weekday}} {{bs}}, {{ad}}",
+    "dayDateAd": "{{weekday}} {{ad}}",
+    "holiday": "Holiday: {{name}}",
+    "event": "Event: {{name}}",
+    "exam": "Exam: {{name}}",
+    "examOfTerm": "{{term}} exam",
+    "details": {
+      "label": "What's on {{date}}",
+      "close": "Close day details",
+      "noTerm": "Not in a term",
+      "nothing": "Nothing on the calendar this day."
+    },
+    "legend": {
+      "label": "Calendar key",
+      "holiday": "Holiday (school closed)",
+      "event": "Event (school open)",
+      "exam": "Exam days"
+    },
+    "month": {
+      "terms": "Terms this month",
+      "gridLabel": "Days of {{month}}"
+    },
+    "year": {
+      "label": "School year",
+      "noTerm": "No term",
+      "exams": "Exams: {{names}}",
+      "holidays_one": "{{n}} holiday",
+      "holidays_other": "{{n}} holidays",
+      "events_one": "{{n}} event",
+      "events_other": "{{n}} events"
+    }
   }
 }
