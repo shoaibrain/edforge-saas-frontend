@@ -223,5 +223,11 @@
     "choose": "Choose a school",
     "current": "Current school"
   },
-  "themeSystem": "Match this device"
+  "themeSystem": "Match this device",
+  "routeError": {
+    "updating": "EdForge was updated. Loading the new version…",
+    "newVersion": "A new version of EdForge is ready",
+    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost.",
+    "reload": "Reload"
+  }
 }

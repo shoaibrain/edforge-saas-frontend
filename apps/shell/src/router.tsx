@@ -21,6 +21,7 @@ import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { RouteError } from './components/layout/RouteError'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
@@ -1041,6 +1042,8 @@ export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
   defaultNotFoundComponent: NotFound,
+  // W1: a stale chunk reloads once; anything else gets a real page in both languages.
+  defaultErrorComponent: RouteError,
 })
 
 // A signed-in cold load keeps the index.html loader up until a route renders

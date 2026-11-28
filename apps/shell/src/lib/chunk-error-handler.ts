@@ -9,12 +9,13 @@
 const RELOAD_KEY = 'edforge:chunk-reload'
 const RELOAD_COOLDOWN_MS = 10_000
 
-function isChunkLoadError(error: unknown): boolean {
+export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false
   const message = error.message.toLowerCase()
   return (
     error.name === 'ChunkLoadError' ||
     message.includes('loading chunk') ||
+    message.includes('loading css chunk') ||
     message.includes('failed to fetch dynamically imported module') ||
     message.includes("unexpected token '<'")
   )
