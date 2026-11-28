@@ -1899,7 +1899,24 @@
       "expiredSub": "need a new invite",
       "disabled": "Disabled",
       "disabledSub": "cannot sign in",
-      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them."
+      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them.",
+      "notCounted": "Not counted",
+      "unavailable": "Couldn't count right now.",
+      "loading": "Counting…",
+      "head_one": "{{count}} person with an account",
+      "head_other": "{{count}} people with an account",
+      "headUncounted": "Everyone with an account",
+      "breakdown": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
+      "recent": "Signed in, last {{days}} days",
+      "recentOf": "of {{count}}",
+      "latest": "Latest: {{name}}, {{when}}",
+      "noneRecent": "No one in the last {{days}} days.",
+      "check": "To check",
+      "checkNone": "Nothing to check.",
+      "expiredFlag_one": "invitation expired",
+      "expiredFlag_other": "invitations expired",
+      "invitedFlag_one": "not accepted yet",
+      "invitedFlag_other": "not accepted yet"
     },
     "toolbar": {
       "search": "Search name or email",
@@ -1913,7 +1930,8 @@
       "export": "Export as CSV",
       "view": "View",
       "list": "List",
-      "cards": "Cards"
+      "cards": "Cards",
+      "schoolRole": "School role"
     },
     "account": {
       "active": "Active",
@@ -1980,9 +1998,9 @@
       "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
-      "delete": "Delete…",
       "disable": "Disable…",
-      "enable": "Enable"
+      "enable": "Enable",
+      "cancelInvite": "Cancel invitation…"
     },
     "invite": {
       "sent": "Invite sent to {{name}}. It lasts until {{date}}."
@@ -2023,7 +2041,7 @@
     },
     "denied": {
       "title": "You can't see Users & Access",
-      "body": "Only a tenant admin can see who has an account and change their access."
+      "body": "Only an organization admin can see who has an account and change their access."
     },
     "csv": {
       "name": "Name",
@@ -2044,11 +2062,11 @@
       "notice": "{{name}} will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
       "submit": {
         "StandardUser": "Make standard user",
-        "TenantAdmin": "Make tenant admin"
+        "TenantAdmin": "Make organization admin"
       },
       "done": {
         "StandardUser": "{{name}} is now a standard user.",
-        "TenantAdmin": "{{name}} is now a tenant admin."
+        "TenantAdmin": "{{name}} is now an organization admin."
       },
       "signedOut_one": "They were signed out of {{count}} device and will sign in again with the new access.",
       "signedOut_other": "They were signed out of {{count}} devices and will sign in again with the new access."
@@ -2063,23 +2081,23 @@
       "done": "Account enabled. {{name}} can sign in again."
     },
     "delete": {
-      "title": "Delete {{name}}'s account?",
-      "body": "They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.",
-      "submit": "Delete account",
-      "done": "{{name}}'s account was deleted. Their invite no longer works."
+      "title": "Cancel {{name}}'s invitation?",
+      "body": "Their sign-in link stops working and any school role they hold ends. They stay in the list as disabled, so their history is kept.",
+      "submit": "Cancel invitation",
+      "done": "{{name}}'s invitation was cancelled."
     },
     "refusal": {
-      "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
-      "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
+      "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
+      "self": "You can't disable or demote your own account. Ask another organization admin to do it.",
       "emailInUse": "This email already has an account. Find the person in the list instead.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
       "delegation": {
-        "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
-        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
+        "SELF_MUTATION": "You can't change your own school roles. Ask an organization admin to do it.",
+        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only an organization admin can change it.",
         "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
-        "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
-        "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
+        "REACTIVATION_ADMIN_ONLY": "Only an organization admin can bring back a role that was ended.",
+        "OVERRIDES_ADMIN_ONLY": "Only an organization admin can change permission overrides.",
         "other": "A principal can give only junior roles, and only at their own school."
       },
       "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
@@ -2127,7 +2145,7 @@
       "roles": {
         "where": "{{school}} · since {{date}}",
         "none": "No school role yet. Add one so they can work at a school.",
-        "everySchool": "As a tenant admin they reach every school.",
+        "everySchool": "As an organization admin they reach every school.",
         "loadFailed": "We couldn't load their school roles.",
         "changeAt": "Change role at {{school}}",
         "end": "End…",
@@ -2155,7 +2173,9 @@
         "endSubmit": "End role",
         "ended": "{{name}}'s roles at {{school}} ended.",
         "details": "Details",
-        "detailsAt": "Role details at {{school}}"
+        "detailsAt": "Role details at {{school}}",
+        "inStaffRecord": "Change in staff record",
+        "inStaffRecordAt": "Change the role at {{school}} in their staff record"
       },
       "invite": {
         "title": "Invitations",
@@ -2240,7 +2260,8 @@
         "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",
         "disabledNote": "This account is disabled. Enabling it lets them sign in again.",
         "disable": "Disable account…",
-        "enable": "Enable account"
+        "enable": "Enable account",
+        "cancelNote": "They haven't signed in yet. Cancelling stops their sign-in link."
       },
       "refusal": {
         "roleGone": "That role had already ended. Their roles are up to date now.",
@@ -2274,10 +2295,15 @@
         "pickResource": "Choose a resource",
         "pickAction": "Choose an action",
         "addException": "Add",
-        "exceptionsAdminOnly": "Only a tenant admin can change exceptions.",
+        "exceptionsAdminOnly": "Only an organization admin can change exceptions.",
         "save": "Save",
         "saved": "Role details saved.",
-        "refused": "Only a tenant admin or this school's principal can change these details."
+        "refused": "Only an organization admin or this school's principal can change these details."
+      },
+      "twoStep": {
+        "title": "Two-step sign-in",
+        "state": "Whether it's on",
+        "reset": "Turn off for a lost phone"
       }
     }
   },

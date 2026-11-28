@@ -105,21 +105,23 @@ beforeEach(() => {
 afterEach(() => resetSchoolContext())
 
 describe('Users & Access page', () => {
-  it('is for tenant admins only: a school Principal sees why and the list is never read', async () => {
+  it('is for organization admins only: a school Principal sees why and the list is never read', async () => {
     viewer.user = principal
     renderAt('/settings/access')
     await screen.findByText("You can't see Users & Access")
-    expect(screen.getByText('Only a tenant admin can see who has an account and change their access.')).toBeInTheDocument()
+    expect(screen.getByText('Only an organization admin can see who has an account and change their access.')).toBeInTheDocument()
     expect(apiGet).not.toHaveBeenCalled()
   })
 
   it('counts the pulse band from a complete list', async () => {
     renderAt('/settings/access')
-    const band = await screen.findByRole('group', { name: 'Accounts at a glance' })
-    await within(band).findByRole('status', { name: 'People: 4' })
-    for (const name of ['Active: 1', 'Invited: 1', 'Invite expired: 1', 'Disabled: 1']) {
-      expect(within(band).getByRole('status', { name })).toBeInTheDocument()
-    }
+    const band = await screen.findByRole('region', { name: 'Accounts at a glance' })
+    await within(band).findByText('4 people with an account', { exact: false })
+    expect(within(band).getAllByText('1 active · 1 invited · 1 expired · 1 disabled').length).toBeGreaterThan(0)
+    expect(within(band).getByRole('img', { name: '1 active · 1 invited · 1 expired · 1 disabled' })).toBeInTheDocument()
+    // To check: links to the expired and invited filters.
+    expect(within(band).getByRole('link', { name: /1\s*invitation expired/ })).toBeInTheDocument()
+    expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledTimes(1)
     expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
     expect(screen.getByText('Showing 4 people')).toBeInTheDocument()
@@ -132,10 +134,10 @@ describe('Users & Access page', () => {
     renderAt('/settings/access')
     await screen.findByText('This workspace has more than 500 people. Totals will show once the server can count them.')
     expect(mock(apiGet).mock.calls).toHaveLength(5)
-    const band = screen.getByRole('group', { name: 'Accounts at a glance' })
-    for (const name of ['People: —', 'Active: —', 'Invited: —', 'Invite expired: —', 'Disabled: —']) {
-      expect(within(band).getByRole('status', { name })).toBeInTheDocument()
-    }
+    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
+    // No partial totals: "—", named for screen readers.
+    expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(2)
+    expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
     expect(screen.getByText(/The rest are still on the server\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
   })
@@ -246,7 +248,7 @@ describe('Users & Access page', () => {
     renderAt('/settings/access')
     await screen.findByText('Avery Example')
     const invite = screen.getByRole('button', { name: 'Invite a person' })
-    const band = screen.getByRole('group', { name: 'Accounts at a glance' })
+    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     const search = screen.getByRole('searchbox', { name: 'Search people' })
     const view = screen.getByRole('group', { name: 'View' })
     const exportCsv = screen.getByRole('button', { name: 'Export as CSV' })

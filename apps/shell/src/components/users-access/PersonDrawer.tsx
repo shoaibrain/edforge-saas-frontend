@@ -8,15 +8,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
+import { Avatar, Button, InlineAlert, QuickLookBlock, QuickLookPanel } from '@edforge/ui'
 import { useUser, useUsers } from '@/hooks/useUsers'
 import { accountStatusOf } from '@/lib/person-access'
-import { COUNT_PARAMS, PERSON_DRAWER_ID, firstNameOf, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
+import {
+  COUNT_PARAMS,
+  PERSON_DRAWER_ID,
+  accountCensus,
+  firstNameOf,
+  isLastActiveAdmin,
+  neverSignedIn,
+  personName,
+  type SchoolNameOf,
+  type Translate,
+} from '@/lib/users-access'
+import { WaitingOnBackend } from '@/components/settings/SettingsShared'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { PersonAccess } from './PersonAccess'
 import { PersonDevices, PersonInvitations, PersonTimeline } from './PersonHistory'
 import { AccountPill } from './PersonParts'
-import { DisableAccountDialog } from './UserAccountDialogs'
+import { DeleteAccountDialog, DisableAccountDialog } from './UserAccountDialogs'
 import { useEnableAccount } from './useAccountWrites'
 
 export interface PersonDrawerProps {
@@ -50,6 +61,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
     const names = new Map((everyone.data?.pages ?? []).flatMap((p) => p.items).map((u) => [u.userId, personName(u)]))
     return (id: string) => names.get(id)
   }, [everyone.data])
+  const census = useMemo(() => accountCensus(everyone.data?.pages), [everyone.data])
   const person: UserResponseDto | undefined = detail.data ?? row
   const panel = { label: t('usersAccess.drawer.label'), onClose, closeLabel: t('usersAccess.dialog.close'), returnFocus, className: PANEL }
 
@@ -77,6 +89,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
   const name = personName(person)
   const firstName = firstNameOf(person)
   const status = accountStatusOf(person)
+  const lastAdmin = isLastActiveAdmin({ globalRole: person.globalRole, accountStatus: status }, census)
   const lastIn = person.lastLoginAt
     ? t('usersAccess.drawer.lastIn', { date: formatSchoolDate(person.lastLoginAt, 'medium', { language, secondary: true }) })
     : t('usersAccess.lastSignIn.never')
@@ -100,9 +113,29 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
             </span>
           </>
         }
-        footer={<AccountFooter person={person} disabled={status === 'disabled'} isSelf={isSelf} t={t} />}
+        footer={
+          <AccountFooter
+            person={person}
+            disabled={status === 'disabled'}
+            waiting={neverSignedIn({ accountStatus: status, lastLoginAt: person.lastLoginAt })}
+            isSelf={isSelf}
+            isLastAdmin={lastAdmin}
+            t={t}
+          />
+        }
       >
-        <PersonAccess person={person} name={name} isSelf={isSelf} disabled={status === 'disabled'} schools={schools} schoolName={schoolName} t={t} language={language} />
+        <PersonAccess
+          person={person}
+          name={name}
+          isSelf={isSelf}
+          isLastAdmin={lastAdmin}
+          disabled={status === 'disabled'}
+          schools={schools}
+          schoolName={schoolName}
+          t={t}
+          language={language}
+        />
+        <TwoStepBlock t={t} />
         <PersonInvitations
           userId={userId}
           name={name}
@@ -121,22 +154,76 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
   )
 }
 
-/** Disable account… (confirmed; the server may refuse) or, once disabled, Enable account. */
-function AccountFooter({ person, disabled, isSelf, t }: { person: UserResponseDto; disabled: boolean; isSelf: boolean; t: Translate }) {
-  const [confirming, setConfirming] = useState(false)
+/**
+ * Another person's two-step state isn't readable yet: the server's flag isn't
+ * kept in step with Cognito (BA1), and an admin can't turn it off for someone
+ * who lost their phone (BA2). Both say so instead of guessing.
+ */
+function TwoStepBlock({ t }: { t: Translate }) {
+  return (
+    <QuickLookBlock title={t('usersAccess.drawer.twoStep.title')}>
+      <div className="flex flex-col gap-2.5 rounded-xl border border-[rgb(var(--border-primary)/0.3)] p-3.5 text-sm">
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.twoStep.state')}</span>
+          <WaitingOnBackend item="BA1" />
+        </span>
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="outline" size="sm" disabled>
+            {t('usersAccess.drawer.twoStep.reset')}
+          </Button>
+          <WaitingOnBackend item="BA2" />
+        </span>
+      </div>
+    </QuickLookBlock>
+  )
+}
+
+/**
+ * The account's foot (N3): Cancel invitation for someone who never signed in,
+ * Disable account (confirmed; the server may refuse) for an active account,
+ * Enable account once disabled. Not for your own account, nor for the last
+ * active organization admin.
+ */
+function AccountFooter({
+  person,
+  disabled,
+  waiting,
+  isSelf,
+  isLastAdmin,
+  t,
+}: {
+  person: UserResponseDto
+  disabled: boolean
+  waiting: boolean
+  isSelf: boolean
+  isLastAdmin: boolean
+  t: Translate
+}) {
+  const [confirming, setConfirming] = useState<'disable' | 'cancel' | null>(null)
   const { enable, enablingId } = useEnableAccount(t)
+  const name = personName(person)
+  const note = disabled
+    ? t('usersAccess.drawer.account.disabledNote')
+    : isSelf
+      ? t('usersAccess.refusal.self')
+      : isLastAdmin
+        ? t('usersAccess.refusal.lastTenantAdmin', { name })
+        : waiting
+          ? t('usersAccess.drawer.account.cancelNote')
+          : t('usersAccess.drawer.account.disableNote')
 
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
-      <p className="text-sm text-[rgb(var(--text-secondary))]">
-        {disabled ? t('usersAccess.drawer.account.disabledNote') : isSelf ? t('usersAccess.refusal.self') : t('usersAccess.drawer.account.disableNote')}
-      </p>
+      <p className="text-sm text-[rgb(var(--text-secondary))]">{note}</p>
       {disabled ? (
         <Button variant="outline" className="flex-none" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
+      ) : waiting ? (
+        <Button variant="danger" className="flex-none" disabled={isSelf} onClick={() => setConfirming('cancel')}>{t('usersAccess.actions.cancelInvite')}</Button>
       ) : (
-        <Button variant="danger" className="flex-none" disabled={isSelf} onClick={() => setConfirming(true)}>{t('usersAccess.drawer.account.disable')}</Button>
+        <Button variant="danger" className="flex-none" disabled={isSelf || isLastAdmin} onClick={() => setConfirming('disable')}>{t('usersAccess.drawer.account.disable')}</Button>
       )}
-      {confirming && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(false)} />}
+      {confirming === 'disable' && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
+      {confirming === 'cancel' && <DeleteAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
     </div>
   )
 }

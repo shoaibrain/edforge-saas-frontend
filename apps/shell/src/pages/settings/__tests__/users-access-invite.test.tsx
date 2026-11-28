@@ -183,7 +183,7 @@ describe('Invite a person', () => {
     expect(await screen.findByRole('heading', { name: 'Robin Example' })).toBeInTheDocument()
   })
 
-  it('invites a tenant admin and gives the school role after the account exists', async () => {
+  it('invites an organization admin and gives the school role after the account exists', async () => {
     const user = userEvent.setup()
     renderAt('/settings/access')
     const dialog = await openDialog(user)

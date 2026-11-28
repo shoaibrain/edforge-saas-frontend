@@ -23,7 +23,6 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { usePermission } from '@edforge/abac'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { InlineAlert, PulseBand, PulseSection } from '@edforge/ui'
@@ -36,8 +35,8 @@ import { useAccountCensus } from '../hooks/useUsers'
 import type { AccountCensus } from '../lib/users-access'
 import { isTotpOn, useMfaPreference } from '../hooks/useMfa'
 import { rolesAt, isPortalRole } from '../lib/shell-people'
-import { cn } from '../lib/utils'
 import { SettingsCard, SettingsFrame, SettingsLinkRow } from '../components/settings/SettingsShared'
+import { CheckFlag, GoLink, ShareBar } from '../components/settings/PulseParts'
 
 /** `GET /schools` returns at most this many, with no cursor (BA15): a full page may not be all of them. */
 export { SCHOOL_PAGE_SIZE } from '@/lib/settings/school-count'
@@ -47,46 +46,6 @@ export default function SettingsPage() {
   const location = useLocation()
   if (location.pathname === '/settings') return <SettingsHome />
   return <Outlet />
-}
-
-type Part = { value: number; className: string }
-
-/** A share bar with its parts named for screen readers. */
-function ShareBar({ parts, label }: { parts: Part[]; label: string }) {
-  const total = parts.reduce((n, p) => n + p.value, 0)
-  return (
-    <span role="img" aria-label={label} className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-      {total > 0 &&
-        parts
-          .filter((p) => p.value > 0)
-          .map((p, i) => <span key={i} className={cn('block h-full grow basis-0', p.className)} style={{ flexGrow: p.value }} />)}
-    </span>
-  )
-}
-
-function CheckFlag({ to, search, tone, children }: { to: string; search?: Record<string, string>; tone: 'gold' | 'red'; children: ReactNode }) {
-  return (
-    <Link
-      to={to}
-      search={search}
-      className={cn(
-        'inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline hover:shadow-[inset_0_0_0_1px_currentColor]',
-        tone === 'gold'
-          ? 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]'
-          : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-      )}
-    >
-      {children}
-    </Link>
-  )
-}
-
-function GoLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Link to={to} className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]">
-      {children}
-    </Link>
-  )
 }
 
 function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census: AccountCensus }) {

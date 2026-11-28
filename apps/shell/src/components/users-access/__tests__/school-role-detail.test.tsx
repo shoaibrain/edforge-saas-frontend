@@ -136,7 +136,7 @@ describe('SchoolRoleDetailDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('lets a tenant admin add a permission exception, without archetype-only resources', async () => {
+  it('lets an organization admin add a permission exception, without archetype-only resources', async () => {
     serve()
     mock(apiPatch).mockResolvedValue(ROLE)
     open()
@@ -159,13 +159,13 @@ describe('SchoolRoleDetailDialog', () => {
     ))
   })
 
-  it('shows exceptions read-only to anyone but a tenant admin', async () => {
+  it('shows exceptions read-only to anyone but an organization admin', async () => {
     serve(() => Promise.resolve({ ...ROLE, permissionOverrides: [{ resource: 'students', action: 'export', effect: 'deny' }] }))
     open(PRINCIPAL)
 
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('Not allowed: Export Students')).toBeInTheDocument()
-    expect(within(dialog).getByText('Only a tenant admin can change exceptions.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Only an organization admin can change exceptions.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
   })
 
@@ -179,7 +179,7 @@ describe('SchoolRoleDetailDialog', () => {
     fireEvent.change(dialog.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2027-04-13' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
-    expect(await within(dialog).findByText("Only a tenant admin or this school's principal can change these details.")).toBeInTheDocument()
+    expect(await within(dialog).findByText("Only an organization admin or this school's principal can change these details.")).toBeInTheDocument()
   })
 
   it('names the delegation rule the server applied', async () => {
@@ -192,7 +192,7 @@ describe('SchoolRoleDetailDialog', () => {
     fireEvent.change(dialog.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2027-04-13' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
-    expect(await within(dialog).findByText(/only a tenant admin can change it/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/only an organization admin can change it/)).toBeInTheDocument()
   })
 
   it('says so when the role read is refused', async () => {

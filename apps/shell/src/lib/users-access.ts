@@ -7,7 +7,7 @@
 import type { MouseEvent } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { isVersionConflict, normalizeServerSearch } from '@edforge/ui'
-import type { AbacSchoolRole, AccountStatus } from '@aibrains/shared-types'
+import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
 import type { GlobalRole } from '@edforge/types'
 import type { ListUsersParams, UserListItem, UserListResponseDto, UserResponseDto } from '../services/users.service'
 
@@ -31,6 +31,8 @@ export interface AccessSearch {
   q?: string
   account?: AccountStatus
   role?: GlobalRole
+  /** A school role held at any school (the Roles page's "Held by N" link); sent as `role`. */
+  schoolRole?: AbacSchoolRole
   school?: string
   view?: 'cards'
   /** The person open in the drawer. */
@@ -49,6 +51,7 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
     q: normalizeServerSearch(text.trim().slice(0, USER_SEARCH_MAX_LENGTH)),
     account: ACCOUNT_STATUSES.includes(raw.account as AccountStatus) ? (raw.account as AccountStatus) : undefined,
     role: GLOBAL_ROLES.includes(raw.role as GlobalRole) ? (raw.role as GlobalRole) : undefined,
+    schoolRole: abacSchoolRoleSchema.safeParse(raw.schoolRole).success ? (raw.schoolRole as AbacSchoolRole) : undefined,
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
     view: raw.view === 'cards' ? 'cards' : undefined,
     person: typeof raw.person === 'string' && raw.person !== '' ? raw.person : undefined,
@@ -79,7 +82,7 @@ export function openUnlessControl(event: MouseEvent<HTMLElement>, open: () => vo
 }
 
 export function hasFilters(search: AccessSearch): boolean {
-  return !!(search.q || search.account || search.role || search.school)
+  return !!(search.q || search.account || search.role || search.schoolRole || search.school)
 }
 
 /** Every filter goes to the server; with none, these are the params the counts read. */
@@ -89,6 +92,7 @@ export function listParamsOf(search: AccessSearch): Omit<ListUsersParams, 'curso
   if (term) params.search = term
   if (search.account) params.accountStatus = search.account
   if (search.role) params.globalRole = search.role
+  if (search.schoolRole) params.role = search.schoolRole
   if (search.school) params.schoolId = search.school
   return params
 }
@@ -101,9 +105,23 @@ export const COUNT_PARAMS = listParamsOf({})
 
 export type AccountCounts = Record<'people' | AccountStatus, number>
 
+/** Sign-ins in the last `RECENT_DAYS` days, and the newest one, from the same census pages. */
+export interface RecentSignIns {
+  count: number
+  latest: { name: string; at: string } | null
+}
+
+export const RECENT_DAYS = 30
+
 export type AccountCensus =
   | { kind: 'loading' }
-  | { kind: 'counted'; counts: AccountCounts }
+  | {
+      kind: 'counted'
+      counts: AccountCounts
+      recent?: RecentSignIns
+      /** Organization admins whose account is active: 1 means that one admin's role and account are not to be changed. */
+      activeAdmins?: number
+    }
   | { kind: 'capped' }
   | { kind: 'unavailable' }
 
@@ -114,7 +132,7 @@ type CensusPage = Pick<UserListResponseDto, 'items' | 'hasMore' | 'partial' | 'l
  * ask B23). They are counted only from the unfiltered list read to its end in
  * at most `cap` pages; a list that is still paging, or longer, shows no totals.
  */
-export function accountCensus(pages: readonly CensusPage[] | undefined, cap = COUNT_PAGE_CAP): AccountCensus {
+export function accountCensus(pages: readonly CensusPage[] | undefined, cap = COUNT_PAGE_CAP, now = Date.now()): AccountCensus {
   if (!pages || pages.length === 0) return { kind: 'loading' }
   const last = pages[pages.length - 1]
   if (last.hasMore || last.partial) {
@@ -122,13 +140,22 @@ export function accountCensus(pages: readonly CensusPage[] | undefined, cap = CO
   }
   if (pages.length > cap) return { kind: 'capped' }
   const counts: AccountCounts = { people: 0, active: 0, invited: 0, expired: 0, disabled: 0 }
+  const since = now - RECENT_DAYS * 24 * 60 * 60 * 1000
+  const recent: RecentSignIns = { count: 0, latest: null }
+  let activeAdmins = 0
   for (const page of pages) {
     for (const user of page.items) {
       counts.people++
       if (ACCOUNT_STATUSES.includes(user.accountStatus)) counts[user.accountStatus]++
+      if (user.globalRole === 'TenantAdmin' && user.accountStatus === 'active') activeAdmins++
+      const at = user.lastLoginAt ? Date.parse(user.lastLoginAt) : Number.NaN
+      if (Number.isFinite(at) && at >= since && at <= now) {
+        recent.count++
+        if (!recent.latest || at > Date.parse(recent.latest.at)) recent.latest = { name: personName(user), at: user.lastLoginAt! }
+      }
     }
   }
-  return { kind: 'counted', counts }
+  return { kind: 'counted', counts, recent, activeAdmins }
 }
 
 // ============================================================================
@@ -198,20 +225,45 @@ export function neverSignedIn(user: Pick<UserListItem, 'accountStatus' | 'lastLo
   return !user.lastLoginAt && (user.accountStatus === 'invited' || user.accountStatus === 'expired')
 }
 
-export type RowAction = 'changeRole' | 'disable' | 'enable' | 'delete'
+export type RowAction = 'changeRole' | 'disable' | 'enable' | 'cancelInvite'
 
 /**
- * A row's "More actions": Change role, Disable (or Enable once disabled), and
- * Delete only for an account that never signed in. Nobody changes or disables
- * their own account, and the server keeps a disabled account's role as it is.
+ * A row's "More actions" (N3):
+ * - an account still waiting on its invite (invited, expired): Change role and
+ *   Cancel invitation (the server's delete, allowed only before a first sign-in);
+ * - an active account: Change role and Disable;
+ * - a disabled account: Enable (the server keeps its role as it is).
+ * Nobody changes, disables or cancels their own account, and the last active
+ * organization admin's role and account stay as they are (rule: the server
+ * refuses LAST_TENANT_ADMIN; turning them off says so before the click).
  */
-export function rowActionsOf(user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>, isSelf: boolean): { action: RowAction; disabled: boolean }[] {
-  const disabled = user.accountStatus === 'disabled'
-  const actions = [
-    { action: 'changeRole' as const, disabled: isSelf || disabled },
-    disabled ? { action: 'enable' as const, disabled: false } : { action: 'disable' as const, disabled: isSelf },
+export function rowActionsOf(
+  user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>,
+  isSelf: boolean,
+  isLastAdmin = false,
+): { action: RowAction; disabled: boolean }[] {
+  if (user.accountStatus === 'disabled') {
+    return [
+      { action: 'changeRole', disabled: true },
+      { action: 'enable', disabled: false },
+    ]
+  }
+  const locked = isSelf || isLastAdmin
+  if (neverSignedIn(user)) {
+    return [
+      { action: 'changeRole', disabled: locked },
+      { action: 'cancelInvite', disabled: isSelf },
+    ]
+  }
+  return [
+    { action: 'changeRole', disabled: locked },
+    { action: 'disable', disabled: locked },
   ]
-  return !isSelf && neverSignedIn(user) ? [...actions, { action: 'delete', disabled: false }] : actions
+}
+
+/** The one active organization admin left, when the census could count them. */
+export function isLastActiveAdmin(user: Pick<UserListItem, 'globalRole' | 'accountStatus'>, census: AccountCensus): boolean {
+  return census.kind === 'counted' && census.activeAdmins === 1 && user.globalRole === 'TenantAdmin' && user.accountStatus === 'active'
 }
 
 // ============================================================================

@@ -262,10 +262,10 @@ describe('Users & Access person drawer', () => {
     await user.click(within(access).getByRole('button', { name: 'Change global role' }))
     const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
     expect(within(dialog).getByText('Avery will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Make tenant admin' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Make organization admin' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/users/user-a/global-role', { globalRole: 'TenantAdmin' }))
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Avery is now a tenant admin.', { description: 'They were signed out of 1 device and will sign in again with the new access.' }),
+      expect(toast.success).toHaveBeenCalledWith('Avery is now an organization admin.', { description: 'They were signed out of 1 device and will sign in again with the new access.' }),
     )
   })
 
@@ -299,7 +299,7 @@ describe('Users & Access person drawer', () => {
     await user.click(within(dialog).getByRole('button', { name: /New role/ }))
     await user.click(screen.getByRole('option', { name: 'Accountant' }))
     await user.click(within(dialog).getByRole('button', { name: 'Change role' }))
-    expect(await within(dialog).findByText('They hold a role at or above yours at this school, so only a tenant admin can change it.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('They hold a role at or above yours at this school, so only an organization admin can change it.')).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
   })
 
@@ -439,7 +439,7 @@ describe('Users & Access person drawer', () => {
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
     await user.click(within(dialog).getByRole('button', { name: 'Disable account' }))
-    expect(await within(dialog).findByText('Avery is the only tenant admin who can sign in. Make someone else a tenant admin first.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Avery is the only organization admin who can sign in. Make someone else an organization admin first.')).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -451,14 +451,47 @@ describe('Users & Access person drawer', () => {
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
     await user.click(within(dialog).getByRole('button', { name: 'Disable account' }))
-    expect(await within(dialog).findByText("You can't disable or demote your own account. Ask another tenant admin to do it.")).toBeInTheDocument()
+    expect(await within(dialog).findByText("You can't disable or demote your own account. Ask another organization admin to do it.")).toBeInTheDocument()
   })
 
   it('does not offer to disable your own account', async () => {
     renderAt('/settings/access?person=user-admin')
     const open = await drawer()
     expect(within(open).getByRole('button', { name: 'Disable account…' })).toBeDisabled()
-    expect(within(open).getByText("You can't disable or demote your own account. Ask another tenant admin to do it.")).toBeInTheDocument()
+    expect(within(open).getByText("You can't disable or demote your own account. Ask another organization admin to do it.")).toBeInTheDocument()
+  })
+
+  it('offers Cancel invitation, not Disable, for someone who never signed in (N3)', async () => {
+    renderAt('/settings/access?person=user-b')
+    const open = await drawer()
+    expect(within(open).getByRole('button', { name: 'Cancel invitation…' })).toBeEnabled()
+    expect(within(open).queryByRole('button', { name: 'Disable account…' })).not.toBeInTheDocument()
+    expect(within(open).getByText("They haven't signed in yet. Cancelling stops their sign-in link.")).toBeInTheDocument()
+  })
+
+  it("waits on the backend for another person's two-step state and its reset (BA1, BA2)", async () => {
+    renderAt('/settings/access?person=user-a')
+    const open = await drawer()
+    expect(open.querySelector('[data-pending-backend="BA1"]')).not.toBeNull()
+    expect(open.querySelector('[data-pending-backend="BA2"]')).not.toBeNull()
+    expect(within(open).getByRole('button', { name: 'Turn off for a lost phone' })).toBeDisabled()
+  })
+
+  it('sends roles that come from a staff record to People › Staff instead of changing them here', async () => {
+    routes['/users/user-a/roles'] = () => ({
+      ...ROLES,
+      schoolRoles: [
+        {
+          ...ROLES.schoolRoles[0],
+          grants: [{ role: 'Teacher', source: 'staff', sourceId: 'staff-7', grantedBy: 'user-admin', grantedAt: '2026-11-16T06:00:00.000Z' }],
+        },
+      ],
+    })
+    renderAt('/settings/access?person=user-a')
+    const open = await drawer()
+    const link = await within(open).findByRole('link', { name: /in their staff record/ })
+    expect(link.getAttribute('href')).toContain('/people/staff/staff-7')
+    expect(within(open).queryByRole('button', { name: /^End/ })).not.toBeInTheDocument()
   })
 
   it('enables a disabled account', async () => {
