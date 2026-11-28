@@ -1,56 +1,66 @@
 /**
- * School Wizard Step Schemas
- *
- * Per-step Zod validation schemas for the school creation wizard.
- * Each step validates only its own fields on "Continue".
+ * Per-step Zod schemas for the school wizard. Each step validates only its own
+ * fields on "Continue". Built as factories so every message is translated.
  */
 
 import { z } from 'zod'
 import { fieldRequirement } from '@edforge/archetype'
 import { ORDERED_GRADES, validateSchoolTypeGradeRange, getCountryConfig } from './school-wizard.utils'
+import { addressFieldLabel, schoolTypeLabel, type Translate } from './school-wizard.labels'
 
 /**
- * Sprint C Gap 3 — a governance body can require emisSchoolCode at create
- * (PABSON does, for CEHRD/IEMIS reporting). Backend enforces the rule with a
- * structured 400 on POST /schools, but we also validate it client-side so the
- * wizard blocks "Continue" on Step 1 instead of letting the user fill four more
- * steps before the server rejects the payload. Built as a factory because the
- * archetype is not known at module-load time; SchoolWizard.tsx resolves it from
- * shell context and memoizes the schema on archetype changes.
- *
- * GF3.3 — the required-ness is read from the GF3.1 feature matrix
- * (`fieldRequirement`), not a hardcoded `archetype === 'PABSON'`, so a future
- * governance body that requires the field is a data change, not a code change.
+ * The server takes 8 to 10 digits for every organization, and exactly 9 for
+ * PABSON (shared-types `iemisSchoolCodeSchema`; the 9-digit width is checked
+ * in the school service, so other archetypes don't inherit it). The code
+ * can't be corrected once the school exists.
  */
-export function makeBasicInfoSchema(archetype: string | null) {
-  // Message tracks the field's label, which is archetype-specific: PABSON sees
-  // "IEMIS School Code", every other governance body sees "External School
-  // Code". Requiredness itself is matrix-driven (below), so a future archetype
-  // that the matrix marks required gets the neutral phrasing, not PABSON's.
-  const emisRequiredMessage =
-    archetype === 'PABSON'
-      ? 'IEMIS School Code is required for PABSON tenants'
-      : 'External School Code is required for this tenant'
+export const GOVERNMENT_SCHOOL_ID_PATTERN = /^\d{9}$/
+export const GOVERNMENT_SCHOOL_ID_RANGE_PATTERN = /^\d{8,10}$/
 
-  const emisSchoolCodeField =
-    fieldRequirement('emisSchoolCode', archetype) === 'required'
-      ? z
-          .string({ required_error: emisRequiredMessage })
-          .min(1, emisRequiredMessage)
-          .max(32, 'School code must be 32 characters or fewer')
-      : z.string().max(32, 'School code must be 32 characters or fewer').optional()
+const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
+
+/**
+ * Required-ness comes from the archetype feature matrix, so a governance body
+ * that needs the Government school ID is a data change, not a code change.
+ */
+export function makeBasicInfoSchema(archetype: string | null, t: Translate) {
+  const governmentIdRequired = fieldRequirement('emisSchoolCode', archetype) === 'required'
+  const isPabson = archetype === 'PABSON'
 
   return z
     .object({
-      name: z.string().min(2, 'School name must be at least 2 characters').max(100),
-      schoolCode: z.string().min(2, 'School code must be 2–10 characters').max(10),
-      emisSchoolCode: emisSchoolCodeField,
-      schoolType: z.enum(
-        ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'],
-        { errorMap: () => ({ message: 'Select a school type' }) },
-      ),
-      'gradeRange.start': z.string().min(1, 'Select a starting grade'),
-      'gradeRange.end': z.string().min(1, 'Select an ending grade'),
+      name: z
+        .string({ required_error: t('wizard.validation.nameLength') })
+        .min(2, t('wizard.validation.nameLength'))
+        .max(100, t('wizard.validation.nameLength')),
+      schoolCode: z
+        .string({ required_error: t('wizard.validation.schoolCodeLength') })
+        .min(2, t('wizard.validation.schoolCodeLength'))
+        .max(10, t('wizard.validation.schoolCodeLength')),
+      emisSchoolCode: z
+        .string()
+        .optional()
+        .superRefine((value, ctx) => {
+          if (!value) {
+            if (governmentIdRequired) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('wizard.validation.governmentIdRequired') })
+            }
+            return
+          }
+          if (isPabson ? !GOVERNMENT_SCHOOL_ID_PATTERN.test(value) : !GOVERNMENT_SCHOOL_ID_RANGE_PATTERN.test(value)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: t(isPabson ? 'wizard.validation.governmentIdFormat' : 'wizard.validation.governmentIdFormatRange'),
+            })
+          }
+        }),
+      schoolType: z.enum(SCHOOL_TYPES, { errorMap: () => ({ message: t('wizard.validation.schoolType') }) }),
+      'gradeRange.start': z
+        .string({ required_error: t('wizard.validation.gradeStart') })
+        .min(1, t('wizard.validation.gradeStart')),
+      'gradeRange.end': z
+        .string({ required_error: t('wizard.validation.gradeEnd') })
+        .min(1, t('wizard.validation.gradeEnd')),
     })
     .refine(
       (data) => {
@@ -58,68 +68,47 @@ export function makeBasicInfoSchema(archetype: string | null) {
         const endIdx = (ORDERED_GRADES as readonly string[]).indexOf(data['gradeRange.end'])
         return startIdx <= endIdx
       },
-      { message: 'Start grade must be before or equal to end grade', path: ['gradeRange.end'] },
+      { message: t('wizard.validation.gradeOrder'), path: ['gradeRange.end'] },
     )
     .refine(
-      (data) => {
-        const error = validateSchoolTypeGradeRange(
-          data.schoolType,
-          { start: data['gradeRange.start'], end: data['gradeRange.end'] },
-        )
-        return error === null
-      },
+      (data) =>
+        validateSchoolTypeGradeRange(data.schoolType, {
+          start: data['gradeRange.start'],
+          end: data['gradeRange.end'],
+        }) === null,
       (data) => ({
-        message: validateSchoolTypeGradeRange(
-          data.schoolType,
-          { start: data['gradeRange.start'], end: data['gradeRange.end'] },
-        ) || 'Invalid grade range for this school type',
+        message: t('wizard.validation.gradesDontFitType', { type: schoolTypeLabel(t, data.schoolType) }),
         path: ['gradeRange.end'],
       }),
     )
 }
 
-/**
- * Back-compat export — non-PABSON-aware baseline schema.
- * Callers that don't have access to archetype (e.g. module-scoped tests)
- * can use this; production callers should use `makeBasicInfoSchema(archetype)`
- * from SchoolWizard.tsx.
- */
-export const basicInfoSchema = makeBasicInfoSchema(null)
+/** Step 2: formats are checked only when filled; a started address must be complete. */
+export function makeLocationContactSchema(t: Translate) {
+  return z
+    .object({
+      email: z.union([z.string().email(t('wizard.validation.email')), z.literal('')]).optional(),
+      website: z.union([z.string().url(t('wizard.validation.website')), z.literal('')]).optional(),
+    })
+    .passthrough()
+    .refine(
+      (data) => {
+        const requiredKeys = requiredAddressFields(data).map((f) => f.key)
+        const filled = (k: string) => !!(data as Record<string, unknown>)[`address.${k}`]
+        return !requiredKeys.some(filled) || requiredKeys.every(filled)
+      },
+      (data) => ({
+        message: t('wizard.validation.addressIncomplete', {
+          fields: requiredAddressFields(data)
+            .map((f) => addressFieldLabel(t, f.key, f.label))
+            .join(', '),
+        }),
+        path: ['address.street1'],
+      }),
+    )
+}
 
-// Step 2: Location & Contact — validate format only if provided, enforce address completeness
-export const locationContactSchema = z.object({
-  email: z.union([z.string().email('Invalid email format'), z.literal('')]).optional(),
-  website: z.union([z.string().url('Invalid URL format'), z.literal('')]).optional(),
-  principalEmail: z.union([z.string().email('Invalid email format'), z.literal('')]).optional(),
-}).passthrough().refine(
-  (data) => {
-    const country = (data['address.country'] as string) || 'USA'
-    const config = getCountryConfig(country)
-    const requiredKeys = config.addressFields
-      .filter(f => f.required && f.key !== 'country')
-      .map(f => f.key)
-    const anyFilled = requiredKeys.some(k => !!(data as Record<string, unknown>)[`address.${k}`])
-    if (!anyFilled) return true
-    return requiredKeys.every(k => !!(data as Record<string, unknown>)[`address.${k}`])
-  },
-  (data) => {
-    const country = (data['address.country'] as string) || 'USA'
-    const config = getCountryConfig(country)
-    const labels = config.addressFields
-      .filter(f => f.required && f.key !== 'country')
-      .map(f => f.label)
-    return {
-      message: `Please complete all required address fields (${labels.join(', ')})`,
-      path: ['address.street1'],
-    }
-  },
-)
-
-// Step 4: Ed-Fi Compliance — optional but validate structure if provided
-export const edfiComplianceSchema = z.object({
-  schoolCategories: z.array(z.string()).optional(),
-  schoolTypeDescriptor: z.string().optional(),
-  charterStatusDescriptor: z.string().optional(),
-  administrativeFundingControlDescriptor: z.string().optional(),
-  gradeLevels: z.array(z.string()).optional(),
-}).passthrough()
+function requiredAddressFields(data: Record<string, unknown>) {
+  const country = (data['address.country'] as string) || 'USA'
+  return getCountryConfig(country).addressFields.filter((f) => f.required && f.key !== 'country')
+}

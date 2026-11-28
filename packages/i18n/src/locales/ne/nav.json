@@ -64,15 +64,15 @@
     "credit-notes": "क्रेडिट नोटहरू",
 
     "settings-home": "सिंहावलोकन",
-    "my-account": "मेरो खाता",
-    "preferences": "प्राथमिकता र सूचनाहरू",
-    "security": "सुरक्षा",
-    "workspace-settings": "कार्यक्षेत्र सेटिङ्हरू",
-    "organization": "संगठन",
+    "my-account": "तपाईंको प्रोफाइल",
+    "preferences": "प्राथमिकताहरू",
+    "security": "साइन-इन र सुरक्षा",
+    "workspace-settings": "कार्यक्षेत्र",
+    "organization": "संस्था",
     "users-access": "प्रयोगकर्ता र पहुँच",
-    "audit-trail": "लेखापरीक्षण विवरण",
+    "audit-trail": "गतिविधि",
     "branding": "ब्रान्डिङ",
-    "rbac-security": "RBAC सुरक्षा",
+    "rbac-security": "भूमिका र अनुमति",
     "auth-debug": "प्रमाणीकरण डिबग",
     "fee-structures": "शुल्क संरचनाहरू",
     "discount-rules": "छुट नियमहरू",
@@ -85,7 +85,9 @@
     "exams": "परीक्षाहरू",
 
     "people-home": "सिंहावलोकन",
-    "staff-directory": "कर्मचारी निर्देशिका",
+    "staff-directory": "कर्मचारी",
+    "people-leave": "बिदा",
+    "people-attendance": "हाजिरी",
     "hr-admin": "एचआर प्रशासन",
 
     "analytics-overview": "सिंहावलोकन",
@@ -104,7 +106,12 @@
     "fees": "शुल्क भुक्तानी",
     "view-grades": "ग्रेडहरू",
     "view-attendance": "उपस्थिति",
-    "view-schedule": "तालिका"
+    "view-schedule": "तालिका",
+    "school-overview": "विद्यालयको सारांश",
+    "school-year": "शैक्षिक वर्ष",
+    "school-grades": "कक्षा र तह",
+    "school-rooms": "कोठा र विभाग",
+    "school-attendance": "हाजिरीका नियम"
   },
 
   "group": {
@@ -117,7 +124,10 @@
     "configuration": "कन्फिगरेसन",
     "children": "मेरा बालबालिका",
     "payments": "भुक्तानीहरू",
-    "school": "विद्यालय"
+    "school": "विद्यालय",
+    "you": "तपाईं",
+    "this-school": "यो विद्यालय",
+    "organization": "संस्था"
   },
 
   "module": {
@@ -162,10 +172,10 @@
     "record": "भुक्तानी लिनुहोस्",
     "receipt": "रसिद",
     "payment-gateways": "भुक्तानी गेटवेहरू",
-    "security-policies": "सुरक्षा नीतिहरू",
+    "security-policies": "भूमिका र अनुमति",
     "auth-debug": "प्रमाणीकरण डिबग",
     "access": "प्रयोगकर्ता र पहुँच",
-    "audit": "लेखापरीक्षण विवरण",
+    "audit": "गतिविधि",
     "branding": "ब्रान्डिङ",
     "grade-levels": "कक्षा तह",
     "classrooms": "कोठाहरू",
@@ -190,6 +200,48 @@
     "feeStructures": "शुल्क संरचनाहरू",
     "paymentGateways": "भुक्तानी गेटवेहरू",
     "paymentCallback": "भुक्तानी",
-    "paymentReceipt": "रसिद"
+    "paymentReceipt": "रसिद",
+    "account": "तपाईंको प्रोफाइल",
+    "security": "साइन-इन र सुरक्षा",
+    "workspace": "कार्यक्षेत्र",
+    "schools": "विद्यालय प्रोफाइल",
+    "roles": "भूमिका र अनुमति",
+    "schoolPage": {
+      "about": "विद्यालयको बारेमा",
+      "year": "शैक्षिक वर्ष",
+      "grades": "कक्षा र तह",
+      "rooms": "कोठा र विभाग",
+      "attendance": "हाजिरीका नियम",
+      "overview": "विद्यालयको सारांश"
+    }
+  },
+  "userMenu": {
+    "label": "तपाईंको खाता, {{name}}",
+    "roleAt": "{{role}} · {{school}}",
+    "allSettings": "सबै सेटिङहरू",
+    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
+  },
+  "schoolSwitcher": {
+    "label": "विद्यालय: {{school}}। विद्यालय बदल्नुहोस्",
+    "find": "विद्यालय खोज्नुहोस्",
+    "allSchools": "सबै विद्यालय",
+    "yourSchools": "तपाईंका विद्यालय",
+    "noneFound": "कुनै विद्यालय मेल खाएन",
+    "settingUp": "तयारी हुँदै",
+    "newSchool": "नयाँ विद्यालय",
+    "manageSchools": "विद्यालयहरू व्यवस्थापन",
+    "createSchool": "विद्यालय बनाउनुहोस्",
+    "noSchool": "कुनै विद्यालय तोकिएको छैन",
+    "loading": "विद्यालयहरू खुल्दै",
+    "switching": "बदलिँदै…",
+    "choose": "विद्यालय छान्नुहोस्",
+    "current": "हालको विद्यालय"
+  },
+  "themeSystem": "यो उपकरण अनुसार",
+  "routeError": {
+    "updating": "EdForge अद्यावधिक भयो। नयाँ संस्करण लोड हुँदैछ…",
+    "newVersion": "EdForge को नयाँ संस्करण तयार छ",
+    "newVersionBody": "यो ट्याब अद्यावधिकअघि खोलिएको थियो। जारी राख्न रिलोड गर्नुहोस्; सेभ गरिएका कुरा हराउँदैनन्।",
+    "reload": "रिलोड गर्नुहोस्"
   }
 }

@@ -89,7 +89,7 @@ describe('access timeline lines', () => {
       ['Accountant role added at Hillside School by Asha Admin', 'violet'],
       ['Role at Hillside School changed from Teacher to Principal', 'violet'],
       ['Roles at Hillside School ended', 'gold'],
-      ['Global role changed to Tenant admin', 'violet'],
+      ['Global role changed to Organization admin', 'violet'],
     ])
     expect(items[2].detail).toBe('Reason: Left the school')
     expect(items[0].when).toBe('9 Mangsir 2083 · Nov 24, 2026')

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign-in &amp; security</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="edforge/tokens.css">
+<link rel="stylesheet" href="edforge/settings.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:var(--shell-page-bg)}
+a{color:var(--crayon-teal-ink)}a:hover{color:var(--text-primary)}
+</style>
+</helmet>
+<div class="sg" data-theme="{{theme}}">
+  <header class="top">
+    <button type="button" class="burger" aria-label="Collapse sidebar"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+    <div class="pop"><button type="button" class="trig" aria-haspopup="true" aria-expanded="false" aria-label="School: Scoggins Middle School, Organization admin. Switch school"><span class="mono">SM</span><span class="nm"><b>Scoggins Middle School</b><span>Organization admin · 2083</span></span><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="Main.dc.html">Settings</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>Sign-in &amp; security</b></nav>
+    <span class="sp"></span>
+    <button type="button" class="avbtn" aria-label="Your account, Asha Karki"><span class="ava a36"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="var(--crayon-violet-soft)"></rect><path d="M10 64c1-13 10-20 22-20s21 7 22 20z" fill="var(--crayon-teal)"></path><path d="M26 40h12v7a6 6 0 0 1-12 0z" fill="#e3ab84"></path><circle cx="32" cy="29" r="12.5" fill="#f1c4a0"></circle><path d="M19.2 30c-1.6-10 4.4-17.5 13.3-17.5 8.6 0 14.2 6.6 12.6 16.4-2.4-5.2-7.6-7.8-12.6-7.8-5.6 0-10.6 3.2-13.3 8.9z" fill="#2a211e"></path><path d="M19.4 28c-2.3 6-1.4 13 1.6 17 0-6 .6-11.4-1.6-17zM44.8 28c2.3 6 1.4 13-1.6 17 0-6-.6-11.4 1.6-17z" fill="#2a211e"></path><circle cx="27.4" cy="30.5" r="1.5" fill="#2a211e"></circle><circle cx="36.6" cy="30.5" r="1.5" fill="#2a211e"></circle><path d="M28.6 35.6c2 1.5 4.8 1.5 6.8 0" fill="none" stroke="#2a211e" stroke-width="1.5" stroke-linecap="round"></path></svg></span></button>
+  </header>
+  <div class="frame">
+    <nav class="nav" aria-label="Settings">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Home</a>
+      <a href="Main.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>Overview</a>
+      <div class="nh">You</div>
+      <a href="Profile.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0"></path><circle cx="12" cy="10" r="4"></circle><circle cx="12" cy="12" r="10"></circle></svg>Your profile</a>
+      <a href="Preferences.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>Preferences</a>
+      <a class="on" href="Security.dc.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Sign-in &amp; security</a>
+      <div class="nh">This school</div>
+      <a href="School.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>School profile</a>
+      <a href="Branding.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Branding</a>
+      <div class="nh">Organization</div>
+      <a href="Workspace.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>Workspace</a>
+      <a href="Organization.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Organization</a>
+      <a href="Access.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="m16 19 2 2 4-4"></path></svg>Users &amp; access</a>
+      <a href="Roles.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M6.376 18.91a6 6 0 0 1 11.249.003"></path><circle cx="12" cy="11" r="4"></circle></svg>Roles &amp; permissions</a>
+      <a href="Activity.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Activity</a>
+    </nav>
+    <main class="pane">
+      <div class="wrap" style="max-width: 1000px; margin: 0;">
+        <h1 class="sr">Sign-in &amp; security</h1>
+        <p class="lead">How you sign in, and where your account is signed in right now.</p>
+
+        <sc-if value="{{mfaOff}}" hint-placeholder-val="{{true}}">
+          <div class="notice warn" role="status"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="tx"><b>Two-step sign-in is off.</b> Organization admins will need it to sign in. Setting it up takes about two minutes.</span><button type="button" class="pb sm" onClick="{{openDlg}}">Turn on</button></div>
+        </sc-if>
+        <sc-if value="{{mfaOn}}" hint-placeholder-val="{{false}}">
+          <div class="notice ok" role="status"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="tx"><b>Two-step sign-in is on.</b> You'll enter a code from your authenticator app when you sign in on a new device.</span></div>
+        </sc-if>
+
+        <section class="card" aria-labelledby="h-how">
+          <div class="h"><div><h2 id="h-how">How you sign in</h2><p>asha.karki@example.edu</p></div></div>
+          <div class="b"><div>
+            <div class="srow"><span class="t"><b>Password</b><span>At least 12 characters. Changing it signs you out everywhere else.</span></span><span class="v"><button type="button" class="ob sm">Change password</button></span></div>
+            <div class="srow"><span class="t"><b>Two-step sign-in</b><span>{{mfaCap}}</span></span><span class="v"><span class="{{mfaBadgeCls}}">{{mfaBadge}}</span><sc-if value="{{mfaOn}}" hint-placeholder-val="{{false}}"><button type="button" class="ob sm" onClick="{{mfaAct}}">Turn off</button></sc-if></span></div>
+          </div></div>
+        </section>
+
+        <section class="card" aria-labelledby="h-dev">
+          <div class="h"><div><h2 id="h-dev">Where you're signed in</h2><p>{{devCount}} in the last 30 days</p></div><div class="r"><sc-if value="{{others}}" hint-placeholder-val="{{true}}"><button type="button" class="ob sm" onClick="{{outAll}}">Sign out everywhere else</button></sc-if></div></div>
+          <div class="b" style="padding-top: 8px; padding-bottom: 8px;"><div>
+            <sc-for list="{{devs}}" as="d" hint-placeholder-count="3">
+              <div class="drow">
+                <span class="ic"><sc-if value="{{d.lap}}" hint-placeholder-val="{{true}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"></path><path d="M20.054 15.987H3.946"></path></svg></sc-if><sc-if value="{{d.ph}}" hint-placeholder-val="{{false}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg></sc-if><sc-if value="{{d.mon}}" hint-placeholder-val="{{false}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg></sc-if></span>
+                <span class="t"><b>{{d.n}}</b><span>{{d.w}}</span></span>
+                <sc-if value="{{d.me}}" hint-placeholder-val="{{false}}"><span class="badge ok">This device</span></sc-if>
+                <sc-if value="{{d.other}}" hint-placeholder-val="{{true}}"><button type="button" class="ob sm" onClick="{{d.out}}">Sign out</button></sc-if>
+              </div>
+            </sc-for>
+          </div></div>
+        </section>
+        <section class="card" aria-labelledby="h-hist">
+          <div class="h"><div><h2 id="h-hist">Recent sign-ins</h2><p>If one of these wasn't you, change your password and sign out everywhere else.</p></div></div>
+          <div class="b" style="padding-top: 6px; padding-bottom: 6px;"><div>
+            <sc-for list="{{hist}}" as="h" hint-placeholder-count="5">
+              <div class="drow tight"><span class="{{h.ic}}"><sc-if value="{{h.ok}}" hint-placeholder-val="{{true}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg></sc-if><sc-if value="{{h.bad}}" hint-placeholder-val="{{false}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg></sc-if></span><span class="t"><b>{{h.n}}</b><span>{{h.w}}</span></span><span class="ip">{{h.ip}}</span></div>
+            </sc-for>
+          </div></div>
+          <div class="f">Kept for 90 days.<button type="button" class="go-link" style="margin-left: auto;">Show 20 more</button></div>
+        </section>
+      </div>
+
+      <sc-if value="{{dlg}}" hint-placeholder-val="{{false}}">
+        <div class="scrim">
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
+            <div class="dh"><div style="flex: 1;"><h2 id="dlg-h">Turn on two-step sign-in</h2><p>{{dlgSub}}</p></div><button type="button" class="ob sm icon" aria-label="Close" onClick="{{closeDlg}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+            <div class="db">
+              <sc-if value="{{stepIntro}}" hint-placeholder-val="{{true}}">
+                <ol class="steps3">
+                  <li><span><b>Get an authenticator app</b> on your phone. Google Authenticator, Microsoft Authenticator and 1Password all work.</span></li>
+                  <li><span><b>Scan your code</b> with the app. It appears on the next step, only on this screen.</span></li>
+                  <li><span><b>Enter the 6-digit code</b> the app shows, so we know it works.</span></li>
+                </ol>
+                <p class="muted" style="margin: 0; font-size: 13.5px;">Lost your phone later? An organization admin can turn two-step sign-in off for you, then you set it up again.</p>
+              </sc-if>
+              <sc-if value="{{stepScan}}" hint-placeholder-val="{{false}}">
+                <div class="qrrow"><div class="qr"><svg viewBox="0 0 25 25" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM11 2h1v1h-1zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM0 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM1 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z" fill="#1d3533"></path></svg></div>
+                  <div class="stack"><b style="font-size: 15px;">Scan with your authenticator app</b><span class="muted" style="font-size: 13.5px;">Can't scan? Type this key into the app instead.</span><span class="keyline"><code>JBSW Y3DP EHPK 3PXP</code><button type="button" class="ob sm icon" aria-label="Copy key"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></button></span></div>
+                </div>
+                <div class="fld"><label for="otp">6-digit code from the app</label><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" value="{{code}}" onInput="{{typeCode}}"><span class="help">{{codeHelp}}</span></div>
+              </sc-if>
+            </div>
+            <div class="df"><button type="button" class="ob" onClick="{{back}}">{{backL}}</button><button type="button" class="pb" onClick="{{next}}">{{nextL}}</button></div>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 1440, "height": 1300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mfa: false, dlg: false, step: 'intro', code: '', tried: false, devs: ['mac', 'iph', 'win'] }; }
+  renderVals() {
+    const s = this.state;
+    const all = {
+      mac: { n: 'Chrome on macOS', w: 'Active now', lap: true, me: true },
+      iph: { n: 'Safari on iPhone', w: 'Last active today, 13:10', ph: true },
+      win: { n: 'Edge on Windows', w: 'Last active 7 Mangsir, 09:40', mon: true }
+    };
+    const devs = s.devs.map((k) => { const d = all[k]; return { n: d.n, w: d.w, lap: !!d.lap, ph: !!d.ph, mon: !!d.mon, me: !!d.me, other: !d.me, out: () => this.setState({ devs: s.devs.filter((x) => x !== k) }) }; });
+    const ok = /^\d{6}$/.test(s.code);
+    const open = () => this.setState({ dlg: true, step: 'intro', code: '', tried: false });
+    return {
+      theme: this.props.theme ?? 'light',
+      mfaOff: !s.mfa, mfaOn: s.mfa,
+      mfaCap: s.mfa ? 'On since today. A code from your authenticator app on every new device.' : 'Adds a code from an app on your phone when you sign in on a new device.',
+      mfaBadge: s.mfa ? 'On' : 'Off', mfaBadgeCls: s.mfa ? 'badge ok' : 'badge warn',
+      mfaAct: () => this.setState({ mfa: false }),
+      openDlg: open, closeDlg: () => this.setState({ dlg: false }),
+      dlg: s.dlg, stepIntro: s.step === 'intro', stepScan: s.step === 'scan',
+      dlgSub: s.step === 'intro' ? 'Three steps, about two minutes.' : 'Steps 2 and 3 of 3',
+      backL: s.step === 'intro' ? 'Cancel' : 'Back',
+      back: () => (s.step === 'intro' ? this.setState({ dlg: false }) : this.setState({ step: 'intro' })),
+      nextL: s.step === 'intro' ? 'Show my code' : 'Turn on',
+      next: () => (s.step === 'intro' ? this.setState({ step: 'scan' }) : ok ? this.setState({ mfa: true, dlg: false }) : this.setState({ tried: true })),
+      code: s.code, typeCode: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6), tried: false }),
+      codeHelp: s.tried && !ok ? 'Enter all 6 digits the app shows.' : 'The code changes every 30 seconds. Any current code works.',
+      devs, devCount: s.devs.length === 1 ? '1 device' : s.devs.length + ' devices', others: s.devs.length > 1,
+      outAll: () => this.setState({ devs: ['mac'] }),
+      hist: [['Chrome on macOS', 'Today, 15:08', '110.44.116.21', 1], ['Safari on iPhone', 'Today, 07:52', '27.34.68.140', 1], ['Chrome on Windows', 'Yesterday, 22:14 · wrong password', '103.10.28.7', 0], ['Chrome on macOS', 'Yesterday, 16:21', '110.44.116.21', 1], ['Edge on Windows', '7 Mangsir, 09:40', '202.51.76.18', 1]].map((x) => ({ n: x[0], w: x[1], ip: x[2], ok: !!x[3], bad: !x[3], ic: 'ic ' + (x[3] ? 'ok' : 'bad') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

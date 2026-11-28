@@ -19,6 +19,7 @@ const CRITICAL_BREADCRUMB_SEGMENTS = [
   "credit-notes",
   "discount-rules",
   "security-policies",
+  "roles",
   "auth-debug",
 ] as const;
 

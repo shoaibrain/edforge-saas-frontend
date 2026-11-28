@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { ABACContext, type ABACContextValue } from '@edforge/abac'
-import type { UserIdentity, Tenant, School, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
+import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
@@ -21,10 +21,23 @@ import { tenantService } from '../services/tenant.service'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
 import { queryMatchesSchool } from './school-queries'
+import { isPortalRole, workSchoolIds } from './shell-people'
 
 // ============================================================================
 // SHELL CONTEXT TYPES
 // ============================================================================
+
+/**
+ * The organization's name as people read it: the tenant record's name first,
+ * then the token's; a slug ("dev-pabson-primary") is never shown (owner walk).
+ */
+export function organizationDisplayName(...candidates: (string | null | undefined)[]): string | null {
+  for (const c of candidates) {
+    const name = c?.trim()
+    if (name && !/^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(name)) return name
+  }
+  return null
+}
 
 export interface ShellContextValue {
   // Authentication
@@ -51,6 +64,8 @@ export interface ShellContextValue {
   activeSchool: School | null
   setActiveSchool: (schoolId: string) => void
   availableSchools: School[]
+  /** GET /schools failed: an empty list then means "unknown", not "none". */
+  schoolsLoadFailed: boolean
 
   // School Year
   activeSchoolYear: SchoolYear | null
@@ -59,6 +74,12 @@ export interface ShellContextValue {
   workspaceSettings: WorkspaceSettings['regional'] | null
   workspaceSettingsError: boolean
   workspaceIsLocked: boolean
+  /**
+   * True only when the lock state was read (organization admins: the admin
+   * settings endpoint answered). For everyone else `workspaceIsLocked` is a
+   * default, not a fact, and screens must not claim either state.
+   */
+  workspaceLockKnown: boolean
   workspaceLockReason: string | null
   workspaceLockHolders: NonNullable<WorkspaceSettings['lockHolders']>
   workspaceConfirmedAt: string | null
@@ -218,7 +239,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   })
 
   // Fetch schools for the tenant
-  const { data: schools, isLoading: isSchoolsLoading } = useQuery({
+  const { data: schools, isLoading: isSchoolsLoading, isError: isSchoolsError } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user!.tenantId),
     enabled: isAuthenticated && !!user?.tenantId,
@@ -380,11 +401,19 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
     const preferredId = userProfile?.defaultSchoolId
     const lastUsed = localStorage.getItem(`edforge-active-school-${user.id}`)
+    // Someone who works at one school and is a parent at another starts where they work.
+    // The fetched profile's assignments, since the auth store may not have merged them yet.
+    const workIds = userProfile?.assignments
+      ? userProfile.assignments
+          .filter((a) => (a.roles?.length ? a.roles : [a.role]).some((role) => !isPortalRole(role as SchoolRole)))
+          .map((a) => a.schoolId)
+      : workSchoolIds(user)
+    const firstWorkSchool = availableSchools.find((s) => workIds.includes(s.id))?.id
     const next = isValid(preferredId)
       ? preferredId
       : isValid(lastUsed)
         ? lastUsed
-        : availableSchools[0].id
+        : (firstWorkSchool ?? availableSchools[0].id)
 
     setSchoolSessionOwner(user.id)
     setSessionOwner(user.id)
@@ -547,16 +576,18 @@ export function ShellProvider({ children }: ShellProviderProps) {
       logout,
       tenant: effectiveTenant,
       tenantId: user?.tenantId ?? effectiveTenant?.id ?? null,
-      tenantName,
+      tenantName: organizationDisplayName(effectiveTenant?.name, tenantName),
       tenantTier,
       activeSchoolId,
       activeSchool,
       setActiveSchool,
       availableSchools,
+      schoolsLoadFailed: isSchoolsError,
       activeSchoolYear: effectiveSchoolYear,
       workspaceSettings: effectiveWorkspaceSettings,
       workspaceSettingsError: isWorkspaceSettingsError,
       workspaceIsLocked: workspaceSettingsData?.isLocked ?? false,
+      workspaceLockKnown: isTenantAdmin && isWorkspaceSettingsSuccess,
       workspaceLockReason: workspaceSettingsData?.lockReason ?? null,
       workspaceLockHolders: effectiveLockHolders,
       workspaceConfirmedAt: workspaceSettingsData?.workspaceConfirmedAt ?? null,
@@ -586,10 +617,13 @@ export function ShellProvider({ children }: ShellProviderProps) {
       activeSchool,
       setActiveSchool,
       availableSchools,
+      isSchoolsError,
       effectiveSchoolYear,
       effectiveWorkspaceSettings,
       isWorkspaceSettingsError,
       workspaceSettingsData?.isLocked,
+      isTenantAdmin,
+      isWorkspaceSettingsSuccess,
       workspaceSettingsData?.lockReason,
       effectiveLockHolders,
       workspaceSettingsData?.workspaceConfirmedAt,
@@ -632,6 +666,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
 // ============================================================================
 // HOOKS
 // ============================================================================
+
+/** The shell context, or null outside a ShellProvider (for chrome that also renders in isolation). */
+export function useOptionalShell(): ShellContextValue | null {
+  return useContext(ShellContext)
+}
 
 export function useShell(): ShellContextValue {
   const context = useContext(ShellContext)

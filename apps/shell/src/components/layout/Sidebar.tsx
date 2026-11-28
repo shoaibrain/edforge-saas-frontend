@@ -79,7 +79,7 @@ const NAV_SIGNATURE: Record<string, IconName> = {
 // Accent hue per module — the fallback for items without their own signature, so
 // every item in a module shares a coherent tint. Mirrors the prototype's primary
 // nav hues (home emerald, academics violet, people amber, finance teal, settings blue).
-const MODULE_HUE: Record<SidebarModule, AccentHue> = {
+export const MODULE_HUE: Record<SidebarModule, AccentHue> = {
   home: 'emerald',
   'home-student': 'emerald',
   'home-parent': 'emerald',
@@ -88,7 +88,7 @@ const MODULE_HUE: Record<SidebarModule, AccentHue> = {
   academics: 'violet',
   finance: 'gold',
   people: 'amber',
-  settings: 'slate',
+  settings: 'teal',
   analytics: 'teal',
 }
 

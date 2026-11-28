@@ -5,7 +5,7 @@
  */
 
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
-import { MoreHorizontal, Trash2, UserCheck, UserCog, UserX, type LucideIcon } from 'lucide-react'
+import { MailX, MoreHorizontal, UserCheck, UserCog, UserX, type LucideIcon } from 'lucide-react'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolDateParts } from '@edforge/date-utils'
 import { Avatar, Button, cn, focusRing } from '@edforge/ui'
@@ -120,12 +120,13 @@ const ROW_ACTION: Record<RowAction, { icon: LucideIcon; danger?: boolean }> = {
   changeRole: { icon: UserCog },
   disable: { icon: UserX, danger: true },
   enable: { icon: UserCheck },
-  delete: { icon: Trash2, danger: true },
+  cancelInvite: { icon: MailX, danger: true },
 }
 
 export function PersonActions({
   user,
   isSelf,
+  isLastAdmin = false,
   sending,
   t,
   onInvite,
@@ -133,6 +134,8 @@ export function PersonActions({
 }: {
   user: UserListItem
   isSelf: boolean
+  /** The last active organization admin: their role and account stay as they are. */
+  isLastAdmin?: boolean
   sending: boolean
   t: Translate
   onInvite: (user: UserListItem) => void
@@ -159,7 +162,7 @@ export function PersonActions({
           anchor="bottom end"
           className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-elevated))] p-1.5 shadow-popover ring-1 ring-[rgb(var(--border-primary)/0.3)] [--anchor-gap:4px] focus:outline-none"
         >
-          {rowActionsOf(user, isSelf).map(({ action, disabled }) => {
+          {rowActionsOf(user, isSelf, isLastAdmin).map(({ action, disabled }) => {
             const { icon: Icon, danger } = ROW_ACTION[action]
             return (
               <MenuItem key={action} disabled={disabled}>

@@ -2,7 +2,7 @@
  * EditStudentModal Component
  *
  * Modal for editing student demographic and contact information.
- * Follows EditStaffModal pattern: react-hook-form + zodResolver,
+ * Uses react-hook-form + zodResolver,
  * @edforge/ui Modal, dirty form guard, field error mapping.
  *
  * Sprint 8 - EDIT-01

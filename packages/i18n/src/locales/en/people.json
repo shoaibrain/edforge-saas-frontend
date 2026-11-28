@@ -198,15 +198,12 @@
     "systemAccess": "System Access"
   },
   "fields": {
-    "firstName": "First Name",
-    "lastName": "Last Name",
     "middleName": "Middle Name",
     "maidenName": "Maiden Name",
     "suffix": "Suffix",
     "staffId": "Staff Unique ID",
     "hireDate": "Hire Date",
     "employmentType": "Employment Type",
-    "title": "Title",
     "primarySchool": "Primary School",
     "email": "Email",
     "phone": "Phone",
@@ -228,8 +225,6 @@
     "isPrimary": "Is Primary",
     "name": "Name",
     "fullName": "Full Name",
-    "emailAddress": "Email Address",
-    "phoneNumber": "Phone Number",
     "phoneNumberWithCode": "Phone Number {{code}}",
     "phoneWithCode": "Phone {{code}}",
     "role": "Role",
@@ -455,11 +450,9 @@
     "unknown": "Unknown",
     "unassigned": "Unassigned",
     "loading": "Loading...",
-    "select": "Select…",
     "none": "None",
     "yes": "Yes",
     "no": "No",
-    "unsavedChanges": "You have unsaved changes",
     "unsavedCloseConfirm": "You have unsaved changes. Are you sure you want to close?",
     "additionalDetails": "Additional details..."
   },
@@ -477,7 +470,6 @@
     "clearAll": "Clear all",
     "exportCsv": "Export CSV",
     "role": "Role",
-    "employmentStatus": "Employment Status",
     "department": "Department",
     "roleAria": "Filter by role"
   },
@@ -520,62 +512,8 @@
       "hireDate": "Hire Date"
     }
   },
-  "editStaff": {
-    "title": "Edit Staff Member",
-    "description": "Update information for {{name}}",
-    "emailReadOnly": "Email address cannot be changed",
-    "errors": {
-      "noStaff": "No staff member to update"
-    },
-    "toasts": {
-      "updated": "Staff member updated successfully"
-    },
-    "placeholders": {
-      "selectDepartment": "Select department..."
-    },
-    "iemis": {
-      "title": "IEMIS / CEHRD Identity",
-      "description": "Optional — populate to support CEHRD Flash-II Staff register exports.",
-      "staffId": "IEMIS Staff ID",
-      "staffIdHelp": "CEHRD-issued 16-digit identifier (V1 placeholder format).",
-      "nationality": "Nationality",
-      "maritalStatus": "Marital Status",
-      "appointmentType": "Appointment Type",
-      "appointmentDate": "Appointment Date",
-      "appointmentDateHelp": "Per CEHRD register.",
-      "maritalStatusOptions": {
-        "single": "Single",
-        "married": "Married",
-        "divorced": "Divorced",
-        "widowed": "Widowed",
-        "other": "Other",
-        "prefer_not_to_say": "Prefer not to say"
-      },
-      "appointmentTypeOptions": {
-        "permanent": "Permanent",
-        "temporary": "Temporary",
-        "contract": "Contract",
-        "honorary": "Honorary",
-        "volunteer": "Volunteer"
-      }
-    },
-    "locked": {
-      "role": "Change it in Assignments: a role belongs to a school assignment.",
-      "employmentStatus": "Change it in Employment history, which shows what the change does first."
-    },
-    "notEditable": "These can't be changed here:",
-    "lockedField": {
-      "employmentStatus": "Employment status: change it in Employment history.",
-      "terminationDate": "End date: set when employment ends, in Employment history.",
-      "terminationReason": "End reason: set when employment ends, in Employment history.",
-      "status": "Record status: it follows the employment status, in Employment history.",
-      "role": "Role: it belongs to a school assignment. Change it in Assignments.",
-      "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
-      "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
-      "userId": "Login: use Give login on their profile."
-    }
-  },
   "credentials": {
+    "fallbackName": "Credential",
     "description": "Teaching licenses, certifications, and professional credentials",
     "emptyTitle": "No Credentials",
     "emptyDescription": "No credentials have been added for this staff member yet.",
@@ -911,7 +849,7 @@
     "title": "Give {{name}} a login",
     "body": "They sign in with {{email}}. If an account in this workspace already uses that email, it is linked to this staff record. Otherwise a new account is made and an invite is emailed.",
     "roles": "They get the school roles of their current assignments.",
-    "submit": "Give login",
+    "submit": "Send login",
     "platformAccess": "Platform access",
     "hasLogin": "Signs in with a linked account.",
     "noLogin": "No login yet, so they can't sign in.",
@@ -921,7 +859,21 @@
       "linked": "{{name}} is linked to their existing account.",
       "linkedNote": "They sign in as before, now with their staff roles.",
       "linkedDisabled": "That account is disabled. Enable it in Users & Access before they can sign in."
-    }
+    },
+    "noLoginYet": "no login yet",
+    "emailLabel": "Email to sign in with",
+    "emailHint": "The invite goes here. If it's wrong, change it from Edit details first.",
+    "ableTo": "They'll be able to",
+    "able": {
+      "rooms_one": "Take attendance and record marks in their {{n}} classroom",
+      "rooms_other": "Take attendance and record marks in their {{n}} classrooms",
+      "guardians": "Message the guardians of their {{n}} students",
+      "signIn": "Sign in to EdForge as {{role}}"
+    },
+    "getNow": "They'll get, now",
+    "subjectAt": "Set up your EdForge login for {{school}}",
+    "subject": "Set up your EdForge login",
+    "linkNote": "The link works for 7 days. Their profile shows when they sign in."
   },
   "archive": {
     "title": "Archive {{name}}",
@@ -935,7 +887,13 @@
     "plan": {
       "title": "{{name}} is still employed",
       "summary": "Only an ended employment can be archived. Archiving now terminates it today, which does this:"
-    }
+    },
+    "titleQ": "Archive {{name}}?",
+    "whatNow": "What happens now",
+    "loginOff": "Their login is turned off. Today they can still sign in.",
+    "loginOffSeen": "Their login is turned off. Today they can still sign in, last seen {{when}}.",
+    "leavesLists": "They leave every staff list and search.",
+    "stays": "Their history, marks and the payments they took stay in reports."
   },
   "refusal": {
     "invalid": "That change isn't allowed from {{name}}'s current status. Allowed now: {{allowed}}.",
@@ -951,5 +909,1214 @@
     "emailInUse": "{{name}}'s email is already used by another account, so it can't be linked here.",
     "notEnded": "{{name}}'s employment hasn't ended. End it first, then archive.",
     "archived": "{{name}} is already archived. The list has been reloaded."
+  },
+  "ready": {
+    "label": "Set up {{ready}} of {{of}}. Missing: {{missing}}",
+    "none": "nothing",
+    "count": "{{ready}} of {{of}}",
+    "done": "done",
+    "missing": "missing",
+    "fact": {
+      "record": "Record",
+      "job": "Role",
+      "login": "Login",
+      "classrooms": "Classrooms"
+    }
+  },
+  "today": {
+    "working": "Working",
+    "longLeave": "On long leave",
+    "halfDay": "{{what}}, half day",
+    "backAfter": "until {{date}}",
+    "suspended": "Suspended",
+    "left": {
+      "terminated": "Let go",
+      "resigned": "Resigned",
+      "retired": "Retired"
+    },
+    "back": "back {{date}}",
+    "endsToday": "today"
+  },
+  "login": {
+    "active": "Signs in",
+    "invited": "Invited",
+    "none": "No login",
+    "disabled": "Login off",
+    "unknown": "Login unknown"
+  },
+  "leaveTypes": {
+    "annual": "Annual",
+    "sick": "Sick",
+    "personal": "Personal",
+    "bereavement": "Bereavement",
+    "maternity": "Maternity",
+    "paternity": "Paternity",
+    "family_medical": "Family medical",
+    "jury_duty": "Jury duty",
+    "military": "Military",
+    "professional_development": "Training",
+    "sabbatical": "Sabbatical",
+    "unpaid": "Unpaid",
+    "other": "Other",
+    "pabson": {
+      "personal": "Casual",
+      "bereavement": "Mourning",
+      "professional_development": "Training"
+    }
+  },
+  "flags": {
+    "leftlogin_one": "left, still signs in",
+    "leftlogin_other": "left, still sign in",
+    "nologin_one": "no login",
+    "nologin_other": "no login",
+    "invited_one": "invited, not signed in",
+    "invited_other": "invited, not signed in",
+    "noroom_one": "teacher, no classroom",
+    "noroom_other": "teachers, no classroom",
+    "nophone_one": "no phone",
+    "nophone_other": "no phone"
+  },
+  "chips": {
+    "label": "Show",
+    "staff": "On staff",
+    "working": "Working",
+    "leave": "On leave",
+    "suspended": "Suspended",
+    "new": "New this year",
+    "left": "Left"
+  },
+  "staffList": {
+    "title": "Staff",
+    "error": "Staff could not be loaded.",
+    "retry": "Try again",
+    "export": "Export",
+    "add": "Add staff",
+    "loading": "Loading staff…",
+    "leaveMissing": "Leave could not be read, so everyone shows as working today.",
+    "leaveUnknown": "Couldn't load leave.",
+    "truncated": "This school has more staff than one view can hold. Search to find someone not listed.",
+    "band": {
+      "label": "Staff at a glance",
+      "onStaff": "On staff",
+      "workingToday_one": "{{n}} working today",
+      "workingToday_other": "{{n}} working today",
+      "onStaffBar": "{{working}} working, {{away}} away, {{suspended}} suspended",
+      "onStaffKey": "{{away}} away · {{suspended}} suspended · {{left}} left",
+      "setUp": "Set up to work",
+      "ofOnStaff": "of {{n}}",
+      "setUpBar": "{{ready}} set up, {{missing}} missing a step",
+      "cantSignIn_one": "{{n}} can't sign in",
+      "cantSignIn_other": "{{n}} can't sign in",
+      "todo": "To do",
+      "allClear": "Nothing needs you",
+      "everyone": "everyone who works here",
+      "workingToday2": "Working today",
+      "ofOnStaff2": "of {{n}} on staff",
+      "leftThisYear_one": "{{n}} left this year",
+      "leftThisYear_other": "{{n}} left this year",
+      "seeAway": "See who's away",
+      "canSignIn": "of {{n}} can sign in",
+      "loginWhy": "Teachers need a login to take attendance and record marks",
+      "pickOne": "Pick one to show those staff"
+    },
+    "toolbar": {
+      "search": "Name, staff ID, phone or email",
+      "job": "Job",
+      "anyJob": "Any job",
+      "sort": "Sort",
+      "sortName": "Name",
+      "sortReady": "Least set up",
+      "sortJoined": "Newest",
+      "role": "Role",
+      "anyRole": "Any role",
+      "login": "Login",
+      "anyLogin": "Any",
+      "sortLook": "Needs a look first",
+      "view": "View",
+      "list": "List",
+      "cards": "Cards"
+    },
+    "showing": {
+      "search_one": "{{count}} match",
+      "search_other": "{{count}} match",
+      "flag_one": "{{count}} {{what}}",
+      "flag_other": "{{count}} {{what}}",
+      "chip_one": "{{count}} {{what}}",
+      "chip_other": "{{count}} {{what}}",
+      "everyone": "Showing everyone on staff",
+      "what": "Showing {{what}}",
+      "match_one": "Showing {{count}} match",
+      "match_other": "Showing {{count}} matches"
+    },
+    "table": {
+      "caption": "Staff at this school",
+      "selectPage": "Select everyone on this page",
+      "select": "Select {{name}}",
+      "person": "Person",
+      "today": "Today",
+      "classrooms": "Classrooms",
+      "setUp": "Set up",
+      "login": "Login",
+      "noClassroom": "None yet",
+      "rooms_one": "{{n}} classroom",
+      "rooms_other": "{{n}} classrooms",
+      "periods_one": "{{count}} period a week",
+      "periods_other": "{{count}} periods a week"
+    },
+    "empty": {
+      "none": "Nobody on file yet",
+      "filtered": "Nobody matches these filters",
+      "clear": "Clear the filters",
+      "searched": "No one on staff matches “{{q}}”",
+      "tryAnother": "Try another name, or"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}}",
+      "nav": "Pages",
+      "showing": "Showing {{shown}} of {{total}}",
+      "showMore": "Show {{n}} more"
+    },
+    "bulk": {
+      "label": "Selected staff",
+      "giveLogins_one": "Give {{count}} login",
+      "giveLogins_other": "Give {{count}} logins",
+      "noneToGive": "Everyone selected already has a login, or isn't working",
+      "sending": "Sending…",
+      "export": "Export",
+      "sent_one": "Login sent to {{count}} person",
+      "sent_other": "Logins sent to {{count}} people",
+      "failed_one": "Could not send to {{names}}",
+      "failed_other": "Could not send to {{count}} people: {{names}}",
+      "selected": "{{n}} selected",
+      "message": "Message",
+      "clear": "Clear selection"
+    },
+    "key": {
+      "setUp": "Set up",
+      "facts": "record · role · login · classrooms (teachers only)",
+      "today": "Today",
+      "dates": "Dates in BS, AD beneath"
+    },
+    "row": {
+      "noPhone": "No phone number",
+      "stillSignsIn": "Left, still signs in",
+      "classrooms_one": "classroom",
+      "classrooms_other": "classrooms",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
+      "none": "None",
+      "coveredAway": "covered while away",
+      "noClassroom": "No classroom",
+      "paused": "Paused",
+      "lastSeen": "last seen {{when}}",
+      "since": "since {{date}}"
+    }
+  },
+  "staffLook": {
+    "label": "Staff quick look",
+    "close": "Close",
+    "call": "Call {{name}}",
+    "email": "Email {{name}}",
+    "openProfile": "Open full profile",
+    "changeStatus": "Change status",
+    "classrooms": "Classrooms",
+    "periods": "Periods a week",
+    "years_one": "{{n}} yr",
+    "years_other": "{{n}} yrs",
+    "months_one": "{{n}} mo",
+    "months_other": "{{n}} mo",
+    "since": "since {{date}}",
+    "joined": "Joined",
+    "setUp": "Set up",
+    "setUpCount": "Set up · {{ready}} of {{of}}",
+    "waiting": "Asked for leave from {{dates}}, waiting for an answer",
+    "todo": {
+      "giveLogin": "{{name}} has no login yet.",
+      "resendLogin": "{{name}} hasn't signed in yet.",
+      "turnOffLogin": "{{name}} left but can still sign in.",
+      "assignClassroom": "{{name}} has no classroom this year.",
+      "addPhone": "No phone number on file.",
+      "backToWorking": "{{name}} is suspended.",
+      "completeRecord": "The record is missing a date of birth or staff ID."
+    },
+    "do": {
+      "giveLogin": "Give login",
+      "resendLogin": "Send again",
+      "turnOffLogin": "Turn login off",
+      "assignClassroom": "Assign classroom",
+      "addPhone": "Add phone",
+      "backToWorking": "Back to working",
+      "completeRecord": "Complete record",
+      "findCover": "Find cover"
+    },
+    "classroomsLow": "classrooms",
+    "students": "students",
+    "leaveYear": "leave this year",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "message": "Message",
+    "statusIcon": "Change status",
+    "invitedAgo": "Invited {{when}}, not signed in yet",
+    "cover": "Classes need cover while {{name}} is away",
+    "needsBackend": "needs backend",
+    "sent": "Invite sent again to {{name}}",
+    "sendFailed": "The invite could not be sent"
+  },
+  "profile": {
+    "tabError": {
+      "title": "This section couldn't be shown",
+      "hint": "Something in this record is incomplete. The rest of the profile still works.",
+      "retry": "Try again"
+    },
+    "crumbs": "Back",
+    "backToStaff": "All staff",
+    "edit": "Edit details",
+    "readiness": "Set up {{ready}} of {{of}}",
+    "needsPolicy": "needs policy",
+    "fact": {
+      "record": {
+        "done": "ID, phone, birth date",
+        "missing": "Add phone, birth date or ID"
+      },
+      "job": {
+        "done": "Assigned to this school",
+        "missing": "Not assigned here"
+      },
+      "login": {
+        "done": "Signs in",
+        "missing": "Can't sign in yet"
+      },
+      "classrooms": {
+        "done": "Has classrooms",
+        "missing": "Can come later"
+      }
+    },
+    "tabs": {
+      "label": "Profile sections",
+      "overview": "Overview",
+      "work": "Work",
+      "leave": "Leave",
+      "records": "Records",
+      "access": "Access",
+      "history": "History",
+      "needsYou": "needs you"
+    },
+    "summary": {
+      "now": "Today and next",
+      "seeLeave": "See leave",
+      "workingToday": "Working today.",
+      "awayUntil": "On {{what}} leave until {{date}}.",
+      "suspended": "Suspended. The login is off until they're back.",
+      "left": {
+        "terminated": "Let go on {{date}}.",
+        "resigned": "Resigned on {{date}}.",
+        "retired": "Retired on {{date}}."
+      },
+      "next": "Next: {{what}} leave, {{dates}}",
+      "waiting": "Asked for {{what}} leave, {{dates}}, waiting for an answer",
+      "classrooms": "Classrooms",
+      "assign": "Assign classroom",
+      "noTeaching": "Doesn't teach.",
+      "noClassrooms": "No classroom this year yet. Classrooms can come later.",
+      "periodsTotal_one": "{{count}} period a week in all",
+      "periodsTotal_other": "{{count}} periods a week in all",
+      "leaveYear": "Leave this year",
+      "noLeave": "No leave taken this year.",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days",
+      "leaveFoot_one": "{{count}} request · {{days}} days taken",
+      "leaveFoot_other": "{{count}} requests · {{days}} days taken",
+      "about": "About"
+    },
+    "about": {
+      "email": "Email",
+      "phone": "Phone",
+      "born": "Born",
+      "joined": "Joined",
+      "works": "Works",
+      "emergency": "Emergency contact",
+      "none": "Not on file"
+    },
+    "works": {
+      "full_time": "Full time",
+      "part_time": "Part time",
+      "contract": "Contract",
+      "temporary": "Temporary",
+      "volunteer": "Volunteer"
+    },
+    "access": {
+      "noLogin": "{{name}} has no login yet",
+      "noLoginHint": "A login lets them take attendance and record marks. It's sent by email and works for 7 days."
+    },
+    "since": "since {{date}}, {{tenure}}",
+    "more": "More actions",
+    "message": "Message",
+    "record": "Record leave",
+    "card": {
+      "record": {
+        "title": "Staff record",
+        "done": "ID, phone, date of birth",
+        "missing": "Add phone, date of birth or ID",
+        "missingWhat": "Add {{what}}",
+        "piece": {
+          "phone": "phone",
+          "dob": "date of birth",
+          "id": "ID"
+        }
+      },
+      "job": {
+        "title": "School role",
+        "done": "{{job}} at {{school}}",
+        "missing": "No role at this school"
+      },
+      "login": {
+        "title": "Login",
+        "active": "Signs in",
+        "invited": "Invited {{when}}",
+        "invitedNoDate": "Invited, not signed in",
+        "none": "No login yet",
+        "disabled": "Login off"
+      },
+      "classrooms": {
+        "title": "Classrooms",
+        "done": "{{n}} · {{students}} students",
+        "doneNoStudents": "{{n}} classrooms",
+        "missing": "None this year yet"
+      },
+      "sendAgain": "Send again",
+      "give": "Give login"
+    },
+    "week": {
+      "title": "This week",
+      "caption": "{{range}} · {{off}} is the day off",
+      "captionAll": "{{range}}",
+      "today": "Today",
+      "working": "Working",
+      "notStarted": "Not started",
+      "dayOff": "Day off",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes",
+      "recorded": "recorded",
+      "cover": "Cover for the days away isn't tracked yet. Classes and periods come from the timetable."
+    },
+    "rooms": {
+      "caption": "{{year}} · {{n}} classrooms, {{students}} students",
+      "captionNoYear": "{{n}} classrooms, {{students}} students",
+      "all": "All classrooms",
+      "line": "Section {{id}} · {{n}} students",
+      "lineNamed": "{{id}} · {{n}} students",
+      "lineNoId": "{{n}} students",
+      "fill": "{{n}} of {{max}} places taken",
+      "open": "Open classroom",
+      "periods": "Periods a week",
+      "periodsN": "Periods a week: {{n}}"
+    },
+    "leaveCard": {
+      "caption_one": "{{year}} · {{n}} day taken",
+      "caption_other": "{{year}} · {{n}} days taken",
+      "captionNoYear_one": "{{n}} day taken",
+      "captionNoYear_other": "{{n}} days taken",
+      "all": "All leave",
+      "allowed": "Allowed by policy",
+      "note": "Days allowed come from the school's leave policy, which isn't stored yet. Until then the bar shows days taken only."
+    },
+    "aboutCard": {
+      "staffId": "Staff ID",
+      "address": "Address",
+      "adminOnly": "shown to admins only",
+      "edit": "Edit"
+    },
+    "loginCard": {
+      "title": "Login and roles",
+      "manage": "Manage login",
+      "invited": "Invited {{when}}, not signed in yet.",
+      "invitedMore": "The link works for 7 days. Send a new one if they can't find it, or check the email is right.",
+      "none": "No login yet.",
+      "noneMore": "A login lets them take attendance and record marks.",
+      "disabled": "The login is off.",
+      "active": "Signs in · last seen {{when}}",
+      "activeNoDate": "Signs in",
+      "twoStepOn": "2-step sign-in on",
+      "twoStepOff": "2-step sign-in off",
+      "email": "Email for login",
+      "at": "At {{school}}",
+      "sendNew": "Send a new invite",
+      "changeEmail": "Change email",
+      "invitedNoDate": "Invited, not signed in yet."
+    },
+    "recentCard": {
+      "title": "Recent",
+      "full": "Full history",
+      "none": "No changes yet."
+    }
+  },
+  "addStaff": {
+    "edit": {
+      "title": "Edit {{name}}",
+      "sub": "The same record as Add staff. Only what you change is saved.",
+      "adminOnly": "Only a school admin can edit staff details.",
+      "save": "Save changes",
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "railLabel": "Their staff card",
+      "staffIdHint": "Given when they were added. It doesn't change.",
+      "startsLocked": "Set when they were added. A rehire is a status change.",
+      "jobLocked": "The job belongs to their school assignment, so it is changed on the Work tab.",
+      "jobOpenWork": "Open the Work tab",
+      "status": "Employment status: {{status}}. It isn't edited here, because a change runs its own steps.",
+      "emailLocked": "This is their login's email, so it can't be edited here. Use Change email on the Access tab.",
+      "openAccess": "Open the Access tab",
+      "manageLogin": "Manage on the Access tab",
+      "login": {
+        "none": "No login",
+        "invited": "Invited, not signed in yet",
+        "active": "Signs in",
+        "disabled": "Login off"
+      },
+      "rooms_one": "{{n}} classroom, from the Work tab",
+      "rooms_other": "{{n}} classrooms, from the Work tab",
+      "roomsNone": "None yet. Pick them on the Work tab.",
+      "notEditable": "These can't be changed here:",
+      "lockedField": {
+        "employmentStatus": "Employment status: change it in Employment history.",
+        "terminationDate": "End date: set when employment ends, in Employment history.",
+        "terminationReason": "End reason: set when employment ends, in Employment history.",
+        "status": "Record status: it follows the employment status, in Employment history.",
+        "role": "Role: it belongs to a school assignment. Change it in Assignments.",
+        "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
+        "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
+        "userId": "Login: use Give login on their profile."
+      }
+    },
+    "register": {
+      "title": "Government register",
+      "hint": "optional · fills government reporting exports",
+      "staffId": "Government staff ID (16 digits)",
+      "staffIdHelp": "The 16-digit ID the education authority gives each teacher and staff member.",
+      "nationality": "Nationality",
+      "maritalStatus": "Marital status",
+      "appointmentType": "Appointment type",
+      "appointmentDate": "Appointment date",
+      "appointmentDateHelp": "As on the government staff register.",
+      "pick": "Pick one",
+      "maritalStatuses": {
+        "single": "Single",
+        "married": "Married",
+        "divorced": "Divorced",
+        "widowed": "Widowed",
+        "other": "Other",
+        "prefer_not_to_say": "Prefer not to say"
+      },
+      "appointmentTypes": {
+        "permanent": "Permanent",
+        "temporary": "Temporary",
+        "contract": "Contract",
+        "honorary": "Honorary",
+        "volunteer": "Volunteer"
+      },
+      "nationalities": {
+        "NPL": "Nepal (NPL)",
+        "IND": "India (IND)",
+        "BTN": "Bhutan (BTN)",
+        "BGD": "Bangladesh (BGD)",
+        "CHN": "China (CHN)",
+        "PAK": "Pakistan (PAK)",
+        "USA": "United States (USA)",
+        "GBR": "United Kingdom (GBR)",
+        "AUS": "Australia (AUS)",
+        "CAN": "Canada (CAN)"
+      }
+    },
+    "title": "Add staff",
+    "adminOnly": "Only a school admin can add staff.",
+    "optional": "optional",
+    "cancel": "Cancel",
+    "save": "Add staff",
+    "saveSend": "Add and send login",
+    "fix_one": "Fix {{count}} thing above",
+    "fix_other": "Fix {{count}} things above",
+    "error": {
+      "required": "Needed",
+      "pickJob": "Pick a job",
+      "email": "Use a working email, like name@school.edu.np",
+      "phone": "Check the number",
+      "emergency": "Write a name and a phone, like Bikram Rai, husband, 98510 33021",
+      "mobile": "Enter 10 digits, starting 97 or 98",
+      "emis": "Enter the 16 digits, numbers only"
+    },
+    "gender": {
+      "female": "Female",
+      "male": "Male",
+      "non_binary": "Other",
+      "prefer_not_to_say": "Prefer not to say"
+    },
+    "who": {
+      "title": "Who",
+      "first": "First name",
+      "last": "Last name",
+      "gender": "Gender",
+      "born": "Born",
+      "staffId": "Staff ID",
+      "staffIdHint": "Made from the initials. Change it if your school uses its own.",
+      "middle": "Middle name",
+      "dob": "Date of birth"
+    },
+    "job": {
+      "title": "Job",
+      "hint": "What they do here. It decides what they can open when they sign in.",
+      "label": "Job",
+      "family": {
+        "teaching": "Teaching",
+        "leadership": "Leadership",
+        "office": "Office",
+        "care": "Care and support"
+      },
+      "jobTitle": "Job title",
+      "placeholder": {
+        "none": "Job title",
+        "teacher": "English, Grades 6–8",
+        "substitute": "Maths cover",
+        "principal": "Principal",
+        "vice_principal": "Academic coordinator",
+        "admin_staff": "Accountant",
+        "it_staff": "Computer lab",
+        "contractor": "Bus contractor",
+        "counselor": "School counsellor",
+        "nurse": "School nurse",
+        "librarian": "Library",
+        "support_staff": "Driver, Bus 2"
+      },
+      "starts": "Starts",
+      "works": "Works",
+      "classroomsLater": {
+        "she": "Classrooms come later, from her profile, once the timetable is set.",
+        "he": "Classrooms come later, from his profile, once the timetable is set.",
+        "they": "Classrooms come later, from their profile, once the timetable is set."
+      },
+      "for": {
+        "she": "what she will do at {{school}}",
+        "he": "what he will do at {{school}}",
+        "they": "what they will do at {{school}}"
+      },
+      "forHere": {
+        "she": "what she will do here",
+        "he": "what he will do here",
+        "they": "what they will do here"
+      },
+      "titleHint": "Shown on the staff card and in lists, for example Accounts or Driver, Bus 2",
+      "titlePh": "e.g. Head of English",
+      "inDays_one": "in {{n}} day",
+      "inDays_other": "in {{n}} days",
+      "startsToday": "today",
+      "teaches": "Teaches",
+      "another": "Another subject",
+      "anotherPh": "Subject, then Enter",
+      "classrooms": "Classrooms",
+      "later": {
+        "she": "Later, from her profile",
+        "he": "Later, from his profile",
+        "they": "Later, from their profile"
+      },
+      "pickNow": "Pick now",
+      "classroomsHint": "Most schools set sections once the timetable is ready. Assign them any time from the profile, under Work, or from the classroom itself.",
+      "department": "Department",
+      "pickDepartment": "Pick a department"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "emailHint": "Also the login's email.",
+      "phone": "Phone",
+      "duplicate": "{{name}} already uses this email.",
+      "openThem": "Open their profile",
+      "emergency": "Emergency contact",
+      "eName": "Name",
+      "eRelation": "Relationship",
+      "eRelationPh": "Husband, mother…",
+      "ePhone": "Phone",
+      "reach": {
+        "she": "so the school can reach her",
+        "he": "so the school can reach him",
+        "they": "so the school can reach them"
+      },
+      "mobile": "Mobile",
+      "emailNeeded": "needed for a login",
+      "province": "Province",
+      "municipality": "Municipality",
+      "ward": "Ward and tole",
+      "state": "State",
+      "city": "City",
+      "street": "Street",
+      "pickProvince": "Pick a province",
+      "emergencyPh": "Name, relation and phone"
+    },
+    "login": {
+      "title": "Login",
+      "hint": "you can always give one later",
+      "now": "Send now",
+      "later": "Not now",
+      "signsInAs": "Signs in as {{role}}, from the job. Another role, like Accountant, can be given after, on the Access tab.",
+      "pickJobFirst": "Pick a job to see what they'll sign in as.",
+      "send": "Send a login",
+      "notNow": {
+        "she": "She goes on the staff list without a login. Send one from her profile a few days before she starts.",
+        "he": "He goes on the staff list without a login. Send one from his profile a few days before he starts.",
+        "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
+      },
+      "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days."
+    },
+    "rail": {
+      "label": "What gets made",
+      "card": "Staff card",
+      "noName": "New staff member",
+      "noJob": "No job picked",
+      "dayOne": "Ready on day one",
+      "record": "Record with phone and birth date",
+      "recordMissing": "Phone or birth date can be added later",
+      "job": "Job: {{job}}",
+      "jobMissing": "A job is still needed",
+      "login": "Login sent today",
+      "loginLater": {
+        "she": "Login later, from her profile",
+        "he": "Login later, from his profile",
+        "they": "Login later, from their profile"
+      },
+      "classrooms": {
+        "she": "Classrooms later, from her profile",
+        "he": "Classrooms later, from his profile",
+        "they": "Classrooms later, from their profile"
+      },
+      "email": {
+        "she": "She'll get, today",
+        "he": "He'll get, today",
+        "they": "They'll get, today"
+      },
+      "subject": "Set up your EdForge login",
+      "link": "Sent to {{email}}. The link works for 7 days.",
+      "theirEmail": "their email",
+      "cardHead": "{{school}} · Staff card",
+      "photo": "Photo later",
+      "starts": "Starts {{date}}",
+      "count": "{{n}} of {{of}}",
+      "recordT": "Staff record",
+      "recordDone": "Staff ID {{id}} · phone and date of birth",
+      "recordTodo": "Staff ID {{id}} · finish the {{what}}",
+      "whatMobile": "mobile number",
+      "whatDob": "date of birth",
+      "whatBoth": "mobile number and date of birth",
+      "roleT": "School role",
+      "roleDone": "{{job}} from {{date}}",
+      "roleTodo": "Pick a job",
+      "loginT": "Login",
+      "loginNow": "Sent when you press Add staff",
+      "loginLater2": {
+        "she": "Send it from her profile a few days before she starts",
+        "he": "Send it from his profile a few days before he starts",
+        "they": "Send it from their profile a few days before they start"
+      },
+      "roomsT": "Classrooms",
+      "roomsLater": {
+        "she": "Assign later, from her profile",
+        "he": "Assign later, from his profile",
+        "they": "Assign later, from their profile"
+      },
+      "roomsNow": "Pick them right after saving",
+      "noteA": "Nothing is saved or sent until you press",
+      "noteB": "Staff IDs are made from the name and checked against everyone on file, including people who left."
+    },
+    "done": {
+      "plain": "{{name}} added",
+      "withLogin": "{{name}} added. Login sent to {{email}}."
+    },
+    "sub": "One person at a time. They get a staff ID now, and a login only if you send one. You can fill the rest in later from their profile.",
+    "onStaff": "{{n}} on staff",
+    "dup": {
+      "left": "{{name}} might already be here.",
+      "leftMore": {
+        "she": "A {{name}} left on {{date}} ({{what}}). If she is coming back, rehire her so her history stays in one place.",
+        "he": "A {{name}} left on {{date}} ({{what}}). If he is coming back, rehire him so his history stays in one place.",
+        "they": "A {{name}} left on {{date}} ({{what}}). If they are coming back, rehire them so their history stays in one place."
+      },
+      "leftMoreUndated": {
+        "she": "A {{name}} left ({{what}}). If she is coming back, rehire her so her history stays in one place.",
+        "he": "A {{name}} left ({{what}}). If he is coming back, rehire him so his history stays in one place.",
+        "they": "A {{name}} left ({{what}}). If they are coming back, rehire them so their history stays in one place."
+      },
+      "onStaff": "{{name}} is already on staff ({{what}}).",
+      "rehire": "Rehire instead",
+      "open": "Open their profile",
+      "someoneElse": "This is someone else"
+    },
+    "subjects": {
+      "prePrimary": "Pre-primary",
+      "english": "English",
+      "nepali": "Nepali",
+      "maths": "Maths",
+      "science": "Science",
+      "social": "Social studies",
+      "computer": "Computer"
+    },
+    "dock": {
+      "toFinish_one": "{{n}} thing to finish: {{what}}",
+      "toFinish_other": "{{n}} things to finish: {{what}}",
+      "another": "Add another after this",
+      "starts": "starts {{date}}"
+    }
+  },
+  "statusChange": {
+    "from": "From",
+    "group": {
+      "stay": "Stays on staff",
+      "go": "Leaves the school"
+    },
+    "chip": {
+      "active": "Back to working",
+      "on_leave": "On long leave",
+      "suspended": "Suspended",
+      "resigned": "Resigned",
+      "retired": "Retired",
+      "terminated": "Let go"
+    },
+    "describe": {
+      "active": "{{name}} is working again.",
+      "on_leave": "Away for weeks. {{name}} stays on staff and keeps the login.",
+      "suspended": "A pause while something is looked into. The login is off until {{name}} is back.",
+      "resigned": "{{name}} chose to leave, and moves to Left.",
+      "retired": "End of service. {{name}} moves to Left.",
+      "terminated": "The school ended {{name}}'s job. They move to Left.",
+      "back": "{{name}} shows as working again. A login that was turned off comes back on.",
+      "rehire": "{{name}}'s old profile comes back: the staff ID, records and history. Classrooms and a school role come with a new assignment."
+    },
+    "title": {
+      "back": "{{name}} back to working?",
+      "rehire": "Rehire {{name}}"
+    },
+    "do": {
+      "active": "Back to working",
+      "on_leave": "Start long leave",
+      "suspended": "Suspend {{name}}",
+      "resigned": "{{name}} resigns",
+      "retired": "{{name}} retires",
+      "terminated": "Let {{name}} go",
+      "back": "Back to working",
+      "rehire": "Rehire {{name}}"
+    },
+    "rehire": "Rehire",
+    "archive": "Archive",
+    "sinceWorking": "working since {{date}}",
+    "sinceSuspended": "suspended",
+    "sinceLeft": "{{status}} on {{date}}",
+    "lastDay": "Last working day",
+    "whatOn": "What happens on {{date}}",
+    "keepsHistory": "Marks, attendance records and history stay.",
+    "rehireLater": "You can rehire them later from their profile.",
+    "notSame": "Not the same person? Add someone new instead.",
+    "job": "Job",
+    "asBefore": "{{job}}, as before",
+    "working": "Working out what changes…"
+  },
+  "peopleOverview": {
+    "title": "People",
+    "band": "People at a glance",
+    "logins": "Logins",
+    "signIn": "sign in",
+    "loginBar": "{{active}} sign in, {{invited}} invited, {{none}} no login, {{disabled}} login off",
+    "loginKey": "{{invited}} invited · {{none}} no login · {{disabled}} off",
+    "rail": "Today and latest",
+    "directoryOnly": "Set-up and logins are for the school's leaders",
+    "first": {
+      "title": "Add the people who work here",
+      "body": "Start with the teachers: they need a login and their classrooms before they can take attendance. Office and support staff can follow.",
+      "import": "Import a spreadsheet",
+      "importNote": "Spreadsheet import"
+    },
+    "needs": {
+      "title": "Needs you",
+      "none": "Nothing needs you today.",
+      "more_one": " and {{n}} more",
+      "more_other": " and {{n}} more",
+      "leftlogin_one": "Left but can still sign in",
+      "leftlogin_other": "Left but can still sign in",
+      "requests_one": "Leave request waiting",
+      "requests_other": "Leave requests waiting",
+      "noroom_one": "Teacher with no classroom",
+      "noroom_other": "Teachers with no classroom",
+      "invited_one": "Invited, hasn't signed in",
+      "invited_other": "Invited, haven't signed in",
+      "nologin_one": "No login yet",
+      "nologin_other": "No login yet",
+      "nophone_one": "No phone number",
+      "nophone_other": "No phone number",
+      "do": {
+        "leftlogin": "Turn login off",
+        "requests": "Answer requests",
+        "noroom": "Assign classrooms",
+        "invited": "Send again",
+        "nologin": "Give logins",
+        "nophone": "Add phones"
+      },
+      "caption_one": "{{n}} thing, the most urgent first",
+      "caption_other": "{{n}} things, the most urgent first",
+      "t": {
+        "requests_one": "{{n}} leave request is waiting",
+        "requests_other": "{{n}} leave requests are waiting",
+        "leftlogin_one": "{{name}} left but can still sign in",
+        "leftlogin_other": "{{n}} people left but can still sign in",
+        "noroom_one": "{{n}} teacher has no classroom",
+        "noroom_other": "{{n}} teachers have no classroom",
+        "invited_one": "{{name}} was invited and hasn't signed in",
+        "invited_other": "{{n}} people were invited and haven't signed in",
+        "nologin_one": "{{name}} has no login",
+        "nologin_other": "{{n}} people have no login",
+        "nophone_one": "{{name}}'s record has no phone number",
+        "nophone_other": "{{n}} records have no phone number"
+      },
+      "s": {
+        "requests": "{{names}} · oldest asked {{when}}",
+        "leftOn": "{{status}} on {{date}}",
+        "lastIn": "last signed in {{when}}",
+        "noroom": "They can't take attendance or record marks · {{names}}",
+        "expired_one": "{{n}} invite link has run out · links last 7 days",
+        "expired_other": "{{n}} of the invite links have run out · links last 7 days",
+        "teachers_one": "{{n}} is a teacher: they can't take attendance on their phone",
+        "teachers_other": "{{n}} are teachers: they can't take attendance on their phone",
+        "nophone": "The school can't reach them in an emergency"
+      }
+    },
+    "load": {
+      "title": "Teaching load",
+      "from": "Classrooms this year, from Academics",
+      "none": "None",
+      "oneTwo": "1–2",
+      "threeFour": "3–4",
+      "fiveSix": "5–6",
+      "sevenPlus": "7 or more",
+      "bar_one": "{{count}} teacher with {{what}} classrooms",
+      "bar_other": "{{count}} teachers with {{what}} classrooms",
+      "foot": "Teachers on staff by how many classrooms they're on.",
+      "caption": "classrooms per teacher, {{year}} · from Academics",
+      "captionNoYear": "classrooms per teacher · from Academics",
+      "open": "Open classrooms",
+      "teachers": "Teachers",
+      "worth": "Worth a look: none, or 7 or more",
+      "periods": "Periods a week"
+    },
+    "coming": {
+      "title": "Coming up",
+      "none": "Nothing in the next 30 days.",
+      "leaveStarts": "{{name}} starts {{what}} leave, {{dates}}",
+      "returns": "{{name}} is back from {{what}} leave",
+      "starts": "{{name}} starts work",
+      "caption": "the next 30 days",
+      "t": {
+        "leaveStarts": "{{name}} starts {{what}} leave",
+        "returns": "{{name}} comes back from {{what}} leave",
+        "starts": "{{name}} starts"
+      },
+      "s": {
+        "leaveStarts": "{{dates}} · {{days}} working days",
+        "returns": "Away since {{date}}",
+        "starts": "{{job}}",
+        "startsLogin": "{{job}} · send a login a few days before"
+      },
+      "do": {
+        "leaveStarts": "See leave",
+        "returns": "Plan return",
+        "starts": "Plan the start"
+      }
+    },
+    "away": {
+      "title": "Away today",
+      "see": "See leave",
+      "none": "Everyone is in today.",
+      "caption_one": "{{date}} · {{n}} person",
+      "caption_other": "{{date}} · {{n}} people",
+      "line": "{{type}} · {{dates}}",
+      "back": "Back {{date}}",
+      "cover_one": "{{n}} classroom needs cover",
+      "cover_other": "{{n}} classrooms need cover",
+      "month": "See the month"
+    },
+    "latest": {
+      "title": "Latest",
+      "none": "No changes yet.",
+      "someone": "someone",
+      "system": "EdForge",
+      "anAdmin": "An admin",
+      "event": {
+        "USER_INVITATION_SENT": "{{actor}} sent {{who}} a login",
+        "USER_CREATED": "{{actor}} made a login for {{who}}",
+        "USER_DISABLED": "{{actor}} turned off {{who}}'s login",
+        "ROLE_ASSIGNED": "{{actor}} gave {{who}} a role",
+        "ROLE_ADDED": "{{actor}} gave {{who}} a role",
+        "ROLE_DEACTIVATED": "{{actor}} ended a role of {{who}}",
+        "ROLE_ENDED_WITH_STAFF": "{{who}}'s role ended with their job",
+        "STAFF_ARCHIVED": "{{actor}} archived {{who}}",
+        "STAFF_EMPLOYMENT_SCHEDULED": "{{actor}} scheduled a status change for {{who}}",
+        "STAFF_LIFECYCLE_REPAIRED": "{{actor}} fixed {{who}}'s access after a status change",
+        "ACCESS_REVOKED": "{{actor}} took away {{who}}'s access",
+        "OTHER": "{{actor}} changed {{who}}'s access"
+      },
+      "caption": "changes to staff"
+    },
+    "head": "Staff room",
+    "message": "Message staff",
+    "record": "Record leave",
+    "people": "people · {{n}} working today",
+    "joinedLeft": "{{joined}} joined this year · {{left}} left",
+    "seeAll": "See all staff",
+    "setUpUnit": "of {{n}} have every step done",
+    "fully": "Fully set up",
+    "missing": "Missing a step",
+    "loginGap": "The usual gap is the login: {{n}} can't sign in yet",
+    "stepGap": "{{n}} are missing a step",
+    "mfa": "2-step sign-in on for {{on}} of the {{n}}"
+  },
+  "leaveBoard": {
+    "title": "Leave",
+    "band": "Leave this month",
+    "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
+    "error": "Leave could not be loaded.",
+    "truncated": "There is more leave in this range than one view holds; narrow it to a month.",
+    "loading": "Loading leave…",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "thisMonth": "This month",
+    "awayToday": "Away today",
+    "ofStaff": "of {{n}} on staff",
+    "thisMonthDays": "This month",
+    "workingDays": "working days off",
+    "waiting": "Waiting",
+    "toAnswer": "to answer",
+    "search": "Search a name",
+    "clearDay": "Show every day",
+    "key": {
+      "orange": "Sick",
+      "blue": "Casual",
+      "gold": "Annual",
+      "violet": "Long leave",
+      "teal": "Training",
+      "hatched": "Hatched: asked, not answered"
+    },
+    "weekday": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    },
+    "strip": {
+      "label": "Days of the month",
+      "off": "{{day}}, {{weekday}}: school closed",
+      "day_one": "{{day}}, {{weekday}}: {{count}} away, {{waiting}} asked",
+      "day_other": "{{day}}, {{weekday}}: {{count}} away, {{waiting}} asked"
+    },
+    "chips": {
+      "wait": "Waiting",
+      "away": "Away now",
+      "ok": "Approved",
+      "no": "Turned down",
+      "all": "All"
+    },
+    "table": {
+      "caption": "Leave requests",
+      "who": "Who",
+      "leave": "Leave",
+      "when": "When",
+      "state": "State",
+      "actions": "Answer",
+      "days_one": "{{n}} working day",
+      "days_other": "{{n}} working days",
+      "overlaps_one": "{{count}} other away then",
+      "overlaps_other": "{{count}} others away then",
+      "person": "Person",
+      "type": "Type",
+      "classes": "Classes",
+      "answer": "Answer",
+      "notTeacher": "not a teacher",
+      "rooms_one": "{{n}} classroom",
+      "rooms_other": "{{n}} classrooms",
+      "asked": "asked {{when}}",
+      "footer": "{{shown}} shown · {{total}} requests in {{month}}"
+    },
+    "state": {
+      "wait": "Waiting",
+      "away": "Away now",
+      "ok": "Approved",
+      "taken": "Taken",
+      "no": "Turned down",
+      "cancelled": "Cancelled"
+    },
+    "do": {
+      "approve": "Approve",
+      "approveFor": "Approve {{name}}'s leave",
+      "review": "Review",
+      "turnDown": "Turn down",
+      "turnDownFor": "Turn down {{name}}'s leave",
+      "cancel": "Cancel leave",
+      "cancelConfirm": "Cancel this leave",
+      "back": "Back"
+    },
+    "done": {
+      "approved": "{{name}}'s leave approved",
+      "turnedDown": "{{name}}'s leave turned down",
+      "cancelled": "{{name}}'s leave cancelled",
+      "recorded": "Leave recorded for {{name}}"
+    },
+    "empty": {
+      "wait": "No requests are waiting.",
+      "filtered": "No leave matches."
+    },
+    "look": {
+      "label": "Leave request",
+      "when": "When",
+      "why": "Why",
+      "decidedBy": "Approved by",
+      "turnedDown": "Turned down because",
+      "alsoAway": "Also away then",
+      "nobodyElse": "Nobody else is away on these days.",
+      "allDays": "all of these days",
+      "coverHint": "Who covers which class comes from the timetable, in Academics.",
+      "note": "Note to them",
+      "reason": "Why it's turned down",
+      "cancelReason": "Why it's cancelled",
+      "waitingAsked": "Waiting · asked {{when}}",
+      "back": "back {{date}}",
+      "onDays": "On those days",
+      "classes": "Classes",
+      "cover": "Cover",
+      "yearT": "Leave this year",
+      "noneYear": "No leave taken this year yet.",
+      "policyLeft": "Days left under the school's policy",
+      "noteTo": "Note to {{name}}",
+      "notePh": "e.g. Approved if Dipak covers 8 A"
+    },
+    "record": {
+      "open": "Record leave",
+      "title": "Record leave",
+      "save": "Record and approve",
+      "who": "Who",
+      "whoPh": "Pick a person",
+      "type": "Leave",
+      "length": "How long",
+      "fullDays": "Full days",
+      "halfDay": "Half day",
+      "on": "On",
+      "from": "From",
+      "to": "To",
+      "order": "Ends before it starts",
+      "why": "Why",
+      "whyPh": "Phoned in with a fever",
+      "note": "Recorded by the office"
+    },
+    "showingA": "Showing",
+    "showingB": "who is away in {{month}}",
+    "daysOff": "days off",
+    "dayOffKey": "{{days}}: day off",
+    "awayUnit_one": "person · {{date}}",
+    "awayUnit_other": "people · {{date}}",
+    "cover": "Cover for their classes",
+    "monthUnit_one": "working days off, by {{n}} person",
+    "monthUnit_other": "working days off, by {{n}} people",
+    "mostly": "Most of it is {{name}}'s {{type}} leave",
+    "toAnswerT": "To answer",
+    "flag": {
+      "wait": "waiting for you",
+      "back": "back next week"
+    },
+    "pickOne": "Pick one to show those requests",
+    "allAnswered": "Nothing is waiting",
+    "search2": "Name or reason",
+    "type": "Type",
+    "anyType": "Any",
+    "role": "Role",
+    "anyRole": "Any role",
+    "sort": "Sort",
+    "sortSoon": "Starts soonest",
+    "sortAsked": "Asked first",
+    "sortName": "Name",
+    "showingWhat": {
+      "wait": "Showing requests waiting for you",
+      "away": "Showing who is away now",
+      "ok": "Showing approved leave",
+      "no": "Showing turned-down requests",
+      "all": "Showing every request",
+      "back": "Showing who is back next week",
+      "match": "Showing matches",
+      "day": "Showing leave on {{date}}"
+    },
+    "datesNote": "dates in BS, AD beneath"
+  },
+  "attendance": {
+    "title": "Attendance",
+    "band": "Staff attendance",
+    "leadsOnly": "Staff attendance is kept by the school's admins, principal and vice principal.",
+    "off": {
+      "title": "Staff attendance is off",
+      "body": "Mark each morning who is in: present, late, half day, absent or on leave. A school admin turns it on for this school.",
+      "turnOn": "Turn it on in the school's settings",
+      "askAdmin": "Ask a school admin to turn it on."
+    },
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "strip": "Days of the month, marked or not",
+    "dayOff": "{{date}}: school closed",
+    "dayMarked": "{{date}}: marked",
+    "dayNotMarked": "{{date}}: not marked",
+    "status": {
+      "present": "Present",
+      "late": "Late",
+      "half_day": "Half day",
+      "absent": "Absent",
+      "on_leave": "On leave"
+    },
+    "closed": "The school is closed on this day. Mark it only if staff came in.",
+    "markedBy": "Marked by {{name}}, {{when}}",
+    "notMarked": "Not marked yet. Check the proposed day and save it.",
+    "allPresent": "Mark everyone else present",
+    "register": "Staff register",
+    "for": "{{name}}'s attendance",
+    "checkIn": "{{name}}'s arrival time",
+    "fromLeave": "From approved leave",
+    "savedTag": "Saved",
+    "notSavedTag": "Not saved",
+    "unsaved": "Changes not saved yet",
+    "save": "Save {{date}}",
+    "saved": "Attendance saved for {{date}}",
+    "conflict": "Someone else saved this day; reload to see their changes."
+  },
+  "time": {
+    "today": "today",
+    "daysAgo_one": "{{n}} day ago",
+    "daysAgo_other": "{{n}} days ago"
+  },
+  "trainings": {
+    "typeOther": "Other",
+    "untitled": "Training"
+  },
+  "formErrors": {
+    "required": "Required",
+    "pickOne": "Pick one",
+    "pickRole": "Pick a role",
+    "pickSchool": "Pick a school",
+    "pickType": "Pick a type",
+    "pickDate": "Pick a date",
+    "tooShort": "Use at least {{min}} characters",
+    "tooLong": "Keep it under {{max}} characters",
+    "number": "Enter a number",
+    "wholeNumber": "Enter a whole number",
+    "min": "Must be at least {{min}}",
+    "max": "Must be at most {{max}}",
+    "url": "Enter a full link starting with https://",
+    "email": "Enter a valid email",
+    "endBeforeStart": "End date is before the start date",
+    "invalid": "Check this value"
   }
 }

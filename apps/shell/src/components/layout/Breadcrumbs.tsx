@@ -15,10 +15,11 @@
  * - i18n localized via @edforge/i18n nav namespace
  */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useOptionalShell } from '@/lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 
@@ -68,7 +69,7 @@ const ROUTE_LABELS: Record<string, string> = {
   'audit-trail': 'Audit Trail',
 
   // People sub-routes
-  staff: 'Staff Directory',
+  staff: 'Staff',
   payroll: 'Payroll',
   contracts: 'Contracts',
   'professional-development': 'Professional Development',
@@ -145,7 +146,7 @@ const PARAM_FALLBACKS: Record<string, string> = {
   parentId: 'Parent Details',
   classId: 'Class Details',
   classroomId: 'Classroom Details',
-  schoolId: 'School Details',
+  schoolId: 'School details',
 }
 
 /**
@@ -163,6 +164,13 @@ function isDynamicSegment(segment: string): boolean {
  * Segments that are route parameters (not standalone routes).
  */
 const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
+
+/**
+ * Pages whose last crumb would only repeat the one before it ("School profile ›
+ * School details"): the trail ends at the parent, which becomes the current page.
+ * Not the New school page, a static route with its own crumb.
+ */
+const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -187,9 +195,27 @@ interface BreadcrumbItem {
 // BREADCRUMBS COMPONENT
 // ============================================================================
 
+/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
+export const CRUMB_EVENT = 'edforge:crumb'
+
+function useCrumbLabels(): Record<string, string> {
+  const [labels, setLabels] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const onCrumb = (e: Event) => {
+      const { segment, label } = (e as CustomEvent<{ segment?: string; label?: string }>).detail ?? {}
+      if (segment && label) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
+    }
+    window.addEventListener(CRUMB_EVENT, onCrumb)
+    return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
+  }, [])
+  return labels
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const schoolName = useOptionalShell()?.activeSchool?.name ?? null
+  const named = useCrumbLabels()
 
   /**
    * Translate a URL segment to a localized label.
@@ -246,14 +272,17 @@ export function Breadcrumbs() {
     const items: BreadcrumbItem[] = segments.flatMap((segment, index) => {
       const path = '/' + segments.slice(0, index + 1).join('/')
       const isCurrentPage = index === segments.length - 1
-      const isDynamic = isDynamicSegment(segment)
+      // A route parameter is an id whatever it looks like (slugs such as "school-e2e" included).
+      const paramKey = Object.keys(params).find(key => params[key] === segment)
+      const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (isDynamic) {
-        const paramKey = Object.keys(params).find(key => params[key] === segment)
+      if (named[segment]) {
+        label = named[segment]
+      } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
       } else {
         label = getSegmentLabel(segment)
@@ -270,6 +299,36 @@ export function Breadcrumbs() {
       }]
     })
 
+    // "This school" pages read Settings › {school} › {page} (SS14): the school is the
+    // header's, so its name stands in for the "school" segment; the overview is the school.
+    // Their page names live under breadcrumb.schoolPage so the bare segments
+    // ("grades", "attendance") keep their own labels elsewhere in the app.
+    if (/^\/settings\/school(\/|$)/.test(pathname)) {
+      const settingsCrumb = items.find((c) => c.path === '/settings')
+      const found = items.find((c) => /^\/settings\/school\/[^/]+$/.test(c.path))
+      const segment = found?.path.split('/').pop()
+      const pageCrumb = found && { ...found, label: tNav(`breadcrumb.schoolPage.${segment}`, { defaultValue: found.label }) }
+      const schoolCrumb: BreadcrumbItem = {
+        id: 'crumb-/settings/school',
+        label: schoolName || tNav('breadcrumb.schoolPage.overview'),
+        path: '/settings/school',
+        isCurrentPage: !pageCrumb,
+        isDynamic: false,
+        isNonNavigable: false,
+      }
+      return [
+        { id: 'crumb-home', label: tNav('home'), path: '/home', isCurrentPage: false, isDynamic: false, isNonNavigable: false },
+        ...(settingsCrumb ? [settingsCrumb] : []),
+        schoolCrumb,
+        ...(pageCrumb ? [{ ...pageCrumb, isCurrentPage: true }] : []),
+      ]
+    }
+
+    if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
+      items.pop()
+      items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
+    }
+
     // Prepend home breadcrumb
     return [
       {
@@ -283,7 +342,7 @@ export function Breadcrumbs() {
       ...items,
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, tNav])
+  }, [matches, tNav, schoolName, named])
 
   if (breadcrumbs.length === 0) {
     return null

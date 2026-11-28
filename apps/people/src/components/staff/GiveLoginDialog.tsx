@@ -1,26 +1,49 @@
 /**
- * Give a staff member a login. The server links the workspace's account that
- * has their email, or makes one and emails the invite; the school roles of
- * their current assignments come with it. Refusals show in place.
+ * Give a staff member a login, as on the canvas: the person in the head, the
+ * email they sign in with, what the login lets them do, and the email they
+ * get now. The server links the workspace's account that has their email, or
+ * makes one and emails the invite; the school roles of their current
+ * assignments come with it. Refusals show in place.
  */
-
+import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { localDigits } from '@edforge/date-utils'
+import { cn } from '@edforge/ui'
+import { Field, Input } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
-import { useGiveLogin } from '../../hooks'
+import { useGiveLogin, useSchools } from '../../hooks'
+import { jobKey, suggestedSignInRole, teaches, type PersonRow } from '../../lib/people'
+import { PeopleDialog } from '../people-ui/kit'
+import { SOFT } from '../people-ui/tones'
 import { useStaffRefusal } from './useStaffRefusal'
 
+const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+
 export interface GiveLoginDialogProps {
-  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email'>
+  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'primarySchoolId'>>
+  /** The roster row, for the classrooms and students the login opens. */
+  row?: Pick<PersonRow, 'teaching'>
   onClose: () => void
 }
 
-export function GiveLoginDialog({ staff, onClose }: GiveLoginDialogProps) {
-  const { t } = useTranslation('people')
+export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
+  const { t, i18n } = useTranslation('people')
   const mutation = useGiveLogin()
+  const { schoolMap } = useSchools()
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
   const name = `${staff.firstName} ${staff.lastSurname}`
+  const n = (v: number) => localDigits(v, i18n.language)
+  const school = staff.primarySchoolId ? schoolMap.get(staff.primarySchoolId) : undefined
+  const job = staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : ''
+  const rooms = row?.teaching.classrooms.length ?? 0
+  const students = row?.teaching.students ?? 0
+  const role = staff.role ? suggestedSignInRole(staff.role) : undefined
+  const able = [
+    ...(rooms > 0 ? [t('giveLogin.able.rooms', { count: rooms, n: n(rooms) })] : []),
+    ...(students > 0 ? [t('giveLogin.able.guardians', { n: n(students) })] : []),
+    ...(rooms === 0 && role ? [t('giveLogin.able.signIn', { role: t(`lifecycle.schoolRole.${role}`, { defaultValue: role }) })] : []),
+  ]
 
   const submit = () => {
     clear()
@@ -40,21 +63,41 @@ export function GiveLoginDialog({ staff, onClose }: GiveLoginDialogProps) {
   }
 
   return (
-    <Modal
-      open
+    <PeopleDialog
       onClose={() => !mutation.isPending && onClose()}
+      closeLabel={t('actions.cancel')}
       title={t('giveLogin.title', { name })}
-      description={t('giveLogin.body', { email: staff.email })}
-      size="md"
+      sub={[job, staff.role && teaches(staff.role) ? staff.title : undefined, t('giveLogin.noLoginYet')].filter(Boolean).join(' · ')}
+      person={{ id: staff.staffId, name }}
+      actions={
+        <>
+          <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
+          <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={mutation.isPending}>{t('giveLogin.submit')}</button>
+        </>
+      }
     >
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-[rgb(var(--text-secondary))]">{t('giveLogin.roles')}</p>
-        {alert}
+      {alert}
+      <Field label={t('giveLogin.emailLabel')} optionalText="" helperText={t('giveLogin.emailHint')} controlId="give-email">
+        <Input id="give-email" value={staff.email} readOnly />
+      </Field>
+      {able.length > 0 && (
+        <div className={cn('flex flex-col gap-2 rounded-xl px-3.5 py-3', 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
+          <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('giveLogin.ableTo')}</span>
+          <ul className="flex flex-col gap-2">
+            {able.map((a) => (
+              <li key={a} className="flex items-start gap-2 text-sm text-[rgb(var(--text-primary))]">
+                <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-md', SOFT.teal)} aria-hidden="true"><Check className="h-3.5 w-3.5" strokeWidth={2.5} /></span>
+                {a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-col gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.6)] px-3.5 py-3 text-sm">
+        <b className="font-semibold text-[rgb(var(--text-primary))]">{t('giveLogin.getNow')}</b>
+        <span className="font-medium text-[rgb(var(--text-primary))]">{school ? t('giveLogin.subjectAt', { school }) : t('giveLogin.subject')}</span>
+        <span className="text-[rgb(var(--text-secondary))]">{t('giveLogin.linkNote')}</span>
       </div>
-      <ModalFooter>
-        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</Button>
-        <Button onClick={submit} isLoading={mutation.isPending}>{t('giveLogin.submit')}</Button>
-      </ModalFooter>
-    </Modal>
+    </PeopleDialog>
   )
 }

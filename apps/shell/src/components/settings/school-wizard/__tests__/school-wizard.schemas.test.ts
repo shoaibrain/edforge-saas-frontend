@@ -2,8 +2,9 @@
  * Sprint C Gap 3 — schemas factory archetype-awareness.
  *
  * Locks in the Step 1 Zod schema's two branches:
- *   - PABSON  → emisSchoolCode required (client-side "Continue" blocks)
+ *   - PABSON  → emisSchoolCode (Government school ID) required
  *   - anything else → emisSchoolCode optional
+ * Whenever a value is entered it must be digits only: exactly 9 for PABSON, 8 to 10 otherwise (the server's rule).
  *
  * Without this, someone refactoring `makeBasicInfoSchema` could silently
  * flip the requirement and the wizard would either block every tenant
@@ -12,6 +13,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import { makeBasicInfoSchema } from '../school-wizard.schemas'
+
+const t = (key: string) => key
 
 const baseValid = {
   name: 'Test School',
@@ -23,7 +26,7 @@ const baseValid = {
 
 describe('makeBasicInfoSchema(archetype)', () => {
   describe('archetype=PABSON', () => {
-    const schema = makeBasicInfoSchema('PABSON')
+    const schema = makeBasicInfoSchema('PABSON', t)
 
     it('rejects payload without emisSchoolCode', () => {
       const result = schema.safeParse({ ...baseValid })
@@ -31,7 +34,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
       if (!result.success) {
         const issue = result.error.issues.find((i) => i.path[0] === 'emisSchoolCode')
         expect(issue).toBeDefined()
-        expect(issue!.message).toMatch(/PABSON/i)
+        expect(issue!.message).toBe('wizard.validation.governmentIdRequired')
       }
     })
 
@@ -41,7 +44,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
     })
 
     it('accepts payload with emisSchoolCode', () => {
-      const result = schema.safeParse({ ...baseValid, emisSchoolCode: '31012345' })
+      const result = schema.safeParse({ ...baseValid, emisSchoolCode: '310123456' })
       expect(result.success).toBe(true)
     })
 
@@ -55,7 +58,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
   })
 
   describe('archetype=GENERIC (and all non-PABSON)', () => {
-    const schema = makeBasicInfoSchema('GENERIC')
+    const schema = makeBasicInfoSchema('GENERIC', t)
 
     it('accepts payload without emisSchoolCode', () => {
       const result = schema.safeParse({ ...baseValid })
@@ -63,11 +66,11 @@ describe('makeBasicInfoSchema(archetype)', () => {
     })
 
     it('accepts payload with emisSchoolCode', () => {
-      const result = schema.safeParse({ ...baseValid, emisSchoolCode: 'DISTRICT-42' })
+      const result = schema.safeParse({ ...baseValid, emisSchoolCode: '310123456' })
       expect(result.success).toBe(true)
     })
 
-    it('still enforces 32-char max on emisSchoolCode', () => {
+    it('rejects a malformed emisSchoolCode', () => {
       const result = schema.safeParse({
         ...baseValid,
         emisSchoolCode: 'X'.repeat(33),
@@ -77,7 +80,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
   })
 
   describe('archetype=null (fallback / pre-hydration)', () => {
-    const schema = makeBasicInfoSchema(null)
+    const schema = makeBasicInfoSchema(null, t)
 
     it('treats emisSchoolCode as optional', () => {
       // Matches the back-compat basicInfoSchema export; pre-hydration
@@ -90,7 +93,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
 
   describe('shared invariants across archetypes', () => {
     it('still rejects reversed grade ranges', () => {
-      const schema = makeBasicInfoSchema('GENERIC')
+      const schema = makeBasicInfoSchema('GENERIC', t)
       const result = schema.safeParse({
         ...baseValid,
         'gradeRange.start': '12',
@@ -100,7 +103,7 @@ describe('makeBasicInfoSchema(archetype)', () => {
     })
 
     it('still rejects mismatched schoolType × gradeRange', () => {
-      const schema = makeBasicInfoSchema('GENERIC')
+      const schema = makeBasicInfoSchema('GENERIC', t)
       const result = schema.safeParse({
         ...baseValid,
         schoolType: 'elementary' as const,

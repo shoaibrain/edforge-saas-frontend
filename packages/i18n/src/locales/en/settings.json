@@ -73,6 +73,67 @@
     "error": {
       "loadTitle": "Failed to Load Profile",
       "loadDescription": "Failed to load profile"
+    },
+    "page": {
+      "title": "Your profile",
+      "lead": "How colleagues, parents and printed receipts show you. You and your organization's admins can see this and change it.",
+      "detailsLabel": "Your details",
+      "memberSince": "Member since {{date}}",
+      "name": "Name",
+      "contact": "Contact",
+      "mobile": "Mobile",
+      "displayNameHelp": "Shown in the header, on messages and on receipts you issue.",
+      "emailHelp": "How you sign in. Ask an organization admin if it needs to change.",
+      "emailHelpAdmin": "How you sign in. It can't be changed here yet.",
+      "province": "Province",
+      "chooseProvince": "Choose a province",
+      "district": "District",
+      "municipality": "Municipality",
+      "ward": "Ward",
+      "streetOrTole": "Street or tole",
+      "stateOrRegion": "State or region",
+      "provinces": {
+        "Koshi": "Koshi Province",
+        "Madhesh": "Madhesh Province",
+        "Bagmati": "Bagmati Province",
+        "Gandaki": "Gandaki Province",
+        "Lumbini": "Lumbini Province",
+        "Karnali": "Karnali Province",
+        "Sudurpashchim": "Sudurpashchim Province"
+      },
+      "countries": {
+        "US": "United States",
+        "CA": "Canada",
+        "GB": "United Kingdom",
+        "AU": "Australia",
+        "DE": "Germany",
+        "FR": "France",
+        "IN": "India",
+        "JP": "Japan",
+        "MX": "Mexico",
+        "BR": "Brazil",
+        "NP": "Nepal"
+      },
+      "railTitle": "How others see you",
+      "railSub": "On rosters, messages and receipts",
+      "changePhoto": "Change photo",
+      "yourRoles": "Your roles",
+      "everySchool": "every school",
+      "yourAccount": "Your account",
+      "lastSignIn": "Last signed in",
+      "neverSignedIn": "Not yet",
+      "twoStep": "Two-step sign-in",
+      "twoStepOn": "On",
+      "twoStepOff": "Off · Turn on",
+      "copyAccountId": "Copy account ID for support",
+      "accountIdCopied": "Account ID copied. Paste it into your message to support.",
+      "saveMessage": "Everyone will see you as {{name}}.",
+      "street": "Street",
+      "cityOrMunicipality": "City or municipality",
+      "stateOrProvince": "State or province",
+      "nameInvalid": "Use letters, spaces, apostrophes, dots or hyphens.",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Keep it under 50 characters."
     }
   },
   "security": {
@@ -83,7 +144,7 @@
     },
     "title": "Security",
     "description": "Manage your password, two-step sign-in and active sessions",
-    "changePassword": "Change Password",
+    "changePassword": "Change password",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",
@@ -120,7 +181,8 @@
         "code": "Code from the app",
         "codeHelp": "The code changes every 30 seconds.",
         "done": "Done",
-        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone."
+        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone.",
+        "introDescription": "Three steps, about two minutes."
       },
       "errors": {
         "wrongCode": "That code isn't right. Check the app and enter the current code.",
@@ -186,6 +248,96 @@
       "title": "Security Overview",
       "description": "Quick summary of your account security.",
       "loadFailed": "Unable to load security overview."
+    },
+    "page": {
+      "title": "Sign-in & security",
+      "lead": "How you sign in, and where your account is signed in right now.",
+      "offStripTitle": "Two-step sign-in is off.",
+      "offStripAdmin": "Organization admins will need it to sign in. Setting it up takes about two minutes.",
+      "offStrip": "Add a code from your phone so a stolen password isn't enough to sign in.",
+      "onStripTitle": "Two-step sign-in is on.",
+      "onStrip": "You'll enter a code from your authenticator app when you sign in.",
+      "howTitle": "How you sign in",
+      "on": "On",
+      "off": "Off",
+      "passwordRule": "At least 8 characters, with upper and lower case letters, a number and a symbol.",
+      "passwordSet": "Set on {{date}}.",
+      "passwordDateUnknown": "There's no record of when it was set.",
+      "passwordChanged": "Password changed. Devices already signed in stay signed in; use Sign out everywhere else if you need to.",
+      "whereTitle": "Where you're signed in",
+      "whereSub": "Signing a device out takes effect within an hour.",
+      "signOutEverywhereElse": "Sign out everywhere else",
+      "signOutOthersBody": "Every other device will need to sign in again, within the hour. This one stays signed in.",
+      "signOutOneBody": "That device will need to sign in again, within the hour.",
+      "signedOutOne": "Signed out. That device may stay in for up to an hour.",
+      "signedOutOthers_one": "{{count}} other device signed out. It may stay in for up to an hour.",
+      "signedOutOthers_other": "{{count}} other devices signed out. They may stay in for up to an hour.",
+      "deviceName": "{{browser}} on {{os}}",
+      "unknownBrowser": "A browser",
+      "unknownOs": "an unknown system",
+      "lastActive": "last active {{when}}",
+      "thisDevice": "This device",
+      "signOutDevice": "Sign out {{device}}",
+      "recentTitle": "Recent sign-ins",
+      "recentSub": "If one of these wasn't you, change your password and sign out everywhere else.",
+      "recentFoot": "Kept for 180 days. Your organization's admins can also see this list.",
+      "showMore": "Show {{count}} more",
+      "signedIn": "Signed in",
+      "failure": {
+        "wrongPassword": "Didn't sign in: wrong password",
+        "wrongCode": "Didn't sign in: wrong code",
+        "tooManyAttempts": "Didn't sign in: too many tries",
+        "accountDisabled": "Didn't sign in: account disabled",
+        "twoStepRequired": "Didn't sign in: two-step sign-in needed",
+        "blocked": "Sign-in blocked",
+        "other": "Didn't sign in"
+      },
+      "intro": {
+        "appTitle": "Get an authenticator app",
+        "appBody": "on your phone. Google Authenticator, Microsoft Authenticator and 1Password all work.",
+        "scanTitle": "Scan your code",
+        "scanBody": "with the app. It appears on the next step, only on this screen.",
+        "codeTitle": "Enter the 6-digit code",
+        "codeBody": "the app shows, so we know it works.",
+        "start": "Show my code"
+      },
+      "adminTwoStepRequired": "Organization admins need two-step sign-in, and it isn't set up on your account. Ask another organization admin or EdForge support to help you set it up."
+    },
+    "v2": {
+      "status": {
+        "protectedTitle": "Your account is protected",
+        "stepsTitle_one": "{{count}} step to protect your account",
+        "stepsTitle_other": "{{count}} steps to protect your account",
+        "unknownTitle": "We couldn't check your two-step sign-in",
+        "unknownBody": "The sign-in service didn't answer, so we can't say yet whether two-step sign-in is on.",
+        "checkingTitle": "Checking your account…",
+        "turnOn": "Turn on two-step sign-in",
+        "checkAgain": "Check again"
+      },
+      "safe": {
+        "title": "How EdForge keeps your account safe",
+        "strongPassword": "Every password has to meet a strong rule.",
+        "adminTwoStep": "Organization admins must use two-step sign-in.",
+        "devices": "You can see every device you're signed in on, and sign any of them out.",
+        "recorded": "Every sign-in is recorded and kept for 180 days.",
+        "keptApart": "Each organization's data is kept apart from every other organization's."
+      },
+      "devices": {
+        "groupName_one": "{{device}} · {{count}} session",
+        "groupName_other": "{{device}} · {{count}} sessions",
+        "showAll": "Show all ({{total}})",
+        "showFewer": "Show fewer",
+        "signOutGroupTitle": "Sign out {{device}}?",
+        "signOutGroupBody_one": "That session will need to sign in again, within the hour.",
+        "signOutGroupBody_other": "All {{count}} sessions will need to sign in again, within the hour.",
+        "signedOutGroup_one": "{{count}} session signed out. It may stay in for up to an hour.",
+        "signedOutGroup_other": "{{count}} sessions signed out. They may stay in for up to an hour.",
+        "loading": "Loading your devices…",
+        "signedOutSome": "Signed out {{count}} of {{total}} sessions. Try again for the rest."
+      },
+      "recent": {
+        "loading": "Loading recent sign-ins…"
+      }
     }
   },
   "preferences": {
@@ -215,7 +367,55 @@
     "notificationCategories": "Notification Categories",
     "defaultSchool": "Default School",
     "saved": "Preferences updated successfully",
-    "saveFailed": "Failed to update preferences"
+    "saveFailed": "Failed to update preferences",
+    "page": {
+      "lead": "How EdForge looks and reads for you. Changes save as you make them.",
+      "cardLabel": "Your preferences",
+      "savesAsYouGo": "Changes save as you make them.",
+      "saved": "Saved.",
+      "thisDevice": "This device",
+      "appearance": {
+        "light": "Mint page with white panes",
+        "dark": "Deep green, calm at night",
+        "system": "Follows this device, light by day"
+      },
+      "languageSub": "Menus and messages. Names and records stay as typed.",
+      "dateOrder": "Date order",
+      "clock": "Clock",
+      "clocks": {
+        "24h": "24-hour",
+        "12h": "12-hour"
+      },
+      "startIn": "Start in",
+      "startInSub": "The school you land in after signing in. Switching in the header doesn't change it.",
+      "notifications": {
+        "title": "Notifications",
+        "sub": "What EdForge tells you about, and how it reaches you.",
+        "email": "Email",
+        "email_immediate": "As things happen",
+        "email_daily": "One email each evening",
+        "email_off": "Only sign-in alerts and password resets",
+        "digest": {
+          "immediate": "As it happens",
+          "daily": "Daily summary",
+          "off": "Off"
+        },
+        "topics": "Tell me about",
+        "topicsSub": "Sign-in alerts always come.",
+        "topic": {
+          "announcements": "Announcements",
+          "attendance": "Attendance",
+          "grades": "Marks and results",
+          "messages": "Messages",
+          "calendar": "Calendar",
+          "billing": "Fees and payments"
+        }
+      },
+      "loadFailed": "We couldn't load your preferences.",
+      "noDefault": "The school I used last",
+      "dateOrderOrg": "Today shows as {{today}}. Your organization sets the date order for everyone.",
+      "clockOrg": "Receipts and attendance show {{time}}. Your organization sets the clock for everyone."
+    }
   },
   "workspace": {
     "title": "Workspace",
@@ -328,6 +528,98 @@
         "gregorian": "Gregorian",
         "bikram_sambat": "Bikram Sambat (BS)"
       }
+    },
+    "page": {
+      "title": "Workspace",
+      "lead_one": "Money, dates and numbers for the {{count}} school in {{org}}. Schools can't change these on their own.",
+      "lead_other": "Money, dates and numbers for all {{count}} schools in {{org}}. Schools can't change these on their own.",
+      "leadUnknown": "Money, dates and numbers for every school in {{org}}. Schools can't change these on their own.",
+      "adminsOnly": "Only organization admins can open Workspace.",
+      "lockedTitle": "Currency, time zone, calendar and week are locked.",
+      "lockLine": "Locked for every school once a school year opens. Only EdForge support can change them.",
+      "heldBy": "Held by: {{list}}",
+      "unlockedTitle": "Check these before the first school year opens.",
+      "unlockedLine": "Currency, time zone, calendar and week lock for every school once a school year opens. After that, only EdForge support can change them.",
+      "regionalTitle": "Regional settings",
+      "regionalSub": "Every school uses these.",
+      "lockedSince": "Locked since the first school year opened",
+      "locksWhen": "Lock when the first school year opens",
+      "canChange": "You can change",
+      "immutable": "Set when the organization was created.",
+      "fields": {
+        "defaultCurrency": "Currency",
+        "defaultTimezone": "Time zone",
+        "defaultCalendarSystem": "Main calendar",
+        "defaultWeekStartsOn": "School week",
+        "defaultLocale": "Language",
+        "defaultDateFormat": "Date order",
+        "defaultTimeFormat": "Clock",
+        "enableDualDateDisplay": "Second calendar",
+        "defaultNumberFormat": "Number grouping"
+      },
+      "why": {
+        "currency": "Fees, receipts and reports",
+        "timezone": "Attendance, sign-ins and due dates",
+        "calendar": "School years, terms and exams",
+        "week": "Timetables and attendance days"
+      },
+      "currencies": {
+        "NPR": "Nepalese rupee (NPR)",
+        "INR": "Indian rupee (INR)",
+        "USD": "US dollar (USD)",
+        "EUR": "Euro (EUR)",
+        "GBP": "British pound (GBP)"
+      },
+      "calendars": {
+        "bikram_sambat": "Bikram Sambat",
+        "gregorian": "Gregorian (AD)"
+      },
+      "weeks": {
+        "sunday": "Starts Sunday",
+        "monday": "Starts Monday"
+      },
+      "startsWith": "Everyone starts with this and can pick their own.",
+      "secondCalendarSub": "Show the AD date beside Bikram Sambat dates",
+      "dual": {
+        "on": "BS and AD",
+        "off": "BS only"
+      },
+      "groupingSub": "How large amounts are split",
+      "identitySub": "Set when the organization joined EdForge",
+      "governingBody": "Governing body",
+      "bodies": {
+        "PABSON": "Private & Boarding Schools, Nepal",
+        "GENERIC": "None set"
+      },
+      "country": "Country",
+      "countries": {
+        "NPL": "Nepal",
+        "NP": "Nepal",
+        "USA": "United States",
+        "US": "United States",
+        "IND": "India",
+        "IN": "India"
+      },
+      "since": "On EdForge since",
+      "nameFixed": "The organization's name is set by EdForge support.",
+      "orgFallback": "Your organization",
+      "seeIt": "See it",
+      "seeItSub": "How a fee receipt reads with these settings",
+      "changes_one": "{{count}} change for all {{schools}} schools.",
+      "changes_other": "{{count}} changes for all {{schools}} schools.",
+      "changesUnknown_one": "{{count}} change for every school.",
+      "changesUnknown_other": "{{count}} changes for every school.",
+      "saveAll_one": "Save for the {{count}} school",
+      "saveAll_other": "Save for all {{count}} schools",
+      "saveAllUnknown": "Save for every school",
+      "saved": "Saved for every school.",
+      "lockToast": "{{field}}: {{reason}}",
+      "lockReason": {
+        "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
+        "immutable": "set when the organization was created and can't change.",
+        "always_editable": "couldn't be saved. Try again."
+      },
+      "lockDate": "Locked on"
     }
   },
   "common": {
@@ -1125,10 +1417,10 @@
       "website": "Website",
       "status": "Status",
       "operationalStatus": "Operational Status",
-      "edFiId": "Ed-Fi ID",
-      "leaCategory": "LEA Category",
+      "edFiId": "ID number",
+      "leaCategory": "Category",
       "charterStatus": "Charter Status",
-      "parentLea": "Parent LEA"
+      "parentLea": "Part of"
     },
     "actions": {
       "cancel": "Cancel",
@@ -1213,18 +1505,18 @@
     },
     "forms": {
       "sea": {
-        "createTitle": "Set Up State Education Agency",
-        "editTitle": "Edit State Education Agency",
-        "description": "Configure the root organization in your Ed-Fi hierarchy.",
-        "createAction": "Create SEA",
-        "updateAction": "Update SEA"
+        "createTitle": "Set up the education authority",
+        "editTitle": "Edit the education authority",
+        "description": "The education authority your organization reports to.",
+        "createAction": "Save",
+        "updateAction": "Save changes"
       },
       "lea": {
-        "createTitle": "Create District (LEA)",
-        "editTitle": "Edit District (LEA)",
-        "description": "Local Education Agencies manage schools and report to the state.",
-        "createAction": "Create District",
-        "updateAction": "Update District"
+        "createTitle": "Create district",
+        "editTitle": "Edit district",
+        "description": "Schools are grouped under these for reports.",
+        "createAction": "Create",
+        "updateAction": "Save changes"
       },
       "esc": {
         "createTitle": "Create Education Service Center",
@@ -1237,8 +1529,8 @@
     "form": {
       "identity": "Identity",
       "basicInfo": "Basic Info",
-      "edFiIdHelp": "The unique numeric code assigned by the state. If you don't have one, enter any positive integer as a placeholder.",
-      "operationalStatusHelp": "Current operating status of this organization per Ed-Fi standards.",
+      "edFiIdHelp": "The number the education authority gave this organization. If it hasn't given one, enter any whole number for now.",
+      "operationalStatusHelp": "Whether this organization is open right now.",
       "leaCategoryHelp": "The classification of this district. Independent is the most common for standard school districts.",
       "charterStatusHelp": "Only applies to charter-type organizations.",
       "parentLeaHelp": "Optional. Only needed if this district reports through another district, such as charter networks.",
@@ -1296,7 +1588,7 @@
       },
       "leaCategory": {
         "Independent": "Independent",
-        "CharterLEA": "Charter LEA",
+        "CharterLEA": "Charter",
         "Intermediate": "Intermediate",
         "SupervisoryUnion": "Supervisory Union",
         "Other": "Other"
@@ -1330,10 +1622,10 @@
       "createTitle": "Create Network",
       "editTitle": "Edit Network",
       "description": "Education Organization Networks group organizations for reporting, collaboration, or governance.",
-      "edFiIdHelp": "The unique numeric code for this network. If you don't have one, enter any positive integer as a placeholder.",
+      "edFiIdHelp": "A number for this group. If you don't have one, enter any whole number for now.",
       "networkPurpose": "Network Purpose",
-      "networkPurposeHelp": "The primary purpose of this network grouping per Ed-Fi standards.",
-      "operationalStatusHelp": "Current operating status of this network per Ed-Fi standards.",
+      "networkPurposeHelp": "What this group is for.",
+      "operationalStatusHelp": "Whether this group is active right now.",
       "createAction": "Create Network",
       "updateAction": "Update Network"
     },
@@ -1497,6 +1789,67 @@
         "assigned": "Schools assigned successfully",
         "noChanges": "No changes to apply"
       }
+    },
+    "page": {
+      "title": "Organization",
+      "adminsOnly": "Only organization admins can open Organization.",
+      "summary_one": "{{count}} school in {{locals}} {{localPlural}}",
+      "summary_other": "{{count}} schools in {{locals}} {{localPlural}}",
+      "newSchool": "New school",
+      "authoritySub": "Where your reports go",
+      "setUp": "Set up",
+      "noAuthority": "Not set up yet.",
+      "name": "Name",
+      "reportingId": "Reporting ID",
+      "website": "Website",
+      "groupsSub": "Put schools together for shared reports, like a cluster in one valley.",
+      "find": "Find a school",
+      "findPlaceholder": "Find a school, code or {{local}}",
+      "noMatch": "No schools match.",
+      "empty": "No schools yet.",
+      "emptySub": "Add the first school with New school.",
+      "school": "School",
+      "code": "Code",
+      "status": "Status",
+      "actions": "Actions",
+      "schools_one": "{{count}} school",
+      "schools_other": "{{count}} schools",
+      "move": "Move to another {{local}}",
+      "statuses": {
+        "setup": "Setting up",
+        "active": "Active",
+        "suspended": "Suspended",
+        "inactive": "Inactive",
+        "closed": "Closed"
+      },
+      "deleteTitle": "Delete {{name}}?",
+      "deleteLinked_one": "It's marked inactive, and its {{count}} school stays linked to it. Move the school first if it belongs to another {{local}}.",
+      "deleteLinked_other": "It's marked inactive, and its {{count}} schools stay linked to it. Move them first if they belong to another {{local}}.",
+      "deleteEmpty": "It's marked inactive. No schools are linked to it.",
+      "typeName": "Type {{name}} to confirm.",
+      "deleted": "{{name}} is marked inactive.",
+      "localForm": {
+        "create": "Add {{local}}",
+        "edit": "Edit {{local}}"
+      },
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "moveNamed": "Move {{name}} to another {{local}}",
+      "addTo": "Add to a {{local}}",
+      "addToNamed": "Add {{name}} to a {{local}}",
+      "authorityForm": {
+        "create": "Set up the {{authority}}",
+        "edit": "Edit the {{authority}}"
+      },
+      "groupList": {
+        "empty": "No {{groupPlural}} yet.",
+        "create": "Create {{group}}",
+        "showMembers": ", show members",
+        "hideMembers": ", hide members"
+      },
+      "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"{{none}}\" for now.",
+      "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"{{none}}\" for now.",
+      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}"
     }
   },
   "rbac": {
@@ -1537,7 +1890,7 @@
       "health-records": "Health records",
       "student-portal": "Student portal",
       "parent-portal": "Parent portal",
-      "iemis": "IEMIS",
+      "iemis": "Government reporting",
       "education-organizations": "Schools and groups",
       "gradelevels": "Grade levels",
       "staff-assignments": "Staff assignments",
@@ -1585,7 +1938,24 @@
       "expiredSub": "need a new invite",
       "disabled": "Disabled",
       "disabledSub": "cannot sign in",
-      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them."
+      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them.",
+      "notCounted": "Not counted",
+      "unavailable": "Couldn't count right now.",
+      "loading": "Counting…",
+      "head_one": "{{count}} person with an account",
+      "head_other": "{{count}} people with an account",
+      "headUncounted": "Everyone with an account",
+      "breakdown": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
+      "recent": "Signed in, last {{days}} days",
+      "recentOf": "of {{count}}",
+      "latest": "Latest: {{name}}, {{when}}",
+      "noneRecent": "No one in the last {{days}} days.",
+      "check": "To check",
+      "checkNone": "Nothing to check.",
+      "expiredFlag_one": "invitation expired",
+      "expiredFlag_other": "invitations expired",
+      "invitedFlag_one": "not accepted yet",
+      "invitedFlag_other": "not accepted yet"
     },
     "toolbar": {
       "search": "Search name or email",
@@ -1599,7 +1969,8 @@
       "export": "Export as CSV",
       "view": "View",
       "list": "List",
-      "cards": "Cards"
+      "cards": "Cards",
+      "schoolRole": "School role"
     },
     "account": {
       "active": "Active",
@@ -1616,7 +1987,7 @@
       "disabled": "Can't sign in"
     },
     "globalRole": {
-      "TenantAdmin": "Tenant admin",
+      "TenantAdmin": "Organization admin",
       "StandardUser": "Standard user"
     },
     "globalRoleHelp": {
@@ -1666,9 +2037,9 @@
       "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
-      "delete": "Delete…",
       "disable": "Disable…",
-      "enable": "Enable"
+      "enable": "Enable",
+      "cancelInvite": "Cancel invitation…"
     },
     "invite": {
       "sent": "Invite sent to {{name}}. It lasts until {{date}}."
@@ -1709,7 +2080,7 @@
     },
     "denied": {
       "title": "You can't see Users & Access",
-      "body": "Only a tenant admin can see who has an account and change their access."
+      "body": "Only an organization admin can see who has an account and change their access."
     },
     "csv": {
       "name": "Name",
@@ -1730,11 +2101,11 @@
       "notice": "{{name}} will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
       "submit": {
         "StandardUser": "Make standard user",
-        "TenantAdmin": "Make tenant admin"
+        "TenantAdmin": "Make organization admin"
       },
       "done": {
         "StandardUser": "{{name}} is now a standard user.",
-        "TenantAdmin": "{{name}} is now a tenant admin."
+        "TenantAdmin": "{{name}} is now an organization admin."
       },
       "signedOut_one": "They were signed out of {{count}} device and will sign in again with the new access.",
       "signedOut_other": "They were signed out of {{count}} devices and will sign in again with the new access."
@@ -1749,23 +2120,23 @@
       "done": "Account enabled. {{name}} can sign in again."
     },
     "delete": {
-      "title": "Delete {{name}}'s account?",
-      "body": "They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.",
-      "submit": "Delete account",
-      "done": "{{name}}'s account was deleted. Their invite no longer works."
+      "title": "Cancel {{name}}'s invitation?",
+      "body": "Their sign-in link stops working and any school role they hold ends. They stay in the list as disabled, so their history is kept.",
+      "submit": "Cancel invitation",
+      "done": "{{name}}'s invitation was cancelled."
     },
     "refusal": {
-      "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
-      "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
+      "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
+      "self": "You can't disable or demote your own account. Ask another organization admin to do it.",
       "emailInUse": "This email already has an account. Find the person in the list instead.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
       "delegation": {
-        "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
-        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
+        "SELF_MUTATION": "You can't change your own school roles. Ask an organization admin to do it.",
+        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only an organization admin can change it.",
         "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
-        "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
-        "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
+        "REACTIVATION_ADMIN_ONLY": "Only an organization admin can bring back a role that was ended.",
+        "OVERRIDES_ADMIN_ONLY": "Only an organization admin can change permission overrides.",
         "other": "A principal can give only junior roles, and only at their own school."
       },
       "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
@@ -1813,7 +2184,7 @@
       "roles": {
         "where": "{{school}} · since {{date}}",
         "none": "No school role yet. Add one so they can work at a school.",
-        "everySchool": "As a tenant admin they reach every school.",
+        "everySchool": "As an organization admin they reach every school.",
         "loadFailed": "We couldn't load their school roles.",
         "changeAt": "Change role at {{school}}",
         "end": "End…",
@@ -1841,7 +2212,9 @@
         "endSubmit": "End role",
         "ended": "{{name}}'s roles at {{school}} ended.",
         "details": "Details",
-        "detailsAt": "Role details at {{school}}"
+        "detailsAt": "Role details at {{school}}",
+        "inStaffRecord": "Change in staff record",
+        "inStaffRecordAt": "Change the role at {{school}} in their staff record"
       },
       "invite": {
         "title": "Invitations",
@@ -1926,7 +2299,8 @@
         "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",
         "disabledNote": "This account is disabled. Enabling it lets them sign in again.",
         "disable": "Disable account…",
-        "enable": "Enable account"
+        "enable": "Enable account",
+        "cancelNote": "They haven't signed in yet. Cancelling stops their sign-in link."
       },
       "refusal": {
         "roleGone": "That role had already ended. Their roles are up to date now.",
@@ -1960,10 +2334,14 @@
         "pickResource": "Choose a resource",
         "pickAction": "Choose an action",
         "addException": "Add",
-        "exceptionsAdminOnly": "Only a tenant admin can change exceptions.",
+        "exceptionsAdminOnly": "Only an organization admin can change exceptions.",
         "save": "Save",
         "saved": "Role details saved.",
-        "refused": "Only a tenant admin or this school's principal can change these details."
+        "refused": "Only an organization admin or this school's principal can change these details."
+      },
+      "twoStep": {
+        "title": "Two-step sign-in",
+        "state": "Whether it's on"
       }
     }
   },
@@ -2007,14 +2385,14 @@
     },
     "denied": {
       "title": "You can't open the audit trail",
-      "body": "Only a tenant admin, or a principal for their own school, reads the audit trail."
+      "body": "Only an organization admin, or a principal for their own school, reads the audit trail."
     },
     "people": {
       "aboutBy": "For {{name}} · by {{actor}}",
       "aStaffMember": "a staff member",
       "aStudent": "a student",
       "schoolNote": "Only changes tied to this school show here. Changes to an account itself are not tied to a school.",
-      "forbidden": "Only a tenant admin, or a principal for their own school, can read the people audit.",
+      "forbidden": "Only an organization admin, or a principal for their own school, can read the people audit.",
       "empty": "No access changes recorded yet."
     },
     "academics": {
@@ -2128,7 +2506,7 @@
       },
       "export": "Export",
       "important": "Marked as an important change",
-      "forbidden": "Only a tenant admin can read this school's audit log.",
+      "forbidden": "Only an organization admin can read this school's audit log.",
       "empty": "No changes recorded for this school yet.",
       "latestOnly_one": "Showing the latest {{count}} change.",
       "latestOnly_other": "Showing the latest {{count}} changes."
@@ -2229,13 +2607,33 @@
       "resent": "Invite resent",
       "reissued": "New invite sent",
       "clear_termination": "Termination cleared",
-      "demote_tenant_admin": "Tenant admin removed",
+      "demote_tenant_admin": "Organization admin removed",
       "disable_login": "Login disabled",
       "enable_login": "Login enabled",
       "end_assignment": "Assignment ended",
       "end_sessions": "Signed out everywhere",
       "keep_grant": "Access kept",
       "remove_staff_grant": "Staff access removed"
+    },
+    "activity": {
+      "title": "Activity",
+      "lead": "Who changed what, and when: people's access, and each school's academic records.",
+      "area": "Area",
+      "areas": {
+        "people": "People and access",
+        "academics": "Academics"
+      },
+      "today": "Today · {{date}}",
+      "yesterday": "Yesterday · {{date}}",
+      "unknownDay": "Date not recorded",
+      "shown_one": "{{count}} change shown",
+      "shown_other": "{{count}} changes shown",
+      "loadFailed": "We couldn't load activity.",
+      "peopleForbidden": "Only an organization admin, or a principal for their own schools, can see changes to people and access.",
+      "denied": {
+        "title": "You can't open Activity",
+        "body": "Only an organization admin, or a principal for their own schools, can see Activity."
+      }
     }
   },
   "yearEnd": {
@@ -2362,5 +2760,802 @@
       "apply": "Make {{year}} current",
       "done": "{{year}} is now the current year."
     }
+  },
+  "parts": {
+    "saveBar": {
+      "label": "Unsaved changes",
+      "unsaved": "You have changes that aren't saved.",
+      "discard": "Discard"
+    },
+    "waitingOnBackend": "Waiting on the backend",
+    "languages": {
+      "ne": "Nepali"
+    },
+    "receipt": {
+      "label": "Sample fee receipt",
+      "sample": "Sample",
+      "number": "Receipt",
+      "sampleNumber": "RCT-2083-00412",
+      "student": "Student",
+      "sampleStudent": "Aarav Sharma, Class 6 B",
+      "item": "Tuition fee",
+      "paid": "Paid"
+    }
+  },
+  "serverErrors": {
+    "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",
+    "self": "You can't change your own role, disable or remove yourself. Ask another organization admin.",
+    "emailInUse": "Someone in EdForge already uses that email.",
+    "delegation": "Your role at this school can't make that change.",
+    "refused": "Your role can't do this. Ask an organization admin.",
+    "accountDisabled": "This account is disabled. Enable it first.",
+    "accountActive": "This account is already active.",
+    "invalid": "That change wasn't accepted. Check the values and try again.",
+    "notFound": "We couldn't find that. It may have been removed.",
+    "conflict": "Someone else changed this while you were editing. Their version is loaded; check it and save again.",
+    "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
+    "failed": "Something went wrong. Try again."
+  },
+  "home": {
+    "pulse": {
+      "label": "Your organization today",
+      "invite": "Invite person",
+      "people": {
+        "label": "People who can sign in",
+        "unit_one": "across {{count}} school",
+        "unit_other": "across {{count}} schools",
+        "loading": "Counting…",
+        "capped": "Too many to count here yet",
+        "unavailable": "Couldn't count right now",
+        "caption": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
+        "bar": "{{active}} active, {{invited}} invited, {{expired}} invitations expired, {{disabled}} disabled",
+        "link": "Users & access →"
+      },
+      "schools": {
+        "label": "Schools",
+        "unit_one": "school",
+        "unit_other": "schools",
+        "capped": "More than one page; open Organization for the list",
+        "caption": "{{active}} active · {{setup}} setting up",
+        "bar": "{{active}} active, {{setup}} setting up",
+        "link": "Organization →",
+        "unavailable": "Couldn't load the schools right now"
+      },
+      "check": {
+        "label": "To check",
+        "expired_one": "invitation expired",
+        "expired_other": "invitations expired",
+        "twoStepOff": "Your two-step sign-in is off",
+        "caption": "Pick one to fix it",
+        "none": "Nothing to check"
+      },
+      "notCounted": "Not counted"
+    },
+    "twoStep": {
+      "title": "Two-step sign-in is off.",
+      "body": "Add a code from your phone so a stolen password isn't enough to sign in.",
+      "action": "Turn on"
+    },
+    "theme": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "This device"
+    },
+    "you": {
+      "title": "You",
+      "sub": "You and your organization's admins can see this",
+      "profile": "Your profile",
+      "profileSub": "Name, phone and address",
+      "preferences": "Preferences",
+      "preferencesSub": "Theme, language, dates and the school you start in",
+      "security": "Sign-in & security",
+      "securitySub": "Password, two-step sign-in and devices"
+    },
+    "school": {
+      "sub": "The school picked in the header",
+      "profile": "School overview",
+      "profileSub": "The year, the school day, grades, rooms and attendance",
+      "branding": "Branding",
+      "brandingSub": "Logo and colour on report cards and receipts",
+      "activity": "Activity",
+      "activitySub": "Who changed whose access at this school",
+      "fees": "Fee structures",
+      "feesSub": "What each grade pays",
+      "gateways": "Payment gateways",
+      "gatewaysSub": "Online payments and bank accounts",
+      "opensInFinance": "Opens in Finance"
+    },
+    "yourSchools": {
+      "title": "Your schools",
+      "sub": "Your roles at each school. Ask the school to change one.",
+      "unknown": "A school"
+    },
+    "org": {
+      "title": "Organization",
+      "sub": "Applies to every school",
+      "workspace": "Workspace",
+      "workspaceSub": "Currency, calendar, time zone and display formats",
+      "organization": "Organization",
+      "organizationSub": "Schools and how they are grouped",
+      "access": "Users & access",
+      "accessSub": "People, invitations and roles at each school",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "roles": "Roles & permissions",
+      "rolesSub": "What each of the 9 school roles can do",
+      "activity": "Activity",
+      "activitySub": "Who changed whose access, where and when"
+    },
+    "privacy": "You and your organization's admins can see your personal settings.",
+    "privacyLink": "How EdForge keeps your data"
+  },
+  "orgLabels": {
+    "pabson": {
+      "authority": "Education authority",
+      "local": "District",
+      "localPlural": "districts",
+      "addLocal": "District",
+      "noLocal": "No district",
+      "group": "Group",
+      "groupPlural": "Groups"
+    },
+    "generic": {
+      "authority": "State education agency",
+      "local": "Local education agency",
+      "localPlural": "local education agencies",
+      "addLocal": "Local education agency",
+      "noLocal": "No local education agency",
+      "group": "Network",
+      "groupPlural": "Networks"
+    }
+  },
+  "schoolProfile": {
+    "label": "School profile",
+    "moves": {
+      "active": {
+        "menu": "Activate",
+        "title": "Activate {{name}}?",
+        "body": "It becomes an active school, using its current school year.",
+        "confirm": "Activate",
+        "done": "The school is active."
+      },
+      "suspended": {
+        "menu": "Suspend",
+        "title": "Suspend {{name}}?",
+        "body": "It stays on record and can be made active again.",
+        "confirm": "Suspend",
+        "done": "The school is suspended."
+      },
+      "inactive": {
+        "menu": "Make inactive",
+        "title": "Make {{name}} inactive?",
+        "body": "It stays on record and can be made active again.",
+        "confirm": "Make inactive",
+        "done": "The school is inactive."
+      },
+      "closed": {
+        "menu": "Close for good",
+        "title": "Close {{name}} for good?",
+        "body": "A closed school can't be opened again. It needs no school year open.",
+        "confirm": "Close for good",
+        "done": "The school is closed."
+      }
+    },
+    "delete": {
+      "menu": "Delete school",
+      "title": "Delete {{name}}?",
+      "removed": "It's still setting up, so it is removed for good, with everything set up for it.",
+      "inactive": "It becomes inactive. Its records stay, and it can be made active again.",
+      "type": "Type {{name}} to confirm.",
+      "confirm_removed": "Remove for good",
+      "confirm_inactive": "Make inactive",
+      "done": "Done."
+    },
+    "setup": {
+      "activate": "Activate school",
+      "done": "Done",
+      "todo": "To do",
+      "adminOpens": "An organization admin opens the school once these are done."
+    },
+    "requirements": {
+      "academic_year_active": "Open a school year",
+      "current_academic_year": "Mark a school year as current",
+      "grading_periods": "Add at least 4 terms",
+      "bell_schedule": "Set a bell schedule",
+      "calendar_generated": "Make the school calendar",
+      "other": "Finish a set-up step"
+    },
+    "careful": {
+      "rebuild": "Rebuild this year's calendar",
+      "rebuildSub": "Holidays and school days go back to the year's template. Changes made by hand are lost.",
+      "rebuildButton": "Rebuild",
+      "confirmTitle": "Rebuild the {{year}} calendar?",
+      "confirmBody_one": "{{count}} day goes back to the template, and changes made by hand are lost.",
+      "confirmBody_other": "{{count}} days go back to the template, and changes made by hand are lost.",
+      "typeYear": "Type {{year}} to confirm."
+    },
+    "readOnly": "Only organization admins can change a school's profile.",
+    "identity": "Identity",
+    "location": "Location and contact",
+    "schoolDay": "School day",
+    "fields": {
+      "name": "Display name",
+      "shortName": "Short name",
+      "code": "School code",
+      "governmentId": "Government school ID",
+      "type": "School type",
+      "website": "Website",
+      "phone": "Phone",
+      "email": "Email",
+      "days": "Open on",
+      "calendar": "Calendar",
+      "start": "Starts",
+      "end": "Ends",
+      "period": "Period length",
+      "periodMinutes": "Period length, in minutes"
+    },
+    "codeFixed": "Used on receipts and reports. It never changes.",
+    "governmentIdFixed": "Set when the school was created. It can't change.",
+    "notSet": "Not set",
+    "changeInOrganization": "Change in Organization",
+    "types": {
+      "elementary": "Primary school",
+      "middle": "Lower secondary school",
+      "high": "Secondary school",
+      "k12": "Basic and secondary school",
+      "charter": "Charter school",
+      "private": "Private school",
+      "vocational": "Vocational school",
+      "special_education": "Special education school"
+    },
+    "days": {
+      "sunday": "Sun",
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat"
+    },
+    "lockedByYear": "Locked while {{year}} is open.",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "saved": "School profile saved.",
+    "firstYear": {
+      "title": "This is the first school year to open.",
+      "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:",
+      "ifFirst": "If no school in your organization has opened a school year yet, opening this one locks currency, time zone, calendar and week for every school, for good."
+    },
+    "validation": {
+      "name": "Enter a name of 2 to 100 characters.",
+      "email": "Enter an email address, like office@school.edu.",
+      "website": "Enter a full web address, starting with https://.",
+      "phone": "Enter the number with its country code, like +977 1 4000000.",
+      "cantClear": "This can't be left empty once it's set. Enter a new one instead.",
+      "required": "Fill this in to save the address.",
+      "days": "Pick at least one school day.",
+      "times": "The school day must end after it starts.",
+      "period": "Enter a period length from 15 to 180 minutes.",
+      "fixFirst": "Some fields need fixing before this can be saved."
+    }
+  },
+  "brandingPage": {
+    "title": "Branding",
+    "lead": "How {{name}} appears on invoices, receipts and other printed documents. Each school has its own.",
+    "readOnly": "You can see this school's branding. Organization admins and the principal can change it.",
+    "cardLabel": "Document branding",
+    "sections": {
+      "identity": "School identity",
+      "contact": "Contact on documents",
+      "colours": "Colours",
+      "assets": "Logo and signature"
+    },
+    "receiptTitle": "On a receipt",
+    "receiptSub": "Updates as you type",
+    "saveMessage": "New documents use these details. Documents already sent stay as they were.",
+    "validation": {
+      "hex": "Enter a colour as # and six hex digits, like #0F766E.",
+      "email": "Enter an email address, like office@school.edu.",
+      "bothColours": "Pick both colours, or clear both.",
+      "address": "Use up to 4 lines of at most 120 characters each."
+    },
+    "swatches": {
+      "label": "Ready colours for {{name}}",
+      "teal": "Teal",
+      "blue": "Blue",
+      "green": "Green",
+      "violet": "Violet",
+      "gold": "Gold",
+      "orange": "Orange",
+      "red": "Red"
+    }
+  },
+  "wizard": {
+    "header": {
+      "back": "Back",
+      "createTitle": "Add a school",
+      "createLead": "Fill in these steps to add a school to your organization.",
+      "editTitle": "Edit school",
+      "editLead": "Change this school's details."
+    },
+    "workspaceBanner": {
+      "text": "Your workspace settings aren't confirmed yet, so this school may get the wrong calendar.",
+      "link": "Check workspace settings first"
+    },
+    "steps": {
+      "basic": {
+        "title": "Details",
+        "description": "Name, code, type and grades"
+      },
+      "location": {
+        "title": "Address",
+        "description": "Where the school is and how to reach it"
+      },
+      "organization": {
+        "description": "Optional. You can add this later."
+      },
+      "review": {
+        "title": "Review",
+        "description": "Check the details, then create the school."
+      }
+    },
+    "actions": {
+      "create": "Create school",
+      "save": "Save changes"
+    },
+    "toasts": {
+      "created": "School created",
+      "updated": "School saved",
+      "fixFields_one": "{{count}} field needs fixing",
+      "fixFields_other": "{{count}} fields need fixing"
+    },
+    "errors": {
+      "fieldRejected": "This wasn't accepted. Check it and try again."
+    },
+    "optional": "Optional",
+    "basic": {
+      "name": {
+        "label": "School name",
+        "placeholder": "e.g. Sunrise Secondary School"
+      },
+      "shortName": {
+        "label": "Short name",
+        "placeholder": "e.g. Sunrise",
+        "help": "Optional. Shown where the full name doesn't fit."
+      },
+      "schoolCode": {
+        "label": "School code",
+        "placeholder": "e.g. SSS",
+        "help": "2 to 10 letters or numbers. You can't change it after the school is created."
+      },
+      "schoolType": {
+        "label": "School type"
+      },
+      "governmentId": {
+        "label": "Government school ID",
+        "placeholder": "e.g. 123456789",
+        "helpRequired": "The 9-digit ID the government gave this school. You can't change it after the school is created.",
+        "helpOptional": "Optional. The ID the government gave this school, 8 to 10 digits. You can't change it after the school is created."
+      },
+      "grades": {
+        "label": "Grades",
+        "first": "Lowest grade",
+        "last": "Highest grade",
+        "between": "to"
+      }
+    },
+    "schoolTypes": {
+      "elementary": "Primary school",
+      "middle": "Lower secondary school",
+      "high": "Secondary school",
+      "k12": "Basic and secondary school",
+      "charter": "Charter school",
+      "private": "Private school",
+      "vocational": "Vocational school",
+      "special_education": "Special education school"
+    },
+    "grades": {
+      "numbered": "Grade {{grade}}",
+      "ECD": "ECD (early childhood)",
+      "PPC": "PPC (pre-primary class)",
+      "PG": "Playgroup",
+      "NUR": "Nursery",
+      "LKG": "Lower KG",
+      "UKG": "Upper KG",
+      "PK": "Pre-K",
+      "K": "Kindergarten"
+    },
+    "countries": {
+      "NPL": "Nepal",
+      "USA": "United States",
+      "IND": "India",
+      "GBR": "United Kingdom",
+      "CAN": "Canada",
+      "AUS": "Australia",
+      "OTHER": "Other"
+    },
+    "location": {
+      "addressHeading": "Address",
+      "contactHeading": "Contact",
+      "yearHeading": "School year",
+      "choose": "Choose one",
+      "address": {
+        "street1": "Street address",
+        "street2": "Address line 2",
+        "city": "City or town",
+        "state": "State or province",
+        "zipCode": "Postal code",
+        "region": "Region or county",
+        "wardNumber": "Ward number",
+        "municipality": "Municipality",
+        "district": "District",
+        "province": "Province",
+        "country": "Country"
+      },
+      "provinces": {
+        "Koshi": "Koshi Province",
+        "Madhesh": "Madhesh Province",
+        "Bagmati": "Bagmati Province",
+        "Gandaki": "Gandaki Province",
+        "Lumbini": "Lumbini Province",
+        "Karnali": "Karnali Province",
+        "Sudurpashchim": "Sudurpashchim Province"
+      },
+      "phone": "Phone number",
+      "phonePlaceholder": "{{prefix}} …",
+      "email": "Email address",
+      "emailPlaceholder": "office@example.com",
+      "website": "Website",
+      "websitePlaceholder": "https://example.com",
+      "calendarType": {
+        "label": "Terms in the school year",
+        "help": "You can add the term dates later.",
+        "options": {
+          "annual": "1 term (the whole year)",
+          "semester": "2 terms",
+          "trimester": "3 terms",
+          "quarter": "4 terms"
+        }
+      },
+      "workspaceNote": "Time zone, language and calendar are set once for the whole organization, in Workspace settings."
+    },
+    "organization": {
+      "help": "Pick the one this school is part of.",
+      "principalLater": "You can add the principal later, in the school's profile."
+    },
+    "review": {
+      "heading": "Check the school's details",
+      "lead": "Make sure everything is right before you create the school.",
+      "notProvided": "Not added. You can add it later.",
+      "gradeRange": "{{first}} to {{last}}"
+    },
+    "validation": {
+      "nameLength": "Enter a school name of 2 to 100 characters.",
+      "schoolCodeLength": "Enter a school code of 2 to 10 characters.",
+      "schoolType": "Choose a school type.",
+      "gradeStart": "Choose the lowest grade.",
+      "gradeEnd": "Choose the highest grade.",
+      "gradeOrder": "The lowest grade must come before the highest grade.",
+      "gradesDontFitType": "These grades don't match the school type ({{type}}). Change the grades or the type.",
+      "governmentIdRequired": "Enter the Government school ID.",
+      "governmentIdFormat": "The Government school ID must be exactly 9 digits.",
+      "email": "Enter an email address like office@example.com.",
+      "website": "Enter the full web address, starting with https://",
+      "addressIncomplete": "Fill in all of these to save the address: {{fields}}.",
+      "governmentIdFormatRange": "The Government school ID must be 8 to 10 digits."
+    }
+  },
+  "rolesPage": {
+    "title": "Roles & permissions",
+    "lead": "EdForge sets what each school role can do. You choose who holds it in <access>Users & access</access>. <admins>Organization admins</admins> can do everything at every school.",
+    "about": {
+      "Principal": "Runs one school",
+      "VicePrincipal": "Deputy to the principal",
+      "Teacher": "Marks and attendance for their classes",
+      "Accountant": "Fees, payments and receipts",
+      "Counselor": "Guidance and wellbeing",
+      "Nurse": "Health records and student care",
+      "Staff": "Front office and operations",
+      "Student": "Their own timetable, marks and fees",
+      "Parent": "Their own children only"
+    },
+    "held_one": "Held by {{count}} person",
+    "held_other": "Held by {{count}} people",
+    "heldNobody": "Nobody yet",
+    "heldNotCounted": "Held by — people",
+    "heldCounting": "Counting…",
+    "heldCappedHint": "Too many people to count here. Open Users & access to see who holds it.",
+    "heldUnavailableHint": "Couldn't count who holds it right now. Open Users & access to see.",
+    "footer": "Read-only. EdForge updates these for every school when a role changes. Ask your EdForge contact if a role needs to do more.",
+    "loading": "Loading roles…",
+    "loadFailed": "Couldn't load the roles.",
+    "refused": "Your role can't see the school roles.",
+    "retry": "Try again",
+    "denied": {
+      "title": "You can't open Roles & permissions",
+      "body": "Ask an organization admin if you need to see what each role can do."
+    },
+    "resources": {
+      "students": "Students",
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "grades": "Grades",
+      "attendance": "Attendance",
+      "enrollment": "Enrollment",
+      "courses": "Courses",
+      "scheduling": "Scheduling",
+      "reports": "Reports",
+      "settings": "Settings",
+      "branding": "Branding",
+      "pdf-templates": "Document templates",
+      "billing": "Billing",
+      "payroll": "Payroll",
+      "expenses": "Expenses",
+      "special-programs": "Special programs",
+      "health-records": "Health records",
+      "student-portal": "Student portal",
+      "parent-portal": "Parent portal",
+      "iemis": "Government reporting",
+      "education-organizations": "Schools and groups",
+      "gradelevels": "Grade levels",
+      "staff-assignments": "Staff assignments",
+      "employment-history": "Employment history"
+    },
+    "categories": {
+      "academic": "Academics",
+      "student-management": "Students",
+      "staff-management": "Staff",
+      "finance": "Finance",
+      "health": "Health",
+      "scheduling": "Scheduling",
+      "portal": "Portals",
+      "administration": "Administration",
+      "organization": "Organization"
+    },
+    "actions": {
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "manage": "Manage",
+      "export": "Export",
+      "approve": "Approve",
+      "send": "Send",
+      "configure": "Configure",
+      "school": "School settings",
+      "import": "Import",
+      "verify-code": "Verify codes",
+      "view-audit": "View audit",
+      "manage-templates": "Manage templates"
+    },
+    "cardsLabel": "School roles",
+    "canDo": {
+      "everything": "Can see and change everything in a school.",
+      "everyArea": "Can see everything, and change some of it in every area.",
+      "changeAndView": "Can change {{change}}. Can only see {{view}}.",
+      "change": "Can change {{change}}.",
+      "view": "Can only see {{view}}.",
+      "nothing": "Can't see or change anything by default."
+    },
+    "showDetail": "See what {{role}} can do",
+    "hideDetail": "Hide what {{role}} can do",
+    "detailLabel": "What {{role}} can do",
+    "level": {
+      "change": "Can change",
+      "view": "Can view",
+      "none": "Can't do"
+    },
+    "detail": {
+      "can": "Can: {{actions}}",
+      "cannot": "Can't: {{actions}}"
+    },
+    "empty": "No school roles came back from the server. Try again in a moment."
+  },
+  "schoolPages": {
+    "noSchool": "Pick a school in the header to see its settings.",
+    "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
+    "title": "School",
+    "about": {
+      "title": "About the school",
+      "lead": "Its name, codes, place and contact, and the school day."
+    },
+    "overview": {
+      "title": "School overview",
+      "status": {
+        "active": "Open",
+        "setup": "Setting up",
+        "suspended": "Paused",
+        "inactive": "Inactive",
+        "closed": "Closed"
+      },
+      "counts": {
+        "students": "Students",
+        "staff": "Staff",
+        "classes": "Classes"
+      },
+      "notServed": "Not available yet",
+      "year": {
+        "title": "This school year",
+        "none": "No school year yet. Add one to see the year here.",
+        "open": "Open School year",
+        "term": "Term {{n}} of {{of}} · {{name}}",
+        "today": "Today · {{date}}",
+        "toGo_one": "{{n}} school day to go",
+        "toGo_other": "{{n}} school days to go"
+      },
+      "facts": {
+        "schoolDays": "School days",
+        "holidays": "Holidays",
+        "examWeeks": "Exam weeks",
+        "hours": "School day"
+      },
+      "ready": {
+        "title": "Get it ready",
+        "sub": "{{done}} of {{total}} done. Finish these, then open the school.",
+        "step": "{{n}}.",
+        "next": "Next: {{step}}"
+      },
+      "areas": {
+        "label": "This school's settings",
+        "about": "About the school",
+        "aboutSub": "Name, codes, place and contact",
+        "grades": "Grades and classes",
+        "gradesSub": "Which grades the school teaches",
+        "rooms": "Rooms and departments",
+        "roomsSub": "Buildings, rooms and departments",
+        "attendance": "Attendance rules",
+        "attendanceSub": "How attendance is taken and counted",
+        "branding": "Branding",
+        "brandingSub": "How documents and receipts look",
+        "history": "Change history",
+        "historySub": "Who changed what at this school"
+      },
+      "chip": {
+        "complete": "Complete",
+        "missing": "Details missing",
+        "grades_one": "{{n}} grade",
+        "grades_other": "{{n}} grades",
+        "notSet": "Not set",
+        "set": "Set"
+      },
+      "policy": {
+        "daily_presence": "Once a day",
+        "per_section_granular": "Class by class"
+      },
+      "careful": {
+        "title": "Pause or close this school",
+        "sub": "These change who can use the school. Each asks first.",
+        "delete": "Delete this school"
+      }
+    },
+    "grades": {
+      "title": "Grade levels",
+      "lead": "The grades this school teaches. Classes, fees and report cards use this list.",
+      "cardTitle": "Grades taught",
+      "cardSub": "Tick each grade this school runs.",
+      "bands": {
+        "earlyChildhood": "Early childhood",
+        "primary": "Primary",
+        "middle": "Middle",
+        "high": "High / secondary"
+      },
+      "picked_one": "{{count}} of {{total}} picked",
+      "picked_other": "{{count}} of {{total}} picked",
+      "readOnly": "You can see this school's grades but not change them. Ask the principal or an organization admin.",
+      "pickOne": "Pick at least one grade before saving.",
+      "saved": "Grade levels saved",
+      "reporting": {
+        "toggle": "How these are reported",
+        "lead": "When the school sends its numbers to the government, each grade is counted under one of these names. The list of grades is the same for every school; to add one, contact EdForge support.",
+        "eyebrow": "Grade, then the name it is counted under"
+      }
+    },
+    "rooms": {
+      "title": "Rooms and departments",
+      "lead": "The rooms timetables can use, and the departments that group this school's teachers and subjects."
+    },
+    "attendance": {
+      "title": "Attendance rules",
+      "lead": "How teachers take attendance at this school, and how a school day counts.",
+      "cardTitle": "How attendance is taken",
+      "cardSub": "Choose how this school records each day's attendance and adds it up.",
+      "current": "Now: {{mode}}",
+      "source": {
+        "school": "Chosen for this school",
+        "archetype": "The usual setting for your organization's schools",
+        "default": "The usual setting"
+      },
+      "modes": {
+        "daily_presence": {
+          "label": "Once a day",
+          "description": "A student is present for the day if they attend any class. Once one teacher marks them, other teachers see that mark locked; they can still mark the student late or excused."
+        },
+        "per_section_granular": {
+          "label": "Class by class",
+          "description": "Each class takes its own attendance. A student's day counts as present when they attend enough of their classes."
+        }
+      },
+      "threshold": {
+        "title": "Classes needed for a present day",
+        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value for now; a school setting is coming.",
+        "value": "{{pct}}%"
+      },
+      "adminOnly": "Only organization admins can change how attendance is taken.",
+      "saved": "Attendance is now taken: {{mode}}"
+    },
+    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it."
+  },
+  "schoolYearPage": {
+    "yearTitle": "School year {{year}}",
+    "title": "School year",
+    "lead": "Set the year's dates, terms and exam weeks, holidays and events, and what a school day looks like.",
+    "switcher": {
+      "label": "Year",
+      "option": "{{year}} · {{status}}",
+      "planNext": "Plan next year"
+    },
+    "stepsLabel": "Steps to set up the year",
+    "stepNumber": "Step {{n}}:",
+    "steps": {
+      "dates": "Year dates",
+      "terms": "Terms and exam weeks",
+      "holidays": "Holidays and events",
+      "day": "A school day"
+    },
+    "state": {
+      "done": "Done",
+      "todo": "To do"
+    },
+    "holidays": {
+      "add": "Add holiday or event",
+      "changeDay": "Change {{date}}",
+      "pickDay": "Pick a day in the month to change it on its own."
+    }
+  },
+  "calendar": {
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayDateBs": "{{weekday}} {{bs}}, {{ad}}",
+    "dayDateAd": "{{weekday}} {{ad}}",
+    "holiday": "Holiday: {{name}}",
+    "event": "Event: {{name}}",
+    "exam": "Exam: {{name}}",
+    "examOfTerm": "{{term}} exam",
+    "details": {
+      "label": "What's on {{date}}",
+      "close": "Close day details",
+      "noTerm": "Not in a term",
+      "nothing": "Nothing on the calendar this day."
+    },
+    "legend": {
+      "label": "Calendar key",
+      "holiday": "Holiday (school closed)",
+      "event": "Event (school open)",
+      "exam": "Exam days"
+    },
+    "month": {
+      "terms": "Terms this month",
+      "gridLabel": "Days of {{month}}"
+    },
+    "year": {
+      "label": "School year",
+      "noTerm": "No term",
+      "exams": "Exams: {{names}}",
+      "holidays_one": "{{n}} holiday",
+      "holidays_other": "{{n}} holidays",
+      "events_one": "{{n}} event",
+      "events_other": "{{n}} events"
+    },
+    "unnamedHoliday": "Holiday",
+    "unnamedEvent": "School event"
+  },
+  "staffAttendance": {
+    "title": "Staff attendance",
+    "body": "Mark each morning who is in: present, late, half day, absent or on leave. Leave already approved is filled in for you. Turn it off and People hides Attendance; days already marked are kept.",
+    "adminOnly": "Only a school admin can turn this on or off.",
+    "turnedOn": "Staff attendance is on. It shows in People › Attendance.",
+    "turnedOff": "Staff attendance is off.",
+    "failed": "Staff attendance could not be changed. Try again."
   }
 }

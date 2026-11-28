@@ -10,7 +10,6 @@ import type { ExtraConfig } from '@edforge/api-client'
 import type {
   Tenant,
   School,
-  SchoolYear,
   WorkspaceSettings,
   SchoolConfiguration,
   Department,
@@ -104,9 +103,23 @@ export async function updateTenant(tenantId: string, data: Partial<Tenant>): Pro
 // SCHOOL API
 // ============================================================================
 
+/** A school as the shell reads it, with the fields the profile shows beyond `School`. */
+export type SchoolRecord = School & {
+  shortName?: string
+  website?: string
+  localEducationAgencyId?: string | null
+  /** The address exactly as the server sent it, so an edit can send it back whole. */
+  rawAddress?: Record<string, unknown> | null
+}
+
 // Helper to map API school format to Frontend School interface
-function mapApiSchool(apiSchool: any, tenantId?: string): School {
+function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
   return {
+    shortName: apiSchool.shortName,
+    website: apiSchool.website,
+    emisSchoolCode: apiSchool.emisSchoolCode,
+    localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
+    rawAddress: apiSchool.address ?? null,
     id: apiSchool.schoolId || apiSchool.id,
     tenantId: apiSchool.tenantId || tenantId || '',
     name: apiSchool.name,
@@ -190,7 +203,7 @@ export async function getSchoolsPaginated(
 /**
  * Get a single school by ID
  */
-export async function getSchool(schoolId: string): Promise<School> {
+export async function getSchool(schoolId: string): Promise<SchoolRecord> {
   const data = await apiGet<any>(`/schools/${schoolId}`)
   return mapApiSchool(data)
 }
@@ -284,27 +297,6 @@ export async function getActivationRequirements(
  */
 export async function deleteSchool(schoolId: string): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}`)
-}
-
-// ============================================================================
-// SCHOOL YEAR API (Legacy - kept for backward compatibility)
-// ============================================================================
-
-/**
- * Get school years for a tenant
- * @deprecated Use getAcademicYears instead
- */
-export async function getSchoolYears(tenantId: string): Promise<SchoolYear[]> {
-  return apiGet<SchoolYear[]>(`/school-years`, { tenantId })
-}
-
-/**
- * Get the current/active school year
- * @deprecated Use getCurrentAcademicYear instead
- */
-export async function getCurrentSchoolYear(tenantId: string): Promise<SchoolYear | null> {
-  const years = await getSchoolYears(tenantId)
-  return years.find(y => y.isCurrent) ?? null
 }
 
 // ============================================================================
@@ -999,8 +991,6 @@ export const tenantService = {
   deleteHoliday,
 
   // School Years (Legacy)
-  getSchoolYears,
-  getCurrentSchoolYear,
 
   // Audit Log
   getAuditLog,

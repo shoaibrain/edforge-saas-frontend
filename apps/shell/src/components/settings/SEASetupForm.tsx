@@ -34,13 +34,15 @@ export interface SEASetupFormProps {
   open: boolean
   onClose: () => void
   existingSea?: SeaResponseDto | null
+  /** The dialog title in the tenant's words (org-labels.ts); a generic one otherwise. */
+  title?: string
 }
 
 // ============================================================================
 // COMPONENT
 // ============================================================================
 
-export function SEASetupForm({ open, onClose, existingSea }: SEASetupFormProps) {
+export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupFormProps) {
   const { t } = useTranslation('settings')
   const isEdit = !!existingSea
   const mutation = useCreateOrUpdateSea()
@@ -111,7 +113,7 @@ export function SEASetupForm({ open, onClose, existingSea }: SEASetupFormProps) 
     <Modal
       open={open}
       onClose={guardedClose}
-      title={isEdit ? t('organization.forms.sea.editTitle') : t('organization.forms.sea.createTitle')}
+      title={title ?? (isEdit ? t('organization.forms.sea.editTitle') : t('organization.forms.sea.createTitle'))}
       description={t('organization.forms.sea.description')}
       size="2xl"
     >

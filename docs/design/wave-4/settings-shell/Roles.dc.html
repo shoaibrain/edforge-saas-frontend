@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roles &amp; permissions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="edforge/tokens.css">
+<link rel="stylesheet" href="edforge/settings.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:var(--shell-page-bg)}
+a{color:var(--crayon-teal-ink)}a:hover{color:var(--text-primary)}
+</style>
+</helmet>
+<div class="sg" data-theme="{{theme}}">
+  <header class="top">
+    <button type="button" class="burger" aria-label="Collapse sidebar"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+    <div class="pop"><button type="button" class="trig" aria-haspopup="true" aria-expanded="false" aria-label="School: Scoggins Middle School, Organization admin. Switch school"><span class="mono">SM</span><span class="nm"><b>Scoggins Middle School</b><span>Organization admin · 2083</span></span><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="Main.dc.html">Settings</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>Roles &amp; permissions</b></nav>
+    <span class="sp"></span>
+    <button type="button" class="avbtn" aria-label="Your account, Asha Karki"><span class="ava a36"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="var(--crayon-violet-soft)"></rect><path d="M10 64c1-13 10-20 22-20s21 7 22 20z" fill="var(--crayon-teal)"></path><path d="M26 40h12v7a6 6 0 0 1-12 0z" fill="#e3ab84"></path><circle cx="32" cy="29" r="12.5" fill="#f1c4a0"></circle><path d="M19.2 30c-1.6-10 4.4-17.5 13.3-17.5 8.6 0 14.2 6.6 12.6 16.4-2.4-5.2-7.6-7.8-12.6-7.8-5.6 0-10.6 3.2-13.3 8.9z" fill="#2a211e"></path><path d="M19.4 28c-2.3 6-1.4 13 1.6 17 0-6 .6-11.4-1.6-17zM44.8 28c2.3 6 1.4 13-1.6 17 0-6-.6-11.4 1.6-17z" fill="#2a211e"></path><circle cx="27.4" cy="30.5" r="1.5" fill="#2a211e"></circle><circle cx="36.6" cy="30.5" r="1.5" fill="#2a211e"></circle><path d="M28.6 35.6c2 1.5 4.8 1.5 6.8 0" fill="none" stroke="#2a211e" stroke-width="1.5" stroke-linecap="round"></path></svg></span></button>
+  </header>
+  <div class="frame">
+    <nav class="nav" aria-label="Settings">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Home</a>
+      <a href="Main.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>Overview</a>
+      <div class="nh">You</div>
+      <a href="Profile.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0"></path><circle cx="12" cy="10" r="4"></circle><circle cx="12" cy="12" r="10"></circle></svg>Your profile</a>
+      <a href="Preferences.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>Preferences</a>
+      <a href="Security.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Sign-in &amp; security</a>
+      <div class="nh">This school</div>
+      <a href="School.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>School profile</a>
+      <a href="Branding.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Branding</a>
+      <div class="nh">Organization</div>
+      <a href="Workspace.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>Workspace</a>
+      <a href="Organization.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Organization</a>
+      <a href="Access.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="m16 19 2 2 4-4"></path></svg>Users &amp; access</a>
+      <a class="on" href="Roles.dc.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M6.376 18.91a6 6 0 0 1 11.249.003"></path><circle cx="12" cy="11" r="4"></circle></svg>Roles &amp; permissions</a>
+      <a href="Activity.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Activity</a>
+    </nav>
+    <main class="pane">
+      <div class="wrap">
+        <h1 class="sr">Roles &amp; permissions</h1>
+        <div class="ctx"><span>EdForge sets what each school role can do. You choose who holds it in <a href="Access.dc.html">Users &amp; access</a>. Organization admins can do everything at every school.</span></div>
+        <div class="chips" role="group" aria-label="School role"><sc-for list="{{roles}}" as="r" hint-placeholder-count="9"><button type="button" class="{{r.cls}}" aria-pressed="{{r.on}}" onClick="{{r.pick}}">{{r.l}}</button></sc-for></div>
+
+        <section class="card" aria-labelledby="h-role">
+          <div class="h"><div><h2 id="h-role">{{name}}</h2><p>{{desc}}</p></div><div class="r"><a class="go-link" href="Access.dc.html">{{held}}</a></div></div>
+          <div class="b">
+            <div class="tools">
+              <span class="muted">Compare with</span>
+              <span class="rel"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="{{cmpOpenA}}" onClick="{{toggleCmp}}"><b>{{cmpL}}</b><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                <sc-if value="{{cmpOpen}}" hint-placeholder-val="{{false}}">
+                  <div class="langlist" role="listbox" aria-label="Compare with" style="left: 0; right: auto; width: 240px;">
+                    <sc-for list="{{cmps}}" as="o" hint-placeholder-count="5"><button type="button" class="langopt" role="option" aria-selected="{{o.on}}" onClick="{{o.pick}}"><span class="t"><b>{{o.l}}</b></span><sc-if value="{{o.sel}}" hint-placeholder-val="{{false}}"><svg class="i ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button></sc-for>
+                  </div>
+                </sc-if></span>
+              <sc-if value="{{noCmp}}" hint-placeholder-val="{{true}}">
+                <span class="meta"><span class="lg"><span class="mk yes"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>allowed</span><span class="lg"><span class="mk no">–</span>not allowed</span><span class="lg">blank: doesn't apply</span></span>
+              </sc-if>
+              <sc-if value="{{hasCmp}}" hint-placeholder-val="{{false}}">
+                <span class="meta"><span class="lg"><span class="mk plus">+</span>only {{name}}</span><span class="lg"><span class="mk minus">−</span>only {{cmpL}}</span></span>
+              </sc-if>
+              <span class="sp"></span>
+              <sc-if value="{{hasCmp}}" hint-placeholder-val="{{false}}">
+                <span class="seg" role="group" aria-label="Rows"><button type="button" class="{{allCls}}" aria-pressed="{{allP}}" onClick="{{showAll}}">All</button><button type="button" class="{{diffCls}}" aria-pressed="{{diffP}}" onClick="{{showDiff}}">Only differences · {{diffs}}</button></span>
+              </sc-if>
+            </div>
+            <div class="tbox">
+              <table class="mx">
+                <thead><tr><th scope="col">Area</th><sc-for list="{{acts}}" as="a" hint-placeholder-count="6"><th scope="col">{{a}}</th></sc-for><th scope="col" style="text-align: left;">Also</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{rows}}" as="row" hint-placeholder-count="14">
+                    <sc-if value="{{row.grp}}" hint-placeholder-val="{{false}}"><tr class="grp"><td colspan="8"><b>{{row.l}}</b><span class="faint"> · {{row.sum}}</span></td></tr></sc-if>
+                    <sc-if value="{{row.res}}" hint-placeholder-val="{{true}}"><tr><th scope="row" style="font-weight: 500;">{{row.l}}</th>
+                      <sc-for list="{{row.cells}}" as="c" hint-placeholder-count="6"><td><span class="{{c.cls}}" role="img" aria-label="{{c.aria}}"><sc-if value="{{c.yes}}" hint-placeholder-val="{{true}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><sc-if value="{{c.plus}}" hint-placeholder-val="{{false}}">+</sc-if><sc-if value="{{c.minus}}" hint-placeholder-val="{{false}}">−</sc-if><sc-if value="{{c.no}}" hint-placeholder-val="{{false}}">–</sc-if></span></td></sc-for>
+                      <td class="oth"><span class="{{row.oCls}}">{{row.oL}}</span></td>
+                    </tr></sc-if>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="f">Read-only. EdForge updates these for every school when a role changes. Ask your EdForge contact if a role needs to do more.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 1440, "height": 1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { role: 'Principal', cmp: null, cmpOpen: false, diffOnly: false }; }
+  renderVals() {
+    const s = this.state;
+    const ACTS = ['View', 'Create', 'Edit', 'Delete', 'Manage', 'Export'];
+    const K = 'vcedmx';
+    const AREAS = [
+      ['Students', [['Students', 'vcedmx'], ['Enrollment', 'vcedx', 'Approve'], ['Special programs', 'vcedm']]],
+      ['Staff', [['Teachers', 'vcedm'], ['Staff', 'vcedm'], ['Staff assignments', 'vced'], ['Employment history', 'v']]],
+      ['Academics', [['Grades', 'vcedx'], ['Attendance', 'vcedx'], ['Courses', 'vcedm']]],
+      ['Scheduling', [['Timetable', 'vcedm'], ['Calendar', 'v']]],
+      ['Administration', [['Reports', 'vx', 'Finance reports'], ['Settings', 'm', 'School settings'], ['Branding', 'v', 'Configure'], ['Document templates', 'v'], ['Government reporting', 'x']]],
+      ['Finance', [['Billing', 'vcedm'], ['Payroll', 'vcem'], ['Expenses', 'vcedm']]],
+      ['Health', [['Health records', 'vcedm']]],
+      ['Portals', [['Student portal', 'v'], ['Parent portal', 'v']]],
+      ['Organization', [['Schools and groups', 'vcedm'], ['Grade levels', 'vcedm']]]
+    ];
+    const R = {
+      'Principal': { d: 'Runs one school', n: 3, p: { Students: 'vcedmx', Enrollment: 'vcedx+', Teachers: 'vcedm', Staff: 'vcedm', 'Staff assignments': 'vced', 'Employment history': 'v', Grades: 'vcedx', Attendance: 'vcedx', Courses: 'vcedm', Timetable: 'vcedm', Calendar: 'v', Reports: 'vx+', Settings: '+', Branding: 'v+', 'Document templates': 'v', Billing: 'vcedm', 'Schools and groups': 'vcedm', 'Grade levels': 'vcedm' } },
+      'Vice principal': { d: 'Deputy to the principal', n: 4, p: { Students: 'vcex', Enrollment: 'vce', 'Special programs': 'v', Teachers: 'v', Staff: 'v', 'Staff assignments': 'v', Grades: 'vcex', Attendance: 'vcex', Courses: 'vce', Timetable: 'vce', Calendar: 'v', Reports: 'v', 'Document templates': 'v', 'Schools and groups': 'v', 'Grade levels': 'v' } },
+      'Teacher': { d: 'Marks and attendance for their classes', n: 31, p: { Students: 'v', 'Special programs': 'v', Grades: 'vce', Attendance: 'vce', Courses: 'v', Timetable: 'v', Calendar: 'v' } },
+      'Accountant': { d: 'Fees, payments and receipts', n: 4, p: { Students: 'v', Enrollment: 'v', Reports: 'vx+', Billing: 'vcedm', Payroll: 'vce', Expenses: 'vce' } },
+      'Counselor': { d: 'Guidance and wellbeing', n: 2, p: { Students: 'v', 'Special programs': 'vce', Grades: 'v', Attendance: 'v', Calendar: 'v', 'Health records': 'v' } },
+      'Nurse': { d: 'Health records and student care', n: 2, p: { Students: 'v', 'Special programs': 'v', Attendance: 'v', Calendar: 'v', 'Health records': 'vce' } },
+      'Staff': { d: 'Front office and operations', n: 9, p: { Students: 'v', Enrollment: 'v', Attendance: 'v', Timetable: 'v', Calendar: 'v', 'Document templates': 'v' } },
+      'Student': { d: 'Their own timetable, marks and fees', n: 18, p: { Grades: 'v', Attendance: 'v', Courses: 'v', Timetable: 'v', Calendar: 'v', Billing: 'v', 'Student portal': 'v' } },
+      'Parent': { d: 'Their own children only', n: 6, p: { Students: 'v', Grades: 'v', Attendance: 'v', Calendar: 'v', Billing: 'v', 'Parent portal': 'v' } }
+    };
+    const names = Object.keys(R);
+    const perm = (role, res) => R[role].p[res] || '';
+    const cmp = s.cmp && s.cmp !== s.role ? s.cmp : null;
+    const summary = (role, list) => {
+      const app = list.reduce((t, r) => t + r[1].length, 0);
+      const got = list.reduce((t, r) => t + perm(role, r[0]).replace('+', '').length, 0);
+      if (got === 0) return 'No access';
+      if (got === app) return 'Everything';
+      if (list.every((r) => perm(role, r[0]).replace('+', '').replace('v', '') === '')) return 'View only';
+      return got / app >= 0.6 ? 'Most actions' : 'Some actions';
+    };
+    let diffs = 0;
+    const rows = [];
+    AREAS.forEach((a) => {
+      const body = [];
+      a[1].forEach(([res, app, other]) => {
+        const mine = perm(s.role, res), theirs = cmp ? perm(cmp, res) : mine;
+        let rowDiff = false;
+        const cells = K.split('').map((k, i) => {
+          if (app.indexOf(k) < 0) return { yes: false, no: false, plus: false, minus: false, cls: 'mk', aria: res + ', ' + ACTS[i] + ': does not apply' };
+          const A = mine.indexOf(k) >= 0, B = theirs.indexOf(k) >= 0;
+          const plus = A && !B, minus = !A && B, yes = A && B, no = !A && !B;
+          if (plus || minus) { diffs++; rowDiff = true; }
+          return { yes, no, plus, minus, cls: 'mk ' + (plus ? 'plus' : minus ? 'minus' : yes ? 'yes' : 'no'), aria: res + ', ' + ACTS[i] + ': ' + (plus ? 'only ' + s.role : minus ? 'only ' + cmp : yes ? 'allowed' : 'not allowed') };
+        });
+        const oA = mine.indexOf('+') >= 0, oB = theirs.indexOf('+') >= 0;
+        if (other && oA !== oB) { diffs++; rowDiff = true; }
+        const oL = other ? (cmp && oA !== oB ? (oA ? '+ ' : '− ') : '') + other : '';
+        if (!(cmp && s.diffOnly) || rowDiff) body.push({ grp: false, res: true, l: res, cells, oL, oCls: 'ox' + (oA ? ' on' : '') });
+      });
+      if (body.length) rows.push({ grp: true, res: false, l: a[0], sum: summary(s.role, a[1]), cells: [], oL: '', oCls: '' }, ...body);
+    });
+    const n = R[s.role].n;
+    return {
+      theme: this.props.theme ?? 'light', acts: ACTS, rows,
+      roles: names.map((l) => ({ l, on: s.role === l ? 'true' : 'false', cls: 'chip' + (s.role === l ? ' on' : ''), pick: () => this.setState({ role: l, cmp: s.cmp === l ? null : s.cmp }) })),
+      name: s.role, desc: R[s.role].d,
+      held: n === 0 ? 'Nobody yet' : 'Held by ' + n + (n === 1 ? ' person' : ' people') + ' →',
+      cmpL: cmp || 'Nobody', cmpOpen: s.cmpOpen, cmpOpenA: s.cmpOpen ? 'true' : 'false', toggleCmp: () => this.setState({ cmpOpen: !s.cmpOpen }),
+      cmps: ['Nobody'].concat(names.filter((x) => x !== s.role)).map((l) => ({ l, sel: (cmp || 'Nobody') === l, on: (cmp || 'Nobody') === l ? 'true' : 'false', pick: () => this.setState({ cmp: l === 'Nobody' ? null : l, cmpOpen: false }) })),
+      hasCmp: !!cmp, noCmp: !cmp, diffs: String(diffs),
+      allCls: s.diffOnly ? '' : 'on', allP: s.diffOnly ? 'false' : 'true', showAll: () => this.setState({ diffOnly: false }),
+      diffCls: s.diffOnly ? 'on' : '', diffP: s.diffOnly ? 'true' : 'false', showDiff: () => this.setState({ diffOnly: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

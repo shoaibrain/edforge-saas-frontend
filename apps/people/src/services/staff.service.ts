@@ -124,6 +124,14 @@ export async function giveLogin(staffId: string): Promise<StaffAccountResultDto>
 }
 
 /**
+ * Send a user's invitation again, or issue a fresh one when it has lapsed.
+ * POST /users/:id/invitations
+ */
+export async function sendInvitation(userId: string): Promise<{ sentAt?: string }> {
+  return apiPost<{ sentAt?: string }>(`/users/${userId}/invitations`, {})
+}
+
+/**
  * List staff with optional filters and pagination
  * GET /staff
  */
@@ -431,6 +439,7 @@ export const staffService = {
   updateStaff,
   archiveStaff,
   giveLogin,
+  sendInvitation,
   listStaff,
   getStaffSummary,
   searchStaff,

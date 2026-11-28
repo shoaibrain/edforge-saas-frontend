@@ -1,531 +1,293 @@
 /**
- * Account Settings Page
+ * Your profile (/settings/account): name, contact and address on the left;
+ * how others see you, your roles, last sign-in and two-step on the right.
  *
- * Manage personal information, profile photo, and contact details.
- * Integrated with backend Users API via TanStack Query.
+ * The address follows the archetype. PABSON maps Province → state,
+ * Municipality → city and Street or tole → street; District and Ward wait
+ * for BA4 and nothing is packed into street2. GENERIC keeps street, city,
+ * state, postal code and country.
  */
 
-import { useEffect, useCallback, type ReactNode } from 'react'
-import { useForm, FormProvider } from 'react-hook-form'
+import { useEffect, useId, useMemo } from 'react'
+import { useForm, FormProvider, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { Mail, User, MapPin, Phone, type LucideIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Copy } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import {
-  Button,
-  PageShell,
-  Card,
-  CardContent,
-  SectionCard,
-  StatusBadge,
-  Avatar,
-  Heading,
-  Text,
-  isVersionConflict,
-  onVersionConflict,
-} from '@edforge/ui'
+import { Avatar, Button, Input, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import { isTotpOn, useMfaPreference } from '@/hooks/useMfa'
+import { useShell } from '@/lib/shell-context'
+import { useArchetype } from '@/lib/settings/archetype'
+import { serverErrorMessage } from '@/lib/settings/server-errors'
+import type { UserProfileFormValues } from '@/schemas/person.schema'
+import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profileFormSchema, profilePatch } from '@/lib/settings/profile'
+import { rolesAt } from '@/lib/shell-people'
 import {
-  userProfileSchema,
-  type UserProfileFormValues,
-} from '@/schemas/person.schema'
-import {
+  SettingsCard,
+  SettingsEyebrow,
+  SettingsFrame,
+  SettingsLine,
   SettingsSkeleton,
+  SettingsSplit,
   UnsavedChangesBar,
-  staggerChildren,
-  fadeInUp,
+  WaitingOnBackend,
 } from '@/components/settings/SettingsShared'
-import {
-  DescriptionList,
-  type DescriptionListItem,
-} from '@/components/settings/DescriptionList'
-import {
-  usersService,
-  type UpdateUserDto,
-} from '@/services/users.service'
+import { usersService, type UpdateUserDto, type UserResponseDto } from '@/services/users.service'
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
+function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownName: string }) {
+  const { t, i18n } = useTranslation('settings')
+  const user = useAuthStore((s) => s.user)
+  const { availableSchools } = useShell()
+  const settings = useSchoolSettings()
+  const { format } = useSchoolDate()
+  const mfa = useMfaPreference()
+  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name ?? t('home.yourSchools.unknown')
 
-const COUNTRY_OPTIONS = [
-  { value: '', label: 'Select country' },
-  { value: 'US', label: 'United States' },
-  { value: 'CA', label: 'Canada' },
-  { value: 'GB', label: 'United Kingdom' },
-  { value: 'AU', label: 'Australia' },
-  { value: 'DE', label: 'Germany' },
-  { value: 'FR', label: 'France' },
-  { value: 'IN', label: 'India' },
-  { value: 'JP', label: 'Japan' },
-  { value: 'MX', label: 'Mexico' },
-  { value: 'BR', label: 'Brazil' },
-  { value: 'NP', label: 'Nepal' },
-]
+  const lastSignIn = profile.lastLoginAt
+    ? `${format(profile.lastLoginAt, 'medium')}, ${formatSchoolTime(profile.lastLoginAt, { timeZone: settings?.timezone, language: i18n.language })}`
+    : t('account.page.neverSignedIn')
 
-const US_STATE_OPTIONS = [
-  { value: '', label: 'Select state' },
-  { value: 'AL', label: 'Alabama' },
-  { value: 'AK', label: 'Alaska' },
-  { value: 'AZ', label: 'Arizona' },
-  { value: 'AR', label: 'Arkansas' },
-  { value: 'CA', label: 'California' },
-  { value: 'CO', label: 'Colorado' },
-  { value: 'CT', label: 'Connecticut' },
-  { value: 'DE', label: 'Delaware' },
-  { value: 'FL', label: 'Florida' },
-  { value: 'GA', label: 'Georgia' },
-  { value: 'HI', label: 'Hawaii' },
-  { value: 'ID', label: 'Idaho' },
-  { value: 'IL', label: 'Illinois' },
-  { value: 'IN', label: 'Indiana' },
-  { value: 'IA', label: 'Iowa' },
-  { value: 'KS', label: 'Kansas' },
-  { value: 'KY', label: 'Kentucky' },
-  { value: 'LA', label: 'Louisiana' },
-  { value: 'ME', label: 'Maine' },
-  { value: 'MD', label: 'Maryland' },
-  { value: 'MA', label: 'Massachusetts' },
-  { value: 'MI', label: 'Michigan' },
-  { value: 'MN', label: 'Minnesota' },
-  { value: 'MS', label: 'Mississippi' },
-  { value: 'MO', label: 'Missouri' },
-  { value: 'MT', label: 'Montana' },
-  { value: 'NE', label: 'Nebraska' },
-  { value: 'NV', label: 'Nevada' },
-  { value: 'NH', label: 'New Hampshire' },
-  { value: 'NJ', label: 'New Jersey' },
-  { value: 'NM', label: 'New Mexico' },
-  { value: 'NY', label: 'New York' },
-  { value: 'NC', label: 'North Carolina' },
-  { value: 'ND', label: 'North Dakota' },
-  { value: 'OH', label: 'Ohio' },
-  { value: 'OK', label: 'Oklahoma' },
-  { value: 'OR', label: 'Oregon' },
-  { value: 'PA', label: 'Pennsylvania' },
-  { value: 'RI', label: 'Rhode Island' },
-  { value: 'SC', label: 'South Carolina' },
-  { value: 'SD', label: 'South Dakota' },
-  { value: 'TN', label: 'Tennessee' },
-  { value: 'TX', label: 'Texas' },
-  { value: 'UT', label: 'Utah' },
-  { value: 'VT', label: 'Vermont' },
-  { value: 'VA', label: 'Virginia' },
-  { value: 'WA', label: 'Washington' },
-  { value: 'WV', label: 'West Virginia' },
-  { value: 'WI', label: 'Wisconsin' },
-  { value: 'WY', label: 'Wyoming' },
-]
-
-// ============================================================================
-// SECTION TITLE — icon chip + label for SectionCard headers
-// ============================================================================
-
-function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
-        <Icon className="h-4 w-4" />
-      </span>
-      <span>{children}</span>
-    </span>
-  )
-}
-
-// ============================================================================
-// LOADING SKELETON
-// ============================================================================
-
-function AccountPageSkeleton() {
-  return (
-    <PageShell as="div" variant="settings" className="max-w-6xl">
-      <SettingsSkeleton rows={5} showHeader />
-    </PageShell>
-  )
-}
-
-// ============================================================================
-// ERROR STATE
-// ============================================================================
-
-function AccountPageError({ error, onRetry }: { error: string; onRetry: () => void }) {
-  const { t } = useTranslation('settings')
+  const copyAccountId = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.userId)
+      toast.success(t('account.page.accountIdCopied'))
+    } catch {
+      toast.error(t('serverErrors.failed'))
+    }
+  }
 
   return (
-    <PageShell as="div" variant="settings" className="max-w-6xl">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center justify-center py-12"
-      >
-        <div className="w-16 h-16 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center mb-4">
-          <User className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
-        </div>
-        <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))] mb-2">
-          {t('account.error.loadTitle')}
-        </h2>
-        <p className="text-sm text-[rgb(var(--text-tertiary))] text-center mb-6 max-w-sm">
-          {error}
-        </p>
-        <Button variant="outline" onClick={onRetry}>
-          {t('common.tryAgain')}
+    <SettingsCard as="aside" title={t('account.page.railTitle')} description={t('account.page.railSub')}>
+      <div className="flex items-center gap-3.5">
+        <Avatar size="xl" shape="circle" src={userAvatarSrc(profile, user?.id)} name={shownName} alt="" />
+        <span className="min-w-0">
+          <b className="block truncate text-base font-semibold">{shownName}</b>
+          <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button type="button" variant="outline" size="sm" disabled>
+          {t('account.page.changePhoto')}
         </Button>
-      </motion.div>
-    </PageShell>
+        <WaitingOnBackend item="BA5" />
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-[rgb(var(--border-secondary))] pt-3.5">
+        <SettingsEyebrow>{t('account.page.yourRoles')}</SettingsEyebrow>
+        {profile.globalRole === 'TenantAdmin' ? (
+          <SettingsLine label={t('usersAccess.globalRole.TenantAdmin')}>{t('account.page.everySchool')}</SettingsLine>
+        ) : (
+          Object.keys(user?.assignments ?? {}).map((schoolId) => (
+            <SettingsLine key={schoolId} label={rolesAt(user!, schoolId).map((role) => t(`usersAccess.schoolRole.${role}`)).join(', ')}>
+              {schoolName(schoolId)}
+            </SettingsLine>
+          ))
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-[rgb(var(--border-secondary))] pt-3.5">
+        <SettingsEyebrow>{t('account.page.yourAccount')}</SettingsEyebrow>
+        <SettingsLine label={t('account.page.lastSignIn')}>{lastSignIn}</SettingsLine>
+        <SettingsLine label={t('account.page.twoStep')}>
+          {mfa.isSuccess ? (
+            isTotpOn(mfa.data) ? (
+              t('account.page.twoStepOn')
+            ) : (
+              <Link to="/settings/security" className="font-semibold text-[rgb(var(--crayon-teal-ink))]">
+                {t('account.page.twoStepOff')}
+              </Link>
+            )
+          ) : (
+            '—'
+          )}
+        </SettingsLine>
+        <Button type="button" variant="ghost" size="sm" className="self-start" onClick={copyAccountId}>
+          <Copy className="h-4 w-4" aria-hidden="true" />
+          {t('account.page.copyAccountId')}
+        </Button>
+      </div>
+    </SettingsCard>
   )
 }
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
+/** A field that can't be filled in yet: labelled, disabled, with the waiting note. */
+function WaitingField({ label }: { label: string }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+        {label}
+      </label>
+      <Input id={id} disabled value="" readOnly />
+      <WaitingOnBackend item="BA4" />
+    </div>
+  )
+}
+
+function AddressFields() {
+  const { t } = useTranslation('settings')
+  const archetype = useArchetype()
+  const state = useWatch<UserProfileFormValues, 'address.state'>({ name: 'address.state' })
+
+  if (archetype === 'PABSON') {
+    const provinceOptions = [
+      { value: '', label: t('account.page.chooseProvince') },
+      ...PROVINCES.map((p) => ({ value: p, label: t(`account.page.provinces.${p}`) })),
+      // A value saved before this list existed stays selectable, so it is never lost.
+      ...(state && !(PROVINCES as readonly string[]).includes(state) ? [{ value: state, label: state }] : []),
+    ]
+    return (
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
+        <SelectField name="address.state" label={t('account.page.province')} options={provinceOptions} />
+        <WaitingField label={t('account.page.district')} />
+        <TextField name="address.city" label={t('account.page.municipality')} />
+        <WaitingField label={t('account.page.ward')} />
+        <TextField name="address.street" label={t('account.page.streetOrTole')} className="2xl:col-span-2" />
+      </div>
+    )
+  }
+
+  if (archetype === 'GENERIC') {
+    const countryOptions = [
+      { value: '', label: t('account.form.selectCountry') },
+      ...COUNTRIES.map((code) => ({ value: code, label: t(`account.page.countries.${code}`) })),
+    ]
+    return (
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
+        <TextField name="address.street" label={t('account.street')} className="2xl:col-span-2" />
+        <TextField name="address.city" label={t('account.city')} />
+        <TextField name="address.state" label={t('account.page.stateOrRegion')} />
+        <TextField name="address.postalCode" label={t('account.postalCode')} />
+        <SelectField name="address.country" label={t('account.country')} options={countryOptions} />
+      </div>
+    )
+  }
+
+  // The archetype can't be read (only organization admins may read the tenant):
+  // labels true for both layouts, on the same three fields. Postal code and country
+  // are kept as they are, since the whole address is sent.
+  return (
+    <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
+      <TextField name="address.street" label={t('account.page.street')} className="2xl:col-span-2" />
+      <TextField name="address.city" label={t('account.page.cityOrMunicipality')} />
+      <TextField name="address.state" label={t('account.page.stateOrProvince')} />
+    </div>
+  )
+}
 
 export default function AccountPage() {
   const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
+  const { data: profile, isLoading, isError, refetch } = useCurrentUserProfile()
+  const { format } = useSchoolDate()
+  const isAdmin = (profile?.globalRole ?? user?.globalRole) === 'TenantAdmin'
 
-  // Fetch user profile from API
-  const {
-    data: userProfile,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useCurrentUserProfile()
-  // The profile's mfaEnabled is not kept in step with Cognito.
-  const mfa = useMfaPreference()
+  const loaded = useMemo(() => formValuesOf(profile), [profile])
+  const schema = useMemo(() => profileFormSchema(t), [t])
+  const methods = useForm<UserProfileFormValues>({ resolver: zodResolver(schema), defaultValues: loaded })
+  const { handleSubmit, reset, formState, control } = methods
+  useEffect(() => reset(loaded), [loaded, reset])
+  const watched = useWatch({ control })
+  const shownName = displayNameOf({ ...loaded, ...watched } as UserProfileFormValues)
 
-  // Update user mutation
-  const updateMutation = useMutation({
-    mutationFn: (data: UpdateUserDto) => usersService.updateUser(user!.id, data),
+  const save = useMutation({
+    mutationFn: (patch: UpdateUserDto) => usersService.updateUser(user!.id, patch),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user', user?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['user', user?.id] })
       toast.success(t('account.profileUpdated'))
     },
-    onError: (err: Error) => {
+    onError: (err: unknown) => {
       if (isVersionConflict(err)) {
-        void onVersionConflict(queryClient, [['user', user?.id]], t('common:conflict.reloaded'))
+        void onVersionConflict(queryClient, [['user', user?.id]], t('serverErrors.conflict'))
         return
       }
-      toast.error(err.message || t('account.profileUpdateFailed'))
+      toast.error(serverErrorMessage(err, t))
     },
   })
 
-  // Form setup
-  const methods = useForm<UserProfileFormValues>({
-    resolver: zodResolver(userProfileSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      displayName: '',
-      email: '',
-      phone: '',
-      address: {
-        street: '',
-        street2: '',
-        city: '',
-        state: '',
-        postalCode: '',
-        country: '',
-      },
-    },
-  })
-
-  const {
-    handleSubmit,
-    formState: { isDirty },
-    reset,
-  } = methods
-
-  const handleReset = useCallback(() => {
-    reset()
-  }, [reset])
-
-  // Update form when profile data loads
-  useEffect(() => {
-    if (userProfile) {
-      reset({
-        firstName: userProfile.firstName || '',
-        lastName: userProfile.lastName || '',
-        displayName: userProfile.displayName || '',
-        email: userProfile.email || '',
-        phone: userProfile.phone || '',
-        address: {
-          street: userProfile.address?.street || '',
-          street2: userProfile.address?.street2 || '',
-          city: userProfile.address?.city || '',
-          state: userProfile.address?.state || '',
-          postalCode: userProfile.address?.postalCode || '',
-          country: userProfile.address?.country || '',
-        },
-      })
-    } else if (user && !userProfile) {
-      const nameParts = user.name?.split(' ') || []
-      reset({
-        firstName: nameParts[0] || '',
-        lastName: nameParts.slice(1).join(' ') || '',
-        displayName: '',
-        email: user.email || '',
-        phone: '',
-        address: {
-          street: '',
-          street2: '',
-          city: '',
-          state: '',
-          postalCode: '',
-          country: '',
-        },
-      })
-    }
-  }, [userProfile, user, reset])
-
-  const onSubmit = async (data: UserProfileFormValues) => {
-    const updateData: UpdateUserDto = {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      displayName: data.displayName || undefined,
-      phone: data.phone || undefined,
-      address: {
-        street: data.address?.street || '',
-        street2: data.address?.street2 || '',
-        city: data.address?.city || '',
-        state: data.address?.state || '',
-        postalCode: data.address?.postalCode || '',
-        country: data.address?.country || '',
-      },
-    }
-
-    updateMutation.mutate(updateData)
+  const onSubmit = (values: UserProfileFormValues) => {
+    const patch = profilePatch(loaded, values)
+    if (Object.keys(patch).length > 0) save.mutate(patch)
   }
 
-  // Computed values
-  const avatarUrl = userAvatarSrc(userProfile, user?.id)
+  if (isLoading) return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
 
-  const displayName =
-    userProfile?.displayName ||
-    (userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : '') ||
-    userProfile?.email ||
-    user?.name ||
-    t('account.fallbackUser')
-
-  const displayRole = userProfile?.globalRole || user?.globalRole || t('account.fallbackUser')
-
-  const countryOptions = COUNTRY_OPTIONS.map((option) =>
-    option.value === '' ? { ...option, label: t('account.form.selectCountry') } : option
-  )
-  const stateOptions = US_STATE_OPTIONS.map((option) =>
-    option.value === '' ? { ...option, label: t('account.form.selectState') } : option
-  )
-
-  // Map domain status -> semantic StatusBadge tone.
-  const statusTone =
-    userProfile?.status === 'active'
-      ? 'success'
-      : userProfile?.status === 'pending'
-        ? 'warning'
-        : 'neutral'
-
-  // Loading state
-  if (isLoading) {
-    return <AccountPageSkeleton />
-  }
-
-  // Error state
-  if (isError && !userProfile) {
+  if (isError || !profile) {
     return (
-      <AccountPageError
-        error={error instanceof Error ? error.message : t('account.error.loadDescription')}
-        onRetry={() => refetch()}
-      />
+      <SettingsFrame title={t('account.page.title')}>
+        <SettingsCard title={t('account.error.loadTitle')} description={t('account.error.loadDescription')}>
+          <Button variant="outline" className="self-start" onClick={() => void refetch()}>
+            {t('common.tryAgain')}
+          </Button>
+        </SettingsCard>
+      </SettingsFrame>
     )
   }
 
-  // Read-only identity metadata, surfaced in the rail.
-  const accountDetailItems: DescriptionListItem[] = userProfile
-    ? [
-        {
-          label: t('account.details.userId'),
-          value: userProfile.userId,
-          copyable: userProfile.userId,
-          mono: true,
-        },
-        {
-          label: t('account.details.created'),
-          value: new Date(userProfile.createdAt).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          }),
-        },
-        ...(userProfile.lastLoginAt
-          ? [
-              {
-                label: t('account.details.lastLogin'),
-                value: new Date(userProfile.lastLoginAt).toLocaleString(),
-              },
-            ]
-          : []),
-        ...(mfa.isSuccess
-          ? [
-              {
-                label: t('account.details.mfa'),
-                value: (
-                  <StatusBadge tone={isTotpOn(mfa.data) ? 'success' : 'neutral'} dot>
-                    {isTotpOn(mfa.data) ? t('account.mfa.enabled') : t('account.mfa.notEnabled')}
-                  </StatusBadge>
-                ),
-              },
-            ]
-          : []),
-      ]
-    : []
-
   return (
-    <PageShell as="div" variant="settings" className="max-w-6xl pb-24">
+    <SettingsFrame title={t('account.page.title')} lead={t('account.page.lead')}>
       <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={staggerChildren}
-            className="space-y-8"
-          >
-            {/* Two-zone layout: a sticky identity rail (read-only summary) beside
-                the editable profile canvas. Collapses to one column below lg. */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              {/* Identity rail */}
-              <motion.div variants={fadeInUp} className="lg:col-span-1 lg:sticky lg:top-6">
-                <Card>
-                  <CardContent className="space-y-5">
-                    <div className="flex flex-col items-center gap-3 text-center">
-                      <Avatar
-                        size="2xl"
-                        shape="rounded"
-                        src={avatarUrl}
-                        name={displayName}
-                        alt={displayName}
-                      />
-                      <div className="min-w-0 space-y-2">
-                        <Heading level={2} variant="subsection" className="truncate">
-                          {displayName}
-                        </Heading>
-                        <div className="flex flex-wrap items-center justify-center gap-1.5">
-                          <StatusBadge tone="info">{displayRole}</StatusBadge>
-                          {userProfile?.status && (
-                            <StatusBadge tone={statusTone} dot>
-                              {userProfile.status.charAt(0).toUpperCase() +
-                                userProfile.status.slice(1)}
-                            </StatusBadge>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {userProfile && (
-                      <div className="space-y-2 border-t border-[rgb(var(--border-tertiary))] pt-4">
-                        <Text variant="label">{t('account.accountDetails')}</Text>
-                        <DescriptionList layout="stacked" items={accountDetailItems} />
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              {/* Editable canvas */}
-              <motion.div variants={fadeInUp} className="lg:col-span-2 space-y-6">
-                <SectionCard
-                  title={<SectionTitle icon={User}>{t('account.personalInfo')}</SectionTitle>}
-                  description={t('account.sections.personalDescription')}
-                  contentClassName="space-y-4"
-                >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <TextField name="firstName" label={t('account.firstName')} placeholder={t('account.form.firstNamePlaceholder')} required />
-                    <TextField name="lastName" label={t('account.lastName')} placeholder={t('account.form.lastNamePlaceholder')} required />
-                  </div>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4.5">
+          <SettingsSplit rail={<ProfileRail profile={profile} shownName={shownName} />}>
+            <SettingsCard
+              label={t('account.page.detailsLabel')}
+              title={
+                <>
+                  {displayNameOf(loaded)}
+                  <StatusBadge tone="info">{t(`usersAccess.globalRole.${profile.globalRole}`)}</StatusBadge>
+                </>
+              }
+              description={t('account.page.memberSince', { date: format(profile.createdAt, 'long', { secondary: true }) })}
+            >
+              <section className="flex flex-col gap-3">
+                <SettingsEyebrow>{t('account.page.name')}</SettingsEyebrow>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
+                  <TextField name="firstName" label={t('account.firstName')} required autoComplete="given-name" />
+                  <TextField name="lastName" label={t('account.lastName')} required autoComplete="family-name" />
                   <TextField
                     name="displayName"
                     label={t('account.displayName')}
-                    placeholder={t('account.form.displayNamePlaceholder')}
-                    helperText={t('account.form.displayNameHelp')}
+                    helperText={t('account.page.displayNameHelp')}
+                    className="2xl:col-span-2"
                   />
-                </SectionCard>
-
-                <SectionCard
-                  title={<SectionTitle icon={Mail}>{t('account.sections.contactTitle')}</SectionTitle>}
-                  description={t('account.sections.contactDescription')}
-                  contentClassName="space-y-4"
-                >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <TextField
-                      name="email"
-                      label={t('account.email')}
-                      type="email"
-                      placeholder={t('account.form.emailPlaceholder')}
-                      icon={Mail}
-                      disabled
-                      helperText={t('account.form.emailHelp')}
-                    />
-                    <TextField
-                      name="phone"
-                      label={t('account.phone')}
-                      type="tel"
-                      placeholder={t('account.form.phonePlaceholder')}
-                      icon={Phone}
-                      helperText={t('account.form.phoneHelp')}
-                    />
-                  </div>
-                </SectionCard>
-
-                <SectionCard
-                  title={<SectionTitle icon={MapPin}>{t('account.address')}</SectionTitle>}
-                  description={t('account.sections.addressDescription')}
-                  className="overflow-visible"
-                  contentClassName="space-y-4"
-                >
+                </div>
+              </section>
+              <section className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
+                <SettingsEyebrow>{t('account.page.contact')}</SettingsEyebrow>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
                   <TextField
-                    name="address.street"
-                    label={t('account.street')}
-                    placeholder={t('account.form.streetPlaceholder')}
-                    icon={MapPin}
+                    name="email"
+                    type="email"
+                    label={t('account.email')}
+                    readOnly
+                    helperText={isAdmin ? t('account.page.emailHelpAdmin') : t('account.page.emailHelp')}
                   />
-                  <TextField
-                    name="address.street2"
-                    label={t('account.street2')}
-                    placeholder={t('account.form.street2Placeholder')}
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <TextField name="address.city" label={t('account.city')} placeholder={t('account.form.cityPlaceholder')} />
-                    <SelectField
-                      name="address.state"
-                      label={t('account.state')}
-                      options={stateOptions}
-                    />
-                    <TextField name="address.postalCode" label={t('account.postalCode')} placeholder={t('account.form.postalCodePlaceholder')} />
-                  </div>
-                  <SelectField
-                    name="address.country"
-                    label={t('account.country')}
-                    options={countryOptions}
-                    className="max-w-xs"
-                  />
-                </SectionCard>
-              </motion.div>
-            </div>
-          </motion.div>
+                  <TextField name="phone" type="tel" label={t('account.page.mobile')} autoComplete="tel" />
+                </div>
+              </section>
+              <section className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
+                <SettingsEyebrow>{t('account.address')}</SettingsEyebrow>
+                <AddressFields />
+              </section>
+            </SettingsCard>
+          </SettingsSplit>
 
           <UnsavedChangesBar
-            isDirty={isDirty}
-            onReset={handleReset}
-            onSave={() => handleSubmit(onSubmit)()}
-            isSaving={updateMutation.isPending}
+            isDirty={formState.isDirty}
+            onReset={() => reset(loaded)}
+            onSave={() => void handleSubmit(onSubmit)()}
+            isSaving={save.isPending}
+            message={t('account.page.saveMessage', { name: shownName })}
           />
         </form>
       </FormProvider>
-    </PageShell>
+    </SettingsFrame>
   )
 }

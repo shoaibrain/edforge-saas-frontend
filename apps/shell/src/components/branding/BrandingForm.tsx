@@ -26,7 +26,6 @@
 
 import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { Loader2, Save, X } from 'lucide-react'
 import { useForm, FormProvider, zodResolver } from '@edforge/forms'
 import { useTranslation } from '@edforge/i18n'
 import { useUpdateBranding } from '@edforge/identity-services'
@@ -36,7 +35,10 @@ import type {
   UpdateBrandingRequest,
 } from '@edforge/identity-services'
 import { z } from 'zod'
-import { useFormDirtyGuard } from '../../hooks/useFormDirtyGuard'
+import { ReceiptPreview } from '../settings/ReceiptPreview'
+import { sampleAmount } from '@/lib/settings/sample-amount'
+import { useShell } from '@/lib/shell-context'
+import { SettingsCard, SettingsEyebrow, SettingsSplit, UnsavedChangesBar } from '../settings/SettingsShared'
 import { BrandingColorPicker } from './BrandingColorPicker'
 import { BrandingFileField } from './BrandingFileField'
 
@@ -54,10 +56,7 @@ import { BrandingFileField } from './BrandingFileField'
  * `.or(z.literal(''))` lets the field stay empty (operator clears it),
  * which submit logic translates to "drop the palette."
  */
-const hexOrEmpty = z
-  .string()
-  .regex(/^#[0-9A-Fa-f]{6}$/, 'Must be a 6-digit hex color in the form #RRGGBB')
-  .or(z.literal(''))
+type Translate = (key: string) => string
 
 // S3 key fields (phase 2): the form holds the staged key (string) per
 // asset slot. Empty string means "no staged change for this slot."
@@ -65,14 +64,19 @@ const hexOrEmpty = z
 // to include the key in the PATCH body.
 const s3KeyOrEmpty = z.string().max(500).or(z.literal(''))
 
-const brandingFormSchema = z
+function makeBrandingFormSchema(t: Translate) {
+  const hexOrEmpty = z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, t('brandingPage.validation.hex'))
+    .or(z.literal(''))
+  return z
   .object({
     formalName: z.string().max(200).or(z.literal('')),
     tagline: z.string().max(100).or(z.literal('')),
     panNumber: z.string().max(32).or(z.literal('')),
     vatNumber: z.string().max(32).or(z.literal('')),
     phone: z.string().max(50).or(z.literal('')),
-    email: z.string().email('Must be a valid email').or(z.literal('')),
+    email: z.string().email(t('brandingPage.validation.email')).or(z.literal('')),
     addressLinesText: z.string(),
     primaryColor: hexOrEmpty,
     accentColor: hexOrEmpty,
@@ -92,7 +96,7 @@ const brandingFormSchema = z
       return pSet === aSet
     },
     {
-      message: 'Both primary and accent colors are required when setting a palette',
+      message: t('brandingPage.validation.bothColours'),
       path: ['accentColor'],
     },
   )
@@ -103,12 +107,13 @@ const brandingFormSchema = z
       return lines.every((l) => l.length <= 120)
     },
     {
-      message: 'Address: max 4 lines, each at most 120 characters',
+      message: t('brandingPage.validation.address'),
       path: ['addressLinesText'],
     },
   )
+}
 
-type BrandingFormValues = z.infer<typeof brandingFormSchema>
+type BrandingFormValues = z.infer<ReturnType<typeof makeBrandingFormSchema>>
 
 // ============================================================================
 // HELPERS
@@ -231,17 +236,26 @@ function formToPatch(
 interface BrandingFormProps {
   schoolId: string
   data: BrandingResponse
-  onCancel: () => void
-  onSaved: () => void
+  /** The school's name, for the sample receipt until a formal name is set. */
+  schoolName?: string
+  onSaved?: () => void
 }
 
-export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingFormProps) {
+/**
+ * The school's document branding, edited in place: identity, contact on
+ * documents, colours, logo and signature, one save bar, and a sample receipt
+ * that updates as you type.
+ */
+export function BrandingForm({ schoolId, data, schoolName, onSaved }: BrandingFormProps) {
   const { t } = useTranslation('branding')
+  const { t: tS, i18n } = useTranslation('settings')
+  const { resolvedSettings } = useShell()
+  const schema = useMemo(() => makeBrandingFormSchema(tS), [tS])
   const branding = data.branding
   const initialValues = useMemo(() => formValuesFromBranding(branding), [branding])
 
   const methods = useForm<BrandingFormValues>({
-    resolver: zodResolver(brandingFormSchema),
+    resolver: zodResolver(schema),
     mode: 'onBlur',
     defaultValues: initialValues,
   })
@@ -249,24 +263,22 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
   const {
     register,
     handleSubmit,
+    reset,
+    watch,
     formState: { errors, isDirty },
   } = methods
 
   const mutation = useUpdateBranding(schoolId)
-
-  const { guardedClose } = useFormDirtyGuard({ isDirty, onClose: onCancel })
+  const live = watch()
 
   const onSubmit = (values: BrandingFormValues) => {
     const patch = formToPatch(values, branding)
-    if (Object.keys(patch).length === 0) {
-      // Nothing changed — treat as cancel.
-      onSaved()
-      return
-    }
+    if (Object.keys(patch).length === 0) return
     mutation.mutate(patch, {
       onSuccess: () => {
         toast.success(t('form.saveSuccess'))
-        onSaved()
+        reset(values)
+        onSaved?.()
       },
       onError: () => {
         toast.error(t('form.saveError'))
@@ -275,18 +287,31 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
   }
 
   const inputBase =
-    'w-full px-3 py-2 text-sm rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50'
+    'w-full px-3 py-2 text-sm rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50'
   const labelBase = 'block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5'
   const errorBase = 'mt-1 text-xs text-[rgb(var(--state-danger-fg))]'
 
   return (
     <FormProvider {...methods}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4.5" noValidate>
+        <SettingsSplit
+          rail={
+            <SettingsCard as="aside" title={tS('brandingPage.receiptTitle')} description={tS('brandingPage.receiptSub')}>
+              <ReceiptPreview
+                name={live.formalName || schoolName || ''}
+                tagline={live.tagline || undefined}
+                details={[parseAddressLines(live.addressLinesText ?? '')[0], live.panNumber ? `${t('fields.panNumber')} ${live.panNumber}` : ''].filter(Boolean).join(' · ') || undefined}
+                logoUrl={data.urls?.logo}
+                accent={/^#[0-9a-f]{6}$/i.test(live.primaryColor ?? '') ? live.primaryColor : undefined}
+                amount={sampleAmount(resolvedSettings.currency, resolvedSettings.numberFormat, i18n.language)}
+              />
+            </SettingsCard>
+          }
+        >
+        <SettingsCard label={tS('brandingPage.cardLabel')} bodyClassName="gap-6">
         {/* Identity section */}
-        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-5 space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-secondary))] pb-2 border-b border-[rgb(var(--border-primary))]">
-            {t('sections.identity')}
-          </h3>
+        <section className="flex flex-col gap-4 border-t border-[rgb(var(--border-secondary))] pt-4 first:border-t-0 first:pt-0">
+          <SettingsEyebrow>{tS('brandingPage.sections.identity')}</SettingsEyebrow>
           <div>
             <label htmlFor="formalName" className={labelBase}>
               {t('fields.formalName')}
@@ -348,10 +373,8 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
         </section>
 
         {/* Contact section */}
-        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-5 space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-secondary))] pb-2 border-b border-[rgb(var(--border-primary))]">
-            {t('sections.contact')}
-          </h3>
+        <section className="flex flex-col gap-4 border-t border-[rgb(var(--border-secondary))] pt-4 first:border-t-0 first:pt-0">
+          <SettingsEyebrow>{tS('brandingPage.sections.contact')}</SettingsEyebrow>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="phone" className={labelBase}>
@@ -403,10 +426,8 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
         </section>
 
         {/* Colors section */}
-        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-5 space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-secondary))] pb-2 border-b border-[rgb(var(--border-primary))]">
-            {t('sections.colors')}
-          </h3>
+        <section className="flex flex-col gap-4 border-t border-[rgb(var(--border-secondary))] pt-4 first:border-t-0 first:pt-0">
+          <SettingsEyebrow>{tS('brandingPage.sections.colours')}</SettingsEyebrow>
           <p className="text-xs text-[rgb(var(--text-tertiary))]">
             {t('form.colorsHelper')}
           </p>
@@ -424,10 +445,8 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
             included in the PATCH on Save. The current asset URL (from
             BrandingResponse.urls) is shown as a thumbnail so the
             operator can see what's currently set. */}
-        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-5 space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-secondary))] pb-2 border-b border-[rgb(var(--border-primary))]">
-            {t('sections.assets')}
-          </h3>
+        <section className="flex flex-col gap-4 border-t border-[rgb(var(--border-secondary))] pt-4 first:border-t-0 first:pt-0">
+          <SettingsEyebrow>{tS('brandingPage.sections.assets')}</SettingsEyebrow>
           <p className="text-xs text-[rgb(var(--text-tertiary))]">
             {t('form.assetsHelper')}
           </p>
@@ -466,30 +485,16 @@ export function BrandingForm({ schoolId, data, onCancel, onSaved }: BrandingForm
           </div>
         </section>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={guardedClose}
-            disabled={mutation.isPending}
-            className="px-4 py-2 text-sm rounded-lg border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
-          >
-            <X className="w-4 h-4" />
-            {t('form.cancel')}
-          </button>
-          <button
-            type="submit"
-            disabled={mutation.isPending || !isDirty}
-            className="px-4 py-2 text-sm font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-          >
-            {mutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            {mutation.isPending ? t('form.saving') : t('form.save')}
-          </button>
-        </div>
+        </SettingsCard>
+        </SettingsSplit>
+
+        <UnsavedChangesBar
+          isDirty={isDirty}
+          onReset={() => reset(initialValues)}
+          onSave={() => void handleSubmit(onSubmit)()}
+          isSaving={mutation.isPending}
+          message={tS('brandingPage.saveMessage')}
+        />
       </form>
     </FormProvider>
   )

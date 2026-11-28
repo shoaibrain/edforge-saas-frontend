@@ -9,9 +9,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldX, UserCheck, UserCog, UserPlus, UserX, Users } from 'lucide-react'
+import { Download, LayoutGrid, List, Search, ShieldX, UserCog, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
-import type { AccountStatus } from '@aibrains/shared-types'
+import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
@@ -27,11 +27,9 @@ import {
   SearchPill,
   SegmentedControl,
   SelectionContextBar,
-  StatBand,
   SERVER_SEARCH_DEBOUNCE_MS,
   normalizeServerSearch,
   type SelectionAction,
-  type StatMetric,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import type { GlobalRole } from '@edforge/types'
@@ -40,17 +38,17 @@ import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
 import { PersonActions } from '@/components/users-access/PersonParts'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
+import { AccessPulse } from '@/components/users-access/AccessPulse'
 import { ChangeRoleModal, DeleteAccountDialog, DisableAccountDialog } from '@/components/users-access/UserAccountDialogs'
 import { useEnableAccount, useRefusalToast } from '@/components/users-access/useAccountWrites'
 import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
 import { useShell } from '@/lib/shell-context'
 import {
   ACCOUNT_STATUSES,
-  COUNT_PAGE_CAP,
   GLOBAL_ROLES,
-  LIST_PAGE_LIMIT,
   USER_SEARCH_MAX_LENGTH,
   hasFilters,
+  isLastActiveAdmin,
   isFilterRefusal,
   knownSchool,
   listParamsOf,
@@ -58,7 +56,6 @@ import {
   roleChipText,
   roleChips,
   type AccessSearch,
-  type AccountCounts,
   type RowAction,
   type Translate,
 } from '@/lib/users-access'
@@ -70,7 +67,7 @@ export default function PeopleSettingsPage() {
   const t: Translate = useCallback((key, values) => translate(key, values), [translate])
   const language = i18n.language ?? 'en'
   const user = useAuthStore((s) => s.user)
-  const { availableSchools } = useShell()
+  const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
   const view = search.view === 'cards' ? 'cards' : 'list'
@@ -108,8 +105,8 @@ export default function PeopleSettingsPage() {
   }, [search.school, school, setSearch])
 
   const params = useMemo(
-    () => listParamsOf({ q: search.q, account: search.account, role: search.role, school }),
-    [search.q, search.account, search.role, school],
+    () => listParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }),
+    [search.q, search.account, search.role, search.schoolRole, school],
   )
   const list = useUsers(params, isTenantAdmin)
   const census = useAccountCensus(isTenantAdmin)
@@ -181,25 +178,18 @@ export default function PeopleSettingsPage() {
     )
   }
 
-  const shown = (key: keyof AccountCounts) => (census.kind === 'counted' ? String(census.counts[key]) : census.kind === 'loading' ? '…' : '—')
-  const metrics: StatMetric[] = [
-    { label: t('usersAccess.pulse.people'), value: shown('people'), icon: <Users className="h-4 w-4" aria-hidden="true" />, hue: 'teal', sub: t('usersAccess.pulse.peopleSub') },
-    { label: t('usersAccess.pulse.active'), value: shown('active'), icon: <UserCheck className="h-4 w-4" aria-hidden="true" />, hue: 'teal', sub: t('usersAccess.pulse.activeSub') },
-    { label: t('usersAccess.pulse.invited'), value: shown('invited'), icon: <Mail className="h-4 w-4" aria-hidden="true" />, hue: 'blue', sub: t('usersAccess.pulse.invitedSub') },
-    { label: t('usersAccess.pulse.expired'), value: shown('expired'), icon: <MailWarning className="h-4 w-4" aria-hidden="true" />, hue: 'gold', sub: t('usersAccess.pulse.expiredSub') },
-    { label: t('usersAccess.pulse.disabled'), value: shown('disabled'), icon: <UserX className="h-4 w-4" aria-hidden="true" />, state: 'muted', sub: t('usersAccess.pulse.disabledSub') },
-  ]
 
   const filtered = hasFilters({ ...search, school })
   const clearFilters = () => {
     committed.current = undefined
     setText('')
-    setSearch({ q: undefined, account: undefined, role: undefined, school: undefined })
+    setSearch({ q: undefined, account: undefined, role: undefined, schoolRole: undefined, school: undefined })
   }
   const filterSummary = [
     search.q && `${t('usersAccess.toolbar.searchShort')} · “${search.q}”`,
     search.account && `${t('usersAccess.toolbar.account')} · ${t(`usersAccess.account.${search.account}`)}`,
     search.role && `${t('usersAccess.toolbar.role')} · ${t(`usersAccess.globalRole.${search.role}`)}`,
+    search.schoolRole && `${t('usersAccess.toolbar.schoolRole')} · ${t(`usersAccess.schoolRole.${search.schoolRole}`)}`,
     school && `${t('usersAccess.toolbar.school')} · ${schoolName(school)}`,
   ]
     .filter(Boolean)
@@ -237,6 +227,7 @@ export default function PeopleSettingsPage() {
     <PersonActions
       user={u}
       isSelf={u.userId === currentUserId}
+      isLastAdmin={isLastActiveAdmin(u, census)}
       sending={sendingId === u.userId}
       t={t}
       onInvite={sendInvite}
@@ -280,12 +271,7 @@ export default function PeopleSettingsPage() {
         ]}
       />
 
-      <div className="flex flex-col gap-2">
-        <StatBand metrics={metrics} ariaLabel={t('usersAccess.pulse.label')} />
-        {census.kind === 'capped' && (
-          <p className="px-1 text-xs text-[rgb(var(--text-tertiary))]">{t('usersAccess.pulse.capped', { cap: COUNT_PAGE_CAP * LIST_PAGE_LIMIT })}</p>
-        )}
-      </div>
+      <AccessPulse census={census} t={t} language={language} tenantName={tenantName} />
 
       {selecting ? (
         <SelectionContextBar
@@ -349,6 +335,20 @@ export default function PeopleSettingsPage() {
             options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
             onChange={(v) => setSearch({ school: v || undefined })}
           />
+          {search.schoolRole && (
+            // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
+            <PillSelect
+              label={t('usersAccess.toolbar.schoolRole')}
+              value={search.schoolRole}
+              active
+              hue="teal"
+              options={[
+                { value: '', label: t('usersAccess.toolbar.all') },
+                ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
+              ]}
+              onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
+            />
+          )}
           <SegmentedControl
             aria-label={t('usersAccess.toolbar.view')}
             value={view}
@@ -443,13 +443,13 @@ export default function PeopleSettingsPage() {
             setInviting(false)
             committed.current = email
             setText(email)
-            setSearch({ q: email, account: undefined, role: undefined, school: undefined, person: undefined })
+            setSearch({ q: email, account: undefined, role: undefined, schoolRole: undefined, school: undefined, person: undefined })
           }}
         />
       )}
       {rowDialog?.action === 'changeRole' && <ChangeRoleModal user={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
       {rowDialog?.action === 'disable' && <DisableAccountDialog person={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
-      {rowDialog?.action === 'delete' && <DeleteAccountDialog person={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
+      {rowDialog?.action === 'cancelInvite' && <DeleteAccountDialog person={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
 
       {bulk?.action === 'changeRole' && (
         <BulkChangeRoleDialog users={bulk.users} currentUserId={currentUserId} t={t} onClose={() => setBulk(null)} onDone={() => setSelected(new Set())} />

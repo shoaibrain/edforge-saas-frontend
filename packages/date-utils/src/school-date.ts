@@ -142,7 +142,12 @@ function weekdayName(day: string, ne: boolean): string {
 const BS_AD_EPOCH_UTC_MS = Date.UTC(1943, 3, 14) // BS 2000-01-01 = AD 1943-04-14
 const MS_PER_DAY = 86_400_000
 
-function bsOf(day: string): { year: number; month: number; day: number } | null {
+/**
+ * The Bikram Sambat date of a calendar day (YYYY-MM-DD), counted in UTC so it
+ * is the same in every viewer's time zone. Null outside BS 2000–2090 or for an
+ * unreadable day.
+ */
+export function bsOf(day: string): { year: number; month: number; day: number } | null {
   try {
     const [y, m, d] = day.split('-').map(Number)
     if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null

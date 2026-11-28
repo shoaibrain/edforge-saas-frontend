@@ -7,6 +7,7 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { readApiError } from '@edforge/api-client/errors'
 import { InlineAlert, onVersionConflict } from '@edforge/ui'
 import { useUpdateUserStatus, userKeys } from '@/hooks/useUsers'
@@ -37,7 +38,7 @@ export function useAccessRefusal({ person, t, onReloaded, goneKey }: AccessRefus
       onReloaded()
       return
     }
-    setShown(refusal ?? { text: readApiError(err).message, tone: 'danger' })
+    setShown(refusal ?? { text: serverErrorMessage(err, t), tone: 'danger' })
   }
   const alert = shown && <InlineAlert variant={shown.tone}>{shown.text}</InlineAlert>
   return { fail, alert, clear: () => setShown(null) }
@@ -51,7 +52,7 @@ export function useRefusalToast(t: Translate) {
   return useCallback(
     (err: unknown, person: Person) => {
       const refusal = accessRefusal(err, t, firstNameOf(person))
-      if (!refusal) toast.error(readApiError(err).message)
+      if (!refusal) toast.error(serverErrorMessage(err, t))
       else if (refusal.tone === 'info') void onVersionConflict(queryClient, personKeys(person.userId), refusal.text)
       else toast[TOAST[refusal.tone]](refusal.text)
     },

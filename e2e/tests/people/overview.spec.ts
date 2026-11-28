@@ -26,9 +26,14 @@ test.describe('People overview', () => {
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
     // On /people the shell sidebar switches to the People sub-nav — its
     // presence confirms the remote mounted and the shell recognized the route.
-    await expect(nav.getByRole('link', { name: 'Staff Directory' })).toBeVisible()
-    // Seeded staff surfaces in the roster (firstName + lastSurname).
-    await expect(page.getByText('Anita Gurung').first()).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Leave', exact: true })).toBeVisible()
+    // Needs you leads with the waiting leave requests, then the person who left but can still sign in.
+    const needs = page.getByRole('region', { name: 'Needs you' })
+    await expect(needs.getByRole('listitem').first()).toContainText('leave requests are waiting')
+    await expect(needs.getByRole('listitem').nth(1)).toContainText('Bibhuti Mukhiya left but can still sign in')
+    // Anita is on sick leave today.
+    await expect(page.getByRole('region', { name: 'Away today' }).getByText('Anita Gurung')).toBeVisible()
 
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
@@ -44,5 +49,6 @@ test.describe('People overview — empty roster', () => {
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     await expect(page.getByText('Anita Gurung')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Add the people who work here' })).toBeVisible()
   })
 })

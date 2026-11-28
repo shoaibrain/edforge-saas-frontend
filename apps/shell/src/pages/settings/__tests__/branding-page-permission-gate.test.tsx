@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
 const usePermissionMock = vi.fn()
 const useActiveSchoolMock = vi.fn()
@@ -52,18 +52,7 @@ vi.mock('../../../components/branding/BrandingDisplay', () => ({
   BrandingDisplay: () => <div data-testid="branding-display" />,
 }))
 vi.mock('../../../components/branding/BrandingForm', () => ({
-  BrandingForm: ({
-    onCancel,
-    onSaved,
-  }: {
-    onCancel: () => void
-    onSaved: () => void
-  }) => (
-    <div data-testid="branding-form">
-      <button type="button" onClick={onCancel}>form-cancel</button>
-      <button type="button" onClick={onSaved}>form-saved</button>
-    </div>
-  ),
+  BrandingForm: ({ schoolId }: { schoolId: string }) => <div data-testid="branding-form" data-school={schoolId} />,
 }))
 
 const { BrandingSettingsPage } = await import('../branding')
@@ -147,7 +136,7 @@ describe('BrandingSettingsPage — permission gate (PR #88 review-fix)', () => {
     expect(screen.getByText('noActiveSchool')).toBeInTheDocument()
   })
 
-  it('renders the loading spinner when canView is true and the hook reports pending', () => {
+  it('renders the loading skeleton when canView is true and the hook reports pending', () => {
     setup({
       canView: true,
       activeSchoolId: 'school-1',
@@ -157,13 +146,14 @@ describe('BrandingSettingsPage — permission gate (PR #88 review-fix)', () => {
       },
     })
     const { container } = render(<BrandingSettingsPage />)
-    // Loader2 from lucide-react renders an SVG with class 'animate-spin'.
-    expect(container.querySelector('.animate-spin')).not.toBeNull()
+    expect(container.querySelector('.animate-pulse')).not.toBeNull()
+    expect(screen.queryByTestId('branding-form')).not.toBeInTheDocument()
   })
 
-  it('renders BrandingDisplay when canView is true and data is loaded', () => {
+  it('renders BrandingDisplay when canView is true, canConfigure is false and data is loaded', () => {
     setup({
       canView: true,
+      canConfigure: false,
       activeSchoolId: 'school-1',
       hookReturn: {
         data: { branding: { formalName: 'School' } },
@@ -176,7 +166,7 @@ describe('BrandingSettingsPage — permission gate (PR #88 review-fix)', () => {
   })
 })
 
-describe('BrandingSettingsPage — Edit toggle (Sprint M3.5)', () => {
+describe('BrandingSettingsPage — edited in place (Wave 4 SS9)', () => {
   beforeEach(() => {
     usePermissionMock.mockReset()
     useActiveSchoolMock.mockReset()
@@ -184,7 +174,7 @@ describe('BrandingSettingsPage — Edit toggle (Sprint M3.5)', () => {
     navigateMock.mockReset()
   })
 
-  it('shows the Edit button when canConfigure is true and data is loaded', () => {
+  it('renders the form directly, with no Edit button, when canConfigure is true', () => {
     setup({
       canView: true,
       canConfigure: true,
@@ -192,102 +182,12 @@ describe('BrandingSettingsPage — Edit toggle (Sprint M3.5)', () => {
       hookReturn: { data: { branding: { formalName: 'School' } } },
     })
     render(<BrandingSettingsPage />)
-    expect(screen.getByRole('button', { name: /actions\.edit/i })).toBeInTheDocument()
-  })
-
-  it('HIDES the Edit button when canView is true but canConfigure is false', () => {
-    // E.g., a Principal at school-1 viewing branding for school-2 they
-    // do not have configure on (rare but possible cross-school case).
-    setup({
-      canView: true,
-      canConfigure: false,
-      activeSchoolId: 'school-1',
-      hookReturn: { data: { branding: { formalName: 'School' } } },
-    })
-    render(<BrandingSettingsPage />)
-    expect(screen.queryByRole('button', { name: /actions\.edit/i })).not.toBeInTheDocument()
-    // Display still renders.
-    expect(screen.getByTestId('branding-display')).toBeInTheDocument()
-  })
-
-  it('HIDES the Edit button while the branding query is still loading', () => {
-    setup({
-      canView: true,
-      canConfigure: true,
-      activeSchoolId: 'school-1',
-      hookReturn: { isLoading: true, isPending: true },
-    })
-    render(<BrandingSettingsPage />)
-    expect(screen.queryByRole('button', { name: /actions\.edit/i })).not.toBeInTheDocument()
-  })
-
-  it('HIDES the Edit button when the load errored', () => {
-    setup({
-      canView: true,
-      canConfigure: true,
-      activeSchoolId: 'school-1',
-      hookReturn: { error: new Error('boom') },
-    })
-    render(<BrandingSettingsPage />)
-    expect(screen.queryByRole('button', { name: /actions\.edit/i })).not.toBeInTheDocument()
-  })
-
-  it('clicking Edit swaps Display → Form', () => {
-    setup({
-      canView: true,
-      canConfigure: true,
-      activeSchoolId: 'school-1',
-      hookReturn: { data: { branding: { formalName: 'School' } } },
-    })
-    render(<BrandingSettingsPage />)
-    expect(screen.getByTestId('branding-display')).toBeInTheDocument()
-    expect(screen.queryByTestId('branding-form')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /actions\.edit/i }))
-
-    // After click: form is mounted, display is gone.
+    expect(screen.getByTestId('branding-form')).toHaveAttribute('data-school', 'school-1')
     expect(screen.queryByTestId('branding-display')).not.toBeInTheDocument()
-    expect(screen.getByTestId('branding-form')).toBeInTheDocument()
-    // And the Edit button itself is now hidden (form is the active surface).
     expect(screen.queryByRole('button', { name: /actions\.edit/i })).not.toBeInTheDocument()
   })
 
-  it('form onSaved callback swaps Form → Display', () => {
-    setup({
-      canView: true,
-      canConfigure: true,
-      activeSchoolId: 'school-1',
-      hookReturn: { data: { branding: { formalName: 'School' } } },
-    })
-    render(<BrandingSettingsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /actions\.edit/i }))
-    expect(screen.getByTestId('branding-form')).toBeInTheDocument()
-
-    // Mocked form exposes a `form-saved` button that invokes onSaved.
-    fireEvent.click(screen.getByText('form-saved'))
-
-    expect(screen.queryByTestId('branding-form')).not.toBeInTheDocument()
-    expect(screen.getByTestId('branding-display')).toBeInTheDocument()
-  })
-
-  it('form onCancel callback swaps Form → Display', () => {
-    setup({
-      canView: true,
-      canConfigure: true,
-      activeSchoolId: 'school-1',
-      hookReturn: { data: { branding: { formalName: 'School' } } },
-    })
-    render(<BrandingSettingsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /actions\.edit/i }))
-
-    fireEvent.click(screen.getByText('form-cancel'))
-    expect(screen.getByTestId('branding-display')).toBeInTheDocument()
-  })
-
-  it('renders the Edit button even when branding is null (first-time configure)', () => {
-    // First-time setup path: branding === null but data shape is valid.
-    // Operator should still be able to click Edit and configure
-    // branding from scratch.
+  it('renders the form for first-time setup when branding is null', () => {
     setup({
       canView: true,
       canConfigure: true,
@@ -295,6 +195,32 @@ describe('BrandingSettingsPage — Edit toggle (Sprint M3.5)', () => {
       hookReturn: { data: { branding: null } },
     })
     render(<BrandingSettingsPage />)
-    expect(screen.getByRole('button', { name: /actions\.edit/i })).toBeInTheDocument()
+    expect(screen.getByTestId('branding-form')).toBeInTheDocument()
+  })
+
+  it('shows the read-only note and the display when the person can view but not configure', () => {
+    setup({
+      canView: true,
+      canConfigure: false,
+      activeSchoolId: 'school-1',
+      hookReturn: { data: { branding: { formalName: 'School' } } },
+    })
+    render(<BrandingSettingsPage />)
+    expect(screen.getByText('brandingPage.readOnly')).toBeInTheDocument()
+    expect(screen.getByTestId('branding-display')).toBeInTheDocument()
+    expect(screen.queryByTestId('branding-form')).not.toBeInTheDocument()
+  })
+
+  it('shows neither form nor display while loading or after a failed load', () => {
+    setup({
+      canView: true,
+      canConfigure: true,
+      activeSchoolId: 'school-1',
+      hookReturn: { error: new Error('boom') },
+    })
+    render(<BrandingSettingsPage />)
+    expect(screen.queryByTestId('branding-form')).not.toBeInTheDocument()
+    expect(screen.getByText('error.failedToLoad')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'error.retry' })).toBeInTheDocument()
   })
 })
