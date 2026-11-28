@@ -1581,6 +1581,15 @@
     "refused": {
       "title": "Exams aren't shown for your role",
       "description": "Ask a school admin if you need to see or set up exams."
+    },
+    "marks": {
+      "saved_one": "{{count}} mark saved",
+      "saved_other": "{{count}} marks saved",
+      "savePartial": "{{saved}} saved, {{failed}} not saved. The sheet was read again: check the marks and save again.",
+      "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
+      "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
+      "blockedEdits_one": "{{count}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
+      "blockedEdits_other": "{{count}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved."
     }
   },
   "classrooms": {

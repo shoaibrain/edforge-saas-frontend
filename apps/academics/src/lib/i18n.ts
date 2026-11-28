@@ -27,13 +27,13 @@ function humanizeEnum(value: string): string {
 }
 
 function lookupFallback(key: string, options?: TranslateOptions): string | undefined {
-  const pluralKey =
-    typeof options?.count === 'number' &&
-    options.count !== 1 &&
-    getStringByPath(enAcademics, `${key}_other`)
-      ? `${key}_other`
-      : key
-  return getStringByPath(enAcademics, pluralKey)
+  if (typeof options?.count === 'number') {
+    const suffix = options.count === 1 ? '_one' : '_other'
+    const plural = getStringByPath(enAcademics, `${key}${suffix}`)
+    if (plural) return plural
+    if (options.count === 1) return getStringByPath(enAcademics, key) ?? getStringByPath(enAcademics, `${key}_other`)
+  }
+  return getStringByPath(enAcademics, key)
 }
 
 function getStringByPath(source: unknown, key: string): string | undefined {

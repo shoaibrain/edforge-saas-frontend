@@ -2760,6 +2760,9 @@ export interface ExamScoresFilter {
   schoolId: string
   examCourseId?: string
   enrollmentId?: string
+  /** Page size, 1–250 server-side (default 100). */
+  limit?: number
+  cursor?: string
 }
 
 /**
@@ -2772,6 +2775,8 @@ export async function getExamScores(
   const params: Record<string, unknown> = { schoolId: filter.schoolId }
   if (filter.examCourseId) params.examCourseId = filter.examCourseId
   if (filter.enrollmentId) params.enrollmentId = filter.enrollmentId
+  if (filter.limit) params.limit = filter.limit
+  if (filter.cursor) params.cursor = filter.cursor
   return apiGet<ExamScoreListResult>(`/academics/exams/${examId}/scores`, params)
 }
 

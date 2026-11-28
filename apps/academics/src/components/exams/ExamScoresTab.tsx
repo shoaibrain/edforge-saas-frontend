@@ -10,7 +10,7 @@
  * `acceptsScoreWrites` guard (mirrored client-side via `acceptsScoreWrites`).
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Lock, Save, Loader2, AlertCircle, Users } from 'lucide-react'
 import type {
   EnrollmentResponseDto,
@@ -22,17 +22,13 @@ import type {
 import { TanstackDataTable, type ColumnDef } from '@edforge/ui'
 import { useEnrollments, flattenEnrollmentPages } from '../../hooks/useEnrollments'
 import { useExamCourses } from '../../hooks/useExamCourses'
-import {
-  useExamScores,
-  useBulkExamScores,
-} from '../../hooks/useExamScores'
+import { useExamScoresAll, useSaveMarks } from '../../hooks/useExamScores'
+import { dirtyRows, editFromSaved, markSheetDiff, type MarkEdit, type SavedScore } from '../../lib/exams/marks'
 import { acceptsScoreWrites } from '../../schemas/exam-state-machine'
 import { getExamStatusMeta } from '../../schemas/exam.form'
 import { UserAvatar } from '../common/UserAvatar'
-import { evalComponents, sameComponentScores } from './exam-scoring'
+import { evalComponents } from './exam-scoring'
 import { useAcademicsI18n } from '../../lib/i18n'
-
-const MAX_BULK = 250 // backend EXAM_SCORE_BULK_MAX_TOTAL
 
 /**
  * Enrollment statuses that count as "currently on the roster" for score entry.
@@ -62,21 +58,6 @@ function parseRow(text: string): { value: number | null; valid: boolean } {
   const n = Number(t)
   if (!Number.isFinite(n)) return { value: null, valid: false }
   return { value: n, valid: true }
-}
-
-function uuidv4(): string {
-  // crypto.randomUUID is available in all evergreen browsers + jsdom 22+.
-  const c =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : null
-  if (c) return c
-  // Fallback (RFC4122 v4 via Math.random — fine for correlationId)
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = (Math.random() * 16) | 0
-    const v = ch === 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
 }
 
 // ============================================================================
@@ -134,7 +115,7 @@ function ScoreCell({ enrollmentId, studentName }: { enrollmentId: string; studen
                 className={`w-16 rounded-lg border bg-surface-primary px-2 py-1 text-sm tabular-nums text-right ${
                   err ? 'border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))]' : 'border-border-secondary text-text-primary'
                 } disabled:opacity-50`}
-                aria-label={t('examScores.componentScoreForStudent', {
+                aria-label={t('tables.examScores.componentScoreForStudent', {
                   component: d.label ?? d.code,
                   studentName,
                 })}
@@ -171,7 +152,7 @@ function ScoreCell({ enrollmentId, studentName }: { enrollmentId: string; studen
         className={`w-24 rounded-lg border bg-surface-primary px-2 py-1 text-sm tabular-nums text-right ${
           showError ? 'border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))]' : 'border-border-secondary text-text-primary'
         } disabled:opacity-50`}
-        aria-label={t('examScores.scoreForStudent', { studentName })}
+        aria-label={t('tables.examScores.scoreForStudent', { studentName })}
         aria-invalid={showError || undefined}
       />
       <span className="text-xs text-text-tertiary tabular-nums w-12">/ {formatNumber(maxMarks)}</span>
@@ -266,20 +247,22 @@ export function ExamScoresTab({
     [activeEnrollments, examGradeSet],
   )
 
-  // Existing scores for the picked subject.
-  const { data: scoresData, isLoading: scoresLoading } = useExamScores(
-    exam.examId,
-    { schoolId: exam.schoolId, examCourseId: selectedExamCourseId },
-    !!selectedExamCourseId,
+  // Saved marks: every score of the exam read once to the end (the paper
+  // filter runs after the page limit server-side, so one filtered page can
+  // come back empty while marks exist). Editing waits for the whole read.
+  const allScores = useExamScoresAll(exam.examId, exam.schoolId)
+  const scoresComplete = allScores.isComplete
+  const scoreByEnrollmentId = useMemo<Map<string, ExamScoreResponseDto>>(
+    () => allScores.data?.byPaper.get(selectedExamCourseId) ?? new Map(),
+    [allScores.data, selectedExamCourseId],
   )
-  const scoreByEnrollmentId = useMemo(() => {
-    const m = new Map<string, ExamScoreResponseDto>()
-    for (const s of scoresData?.items ?? []) m.set(s.enrollmentId, s)
-    return m
-  }, [scoresData])
+
+  const maxMarks = selectedCourse?.maxMarks ?? 0
+  const components = useMemo<ExamComponentDto[]>(() => selectedCourse?.components ?? [], [selectedCourse])
 
   // Local edit state, keyed by enrollmentId.
   const [edits, setEdits] = useState<Record<string, RowEdit>>({})
+  const seededFrom = useRef<{ paper: string; saved: Map<string, ExamScoreResponseDto> } | null>(null)
 
   // The roster auto-pages (effect above); `enrollments` grows page-by-page
   // until then. Seeding must wait for the full roster — otherwise each
@@ -287,88 +270,60 @@ export function ExamScoresTab({
   // operator already typed on a >100-student roster.
   const rosterFullyLoaded = !enrollmentsHasNextPage && !enrollmentsFetchingNext
 
-  // Seed edits once the roster is fully loaded, and whenever the selected
-  // subject (or its persisted scores) changes. A subject switch keeps the
-  // roster stable (enrollments don't refetch) and only swaps
-  // `scoreByEnrollmentId`, so re-seeding fully from the new subject's scores
-  // is correct — the prior subject's in-progress edits should not carry over.
+  // Seed from saved marks when the paper changes; after a re-read (a save,
+  // or a failed save) only rows the operator has not changed take the new
+  // saved value, so a failed chunk never wipes what was typed.
   useEffect(() => {
-    if (!selectedExamCourseId || !rosterFullyLoaded) return
-    const defs = selectedCourse?.components ?? []
-    const seed: Record<string, RowEdit> = {}
-    for (const e of enrollments) {
-      const persisted = scoreByEnrollmentId.get(e.enrollmentId)
-      if (defs.length > 0) {
-        const comp: Record<string, string> = {}
-        const cs = persisted?.componentScores
-        for (const d of defs) comp[d.code] = cs?.[d.code] != null ? String(cs[d.code]) : ''
-        seed[e.enrollmentId] = { text: '', value: null, components: comp }
-      } else {
-        const text = persisted ? String(persisted.rawScore) : ''
-        seed[e.enrollmentId] = { text, value: persisted ? persisted.rawScore : null }
+    if (!selectedExamCourseId || !rosterFullyLoaded || !scoresComplete || !selectedCourse) return
+    const paper = { examCourseId: selectedCourse.examCourseId, maxMarks, passingMarks: selectedCourse.passingMarks, components }
+    const prev = seededFrom.current
+    const samePaper = prev?.paper === selectedExamCourseId
+    setEdits((current) => {
+      const dirty = samePaper ? new Set(dirtyRows(current as Record<string, MarkEdit>, prev.saved as Map<string, SavedScore>, paper)) : new Set<string>()
+      const seed: Record<string, RowEdit> = {}
+      for (const e of enrollments) {
+        if (dirty.has(e.enrollmentId) && current[e.enrollmentId]) {
+          seed[e.enrollmentId] = current[e.enrollmentId]
+          continue
+        }
+        const base = editFromSaved(scoreByEnrollmentId.get(e.enrollmentId), paper)
+        seed[e.enrollmentId] = base.components
+          ? { text: '', value: null, components: base.components }
+          : { text: base.text ?? '', value: parseRow(base.text ?? '').value }
       }
-    }
-    setEdits(seed)
-  }, [selectedExamCourseId, rosterFullyLoaded, enrollments, scoreByEnrollmentId, selectedCourse])
+      return seed
+    })
+    seededFrom.current = { paper: selectedExamCourseId, saved: scoreByEnrollmentId }
+  }, [selectedExamCourseId, rosterFullyLoaded, scoresComplete, enrollments, scoreByEnrollmentId, selectedCourse, maxMarks, components])
 
-  const maxMarks = selectedCourse?.maxMarks ?? 0
-  const components = useMemo<ExamComponentDto[]>(() => selectedCourse?.components ?? [], [selectedCourse])
-
-  // Validate + diff against persisted scores.
+  // Validate + diff against saved marks: new marks → bulk, changed
+  // single-part marks → PATCH, changed split marks and cleared marks wait on
+  // the backend (B10).
   const diffs = useMemo(() => {
-    if (!selectedCourse) return { changes: [], invalidCount: 0, blanksCount: 0 }
-    const changes: { enrollmentId: string; rawScore: number; componentScores?: Record<string, number> }[] = []
-    let invalidCount = 0
+    if (!selectedCourse) return { creates: [], patches: [], blocked: [], invalidCount: 0, blanksCount: 0, changeCount: 0 }
+    const paper = { examCourseId: selectedCourse.examCourseId, maxMarks, passingMarks: selectedCourse.passingMarks, components }
+    const rows: Record<string, MarkEdit> = {}
     let blanksCount = 0
     for (const e of enrollments) {
       const row = edits[e.enrollmentId]
       if (!row) continue
-
-      // Component subject: rawScore = Σ components; a partial fill is invalid
-      // (you can't pass/fail a split subject on half its marks).
-      if (components.length > 0) {
-        const ev = evalComponents(components, row)
-        if (!ev.anyFilled) {
-          blanksCount++
-          continue
-        }
-        if (ev.invalid || !ev.complete) {
-          invalidCount++
-          continue
-        }
-        const existing = scoreByEnrollmentId.get(e.enrollmentId)
-        const changed =
-          !existing ||
-          existing.rawScore !== ev.sum ||
-          !sameComponentScores(existing.componentScores, ev.scores)
-        if (changed) {
-          changes.push({ enrollmentId: e.enrollmentId, rawScore: ev.sum, componentScores: ev.scores })
-        }
-        continue
-      }
-
-      const { value, valid } = parseRow(row.text)
-      if (!valid) {
-        invalidCount++
-        continue
-      }
-      if (value === null) {
-        blanksCount++
-        continue
-      }
-      if (value < 0 || value > maxMarks) {
-        invalidCount++
-        continue
-      }
-      const existing = scoreByEnrollmentId.get(e.enrollmentId)
-      if (!existing || existing.rawScore !== value) {
-        changes.push({ enrollmentId: e.enrollmentId, rawScore: value })
-      }
+      rows[e.enrollmentId] = components.length > 0 ? { components: row.components } : { text: row.text }
+      const filled = components.length > 0 ? Object.values(row.components ?? {}).some((v) => v.trim() !== '') : row.text.trim() !== ''
+      if (!filled) blanksCount++
     }
-    return { changes, invalidCount, blanksCount }
+    const d = markSheetDiff(rows, scoreByEnrollmentId, paper)
+    return {
+      creates: d.creates,
+      patches: d.patches,
+      blocked: d.blocked,
+      invalidCount: d.invalid.length,
+      blanksCount,
+      changeCount: d.creates.length + d.patches.length,
+    }
   }, [edits, enrollments, scoreByEnrollmentId, selectedCourse, maxMarks, components])
 
-  const bulkMutation = useBulkExamScores(exam.examId, exam.schoolId)
+  const { save, saving } = useSaveMarks(exam.examId, exam.schoolId)
+  const canType = writable && scoresComplete
 
   // Roster table wiring. `setRow` is stable; the context value carries the
   // live edit state to the ScoreCells. `columns` only depends on label copy,
@@ -386,8 +341,8 @@ export function ExamScoresTab({
     })
   }, [])
   const scoreCtx = useMemo<ScoreEntryCtxValue>(
-    () => ({ edits, setRow, setComponent, maxMarks, writable, components }),
-    [edits, setRow, setComponent, maxMarks, writable, components],
+    () => ({ edits, setRow, setComponent, maxMarks, writable: canType, components }),
+    [edits, setRow, setComponent, maxMarks, canType, components],
   )
   const columns: ColumnDef<EnrollmentResponseDto, unknown>[] = useMemo(
     () => [
@@ -433,42 +388,9 @@ export function ExamScoresTab({
   )
 
   const handleSave = async () => {
-    if (!selectedExamCourseId) return
-    if (diffs.changes.length === 0) return
-    if (diffs.invalidCount > 0) return
-    if (diffs.changes.length > MAX_BULK) {
-      // Chunk so we never blow the 250 ceiling; each batch gets its own correlationId.
-      for (let i = 0; i < diffs.changes.length; i += MAX_BULK) {
-        const slice = diffs.changes.slice(i, i + MAX_BULK)
-        try {
-          await bulkMutation.mutateAsync({
-            correlationId: uuidv4(),
-            scores: slice.map((c) => ({
-              examCourseId: selectedExamCourseId,
-              enrollmentId: c.enrollmentId,
-              rawScore: c.rawScore,
-              ...(c.componentScores ? { componentScores: c.componentScores } : {}),
-            })),
-          })
-        } catch {
-          return
-        }
-      }
-      return
-    }
-    try {
-      await bulkMutation.mutateAsync({
-        correlationId: uuidv4(),
-        scores: diffs.changes.map((c) => ({
-          examCourseId: selectedExamCourseId,
-          enrollmentId: c.enrollmentId,
-          rawScore: c.rawScore,
-          ...(c.componentScores ? { componentScores: c.componentScores } : {}),
-        })),
-      })
-    } catch {
-      // toast handled in hook
-    }
+    if (!selectedExamCourseId || !scoresComplete) return
+    if (diffs.changeCount === 0 || diffs.invalidCount > 0) return
+    await save({ examCourseId: selectedExamCourseId, creates: diffs.creates, patches: diffs.patches })
   }
 
   // Loading
@@ -537,6 +459,19 @@ export function ExamScoresTab({
         </div>
       </div>
 
+      {writable && !scoresComplete && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-border-secondary bg-surface-secondary/50 px-4 py-3 text-sm text-text-secondary">
+          <Loader2 className="w-4 h-4 mt-0.5 flex-shrink-0 animate-spin" aria-hidden="true" />
+          <span>{allScores.isError ? t('examModule.marks.loadFailed') : t('examModule.marks.loadingSaved')}</span>
+        </div>
+      )}
+      {diffs.blocked.length > 0 && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm text-[rgb(var(--state-warning-fg))]">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+          <span>{t('examModule.marks.blockedEdits', { count: diffs.blocked.length })}</span>
+        </div>
+      )}
+
       {/* Lock notice */}
       {lockReason && (
         <div className="flex items-start gap-2 rounded-lg border border-border-secondary bg-surface-secondary/50 px-4 py-3 text-sm text-text-secondary">
@@ -553,7 +488,7 @@ export function ExamScoresTab({
           columns={columns}
           data={enrollments}
           getRowId={(e) => e.enrollmentId}
-          isLoading={rosterLoading || scoresLoading}
+          isLoading={rosterLoading}
           tableId="academics.exam-scores"
           enableSorting
           searchPlaceholder={t('tables.examScores.search')}
@@ -582,11 +517,11 @@ export function ExamScoresTab({
                 <AlertCircle className="w-4 h-4" />
                 {t('tables.examScores.invalidRows', { count: diffs.invalidCount, max: maxMarks })}
               </span>
-            ) : diffs.changes.length === 0 ? (
+            ) : diffs.changeCount === 0 ? (
               <span className="text-text-tertiary">{t('tables.examScores.noChanges')}</span>
             ) : (
               <span>
-                {t('tables.examScores.pendingChanges', { count: diffs.changes.length })}
+                {t('tables.examScores.pendingChanges', { count: diffs.changeCount })}
                 {diffs.blanksCount > 0 && (
                   <span className="text-text-tertiary"> · {t('tables.examScores.blankCount', { count: diffs.blanksCount })}</span>
                 )}
@@ -596,14 +531,10 @@ export function ExamScoresTab({
           <button
             type="button"
             onClick={handleSave}
-            disabled={
-              bulkMutation.isPending ||
-              diffs.changes.length === 0 ||
-              diffs.invalidCount > 0
-            }
+            disabled={saving || !scoresComplete || diffs.changeCount === 0 || diffs.invalidCount > 0}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors disabled:opacity-50"
           >
-            {bulkMutation.isPending ? (
+            {saving ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 {t('tables.examScores.saving')}
