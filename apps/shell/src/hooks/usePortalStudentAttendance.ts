@@ -33,7 +33,8 @@ export interface AttendanceSummary {
   absentDays: number
   lateDays: number
   excusedDays: number
-  attendanceRate: number
+  /** `null` when no day in the range has a mark. */
+  attendanceRate: number | null
 }
 
 export interface AttendanceRecord {

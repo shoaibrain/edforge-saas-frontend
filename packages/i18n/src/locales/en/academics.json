@@ -319,6 +319,7 @@
       "removeConfirm": "Remove {{student}} from {{section}}? This will unlink the student from this section.",
       "removeFromSection": "Remove from section",
       "credits": "Credits",
+      "noAttendanceData": "No marks yet",
       "noScheduleData": "No schedule data",
       "addSectionsHint": "Add this student to class sections to begin tracking attendance and grades.",
       "enrollSectionsHint": "Classes and attendance data will appear here once the student is enrolled in sections.",

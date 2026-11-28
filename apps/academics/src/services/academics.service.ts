@@ -1314,7 +1314,8 @@ export interface StudentAttendanceSummary {
   late: number
   excused: number
   halfDay: number
-  attendanceRate: number
+  /** `null` when no day in the range has a mark. */
+  attendanceRate: number | null
   dateRange: { start: string; end: string }
 }
 

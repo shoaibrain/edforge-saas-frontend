@@ -40,7 +40,10 @@ export interface ScheduleTabProps {
   onAddToSection?: () => void
 }
 
-type AttendanceSummary = NonNullable<StudentProfileResponseDto['attendanceSummary']>
+// The live summary reads `null` when no day in the range has a mark.
+type AttendanceSummary = Omit<NonNullable<StudentProfileResponseDto['attendanceSummary']>, 'attendanceRate'> & {
+  attendanceRate: number | null
+}
 type Classroom = NonNullable<StudentProfileResponseDto['classrooms']>[number]
 
 // ============================================================================
@@ -60,7 +63,8 @@ function getRateColor(rate: number) {
 
 function AttendanceSection({ summary }: { summary: AttendanceSummary }) {
   const { t, formatNumber } = useAcademicsI18n()
-  const rateColor = getRateColor(summary.attendanceRate)
+  const rate = summary.attendanceRate
+  const rateColor = rate != null ? getRateColor(rate) : null
 
   return (
     <section className="mb-8">
@@ -72,10 +76,19 @@ function AttendanceSection({ summary }: { summary: AttendanceSummary }) {
         {/* Rate */}
         <div className="sm:col-span-1 p-4 rounded-xl bg-surface-secondary border border-border-secondary">
           <p className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1">{t('studentProfile.schedule.rate')}</p>
-          <p className={`text-2xl font-bold ${rateColor.text}`}>
-            {formatNumber(Number(summary.attendanceRate.toFixed(1)))}%
-          </p>
-          <p className={`text-xs ${rateColor.text}`}>{t(rateColor.labelKey)}</p>
+          {rate != null && rateColor ? (
+            <>
+              <p className={`text-2xl font-bold ${rateColor.text}`}>
+                {formatNumber(Number(rate.toFixed(1)))}%
+              </p>
+              <p className={`text-xs ${rateColor.text}`}>{t(rateColor.labelKey)}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-2xl font-bold text-text-tertiary">—</p>
+              <p className="text-xs text-text-tertiary">{t('studentProfile.schedule.noAttendanceData')}</p>
+            </>
+          )}
         </div>
         {/* Stats */}
         <StatCard label={t('studentProfile.schedule.totalDays')} value={summary.totalDays} />
@@ -86,7 +99,7 @@ function AttendanceSection({ summary }: { summary: AttendanceSummary }) {
       </div>
 
       {/* Alerts */}
-      {summary.attendanceRate < 90 && (
+      {rate != null && rate < 90 && (
         <div className="mt-4 p-3 rounded-lg bg-[rgb(var(--state-warning-fg))]/5 border border-amber-500/15">
           <p className="text-sm text-[rgb(var(--state-warning-fg))] flex items-center gap-2">
             <TrendingDown className="w-4 h-4 flex-shrink-0" />
@@ -94,7 +107,7 @@ function AttendanceSection({ summary }: { summary: AttendanceSummary }) {
           </p>
         </div>
       )}
-      {summary.attendanceRate >= 98 && (
+      {rate != null && rate >= 98 && (
         <div className="mt-4 p-3 rounded-lg bg-[rgb(var(--state-success-fg)/0.05)] border border-[rgb(var(--state-success-border))]/15">
           <p className="text-sm text-[rgb(var(--state-success-fg))] flex items-center gap-2">
             <TrendingUp className="w-4 h-4 flex-shrink-0" />

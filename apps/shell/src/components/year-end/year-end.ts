@@ -65,9 +65,9 @@ export function hasNoResults(result: EvaluationResult): boolean {
   return result.retainedReasons.includes('no_terminal_card')
 }
 
-// The attendance summary reads 0% when nothing was recorded, so 0 is shown as no attendance.
+// The evaluator sends `null` when no day has a mark; 0 is a real 0%.
 function attendanceRecorded(pct: number | null): pct is number {
-  return pct !== null && pct > 0
+  return pct !== null
 }
 
 /** Why the evaluator suggests what it does, one line per reason. */
