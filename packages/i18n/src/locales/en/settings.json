@@ -2809,6 +2809,151 @@
       "groupPlural": "Networks"
     }
   },
+  "schoolProfile": {
+    "title": "School profile",
+    "noAccess": "Your role can't open this school's profile.",
+    "notFound": "We couldn't find this school.",
+    "label": "School profile",
+    "tabsLabel": "School",
+    "tabs": {
+      "config": "Profile",
+      "academic-setup": "School year",
+      "attendance": "Attendance",
+      "structure": "Rooms and departments",
+      "grade-levels": "Grade levels",
+      "audit-log": "Change history"
+    },
+    "yearOpen": "Year {{year}} open",
+    "yearNotOpen": "Year {{year}} not open yet",
+    "noYear": "No school year yet",
+    "changeStatus": "Change status",
+    "settingUpLine": "{{name}} is setting up. Finish the checklist, then activate it.",
+    "moves": {
+      "active": {
+        "menu": "Activate",
+        "title": "Activate {{name}}?",
+        "body": "It becomes an active school, using its current school year.",
+        "confirm": "Activate",
+        "done": "The school is active."
+      },
+      "suspended": {
+        "menu": "Suspend",
+        "title": "Suspend {{name}}?",
+        "body": "It stays on record and can be made active again.",
+        "confirm": "Suspend",
+        "done": "The school is suspended."
+      },
+      "inactive": {
+        "menu": "Make inactive",
+        "title": "Make {{name}} inactive?",
+        "body": "It stays on record and can be made active again.",
+        "confirm": "Make inactive",
+        "done": "The school is inactive."
+      },
+      "closed": {
+        "menu": "Close for good",
+        "title": "Close {{name}} for good?",
+        "body": "A closed school can't be opened again. It needs no school year open.",
+        "confirm": "Close for good",
+        "done": "The school is closed."
+      }
+    },
+    "delete": {
+      "menu": "Delete school",
+      "title": "Delete {{name}}?",
+      "removed": "It's still setting up, so it is removed for good, with everything set up for it.",
+      "inactive": "It becomes inactive. Its records stay, and it can be made active again.",
+      "type": "Type {{name}} to confirm.",
+      "confirm_removed": "Remove for good",
+      "confirm_inactive": "Make inactive",
+      "done": "Done."
+    },
+    "setup": {
+      "title": "Ready to open?",
+      "sub": "{{done}} of {{total}} done. Finish these, then activate the school.",
+      "checkWorkspace": "Check money, time and calendar",
+      "open": "Open",
+      "activate": "Activate school",
+      "done": "Done",
+      "todo": "To do"
+    },
+    "requirements": {
+      "academic_year_active": "Open a school year",
+      "current_academic_year": "Mark a school year as current",
+      "grading_periods": "Add at least 4 terms",
+      "bell_schedule": "Set a bell schedule",
+      "calendar_generated": "Make the school calendar",
+      "other": "Finish a set-up step"
+    },
+    "now": {
+      "title": "This school now",
+      "year": "School year",
+      "status": "Status"
+    },
+    "careful": {
+      "title": "Careful",
+      "sub": "These can't be undone.",
+      "rebuild": "Rebuild this year's calendar",
+      "rebuildSub": "Holidays and school days go back to the year's template. Changes made by hand are lost.",
+      "nothingToRebuild": "There's no calendar to rebuild for this year yet.",
+      "rebuildButton": "Rebuild",
+      "confirmTitle": "Rebuild the {{year}} calendar?",
+      "confirmBody_one": "{{count}} day goes back to the template, and changes made by hand are lost.",
+      "confirmBody_other": "{{count}} days go back to the template, and changes made by hand are lost.",
+      "typeYear": "Type {{year}} to confirm."
+    },
+    "readOnly": "Only organization admins can change a school's profile.",
+    "identity": "Identity",
+    "location": "Location and contact",
+    "schoolDay": "School day",
+    "fields": {
+      "name": "Display name",
+      "shortName": "Short name",
+      "code": "School code",
+      "governmentId": "Government school ID",
+      "type": "School type",
+      "website": "Website",
+      "phone": "Phone",
+      "email": "Email",
+      "days": "Open on",
+      "calendar": "Calendar",
+      "start": "Starts",
+      "end": "Ends",
+      "period": "Period length",
+      "periodMinutes": "Period length, in minutes"
+    },
+    "codeFixed": "Used on receipts and reports. It never changes.",
+    "governmentIdFixed": "Set when the school was created. It can't change.",
+    "notSet": "Not set",
+    "changeInOrganization": "Change in Organization",
+    "types": {
+      "elementary": "Primary school",
+      "middle": "Lower secondary school",
+      "high": "Secondary school",
+      "k12": "Basic and secondary school",
+      "charter": "Charter school",
+      "private": "Private school",
+      "vocational": "Vocational school",
+      "special_education": "Special education school"
+    },
+    "days": {
+      "sunday": "Sun",
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat"
+    },
+    "lockedByYear": "Locked while {{year}} is open.",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "saved": "School profile saved.",
+    "firstYear": {
+      "title": "This is the first school year to open.",
+      "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:"
+    }
+  },
   "wizard": {
     "header": {
       "back": "Back",

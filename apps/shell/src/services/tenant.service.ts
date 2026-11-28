@@ -103,9 +103,20 @@ export async function updateTenant(tenantId: string, data: Partial<Tenant>): Pro
 // SCHOOL API
 // ============================================================================
 
+/** A school as the shell reads it, with the fields the profile shows beyond `School`. */
+export type SchoolRecord = School & {
+  shortName?: string
+  website?: string
+  localEducationAgencyId?: string | null
+}
+
 // Helper to map API school format to Frontend School interface
-function mapApiSchool(apiSchool: any, tenantId?: string): School {
+function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
   return {
+    shortName: apiSchool.shortName,
+    website: apiSchool.website,
+    emisSchoolCode: apiSchool.emisSchoolCode,
+    localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
     id: apiSchool.schoolId || apiSchool.id,
     tenantId: apiSchool.tenantId || tenantId || '',
     name: apiSchool.name,
@@ -189,7 +200,7 @@ export async function getSchoolsPaginated(
 /**
  * Get a single school by ID
  */
-export async function getSchool(schoolId: string): Promise<School> {
+export async function getSchool(schoolId: string): Promise<SchoolRecord> {
   const data = await apiGet<any>(`/schools/${schoolId}`)
   return mapApiSchool(data)
 }

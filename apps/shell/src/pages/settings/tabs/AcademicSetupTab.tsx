@@ -49,6 +49,7 @@ import {
 // Sprint C4-FE — multi-day Calendar Blocks (Dashain, vacations, exam windows).
 import { BlocksPanel } from '@/components/calendar/BlocksPanel'
 import { CloseYearButton } from '@/components/year-end/CloseYearButton'
+import { FirstYearFreezeNote } from '@/components/settings/academic-setup/FirstYearFreezeNote'
 // Sprint C4-FE — curated single-day event dropdown (audit Q2). Replaces the
 // raw enum dropdown with operator-friendly labelled options (Holiday /
 // Staff PD / Early Release — Students / etc.).
@@ -674,6 +675,10 @@ function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoading }: {
             <span className="text-[#E24B4A]">{t('academicSetup.activate.cannotReverse')}</span>
           </li>
         </ul>
+
+        <div className="mb-4">
+          <FirstYearFreezeNote />
+        </div>
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">

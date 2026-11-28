@@ -98,6 +98,7 @@ vi.mock('@/hooks/useCalendar', () => ({
 
 vi.mock('@/lib/shell-context', () => ({
   useTenant: () => ({ archetype: null, country: null }),
+  useShell: () => ({ workspaceIsLocked: true, workspaceSettings: null }),
 }))
 
 // C.5 — bell-schedule items are wired through a top-level mutable ref so
