@@ -167,6 +167,12 @@ const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
  */
+/**
+ * Pages whose last crumb would only repeat the one before it ("School profile ›
+ * School details"): the trail ends at the parent, which becomes the current page.
+ */
+const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/[^/]+$/]
+
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
 // ============================================================================
@@ -270,6 +276,11 @@ export function Breadcrumbs() {
         routeId: matchingRoute?.routeId,
       }]
     })
+
+    if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
+      items.pop()
+      items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
+    }
 
     // Prepend home breadcrumb
     return [

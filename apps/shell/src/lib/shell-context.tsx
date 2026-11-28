@@ -27,6 +27,18 @@ import { isPortalRole, workSchoolIds } from './shell-people'
 // SHELL CONTEXT TYPES
 // ============================================================================
 
+/**
+ * The organization's name as people read it: the tenant record's name first,
+ * then the token's; a slug ("dev-pabson-primary") is never shown (owner walk).
+ */
+export function organizationDisplayName(...candidates: (string | null | undefined)[]): string | null {
+  for (const c of candidates) {
+    const name = c?.trim()
+    if (name && !/^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(name)) return name
+  }
+  return null
+}
+
 export interface ShellContextValue {
   // Authentication
   user: UserIdentity | null
@@ -564,7 +576,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       logout,
       tenant: effectiveTenant,
       tenantId: user?.tenantId ?? effectiveTenant?.id ?? null,
-      tenantName: tenantName ?? effectiveTenant?.name ?? null,
+      tenantName: organizationDisplayName(effectiveTenant?.name, tenantName),
       tenantTier,
       activeSchoolId,
       activeSchool,

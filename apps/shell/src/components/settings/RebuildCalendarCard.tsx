@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
+import { academicYearLabel } from '@edforge/date-utils'
 import { Button, Input, Modal, ModalFooter } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
@@ -33,7 +34,8 @@ export function RebuildCalendarCard({ schoolId, isPabson }: { schoolId: string; 
   const years: YearLike[] = Array.isArray(academicYears) ? academicYears : ((academicYears as { data?: YearLike[] } | undefined)?.data ?? [])
   const year = years.find((y) => y.status === 'active')
   const yearId = year?.yearId || year?.id || ''
-  const yearName = year?.name ?? ''
+  // Typed to confirm, so it is the name people say ("2083"), not a generated slug.
+  const yearName = year ? academicYearLabel(year, isPabson ? 'bikram_sambat' : 'gregorian') || year.name || '' : ''
 
   const { data: stats } = useCalendarStats(schoolId, yearId, !!yearId)
   const totalDays = (stats as { totalDays?: number } | undefined)?.totalDays ?? 0

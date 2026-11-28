@@ -3050,6 +3050,16 @@
       "email": "Enter an email address, like office@school.edu.",
       "bothColours": "Pick both colours, or clear both.",
       "address": "Use up to 4 lines of at most 120 characters each."
+    },
+    "swatches": {
+      "label": "Ready colours for {{name}}",
+      "teal": "Teal",
+      "blue": "Blue",
+      "green": "Green",
+      "violet": "Violet",
+      "gold": "Gold",
+      "orange": "Orange",
+      "red": "Red"
     }
   },
   "wizard": {

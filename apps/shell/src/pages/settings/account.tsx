@@ -143,7 +143,7 @@ function AddressFields() {
       ...(state && !(PROVINCES as readonly string[]).includes(state) ? [{ value: state, label: state }] : []),
     ]
     return (
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
         <SelectField name="address.state" label={t('account.page.province')} options={provinceOptions} />
         <WaitingField label={t('account.page.district')} />
         <TextField name="address.city" label={t('account.page.municipality')} />
@@ -159,7 +159,7 @@ function AddressFields() {
       ...COUNTRIES.map((code) => ({ value: code, label: t(`account.page.countries.${code}`) })),
     ]
     return (
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
         <TextField name="address.street" label={t('account.street')} className="sm:col-span-2" />
         <TextField name="address.city" label={t('account.city')} />
         <TextField name="address.state" label={t('account.page.stateOrRegion')} />
@@ -173,7 +173,7 @@ function AddressFields() {
   // labels true for both layouts, on the same three fields. Postal code and country
   // are kept as they are, since the whole address is sent.
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
       <TextField name="address.street" label={t('account.page.street')} className="sm:col-span-2" />
       <TextField name="address.city" label={t('account.page.cityOrMunicipality')} />
       <TextField name="address.state" label={t('account.page.stateOrProvince')} />
@@ -248,7 +248,7 @@ export default function AccountPage() {
             >
               <section className="flex flex-col gap-3">
                 <SettingsEyebrow>{t('account.page.name')}</SettingsEyebrow>
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
                   <TextField name="firstName" label={t('account.firstName')} required autoComplete="given-name" />
                   <TextField name="lastName" label={t('account.lastName')} required autoComplete="family-name" />
                   <TextField
@@ -261,7 +261,7 @@ export default function AccountPage() {
               </section>
               <section className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
                 <SettingsEyebrow>{t('account.page.contact')}</SettingsEyebrow>
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
                   <TextField
                     name="email"
                     type="email"

@@ -18,7 +18,7 @@ import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolTime } from '@edforge/date-utils'
+import { academicYearLabel, formatSchoolTime } from '@edforge/date-utils'
 import { Field, InlineAlert, Input, LockedValue, Select } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useAuthStore } from '@/stores/auth.store'
@@ -96,7 +96,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
   })
-  const years = (Array.isArray(academicYears) ? academicYears : []) as { status?: string; name?: string }[]
+  const years = (Array.isArray(academicYears) ? academicYears : []) as { status?: string; name?: string; startDate?: string; endDate?: string }[]
   const activeYear = years.find((y) => y.status === 'active')
   const dayLocked = !!activeYear
 
@@ -183,7 +183,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
       <Input value={profile[key]} onChange={set(key)} disabled={!canEdit} type={opts.type} />
     </Field>
   )
-  const lockedReason = t('schoolProfile.lockedByYear', { year: activeYear?.name ?? '' })
+  const lockedReason = t('schoolProfile.lockedByYear', { year: activeYear ? academicYearLabel(activeYear, school.calendarSystem) : '' })
   // "HH:mm" wall-clock times, read in UTC so no zone shifts them.
   const clock = (hhmm: string) => formatSchoolTime(`1970-01-01T${hhmm}:00Z`, { timeZone: 'UTC', language: i18n.language }) || hhmm
 

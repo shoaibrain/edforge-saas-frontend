@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import { usePermissionCheck } from '@edforge/abac'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { Button, InlineAlert, LockedValue, SegmentedControl, Select } from '@edforge/ui'
-import { formatSchoolDate, schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, schoolToday, useSchoolDate, academicYearLabel } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client/errors'
 import type { FieldLockViolation, WorkspaceLockHolder, WorkspaceSettings } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
@@ -65,6 +65,12 @@ const LOCALE_OF: Record<SupportedLanguage, string> = { en: 'en-US', ne: 'ne-NP' 
 
 /** A holder named only by an ID is left out until the lock record names it (BA3). */
 const looksLikeId = (name: string) => /^[0-9a-f-]{16,}$/i.test(name.trim()) || name.trim() === ''
+/** A year code ("S2-092344") or id instead of a name: the year is left out, the school stays (owner walk). */
+const looksLikeYearCode = (name: string) => looksLikeId(name) || /^[a-z]{0,3}\d*[-_]\d{5,}$/i.test(name.trim())
+const holderText = (h: WorkspaceLockHolder) => {
+  const year = looksLikeYearCode(h.yearName) ? '' : academicYearLabel({ name: h.yearName })
+  return year ? `${h.schoolName} · ${year}` : h.schoolName
+}
 
 
 /** Only what changed: the server checks a locked key whenever it is present. */
@@ -285,7 +291,7 @@ export default function WorkspaceSettingsPage() {
       <InlineAlert variant={form.isLocked ? 'info' : 'warning'} title={form.isLocked ? t('workspace.page.lockedTitle') : t('workspace.page.unlockedTitle')}>
         {form.isLocked ? t('workspace.page.lockLine') : t('workspace.page.unlockedLine')}
         {form.isLocked && holders.length > 0 && (
-          <span className="mt-1 block">{t('workspace.page.heldBy', { list: holders.map((h) => `${h.schoolName} · ${h.yearName}`).join(', ') })}</span>
+          <span className="mt-1 block">{t('workspace.page.heldBy', { list: holders.map(holderText).join(', ') })}</span>
         )}
         {form.isLocked && (
           <span className="mt-1 flex flex-wrap items-center gap-2">

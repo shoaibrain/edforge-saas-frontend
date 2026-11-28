@@ -21,6 +21,8 @@
  */
 
 import { useCallback, useId } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import { cn } from '@edforge/ui'
 // Use @edforge/forms re-exports to keep the dependency declaration honest:
 // apps/shell doesn't declare react-hook-form directly — only @edforge/forms
 // does. Importing through the package keeps the dependency graph traceable
@@ -62,6 +64,27 @@ function normalize(raw: string): string {
   return raw // hand back original; RHF validation surfaces the error
 }
 
+/** One-click swatches (owner walk): the app's crayons, read from the theme so no colour is hard-coded. */
+const SWATCHES = ['teal', 'blue', 'green', 'violet', 'gold', 'orange', 'red'] as const
+const SWATCH_BG: Record<(typeof SWATCHES)[number], string> = {
+  teal: 'bg-[rgb(var(--crayon-teal))]',
+  blue: 'bg-[rgb(var(--crayon-blue))]',
+  green: 'bg-[rgb(var(--crayon-green))]',
+  violet: 'bg-[rgb(var(--crayon-violet))]',
+  gold: 'bg-[rgb(var(--crayon-gold))]',
+  orange: 'bg-[rgb(var(--crayon-orange))]',
+  red: 'bg-[rgb(var(--crayon-red))]',
+}
+
+/** `#RRGGBB` of a crayon token ("r g b" triplet on :root), or null when the theme isn't there. */
+export function crayonHex(name: string): string | null {
+  if (typeof window === 'undefined') return null
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(`--crayon-${name}`).trim()
+  const parts = raw.split(/[\s,]+/).map(Number)
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null
+  return `#${parts.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+}
+
 export function BrandingColorPicker({
   name,
   label,
@@ -69,6 +92,7 @@ export function BrandingColorPicker({
 }: BrandingColorPickerProps) {
   const { control } = useFormContext()
   const id = useId()
+  const { t } = useTranslation('settings')
 
   const handlePickerChange = useCallback(
     (
@@ -95,6 +119,28 @@ export function BrandingColorPicker({
             <label htmlFor={id} className="block text-xs font-medium text-[rgb(var(--text-secondary))]">
               {label}
             </label>
+            <div role="group" aria-label={t('brandingPage.swatches.label', { name: label })} className="flex flex-wrap items-center gap-1.5">
+              {SWATCHES.map((swatch) => {
+                const hex = crayonHex(swatch)
+                const chosen = !!hex && hex === value.toUpperCase()
+                return (
+                  <button
+                    key={swatch}
+                    type="button"
+                    disabled={field.disabled || !hex}
+                    aria-pressed={chosen}
+                    aria-label={t(`brandingPage.swatches.${swatch}`)}
+                    title={t(`brandingPage.swatches.${swatch}`)}
+                    onClick={() => hex && field.onChange(hex)}
+                    className={cn(
+                      'h-7 w-7 rounded-full border-2 disabled:opacity-40',
+                      SWATCH_BG[swatch],
+                      chosen ? 'border-[rgb(var(--text-primary))]' : 'border-[rgb(var(--background-primary))]',
+                    )}
+                  />
+                )
+              })}
+            </div>
             <div className="flex items-center gap-3">
               <input
                 type="color"
@@ -116,7 +162,7 @@ export function BrandingColorPicker({
                 }}
                 placeholder="#RRGGBB"
                 maxLength={7}
-                className="flex-1 max-w-40 px-3 py-2 text-sm font-mono rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50"
+                className="flex-1 max-w-40 px-3 py-2 text-sm font-mono rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50"
                 aria-invalid={!!fieldState.error}
                 aria-describedby={
                   fieldState.error ? `${id}-error` : helperText ? `${id}-help` : undefined

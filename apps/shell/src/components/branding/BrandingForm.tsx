@@ -287,7 +287,7 @@ export function BrandingForm({ schoolId, data, schoolName, onSaved }: BrandingFo
   }
 
   const inputBase =
-    'w-full px-3 py-2 text-sm rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50'
+    'w-full px-3 py-2 text-sm rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] disabled:opacity-50'
   const labelBase = 'block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5'
   const errorBase = 'mt-1 text-xs text-[rgb(var(--state-danger-fg))]'
 

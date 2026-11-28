@@ -17,6 +17,7 @@
  *   the new school's page.
  */
 
+import { academicYearLabel, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
@@ -66,10 +67,8 @@ function useSchoolYearName(schoolId: string) {
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
   })
-  const years = (Array.isArray(data) ? data : []) as { status?: string; name?: string; isCurrent?: boolean }[]
-  const active = years.find((y) => y.status === 'active')
-  const current = years.find((y) => y.isCurrent)
-  return { active: active?.name ?? null, current: (current ?? years[0])?.name ?? null }
+  const years = (Array.isArray(data) ? data : []) as (AcademicYearForLabel & { status?: string; isCurrent?: boolean })[]
+  return { active: years.find((y) => y.status === 'active') ?? null, current: years.find((y) => y.isCurrent) ?? years[0] ?? null }
 }
 
 function SetupRail({ schoolId, onActivate, activating, canActivate }: { schoolId: string; onActivate: () => void; activating: boolean; canActivate: boolean }) {
@@ -252,7 +251,10 @@ export default function SchoolDetailPage() {
 
   const moves = allowedStatusMoves(school.status)
   const deleteEffect = deleteEffectOf(school.status)
-  const yearLine = years.active ? t('schoolProfile.yearOpen', { year: years.active }) : years.current ? t('schoolProfile.yearNotOpen', { year: years.current }) : t('schoolProfile.noYear')
+  // The year's name as people say it ("2083"), never a generated slug ("2083-academic-year").
+  const activeYear = years.active ? academicYearLabel(years.active, school.calendarSystem) || null : null
+  const currentYear = years.current ? academicYearLabel(years.current, school.calendarSystem) || null : null
+  const yearLine = activeYear ? t('schoolProfile.yearOpen', { year: activeYear }) : currentYear ? t('schoolProfile.yearNotOpen', { year: currentYear }) : t('schoolProfile.noYear')
 
   const rail =
     school.status === 'setup' ? (
@@ -261,11 +263,10 @@ export default function SchoolDetailPage() {
       <>
         <SettingsCard as="aside" title={t('schoolProfile.now.title')}>
           <div className="flex flex-col gap-2">
-            <SettingsLine label={t('schoolProfile.now.year')}>{years.active ?? years.current ?? '—'}</SettingsLine>
+            <SettingsLine label={t('schoolProfile.now.year')}>{activeYear ?? currentYear ?? '—'}</SettingsLine>
             <SettingsLine label={t('schoolProfile.now.status')}>{t(`organization.page.statuses.${school.status}`)}</SettingsLine>
           </div>
         </SettingsCard>
-        {isAdmin && school.status === 'active' && <RebuildCalendarCard schoolId={schoolId} isPabson={isPabson} />}
       </>
     )
 
@@ -327,7 +328,13 @@ export default function SchoolDetailPage() {
         </div>
       ) : (
         <div role="tabpanel" aria-label={t(`schoolProfile.tabs.${activeTab}`)}>
-          {activeTab === 'academic-setup' && <AcademicSetupTab schoolId={schoolId} school={school} />}
+          {activeTab === 'academic-setup' && (
+            <div className="flex flex-col gap-4.5">
+              <AcademicSetupTab schoolId={schoolId} school={school} />
+              {/* The careful action belongs with the year it rebuilds (owner walk). */}
+              {isAdmin && school.status === 'active' && <RebuildCalendarCard schoolId={schoolId} isPabson={isPabson} />}
+            </div>
+          )}
           {activeTab === 'attendance' && <AttendancePolicyTab schoolId={schoolId} school={school} />}
           {activeTab === 'structure' && <StructureTab schoolId={schoolId} />}
           {activeTab === 'grade-levels' && <GradeLevelsTab schoolId={schoolId} school={school} />}
