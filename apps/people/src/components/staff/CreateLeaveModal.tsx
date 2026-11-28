@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { createLeaveRequestSchema, type CreateLeaveRequestDto } from '@aibrains/shared-types'
@@ -69,7 +69,14 @@ export function CreateLeaveModal({
   const createLeave = useCreateLeaveRequest()
 
   const methods = useForm<CreateLeaveRequestDto>({
-    resolver: zodResolver(createLeaveRequestSchema),
+    // Blank optionals (hours, reason, notes, an empty emergency contact) are
+    // dropped before validation and left out of the body; errors read as
+    // plain copy, and an end date before the start is caught here.
+    resolver: friendlyZodResolver<CreateLeaveRequestDto>(createLeaveRequestSchema, {
+      t,
+      pick: { leaveType: t('formErrors.pickType') },
+      dateOrder: [['startDate', 'endDate']],
+    }),
     defaultValues: {
       leaveType: '' as CreateLeaveRequestDto['leaveType'],
       startDate: '',

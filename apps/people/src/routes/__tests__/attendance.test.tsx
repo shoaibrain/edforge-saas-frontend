@@ -1,0 +1,100 @@
+/**
+ * People › Attendance: a save names the version of the day it was read at,
+ * and a stale save (someone else saved the day since) says so plainly and
+ * reads the day again.
+ */
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
+
+const SCHOOL = 'school-hill'
+const TODAY = '2026-11-27'
+const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('../../lib/api', () => api)
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => route.navigate,
+  useSearch: () => route.search,
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
+vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
+vi.mock('@edforge/date-utils', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useSchoolToday: () => TODAY,
+  useSchoolDate: () => ({ today: TODAY, calendar: 'gregorian', format: (v: string) => v, formatRange: (a: string, b: string) => `${a}–${b}`, parts: () => null, rangeParts: () => null }),
+}))
+vi.mock('sonner', () => ({ toast }))
+
+import AttendancePage from '../attendance'
+
+const person = (id: string) => ({
+  staffId: id, staffUniqueId: id, firstName: id, lastSurname: 'Rai', email: `${id}@x.np`, phone: '9851000000', birthDate: '1990-01-01',
+  role: 'teacher', employmentType: 'full_time', employmentStatus: 'active', accessStatus: 'active', primarySchoolId: SCHOOL, hireDate: '2020-01-01',
+})
+
+let savedDays: Array<Record<string, unknown>> = []
+const attendanceReads = () => api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/staff-attendance`).length
+
+function renderUi() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}><AttendancePage /></QueryClientProvider>)
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  route.search = {}
+  savedDays = [{ schoolId: SCHOOL, date: TODAY, entries: [{ staffId: 'anita', status: 'present' }], markedBy: 'u1', markedByName: 'Gita', markedAt: `${TODAY}T03:00:00Z`, version: 3 }]
+  api.apiGet.mockImplementation(async (url: string) => {
+    if (url === '/staff') return { items: [person('anita')], hasMore: false }
+    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: true } }
+    if (url === `/schools/${SCHOOL}/staff-attendance`) return { enabled: true, days: savedDays }
+    if (url === `/schools/${SCHOOL}/leave`) return { items: [], truncated: false }
+    return { items: [] }
+  })
+})
+
+const saveButton = () => screen.findByRole('button', { name: `Save ${TODAY}` })
+
+describe('People › Attendance', () => {
+  it('saves a day with the version it was read at', async () => {
+    const user = userEvent.setup()
+    api.apiPut.mockResolvedValue({ ...savedDays[0], version: 4 })
+    renderUi()
+    await screen.findByText(/Marked by Gita/)
+    await user.click(await saveButton())
+    await waitFor(() => expect(api.apiPut).toHaveBeenCalledWith(`/schools/${SCHOOL}/staff-attendance/${TODAY}`, { entries: [expect.objectContaining({ staffId: 'anita', status: 'present' })], expectedVersion: 3 }))
+  })
+
+  it('sends no version for a day never saved', async () => {
+    const user = userEvent.setup()
+    savedDays = []
+    api.apiPut.mockResolvedValue({})
+    renderUi()
+    await screen.findByText('anita Rai')
+    await user.click(await saveButton())
+    await waitFor(() => expect(api.apiPut).toHaveBeenCalledTimes(1))
+    expect(api.apiPut.mock.calls[0][1]).not.toHaveProperty('expectedVersion')
+  })
+
+  it('says someone else saved the day and reads it again on a version conflict', async () => {
+    const user = userEvent.setup()
+    api.apiPut.mockRejectedValue({ response: { status: 409, data: { code: 'STAFF_ATTENDANCE_VERSION_CONFLICT', message: 'Version conflict' } } })
+    renderUi()
+    await screen.findByText(/Marked by Gita/)
+    const before = attendanceReads()
+    await user.click(await saveButton())
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Someone else saved this day; reload to see their changes.'))
+    await waitFor(() => expect(attendanceReads()).toBeGreaterThan(before))
+  })
+})

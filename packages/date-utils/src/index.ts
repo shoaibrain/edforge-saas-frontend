@@ -49,6 +49,7 @@ export {
   gregorianToBs,
   bsToGregorian,
   getBsMonthDays,
+  getBsMonthNames,
   getBsYearDays,
   isBsYearSupported,
   getBsSupportedRange,
@@ -61,6 +62,7 @@ export { useSchoolDate, useSchoolSettings, useSchoolToday } from './hooks/useSch
 // The school's day and calendar
 export {
   addIsoDays,
+  bsOf,
   formatSchoolDate,
   formatSchoolDateRange,
   formatSchoolTime,
