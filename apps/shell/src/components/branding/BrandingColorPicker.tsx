@@ -76,13 +76,42 @@ const SWATCH_BG: Record<(typeof SWATCHES)[number], string> = {
   red: 'bg-[rgb(var(--crayon-red))]',
 }
 
-/** `#RRGGBB` of a crayon token ("r g b" triplet on :root), or null when the theme isn't there. */
+const lightCrayons = new Map<string, string | null>()
+
+/** The `:root` (light theme) value of a CSS custom property, from the loaded stylesheets. */
+function rootValue(prop: string): string {
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue // a cross-origin sheet can't be read
+    }
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSStyleRule && rule.selectorText === ':root') {
+        const v = rule.style.getPropertyValue(prop).trim()
+        if (v) return v
+      }
+    }
+  }
+  return getComputedStyle(document.documentElement).getPropertyValue(prop).trim()
+}
+
+/**
+ * `#RRGGBB` of a crayon token as the light theme defines it, so the same swatch
+ * saves the same colour whichever theme the admin uses (the colour goes on
+ * printed receipts). Null when the theme isn't loaded. Read once per crayon.
+ */
 export function crayonHex(name: string): string | null {
   if (typeof window === 'undefined') return null
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(`--crayon-${name}`).trim()
-  const parts = raw.split(/[\s,]+/).map(Number)
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null
-  return `#${parts.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  if (lightCrayons.has(name)) return lightCrayons.get(name)!
+  const parts = rootValue(`--crayon-${name}`).split(/[\s,]+/).map(Number)
+  const hex =
+    parts.length === 3 && parts.every((n) => Number.isFinite(n))
+      ? `#${parts.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+      : null
+  if (hex) lightCrayons.set(name, hex)
+  return hex
 }
 
 export function BrandingColorPicker({

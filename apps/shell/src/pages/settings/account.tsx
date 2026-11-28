@@ -148,7 +148,7 @@ function AddressFields() {
         <WaitingField label={t('account.page.district')} />
         <TextField name="address.city" label={t('account.page.municipality')} />
         <WaitingField label={t('account.page.ward')} />
-        <TextField name="address.street" label={t('account.page.streetOrTole')} className="sm:col-span-2" />
+        <TextField name="address.street" label={t('account.page.streetOrTole')} className="2xl:col-span-2" />
       </div>
     )
   }
@@ -160,7 +160,7 @@ function AddressFields() {
     ]
     return (
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
-        <TextField name="address.street" label={t('account.street')} className="sm:col-span-2" />
+        <TextField name="address.street" label={t('account.street')} className="2xl:col-span-2" />
         <TextField name="address.city" label={t('account.city')} />
         <TextField name="address.state" label={t('account.page.stateOrRegion')} />
         <TextField name="address.postalCode" label={t('account.postalCode')} />
@@ -174,7 +174,7 @@ function AddressFields() {
   // are kept as they are, since the whole address is sent.
   return (
     <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
-      <TextField name="address.street" label={t('account.page.street')} className="sm:col-span-2" />
+      <TextField name="address.street" label={t('account.page.street')} className="2xl:col-span-2" />
       <TextField name="address.city" label={t('account.page.cityOrMunicipality')} />
       <TextField name="address.state" label={t('account.page.stateOrProvince')} />
     </div>
@@ -255,7 +255,7 @@ export default function AccountPage() {
                     name="displayName"
                     label={t('account.displayName')}
                     helperText={t('account.page.displayNameHelp')}
-                    className="sm:col-span-2"
+                    className="2xl:col-span-2"
                   />
                 </div>
               </section>

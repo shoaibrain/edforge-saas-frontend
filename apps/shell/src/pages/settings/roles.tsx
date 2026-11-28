@@ -83,7 +83,7 @@ function Roles({ isAdmin }: { isAdmin: boolean }) {
     )
   }
   if (!defaults.data || !catalog.data) return <LoadingState label={t('rolesPage.loading')} />
-  if (cards.length === 0) return null
+  if (cards.length === 0) return <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('rolesPage.empty')}</p>
 
   return (
     <>

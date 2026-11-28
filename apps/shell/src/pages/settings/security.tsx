@@ -20,6 +20,7 @@ import { AlertTriangle, Check, CheckCircle2, Clock, Eye, EyeOff, KeyRound, Lapto
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
+import { readApiError } from '@edforge/api-client/errors'
 import { changePassword } from '@edforge/auth'
 import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
@@ -415,14 +416,18 @@ export default function SecurityPage() {
     void queryClient.invalidateQueries({ queryKey: ['security', user?.id] })
   }
 
-  // A row can hold several sessions; each is ended with the one-session call.
+  // A row can hold several sessions; each is ended with the one-session call. One failure
+  // doesn't stop the rest (an expired session answers 404: it is already signed out).
   const revokeMutation = useMutation({
     mutationFn: async (sessionIds: string[]) => {
-      for (const id of sessionIds) await usersService.revokeSession(user!.id, id)
-      return sessionIds.length
+      const results = await Promise.allSettled(sessionIds.map((id) => usersService.revokeSession(user!.id, id)))
+      const failed = results.filter((r) => r.status === 'rejected' && readApiError(r.reason).status !== 404)
+      if (failed.length === results.length) throw (failed[0] as PromiseRejectedResult).reason
+      return { done: results.length - failed.length, total: results.length }
     },
-    onSuccess: (count) => {
-      toast.success(count > 1 ? t('security.v2.devices.signedOutGroup', { count }) : t('security.page.signedOutOne'))
+    onSuccess: ({ done, total }) => {
+      if (done < total) toast.warning(t('security.v2.devices.signedOutSome', { count: done, total }))
+      else toast.success(total > 1 ? t('security.v2.devices.signedOutGroup', { count: total }) : t('security.page.signedOutOne'))
     },
     onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
     onSettled: invalidateSessions,
@@ -633,7 +638,8 @@ export default function SecurityPage() {
             onClick={() =>
               groupToRevoke &&
               revokeMutation.mutate(
-                groupToRevoke.sessions.map((s) => s.sessionId),
+                // Never this device, even if the server failed to mark it current.
+                groupToRevoke.sessions.filter((s) => !s.isCurrent).map((s) => s.sessionId),
                 { onSettled: () => setGroupToRevoke(null) },
               )
             }

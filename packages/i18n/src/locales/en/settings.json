@@ -332,7 +332,8 @@
         "signOutGroupBody_other": "All {{count}} sessions will need to sign in again, within the hour.",
         "signedOutGroup_one": "{{count}} session signed out. It may stay in for up to an hour.",
         "signedOutGroup_other": "{{count}} sessions signed out. They may stay in for up to an hour.",
-        "loading": "Loading your devices…"
+        "loading": "Loading your devices…",
+        "signedOutSome": "Signed out {{count}} of {{total}} sessions. Try again for the rest."
       },
       "recent": {
         "loading": "Loading recent sign-ins…"
@@ -1846,8 +1847,9 @@
         "showMembers": ", show members",
         "hideMembers": ", hide members"
       },
-      "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"No {{local}}\" for now.",
-      "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"No {{local}}\" for now."
+      "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"{{none}}\" for now.",
+      "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"{{none}}\" for now.",
+      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}"
     }
   },
   "rbac": {
@@ -3286,10 +3288,10 @@
       "Student": "Their own timetable, marks and fees",
       "Parent": "Their own children only"
     },
-    "held_one": "Held by {{count}} person →",
-    "held_other": "Held by {{count}} people →",
-    "heldNobody": "Nobody yet →",
-    "heldNotCounted": "Held by — people →",
+    "held_one": "Held by {{count}} person",
+    "held_other": "Held by {{count}} people",
+    "heldNobody": "Nobody yet",
+    "heldNotCounted": "Held by — people",
     "heldCounting": "Counting…",
     "heldCappedHint": "Too many people to count here. Open Users & access to see who holds it.",
     "heldUnavailableHint": "Couldn't count who holds it right now. Open Users & access to see.",
@@ -3375,6 +3377,7 @@
     "detail": {
       "can": "Can: {{actions}}",
       "cannot": "Can't: {{actions}}"
-    }
+    },
+    "empty": "No school roles came back from the server. Try again in a moment."
   }
 }

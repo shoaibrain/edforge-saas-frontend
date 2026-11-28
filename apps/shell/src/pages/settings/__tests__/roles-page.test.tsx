@@ -185,9 +185,9 @@ describe('Roles & permissions page', () => {
     serve()
     renderPage()
 
-    const held = await screen.findByRole('link', { name: 'Held by 2 people →' })
+    const held = await screen.findByRole('link', { name: 'Held by 2 people' })
     expect(held).toHaveAttribute('href', '/settings/access?schoolRole=Principal')
-    expect(screen.getByRole('link', { name: 'Held by 1 person →' })).toHaveAttribute('href', '/settings/access?schoolRole=Teacher')
+    expect(screen.getByRole('link', { name: 'Held by 1 person' })).toHaveAttribute('href', '/settings/access?schoolRole=Teacher')
     expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/settings/access?role=TenantAdmin')
   })
 
@@ -195,7 +195,7 @@ describe('Roles & permissions page', () => {
     serve({ users: { items: PEOPLE, hasMore: true } })
     renderPage()
 
-    expect(await screen.findAllByRole('link', { name: 'Held by — people →' })).toHaveLength(2)
+    expect(await screen.findAllByRole('link', { name: 'Held by — people' })).toHaveLength(2)
   })
 
   it('leaves out Government reporting for a school that does not file it', async () => {
@@ -244,7 +244,7 @@ describe('Roles & permissions page', () => {
     try {
       renderPage()
       expect(await screen.findByRole('heading', { name: 'प्रधानाध्यापक' })).toBeInTheDocument()
-      expect(await screen.findByRole('link', { name: '2 जनासँग छ →' })).toBeInTheDocument()
+      expect(await screen.findByRole('link', { name: '2 जनासँग छ' })).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'प्रधानाध्यापक ले के गर्न सक्छन् हेर्नुहोस्' }))
       const detail = screen.getByRole('region', { name: 'प्रधानाध्यापक ले गर्न सक्ने काम' })
       expect(within(lineOf(detail, 'सरकारी प्रतिवेदन')).getByText('गर्न सक्दैनन्')).toBeInTheDocument()

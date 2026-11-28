@@ -94,6 +94,7 @@ export function HeldBy({ role, held }: { role: string; held: HeldCount | null })
       title={held.holders ? undefined : t(held.kind === 'capped' ? 'rolesPage.heldCappedHint' : 'rolesPage.heldUnavailableHint')}
     >
       {held.holders ? (count === 0 ? t('rolesPage.heldNobody') : t('rolesPage.held', { count })) : t('rolesPage.heldNotCounted')}
+      <span aria-hidden="true"> →</span>
     </Link>
   )
 }

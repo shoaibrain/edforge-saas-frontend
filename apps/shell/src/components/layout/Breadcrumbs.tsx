@@ -165,14 +165,15 @@ function isDynamicSegment(segment: string): boolean {
 const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
 
 /**
- * Id segments whose own path has no page; the crumb is left out of the trail.
- */
-/**
  * Pages whose last crumb would only repeat the one before it ("School profile ›
  * School details"): the trail ends at the parent, which becomes the current page.
+ * Not the New school page, a static route with its own crumb.
  */
-const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/[^/]+$/]
+const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/**
+ * Id segments whose own path has no page; the crumb is left out of the trail.
+ */
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
 // ============================================================================

@@ -53,6 +53,11 @@ describe('groupSessions', () => {
     ])
     expect(groups[2].lastActivityAt).toBe('2026-11-22T09:00:00Z')
   })
+
+  it('never folds sessions whose browser and system are unknown into one sign-out', () => {
+    const groups = groupSessions([s('x', '', '', '2026-11-20T09:00:00Z'), s('y', '', '', '2026-11-21T09:00:00Z')])
+    expect(groups.map((g) => g.sessions.length)).toEqual([1, 1])
+  })
 })
 
 describe('protectionStatus', () => {

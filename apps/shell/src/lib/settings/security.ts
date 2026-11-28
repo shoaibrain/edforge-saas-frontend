@@ -48,7 +48,10 @@ export function groupSessions(sessions: readonly UserSession[]): DeviceGroup[] {
   const byNewest = [...sessions].sort((a, b) => time(b.lastActivityAt) - time(a.lastActivityAt))
   const groups = new Map<string, DeviceGroup>()
   for (const s of byNewest) {
-    const key = s.isCurrent ? `current:${s.sessionId}` : [norm(s.browser), norm(s.os), s.deviceType].join('|')
+    // This device stands alone; so does a session whose browser and system are unknown,
+    // so unrelated devices never fold into one bulk sign-out.
+    const unknown = !norm(s.browser) && !norm(s.os)
+    const key = s.isCurrent || unknown ? `one:${s.sessionId}` : [norm(s.browser), norm(s.os), s.deviceType].join('|')
     const group = groups.get(key)
     if (group) {
       group.sessions.push(s)

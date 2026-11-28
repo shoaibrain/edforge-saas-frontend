@@ -199,12 +199,17 @@ export default function OrganizationSettingsPage() {
           />
         </label>
 
-        {districtNotReturned > 0 && (
-          <InlineAlert variant="info">{t('organization.page.districtNotReturned', { count: districtNotReturned, local: t(labels.local).toLowerCase() })}</InlineAlert>
-        )}
         {hierarchy.isError ? (
-          <InlineAlert variant="danger">{serverErrorMessage(hierarchy.error, t)}</InlineAlert>
-        ) : shown.length === 0 ? (
+          // The schools still list (from GET /schools); only the district names are missing.
+          <InlineAlert variant="warning">{t('organization.page.districtsUnavailable', { local: t(labels.local).toLowerCase(), none: t(labels.noLocal), reason: serverErrorMessage(hierarchy.error, t) })}</InlineAlert>
+        ) : (
+          districtNotReturned > 0 && (
+            <InlineAlert variant="info">
+              {t('organization.page.districtNotReturned', { count: districtNotReturned, local: t(labels.local).toLowerCase(), none: t(labels.noLocal) })}
+            </InlineAlert>
+          )
+        )}
+        {shown.length === 0 ? (
           <SettingsCard title={needle ? t('organization.page.noMatch') : t('organization.page.empty')} description={needle ? undefined : t('organization.page.emptySub')} />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
