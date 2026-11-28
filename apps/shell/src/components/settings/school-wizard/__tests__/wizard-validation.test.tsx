@@ -5,7 +5,7 @@
  * data standard (DR-024); every `wizard.*` key exists in English and Nepali.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { render, cleanup, act } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
@@ -71,20 +71,10 @@ import { LocationContactStep } from '../steps/LocationContactStep'
 import { OrganizationStep } from '../steps/OrganizationStep'
 import { ReviewStep } from '../steps/ReviewStep'
 
-// ── Copy source ─────────────────────────────────────────────────────────────
-// The new strings live in this file until they are merged into
-// packages/i18n/src/locales/{en,ne}/settings.json; after that the merged
-// locale files are the source.
-const WIZARD_COPY_PATH =
-  '/tmp/claude-0/-home-user-edforge-saas-frontend/de30b39a-0f44-58a7-8baa-f4176322861e/scratchpad/wizard-i18n.json'
-
+// ── Copy source: the settings locale files ─────────────────────────────────
 type Tree = { [key: string]: string | Tree }
 
 function loadWizardCopy(): { en: Tree; ne: Tree } {
-  if (existsSync(WIZARD_COPY_PATH)) {
-    const json = JSON.parse(readFileSync(WIZARD_COPY_PATH, 'utf8')) as { en: { wizard: Tree }; ne: { wizard: Tree } }
-    return { en: json.en.wizard, ne: json.ne.wizard }
-  }
   const settings = (lng: 'en' | 'ne') => (I18N_RESOURCES[lng].settings as unknown as { wizard?: Tree }).wizard ?? {}
   return { en: settings('en'), ne: settings('ne') }
 }
