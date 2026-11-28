@@ -27,9 +27,9 @@ export async function getLearningStandards(schoolId: string): Promise<LearningSt
   return apiGet<LearningStandardList>('/academics/learning-standards', { schoolId })
 }
 
-/** GET /academics/learning-standards/coverage?schoolId=&academicYearId= — staff only. */
-export async function getStandardsCoverage(schoolId: string, academicYearId: string): Promise<StandardsCoverageResponse> {
-  return apiGet<StandardsCoverageResponse>('/academics/learning-standards/coverage', { schoolId, academicYearId })
+/** GET /academics/learning-standards/coverage?schoolId=&academicYearId=[&courseId=] — staff only. */
+export async function getStandardsCoverage(schoolId: string, academicYearId: string, courseId?: string): Promise<StandardsCoverageResponse> {
+  return apiGet<StandardsCoverageResponse>('/academics/learning-standards/coverage', { schoolId, academicYearId, ...(courseId ? { courseId } : {}) })
 }
 
 /** POST /academics/content-standards?schoolId= — refused while `acadStandards` is off. */

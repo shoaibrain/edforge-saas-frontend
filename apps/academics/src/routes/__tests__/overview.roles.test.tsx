@@ -26,7 +26,7 @@ vi.mock('../../components/overview-v2/StaffRosterCard', () => ({ StaffRosterCard
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 
-import { Overview } from '../overview'
+import { Overview } from '../legacy/Overview'
 
 const TEACHER = ['students:view', 'grades:view,edit', 'attendance:view,create,edit', 'courses:view', 'scheduling:view', 'gradelevels:view']
 const ACCOUNTANT = ['students:view', 'billing:*', 'payroll:view', 'expenses:*', 'reports:finance']

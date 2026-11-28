@@ -47,6 +47,9 @@ export interface GradingPeriodResponseDto {
   isActive?: boolean
   gradesDueDate?: string
   reportCardDate?: string
+  /** The term's exam window, when the school set one. */
+  examStartDate?: string
+  examEndDate?: string
   createdAt: string
   updatedAt: string
 }

@@ -2661,8 +2661,10 @@ export async function getExam(examId: string, schoolId: string): Promise<ExamRes
  * Update an exam's editable fields (examName / examType / dates / description).
  * PATCH /academics/exams/{examId}?schoolId=…
  *
- * Immutable: schoolId, academicYearId, termId. `examType` is server-guarded to
- * exam.status === 'draft'. Status transitions go through `transitionExamStatus`.
+ * Immutable: schoolId, academicYearId, termId. Only `gradeLevels` is
+ * server-guarded to exam.status === 'draft'; `examType` has no status guard
+ * yet (B6), so the UI locks it after Draft. Status transitions go through
+ * `transitionExamStatus`.
  */
 export async function updateExam(
   examId: string,
@@ -2692,6 +2694,15 @@ export async function transitionExamStatus(
     `/academics/exams/${examId}/status?schoolId=${encodeURIComponent(schoolId)}`,
     notes ? { targetStatus, notes } : { targetStatus },
   )
+}
+
+/**
+ * Delete an exam. DELETE /academics/exams/{examId}?schoolId=…
+ * The backend deletes in any status and keeps scores and cards (B6), so the
+ * UI offers it only for a Draft, or a Scheduled exam with no marks.
+ */
+export async function deleteExam(examId: string, schoolId: string): Promise<void> {
+  return apiDelete(`/academics/exams/${examId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -2760,6 +2771,9 @@ export interface ExamScoresFilter {
   schoolId: string
   examCourseId?: string
   enrollmentId?: string
+  /** Page size, 1–250 server-side (default 100). */
+  limit?: number
+  cursor?: string
 }
 
 /**
@@ -2772,6 +2786,8 @@ export async function getExamScores(
   const params: Record<string, unknown> = { schoolId: filter.schoolId }
   if (filter.examCourseId) params.examCourseId = filter.examCourseId
   if (filter.enrollmentId) params.enrollmentId = filter.enrollmentId
+  if (filter.limit) params.limit = filter.limit
+  if (filter.cursor) params.cursor = filter.cursor
   return apiGet<ExamScoreListResult>(`/academics/exams/${examId}/scores`, params)
 }
 
@@ -2843,6 +2859,11 @@ export async function getResultCards(params: ResultCardListParams): Promise<Resu
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
   return apiGet<ResultCardListResponseDto>('/academics/result-cards', queryParams)
+}
+
+/** One result card. GET /academics/result-cards/{cardId}?enrollmentId= (re-read before publishing, R31). */
+export async function getResultCard(cardId: string, enrollmentId: string): Promise<ResultCardResponseDto> {
+  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId })
 }
 
 /**

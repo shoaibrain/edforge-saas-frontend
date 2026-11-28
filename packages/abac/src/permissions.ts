@@ -47,6 +47,10 @@ export type Resource =
   | 'scheduling'
   | 'courses'
   | 'standards'
+  // Exams (wave 4): decided by the server through SERVER_RULES
+  | 'exams'
+  | 'exam-scores'
+  | 'result-cards'
   // People
   | 'guardians'
   | 'parents'

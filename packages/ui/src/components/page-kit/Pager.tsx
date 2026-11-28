@@ -107,3 +107,33 @@ export function Pager({ page, pages, from, to, total, size, sizes = [25, 50, 100
     </div>
   )
 }
+
+export interface CursorPagerLabels {
+  previous: string
+  next: string
+  /** Accessible name of the pager. */
+  nav: string
+  /** "Page 2" — cursor lists have no totals. */
+  page?: (page: number) => string
+}
+
+/**
+ * Prev/Next for cursor-paged lists, which know neither the page count nor
+ * the total (result cards, rosters). The parent keeps the cursor stack.
+ */
+export function CursorPager({ page, hasPrev, hasNext, onPrev, onNext, labels, className }: { page?: number; hasPrev: boolean; hasNext: boolean; onPrev: () => void; onNext: () => void; labels: CursorPagerLabels; className?: string }) {
+  if (!hasPrev && !hasNext) return null
+  return (
+    <nav aria-label={labels.nav} className={cn('flex items-center justify-end gap-2 text-sm text-[rgb(var(--text-secondary))]', className)}>
+      {page !== undefined && labels.page && <span className="mr-auto tabular-nums">{labels.page(page)}</span>}
+      <button type="button" className={cn(STEP, IDLE, focusRing, 'gap-1 px-3')} disabled={!hasPrev} onClick={onPrev}>
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        {labels.previous}
+      </button>
+      <button type="button" className={cn(STEP, IDLE, focusRing, 'gap-1 px-3')} disabled={!hasNext} onClick={onNext}>
+        {labels.next}
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </nav>
+  )
+}

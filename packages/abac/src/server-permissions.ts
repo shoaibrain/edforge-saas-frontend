@@ -4,6 +4,11 @@
  * that exact permission (`@RequirePermission`) and its permission registry
  * defines it, so the resolved set says what the server will do. Every other
  * pair stays on ROLE_PERMISSIONS.
+ *
+ * Exception: the exam pairs (`exams`, `exam-scores`, `result-cards`) are
+ * enforced by `@RequirePermission` but no default role holds them until the
+ * backend's B1 grants land, so school roles are refused today and the UI must
+ * say so instead of offering controls that 403 (wave-4 plan §6).
  */
 
 import type { SchoolRole } from '@edforge/types'
@@ -38,6 +43,10 @@ export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
   gradelevels: { actions: pairs('gradelevels', ['edit']) },
   branding: { actions: pairs('branding', ['configure']) },
   billing: { actions: pairs('billing', ['view', 'create', 'edit', 'delete', 'manage']), roles: FINANCE_STAFF_ROLES },
+  exams: { actions: { view: 'exams:view', create: 'exams:create', edit: 'exams:update', manage: 'exams:update', delete: 'exams:delete' } },
+  // Until B1 adds exam-scores:enter, any exams:update holder may write any paper.
+  'exam-scores': { actions: { edit: 'exams:update' } },
+  'result-cards': { actions: { view: 'result-cards:view', edit: 'result-cards:update', approve: 'result-cards:publish' } },
 }
 
 /** The server's matcher: `resource:action`, `resource:a,b`, `resource:*` and `*:*`. */

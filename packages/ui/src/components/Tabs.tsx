@@ -13,6 +13,12 @@ export interface TabItem {
   id: string
   label: ReactNode
   count?: number
+  /** A short text badge in the count's place, e.g. "62%", "…", "!". */
+  badge?: string
+  /** Screen-reader text for the badge, e.g. "62% marked". */
+  badgeLabel?: string
+  /** The id of the tabpanel this tab controls; the tab gets id `{panelId}-tab`. */
+  panelId?: string
   disabled?: boolean
 }
 
@@ -120,6 +126,8 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
               }}
               type="button"
               role={isTablist ? 'tab' : undefined}
+              id={isTablist && tab.panelId ? `${tab.panelId}-tab` : undefined}
+              aria-controls={isTablist ? tab.panelId : undefined}
               aria-selected={isTablist ? selected : undefined}
               aria-pressed={isTablist ? undefined : selected}
               tabIndex={isTablist ? (selected ? 0 : -1) : undefined}
@@ -128,7 +136,19 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
               className={tabItemClasses(variant, selected)}
             >
               <span>{tab.label}</span>
-              {typeof tab.count === 'number' ? (
+              {tab.badge !== undefined ? (
+                <span
+                  aria-label={tab.badgeLabel}
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-xs tabular-nums',
+                    selected
+                      ? 'bg-[rgb(var(--action-primary-bg)/0.12)] text-[rgb(var(--action-secondary-fg))]'
+                      : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
+                  )}
+                >
+                  {tab.badge}
+                </span>
+              ) : typeof tab.count === 'number' ? (
                 <span
                   className={cn(
                     'rounded-full px-1.5 py-0.5 text-xs',

@@ -13,8 +13,11 @@ import type { PulseTone } from './Pulse'
 import { monthBarHeight } from './month-bar'
 
 export interface MonthStripSeries {
-  tone: PulseTone
+  /** `neutral` is a quiet grey tick, e.g. a draft. */
+  tone: PulseTone | 'neutral'
   value: number
+  /** In `ticks` mode, a short tick (drafts). */
+  short?: boolean
 }
 
 export interface MonthStripMonth {
@@ -53,10 +56,16 @@ export interface MonthStripProps {
   legend?: ReactNode
   /** Hue of the picked month's underline and name: the page's area hue. */
   accent?: PulseTone
+  /**
+   * `bars` (default): heights in proportion. `ticks`: one fixed tick per
+   * series entry, e.g. one per exam coloured by status, short for drafts.
+   */
+  marks?: 'bars' | 'ticks'
   className?: string
 }
 
-const BAR: Record<PulseTone, string> = {
+const BAR: Record<PulseTone | 'neutral', string> = {
+  neutral: 'bg-[rgb(var(--text-tertiary)/0.45)]',
   blue: 'bg-[rgb(var(--crayon-blue))]',
   violet: 'bg-[rgb(var(--crayon-violet))]',
   orange: 'bg-[rgb(var(--crayon-orange))]',
@@ -83,7 +92,7 @@ const UNDERLINE: Record<PulseTone, string> = {
   red: 'after:bg-[rgb(var(--crayon-red-ink))]',
 }
 
-export function MonthStrip({ months, value, onChange, label, nowLabel, all, legend, accent = 'gold', className }: MonthStripProps) {
+export function MonthStrip({ months, value, onChange, label, nowLabel, all, legend, accent = 'gold', marks = 'bars', className }: MonthStripProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const keys: (string | null)[] = [...months.map((m) => m.key), ...(all ? [null] : [])]
   const max = Math.max(0, ...months.flatMap((m) => m.series.map((s) => s.value)))
@@ -111,7 +120,12 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
 
   return (
     <div className={cn('flex flex-col gap-2 px-5 pb-3 pt-4', className)}>
-      <div role="radiogroup" aria-label={label} className={cn('grid gap-1', all ? 'grid-cols-[repeat(12,minmax(0,1fr))_minmax(88px,auto)]' : 'grid-cols-12')}>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, months.length)}, minmax(0, 1fr))${all ? ' minmax(88px, auto)' : ''}` }}
+      >
         {months.map((m, i) => {
           const picked = value === m.key
           return (
@@ -132,14 +146,18 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
               <span aria-hidden="true" className={cn('h-4 text-xs font-bold uppercase tracking-wider', m.now ? INK[accent] : 'invisible')}>
                 {nowLabel}
               </span>
-              <span aria-hidden="true" className="flex h-14 items-end gap-0.5">
-                {m.series.map((s, j) => (
-                  <span
-                    key={j}
-                    className={cn('block w-2.5 rounded-t-sm', BAR[s.tone], m.later && 'opacity-50')}
-                    style={{ height: monthBarHeight(s.value, max) }}
-                  />
-                ))}
+              <span aria-hidden="true" className={cn('flex h-14 items-end gap-0.5', marks === 'ticks' && 'flex-wrap content-end justify-center')}>
+                {m.series.map((s, j) =>
+                  marks === 'ticks' ? (
+                    <span key={j} className={cn('block w-2 rounded-sm', s.short ? 'h-1' : 'h-5', BAR[s.tone], m.later && 'opacity-60')} />
+                  ) : (
+                    <span
+                      key={j}
+                      className={cn('block w-2.5 rounded-t-sm', BAR[s.tone], m.later && 'opacity-50')}
+                      style={{ height: monthBarHeight(s.value, max) }}
+                    />
+                  ),
+                )}
               </span>
               <span className={cn('max-w-full truncate text-sm font-semibold', picked ? INK[accent] : m.later ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>
                 {m.label}
@@ -175,7 +193,7 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
 }
 
 /** One entry of a MonthStrip legend: a square in the series' hue and its name. */
-export function MonthStripKey({ tone, children }: { tone: PulseTone; children: ReactNode }) {
+export function MonthStripKey({ tone, children }: { tone: PulseTone | 'neutral'; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <i aria-hidden="true" className={cn('block h-2.5 w-2.5 rounded-sm', BAR[tone])} />

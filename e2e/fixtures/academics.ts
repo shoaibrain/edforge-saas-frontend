@@ -87,11 +87,12 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   const totalEnrolled = students.length
 
   // Universal gate — every academics page waits on the current AY.
-  await page.route('**/api/schools/*/academic-years/current**', (r) =>
-    r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
-  )
   await page.route('**/api/schools/*/academic-years**', (r) =>
     r.fulfill(json({ items: [{ yearId: AY_ID, id: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active', terms: [] }] })),
+  )
+  // Registered after the list glob, which also matches /current (later routes win).
+  await page.route('**/api/schools/*/academic-years/current**', (r) =>
+    r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
   )
   await page.route('**/api/schools/*/academic-years/*/grading-periods**', (r) =>
     r.fulfill(json({ items: [{ id: 'term-1', gradingPeriodId: 'term-1', name: 'Term 1', schoolId: SCHOOL_ID, academicYearId: AY_ID }] })),
@@ -136,7 +137,8 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/academics/grades/overview**', (r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, sections: [] })))
 
   // Exams.
-  await page.route('**/api/academics/exams/exam-pattern**', (r) => r.fulfill(json({ archetype: E2E_TENANT.archetype, examPattern: ['First Term', 'Mid Term', 'Final Term'] })))
+  // Pattern keys, as the server returns them (wave-4 plan §10.2); exams.ts has the full exam layer.
+  await page.route('**/api/academics/exams/exam-pattern**', (r) => r.fulfill(json({ archetype: E2E_TENANT.archetype, examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] })))
   await page.route('**/api/academics/exams?**', (r) => r.fulfill(json({ items: [], total: 0 })))
 
   // Attendance surfaces (classrooms attendance tab shares these; the dedicated
