@@ -14,6 +14,7 @@ import { initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
+import { captureDeviceLanguage } from './lib/settings/language'
 import { router } from './router'
 import { queryClient } from './lib/query-client'
 // index.css imports @edforge/theme itself. Importing the theme again here emitted it
@@ -21,6 +22,8 @@ import { queryClient } from './lib/query-client'
 // responsive utilities (e.g. list + quick-look grids collapsed to one column).
 import './index.css'
 
+// Read the device's language choice before i18n caches the browser's over it.
+captureDeviceLanguage()
 // Initialize i18n for internationalization (must be before React render)
 initI18n()
 

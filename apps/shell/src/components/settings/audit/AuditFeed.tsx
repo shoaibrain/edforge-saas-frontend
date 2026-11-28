@@ -1,13 +1,18 @@
 /**
- * One audit trail as a timeline with "Show older": its loading, refused,
- * failed and empty states, and a restart when the server no longer accepts
- * the paging cursor.
+ * One Activity trail in a card: entries under school-day headings, newest
+ * first, with "Show older" in the foot; its loading, refused, failed and
+ * empty states, and a restart when the server no longer accepts the paging
+ * cursor.
  */
 
 import { readApiError } from '@edforge/api-client/errors'
-import { ActivityTimeline, Button, InlineAlert, type ActivityItem } from '@edforge/ui'
+import { Button, InlineAlert, type ActivityTone } from '@edforge/ui'
+import { SettingsCard } from '@/components/settings/SettingsShared'
 import { AUDIT_EMPTY_PAGES_FOLLOWED, useFollowEmptyPages } from '@/hooks/useAudit'
+import { dayHeading, groupByDay } from '@/lib/audit-trail'
 import { isFilterRefusal, type Translate } from '@/lib/users-access'
+import { cn } from '@/lib/utils'
+import type { AuditEntry } from './audit-items'
 
 interface AuditQuery {
   data?: { pages: ReadonlyArray<{ items: readonly unknown[] }> }
@@ -24,7 +29,7 @@ interface AuditQuery {
 export interface AuditFeedProps {
   label: string
   query: AuditQuery
-  items: ActivityItem[]
+  items: AuditEntry[]
   /** The copy for a refusal this trail documents, or null for any other error. */
   refusalOf: (err: unknown) => string | null
   empty: string
@@ -33,9 +38,23 @@ export interface AuditFeedProps {
   /** Offered when the server refuses the filters. */
   onClearFilters: () => void
   t: Translate
+  language: string
+  /** The school's today (YYYY-MM-DD), for "Today" and "Yesterday". */
+  today: string
+  timeZone?: string | null
 }
 
-export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, onClearFilters, t }: AuditFeedProps) {
+const DOT: Record<ActivityTone, string> = {
+  teal: 'bg-[rgb(var(--crayon-teal))]',
+  blue: 'bg-[rgb(var(--crayon-blue))]',
+  violet: 'bg-[rgb(var(--crayon-violet))]',
+  gold: 'bg-[rgb(var(--crayon-gold))]',
+  orange: 'bg-[rgb(var(--crayon-orange))]',
+  red: 'bg-[rgb(var(--crayon-red))]',
+  muted: 'bg-[rgb(var(--text-tertiary))]',
+}
+
+export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, onClearFilters, t, language, today, timeZone }: AuditFeedProps) {
   const trailingEmpty = useFollowEmptyPages(query)
 
   if (query.isPending) {
@@ -59,39 +78,66 @@ export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, on
     return (
       <InlineAlert variant="danger">
         <span className="flex flex-wrap items-center justify-between gap-3">
-          {t('audit.loadFailed')}
+          {t('audit.activity.loadFailed')}
           <Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('usersAccess.error.retry')}</Button>
         </span>
       </InlineAlert>
     )
   }
 
+  const hasMore = query.hasNextPage && !(query.isFetchNextPageError && staleCursor)
   const stillLooking = items.length === 0 && query.hasNextPage && trailingEmpty >= AUDIT_EMPTY_PAGES_FOLLOWED
+  const days = groupByDay(items, timeZone)
+
+  const footer =
+    items.length > 0 || hasMore ? (
+      <>
+        {items.length > 0 && <span>{t('audit.activity.shown', { count: items.length })}</span>}
+        {hasMore && (
+          <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={() => void query.fetchNextPage()} isLoading={query.isFetchingNextPage}>
+            {t('audit.showOlder')}
+          </Button>
+        )}
+      </>
+    ) : undefined
+
   return (
-    <section aria-label={label} className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-5 py-4">
-      <ActivityTimeline
-        label={label}
-        items={items}
-        empty={empty}
-        hasMore={query.hasNextPage && !(query.isFetchNextPageError && staleCursor)}
-        onShowOlder={() => void query.fetchNextPage()}
-        loadingOlder={query.isFetchingNextPage}
-        showOlderLabel={t('audit.showOlder')}
-        notice={
-          <>
-            {stillLooking && <p className="text-sm text-[rgb(var(--text-secondary))]">{t('audit.noneYet')}</p>}
-            {query.isFetchNextPageError &&
-              (staleCursor ? (
-                <p className="text-xs text-[rgb(var(--text-secondary))]">
-                  {t('audit.staleCursor')}{' '}
-                  <Button variant="link" size="sm" className="h-auto px-0" onClick={onRestart}>{t('audit.startAgain')}</Button>
-                </p>
-              ) : (
-                <p className="text-xs text-[rgb(var(--state-danger-fg))]">{t('audit.olderFailed')}</p>
+    <SettingsCard label={label} footer={footer} bodyClassName="gap-0 pt-2">
+      {days.map(({ day, entries }) => {
+        const heading = dayHeading(day, { today, language, t })
+        return (
+          <div key={day || 'unknown'} className="flex flex-col">
+            <h2 className="m-0 pb-1.5 pt-3.5 text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{heading}</h2>
+            <ol aria-label={heading} className="m-0 flex list-none flex-col p-0">
+              {entries.map((entry) => (
+                <li
+                  key={entry.id}
+                  data-kind={entry.kind}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3.5 border-t border-[rgb(var(--border-secondary))] py-2.5 first:border-t-0"
+                >
+                  <span aria-hidden="true" className={cn('mt-1.5 h-2 w-2 rounded-full', DOT[entry.tone])} />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{entry.title}</span>
+                    {entry.detail && <div className="text-sm text-[rgb(var(--text-secondary))]">{entry.detail}</div>}
+                  </div>
+                  <span className="text-sm tabular-nums text-[rgb(var(--text-tertiary))]">{entry.when}</span>
+                </li>
               ))}
-          </>
-        }
-      />
-    </section>
+            </ol>
+          </div>
+        )
+      })}
+      {items.length === 0 && !hasMore && <p className="m-0 py-3 text-sm text-[rgb(var(--text-tertiary))]">{empty}</p>}
+      {stillLooking && <p className="m-0 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('audit.noneYet')}</p>}
+      {query.isFetchNextPageError &&
+        (staleCursor ? (
+          <p className="m-0 pt-3 text-xs text-[rgb(var(--text-secondary))]">
+            {t('audit.staleCursor')}{' '}
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={onRestart}>{t('audit.startAgain')}</Button>
+          </p>
+        ) : (
+          <p className="m-0 pt-3 text-xs text-[rgb(var(--state-danger-fg))]">{t('audit.olderFailed')}</p>
+        ))}
+    </SettingsCard>
   )
 }

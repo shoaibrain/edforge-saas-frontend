@@ -1,8 +1,9 @@
 /**
- * Settings → Audit trail (/settings/audit), mocked at the apiGet boundary
- * with the real wire envelope: readable lines (no raw JSON), Show older with
- * the cursor, the filters sent to the server, who may read which trail, and
- * every documented refusal in plain words.
+ * Settings → Activity (/settings/audit), mocked at the apiGet boundary with
+ * the real wire envelope: the People and access | Academics switch, entries
+ * under school-day headings, readable lines (no raw JSON or server role
+ * names), Show older with the cursor, the filters sent to the server, who may
+ * read which trail, and every documented refusal in plain words.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -36,9 +37,9 @@ import AuditTrailPage from '../audit'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 
-const ADMIN = { id: 'user-admin', email: 'admin@school.example', globalRole: 'TenantAdmin', assignments: {} }
-const PRINCIPAL = { id: 'user-p', email: 'p@school.example', globalRole: 'TenantUser', assignments: { 'school-lake': 'Principal', 'school-hill': 'Teacher' } }
-const TEACHER = { id: 'user-t', email: 't@school.example', globalRole: 'TenantUser', assignments: { 'school-hill': 'Teacher' } }
+const ADMIN = { id: 'user-admin', email: 'admin@example.edu', globalRole: 'TenantAdmin', assignments: {} }
+const PRINCIPAL = { id: 'user-p', email: 'principal@example.edu', globalRole: 'TenantUser', assignments: { 'school-lake': 'Principal', 'school-hill': 'Teacher' } }
+const TEACHER = { id: 'user-t', email: 'teacher@example.edu', globalRole: 'TenantUser', assignments: { 'school-hill': 'Teacher' } }
 
 const NAMES: Record<string, string> = { 'aaaaaaaa-0000-4000-8000-000000000001': 'Asha Admin', 'bbbbbbbb-0000-4000-8000-000000000002': 'Avery Example' }
 const ADMIN_ID = 'aaaaaaaa-0000-4000-8000-000000000001'
@@ -140,7 +141,10 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => resetSchoolContext())
+afterEach(() => {
+  vi.useRealTimers()
+  resetSchoolContext()
+})
 
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
@@ -157,10 +161,10 @@ function renderAt(url: string) {
 
 const auditCalls = (path: string) => mock(apiGet).mock.calls.filter(([url]) => url === path).map(([, params]) => params)
 
-describe('Audit trail — people', () => {
-  it('reads every school for a tenant admin and shows each change as readable lines', async () => {
+describe('Activity — people and access', () => {
+  it('reads every school for an organization admin and shows each change as readable lines', async () => {
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     expect(await within(feed).findByText('Principal role added at Hillside School')).toBeInTheDocument()
     expect(await within(feed).findByText('For Avery Example · by Asha Admin')).toBeInTheDocument()
     const changes = within(feed).getByRole('list', { name: 'Changes' })
@@ -171,7 +175,7 @@ describe('Audit trail — people', () => {
 
   it('loads older entries with the cursor on Show older', async () => {
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     await within(feed).findByText('Principal role added at Hillside School')
     fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
     expect(await within(feed).findByText('Account disabled')).toBeInTheDocument()
@@ -182,7 +186,7 @@ describe('Audit trail — people', () => {
 
   it('sends the person, school and school-day range to the server', async () => {
     renderAt(`/settings/audit?school=school-hill&person=user:${AVERY_ID}&from=2026-11-01&to=2026-11-24`)
-    await screen.findByRole('region', { name: 'People' })
+    await screen.findByRole('region', { name: 'People and access' })
     await waitFor(() =>
       expect(auditCalls('/audit/people')).toEqual([
         { schoolId: 'school-hill', userId: AVERY_ID, from: '2026-10-31T18:15:00.000Z', to: '2026-11-24T18:14:59.999Z', limit: 25 },
@@ -194,7 +198,7 @@ describe('Audit trail — people', () => {
   it('names a school for a principal, from their own schools only', async () => {
     session.user = PRINCIPAL
     renderAt('/settings/audit')
-    await screen.findByRole('region', { name: 'People' })
+    await screen.findByRole('region', { name: 'People and access' })
     expect(auditCalls('/audit/people')).toEqual([{ schoolId: 'school-lake', limit: 25 }])
     fireEvent.click(screen.getByRole('button', { name: /School/ }))
     const options = await screen.findAllByRole('option')
@@ -206,7 +210,7 @@ describe('Audit trail — people', () => {
       throw refused(403, 'PEOPLE_AUDIT_FORBIDDEN', '/audit/people')
     }
     renderAt('/settings/audit')
-    expect(await screen.findByText('Only a tenant admin, or a principal for their own school, can read the people audit.')).toBeInTheDocument()
+    expect(await screen.findByText('Only an organization admin, or a principal for their own schools, can see changes to people and access.')).toBeInTheDocument()
   })
 
   it('offers to start again when the server refuses the cursor', async () => {
@@ -218,7 +222,7 @@ describe('Audit trail — people', () => {
       return page
     }
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     await within(feed).findByText('Principal role added at Hillside School')
     fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
     expect(await within(feed).findByText('The list changed while you were paging.')).toBeInTheDocument()
@@ -231,7 +235,7 @@ describe('Audit trail — people', () => {
   it('follows a few empty filtered pages on, then leaves the rest to Show older', async () => {
     routes['/audit/people'] = (params) => ({ items: [], hasMore: true, lastEvaluatedKey: `after-${String(params?.cursor ?? 'start')}` })
     renderAt(`/settings/audit?person=user:${AVERY_ID}`)
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     expect(await within(feed).findByText('No matching changes among the latest entries. Show older to keep looking.')).toBeInTheDocument()
     expect(auditCalls('/audit/people')).toHaveLength(4)
     fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
@@ -246,7 +250,7 @@ describe('Audit trail — people', () => {
 
   it('ignores URL values outside the allowed sets instead of breaking the page', async () => {
     const router = renderAt('/settings/audit?from=garbage&to=2026-11-24&person=bogus&school=school-gone')
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     await within(feed).findByText('Principal role added at Hillside School')
     expect(auditCalls('/audit/people')).toEqual([{ to: '2026-11-24T18:14:59.999Z', limit: 25 }])
     expect(screen.getByRole('button', { name: 'School: All schools' })).toBeInTheDocument()
@@ -268,21 +272,26 @@ describe('Audit trail — people', () => {
     }
     const router = renderAt(`/settings/audit?person=user:${AVERY_ID}`)
     expect(await screen.findByText("Check the filters — one of them isn't valid.")).toBeInTheDocument()
-    expect(screen.queryByText("We couldn't load the audit trail.")).not.toBeInTheDocument()
+    expect(screen.queryByText("We couldn't load activity.")).not.toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' }).at(-1) as HTMLElement)
     await waitFor(() => expect(router.state.location.search).toEqual({}))
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     expect(await within(feed).findByText('Principal role added at Hillside School')).toBeInTheDocument()
   })
 
-  it('writes the date and time of each entry in Nepali when the language is Nepali', async () => {
-    routes['/audit/people'] = () => ({ items: [roleAdded], hasMore: false })
+  it('writes the day heading and each time in Nepali when the language is Nepali', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-24T12:00:00.000Z'))
+    routes['/audit/people'] = () => ({ items: [roleAdded, disabled], hasMore: false })
     await i18n.changeLanguage('ne')
     try {
       renderAt('/settings/audit')
-      const when = await screen.findByText((text) => text.startsWith('९ मंसिर २०८३ · '))
-      expect(when.textContent).toContain('११:४५')
-      expect(when.textContent).not.toMatch(/[0-9]/)
+      const feed = await screen.findByRole('region', { name: 'व्यक्ति र पहुँच' })
+      expect(await within(feed).findByRole('heading', { name: 'आज · ९ मंसिर २०८३' })).toBeInTheDocument()
+      expect(within(feed).getByRole('heading', { name: '५ मंसिर' })).toBeInTheDocument()
+      const times = within(feed).getAllByText((text) => text.startsWith('११:४५'))
+      expect(times).toHaveLength(2)
+      for (const time of times) expect(time.textContent).not.toMatch(/[0-9]/)
     } finally {
       await i18n.changeLanguage('en')
     }
@@ -291,20 +300,20 @@ describe('Audit trail — people', () => {
   it('names a staff member who has no login from their staff record', async () => {
     routes['/audit/people'] = () => ({ items: [staffScheduled], hasMore: false })
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'People' })
+    const feed = await screen.findByRole('region', { name: 'People and access' })
     expect(await within(feed).findByText('For Rowan Example · by Asha Admin')).toBeInTheDocument()
     expect(auditCalls('/staff/staff-no-login')).toHaveLength(1)
   })
 
-  it('stays closed to someone who is neither a tenant admin nor a principal', async () => {
+  it('stays closed to someone who is neither an organization admin nor a principal', async () => {
     session.user = TEACHER
     renderAt('/settings/audit')
-    expect(await screen.findByText("You can't open the audit trail")).toBeInTheDocument()
+    expect(await screen.findByText("You can't open Activity")).toBeInTheDocument()
     expect(apiGet).not.toHaveBeenCalled()
   })
 })
 
-describe('Audit trail — academics', () => {
+describe('Activity — academics', () => {
   it("reads the active school's academic audit as readable lines", async () => {
     renderAt('/settings/audit?tab=academics')
     const feed = await screen.findByRole('region', { name: 'Academics' })
@@ -364,9 +373,74 @@ describe('Audit trail — academics', () => {
       return { items: [gradeRecorded], hasMore: false, partial: false }
     }
     renderAt('/settings/audit?tab=academics')
-    expect(await screen.findByText("We couldn't load the audit trail.", undefined, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByText("We couldn't load activity.", undefined, { timeout: 4000 })).toBeInTheDocument()
     expect(calls).toBe(2)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Grade recorded')).toBeInTheDocument()
+  })
+})
+
+describe('Activity — layout and values', () => {
+  const roleToStandard = {
+    auditId: 'r1',
+    occurredAt: '2026-11-23T10:30:00.000Z',
+    action: 'USER_GLOBAL_ROLE_CHANGED',
+    actor: { userId: ADMIN_ID, kind: 'user' },
+    target: { type: 'USER', id: AVERY_ID },
+    subject: { userId: AVERY_ID },
+    before: { globalRole: 'TenantAdmin', status: 'ACTIVE' },
+    after: { globalRole: 'TenantUser', status: 'INACTIVE' },
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-24T12:00:00.000Z'))
+  })
+
+  it('is called Activity, and switches between People and access and Academics in the URL', async () => {
+    const router = renderAt('/settings/audit')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Activity' })).toBeInTheDocument()
+    expect(screen.getByText("Who changed what, and when: people's access, and each school's academic records.")).toBeInTheDocument()
+    const area = screen.getByRole('group', { name: 'Area' })
+    expect(within(area).getByRole('button', { name: 'People and access' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    fireEvent.click(within(area).getByRole('button', { name: 'Academics' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'academics' }))
+    expect(await screen.findByRole('region', { name: 'Academics' })).toBeInTheDocument()
+    expect(within(area).getByRole('button', { name: 'Academics' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('groups entries under school-day headings, newest first, each with its time in the school zone', async () => {
+    routes['/audit/people'] = () => ({ items: [roleAdded, roleToStandard, disabled], hasMore: false })
+    renderAt('/settings/audit')
+    const feed = await screen.findByRole('region', { name: 'People and access' })
+    await within(feed).findByText('Principal role added at Hillside School')
+    expect(within(feed).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Today · 9 Mangsir 2083', 'Yesterday · 8 Mangsir', '5 Mangsir'])
+    const today = within(feed).getByRole('list', { name: 'Today · 9 Mangsir 2083' })
+    expect(within(today).getByText('11:45 AM')).toBeInTheDocument()
+    expect(within(within(feed).getByRole('list', { name: '5 Mangsir' })).getByText('Account disabled')).toBeInTheDocument()
+    expect(feed).toHaveTextContent('3 changes shown')
+  })
+
+  it('keeps a day together across Show older pages', async () => {
+    const sameDay = { ...disabled, auditId: 'a3', occurredAt: '2026-11-24T04:00:00.000Z' }
+    routes['/audit/people'] = (params) => (params?.cursor ? { items: [sameDay], hasMore: false } : { items: [roleAdded], hasMore: true, lastEvaluatedKey: 'cursor-2' })
+    renderAt('/settings/audit')
+    const feed = await screen.findByRole('region', { name: 'People and access' })
+    await within(feed).findByText('Principal role added at Hillside School')
+    fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
+    await within(feed).findByText('Account disabled')
+    expect(within(feed).getAllByRole('heading')).toHaveLength(1)
+    expect(within(feed).getByRole('list', { name: 'Today · 9 Mangsir 2083' }).querySelectorAll(':scope > li')).toHaveLength(2)
+  })
+
+  it("reads the server's role and capitalised values as words", async () => {
+    routes['/audit/people'] = () => ({ items: [roleToStandard], hasMore: false })
+    renderAt('/settings/audit')
+    const feed = await screen.findByRole('region', { name: 'People and access' })
+    const changes = await within(feed).findByRole('list', { name: 'Changes' })
+    expect(changes).toHaveTextContent('Global role: Organization admin → changed to Standard user')
+    expect(changes).toHaveTextContent('Status: Active → changed to Inactive')
+    expect(feed.textContent).not.toMatch(/TenantUser|TenantAdmin|INACTIVE/)
   })
 })

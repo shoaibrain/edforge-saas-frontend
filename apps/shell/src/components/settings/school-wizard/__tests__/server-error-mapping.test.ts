@@ -5,7 +5,6 @@ import {
   STEP_INDEX_BASIC,
   STEP_INDEX_LOCATION,
   STEP_INDEX_ORGANIZATION,
-  STEP_INDEX_EDFI,
 } from '../school-wizard.utils'
 
 describe('flattenZodPath', () => {
@@ -53,13 +52,16 @@ describe('fieldPathToStepIndex', () => {
 
   it('routes Organization fields to Step 3', () => {
     expect(fieldPathToStepIndex('localEducationAgencyId')).toBe(STEP_INDEX_ORGANIZATION)
-    expect(fieldPathToStepIndex('administrativeFundingControlDescriptor')).toBe(STEP_INDEX_ORGANIZATION)
-    expect(fieldPathToStepIndex('schoolTypeDescriptor')).toBe(STEP_INDEX_ORGANIZATION)
   })
 
-  it('routes Ed-Fi fields to Step 4', () => {
-    expect(fieldPathToStepIndex('gradeLevels')).toBe(STEP_INDEX_EDFI)
-    expect(fieldPathToStepIndex('schoolCategories')).toBe(STEP_INDEX_EDFI)
+  it('routes fields of the removed reporting step to Basic Info', () => {
+    expect(fieldPathToStepIndex('gradeLevels')).toBe(STEP_INDEX_BASIC)
+    expect(fieldPathToStepIndex('schoolCategories')).toBe(STEP_INDEX_BASIC)
+  })
+
+  it('routes the website and term structure to Step 2', () => {
+    expect(fieldPathToStepIndex('website')).toBe(STEP_INDEX_LOCATION)
+    expect(fieldPathToStepIndex('academicCalendarType')).toBe(STEP_INDEX_LOCATION)
   })
 
   it('defaults unknown fields to Basic Info (safe fallback)', () => {

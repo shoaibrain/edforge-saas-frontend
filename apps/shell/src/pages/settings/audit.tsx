@@ -1,8 +1,9 @@
 /**
- * Audit trail (/settings/audit): who changed people's access (People) and
- * what changed in a school's academic records (Academics), newest first,
- * with the filters kept in the URL and older entries on "Show older".
- * A tenant admin reads every school; a principal reads their own schools.
+ * Activity (/settings/audit): who changed people's access (People and access)
+ * and what changed in a school's academic records (Academics), newest first
+ * under school-day headings, with the filters kept in the URL and older
+ * entries on "Show older". An organization admin reads every school; a
+ * principal reads their own schools.
  */
 
 import { useCallback, useMemo } from 'react'
@@ -13,7 +14,8 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { useUserDisplayNames } from '@edforge/finance-services'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, EmptyState, InlineAlert, PageShell, PillSelect, Tabs } from '@edforge/ui'
+import { Button, DateInput, EmptyState, InlineAlert, PillSelect, SegmentedControl } from '@edforge/ui'
+import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { AuditFeed } from '@/components/settings/audit/AuditFeed'
 import { academicAuditItems, peopleAuditItems, type AuditItemContext } from '@/components/settings/audit/audit-items'
 import { auditKeys, useAcademicAudit, usePeopleAudit, type AcademicAuditFilters, type PeopleAuditFilters } from '@/hooks/useAudit'
@@ -96,9 +98,9 @@ export default function AuditTrailPage() {
 
   if (!allowed) {
     return (
-      <PageShell as="div" variant="settings">
-        <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('audit.denied.title')} description={t('audit.denied.body')} />
-      </PageShell>
+      <SettingsFrame title={t('audit.activity.title')}>
+        <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('audit.activity.denied.title')} description={t('audit.activity.denied.body')} />
+      </SettingsFrame>
     )
   }
 
@@ -109,9 +111,11 @@ export default function AuditTrailPage() {
     .sort((a, b) => a.label.localeCompare(b.label))
   const filtered = !!(search.person || search.from || search.to || (schoolId && !needsSchool))
   const clearFilters = () => setSearch({ person: undefined, from: undefined, to: undefined, school: needsSchool ? search.school : undefined })
+  const areaLabel = { people: t('audit.activity.areas.people'), academics: t('audit.activity.areas.academics') }
+  const feedContext = { t, language, today, timeZone }
   const restart = (key: readonly unknown[]) => () => void queryClient.resetQueries({ queryKey: key })
 
-  const peopleRefusal = (err: unknown) => (readApiError(err).code === 'PEOPLE_AUDIT_FORBIDDEN' ? t('audit.people.forbidden') : null)
+  const peopleRefusal = (err: unknown) => (readApiError(err).code === 'PEOPLE_AUDIT_FORBIDDEN' ? t('audit.activity.peopleForbidden') : null)
   const academicRefusal = (err: unknown) => {
     const { code, status } = readApiError(err)
     if (code === 'ACADEMIC_AUDIT_SCHOOL_ONLY' || (status === 403 && !code)) return t('audit.academics.forbidden')
@@ -120,22 +124,18 @@ export default function AuditTrailPage() {
   }
 
   return (
-    <PageShell as="div" variant="settings" className="flex flex-col gap-5">
-      <h1 className="sr-only">{t('audit.title')}</h1>
-
-      <Tabs
-        variant="line"
-        value={tab}
-        onChange={(v) => setSearch({ tab: v === 'academics' ? 'academics' : undefined, person: undefined })}
-        aria-label={t('audit.title')}
-        tabs={[
-          { id: 'people', label: t('audit.tabs.people') },
-          { id: 'academics', label: t('audit.tabs.academics') },
-        ]}
-      />
-
+    <SettingsFrame title={t('audit.activity.title')} lead={t('audit.activity.lead')}>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            value={tab}
+            onChange={(v) => setSearch({ tab: v === 'academics' ? 'academics' : undefined, person: undefined })}
+            aria-label={t('audit.activity.area')}
+            tabs={[
+              { id: 'people', label: areaLabel.people },
+              { id: 'academics', label: areaLabel.academics },
+            ]}
+          />
           <PillSelect
             label={t('audit.toolbar.school')}
             value={schoolId ?? ''}
@@ -191,27 +191,27 @@ export default function AuditTrailPage() {
         <EmptyState className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)]" title={t('audit.noSchool')} />
       ) : tab === 'people' ? (
         <AuditFeed
-          label={t('audit.tabs.people')}
+          label={areaLabel.people}
           query={people}
           items={peopleAuditItems(peopleEvents, ctx)}
           refusalOf={peopleRefusal}
           empty={filtered ? t('audit.emptyFiltered') : t('audit.people.empty')}
           onRestart={restart(auditKeys.people(peopleFilters))}
           onClearFilters={clearFilters}
-          t={t}
+          {...feedContext}
         />
       ) : (
         <AuditFeed
-          label={t('audit.tabs.academics')}
+          label={areaLabel.academics}
           query={academics}
           items={academicAuditItems(academicEvents, ctx)}
           refusalOf={academicRefusal}
           empty={filtered ? t('audit.emptyFiltered') : t('audit.academics.empty')}
           onRestart={restart(auditKeys.academics(academicFilters))}
           onClearFilters={clearFilters}
-          t={t}
+          {...feedContext}
         />
       )}
-    </PageShell>
+    </SettingsFrame>
   )
 }

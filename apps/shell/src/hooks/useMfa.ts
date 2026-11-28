@@ -26,10 +26,11 @@ export function isTotpOn(preference: { enabled: string[] } | undefined): boolean
 }
 
 /** A new secret for each open of the setup dialog: Cognito keeps only the latest one, so it is never cached. */
-export function useTotpSetup(accountName: string) {
+export function useTotpSetup(accountName: string, enabled = true) {
   return useQuery({
     queryKey: mfaKeys.setup(accountName),
     queryFn: () => startTotpSetup(accountName),
+    enabled,
     staleTime: Infinity,
     gcTime: 0,
     retry: false,

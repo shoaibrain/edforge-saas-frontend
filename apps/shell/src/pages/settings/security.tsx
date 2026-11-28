@@ -1,56 +1,47 @@
 /**
- * Security Settings Page
+ * Sign-in & security (/settings/security), one page in the shape of a
+ * personal security check: a status header (protected, one step to go, or
+ * "we couldn't check"), how you sign in (password, two-step), where you're
+ * signed in (grouped by browser and system), recent sign-ins, and a short
+ * card on what EdForge does today.
  *
- * Manage account security settings: password, two-step sign-in (TOTP),
- * sessions and login history. Integrated with backend Security API and Cognito.
+ * Honest copy: the password rule is the pool's (8+ with upper and lower case,
+ * a digit and a symbol); changing the password does not sign out other
+ * devices; sign-out takes effect within an hour because issued tokens live up
+ * to 60 minutes; admins can read this sign-in list too. Two-step state comes
+ * from Cognito only, and when Cognito can't be read the page says so. No
+ * lost-phone or two-step reset promise until BA2.
  */
 
 import { useState, useEffect, useMemo } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  Eye,
-  EyeOff,
-  Key,
-  RotateCcw,
-  Smartphone,
-  X,
-} from 'lucide-react'
-import {
-  useQuery,
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { AlertTriangle, Check, CheckCircle2, Clock, Eye, EyeOff, KeyRound, Laptop, Smartphone, X, XCircle } from 'lucide-react'
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
+import { readApiError } from '@edforge/api-client/errors'
 import { changePassword } from '@edforge/auth'
-import { Button, InlineAlert, Modal, ModalFooter } from '@edforge/ui'
+import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
 import { TextField } from '@/components/forms/fields'
 import { TwoStepSetupModal } from '@/components/settings/TwoStepSetupModal'
+import { SettingsCard, SettingsFrame } from '@/components/settings/SettingsShared'
+import { DeviceList } from '@/components/settings/security/DeviceList'
+import { useDeviceName } from '@/components/settings/security/useDeviceName'
+import { IconTile, type IconTileTone } from '@/components/settings/security/IconTile'
+import { ListSkeleton } from '@/components/settings/security/ListSkeleton'
+import { SafetyCard } from '@/components/settings/security/SafetyCard'
+import { SecurityRow } from '@/components/settings/security/SecurityRow'
+import { SecurityStatusHeader } from '@/components/settings/security/SecurityStatusHeader'
+import { useWhen } from '@/components/settings/security/useWhen'
 import { isTotpOn, useDisableTotp, useMfaPreference } from '@/hooks/useMfa'
 import { useAuthStore } from '@/stores/auth.store'
-import {
-  passwordChangeSchema,
-  type PasswordChangeFormValues,
-} from '@/schemas/person.schema'
-import {
-  SettingsPageHeader,
-  SettingsRow,
-  SettingsSkeleton,
-  staggerChildren,
-  fadeInUp,
-} from '@/components/settings/SettingsShared'
-import {
-  usersService,
-  type SecurityOverview,
-  type UserSession,
-} from '@/services/users.service'
-import { SessionCard, LoginHistoryItem } from './security-post-mvp'
+import { passwordChangeSchema, type PasswordChangeFormValues } from '@/schemas/person.schema'
+import { serverErrorMessage } from '@/lib/settings/server-errors'
+import { groupSessions, protectionStatus, signInFailureKey, type DeviceGroup } from '@/lib/settings/security'
+import { cn } from '@/lib/utils'
+import { usersService, type LoginHistoryEntry, type SecurityOverview, type UserSession } from '@/services/users.service'
 
 // ============================================================================
 // PASSWORD REQUIREMENTS CHECKLIST
@@ -110,8 +101,8 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
     if (/[0-9]/.test(pwd)) score++
     if (/[^A-Za-z0-9]/.test(pwd)) score++
 
-    if (score <= 2) return { score: 1, labelKey: 'security.passwordStrength.weak', color: 'bg-[rgb(var(--state-danger-bg)/0.18)]0' }
-    if (score <= 4) return { score: 2, labelKey: 'security.passwordStrength.fair', color: 'bg-amber-500' }
+    if (score <= 2) return { score: 1, labelKey: 'security.passwordStrength.weak', color: 'bg-[rgb(var(--state-danger-fg))]' }
+    if (score <= 4) return { score: 2, labelKey: 'security.passwordStrength.fair', color: 'bg-[rgb(var(--state-warning-fg))]' }
     if (score <= 5) return { score: 3, labelKey: 'security.passwordStrength.good', color: 'bg-[rgb(var(--state-success-fg))]' }
     return { score: 4, labelKey: 'security.passwordStrength.strong', color: 'bg-[rgb(var(--action-primary-bg))]' }
   }
@@ -134,7 +125,7 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
       </div>
       <p
         className={`text-xs ${
-          strength.score <= 1 ? 'text-[rgb(var(--state-danger-fg))]' : strength.score <= 2 ? 'text-amber-500' : 'text-[rgb(var(--state-success-fg))]'
+          strength.score <= 1 ? 'text-[rgb(var(--state-danger-fg))]' : strength.score <= 2 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--state-success-fg))]'
         }`}
       >
         {t(strength.labelKey)}
@@ -248,16 +239,10 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
       description={t('security.changePasswordDescription')}
       size="md"
     >
-      {/* Inline error banner */}
       {formError && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-start gap-2.5 p-3 mb-5 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)]0/10 border border-[rgb(var(--state-danger-border)/0.35)]"
-        >
-          <AlertCircle className="w-4 h-4 text-[rgb(var(--state-danger-fg))] mt-0.5 flex-shrink-0" />
-          <span className="text-sm text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">{formError}</span>
-        </motion.div>
+        <InlineAlert variant="danger" className="mb-5">
+          {formError}
+        </InlineAlert>
       )}
 
       <FormProvider {...methods}>
@@ -324,211 +309,77 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
   )
 }
 
+
 // ============================================================================
-// SECURITY OVERVIEW CARD
+// ROWS
 // ============================================================================
 
-type StatusTone = 'good' | 'warn' | 'neutral'
-
-const STATUS_DOT: Record<StatusTone, string> = {
-  good: 'bg-[rgb(var(--state-success-fg))]',
-  warn: 'bg-amber-500',
-  neutral: 'bg-[rgb(var(--text-tertiary))]',
-}
-
-function StatusItem({
-  label,
-  value,
-  tone,
-}: {
-  label: string
-  value: string
-  tone: StatusTone
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className={`w-2.5 h-2.5 rounded-full ${STATUS_DOT[tone]}`} />
-      <div className="flex items-center gap-2 text-sm">
-        <span className="font-medium text-[rgb(var(--text-primary))]">{label}</span>
-        <span className="text-[rgb(var(--text-secondary))]">{value}</span>
-      </div>
-    </div>
-  )
-}
-
-function getPasswordLastChangedText(
-  passwordLastChanged: string | null | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  if (!passwordLastChanged) return t('security.passwordLastChanged.never')
-  const daysSince = Math.floor((Date.now() - new Date(passwordLastChanged).getTime()) / (1000 * 60 * 60 * 24))
-  if (daysSince === 0) return t('security.passwordLastChanged.today')
-  if (daysSince === 1) return t('security.passwordLastChanged.yesterday')
-  return t('security.passwordLastChanged.daysAgo', { count: daysSince })
-}
-
-function SecurityOverviewCard({
-  overview,
-  twoStepOn,
-  onRetry,
-}: {
-  overview?: SecurityOverview
-  /** From Cognito; undefined while it loads or when it could not be read. */
-  twoStepOn?: boolean
-  onRetry: () => void
-}) {
+function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
   const { t } = useTranslation('settings')
-  if (!overview) {
-    return (
-      <motion.div
-        variants={fadeInUp}
-        className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('security.overview.title')}</h2>
-            <p className="text-sm text-[rgb(var(--text-tertiary))] mt-1">
-              {t('security.overview.loadFailed')}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            <RotateCcw className="w-4 h-4 mr-2" />
-            {t('common.retry')}
-          </Button>
-        </div>
-      </motion.div>
-    )
-  }
-
-  const daysSincePasswordChange = overview.passwordLastChanged
-    ? Math.floor((Date.now() - new Date(overview.passwordLastChanged).getTime()) / (1000 * 60 * 60 * 24))
-    : null
-  const passwordTone = daysSincePasswordChange !== null && daysSincePasswordChange < 90 ? 'good' : 'warn'
-  const passwordText = getPasswordLastChangedText(overview.passwordLastChanged, t)
-
+  const when = useWhen()
+  const ok = entry.status === 'success'
+  const device =
+    entry.browser || entry.os
+      ? t('security.page.deviceName', { browser: entry.browser || t('security.page.unknownBrowser'), os: entry.os || t('security.page.unknownOs') })
+      : null
+  const Icon = ok ? CheckCircle2 : entry.status === 'blocked' ? AlertTriangle : XCircle
   return (
-    <motion.div
-      variants={fadeInUp}
-      className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] space-y-4"
-    >
-      <div>
-        <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('security.overview.title')}</h2>
-        <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1">
-          {t('security.overview.description')}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <StatusItem label={t('security.password')} value={passwordText} tone={passwordTone} />
-        {twoStepOn !== undefined && (
-          <StatusItem
-            label={t('security.twoStep.title')}
-            value={twoStepOn ? t('security.twoStep.on') : t('security.twoStep.off')}
-            tone={twoStepOn ? 'good' : 'warn'}
-          />
-        )}
-        <StatusItem
-          label={t('security.sessions')}
-          value={t('security.activeSessionsCount', { count: overview.activeSessions })}
-          tone="neutral"
-        />
-      </div>
-
-      {/* The server's two-factor advice reads a flag Cognito never updates, so that one line comes from Cognito instead. */}
-      {(() => {
-        const filteredRecs = [
-          ...(twoStepOn === false ? [t('security.twoStep.recommendation')] : []),
-          ...(overview.recommendations?.filter((rec) => !/two.?factor|2fa|mfa/i.test(rec)) ?? []),
-        ]
-        return filteredRecs.length > 0 ? (
-          <div className="pt-2 border-t border-[rgb(var(--border-secondary))]">
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="w-4 h-4" />
-              <span className="text-xs font-semibold">{t('security.recommendations')}</span>
-            </div>
-            <ul className="mt-2 space-y-1 text-sm text-[rgb(var(--text-secondary))]">
-              {filteredRecs.map((rec, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="text-amber-500">&bull;</span>
-                  <span>{rec}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null
-      })()}
-    </motion.div>
+    <li className="flex min-h-12 items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] py-1.5 first:border-t-0">
+      <Icon
+        className={cn('h-5 w-5 flex-none', ok ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--state-danger-fg))]')}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1">
+        <b className="block text-sm font-semibold">
+          {ok ? t('security.page.signedIn') : t(`security.page.failure.${signInFailureKey(entry)}`)}
+        </b>
+        <span className="block text-sm text-[rgb(var(--text-secondary))]">
+          {[when(entry.timestamp), device, entry.location].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+      <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{entry.ipAddress}</span>
+    </li>
   )
 }
 
-// ============================================================================
-// SECURITY TABS
-// ============================================================================
+function passwordLine(overview: SecurityOverview | undefined, t: (k: string, o?: Record<string, unknown>) => string, format: (iso: string, style: 'medium') => string): string {
+  const base = t('security.page.passwordRule')
+  if (!overview?.passwordLastChangedAt) return `${base} ${t('security.page.passwordDateUnknown')}`
+  return `${base} ${t('security.page.passwordSet', { date: format(overview.passwordLastChangedAt, 'medium') })}`
+}
 
-type SecurityTab = 'password' | 'sessions' | 'loginHistory'
-
-const SECURITY_TABS: Array<{ id: SecurityTab; labelKey: string }> = [
-  { id: 'password', labelKey: 'security.signInTab' },
-  { id: 'sessions', labelKey: 'security.sessions' },
-  { id: 'loginHistory', labelKey: 'security.loginHistory' },
-]
-
-function SecurityTabs({
-  activeTab,
-  onChange,
-}: {
-  activeTab: SecurityTab
-  onChange: (tab: SecurityTab) => void
-}) {
-  const { t } = useTranslation('settings')
+/** A card title with its coloured tile; the tile is hidden, so the region's name is the words. */
+function TileTitle({ icon, tone, children }: { icon: typeof Clock; tone: IconTileTone; children: string }) {
   return (
-    <div className="border-b border-[rgb(var(--border-primary))] overflow-x-auto">
-      <div className="flex gap-6 min-w-max">
-        {SECURITY_TABS.map((tab) => {
-          const isActive = tab.id === activeTab
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onChange(tab.id)}
-              className={`relative py-3 px-1 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-[rgb(var(--action-secondary-fg))] '
-                  : 'text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))]'
-              }`}
-            >
-              {t(tab.labelKey)}
-              {isActive && (
-                <motion.div
-                  layoutId="security-tab-underline"
-                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--action-primary-bg))]"
-                />
-              )}
-            </button>
-          )
-        })}
-      </div>
-    </div>
+    <>
+      <IconTile icon={icon} tone={tone} />
+      {children}
+    </>
   )
 }
 
+const HISTORY_FIRST = 5
+const HISTORY_MORE = 20
+
 // ============================================================================
-// MAIN COMPONENT
+// PAGE
 // ============================================================================
 
 export default function SecurityPage() {
   const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
+  const { format } = useSchoolDate()
+  const deviceName = useDeviceName()
   const [showPasswordModal, setShowPasswordModal] = useState(false)
-  const [activeTab, setActiveTab] = useState<SecurityTab>('password')
-  const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null)
+  const [groupToRevoke, setGroupToRevoke] = useState<DeviceGroup | null>(null)
   const [confirmSignOutOthers, setConfirmSignOutOthers] = useState(false)
   const [settingUpTwoStep, setSettingUpTwoStep] = useState(false)
   const [confirmTwoStepOff, setConfirmTwoStepOff] = useState(false)
 
   const mfa = useMfaPreference()
   const twoStepOn = mfa.isSuccess ? isTotpOn(mfa.data) : undefined
+  const status = protectionStatus({ isPending: mfa.isPending, isError: mfa.isError, twoStepOn })
   const disableTwoStep = useDisableTotp()
   const turnOffTwoStep = () =>
     disableTwoStep.mutate(undefined, {
@@ -542,303 +393,223 @@ export default function SecurityPage() {
     disableTwoStep.reset()
   }
 
-  const {
-    data: securityOverview,
-    isLoading: isLoadingOverview,
-    isError: isOverviewError,
-    refetch: refetchOverview,
-  } = useQuery<SecurityOverview>({
+  const overview = useQuery<SecurityOverview>({
     queryKey: ['security', user?.id],
     queryFn: () => usersService.getSecurityOverview(user!.id),
     enabled: !!user?.id,
     staleTime: 60 * 1000,
   })
 
-  const {
-    data: sessions,
-    isLoading: isLoadingSessions,
-    isError: isSessionsError,
-    refetch: refetchSessions,
-  } = useQuery<UserSession[]>({
+  const sessions = useQuery<UserSession[]>({
     queryKey: ['security-sessions', user?.id],
     queryFn: () => usersService.getActiveSessions(user!.id),
-    enabled: !!user?.id && activeTab === 'sessions',
+    enabled: !!user?.id,
     staleTime: 30 * 1000,
   })
-
-  // Defense-in-depth: never let an unexpected non-array shape crash the page.
-  const sessionList = Array.isArray(sessions) ? sessions : []
+  // Never let an unexpected shape take the page down.
+  const sessionList = useMemo(() => (Array.isArray(sessions.data) ? sessions.data : []), [sessions.data])
+  const deviceGroups = useMemo(() => groupSessions(sessionList), [sessionList])
+  const hasOthers = sessionList.some((s) => !s.isCurrent)
 
   const invalidateSessions = () => {
-    queryClient.invalidateQueries({ queryKey: ['security-sessions', user?.id] })
-    queryClient.invalidateQueries({ queryKey: ['security', user?.id] })
+    void queryClient.invalidateQueries({ queryKey: ['security-sessions', user?.id] })
+    void queryClient.invalidateQueries({ queryKey: ['security', user?.id] })
   }
 
+  // A row can hold several sessions; each is ended with the one-session call. One failure
+  // doesn't stop the rest (an expired session answers 404: it is already signed out).
   const revokeMutation = useMutation({
-    mutationFn: (sessionId: string) =>
-      usersService.revokeSession(user!.id, sessionId),
-    onSuccess: () => {
-      toast.success(t('security.sessionRevoked'))
-      invalidateSessions()
+    mutationFn: async (sessionIds: string[]) => {
+      const results = await Promise.allSettled(sessionIds.map((id) => usersService.revokeSession(user!.id, id)))
+      const failed = results.filter((r) => r.status === 'rejected' && readApiError(r.reason).status !== 404)
+      if (failed.length === results.length) throw (failed[0] as PromiseRejectedResult).reason
+      return { done: results.length - failed.length, total: results.length }
     },
-    onError: () => toast.error(t('security.sessionRevokeError')),
+    onSuccess: ({ done, total }) => {
+      if (done < total) toast.warning(t('security.v2.devices.signedOutSome', { count: done, total }))
+      else toast.success(total > 1 ? t('security.v2.devices.signedOutGroup', { count: total }) : t('security.page.signedOutOne'))
+    },
+    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onSettled: invalidateSessions,
   })
 
   const signOutOthersMutation = useMutation({
-    // exceptCurrent=true → "sign out other devices"; keeps this session alive.
+    // exceptCurrent=true: this device stays signed in.
     mutationFn: () => usersService.revokeAllSessions(user!.id, true),
     onSuccess: (res) => {
-      toast.success(
-        t('security.otherDevicesSignedOut', { count: res.revokedCount })
-      )
+      toast.success(t('security.page.signedOutOthers', { count: res.revokedCount }))
       invalidateSessions()
     },
-    onError: () => toast.error(t('security.sessionRevokeError')),
+    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
   })
 
-  const {
-    data: historyData,
-    isLoading: isLoadingHistory,
-    isError: isHistoryError,
-    refetch: refetchHistory,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
+  const history = useInfiniteQuery({
     queryKey: ['login-history', user?.id],
     queryFn: ({ pageParam }) =>
-      usersService.getLoginHistory(user!.id, {
-        limit: 10,
-        cursor: pageParam as string | undefined,
-      }),
+      usersService.getLoginHistory(user!.id, { limit: pageParam ? HISTORY_MORE : HISTORY_FIRST, cursor: pageParam as string | undefined }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    enabled: !!user?.id && activeTab === 'loginHistory',
+    enabled: !!user?.id,
     staleTime: 30 * 1000,
   })
-  // Login history is unbounded (load-more keeps appending pages) — flatten once
-  // per page change rather than on every render, and keep a stable reference.
-  const historyEntries = useMemo(
-    () => historyData?.pages.flatMap((p) => p.entries) ?? [],
-    [historyData?.pages]
-  )
+  const historyEntries = useMemo(() => history.data?.pages.flatMap((p) => p.entries) ?? [], [history.data?.pages])
 
   const handlePasswordSuccess = () => {
-    toast.success(t('security.passwordChanged'))
-
-    // Optimistic update — show "Changed today" immediately even if
-    // backend is slow to update the passwordLastChanged timestamp.
-    queryClient.setQueryData<SecurityOverview>(['security', user?.id], (old) =>
-      old
-        ? { ...old, passwordLastChanged: new Date().toISOString() }
-        : old
-    )
-
-    refetchOverview()
+    toast.success(t('security.page.passwordChanged'))
+    void overview.refetch()
   }
 
-  if (isLoadingOverview) {
-    return (
-      <div className="max-w-3xl mx-auto px-6 py-8">
-        <SettingsSkeleton rows={5} showHeader />
-      </div>
-    )
-  }
+  const twoStepAction = mfa.isPending ? null : mfa.isError ? (
+    <Button variant="outline" size="sm" onClick={() => void mfa.refetch()}>
+      {t('security.retry')}
+    </Button>
+  ) : twoStepOn ? (
+    <>
+      <StatusBadge tone="success">{t('security.page.on')}</StatusBadge>
+      <Button variant="outline" size="sm" onClick={() => setConfirmTwoStepOff(true)}>
+        {t('security.twoStep.turnOff')}
+      </Button>
+    </>
+  ) : (
+    <>
+      <StatusBadge tone="warning">{t('security.page.off')}</StatusBadge>
+      <Button variant="outline" size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
+        {t('security.twoStep.turnOn')}
+      </Button>
+    </>
+  )
 
-  const showOverviewError = !securityOverview || isOverviewError
+  const revokeCount = groupToRevoke?.sessions.length ?? 0
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
-      <motion.div initial="hidden" animate="visible" variants={staggerChildren} className="space-y-8">
-        <SettingsPageHeader
-          title={t('security.title')}
-          description={t('security.description')}
-        />
-
-        <SecurityOverviewCard
-          overview={showOverviewError ? undefined : securityOverview}
-          twoStepOn={twoStepOn}
-          onRetry={refetchOverview}
-        />
-
-        <div className="space-y-6">
-          <SecurityTabs activeTab={activeTab} onChange={setActiveTab} />
-
-          <AnimatePresence mode="wait">
-            {activeTab === 'password' && (
-              <motion.div
-                key="password"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
-                <SettingsRow
-                  icon={Key}
-                  title={t('security.password')}
-                  description={getPasswordLastChangedText(securityOverview?.passwordLastChanged, t)}
-                  action={
-                    <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
-                      {t('common.change')}
-                    </Button>
-                  }
-                />
-                <SettingsRow
-                  icon={Smartphone}
-                  title={t('security.twoStep.title')}
-                  description={
-                    mfa.isPending
-                      ? t('security.twoStep.checking')
-                      : mfa.isError
-                        ? t('security.twoStep.loadFailed')
-                        : twoStepOn
-                          ? t('security.twoStep.onDescription')
-                          : t('security.twoStep.offDescription')
-                  }
-                  action={
-                    mfa.isPending ? null : mfa.isError ? (
-                      <Button variant="outline" size="sm" onClick={() => void mfa.refetch()}>
-                        {t('security.retry')}
-                      </Button>
-                    ) : twoStepOn ? (
-                      <Button variant="outline" size="sm" onClick={() => setConfirmTwoStepOff(true)}>
-                        {t('security.twoStep.turnOff')}
-                      </Button>
-                    ) : (
-                      <Button size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
-                        {t('security.twoStep.turnOn')}
-                      </Button>
-                    )
-                  }
-                />
-              </motion.div>
-            )}
-
-            {activeTab === 'sessions' && (
-              <motion.div
-                key="sessions"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-3"
-              >
-                {isLoadingSessions ? (
-                  <SettingsSkeleton rows={3} />
-                ) : isSessionsError ? (
-                  <div className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-center space-y-3">
-                    <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                      {t('security.sessionsError')}
-                    </p>
-                    <Button variant="outline" size="sm" onClick={() => refetchSessions()}>
-                      {t('security.retry')}
-                    </Button>
-                  </div>
-                ) : sessionList.length === 0 ? (
-                  <div className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-center">
-                    <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                      {t('security.noSessions')}
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    {sessionList.some((s) => !s.isCurrent) && (
-                      <div className="flex justify-end">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setConfirmSignOutOthers(true)}
-                          disabled={signOutOthersMutation.isPending}
-                        >
-                          {t('security.signOutOtherDevices')}
-                        </Button>
-                      </div>
-                    )}
-                    {sessionList.map((s) => (
-                      <SessionCard
-                        key={s.sessionId}
-                        session={s}
-                        onRevoke={setSessionToRevoke}
-                        isRevoking={revokeMutation.isPending}
-                      />
-                    ))}
-                  </>
-                )}
-              </motion.div>
-            )}
-
-            {activeTab === 'loginHistory' && (
-              <motion.div
-                key="loginHistory"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-2"
-              >
-                {isLoadingHistory ? (
-                  <SettingsSkeleton rows={4} />
-                ) : isHistoryError ? (
-                  <div className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-center space-y-3">
-                    <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                      {t('security.loginHistoryError')}
-                    </p>
-                    <Button variant="outline" size="sm" onClick={() => refetchHistory()}>
-                      {t('security.retry')}
-                    </Button>
-                  </div>
-                ) : historyEntries.length === 0 ? (
-                  <div className="p-5 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-center">
-                    <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                      {t('security.noLoginHistory')}
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4">
-                      {historyEntries.map((entry) => (
-                        <LoginHistoryItem key={entry.id} entry={entry} />
-                      ))}
-                    </div>
-                    {hasNextPage && (
-                      <div className="flex justify-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => fetchNextPage()}
-                          disabled={isFetchingNextPage}
-                        >
-                          {t('security.loadMore')}
-                        </Button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </motion.div>
-            )}
-
-          </AnimatePresence>
-        </div>
-      </motion.div>
-
-      <PasswordChangeModal
-        isOpen={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        onSuccess={handlePasswordSuccess}
+    <SettingsFrame title={t('security.page.title')} lead={t('security.page.lead')} width="narrow">
+      <SecurityStatusHeader
+        status={status}
+        isAdmin={user?.globalRole === 'TenantAdmin'}
+        onTurnOn={() => setSettingUpTwoStep(true)}
+        canTurnOn={!!user?.email}
+        onRetry={() => void mfa.refetch()}
+        retrying={mfa.isFetching}
       />
 
-      {settingUpTwoStep && user?.email && (
-        <TwoStepSetupModal accountName={user.email} onClose={() => setSettingUpTwoStep(false)} />
-      )}
+      <SettingsCard title={t('security.page.howTitle')} description={user?.email}>
+        <div>
+          <SecurityRow
+            icon={KeyRound}
+            tone="blue"
+            title={t('security.password')}
+            description={
+              overview.isPending && !!user?.id ? (
+                <Skeleton className="mt-1.5 h-3.5 w-4/5" />
+              ) : overview.isError ? (
+                t('security.page.passwordRule')
+              ) : (
+                passwordLine(overview.data, t, format)
+              )
+            }
+            action={
+              <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
+                {t('security.changePassword')}
+              </Button>
+            }
+          />
+          <SecurityRow
+            icon={Smartphone}
+            tone="violet"
+            title={t('security.twoStep.title')}
+            description={
+              mfa.isPending
+                ? t('security.twoStep.checking')
+                : mfa.isError
+                  ? t('security.twoStep.loadFailed')
+                  : twoStepOn
+                    ? t('security.twoStep.onDescription')
+                    : t('security.twoStep.offDescription')
+            }
+            action={twoStepAction}
+          />
+        </div>
+      </SettingsCard>
 
-      <Modal
-        open={confirmTwoStepOff}
-        onClose={closeTwoStepOff}
-        title={t('security.twoStep.offConfirmTitle')}
-        description={t('security.twoStep.offConfirmBody')}
-        size="sm"
+      <SettingsCard
+        title={
+          <TileTitle icon={Laptop} tone="orange">
+            {t('security.page.whereTitle')}
+          </TileTitle>
+        }
+        description={t('security.page.whereSub')}
+        actions={
+          hasOthers && (
+            <Button variant="outline" size="sm" onClick={() => setConfirmSignOutOthers(true)} disabled={signOutOthersMutation.isPending}>
+              {t('security.page.signOutEverywhereElse')}
+            </Button>
+          )
+        }
       >
+        {sessions.isPending ? (
+          <ListSkeleton rows={2} label={t('security.v2.devices.loading')} />
+        ) : sessions.isError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[rgb(var(--text-secondary))]">
+            {t('security.sessionsError')}
+            <Button variant="outline" size="sm" onClick={() => void sessions.refetch()}>
+              {t('security.retry')}
+            </Button>
+          </div>
+        ) : deviceGroups.length === 0 ? (
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('security.noSessions')}</p>
+        ) : (
+          <DeviceList groups={deviceGroups} onSignOut={setGroupToRevoke} busy={revokeMutation.isPending} />
+        )}
+      </SettingsCard>
+
+      <SettingsCard
+        title={
+          <TileTitle icon={Clock} tone="gold">
+            {t('security.page.recentTitle')}
+          </TileTitle>
+        }
+        description={t('security.page.recentSub')}
+        footer={
+          <>
+            <span className="flex-1">{t('security.page.recentFoot')}</span>
+            {history.hasNextPage && (
+              <Button variant="ghost" size="sm" onClick={() => void history.fetchNextPage()} disabled={history.isFetchingNextPage}>
+                {t('security.page.showMore', { count: HISTORY_MORE })}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {history.isPending ? (
+          <ListSkeleton rows={HISTORY_FIRST} label={t('security.v2.recent.loading')} />
+        ) : history.isError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[rgb(var(--text-secondary))]">
+            {t('security.loginHistoryError')}
+            <Button variant="outline" size="sm" onClick={() => void history.refetch()}>
+              {t('security.retry')}
+            </Button>
+          </div>
+        ) : historyEntries.length === 0 ? (
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('security.noLoginHistory')}</p>
+        ) : (
+          <>
+            <ul className="m-0 list-none p-0">
+              {historyEntries.map((entry) => (
+                <SignInRow key={entry.id} entry={entry} />
+              ))}
+            </ul>
+            {history.isFetchingNextPage && <ListSkeleton rows={2} label={t('security.v2.recent.loading')} />}
+          </>
+        )}
+      </SettingsCard>
+
+      <SafetyCard />
+
+      <PasswordChangeModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} onSuccess={handlePasswordSuccess} />
+
+      {settingUpTwoStep && user?.email && <TwoStepSetupModal accountName={user.email} onClose={() => setSettingUpTwoStep(false)} />}
+
+      <Modal open={confirmTwoStepOff} onClose={closeTwoStepOff} title={t('security.twoStep.offConfirmTitle')} description={t('security.twoStep.offConfirmBody')} size="sm">
         {disableTwoStep.isError && <InlineAlert variant="danger">{t('security.twoStep.turnOffFailed')}</InlineAlert>}
         <ModalFooter>
           <Button variant="outline" onClick={closeTwoStepOff} disabled={disableTwoStep.isPending}>
@@ -851,23 +622,26 @@ export default function SecurityPage() {
       </Modal>
 
       <Modal
-        open={sessionToRevoke !== null}
-        onClose={() => setSessionToRevoke(null)}
-        title={t('security.signOutSessionConfirmTitle')}
-        description={t('security.signOutSessionConfirmBody')}
+        open={groupToRevoke !== null}
+        onClose={() => setGroupToRevoke(null)}
+        title={revokeCount > 1 ? t('security.v2.devices.signOutGroupTitle', { device: groupToRevoke ? deviceName(groupToRevoke) : '' }) : t('security.signOutSessionConfirmTitle')}
+        description={revokeCount > 1 ? t('security.v2.devices.signOutGroupBody', { count: revokeCount }) : t('security.page.signOutOneBody')}
         size="sm"
       >
         <ModalFooter>
-          <Button variant="outline" onClick={() => setSessionToRevoke(null)} disabled={revokeMutation.isPending}>
+          <Button variant="outline" onClick={() => setGroupToRevoke(null)} disabled={revokeMutation.isPending}>
             {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
             isLoading={revokeMutation.isPending}
-            disabled={revokeMutation.isPending}
             onClick={() =>
-              sessionToRevoke &&
-              revokeMutation.mutate(sessionToRevoke, { onSettled: () => setSessionToRevoke(null) })
+              groupToRevoke &&
+              revokeMutation.mutate(
+                // Never this device, even if the server failed to mark it current.
+                groupToRevoke.sessions.filter((s) => !s.isCurrent).map((s) => s.sessionId),
+                { onSettled: () => setGroupToRevoke(null) },
+              )
             }
           >
             {t('security.signOutConfirm')}
@@ -878,8 +652,8 @@ export default function SecurityPage() {
       <Modal
         open={confirmSignOutOthers}
         onClose={() => setConfirmSignOutOthers(false)}
-        title={t('security.signOutOthersConfirmTitle')}
-        description={t('security.signOutOthersConfirmBody')}
+        title={t('security.page.signOutEverywhereElse')}
+        description={t('security.page.signOutOthersBody')}
         size="sm"
       >
         <ModalFooter>
@@ -889,13 +663,12 @@ export default function SecurityPage() {
           <Button
             variant="danger"
             isLoading={signOutOthersMutation.isPending}
-            disabled={signOutOthersMutation.isPending}
             onClick={() => signOutOthersMutation.mutate(undefined, { onSettled: () => setConfirmSignOutOthers(false) })}
           >
             {t('security.signOutConfirm')}
           </Button>
         </ModalFooter>
       </Modal>
-    </div>
+    </SettingsFrame>
   )
 }

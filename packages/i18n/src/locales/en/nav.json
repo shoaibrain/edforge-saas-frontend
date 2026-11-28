@@ -64,15 +64,15 @@
     "credit-notes": "Credit Notes",
 
     "settings-home": "Overview",
-    "my-account": "My Account",
+    "my-account": "Your profile",
     "preferences": "Preferences",
-    "security": "Security",
-    "workspace-settings": "Workspace Settings",
+    "security": "Sign-in & security",
+    "workspace-settings": "Workspace",
     "organization": "Organization",
-    "users-access": "Users & Access",
-    "audit-trail": "Audit trail",
+    "users-access": "Users & access",
+    "audit-trail": "Activity",
     "branding": "Branding",
-    "rbac-security": "RBAC Security",
+    "rbac-security": "Roles & permissions",
     "auth-debug": "Auth Debug",
     "fee-structures": "Fee Structures",
     "discount-rules": "Discount Rules",
@@ -106,7 +106,12 @@
     "fees": "Fee Payments",
     "view-grades": "Grades",
     "view-attendance": "Attendance",
-    "view-schedule": "Schedule"
+    "view-schedule": "Schedule",
+    "school-overview": "School overview",
+    "school-year": "School year",
+    "school-grades": "Grades and classes",
+    "school-rooms": "Rooms and departments",
+    "school-attendance": "Attendance rules"
   },
 
   "group": {
@@ -119,7 +124,10 @@
     "configuration": "CONFIGURATION",
     "children": "MY CHILDREN",
     "payments": "PAYMENTS",
-    "school": "SCHOOL"
+    "school": "SCHOOL",
+    "you": "YOU",
+    "this-school": "THIS SCHOOL",
+    "organization": "ORGANIZATION"
   },
 
   "module": {
@@ -151,7 +159,7 @@
     "parentDetails": "Parent Details",
     "classDetails": "Class Details",
     "classroomDetails": "Classroom Details",
-    "schoolDetails": "School Details",
+    "schoolDetails": "School details",
     "new": "New",
     "finance": "Finance",
     "invoices": "Invoices",
@@ -164,10 +172,10 @@
     "record": "Take a payment",
     "receipt": "Receipt",
     "payment-gateways": "Payment Gateways",
-    "security-policies": "Security Policies",
+    "security-policies": "Roles & permissions",
     "auth-debug": "Auth Debug",
-    "access": "Users & Access",
-    "audit": "Audit trail",
+    "access": "Users & access",
+    "audit": "Activity",
     "branding": "Branding",
     "grade-levels": "Grade Levels",
     "classrooms": "Classrooms",
@@ -192,6 +200,48 @@
     "feeStructures": "Fee Structures",
     "paymentGateways": "Payment Gateways",
     "paymentCallback": "Payment",
-    "paymentReceipt": "Receipt"
+    "paymentReceipt": "Receipt",
+    "account": "Your profile",
+    "security": "Sign-in & security",
+    "workspace": "Workspace",
+    "schools": "School profile",
+    "roles": "Roles & permissions",
+    "schoolPage": {
+      "overview": "School overview",
+      "about": "About the school",
+      "year": "School year",
+      "grades": "Grades and classes",
+      "rooms": "Rooms and departments",
+      "attendance": "Attendance rules"
+    }
+  },
+  "userMenu": {
+    "label": "Your account, {{name}}",
+    "roleAt": "{{role}} · {{school}}",
+    "allSettings": "All settings",
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
+  },
+  "schoolSwitcher": {
+    "label": "School: {{school}}. Switch school",
+    "find": "Find a school",
+    "allSchools": "All schools",
+    "yourSchools": "Your schools",
+    "noneFound": "No schools match",
+    "settingUp": "Setting up",
+    "newSchool": "New school",
+    "manageSchools": "Manage schools",
+    "createSchool": "Create a school",
+    "noSchool": "No school assigned",
+    "loading": "Loading schools",
+    "switching": "Switching…",
+    "choose": "Choose a school",
+    "current": "Current school"
+  },
+  "themeSystem": "Match this device",
+  "routeError": {
+    "updating": "EdForge was updated. Loading the new version…",
+    "newVersion": "A new version of EdForge is ready",
+    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost.",
+    "reload": "Reload"
   }
 }

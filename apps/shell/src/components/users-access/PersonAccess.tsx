@@ -7,6 +7,7 @@
  */
 
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import type { RoleAssignmentResponseDto } from '@aibrains/shared-types'
 import { isCode } from '@edforge/api-client/errors'
@@ -19,6 +20,16 @@ import { AddSchoolRoleDialog, ChangeSchoolRoleDialog, EndSchoolRoleDialog } from
 import { ChangeRoleModal } from './UserAccountDialogs'
 import { SchoolRoleDetailDialog } from './SchoolRoleDetailDialog'
 
+/**
+ * A school's roles that all come from the person's staff record: the record
+ * owns them, so they change in People › Staff, not here.
+ */
+function staffRecordOf(a: RoleAssignmentResponseDto): { sourceId?: string } | null {
+  const grants = a.grants ?? []
+  if (grants.length === 0 || !grants.every((g) => g.source === 'staff')) return null
+  return { sourceId: grants.find((g) => g.sourceId)?.sourceId }
+}
+
 type Dialog = { kind: 'add' } | { kind: 'change' | 'end' | 'detail'; assignment: RoleAssignmentResponseDto } | { kind: 'global' }
 
 const QUIET = 'text-sm text-[rgb(var(--text-secondary))]'
@@ -27,6 +38,7 @@ export function PersonAccess({
   person,
   name,
   isSelf,
+  isLastAdmin = false,
   disabled,
   schools,
   schoolName,
@@ -36,6 +48,8 @@ export function PersonAccess({
   person: UserResponseDto
   name: string
   isSelf: boolean
+  /** The last active organization admin: their global role stays as it is. */
+  isLastAdmin?: boolean
   /** The server keeps a disabled account's global role as it is. */
   disabled: boolean
   schools: readonly { id: string; name: string }[]
@@ -80,6 +94,17 @@ export function PersonAccess({
                 <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'detail', assignment: a })} aria-label={t('usersAccess.drawer.roles.detailsAt', { school })}>
                   {t('usersAccess.drawer.roles.details')}
                 </Button>
+                {staffRecordOf(a) ? (
+                  <Link
+                    to="/people/$"
+                    params={{ _splat: staffRecordOf(a)!.sourceId ? `staff/${staffRecordOf(a)!.sourceId}` : 'staff' }}
+                    className="inline-flex h-8 items-center text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                    aria-label={t('usersAccess.drawer.roles.inStaffRecordAt', { school })}
+                  >
+                    {t('usersAccess.drawer.roles.inStaffRecord')}
+                  </Link>
+                ) : (
+                <>
                 <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'change', assignment: a })} aria-label={t('usersAccess.drawer.roles.changeAt', { school })}>
                   {t('usersAccess.drawer.change')}
                 </Button>
@@ -92,6 +117,8 @@ export function PersonAccess({
                 >
                   {t('usersAccess.drawer.roles.end')}
                 </Button>
+                </>
+                )}
               </span>
             </li>
           )
@@ -108,10 +135,17 @@ export function PersonAccess({
             <span className="text-xs text-[rgb(var(--text-secondary))]">{t('usersAccess.col.globalRole')}</span>
             <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{t(`usersAccess.globalRole.${person.globalRole}`)}</span>
           </span>
-          <Button variant="outline" size="sm" disabled={isSelf || disabled} onClick={() => setDialog({ kind: 'global' })} aria-label={t('usersAccess.drawer.changeGlobalRole')}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isSelf || disabled || isLastAdmin}
+            onClick={() => setDialog({ kind: 'global' })}
+            aria-label={t('usersAccess.drawer.changeGlobalRole')}
+          >
             {t('usersAccess.drawer.change')}
           </Button>
         </div>
+
         <div className="h-px bg-[rgb(var(--border-secondary))]" />
         <span className="text-xs text-[rgb(var(--text-secondary))]">{t('usersAccess.col.schoolRoles')}</span>
         {schoolRoles}

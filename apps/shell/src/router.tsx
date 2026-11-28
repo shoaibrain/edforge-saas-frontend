@@ -21,6 +21,7 @@ import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { RouteError } from './components/layout/RouteError'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
@@ -32,6 +33,7 @@ import { isAuthenticated } from '@edforge/auth'
 import { useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
+import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
@@ -58,9 +60,15 @@ const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
 const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
-const SchoolDetailPage = lazyRouteComponent(() => import('./pages/settings/school-detail'))
+const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
+const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
+const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
+const SchoolYearPage = lazyRouteComponent(() => import('./pages/settings/school/year'))
+const SchoolGradesPage = lazyRouteComponent(() => import('./pages/settings/school/grades'))
+const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/settings/school/rooms'))
+const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
-const RBACSecurityPage = lazyRouteComponent(() => import('./pages/settings/rbac-security'))
+const RolesPage = lazyRouteComponent(() => import('./pages/settings/roles'))
 const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
@@ -186,6 +194,7 @@ function ProtectedLayout() {
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
+  useSignInLanguage()
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -518,10 +527,36 @@ const devDesignSystemRoute = createRoute({
 // SETTINGS ROUTES
 // ============================================================================
 
+/** Old `/settings?tab=<name>` links (the menu used `?tab=account`) go to the page that replaced the tab. */
+const SETTINGS_TAB_PAGES: Record<string, string> = {
+  account: '/settings/account',
+  profile: '/settings/account',
+  preferences: '/settings/preferences',
+  notifications: '/settings/preferences',
+  security: '/settings/security',
+  workspace: '/settings/workspace',
+  organization: '/settings/organization',
+  branding: '/settings/branding',
+  access: '/settings/access',
+  users: '/settings/access',
+  people: '/settings/access',
+  roles: '/settings/roles',
+  rbac: '/settings/roles',
+  audit: '/settings/audit',
+  activity: '/settings/audit',
+}
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/settings',
   component: SettingsPage,
+  beforeLoad: ({ location }) => {
+    const { tab, ...rest } = (location.search ?? {}) as Record<string, unknown>
+    if (location.pathname.replace(/\/$/, '') === '/settings' && typeof tab === 'string' && Object.hasOwn(SETTINGS_TAB_PAGES, tab)) {
+      // Other params (a school, a person) go along; the target page drops what it doesn't read.
+      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, search: rest as never, replace: true })
+    }
+  },
 })
 
 const settingsIndexRoute = createRoute({
@@ -584,13 +619,20 @@ const settingsAuditRoute = createRoute({
   validateSearch: validateAuditSearch,
 })
 
+const settingsRolesRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/roles',
+  component: RolesPage,
+})
+
+// The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
 const settingsSecurityPoliciesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/security-policies',
-  component: RBACSecurityPage,
-  validateSearch: (search: Record<string, unknown>) => ({
-    tab: search.tab === 'assignments' ? 'assignments' : 'roles',
-  }),
+  beforeLoad: ({ search }) => {
+    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/settings/access', replace: true })
+    throw redirect({ to: '/settings/roles', replace: true })
+  },
 })
 
 const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
@@ -634,14 +676,38 @@ const settingsEdOrgDetailRoute = createRoute({
   component: EducationOrgDetailPage,
 })
 
-// New: School detail under organization hierarchy
+// "This school" (SS14): one page per area, each on the school picked in the header.
+const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
+const settingsSchoolAboutRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/about', component: SchoolAboutPage })
+const settingsSchoolYearRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/school/year',
+  component: SchoolYearPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    step: typeof search.step === 'string' ? search.step : undefined,
+  }),
+})
+const settingsSchoolGradesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/grades', component: SchoolGradesPage })
+const settingsSchoolRoomsRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/rooms', component: SchoolRoomsPage })
+const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
+
+// Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization/schools/$schoolId',
-  component: SchoolDetailPage,
+  component: SchoolLegacyLink,
   validateSearch: (search: Record<string, unknown>) => ({
     tab: (search.tab as string | undefined),
   }),
+})
+
+// The old "School profile" link: the header's school overview.
+const settingsOrgSchoolsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/organization/schools',
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/school', replace: true })
+  },
 })
 
 // New: School creation under organization hierarchy
@@ -960,11 +1026,19 @@ const routeTree = rootRoute.addChildren([
       settingsGeneralRoute,
       settingsWorkspaceRoute,
       settingsOrganizationRoute,
+      settingsOrgSchoolsRoute,
       settingsOrgSchoolDetailRoute,
+      settingsSchoolRoute,
+      settingsSchoolAboutRoute,
+      settingsSchoolYearRoute,
+      settingsSchoolGradesRoute,
+      settingsSchoolRoomsRoute,
+      settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
       settingsAccessRoute,
       settingsAuditRoute,
+      settingsRolesRoute,
       settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,
@@ -999,6 +1073,8 @@ export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
   defaultNotFoundComponent: NotFound,
+  // W1: a stale chunk reloads once; anything else gets a real page in both languages.
+  defaultErrorComponent: RouteError,
 })
 
 // A signed-in cold load keeps the index.html loader up until a route renders

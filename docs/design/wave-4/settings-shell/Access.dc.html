@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Users &amp; access</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="edforge/tokens.css">
+<link rel="stylesheet" href="edforge/settings.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:var(--shell-page-bg)}
+a{color:var(--crayon-teal-ink)}a:hover{color:var(--text-primary)}
+</style>
+</helmet>
+<div class="sg" data-theme="{{theme}}">
+  <header class="top">
+    <button type="button" class="burger" aria-label="Collapse sidebar"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+    <div class="pop"><button type="button" class="trig" aria-haspopup="true" aria-expanded="false" aria-label="School: Scoggins Middle School, Organization admin. Switch school"><span class="mono">SM</span><span class="nm"><b>Scoggins Middle School</b><span>Organization admin · 2083</span></span><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="Main.dc.html">Settings</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>Users &amp; access</b></nav>
+    <span class="sp"></span>
+    <button type="button" class="avbtn" aria-label="Your account, Asha Karki"><span class="ava a36"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="var(--crayon-violet-soft)"></rect><path d="M10 64c1-13 10-20 22-20s21 7 22 20z" fill="var(--crayon-teal)"></path><path d="M26 40h12v7a6 6 0 0 1-12 0z" fill="#e3ab84"></path><circle cx="32" cy="29" r="12.5" fill="#f1c4a0"></circle><path d="M19.2 30c-1.6-10 4.4-17.5 13.3-17.5 8.6 0 14.2 6.6 12.6 16.4-2.4-5.2-7.6-7.8-12.6-7.8-5.6 0-10.6 3.2-13.3 8.9z" fill="#2a211e"></path><path d="M19.4 28c-2.3 6-1.4 13 1.6 17 0-6 .6-11.4-1.6-17zM44.8 28c2.3 6 1.4 13-1.6 17 0-6-.6-11.4 1.6-17z" fill="#2a211e"></path><circle cx="27.4" cy="30.5" r="1.5" fill="#2a211e"></circle><circle cx="36.6" cy="30.5" r="1.5" fill="#2a211e"></circle><path d="M28.6 35.6c2 1.5 4.8 1.5 6.8 0" fill="none" stroke="#2a211e" stroke-width="1.5" stroke-linecap="round"></path></svg></span></button>
+  </header>
+  <div class="frame">
+    <nav class="nav" aria-label="Settings">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Home</a>
+      <a href="Main.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>Overview</a>
+      <div class="nh">You</div>
+      <a href="Profile.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0"></path><circle cx="12" cy="10" r="4"></circle><circle cx="12" cy="12" r="10"></circle></svg>Your profile</a>
+      <a href="Preferences.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>Preferences</a>
+      <a href="Security.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Sign-in &amp; security</a>
+      <div class="nh">This school</div>
+      <a href="School.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>School profile</a>
+      <a href="Branding.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Branding</a>
+      <div class="nh">Organization</div>
+      <a href="Workspace.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>Workspace</a>
+      <a href="Organization.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Organization</a>
+      <a class="on" href="Access.dc.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="m16 19 2 2 4-4"></path></svg>Users &amp; access</a>
+      <a href="Roles.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M6.376 18.91a6 6 0 0 1 11.249.003"></path><circle cx="12" cy="11" r="4"></circle></svg>Roles &amp; permissions</a>
+      <a href="Activity.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Activity</a>
+    </nav>
+    <main class="pane">
+      <div class="wrap">
+        <h1 class="sr">Users &amp; access</h1>
+        <section class="pulse" aria-label="People at a glance">
+          <div class="hd"><span><b>Kathmandu Valley Schools</b> · 63 people across 6 schools</span><span class="sp"></span>
+            <button type="button" class="act blue"><i><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></i>Export</button>
+            <button type="button" class="act go" onClick="{{openInv}}"><i><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg></i>Invite person</button></div>
+          <div class="secs">
+            <section><div class="lab"><i style="background: var(--crayon-teal);"></i>People</div><div class="big"><b>63</b><span>with an account</span></div>
+              <div class="bar" aria-hidden="true"><span style="width: 24%; background: var(--crayon-teal);"></span><span style="width: 21%; background: var(--crayon-blue);"></span><span style="width: 38%; background: var(--crayon-gold);"></span><span style="width: 17%; background: var(--border-primary);"></span></div>
+              <div class="cap">15 active · 13 invited · 24 expired · 11 disabled</div></section>
+            <section><div class="lab"><i style="background: var(--crayon-blue);"></i>Signed in, last 30 days</div><div class="big"><b>12</b><span>of 63</span></div>
+              <div class="cap">Latest: Asha Karki, today at 15:08</div></section>
+            <section><div class="lab"><i style="background: var(--crayon-gold);"></i>To check</div>
+              <div class="flags"><button type="button" class="flag gold" onClick="{{toExpired}}"><b>24</b>invitations expired</button><button type="button" class="flag blue" onClick="{{toInvited}}"><b>13</b>not accepted yet</button></div>
+              <div class="cap"><button type="button" class="go-link">Send 24 new invitations →</button></div></section>
+          </div>
+        </section>
+
+        <div class="tools">
+          <label class="search"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input type="search" placeholder="Search name or email" aria-label="Search people"></label>
+          <span class="rel"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="{{schOpenA}}" onClick="{{toggleSch}}"><span>School</span><b>{{schL}}</b><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+            <sc-if value="{{schOpen}}" hint-placeholder-val="{{false}}">
+              <div class="langlist" role="listbox" aria-label="School" style="left: 0; right: auto; width: 260px;">
+                <sc-for list="{{schools}}" as="o" hint-placeholder-count="5"><button type="button" class="langopt" role="option" aria-selected="{{o.on}}" onClick="{{o.pick}}"><span class="t"><b>{{o.l}}</b><span>{{o.n}} people</span></span><sc-if value="{{o.sel}}" hint-placeholder-val="{{false}}"><svg class="i ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button></sc-for>
+              </div>
+            </sc-if></span>
+          <button type="button" class="sel"><span>Role</span><b>Any</b><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <span class="sp"></span>
+          <span class="seg" role="group" aria-label="View">
+            <button type="button" class="{{vCards}}" aria-pressed="{{vCardsP}}" onClick="{{toCards}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>Cards</button>
+            <button type="button" class="{{vList}}" aria-pressed="{{vListP}}" onClick="{{toList}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg>List</button>
+          </span>
+        </div>
+        <div class="chips" role="group" aria-label="Status"><sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.l}}<b>{{c.n}}</b></button></sc-for></div>
+
+        <div class="layout">
+          <div class="main">
+            <div class="meta">{{countLine}}</div>
+            <sc-if value="{{isCards}}" hint-placeholder-val="{{true}}">
+              <div class="pcards">
+                <sc-for list="{{rows}}" as="p" hint-placeholder-count="6">
+                  <button type="button" class="{{p.card}}" aria-pressed="{{p.onA}}" onClick="{{p.pick}}">
+                    <span class="hd"><span class="ini l">{{p.ini}}</span><span style="min-width: 0;"><b>{{p.name}}</b><span class="s">{{p.email}}</span></span></span>
+                    <span class="rl"><sc-for list="{{p.roles}}" as="r" hint-placeholder-count="1"><span>{{r.rn}} <small>{{r.schS}}</small></span></sc-for></span>
+                    <span class="ft"><span class="{{p.badge}}">{{p.stL}}</span><span>{{p.last}}</span></span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
+              <sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}">
+                <div class="bulk" role="region" aria-label="Selected people"><b>{{selN}} selected</b><button type="button" class="ob sm">Change role</button><button type="button" class="ob sm">Disable</button><span class="sp"></span><button type="button" class="go-link" onClick="{{clearSel}}">Clear</button></div>
+              </sc-if>
+              <div class="tbox">
+                <table class="tbl">
+                  <thead><tr><th class="ck"><span class="cbx" role="checkbox" aria-checked="false" aria-label="Select all"></span></th><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead>
+                  <tbody>
+                    <sc-for list="{{rows}}" as="p" hint-placeholder-count="6">
+                      <tr class="{{p.row}}" onClick="{{p.pick}}">
+                        <td class="ck" onClick="{{p.tick}}"><span class="{{p.ckCls}}" role="checkbox" aria-checked="{{p.ckA}}" aria-label="{{p.selL}}"><sc-if value="{{p.ticked}}" hint-placeholder-val="{{false}}"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span></td>
+                        <td><span class="who"><span class="ini">{{p.ini}}</span><span><b>{{p.name}}</b><span class="s">{{p.email}}</span></span></span></td>
+                        <td class="roles"><span class="rlist"><sc-for list="{{p.roles}}" as="r" hint-placeholder-count="1"><span>{{r.rn}} <small>{{r.schS}}</small></span></sc-for></span></td>
+                        <td class="muted" style="white-space: nowrap;">{{p.last}}</td>
+                        <td><span class="{{p.badge}}">{{p.stL}}</span></td>
+                        <td class="chev"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+            <aside class="ql" aria-label="Quick look">
+              <div class="top2">
+                <div class="r1"><span>Quick look</span><span class="sp"></span><button type="button" class="ob sm icon" aria-label="Close quick look" onClick="{{close}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+                <div class="who"><span class="ini l">{{sel.ini}}</span><span><b style="font-size: 17px;">{{sel.name}}</b><span class="s">{{sel.email}}</span></span></div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;"><span class="{{sel.badge}}">{{sel.stL}}</span><span class="muted" style="font-size: 13px;">{{sel.last}}</span></div>
+              </div>
+              <div class="body">
+                <div class="stack">
+                  <span class="eb">Organization role</span>
+                  <div class="lines"><div class="l"><span><b style="font-weight: 600; display: block;">{{sel.gr}}</b><span class="faint" style="font-size: 12.5px;">{{sel.grCap}}</span></span><button type="button" class="go-link" style="font-size: 13px;" onClick="{{askAdmin}}">Change</button></div></div>
+                </div>
+                <sc-if value="{{confirm}}" hint-placeholder-val="{{false}}">
+                  <div class="notice warn" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                    <span>{{confirmText}}</span>
+                    <span style="display: flex; gap: 8px; justify-content: flex-end;"><button type="button" class="ob sm" onClick="{{cancelAdmin}}">Cancel</button><button type="button" class="pb sm" onClick="{{cancelAdmin}}">{{confirmBtn}}</button></span>
+                  </div>
+                </sc-if>
+                <div class="stack">
+                  <span class="eb">School roles</span>
+                  <div class="lines"><sc-for list="{{sel.roles}}" as="r" hint-placeholder-count="2"><div class="l"><span><b style="font-weight: 600; display: block;">{{r.rn}} {{r.schS}}</b><span class="faint" style="font-size: 12.5px;">{{r.src}}</span></span><span class="racts"><button type="button" class="go-link">Change</button><button type="button" class="go-link red">End</button></span></div></sc-for></div>
+                  <button type="button" class="go-link" style="align-self: flex-start; font-size: 13px;">+ Add a school role</button>
+                </div>
+                <div class="stack">
+                  <span class="eb">Signed in on</span>
+                  <div class="lines"><div class="l"><span>{{sel.devs}}</span><sc-if value="{{sel.hasDevs}}" hint-placeholder-val="{{true}}"><button type="button" class="go-link" style="font-size: 13px;">Sign out everywhere</button></sc-if></div></div>
+                </div>
+                <div class="stack">
+                  <span class="eb">History</span>
+                  <ul class="hist"><sc-for list="{{sel.tl}}" as="t" hint-placeholder-count="3"><li><span><b>{{t.a}}</b><span>{{t.b}}</span></span></li></sc-for></ul>
+                </div>
+                <div class="qacts">
+                  <sc-if value="{{sel.canResend}}" hint-placeholder-val="{{false}}"><button type="button" class="pb sm"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg>{{sel.resendL}}</button></sc-if>
+                  <sc-if value="{{sel.canOff}}" hint-placeholder-val="{{true}}"><button type="button" class="ob sm red">Disable account</button></sc-if>
+                  <sc-if value="{{sel.isOff}}" hint-placeholder-val="{{false}}"><button type="button" class="ob sm">Enable account</button></sc-if>
+                  <sc-if value="{{sel.canDelete}}" hint-placeholder-val="{{false}}"><span class="sp"></span><button type="button" class="ob sm red">Delete</button></sc-if>
+                </div>
+                <span class="faint" style="font-size: 12.5px;">{{sel.footNote}}</span>
+              </div>
+            </aside>
+          </sc-if>
+        </div>
+              <sc-if value="{{inv}}" hint-placeholder-val="{{false}}">
+          <div class="scrim">
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="inv-h">
+              <div class="dh"><div style="flex: 1;"><h2 id="inv-h">Invite a person</h2><p>They get an email with a sign-in link that lasts 7 days.</p></div><button type="button" class="ob sm icon" aria-label="Close" onClick="{{closeInv}}"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+              <div class="db">
+                <div class="form">
+                  <div class="fld full"><label for="iv-em">Email</label><input id="iv-em" type="email" placeholder="name@school.edu.np"></div>
+                  <div class="fld"><label for="iv-fn">First name</label><input id="iv-fn"></div>
+                  <div class="fld"><label for="iv-ln">Last name</label><input id="iv-ln"></div>
+                </div>
+                <div class="srow" style="border-top: 1px solid var(--border-secondary); padding-top: 14px;"><span class="t"><b>Organization role</b><span>{{invCap}}</span></span>
+                  <span class="v"><span class="seg" role="group" aria-label="Organization role"><sc-for list="{{invRoles}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.l}}</button></sc-for></span></span></div>
+                <sc-if value="{{invStd}}" hint-placeholder-val="{{true}}">
+                  <div class="form">
+                    <div class="fld"><span class="l">School</span><span class="sel"><b>Scoggins Middle School</b><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></div>
+                    <div class="fld"><span class="l">School role</span><span class="sel"><b>Teacher</b><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="help">Optional. You can add school roles later.</span></div>
+                  </div>
+                </sc-if>
+              </div>
+              <div class="df"><button type="button" class="ob" onClick="{{closeInv}}">Cancel</button><button type="button" class="pb" onClick="{{closeInv}}">Send invitation</button></div>
+            </div>
+          </div>
+        </sc-if>
+</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 1440, "height": 1240}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filter: 'all', school: 'all', schOpen: false, sel: 2, view: 'cards', open: true, confirm: false, ticks: [], inv: false, invRole: 'std' }; }
+  renderVals() {
+    const s = this.state;
+    const ST = { active: ['Active', 'badge ok'], invited: ['Invited', 'badge info'], expired: ['Invite expired', 'badge warn'], off: ['Disabled', 'badge'] };
+    const SN = { SM: 'Scoggins', GG: 'Golden Gate', SP: 'Sunshine', LP: 'LILI-A', WH: 'Westfield', ALL: 'every school' };
+    const R = (rn, k, src) => ({ rn, sch: SN[k], schS: '· ' + SN[k], src });
+    const people = [
+      { name: 'Asha Karki', ini: 'AK', email: 'asha.karki@example.edu', st: 'active', admin: true, last: 'Today, 15:08', devs: 2, sch: ['SM', 'GG', 'SP', 'LP', 'WH'], roles: [], tl: [['Account created', 'Baisakh 24, 2083, when EdForge was set up'], ['First sign-in', 'Baisakh 24, 2083']] },
+      { name: 'Ramesh Thapa', ini: 'RT', email: 'ramesh.thapa@example.edu', st: 'active', last: 'Today, 09:12', devs: 1, sch: ['SM'], roles: [R('Principal', 'SM', 'From his staff record, since Jestha 2')], tl: [['Invited by Asha Karki', 'Baisakh 30, 2083'], ['First sign-in', 'Jestha 2, 2083'], ['Principal at Scoggins', 'Jestha 2, 2083, from his staff record']] },
+      { name: 'Sita Gurung', ini: 'SG', email: 'sita.gurung@example.edu', st: 'active', last: 'Yesterday', devs: 1, sch: ['SM', 'GG'], roles: [R('Teacher', 'SM', 'From her staff record'), R('Parent', 'GG', 'From a guardian link, 1 child')], tl: [['Invited by Ramesh Thapa', 'Jestha 19, 2083'], ['First sign-in', 'Jestha 20, 2083'], ['Parent at Golden Gate', 'Bhadra 29, 2083, when her child enrolled']] },
+      { name: 'Anil Lama', ini: 'AL', email: 'anil.lama@example.edu', st: 'active', last: '3 days ago', devs: 0, sch: ['SP'], roles: [R('Teacher', 'SP', 'From his staff record')], tl: [['Invited at staff onboarding', 'Shrawan 4, 2083'], ['First sign-in', 'Shrawan 5, 2083']] },
+      { name: 'Bikash Shrestha', ini: 'BS', email: 'bikash.s@example.edu', st: 'invited', last: 'Sent 9 Mangsir, lasts 7 days', devs: 0, sch: ['SM'], roles: [R('Accountant', 'SM', 'Set by Asha Karki')], tl: [['Invited by Asha Karki', '9 Mangsir 2083, not opened yet']] },
+      { name: 'Meena Tamang', ini: 'MT', email: 'meena.t@example.edu', st: 'invited', last: 'Sent 11 Mangsir, lasts 7 days', devs: 0, sch: ['GG'], roles: [R('Staff', 'GG', 'From her staff record')], tl: [['Invited at staff onboarding', '11 Mangsir 2083']] },
+      { name: 'Puja Maharjan', ini: 'PM', email: 'puja.m@example.edu', st: 'expired', last: 'Lapsed 16 Ashwin', devs: 0, sch: ['SP'], roles: [R('Parent', 'SP', 'From a guardian link, 2 children')], tl: [['Family account created at enrolment', '9 Ashwin 2083'], ['Invitation lapsed unopened', '16 Ashwin 2083']] },
+      { name: 'Nabin Rai', ini: 'NR', email: 'nabin.rai@example.edu', st: 'off', last: 'Last signed in Bhadra 14', devs: 0, sch: ['GG'], roles: [], tl: [['First sign-in', 'Jestha 18, 2083'], ['Employment ended', 'Bhadra 16, 2083, Teacher role ended'], ['Account disabled', 'Bhadra 16, 2083, no roles left']] }
+    ];
+    const noRole = [{ rn: 'No school role yet', sch: '', schS: '', src: 'Add one to let them use a school' }];
+    const adminRole = [{ rn: 'Organization admin', sch: 'every school', schS: '· every school', src: 'Covers every school' }];
+    const counts = { all: 63, active: 15, invited: 13, expired: 24, off: 11 };
+    const rows = people.map((p, i) => ({ p, i })).filter(({ p }) => (s.filter === 'all' || p.st === s.filter) && (s.school === 'all' || p.sch.indexOf(s.school) >= 0)).map(({ p, i }) => {
+      const on = s.open && i === s.sel, t = s.ticks.indexOf(i) >= 0;
+      return {
+        selL: 'Select ' + p.name, name: p.name, ini: p.ini, email: p.email, last: p.last,
+        roles: p.admin ? adminRole : p.roles.length ? p.roles : noRole, stL: ST[p.st][0], badge: ST[p.st][1],
+        card: 'pcard' + (on ? ' on' : ''), row: 'r' + (on ? ' on' : ''), onA: on ? 'true' : 'false',
+        ticked: t, ckCls: 'cbx' + (t ? ' on' : ''), ckA: t ? 'true' : 'false',
+        tick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ ticks: t ? s.ticks.filter((x) => x !== i) : s.ticks.concat([i]) }); },
+        pick: () => this.setState({ sel: i, open: true, confirm: false })
+      };
+    });
+    const P = people[s.sel];
+    const chips = [['all', 'All'], ['active', 'Active'], ['invited', 'Invited'], ['expired', 'Invite expired'], ['off', 'Disabled']].map((c) => ({ l: c[1], n: String(counts[c[0]]), on: s.filter === c[0] ? 'true' : 'false', cls: 'chip' + (s.filter === c[0] ? ' on' : ''), pick: () => this.setState({ filter: c[0] }) }));
+    const S = [['all', 'All schools', 63], ['SM', 'Scoggins Middle School', 24], ['GG', 'Golden Gate School', 12], ['SP', 'Sunshine Private Academy', 11], ['WH', 'Westfield High School', 9], ['LP', 'LILI-A PABSON School', 4]];
+    const never = P.st === 'invited' || P.st === 'expired';
+    return {
+      theme: this.props.theme ?? 'light',
+      toExpired: () => this.setState({ filter: 'expired' }), toInvited: () => this.setState({ filter: 'invited' }),
+      schL: s.school === 'all' ? 'All' : SN[s.school], schOpen: s.schOpen, schOpenA: s.schOpen ? 'true' : 'false', toggleSch: () => this.setState({ schOpen: !s.schOpen }),
+      schools: S.map((x) => ({ l: x[1], n: String(x[2]), sel: s.school === x[0], on: s.school === x[0] ? 'true' : 'false', pick: () => this.setState({ school: x[0], schOpen: false }) })),
+      vCards: s.view === 'cards' ? 'on' : '', vCardsP: s.view === 'cards' ? 'true' : 'false', toCards: () => this.setState({ view: 'cards' }),
+      vList: s.view === 'list' ? 'on' : '', vListP: s.view === 'list' ? 'true' : 'false', toList: () => this.setState({ view: 'list' }),
+      isCards: s.view === 'cards', isList: s.view === 'list',
+      chips, rows, countLine: 'Showing ' + rows.length + ' of ' + counts[s.filter],
+      hasSel: s.ticks.length > 0, selN: String(s.ticks.length), clearSel: () => this.setState({ ticks: [] }),
+      open: s.open, close: () => this.setState({ open: false, confirm: false }),
+      sel: {
+        name: P.name, ini: P.ini, email: P.email, stL: ST[P.st][0], badge: ST[P.st][1],
+        last: P.st === 'active' ? 'Last signed in ' + P.last.toLowerCase() : P.last,
+        gr: P.admin ? 'Organization admin' : 'Standard user', grCap: P.admin ? 'Everything at every school' : 'What they can do comes from their school roles',
+        roles: P.admin ? adminRole : P.roles.length ? P.roles : noRole,
+        devs: P.devs === 0 ? 'Not signed in anywhere right now' : P.devs === 1 ? '1 device' : P.devs + ' devices', hasDevs: P.devs > 0,
+        tl: P.tl.map((t) => ({ a: t[0], b: t[1] })),
+        canResend: never, resendL: P.st === 'expired' ? 'Send a new invitation' : 'Resend invitation',
+        canOff: P.st === 'active', isOff: P.st === 'off', canDelete: never,
+        footNote: P.st === 'active' ? 'Disabling stops sign-in and ends every session. Their records stay.' : never ? 'They have never signed in, so you can delete the account.' : 'Enable the account to let them sign in again.'
+      },
+      confirm: s.confirm, askAdmin: () => this.setState({ confirm: true }), cancelAdmin: () => this.setState({ confirm: false }),
+      confirmText: P.admin ? 'Make ' + P.name + ' a standard user? They keep only their school roles.' : 'Make ' + P.name + ' an organization admin? They will see and change every school, every person and every fee.',
+      confirmBtn: P.admin ? 'Make standard user' : 'Make admin',
+      inv: s.inv, openInv: () => this.setState({ inv: true }), closeInv: () => this.setState({ inv: false }),
+      invRoles: [['std', 'Standard user'], ['admin', 'Organization admin']].map((o) => ({ l: o[1], on: s.invRole === o[0] ? 'true' : 'false', cls: s.invRole === o[0] ? 'on' : '', pick: () => this.setState({ invRole: o[0] }) })),
+      invStd: s.invRole === 'std', invCap: s.invRole === 'std' ? 'Give them a school role now, or later.' : 'Everything at every school. Use for very few people.'
+    };
+  }
+}
+</script>
+</body>
+</html>

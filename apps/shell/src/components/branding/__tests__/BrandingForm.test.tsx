@@ -8,11 +8,11 @@
  *      mutation (avoids no-op PATCH round-trips).
  *   3. Save with a text field change → mutation called with ONLY the
  *      changed fields (diff-based PATCH semantics).
- *   4. Cancel via the Cancel button → onCancel fires (with the dirty
- *      guard already covered in useFormDirtyGuard.test).
+ *   4. Edited in place (Wave 4 SS9): no save bar while pristine;
+ *      Discard puts the saved values back; the sample receipt follows.
  *   5. Cross-field validation: setting only one color shows an error.
  *   6. Save success → onSaved fires.
- *   7. Save failure → onCancel does NOT fire (form stays in edit mode).
+ *   7. Save failure → onSaved does NOT fire (the edits stay).
  *
  * The mutation is mocked at the `@edforge/identity-services` boundary
  * so this test never actually hits axios.
@@ -84,7 +84,12 @@ vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) =>
       options?.defaultValue ?? key,
+    i18n: { language: 'en' },
   }),
+}))
+
+vi.mock('@/lib/shell-context', () => ({
+  useShell: () => ({ resolvedSettings: { currency: 'USD', numberFormat: 'international' } }),
 }))
 
 vi.mock('sonner', () => ({
@@ -146,7 +151,7 @@ describe('BrandingForm (M3.4)', () => {
     const data = makeData()
     render(
       <Wrapper>
-        <BrandingForm schoolId="s-1" data={data} onCancel={vi.fn()} onSaved={vi.fn()} />
+        <BrandingForm schoolId="s-1" data={data} onSaved={vi.fn()} />
       </Wrapper>,
     )
 
@@ -164,17 +169,16 @@ describe('BrandingForm (M3.4)', () => {
     expect(address.value).toBe('Lalitpur Ward 14\nKupondol Heights')
   })
 
-  it('Save button is disabled when the form is pristine (no dirty fields)', () => {
+  it('shows no save bar while the form is pristine', () => {
     setupMutation()
     const data = makeData()
     render(
       <Wrapper>
-        <BrandingForm schoolId="s-1" data={data} onCancel={vi.fn()} onSaved={vi.fn()} />
+        <BrandingForm schoolId="s-1" data={data} onSaved={vi.fn()} />
       </Wrapper>,
     )
 
-    const save = screen.getByRole('button', { name: /form\.save/i })
-    expect(save).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'common.save' })).not.toBeInTheDocument()
   })
 
   it('submits ONLY the changed text field (diff-based PATCH)', async () => {
@@ -191,7 +195,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData()}
-          onCancel={vi.fn()}
           onSaved={onSaved}
         />
       </Wrapper>,
@@ -202,7 +205,7 @@ describe('BrandingForm (M3.4)', () => {
       fireEvent.change(formalName, { target: { value: 'Renamed School' } })
     })
 
-    const save = screen.getByRole('button', { name: /form\.save/i })
+    const save = screen.getByRole('button', { name: 'common.save' })
     expect(save).not.toBeDisabled()
     await act(async () => {
       fireEvent.click(save)
@@ -224,7 +227,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData()}
-          onCancel={vi.fn()}
           onSaved={onSaved}
         />
       </Wrapper>,
@@ -240,23 +242,34 @@ describe('BrandingForm (M3.4)', () => {
     expect(mutateMock).not.toHaveBeenCalled()
   })
 
-  it('Cancel button on a pristine form calls onCancel immediately', () => {
+  it('Discard puts the saved values back', () => {
     setupMutation()
-    const onCancel = vi.fn()
     render(
       <Wrapper>
-        <BrandingForm
-          schoolId="s-1"
-          data={makeData()}
-          onCancel={onCancel}
-          onSaved={vi.fn()}
-        />
+        <BrandingForm schoolId="s-1" data={makeData()} />
       </Wrapper>,
     )
 
-    const cancel = screen.getByRole('button', { name: /form\.cancel/i })
-    fireEvent.click(cancel)
-    expect(onCancel).toHaveBeenCalled()
+    const formalName = screen.getByLabelText('fields.formalName') as HTMLInputElement
+    const saved = formalName.value
+    fireEvent.change(formalName, { target: { value: 'Changed name' } })
+    fireEvent.click(screen.getByRole('button', { name: 'parts.saveBar.discard' }))
+    expect((screen.getByLabelText('fields.formalName') as HTMLInputElement).value).toBe(saved)
+  })
+
+  it('shows a sample receipt that updates as you type', () => {
+    setupMutation()
+    render(
+      <Wrapper>
+        <BrandingForm schoolId="s-1" data={makeData()} />
+      </Wrapper>,
+    )
+    fireEvent.change(screen.getByLabelText('fields.formalName'), { target: { value: 'Scoggins Middle School' } })
+    const receipt = screen.getByRole('figure', { name: 'parts.receipt.label' })
+    expect(receipt).toHaveTextContent('parts.receipt.sample')
+    expect(receipt).toHaveTextContent('Scoggins Middle School')
+    // The workspace's money, not a fixed currency.
+    expect(receipt).toHaveTextContent('USD 125,000.00')
   })
 
   it('saveSuccess toast fires on successful submit', async () => {
@@ -270,7 +283,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData()}
-          onCancel={vi.fn()}
           onSaved={vi.fn()}
         />
       </Wrapper>,
@@ -280,7 +292,7 @@ describe('BrandingForm (M3.4)', () => {
       fireEvent.change(tagline, { target: { value: 'New tagline' } })
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /form\.save/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     })
     await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('form.saveSuccess'))
   })
@@ -297,7 +309,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData()}
-          onCancel={vi.fn()}
           onSaved={onSaved}
         />
       </Wrapper>,
@@ -307,7 +318,7 @@ describe('BrandingForm (M3.4)', () => {
       fireEvent.change(tagline, { target: { value: 'Will fail' } })
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /form\.save/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     })
     await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('form.saveError'))
     expect(onSaved).not.toHaveBeenCalled()
@@ -320,7 +331,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={{ branding: null }}
-          onCancel={vi.fn()}
           onSaved={vi.fn()}
         />
       </Wrapper>,
@@ -351,7 +361,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData()}
-          onCancel={vi.fn()}
           onSaved={vi.fn()}
         />
       </Wrapper>,
@@ -379,7 +388,7 @@ describe('BrandingForm (M3.4)', () => {
     }
     render(
       <Wrapper>
-        <BrandingForm schoolId="s-1" data={data} onCancel={vi.fn()} onSaved={vi.fn()} />
+        <BrandingForm schoolId="s-1" data={data} onSaved={vi.fn()} />
       </Wrapper>,
     )
 
@@ -404,7 +413,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={{ branding: null }}
-          onCancel={vi.fn()}
           onSaved={vi.fn()}
         />
       </Wrapper>,
@@ -429,7 +437,6 @@ describe('BrandingForm (M3.4)', () => {
         <BrandingForm
           schoolId="s-1"
           data={makeData({ addressLines: undefined })}
-          onCancel={vi.fn()}
           onSaved={vi.fn()}
         />
       </Wrapper>,
@@ -443,7 +450,7 @@ describe('BrandingForm (M3.4)', () => {
     })
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /form\.save/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     })
     await waitFor(() => expect(mutateMock).toHaveBeenCalled())
 
