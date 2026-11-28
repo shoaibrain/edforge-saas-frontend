@@ -3383,6 +3383,76 @@
   "schoolPages": {
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
+    "title": "School",
+    "overview": {
+      "title": "School overview",
+      "status": {
+        "active": "Open",
+        "setup": "Setting up",
+        "suspended": "Paused",
+        "inactive": "Inactive",
+        "closed": "Closed"
+      },
+      "counts": {
+        "students": "Students",
+        "staff": "Staff",
+        "classes": "Classes"
+      },
+      "notServed": "Not available yet",
+      "year": {
+        "title": "This school year",
+        "none": "No school year yet. Add one to see the year here.",
+        "open": "Open School year",
+        "term": "Term {{n}} of {{of}} · {{name}}",
+        "today": "Today · {{date}}",
+        "toGo_one": "{{n}} school day to go",
+        "toGo_other": "{{n}} school days to go"
+      },
+      "facts": {
+        "schoolDays": "School days",
+        "holidays": "Holidays",
+        "examWeeks": "Exam weeks",
+        "hours": "School day"
+      },
+      "ready": {
+        "title": "Get it ready",
+        "sub": "{{done}} of {{total}} done. Finish these, then open the school.",
+        "step": "{{n}}.",
+        "next": "Next: {{step}}"
+      },
+      "areas": {
+        "label": "This school's settings",
+        "about": "About the school",
+        "aboutSub": "Name, codes, place and contact",
+        "grades": "Grades and classes",
+        "gradesSub": "Which grades the school teaches",
+        "rooms": "Rooms and departments",
+        "roomsSub": "Buildings, rooms and departments",
+        "attendance": "Attendance rules",
+        "attendanceSub": "How attendance is taken and counted",
+        "branding": "Branding",
+        "brandingSub": "How documents and receipts look",
+        "history": "Change history",
+        "historySub": "Who changed what at this school"
+      },
+      "chip": {
+        "complete": "Complete",
+        "missing": "Details missing",
+        "grades_one": "{{n}} grade",
+        "grades_other": "{{n}} grades",
+        "notSet": "Not set",
+        "set": "Set"
+      },
+      "policy": {
+        "daily_presence": "Once a day",
+        "per_section_granular": "Every class"
+      },
+      "careful": {
+        "title": "Pause or close this school",
+        "sub": "These change who can use the school. Each asks first.",
+        "delete": "Delete this school"
+      }
+    },
     "grades": {
       "title": "Grade levels",
       "lead": "The grades this school teaches. Classes, fees and report cards use this list.",
@@ -3439,6 +3509,9 @@
       "saved": "Attendance is now taken: {{mode}}"
     }
   },
+  "schoolYearPage": {
+    "yearTitle": "School year {{year}}"
+  },
   "calendar": {
     "today": "Today",
     "prevMonth": "Previous month",
@@ -3473,6 +3546,8 @@
       "holidays_other": "{{n}} holidays",
       "events_one": "{{n}} event",
       "events_other": "{{n}} events"
-    }
+    },
+    "unnamedHoliday": "Holiday",
+    "unnamedEvent": "School event"
   }
 }
