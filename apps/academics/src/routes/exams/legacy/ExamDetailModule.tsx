@@ -12,6 +12,7 @@
 
 import { useMemo, useState } from 'react'
 import { useParams, useNavigate } from '@tanstack/react-router'
+import { useAcadFlag } from '@edforge/abac'
 import {
   ArrowLeft,
   ClipboardList,
@@ -201,6 +202,8 @@ export function ExamDetailModule() {
   const canManage = usePermission('edit', 'assessments')
   const [resultCardsOpen, setResultCardsOpen] = useState(false)
   const [editDrawerOpen, setEditDrawerOpen] = useState(false)
+  // Wave 4: the full-page edit form replaces the drawer when acadExamForm is on.
+  const examFormOn = useAcadFlag('acadExamForm')
   const [activeTab, setActiveTab] = useState<ExamDetailTab>('overview')
 
   const isValidId = useMemo(() => {
@@ -331,7 +334,7 @@ export function ExamDetailModule() {
               {canManage && exam.status !== 'published' && (
                 <button
                   type="button"
-                  onClick={() => setEditDrawerOpen(true)}
+                  onClick={() => (examFormOn ? navigate({ to: '/exams/$examId/edit', params: { examId: exam.examId } }) : setEditDrawerOpen(true))}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary transition-colors"
                 >
                   <Pencil className="w-4 h-4" />

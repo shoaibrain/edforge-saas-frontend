@@ -1946,6 +1946,228 @@
         "changed": "Last changed",
         "someone": "a staff member"
       }
+    },
+    "form": {
+      "loading": "Loading the exam form…",
+      "notFound": "This exam could not be found.",
+      "startedNote": "This exam has started, so it can no longer be edited.",
+      "createTitle": "Create exam",
+      "editTitle": "Edit exam",
+      "newDraft": "New draft",
+      "backToExams": "Back to exams",
+      "backToExam": "Back to the exam",
+      "lede": {
+        "create": "Pick the kind of exam and its term, the grades sitting it, the dates and the papers. Save it as a draft and schedule it when every grade has a paper.",
+        "edit": "Change what the exam is called, when it happens and how each paper is marked."
+      },
+      "scheduledTitle": "This exam is scheduled.",
+      "scheduledBody": "Staff can see its dates. Type, term and grades were fixed when it left Draft; subjects, marks schemes, dates and the name can still change until it starts.",
+      "conflict": {
+        "title": "Someone else changed this exam while you were editing",
+        "body": "Nothing was saved. Reload to see their changes, then make yours again.",
+        "reload": "Reload"
+      },
+      "optional": "Optional",
+      "allTypes": "All exam types",
+      "pattern": "{{archetype}} exam pattern",
+      "finalNote": "A Final exam is the year's terminal exam. Its published result cards feed promotion to the next grade, so there is one per grade a year.",
+      "secondFinal": "Another Final this year already includes one of these grades. Usually there is one Final per grade a year.",
+      "yearValue": "{{year}} · current",
+      "policyValue": "{{name}} (school default)",
+      "policyNote": "Turns marks into grades on result cards. Per-exam policies are not available yet.",
+      "noPolicyTitle": "This school has no default grading policy",
+      "noPolicyBody": "Results can't be built without one. Set one in Classrooms › Grading policies.",
+      "termHelp": "Terms are set in Settings › Academic year. The exam's dates must fall inside the term.",
+      "nameHelp": "2–200 characters. It appears on mark sheets and result cards.",
+      "useSuggestion": "Use “{{name}}”",
+      "duplicateName": "Another exam this year has this name. You can still save it.",
+      "noGradesTitle": "Set the grades this school teaches first",
+      "noGradesBody": "Exams pick from the school's grade map in Curriculum › Grade map.",
+      "gradesChosen": "Sitting: {{grades}}",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "lengthNote": "Counted from the two days.",
+      "insideTerm": "Inside {{term}}.",
+      "overlap_one": "Overlaps {{name}}, which shares a grade with this exam. You can still save.",
+      "overlap_other": "Overlaps {{name}} and {{count}} other exams sharing a grade. You can still save.",
+      "notesPlaceholder": "Seating plan, invigilation, what to bring…",
+      "fields": {
+        "type": "Exam type",
+        "year": "Academic year",
+        "policy": "Grading policy",
+        "term": "Term",
+        "name": "Exam name",
+        "grades": "Grades",
+        "first": "First day",
+        "last": "Last day",
+        "length": "Length",
+        "dates": "Dates",
+        "papers": "Papers",
+        "notes": "Notes for staff"
+      },
+      "locks": {
+        "type": "Fixed after Draft: it decides how results are used.",
+        "term": "The term can't change after the exam is created. Delete the draft and create it again in another term.",
+        "grades": "Fixed after Draft: the mark sheet and result cards are built from them.",
+        "year": "Exams belong to the current year."
+      },
+      "steps": {
+        "type": {
+          "title": "Kind of exam and term",
+          "description": "The type comes from the school's exam pattern and decides how results are used. The term is one of this year's grading periods."
+        },
+        "name": {
+          "title": "Name",
+          "description": "How the exam appears on mark sheets, result cards and the parent app."
+        },
+        "grades": {
+          "title": "Grades sitting it",
+          "description": "Only the grades this school teaches. They decide which courses can be papers, who is on the mark sheet and who gets a result card."
+        },
+        "dates": {
+          "title": "Dates",
+          "description": "First and last exam day, inside {{term}}."
+        },
+        "papers": {
+          "title": "Papers and marks",
+          "description": "One paper per course. Only courses taught in the grades above can be added. Split a paper into Theory and Practical when both are marked; students must pass each part."
+        },
+        "notes": {
+          "title": "Notes for staff",
+          "description": "Seating, invigilation, what to bring. Not shown to families."
+        }
+      },
+      "grades": {
+        "selectAll": "Select all",
+        "clear": "Clear",
+        "iemis": "{{grade}} is reported to IEMIS as {{code}}"
+      },
+      "gradeGroups": {
+        "PABSON": {
+          "pre": "Early childhood",
+          "g1_5": "Primary",
+          "g6_8": "Lower secondary",
+          "g9plus": "Secondary",
+          "other": "Other grades"
+        },
+        "GENERIC": {
+          "pre": "Early years",
+          "g1_5": "Elementary",
+          "g6_8": "Middle",
+          "g9plus": "High",
+          "other": "Other grades"
+        }
+      },
+      "papers": {
+        "copy": "Copy from {{name}}",
+        "copied_one": "{{count}} paper copied",
+        "copied_other": "{{count}} papers copied",
+        "add": "Add a course",
+        "available_one": "{{count}} available",
+        "available_other": "{{count}} available",
+        "line_one": "{{count}} paper · full marks {{marks}}",
+        "line_other": "{{count}} papers · full marks {{marks}}",
+        "count_one": "{{count}} paper",
+        "count_other": "{{count}} papers",
+        "taughtIn": "Courses taught in {{grades}}",
+        "pickGradesFirst": "Pick the grades first.",
+        "noneLeft": "Every course taught in these grades is already a paper.",
+        "courseMeta": "{{grades}} · {{credits}} credit hours",
+        "partialFit": "{{course}} is taught only in {{grades}}. Until EdForge scores papers by grade, every student sitting this exam would get NG for it. Put those grades in their own exam.",
+        "emptyTitle": "No papers yet",
+        "emptyBody": "Copy them from an earlier exam or add courses one by one. You can save a draft without papers, but it can't be scheduled until every grade has one.",
+        "course": "Course",
+        "split": "Split",
+        "theory": "Theory",
+        "practical": "Practical",
+        "full": "Full marks",
+        "credits": "Credit hours",
+        "remove": "Remove",
+        "fromCourse": "from course",
+        "outside": "No longer taught in this exam's grades: remove it before saving.",
+        "hasMarks": "Has marks: can't be removed or re-split",
+        "splitAria": "Split {{name}} into Theory and Practical",
+        "fullAria": "{{name}} full marks",
+        "passAria": "{{name}} pass marks",
+        "thFullAria": "{{name}} theory full marks",
+        "thPassAria": "{{name}} theory pass marks",
+        "prFullAria": "{{name}} practical full marks",
+        "prPassAria": "{{name}} practical pass marks",
+        "removeAria": "Remove {{name}}",
+        "loadingCourses": "Loading courses…",
+        "checkingMarks": "Checking which papers already have marks…",
+        "uncovered": "Some grades have no paper yet. The exam can be saved as a draft, not scheduled.",
+        "error": {
+          "fullRange": "Full marks 1–1000",
+          "passOverFull": "Pass is above full",
+          "partRange": "Parts 1–1000",
+          "partPassOverFull": "A pass is above its part"
+        }
+      },
+      "checks": {
+        "type": "{{type}} is in the {{pattern}} exam pattern"
+      },
+      "errors": {
+        "summary_one": "The exam wasn't saved. Fix {{count}} thing first:",
+        "summary_other": "The exam wasn't saved. Fix {{count}} things first:",
+        "name": "Give the exam a name of 2 to 200 characters.",
+        "type": "Pick an exam type from the pattern.",
+        "grades": "Pick at least one grade.",
+        "missing": "Pick both days.",
+        "order": "The last day is before the first day.",
+        "outside": "These days are outside {{term}}.",
+        "parts": "Fix the marks on the papers marked in red.",
+        "paperFailed": "{{course}} wasn't saved: {{reason}}"
+      },
+      "saved": {
+        "draft": "Exam saved as a draft",
+        "scheduled": "Exam saved and scheduled",
+        "changes": "Changes saved",
+        "partial_one": "The exam was saved, but {{count}} paper wasn't.",
+        "partial_other": "The exam was saved, but {{count}} papers weren't."
+      },
+      "rail": {
+        "label": "Summary",
+        "preview": "Preview",
+        "untitled": "Untitled exam",
+        "grades": "Grade {{grades}}",
+        "noGrades": "No grades yet",
+        "papers_one": "{{count}} paper · full marks {{marks}}",
+        "papers_other": "{{count}} papers · full marks {{marks}}",
+        "ready": "Ready to schedule?",
+        "stillValid": "Still valid",
+        "changes": "Changes",
+        "noChanges": "No changes yet.",
+        "was": "was",
+        "now": "now",
+        "record": "How it's recorded",
+        "saveDraft": "Save draft",
+        "saveChanges": "Save changes",
+        "saveSchedule": "Save and schedule",
+        "readyNote": "Ready: you can schedule it now.",
+        "notReady": "Drafts can be saved without papers. To schedule: {{rule}}.",
+        "editNote": "Changes are saved straight away."
+      },
+      "record": {
+        "exam": "Exam",
+        "examValue": "{{type}} in {{term}}",
+        "term": "Term",
+        "termValue": "Grading period of {{year}}",
+        "grades": "Grades",
+        "gradesIemis": "School codes, IEMIS codes at report time",
+        "gradesSchool": "School codes",
+        "papers": "Papers",
+        "papersValue_one": "{{count}} course paper, one per course",
+        "papersValue_other": "{{count}} course papers, one per course",
+        "parts": "Parts",
+        "partsValue": "Theory and Practical marks per student",
+        "results": "Results",
+        "resultsValue": "One result card per student enrolment"
+      },
+      "danger": {
+        "title": "Delete this exam",
+        "body": "Allowed while it is Draft, or Scheduled with no marks. Closed and published exams are kept for records."
+      }
     }
   },
   "classrooms": {

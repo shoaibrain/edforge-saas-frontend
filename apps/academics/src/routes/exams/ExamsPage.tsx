@@ -85,7 +85,7 @@ export function ExamsPage() {
 
   const openExam = (exam: ExamResponseDto, tab?: DetailTab) =>
     navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (detailOn && tab ? { tab } : {}) as never })
-  const create = () => (formOn ? navigate({ to: '/exams/new' as never }) : setDrawerOpen(true))
+  const create = () => (formOn ? navigate({ to: '/exams/new', search: {} }) : setDrawerOpen(true))
 
   const exportRows = () => {
     const header = [k('csv.name'), k('csv.type'), k('csv.term'), k('csv.grades'), k('csv.startBs'), k('csv.endBs'), k('csv.startAd'), k('csv.endAd'), k('csv.status')]

@@ -11,7 +11,7 @@ export const TERMS = [
   { termId: 't3', name: 'Term 3', sequence: 3, startDate: day(-30), endDate: day(60) },
 ]
 
-export const exam = (o: Record<string, unknown>) => ({
+export const exam = (o: Record<string, unknown> & { examId: string; examName: string; status: string }) => ({
   schoolId: 'school-1',
   academicYearId: 'y1',
   termId: 't3',

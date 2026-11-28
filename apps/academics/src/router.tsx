@@ -41,11 +41,13 @@ import { CurriculumModule } from './routes/curriculum'
 import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
+import { ExamCreatePage } from './routes/exams/new'
+import { ExamEditPage } from './routes/exams/$examId.edit'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
 import { ReportCardPage } from './routes/grades/report-card'
-import { validateExamsSearch, validateExamDetailSearch } from './lib/exams/search'
+import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
@@ -309,6 +311,21 @@ const examsRoute = createRoute({
     validateSearch: validateExamsSearch,
 })
 
+// Wave 4: full-page create and edit. Static /exams/new outranks /exams/$examId;
+// the routes always exist (safe to deep-link), their entry points follow acadExamForm.
+const examCreateRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/exams/new',
+    component: ExamCreatePage,
+    validateSearch: validateExamFormSearch,
+})
+
+const examEditRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/exams/$examId/edit',
+    component: ExamEditPage,
+})
+
 const examDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/$examId',
@@ -433,6 +450,8 @@ const routeTree = rootRoute.addChildren([
     gradebooksRedirectRoute,
     assessmentsRedirectRoute,
     examsRoute,
+    examCreateRoute,
+    examEditRoute,
     examDetailRoute,
     gradeLevelsRedirectRoute,
     coursesRedirectRoute,
