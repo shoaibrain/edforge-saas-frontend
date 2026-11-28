@@ -1,13 +1,13 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * AcademicSetupTab — Set-as-Current UI tests
+ * School year steps (moved from AcademicSetupTab's tests, SS17) — Set-as-Current UI tests
  * (academic-year-current-flag-bug follow-up to Sprint 2).
  *
  * Sprint 2 originally added `isCurrent`-aware UI to `school-academic-years.tsx`,
  * but that file is orphaned — no production route renders it. The actual
- * `/settings/organization/schools/:id?tab=academic-setup` view is rendered
- * by THIS component (mounted from `school-detail.tsx`). These tests pin the
- * UI to the correct component so the bug class can't recur.
+ * `/settings/school/year` page renders these steps through SchoolYearSetup
+ * (mounted from `school/year/index.tsx`). These tests pin the UI to the
+ * correct component so the bug class can't recur.
  *
  * Scope:
  *  - drift callout when `status='active' && !isCurrent` and no AY is current
@@ -57,7 +57,7 @@ vi.mock('@edforge/ui', async (importOriginal) => ({
 // hand-maintained key→value map to drift out of date).
 vi.mock('@edforge/i18n', async () => {
   const en = (
-    await import('../../../../../../../packages/i18n/src/locales/en/settings.json')
+    await import('../../../../../../../../packages/i18n/src/locales/en/settings.json')
   ).default as Record<string, unknown>
   const resolve = (key: string): unknown =>
     key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), en)
@@ -78,6 +78,9 @@ vi.mock('@edforge/i18n', async () => {
 const mockSessionsRef: { items: unknown[] } = { items: [] }
 
 vi.mock('@/components/year-end/CloseYearButton', () => ({ CloseYearButton: () => null }))
+
+// The year strip's holiday/event marks read the year's days.
+vi.mock('@/services/calendar.service', () => ({ getCalendarDates: () => Promise.resolve({ items: [] }) }))
 
 vi.mock('@/hooks/useCalendar', () => ({
   useAcademicSessions: () => ({ data: { items: mockSessionsRef.items } }),
@@ -179,7 +182,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
-import AcademicSetupTab from '../AcademicSetupTab'
+import { SchoolYearSetup } from '../SchoolYearSetup'
 
 // ----------------------------------------------------------------------------
 // Test harness
@@ -187,7 +190,7 @@ import AcademicSetupTab from '../AcademicSetupTab'
 
 const ADMIN = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin' as const, tenantId: 't-1', assignments: {} }
 
-function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian', step = 'Academic Years') {
+function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian', step = 'dates') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -200,8 +203,9 @@ function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram
   const utils = render(
     <QueryClientProvider client={queryClient}>
       <ABACContext.Provider value={{ user: ADMIN, activeSchoolId: 'school-1' }}>
-      <AcademicSetupTab
+      <SchoolYearSetup
         schoolId="school-1"
+        step={step}
         school={{
           id: 'school-1',
           tenantId: 't-1',
@@ -215,11 +219,8 @@ function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram
       </ABACContext.Provider>
     </QueryClientProvider>
   )
-  // The wizard auto-advances to the first incomplete step. With a seeded
-  // year, the 'years' step is marked complete and the wizard jumps to
-  // 'sessions'. Click the sidebar "Academic Years" entry to navigate back
-  // — that's the step under test here.
-  fireEvent.click(utils.getByText(step))
+  // The page opens on the first step that isn't done; the step under test
+  // comes in as the URL's `?step=` instead (dates | terms | holidays | day).
   return utils
 }
 
@@ -256,7 +257,7 @@ afterEach(() => {
 // Tests
 // ----------------------------------------------------------------------------
 
-describe('AcademicSetupTab — year dates', () => {
+describe('School year steps — year dates', () => {
   it('shows a Bikram Sambat school its years in BS with the Gregorian range second', () => {
     const { getByText } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat')
     expect(getByText('1 Baishakh 2083 – 29 Chaitra 2083')).toBeTruthy()
@@ -269,7 +270,7 @@ describe('AcademicSetupTab — year dates', () => {
   })
 })
 
-describe('AcademicSetupTab — terms list', () => {
+describe('School year steps — terms list', () => {
   const term = {
     academicSessionId: 'sess-1', schoolId: 'school-1', academicYearId: 'year-1', sessionName: 'First Term',
     beginDate: '2026-04-14', endDate: '2026-07-13', termDescriptor: 'first_quarter',
@@ -277,7 +278,7 @@ describe('AcademicSetupTab — terms list', () => {
 
   it('shows a Bikram Sambat school its terms in BS with a readable term type', () => {
     mockSessionsRef.items = [term]
-    const { getByText, queryByText, container } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat', 'Sessions & Terms')
+    const { getByText, queryByText, container } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat', 'terms')
 
     expect(getByText('1 Baishakh 2083 – 29 Ashadh 2083')).toBeTruthy()
     expect(getByText('First Quarter')).toBeTruthy()
@@ -288,13 +289,13 @@ describe('AcademicSetupTab — terms list', () => {
 
   it('shows a Gregorian school its terms in AD', () => {
     mockSessionsRef.items = [term]
-    const { getByText } = renderTab([ay()], 'gregorian', 'Sessions & Terms')
+    const { getByText } = renderTab([ay()], 'gregorian', 'terms')
 
     expect(getByText('Apr 14, 2026 – Jul 13, 2026')).toBeTruthy()
   })
 })
 
-describe('AcademicSetupTab — drift callout', () => {
+describe('School year steps — drift callout', () => {
   it('renders the drift callout when an AY is active but no AY is current', () => {
     const { getByText } = renderTab([
       ay({ yearId: 'a', name: 'AY 2026', status: 'active', isCurrent: false }),
@@ -314,7 +315,7 @@ describe('AcademicSetupTab — drift callout', () => {
   })
 })
 
-describe('AcademicSetupTab — per-AY pills', () => {
+describe('School year steps — per-AY pills', () => {
   it('renders the "Current" pill on the designated current AY', () => {
     const { getAllByText } = renderTab([
       ay({ yearId: 'a', name: 'AY 2026', status: 'active', isCurrent: true }),
@@ -337,7 +338,7 @@ describe('AcademicSetupTab — per-AY pills', () => {
   })
 })
 
-describe('AcademicSetupTab — Set-as-Current button', () => {
+describe('School year steps — Set-as-Current button', () => {
   it('renders the button on a planning AY when no AY is current', () => {
     const { getAllByText } = renderTab([
       ay({ yearId: 'a', name: 'AY 2027', status: 'planning', isCurrent: false }),
@@ -390,7 +391,7 @@ describe('AcademicSetupTab — Set-as-Current button', () => {
 // runtime edge cases that the happy-path tests above don't exercise but
 // that operators would see if anything ever goes wrong (silent failures
 // are the worst UX).
-describe('AcademicSetupTab — defensive error handling (PR #101 review)', () => {
+describe('School year steps — defensive error handling (PR #101 review)', () => {
   it('surfaces a toast.error when an AY without yearId/id is clicked (Finding 2)', () => {
     // Seed a year that is missing BOTH yearId and id. Can't happen with
     // the current API, but we want the operator to see a clear error
@@ -409,11 +410,9 @@ describe('AcademicSetupTab — defensive error handling (PR #101 review)', () =>
 // ============================================================================
 // C.5 — placeholder chip on a single-period default bell-schedule
 // ============================================================================
-describe('AcademicSetupTab — C.5 placeholder chip', () => {
+describe('School year steps — C.5 placeholder chip', () => {
   function renderBellStep() {
-    const utils = renderTab([ay()])
-    fireEvent.click(utils.getByText('Bell Schedule'))
-    return utils
+    return renderTab([ay()], 'gregorian', 'day')
   }
 
   it('renders the yellow Placeholder chip when the default bell-schedule has periodCount <= 1', () => {
@@ -474,11 +473,9 @@ describe('AcademicSetupTab — C.5 placeholder chip', () => {
 // ============================================================================
 // P1 — Set-as-default action + no-usable-default banner
 // ============================================================================
-describe('AcademicSetupTab — P1 default management', () => {
+describe('School year steps — P1 default management', () => {
   function renderBellStep() {
-    const utils = renderTab([ay()])
-    fireEvent.click(utils.getByText('Bell Schedule'))
-    return utils
+    return renderTab([ay()], 'gregorian', 'day')
   }
 
   it('renders the no-usable-default banner when schedules exist but none is a real default', () => {
@@ -525,12 +522,10 @@ describe('AcademicSetupTab — P1 default management', () => {
 // ============================================================================
 // Templates come from the server's archetype presets
 // ============================================================================
-describe('AcademicSetupTab — bell-schedule presets', () => {
+describe('School year steps — bell-schedule presets', () => {
   function renderBellStep() {
     // Empty bell-schedules → setup mode → the template gallery is expanded.
-    const utils = renderTab([ay()])
-    fireEvent.click(utils.getByText('Bell Schedule'))
-    return utils
+    return renderTab([ay()], 'gregorian', 'day')
   }
 
   it('offers the standard day and exam day presets with no country-specific names', () => {

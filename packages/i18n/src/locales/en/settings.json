@@ -3510,7 +3510,31 @@
     }
   },
   "schoolYearPage": {
-    "yearTitle": "School year {{year}}"
+    "yearTitle": "School year {{year}}",
+    "title": "School year",
+    "lead": "Set the year's dates, terms and exam weeks, holidays and events, and what a school day looks like.",
+    "switcher": {
+      "label": "Year",
+      "option": "{{year}} · {{status}}",
+      "planNext": "Plan next year"
+    },
+    "stepsLabel": "Steps to set up the year",
+    "stepNumber": "Step {{n}}:",
+    "steps": {
+      "dates": "Year dates",
+      "terms": "Terms and exam weeks",
+      "holidays": "Holidays and events",
+      "day": "A school day"
+    },
+    "state": {
+      "done": "Done",
+      "todo": "To do"
+    },
+    "holidays": {
+      "add": "Add holiday or event",
+      "changeDay": "Change {{date}}",
+      "pickDay": "Pick a day in the month to change it on its own."
+    }
   },
   "calendar": {
     "today": "Today",
