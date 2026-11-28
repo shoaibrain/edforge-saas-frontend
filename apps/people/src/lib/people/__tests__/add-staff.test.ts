@@ -145,6 +145,12 @@ describe('edit staff', () => {
     expect(toUpdateStaff(before, { ...before, hireDate: '2025-01-01' }, { isPabson: true })).toEqual({})
   })
 
+  it('sends a changed start date only when it is editable', () => {
+    const before = formFromStaff(record(), { isPabson: true, subjects: SUBJECTS })
+    expect(toUpdateStaff(before, { ...before, hireDate: '2025-01-01' }, { isPabson: true, hireDateEditable: true })).toEqual({ hireDate: '2025-01-01' })
+    expect(toUpdateStaff(before, { ...before }, { isPabson: true, hireDateEditable: true })).toEqual({})
+  })
+
   it('rewrites the address and first emergency contact without losing what the form does not show', () => {
     const before = formFromStaff(record(), { isPabson: true, subjects: SUBJECTS })
     const patch = toUpdateStaff(before, { ...before, street: 'Jawalakhel', emergency: 'Bikram Rai, husband, 98510 44444' }, { isPabson: true })

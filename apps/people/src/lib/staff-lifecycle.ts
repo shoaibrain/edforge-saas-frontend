@@ -6,7 +6,7 @@
 
 import { readApiError } from '@edforge/api-client/errors'
 import type { PreviewLine } from '@edforge/ui'
-import type { EmploymentStatus, StaffLifecycleEffect, StaffLifecyclePlanDto, StaffResponseDto } from '@aibrains/shared-types'
+import type { EmploymentHistoryResponseDto, EmploymentStatus, StaffLifecycleEffect, StaffLifecyclePlanDto, StaffResponseDto } from '@aibrains/shared-types'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -33,6 +33,18 @@ export function allowedNextStatuses(current: string): EmploymentStatus[] {
 
 export function canGiveLogin(staff: Pick<StaffResponseDto, 'userId' | 'employmentStatus' | 'archivedAt'>): boolean {
   return !staff.userId && !staff.archivedAt && !LOGIN_BLOCKED.has(staff.employmentStatus)
+}
+
+/**
+ * The start date can be corrected while the person has never left or been
+ * rehired; after that it anchors the history. Not until the history has loaded.
+ */
+export function canEditHireDate(
+  staff: Pick<StaffResponseDto, 'employmentStatus' | 'terminationDate'>,
+  history: readonly Pick<EmploymentHistoryResponseDto, 'previousStatus' | 'newStatus'>[] | undefined,
+): boolean {
+  if (!history || staff.terminationDate || ENDED_EMPLOYMENT.has(staff.employmentStatus)) return false
+  return !history.some((h) => ENDED_EMPLOYMENT.has(h.newStatus) || ENDED_EMPLOYMENT.has(h.previousStatus))
 }
 
 export function statusLabel(t: Translate, status: string): string {

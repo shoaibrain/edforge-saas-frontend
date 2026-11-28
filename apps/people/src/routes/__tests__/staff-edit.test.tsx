@@ -16,7 +16,7 @@ import { initI18n } from '@edforge/i18n'
 const navigate = vi.hoisted(() => vi.fn())
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 const tenant = vi.hoisted(() => ({ archetype: 'PABSON' as string | null }))
-const staffService = vi.hoisted(() => ({ getStaff: vi.fn(), updateStaff: vi.fn(), getStaffByEmail: vi.fn(), sendInvitation: vi.fn() }))
+const staffService = vi.hoisted(() => ({ getStaff: vi.fn(), updateStaff: vi.fn(), getStaffByEmail: vi.fn(), sendInvitation: vi.fn(), getEmploymentHistory: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useParams: () => ({ staffId: 'staff-1' }),
@@ -83,6 +83,11 @@ beforeEach(() => {
   tenant.archetype = 'PABSON'
   staffService.updateStaff.mockResolvedValue(STAFF)
   staffService.getStaffByEmail.mockRejectedValue(new Error('404'))
+  // A resignation and a rehire: the start date anchors that history, so it is locked.
+  staffService.getEmploymentHistory.mockResolvedValue([
+    { historyId: 'h1', staffId: 'staff-1', previousStatus: 'active', newStatus: 'resigned', effectiveDate: '2025-03-31', createdAt: '2025-03-31' },
+    { historyId: 'h2', staffId: 'staff-1', previousStatus: 'resigned', newStatus: 'active', effectiveDate: '2025-06-01', createdAt: '2025-06-01' },
+  ])
 })
 
 describe('Edit staff', () => {
@@ -205,7 +210,21 @@ describe('Edit staff', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('shows the start date read-only, and names the fields the server would not change', async () => {
+  it('lets the start date be corrected when they have never left or been rehired', async () => {
+    staffService.getEmploymentHistory.mockResolvedValue([])
+    renderPage()
+    await waitFor(() => expect(screen.getByLabelText(/Starts/)).not.toHaveAttribute('readonly'))
+    expect(screen.queryByText('Set when they were added. A rehire is a status change.')).not.toBeInTheDocument()
+  })
+
+  it('keeps the start date read-only once they have left', async () => {
+    staffService.getEmploymentHistory.mockResolvedValue([])
+    renderPage({ employmentStatus: 'terminated', terminationDate: '2026-06-01' })
+    expect(await screen.findByLabelText(/Starts/)).toHaveAttribute('readonly')
+    expect(screen.getByText('Set when they were added. A rehire is a status change.')).toBeInTheDocument()
+  })
+
+  it('shows the start date read-only after a rehire, and names the fields the server would not change', async () => {
     const user = userEvent.setup()
     staffService.updateStaff.mockRejectedValue(
       Object.assign(new Error('Request failed with status code 400'), {
