@@ -2804,6 +2804,7 @@
       "failedLoadClasswork": "Failed to load classwork"
     },
     "page": {
+      "periodWithSet": "{{name}} · {{set}}",
       "backToClassrooms": "Back to classrooms",
       "createTitle": "Add classroom",
       "createLede": "A classroom is a course taught in a year, by named teachers, in a room, at set times. Clashes with other classrooms show before you save.",

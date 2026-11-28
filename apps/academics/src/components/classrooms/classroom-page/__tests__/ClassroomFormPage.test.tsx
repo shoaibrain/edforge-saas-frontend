@@ -86,6 +86,7 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
         { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', sortOrder: 2, isAcademic: true },
         { periodId: 'tiffin', classPeriodName: 'Tiffin', startTime: '11:30', endTime: '12:00', sortOrder: 3, isAcademic: false },
         { periodId: 'p3', classPeriodName: 'Period 3', startTime: '12:00', endTime: '12:45', sortOrder: 4, isAcademic: true },
+        { periodId: 'p4', classPeriodName: 'Period 4', startTime: '13:00', endTime: '13:45', sortOrder: 5, isAcademic: true, periodSet: 'Upper' },
       ],
     },
   }),
@@ -213,6 +214,13 @@ describe('ClassroomFormPage', () => {
     schoolHours = null
     render(<ClassroomFormPage mode="create" />)
     expect(screen.getAllByText('Early').length).toBeGreaterThan(0)
+  })
+
+  it('labels a period row with its period set', () => {
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getAllByText('Period 4 · Upper').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Period 4')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Period 3').length).toBeGreaterThan(0)
   })
 
   it('stripes the busy periods the server reports for the chosen teacher', async () => {

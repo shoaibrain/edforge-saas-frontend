@@ -12,9 +12,11 @@ interface PeriodDrawerProps {
   isPending: boolean
   onClose: () => void
   onSave: (values: PeriodFormValues) => void
+  /** Standalone class periods take a period set; bell schedule slots don't. */
+  showPeriodSet?: boolean
 }
 
-export function PeriodDrawer({ title, description, initial, isPending, onClose, onSave }: PeriodDrawerProps) {
+export function PeriodDrawer({ title, description, initial, isPending, onClose, onSave, showPeriodSet = false }: PeriodDrawerProps) {
   const { t } = useTranslation('settings')
   const [form, setForm] = useState(initial)
 
@@ -32,6 +34,16 @@ export function PeriodDrawer({ title, description, initial, isPending, onClose, 
             maxLength={60}
           />
         </Field>
+        {showPeriodSet && (
+          <Field label={t('schoolBellSchedule.periodForm.periodSet')} helperText={t('schoolBellSchedule.periodForm.periodSetHint')}>
+            <Input
+              value={form.periodSet}
+              onChange={e => setForm(f => ({ ...f, periodSet: e.target.value }))}
+              placeholder={t('schoolBellSchedule.periodForm.periodSetPlaceholder')}
+              maxLength={30}
+            />
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('schoolBellSchedule.periodForm.startTime')} required>
             <Input type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />

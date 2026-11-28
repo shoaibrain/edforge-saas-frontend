@@ -4,12 +4,15 @@ import { toast } from 'sonner'
 import { Button, IconButton, InlineAlert } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { isRefusal } from '@edforge/api-client'
-import type { ClassPeriodResponseDto, UpdateClassPeriodDto } from '@aibrains/shared-types'
+import type { ClassPeriodResponseDto, CreateClassPeriodDto, UpdateClassPeriodDto } from '@aibrains/shared-types'
 import { useClassPeriods, useCreateClassPeriod, useDeleteClassPeriod, useUpdateClassPeriod } from '@/hooks/useClassPeriods'
 import { useWriteErrorToast } from '@/hooks/useWriteErrorToast'
 import { ConfirmDeleteModal } from '../ConfirmDeleteModal'
 import { PeriodDrawer } from './PeriodDrawer'
 import { blankPeriod, minutesOf, periodToForm, type PeriodFormValues } from './period-form'
+
+// The published shared-types this app pins predates `periodSet`.
+type ClassPeriod = ClassPeriodResponseDto & { periodSet?: string }
 
 interface ClassPeriodsPanelProps {
   schoolId: string
@@ -26,10 +29,10 @@ export function ClassPeriodsPanel({ schoolId, canCreate, canEdit, canDelete }: C
   const createPeriod = useCreateClassPeriod(schoolId)
   const updatePeriod = useUpdateClassPeriod(schoolId)
   const deletePeriod = useDeleteClassPeriod(schoolId)
-  const [editor, setEditor] = useState<{ period: ClassPeriodResponseDto | null; initial: PeriodFormValues } | null>(null)
-  const [deleting, setDeleting] = useState<ClassPeriodResponseDto | null>(null)
+  const [editor, setEditor] = useState<{ period: ClassPeriod | null; initial: PeriodFormValues } | null>(null)
+  const [deleting, setDeleting] = useState<ClassPeriod | null>(null)
 
-  const periods = [...(data?.items ?? [])].sort(
+  const periods: ClassPeriod[] = [...(data?.items ?? [])].sort(
     (a, b) => a.sortOrder - b.sortOrder || minutesOf(a.startTime) - minutesOf(b.startTime),
   )
 
@@ -40,20 +43,31 @@ export function ClassPeriodsPanel({ schoolId, canCreate, canEdit, canDelete }: C
 
   const save = (values: PeriodFormValues) => {
     const period = editor?.period
+    const periodSet = values.periodSet.trim()
     if (!period) {
+      const create: CreateClassPeriodDto & { periodSet?: string } = {
+        classPeriodName: values.classPeriodName.trim(),
+        startTime: values.startTime,
+        endTime: values.endTime,
+        periodType: values.periodType,
+        isAcademic: values.isAcademic,
+        sortOrder: Math.min(periods.length, 20),
+        ...(periodSet && { periodSet }),
+      }
       createPeriod.mutate(
-        { ...values, classPeriodName: values.classPeriodName.trim(), sortOrder: Math.min(periods.length, 20) },
+        create,
         { onSuccess: done('academicSetup.bellSchedule.toasts.periodSaved'), onError: onWriteError },
       )
       return
     }
     const before = periodToForm(period)
-    const changes: UpdateClassPeriodDto = {}
+    const changes: UpdateClassPeriodDto & { periodSet?: string } = {}
     if (values.classPeriodName.trim() !== before.classPeriodName) changes.classPeriodName = values.classPeriodName.trim()
     if (values.startTime !== before.startTime) changes.startTime = values.startTime
     if (values.endTime !== before.endTime) changes.endTime = values.endTime
     if (values.periodType !== before.periodType) changes.periodType = values.periodType
     if (values.isAcademic !== before.isAcademic) changes.isAcademic = values.isAcademic
+    if (periodSet !== before.periodSet) changes.periodSet = periodSet
     if (Object.keys(changes).length === 0) {
       setEditor(null)
       return
@@ -99,6 +113,11 @@ export function ClassPeriodsPanel({ schoolId, canCreate, canEdit, canDelete }: C
           {periods.map(period => (
             <div key={period.periodId} className="flex items-center gap-2.5 px-4 py-1">
               <span className="text-xs text-[rgb(var(--text-secondary))] min-w-20">{period.classPeriodName}</span>
+              {period.periodSet && (
+                <span className="text-xs font-medium rounded px-1.5 bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]">
+                  {period.periodSet}
+                </span>
+              )}
               <span className="text-xs text-[rgb(var(--text-tertiary))] tabular-nums">{period.startTime} – {period.endTime}</span>
               <span className="text-xs text-[rgb(var(--text-tertiary))] ml-auto">
                 {t(`schoolBellSchedule.periodTypes.${period.periodType}.label`, { defaultValue: period.periodType })}
@@ -136,6 +155,7 @@ export function ClassPeriodsPanel({ schoolId, canCreate, canEdit, canDelete }: C
           isPending={createPeriod.isPending || updatePeriod.isPending}
           onClose={() => setEditor(null)}
           onSave={save}
+          showPeriodSet
         />
       )}
       <ConfirmDeleteModal
