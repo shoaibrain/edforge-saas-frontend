@@ -51,7 +51,7 @@ const SETTINGS = (isLocked: boolean) => ({
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  render(
+  return render(
     <QueryClientProvider client={qc}>
       <WorkspaceSettingsPage />
     </QueryClientProvider>,
@@ -71,9 +71,10 @@ beforeEach(async () => {
 })
 
 describe('Workspace', () => {
-  it('shows the lock line with no date, and only holders it can name', async () => {
-    renderPage()
+  it('shows the lock line, waits on the backend for the date, and names only holders it can', async () => {
+    const { container } = renderPage()
     expect(await screen.findByText('Locked for every school once a school year opens. Only EdForge support can change them.')).toBeInTheDocument()
+    expect(container.querySelector('[data-pending-backend="BA3"]')).not.toBeNull()
     expect(screen.getByText('Held by: Scoggins Middle School · 2082/83')).toBeInTheDocument()
     expect(screen.queryByText(/3f2a9c4e/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Workspace settings are locked because/)).not.toBeInTheDocument()

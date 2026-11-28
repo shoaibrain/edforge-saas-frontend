@@ -1,7 +1,7 @@
 /**
  * School Creation/Edit Wizard
  *
- * Steps: School details → Address and contact → District → Check and create.
+ * Steps: Details → Address → District (the tenant's word) → Review.
  * Supports both create and edit modes via the `school` prop.
  */
 

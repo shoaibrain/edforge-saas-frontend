@@ -145,7 +145,7 @@ const PARAM_FALLBACKS: Record<string, string> = {
   parentId: 'Parent Details',
   classId: 'Class Details',
   classroomId: 'Classroom Details',
-  schoolId: 'School Details',
+  schoolId: 'School details',
 }
 
 /**

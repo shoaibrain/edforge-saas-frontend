@@ -4,8 +4,9 @@
  *
  * - Locked section: currency, time zone, calendar and week. They lock for
  *   every school, for good, once a school year opens; only EdForge support
- *   can unlock them. The lock date isn't stored yet (BA3), so none is shown,
- *   and holders whose name is only an ID are left out.
+ *   can unlock them. The lock date isn't stored yet (BA3): the lock line
+ *   says "Waiting on the backend" for it, and holders whose name is only an
+ *   ID are left out.
  * - Changeable section: language (English or Nepali), date order, clock,
  *   second calendar, number grouping.
  * - Fixed lists for currency, time zone and locale: the server accepts any
@@ -33,16 +34,7 @@ import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
 import { sampleAmount } from '@/lib/settings/sample-amount'
 import { countedSchools } from '@/lib/settings/school-count'
-import {
-  SettingsCard,
-  SettingsEyebrow,
-  SettingsFrame,
-  SettingsLine,
-  SettingsRow,
-  SettingsSkeleton,
-  SettingsSplit,
-  UnsavedChangesBar,
-} from '@/components/settings/SettingsShared'
+import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar, WaitingOnBackend } from '@/components/settings/SettingsShared'
 import { tenantService } from '@/services/tenant.service'
 import { constrainOptionsByArchetype } from './archetype-options'
 
@@ -294,6 +286,12 @@ export default function WorkspaceSettingsPage() {
         {form.isLocked ? t('workspace.page.lockLine') : t('workspace.page.unlockedLine')}
         {form.isLocked && holders.length > 0 && (
           <span className="mt-1 block">{t('workspace.page.heldBy', { list: holders.map((h) => `${h.schoolName} · ${h.yearName}`).join(', ') })}</span>
+        )}
+        {form.isLocked && (
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            {t('workspace.page.lockDate')}
+            <WaitingOnBackend item="BA3" />
+          </span>
         )}
       </InlineAlert>
 

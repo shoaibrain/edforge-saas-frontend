@@ -582,7 +582,8 @@
         "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
         "immutable": "set when the organization was created and can't change.",
         "always_editable": "couldn't be saved. Try again."
-      }
+      },
+      "lockDate": "Locked on"
     }
   },
   "common": {
@@ -3018,18 +3019,18 @@
     },
     "steps": {
       "basic": {
-        "title": "School details",
+        "title": "Details",
         "description": "Name, code, type and grades"
       },
       "location": {
-        "title": "Address and contact",
+        "title": "Address",
         "description": "Where the school is and how to reach it"
       },
       "organization": {
         "description": "Optional. You can add this later."
       },
       "review": {
-        "title": "Check and create",
+        "title": "Review",
         "description": "Check the details, then create the school."
       }
     },
