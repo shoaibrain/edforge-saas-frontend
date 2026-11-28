@@ -1,11 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
+import type * as ChunkErrors from '@/lib/chunk-error-handler'
 
 const reload = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => ({ invalidate: vi.fn() }) }))
 vi.mock('@/lib/chunk-error-handler', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/chunk-error-handler')>()
+  const real = await importOriginal<typeof ChunkErrors>()
   return { ...real, handleChunkLoadError: (err: unknown) => (real.isChunkLoadError(err) ? reload() : false) }
 })
 
