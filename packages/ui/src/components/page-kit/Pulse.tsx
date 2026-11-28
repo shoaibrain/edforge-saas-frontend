@@ -84,8 +84,12 @@ export function PulseSection({
 
 export interface StackPart {
   value: number
-  /** `violet`: carried-forward balances (previous dues), owed but kept apart from invoices. */
-  tone: 'done' | 'part' | 'rest' | 'red' | 'violet'
+  /**
+   * `done` teal, `part` gold, `rest` empty, `red`; `violet`: carried-forward
+   * balances (previous dues). Any PulseTone also works, e.g. exam statuses
+   * as blue / orange / violet.
+   */
+  tone: 'done' | 'part' | 'rest' | PulseTone
 }
 
 const PART: Record<StackPart['tone'], string> = {
@@ -94,6 +98,10 @@ const PART: Record<StackPart['tone'], string> = {
   rest: 'bg-[rgb(var(--background-tertiary))]',
   red: 'bg-[rgb(var(--crayon-red))]',
   violet: 'bg-[rgb(var(--crayon-violet))]',
+  blue: 'bg-[rgb(var(--crayon-blue))]',
+  orange: 'bg-[rgb(var(--crayon-orange))]',
+  teal: 'bg-[rgb(var(--crayon-teal))]',
+  gold: 'bg-[rgb(var(--crayon-gold))]',
 }
 
 /** A share bar: segments in proportion, 2px gaps, named for screen readers. */
