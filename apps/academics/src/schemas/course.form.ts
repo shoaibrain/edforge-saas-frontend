@@ -12,6 +12,7 @@ import {
   type AcademicSubjectDescriptor,
   type CourseSubjectArea,
 } from '@aibrains/shared-types'
+import { i18n } from '@edforge/i18n'
 
 // ============================================================================
 // OPTION CONSTANTS
@@ -36,11 +37,35 @@ export const SUBJECT_AREA_OPTIONS = [
   { value: 'other', label: 'Other' },
 ] as const
 
+// Subject values HQ approved for the pilot catalog: school-added subjects
+// (general_knowledge, moral_education, computer_science), the pre-primary
+// early_literacy and the Grades 1–3 our_surroundings. The backend adds them to
+// `academicSubjectSchema` in @aibrains/shared-types; until the frontend pins
+// that version they are added here. Once it is pinned, delete this tuple and
+// use `AcademicSubjectDescriptor` / `ACADEMIC_SUBJECT_DESCRIPTORS` directly —
+// the Set below already drops the duplicates, so nothing breaks in between.
+export const PILOT_ACADEMIC_SUBJECTS = [
+  'general_knowledge',
+  'moral_education',
+  'computer_science',
+  'early_literacy',
+  'our_surroundings',
+] as const
+
+/** Every subject the course form offers: the package enum plus the pilot values. */
+export type CourseAcademicSubject = AcademicSubjectDescriptor | (typeof PILOT_ACADEMIC_SUBJECTS)[number]
+
+export const COURSE_ACADEMIC_SUBJECTS: readonly [CourseAcademicSubject, ...CourseAcademicSubject[]] = [
+  ...new Set<CourseAcademicSubject>([...ACADEMIC_SUBJECT_DESCRIPTORS, ...PILOT_ACADEMIC_SUBJECTS]),
+] as [CourseAcademicSubject, ...CourseAcademicSubject[]]
+
 // Granular curriculum subject (the Edge field). Operator-facing single source
 // of subject identity; the coarse `subjectArea` rollup is derived from this
-// server-side. `Record<AcademicSubjectDescriptor, string>` is a compile-time
+// server-side. `Record<CourseAcademicSubject, string>` is a compile-time
 // drift guard — adding a descriptor in shared-types without a label fails tsc.
-const ACADEMIC_SUBJECT_LABELS: Record<AcademicSubjectDescriptor, string> = {
+// English fallbacks; subjects with an `academics:academicSubjects.<value>`
+// key are shown in the person's language (see getAcademicSubjectLabel).
+const ACADEMIC_SUBJECT_LABELS: Record<CourseAcademicSubject, string> = {
   mathematics: 'Mathematics',
   science: 'Science',
   english: 'English',
@@ -56,11 +81,26 @@ const ACADEMIC_SUBJECT_LABELS: Record<AcademicSubjectDescriptor, string> = {
   physics: 'Physics',
   chemistry: 'Chemistry',
   biology: 'Biology',
+  general_knowledge: 'General Knowledge',
+  moral_education: 'Moral Education',
+  computer_science: 'Computer Science',
+  early_literacy: 'Rhymes & Reading',
+  our_surroundings: 'Our Surroundings (Hamro Serofero)',
 }
 
-export const ACADEMIC_SUBJECT_OPTIONS = ACADEMIC_SUBJECT_DESCRIPTORS.map((value) => ({
+const TRANSLATED_SUBJECTS: ReadonlySet<string> = new Set<string>(PILOT_ACADEMIC_SUBJECTS)
+
+function academicSubjectLabel(value: CourseAcademicSubject): string {
+  const fallback = ACADEMIC_SUBJECT_LABELS[value]
+  if (!TRANSLATED_SUBJECTS.has(value)) return fallback
+  return String(i18n.t(`academics:academicSubjects.${value}`, { defaultValue: fallback }))
+}
+
+export const ACADEMIC_SUBJECT_OPTIONS = COURSE_ACADEMIC_SUBJECTS.map((value) => ({
   value,
-  label: ACADEMIC_SUBJECT_LABELS[value],
+  get label() {
+    return academicSubjectLabel(value)
+  },
 }))
 
 // Granular Edge → coarse Ed-Fi Core rollup. MIRROR of the canonical map in
@@ -70,7 +110,7 @@ export const ACADEMIC_SUBJECT_OPTIONS = ACADEMIC_SUBJECT_DESCRIPTORS.map((value)
 // `Record<AcademicSubjectDescriptor, …>` makes a missing key a tsc error.
 // Proper fix (fast-follow): lift this map into @aibrains/shared-types so both
 // sides import one source instead of mirroring.
-const ACADEMIC_SUBJECT_TO_SUBJECT_AREA: Record<AcademicSubjectDescriptor, CourseSubjectArea> = {
+const ACADEMIC_SUBJECT_TO_SUBJECT_AREA: Record<CourseAcademicSubject, CourseSubjectArea> = {
   mathematics: 'mathematics',
   science: 'science',
   english: 'english_language_arts',
@@ -86,10 +126,15 @@ const ACADEMIC_SUBJECT_TO_SUBJECT_AREA: Record<AcademicSubjectDescriptor, Course
   physics: 'science',
   chemistry: 'science',
   biology: 'science',
+  general_knowledge: 'other',
+  moral_education: 'other',
+  computer_science: 'technology',
+  early_literacy: 'english_language_arts',
+  our_surroundings: 'social_studies',
 }
 
 export function deriveSubjectAreaFromAcademicSubject(
-  descriptor: AcademicSubjectDescriptor,
+  descriptor: CourseAcademicSubject,
 ): CourseSubjectArea {
   return ACADEMIC_SUBJECT_TO_SUBJECT_AREA[descriptor]
 }
@@ -212,7 +257,7 @@ export const courseFormSchema = z.object({
   // the required Ed-Fi `subjectArea` rollup from it before submit (the create
   // contract still requires subjectArea and the service stores it verbatim).
   academicSubject: z.enum(
-    ACADEMIC_SUBJECT_DESCRIPTORS as unknown as [AcademicSubjectDescriptor, ...AcademicSubjectDescriptor[]],
+    COURSE_ACADEMIC_SUBJECTS,
     { required_error: 'Academic subject is required' }
   ),
   courseType: z.enum(
@@ -298,8 +343,9 @@ export function getSubjectAreaLabel(value: string): string {
 }
 
 export function getAcademicSubjectLabel(value: string): string {
-  const option = ACADEMIC_SUBJECT_OPTIONS.find((o) => o.value === value)
-  return option?.label ?? value
+  return (COURSE_ACADEMIC_SUBJECTS as readonly string[]).includes(value)
+    ? academicSubjectLabel(value as CourseAcademicSubject)
+    : value
 }
 
 export function getCourseTypeLabel(value: string): string {

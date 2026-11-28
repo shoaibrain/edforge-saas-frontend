@@ -1,4 +1,11 @@
 {
+  "academicSubjects": {
+    "general_knowledge": "General Knowledge",
+    "moral_education": "Moral Education",
+    "computer_science": "Computer Science",
+    "early_literacy": "Rhymes & Reading",
+    "our_surroundings": "Our Surroundings (Hamro Serofero)"
+  },
   "courses": {
     "errors": {
       "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first.",

@@ -68,9 +68,18 @@ const GROUP_OF_SUBJECT: Record<string, SubjectGroup> = {
   optional_computer_science: 'optional',
   optional_economics: 'optional',
   accounting: 'optional',
+  // Grades 1–3 integrated subject; fills the Our Surroundings column (subjectColumn).
+  our_surroundings: 'social_studies',
+  early_literacy: 'pre_primary',
+  general_knowledge: 'optional',
+  moral_education: 'optional',
+  computer_science: 'optional',
 }
 
 const OPTIONAL_SUBJECTS = new Set(['optional_mathematics', 'optional_computer_science', 'optional_economics', 'accounting'])
+
+/** Subjects a school adds on its own, outside the CDC compulsory and optional lists. */
+const SCHOOL_ADDED_SUBJECTS = new Set(['general_knowledge', 'moral_education', 'computer_science'])
 
 export function subjectGroup(course: CurriculumCourse): SubjectGroup {
   if (isPrePrimaryCourse(course.gradeLevels)) return 'pre_primary'
@@ -81,13 +90,16 @@ export function subjectGroup(course: CurriculumCourse): SubjectGroup {
 export type Requirement = 'compulsory' | 'optional' | 'school_added'
 
 /**
- * The server's requirement when the response carries one. Otherwise: optional
+ * The server's requirement when the response carries one. Otherwise:
+ * school-added subjects (General Knowledge, Moral Education, Computer Science)
+ * are school-added at every grade; optional
  * subjects are a choice in Grades 9 and up; taught below Grade 9 the school
  * adds them on its own. Elective course types are optional too.
  */
 export function requirement(course: CurriculumCourse): Requirement {
   if (course.requirement) return course.requirement
   const subject = course.academicSubject ?? ''
+  if (SCHOOL_ADDED_SUBJECTS.has(subject)) return 'school_added'
   const optionalSubject = OPTIONAL_SUBJECTS.has(subject)
   if (optionalSubject) {
     const grades = (course.gradeLevels ?? []).map(gradeNumber).filter((n): n is number => n !== null)
@@ -235,6 +247,7 @@ export const SUBJECT_COLUMNS: readonly SubjectColumn[] = ['math', 'nep', 'eng', 
  * integrated Our Surroundings subject takes social studies and EPH courses.
  */
 export function subjectColumn(course: CurriculumCourse, grade: string): SubjectColumn | null {
+  if (course.academicSubject === 'our_surroundings') return 'surr'
   const group = subjectGroup(course)
   const band = gradeBand(grade)
   switch (group) {
