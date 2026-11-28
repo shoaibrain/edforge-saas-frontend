@@ -12,7 +12,7 @@ import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, schoolRow } from '@/test/personas'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, tab: undefined as string | undefined, activeSchoolId: 'school-sm', locked: false }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, tab: undefined as string | undefined, activeSchoolId: 'school-sm', locked: false, lockKnown: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const setActiveSchool = vi.hoisted(() => vi.fn())
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -26,7 +26,7 @@ vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
 vi.mock('@/stores/app.store', () => ({ useAppStore: (s: (x: unknown) => unknown) => s({ activeSchoolId: state.activeSchoolId }) }))
 vi.mock('@/lib/shell-context', () => ({
-  useShell: () => ({ availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate')], setActiveSchool, workspaceIsLocked: state.locked, workspaceSettings: null }),
+  useShell: () => ({ availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate')], setActiveSchool, workspaceIsLocked: state.locked, workspaceLockKnown: state.lockKnown, workspaceSettings: null }),
   useTenant: () => ({ archetype: 'PABSON' }),
 }))
 vi.mock('@/hooks/useEducationOrgs', () => ({ edOrgKeys: { hierarchy: () => ['h'] }, useOrganizationHierarchy: () => ({ data: undefined }) }))
@@ -78,6 +78,7 @@ beforeEach(async () => {
   state.tab = undefined
   state.activeSchoolId = 'school-sm'
   state.locked = false
+  state.lockKnown = true
   svc.getSchool.mockResolvedValue(SCHOOL('active'))
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2082/83', status: 'active', isCurrent: true }])
   svc.getActivationRequirements.mockResolvedValue({ archetype: 'PABSON', canActivate: false, requirements: [{ key: 'academic_year_active', label: 'raw label', met: true }, { key: 'bell_schedule', label: 'raw label', met: false }] })
@@ -136,6 +137,27 @@ describe('School profile', () => {
     expect(items.join(' ')).toContain('Set a bell schedule')
     expect(items.join(' ')).not.toContain('raw label')
     expect(within(rail).getByRole('button', { name: 'Activate school' })).toBeDisabled()
+  })
+
+  it('gives a principal the checklist without the workspace check or the Activate button', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    state.lockKnown = false
+    renderPage(PERSONAS.principal)
+    const rail = await screen.findByRole('complementary', { name: 'Ready to open?' })
+    await within(rail).findByText('Set a bell schedule')
+    expect(within(rail).queryByText('Check money, time and calendar')).not.toBeInTheDocument()
+    expect(within(rail).queryByRole('button', { name: 'Activate school' })).not.toBeInTheDocument()
+    expect(within(rail).getByText('An organization admin opens the school once these are done.')).toBeInTheDocument()
+  })
+
+  it('stops a save the server would refuse and says which field', async () => {
+    svc.getAcademicYears.mockResolvedValue([])
+    renderPage(PERSONAS.orgAdmin)
+    const name = await screen.findByLabelText(/Display name/)
+    fireEvent.change(name, { target: { value: 'S' } })
+    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Enter a name of 2 to 100 characters.')).toBeInTheDocument()
+    expect(svc.updateSchool).not.toHaveBeenCalled()
   })
 
   it('sends only the changed profile fields', async () => {

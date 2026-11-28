@@ -40,7 +40,8 @@ import { cn } from '../lib/utils'
 import { SettingsCard, SettingsFrame, SettingsLinkRow } from '../components/settings/SettingsShared'
 
 /** `GET /schools` returns at most this many, with no cursor (BA15): a full page may not be all of them. */
-export const SCHOOL_PAGE_SIZE = 50
+export { SCHOOL_PAGE_SIZE } from '@/lib/settings/school-count'
+import { SCHOOL_PAGE_SIZE } from '@/lib/settings/school-count'
 
 export default function SettingsPage() {
   const location = useLocation()

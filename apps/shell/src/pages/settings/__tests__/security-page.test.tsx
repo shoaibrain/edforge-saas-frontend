@@ -25,13 +25,13 @@ vi.mock('@/services/users.service', () => ({ usersService: svc }))
 
 import SecurityPage from '../security'
 
-const OVERVIEW = { mfaEnabled: false, activeSessions: 2, recentLoginAttempts: 0, securityScore: 50, recommendations: [], passwordLastChanged: '2026-09-14T08:00:00Z' }
+const OVERVIEW = { mfaEnabled: false, activeSessions: 2, recentLoginAttempts: 0, securityScore: 50, recommendations: [], passwordLastChangedAt: '2026-09-14T08:00:00Z' }
 const SESSIONS = [
   { sessionId: 's1', deviceName: 'Mac', deviceType: 'desktop', browser: 'Chrome', os: 'macOS', ipAddress: '192.0.2.14', lastActivityAt: '2026-11-22T09:00:00Z', createdAt: '2026-11-20T09:00:00Z', isCurrent: true },
   { sessionId: 's2', deviceName: 'Phone', deviceType: 'mobile', browser: 'Safari', os: 'iOS', ipAddress: '198.51.100.7', location: 'Pokhara', lastActivityAt: '2026-11-21T09:00:00Z', createdAt: '2026-11-19T09:00:00Z', isCurrent: false },
 ]
 const entry = (i: number, status = 'success', failureReason?: string) => ({
-  id: `e${i}`, timestamp: `2026-11-${String(22 - i).padStart(2, '0')}T09:00:00Z`, ipAddress: `203.0.113.${i}`, deviceInfo: 'Chrome on macOS', status, failureReason,
+  id: `e${i}`, timestamp: `2026-11-${String(22 - i).padStart(2, '0')}T09:00:00Z`, ipAddress: `203.0.113.${i}`, deviceInfo: 'Chrome on macOS', browser: 'Chrome', os: 'macOS', status, failureReason,
 })
 
 function renderPage() {
@@ -69,7 +69,7 @@ describe('Sign-in & security', () => {
   })
 
   it('says there is no record when the account predates the set date (#1546)', async () => {
-    svc.getSecurityOverview.mockResolvedValue({ ...OVERVIEW, passwordLastChanged: undefined })
+    svc.getSecurityOverview.mockResolvedValue({ ...OVERVIEW, passwordLastChangedAt: undefined })
     renderPage()
     expect(await screen.findByText(/There's no record of when it was set\./)).toBeInTheDocument()
   })

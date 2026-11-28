@@ -38,7 +38,7 @@ vi.mock('@/services/users.service', () => ({
     getSecurityOverview: vi.fn().mockResolvedValue({
       mfaEnabled: false,
       activeSessions: 1,
-      passwordLastChanged: null,
+      passwordLastChangedAt: null,
       recommendations: ['Enable two-factor authentication for enhanced security'],
     }),
     getActiveSessions: vi.fn().mockResolvedValue([]),

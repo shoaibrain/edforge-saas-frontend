@@ -89,12 +89,14 @@ function labelMime(mime: string): string {
   return MIME_LABELS[mime] ?? mime.split('/')[1].toUpperCase()
 }
 
+/** What documents print: PNG and JPEG only (SS9). The server allows more for some slots. */
+const DOCUMENT_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const
+
 /**
  * Best-effort PDF detection from the signed URL. Letterhead may be a
  * PDF; rendering it as <img> shows broken-image. Falls back to <img>
  * on parse failure (acceptable — alt text handles the broken state).
  */
-const DOCUMENT_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const
 
 function isLikelyPdf(url: string): boolean {
   try {

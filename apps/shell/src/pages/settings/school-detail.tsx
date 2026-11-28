@@ -61,7 +61,7 @@ const REQUIREMENT_KEYS = ['academic_year_active', 'current_academic_year', 'grad
 
 function useSchoolYearName(schoolId: string) {
   const { data } = useQuery({
-    queryKey: ['academic-years', schoolId],
+    queryKey: ['academicYears', schoolId],
     queryFn: () => tenantService.getAcademicYears(schoolId),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
@@ -72,9 +72,9 @@ function useSchoolYearName(schoolId: string) {
   return { active: active?.name ?? null, current: (current ?? years[0])?.name ?? null }
 }
 
-function SetupRail({ schoolId, onActivate, activating }: { schoolId: string; onActivate: () => void; activating: boolean }) {
+function SetupRail({ schoolId, onActivate, activating, canActivate }: { schoolId: string; onActivate: () => void; activating: boolean; canActivate: boolean }) {
   const { t } = useTranslation('settings')
-  const { workspaceIsLocked } = useShell()
+  const { workspaceIsLocked, workspaceLockKnown } = useShell()
   const { data } = useQuery({
     queryKey: ['activationRequirements', schoolId],
     queryFn: () => tenantService.getActivationRequirements(schoolId),
@@ -90,7 +90,7 @@ function SetupRail({ schoolId, onActivate, activating }: { schoolId: string; onA
   return (
     <SettingsCard as="aside" title={t('schoolProfile.setup.title')} description={t('schoolProfile.setup.sub', { done, total: items.length })}>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
-        {!workspaceIsLocked && (
+        {workspaceLockKnown && !workspaceIsLocked && (
           <li className="flex items-center gap-2.5">
             <Circle className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
             <span className="flex-1">{t('schoolProfile.setup.checkWorkspace')}</span>
@@ -115,9 +115,13 @@ function SetupRail({ schoolId, onActivate, activating }: { schoolId: string; onA
           </li>
         ))}
       </ul>
-      <Button onClick={onActivate} disabled={!data?.canActivate} isLoading={activating} className="self-start">
-        {t('schoolProfile.setup.activate')}
-      </Button>
+      {canActivate ? (
+        <Button onClick={onActivate} disabled={!data?.canActivate} isLoading={activating} className="self-start">
+          {t('schoolProfile.setup.activate')}
+        </Button>
+      ) : (
+        <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('schoolProfile.setup.adminOpens')}</p>
+      )}
     </SettingsCard>
   )
 }
@@ -252,7 +256,7 @@ export default function SchoolDetailPage() {
 
   const rail =
     school.status === 'setup' ? (
-      <SetupRail schoolId={schoolId} onActivate={() => setMove('active')} activating={statusMutation.isPending} />
+      <SetupRail schoolId={schoolId} onActivate={() => setMove('active')} activating={statusMutation.isPending} canActivate={isAdmin} />
     ) : (
       <>
         <SettingsCard as="aside" title={t('schoolProfile.now.title')}>
@@ -316,9 +320,11 @@ export default function SchoolDetailPage() {
       />
 
       {activeTab === 'config' ? (
-        <SettingsSplit rail={rail}>
-          <ConfigurationTab schoolId={schoolId} school={school} />
-        </SettingsSplit>
+        <div role="tabpanel" aria-label={t('schoolProfile.tabs.config')}>
+          <SettingsSplit rail={rail}>
+            <ConfigurationTab schoolId={schoolId} school={school} />
+          </SettingsSplit>
+        </div>
       ) : (
         <div role="tabpanel" aria-label={t(`schoolProfile.tabs.${activeTab}`)}>
           {activeTab === 'academic-setup' && <AcademicSetupTab schoolId={schoolId} school={school} />}

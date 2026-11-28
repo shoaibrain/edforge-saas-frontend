@@ -348,7 +348,10 @@ export interface LoginHistoryEntry {
   timestamp: string
   ipAddress: string
   location?: string
+  /** English "browser on os" for older screens; new screens build it from browser and os in the reader's language. */
   deviceInfo: string
+  browser?: string
+  os?: string
   status: 'success' | 'failed' | 'blocked'
   failureReason?: string
 }
@@ -359,7 +362,8 @@ export interface LoginHistoryEntry {
 export interface SecurityOverview {
   mfaEnabled: boolean
   mfaMethod?: 'totp' | 'sms' | null
-  passwordLastChanged?: string
+  /** Server field (shared-types securityOverviewSchema); absent when no change is on record. */
+  passwordLastChangedAt?: string
   lastLoginAt?: string
   activeSessions: number
   recentLoginAttempts: number
@@ -724,6 +728,8 @@ export async function getLoginHistory(
       [e.browser, e.os].filter(Boolean).join(' on ') ||
       e.userAgent ||
       'Unknown device',
+    browser: e.browser,
+    os: e.os,
     status: e.status,
     failureReason: e.failureReason,
   }))

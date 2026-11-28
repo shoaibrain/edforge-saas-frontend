@@ -246,14 +246,15 @@ export function Breadcrumbs() {
     const items: BreadcrumbItem[] = segments.flatMap((segment, index) => {
       const path = '/' + segments.slice(0, index + 1).join('/')
       const isCurrentPage = index === segments.length - 1
-      const isDynamic = isDynamicSegment(segment)
+      // A route parameter is an id whatever it looks like (slugs such as "school-e2e" included).
+      const paramKey = Object.keys(params).find(key => params[key] === segment)
+      const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
       if (isDynamic) {
-        const paramKey = Object.keys(params).find(key => params[key] === segment)
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
       } else {
         label = getSegmentLabel(segment)

@@ -62,6 +62,12 @@ export interface ShellContextValue {
   workspaceSettings: WorkspaceSettings['regional'] | null
   workspaceSettingsError: boolean
   workspaceIsLocked: boolean
+  /**
+   * True only when the lock state was read (organization admins: the admin
+   * settings endpoint answered). For everyone else `workspaceIsLocked` is a
+   * default, not a fact, and screens must not claim either state.
+   */
+  workspaceLockKnown: boolean
   workspaceLockReason: string | null
   workspaceLockHolders: NonNullable<WorkspaceSettings['lockHolders']>
   workspaceConfirmedAt: string | null
@@ -569,6 +575,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       workspaceSettings: effectiveWorkspaceSettings,
       workspaceSettingsError: isWorkspaceSettingsError,
       workspaceIsLocked: workspaceSettingsData?.isLocked ?? false,
+      workspaceLockKnown: isTenantAdmin && isWorkspaceSettingsSuccess,
       workspaceLockReason: workspaceSettingsData?.lockReason ?? null,
       workspaceLockHolders: effectiveLockHolders,
       workspaceConfirmedAt: workspaceSettingsData?.workspaceConfirmedAt ?? null,
@@ -603,6 +610,8 @@ export function ShellProvider({ children }: ShellProviderProps) {
       effectiveWorkspaceSettings,
       isWorkspaceSettingsError,
       workspaceSettingsData?.isLocked,
+      isTenantAdmin,
+      isWorkspaceSettingsSuccess,
       workspaceSettingsData?.lockReason,
       effectiveLockHolders,
       workspaceSettingsData?.workspaceConfirmedAt,

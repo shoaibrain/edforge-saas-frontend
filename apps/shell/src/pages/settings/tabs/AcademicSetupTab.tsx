@@ -133,6 +133,15 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
   const [yearToEdit, setYearToEdit] = useState<any>(null)
   const [yearToActivate, setYearToActivate] = useState<any>(null)
 
+  // A year change can move the set-up checklist, the profile tab's locks and, for
+  // the first year, the workspace lock; all of them read from these.
+  const invalidateYears = () => {
+    void queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
+    void queryClient.invalidateQueries({ queryKey: ['activationRequirements', schoolId] })
+    void queryClient.invalidateQueries({ queryKey: ['workspaceSettings'] })
+    void queryClient.invalidateQueries({ queryKey: ['currentAcademicYear', schoolId] })
+  }
+
   // Fetch academic years
   const { data: academicYears = [], isLoading: yearsLoading } = useQuery({
     queryKey: ['academicYears', schoolId],
@@ -167,7 +176,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
       return createdYear
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
+      invalidateYears()
       setIsCreateYearOpen(false)
     },
     onError: () => { /* handled in modal */ },
@@ -177,7 +186,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
     mutationFn: ({ yearId, data }: { yearId: string; data: UpdateAcademicYearDto }) =>
       tenantService.updateAcademicYear(schoolId, yearId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
+      invalidateYears()
       setYearToEdit(null)
     },
   })
@@ -186,7 +195,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
     mutationFn: (yearId: string) =>
       tenantService.updateAcademicYearStatus(schoolId, yearId, { status: 'active' }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
+      invalidateYears()
       setYearToActivate(null)
     },
   })
@@ -200,7 +209,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
     mutationFn: (yearId: string) =>
       retrySingleHolder(() => tenantService.setCurrentAcademicYear(schoolId, yearId)),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
+      invalidateYears()
       queryClient.invalidateQueries({ queryKey: ['school', 'current-year', schoolId] })
       toast.success(t('academicSetup.toasts.currentSet'))
     },

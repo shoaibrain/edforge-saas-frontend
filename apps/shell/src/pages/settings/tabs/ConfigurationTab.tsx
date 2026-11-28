@@ -18,8 +18,8 @@ import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { Field, InlineAlert, Input, LockedValue, Select } from '@edforge/ui'
-import type { UpdateSchoolDto } from '@aibrains/shared-types'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
@@ -29,33 +29,19 @@ import { orgLabelKeys } from '@/lib/settings/org-labels'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { SettingsCard, SettingsEyebrow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { cn } from '@/lib/utils'
+import {
+  PERIOD_MAX,
+  PERIOD_MIN,
+  schoolDayPatch,
+  schoolProfilePatch,
+  validateDay,
+  validateProfile,
+  type DayForm,
+  type ProfileForm,
+} from '@/lib/settings/school-profile'
 
 const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
-
-interface ProfileForm {
-  name: string
-  shortName: string
-  schoolType: string
-  website: string
-  phone: string
-  email: string
-  street1: string
-  city: string
-  state: string
-  zipCode: string
-  wardNumber: string
-  municipality: string
-  district: string
-  province: string
-}
-
-interface DayForm {
-  schoolDays: number[]
-  startTime: string
-  endTime: string
-  periodDuration: number
-}
 
 interface ConfigLike {
   schoolDays?: number[]
@@ -84,39 +70,13 @@ function profileOf(school: SchoolRecord): ProfileForm {
   }
 }
 
-const ADDRESS_KEYS = ['street1', 'city', 'state', 'zipCode', 'wardNumber', 'municipality', 'district', 'province'] as const
-
-/** Changed fields only; the address goes whole when any part of it changed. */
-export function schoolProfilePatch(before: ProfileForm, after: ProfileForm, country: string | undefined): UpdateSchoolDto {
-  const patch: Record<string, unknown> = {}
-  for (const key of ['name', 'shortName', 'schoolType', 'website', 'phone', 'email'] as const) {
-    if (after[key] !== before[key]) patch[key] = after[key]
-  }
-  if (ADDRESS_KEYS.some((k) => after[k] !== before[k])) {
-    patch.address = {
-      ...Object.fromEntries(ADDRESS_KEYS.map((k) => [k, after[k] || undefined])),
-      ...(country ? { country } : {}),
-    }
-  }
-  return patch as UpdateSchoolDto
-}
-
-export function schoolDayPatch(before: DayForm, after: DayForm): Partial<DayForm> {
-  const patch: Partial<DayForm> = {}
-  if (after.schoolDays.join(',') !== before.schoolDays.join(',')) patch.schoolDays = after.schoolDays
-  if (after.startTime !== before.startTime) patch.startTime = after.startTime
-  if (after.endTime !== before.endTime) patch.endTime = after.endTime
-  if (after.periodDuration !== before.periodDuration) patch.periodDuration = after.periodDuration
-  return patch
-}
-
 interface ConfigurationTabProps {
   schoolId: string
   school: SchoolRecord
 }
 
 export default function ConfigurationTab({ schoolId, school }: ConfigurationTabProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const queryClient = useQueryClient()
   const localeDefaults = useLocaleDefaults()
   const isPabson = useIsPabson()
@@ -131,7 +91,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
     staleTime: 5 * 60 * 1000,
   })
   const { data: academicYears } = useQuery({
-    queryKey: ['academic-years', schoolId],
+    queryKey: ['academicYears', schoolId],
     queryFn: () => tenantService.getAcademicYears(schoolId),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
@@ -150,7 +110,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
       }
       return null
     }
-    return id ? find(hierarchy?.sea ? [hierarchy.sea] : []) : null
+    return id ? find([...(hierarchy?.sea ? [hierarchy.sea] : []), ...(hierarchy?.educationServiceCenters ?? [])]) : null
   }, [school.localEducationAgencyId, hierarchy])
 
   const loadedProfile = useMemo(() => profileOf(school), [school])
@@ -170,9 +130,17 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
   useEffect(() => setProfile(loadedProfile), [loadedProfile])
   useEffect(() => setDay(loadedDay), [loadedDay])
 
-  const schoolPatch = schoolProfilePatch(loadedProfile, profile, school.address?.country)
+  const rawAddress = school.rawAddress ?? null
+  const country = (typeof rawAddress?.country === 'string' && rawAddress.country) || (isPabson ? 'NPL' : 'USA')
+  const schoolPatch = schoolProfilePatch(loadedProfile, profile, rawAddress, isPabson ? 'NPL' : 'USA')
   const dayPatch = dayLocked ? {} : schoolDayPatch(loadedDay, day)
   const dirty = Object.keys(schoolPatch).length + Object.keys(dayPatch).length > 0
+  const profileErrors = validateProfile(loadedProfile, profile, country)
+  const dayErrors = dayLocked ? {} : validateDay(day)
+  const hasErrors = Object.keys(profileErrors).length + Object.keys(dayErrors).length > 0
+  // Errors show once a save was tried, then follow the typing.
+  const [showErrors, setShowErrors] = useState(false)
+  const errorOf = (key?: string) => (showErrors && key ? t(key) : undefined)
 
   const save = useMutation({
     mutationFn: async () => {
@@ -180,23 +148,44 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
       if (Object.keys(dayPatch).length) await tenantService.updateSchoolConfiguration(schoolId, dayPatch as never)
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['school', schoolId] })
-      void queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
-      void queryClient.invalidateQueries({ queryKey: ['schools'] })
+      setShowErrors(false)
       toast.success(t('schoolProfile.saved'))
     },
     onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    // Either half may have landed before the other failed: reread both.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['school', schoolId] })
+      void queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
+      void queryClient.invalidateQueries({ queryKey: ['schools'] })
+    },
   })
+  const trySave = () => {
+    if (hasErrors) {
+      setShowErrors(true)
+      toast.error(t('schoolProfile.validation.fixFirst'))
+      return
+    }
+    save.mutate()
+  }
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-[rgb(var(--background-secondary))]" aria-busy="true" />
 
   const set = (key: keyof ProfileForm) => (e: React.ChangeEvent<HTMLInputElement>) => setProfile((p) => ({ ...p, [key]: e.target.value }))
   const text = (key: keyof ProfileForm, label: string, opts: { full?: boolean; type?: string } = {}) => (
-    <Field label={label} className={cn(opts.full && 'sm:col-span-2')} readOnly={!canEdit} optionalText={null} required={key === 'name' && canEdit}>
+    <Field
+      label={label}
+      className={cn(opts.full && 'sm:col-span-2')}
+      readOnly={!canEdit}
+      optionalText={null}
+      required={key === 'name' && canEdit}
+      error={errorOf(profileErrors[key])}
+    >
       <Input value={profile[key]} onChange={set(key)} disabled={!canEdit} type={opts.type} />
     </Field>
   )
   const lockedReason = t('schoolProfile.lockedByYear', { year: activeYear?.name ?? '' })
+  // "HH:mm" wall-clock times, read in UTC so no zone shifts them.
+  const clock = (hhmm: string) => formatSchoolTime(`1970-01-01T${hhmm}:00Z`, { timeZone: 'UTC', language: i18n.language }) || hhmm
 
   return (
     <div className="flex flex-col gap-4.5">
@@ -208,11 +197,13 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
             {text('name', t('schoolProfile.fields.name'))}
             {text('shortName', t('schoolProfile.fields.shortName'))}
             <LockedValue label={t('schoolProfile.fields.code')} value={school.code} reason={t('schoolProfile.codeFixed')} />
-            <LockedValue
-              label={t('schoolProfile.fields.governmentId')}
-              value={school.emisSchoolCode || t('schoolProfile.notSet')}
-              reason={t('schoolProfile.governmentIdFixed')}
-            />
+            {(isPabson || school.emisSchoolCode) && (
+              <LockedValue
+                label={t('schoolProfile.fields.governmentId')}
+                value={school.emisSchoolCode || t('schoolProfile.notSet')}
+                reason={t('schoolProfile.governmentIdFixed')}
+              />
+            )}
             <Field label={t('schoolProfile.fields.type')} readOnly={!canEdit} optionalText={null}>
               <Select
                 value={profile.schoolType || null}
@@ -273,8 +264,8 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
                 reason={lockedReason}
               />
               <LockedValue label={t('schoolProfile.fields.calendar')} value={t(`workspace.page.calendars.${school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'}`)} reason={lockedReason} />
-              <LockedValue label={t('schoolProfile.fields.start')} value={day.startTime} reason={lockedReason} />
-              <LockedValue label={t('schoolProfile.fields.end')} value={day.endTime} reason={lockedReason} />
+              <LockedValue label={t('schoolProfile.fields.start')} value={clock(day.startTime)} reason={lockedReason} />
+              <LockedValue label={t('schoolProfile.fields.end')} value={clock(day.endTime)} reason={lockedReason} />
               <LockedValue label={t('schoolProfile.fields.period')} value={t('schoolProfile.minutes', { count: day.periodDuration })} reason={lockedReason} />
             </div>
           ) : (
@@ -303,21 +294,26 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
                   )
                 })}
               </div>
+              {errorOf(dayErrors.schoolDays) && (
+                <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">
+                  {errorOf(dayErrors.schoolDays)}
+                </p>
+              )}
               <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3">
                 <Field label={t('schoolProfile.fields.start')} readOnly={!canEdit} optionalText={null}>
                   <Input type="time" value={day.startTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, startTime: e.target.value }))} />
                 </Field>
-                <Field label={t('schoolProfile.fields.end')} readOnly={!canEdit} optionalText={null}>
+                <Field label={t('schoolProfile.fields.end')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.endTime)}>
                   <Input type="time" value={day.endTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, endTime: e.target.value }))} />
                 </Field>
-                <Field label={t('schoolProfile.fields.periodMinutes')} readOnly={!canEdit} optionalText={null}>
+                <Field label={t('schoolProfile.fields.periodMinutes')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.periodDuration)}>
                   <Input
                     type="number"
-                    min={15}
-                    max={180}
-                    value={day.periodDuration}
+                    min={PERIOD_MIN}
+                    max={PERIOD_MAX}
+                    value={Number.isFinite(day.periodDuration) ? day.periodDuration : ''}
                     disabled={!canEdit}
-                    onChange={(e) => setDay((d) => ({ ...d, periodDuration: Number(e.target.value) || 0 }))}
+                    onChange={(e) => setDay((d) => ({ ...d, periodDuration: e.target.value === '' ? Number.NaN : Number(e.target.value) }))}
                   />
                 </Field>
               </div>
@@ -332,8 +328,9 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
           onReset={() => {
             setProfile(loadedProfile)
             setDay(loadedDay)
+            setShowErrors(false)
           }}
-          onSave={() => save.mutate()}
+          onSave={trySave}
           isSaving={save.isPending}
         />
       )}

@@ -25,7 +25,7 @@ export const STEP_INDEX_ORGANIZATION = 2
  */
 export function fieldPathToStepIndex(path: string): number {
   if (/^(address|phone|email|website|academicCalendarType|institutionTelephones)(\.|$)/.test(path)) return STEP_INDEX_LOCATION
-  if (/^(localEducationAgencyId|administrativeFundingControlDescriptor|schoolTypeDescriptor)(\.|$)/.test(path)) return STEP_INDEX_ORGANIZATION
+  if (/^localEducationAgencyId(\.|$)/.test(path)) return STEP_INDEX_ORGANIZATION
   return STEP_INDEX_BASIC
 }
 

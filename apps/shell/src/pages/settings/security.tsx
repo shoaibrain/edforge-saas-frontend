@@ -99,8 +99,8 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
     if (/[0-9]/.test(pwd)) score++
     if (/[^A-Za-z0-9]/.test(pwd)) score++
 
-    if (score <= 2) return { score: 1, labelKey: 'security.passwordStrength.weak', color: 'bg-[rgb(var(--state-danger-bg)/0.18)]0' }
-    if (score <= 4) return { score: 2, labelKey: 'security.passwordStrength.fair', color: 'bg-amber-500' }
+    if (score <= 2) return { score: 1, labelKey: 'security.passwordStrength.weak', color: 'bg-[rgb(var(--state-danger-fg))]' }
+    if (score <= 4) return { score: 2, labelKey: 'security.passwordStrength.fair', color: 'bg-[rgb(var(--state-warning-fg))]' }
     if (score <= 5) return { score: 3, labelKey: 'security.passwordStrength.good', color: 'bg-[rgb(var(--state-success-fg))]' }
     return { score: 4, labelKey: 'security.passwordStrength.strong', color: 'bg-[rgb(var(--action-primary-bg))]' }
   }
@@ -123,7 +123,7 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
       </div>
       <p
         className={`text-xs ${
-          strength.score <= 1 ? 'text-[rgb(var(--state-danger-fg))]' : strength.score <= 2 ? 'text-amber-500' : 'text-[rgb(var(--state-success-fg))]'
+          strength.score <= 1 ? 'text-[rgb(var(--state-danger-fg))]' : strength.score <= 2 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--state-success-fg))]'
         }`}
       >
         {t(strength.labelKey)}
@@ -350,6 +350,10 @@ function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
   const { t } = useTranslation('settings')
   const when = useWhen()
   const ok = entry.status === 'success'
+  const device =
+    entry.browser || entry.os
+      ? t('security.page.deviceName', { browser: entry.browser || t('security.page.unknownBrowser'), os: entry.os || t('security.page.unknownOs') })
+      : null
   const Icon = ok ? CheckCircle2 : entry.status === 'blocked' ? AlertTriangle : XCircle
   return (
     <li className="flex min-h-12 items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] py-1.5 first:border-t-0">
@@ -362,7 +366,7 @@ function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
           {ok ? t('security.page.signedIn') : t(`security.page.failure.${signInFailureKey(entry)}`)}
         </b>
         <span className="block text-sm text-[rgb(var(--text-secondary))]">
-          {[when(entry.timestamp), entry.deviceInfo, entry.location].filter(Boolean).join(' · ')}
+          {[when(entry.timestamp), device, entry.location].filter(Boolean).join(' · ')}
         </span>
       </span>
       <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{entry.ipAddress}</span>
@@ -372,8 +376,8 @@ function SignInRow({ entry }: { entry: LoginHistoryEntry }) {
 
 function passwordLine(overview: SecurityOverview | undefined, t: (k: string, o?: Record<string, unknown>) => string, format: (iso: string, style: 'medium') => string): string {
   const base = t('security.page.passwordRule')
-  if (!overview?.passwordLastChanged) return `${base} ${t('security.page.passwordDateUnknown')}`
-  return `${base} ${t('security.page.passwordSet', { date: format(overview.passwordLastChanged, 'medium') })}`
+  if (!overview?.passwordLastChangedAt) return `${base} ${t('security.page.passwordDateUnknown')}`
+  return `${base} ${t('security.page.passwordSet', { date: format(overview.passwordLastChangedAt, 'medium') })}`
 }
 
 const HISTORY_FIRST = 5

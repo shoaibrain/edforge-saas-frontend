@@ -52,8 +52,6 @@ describe('fieldPathToStepIndex', () => {
 
   it('routes Organization fields to Step 3', () => {
     expect(fieldPathToStepIndex('localEducationAgencyId')).toBe(STEP_INDEX_ORGANIZATION)
-    expect(fieldPathToStepIndex('administrativeFundingControlDescriptor')).toBe(STEP_INDEX_ORGANIZATION)
-    expect(fieldPathToStepIndex('schoolTypeDescriptor')).toBe(STEP_INDEX_ORGANIZATION)
   })
 
   it('routes fields of the removed reporting step to Basic Info', () => {

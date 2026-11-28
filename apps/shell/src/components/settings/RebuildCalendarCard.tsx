@@ -25,7 +25,7 @@ export function RebuildCalendarCard({ schoolId, isPabson }: { schoolId: string; 
   const { t } = useTranslation('settings')
   const localeDefaults = useLocaleDefaults()
   const { data: academicYears } = useQuery({
-    queryKey: ['academic-years', schoolId],
+    queryKey: ['academicYears', schoolId],
     queryFn: () => tenantService.getAcademicYears(schoolId),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,

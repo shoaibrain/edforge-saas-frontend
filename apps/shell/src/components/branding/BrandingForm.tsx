@@ -36,6 +36,8 @@ import type {
 } from '@edforge/identity-services'
 import { z } from 'zod'
 import { ReceiptPreview } from '../settings/ReceiptPreview'
+import { sampleAmount } from '@/lib/settings/sample-amount'
+import { useShell } from '@/lib/shell-context'
 import { SettingsCard, SettingsEyebrow, SettingsSplit, UnsavedChangesBar } from '../settings/SettingsShared'
 import { BrandingColorPicker } from './BrandingColorPicker'
 import { BrandingFileField } from './BrandingFileField'
@@ -54,10 +56,7 @@ import { BrandingFileField } from './BrandingFileField'
  * `.or(z.literal(''))` lets the field stay empty (operator clears it),
  * which submit logic translates to "drop the palette."
  */
-const hexOrEmpty = z
-  .string()
-  .regex(/^#[0-9A-Fa-f]{6}$/, 'Must be a 6-digit hex color in the form #RRGGBB')
-  .or(z.literal(''))
+type Translate = (key: string) => string
 
 // S3 key fields (phase 2): the form holds the staged key (string) per
 // asset slot. Empty string means "no staged change for this slot."
@@ -65,14 +64,19 @@ const hexOrEmpty = z
 // to include the key in the PATCH body.
 const s3KeyOrEmpty = z.string().max(500).or(z.literal(''))
 
-const brandingFormSchema = z
+function makeBrandingFormSchema(t: Translate) {
+  const hexOrEmpty = z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, t('brandingPage.validation.hex'))
+    .or(z.literal(''))
+  return z
   .object({
     formalName: z.string().max(200).or(z.literal('')),
     tagline: z.string().max(100).or(z.literal('')),
     panNumber: z.string().max(32).or(z.literal('')),
     vatNumber: z.string().max(32).or(z.literal('')),
     phone: z.string().max(50).or(z.literal('')),
-    email: z.string().email('Must be a valid email').or(z.literal('')),
+    email: z.string().email(t('brandingPage.validation.email')).or(z.literal('')),
     addressLinesText: z.string(),
     primaryColor: hexOrEmpty,
     accentColor: hexOrEmpty,
@@ -92,7 +96,7 @@ const brandingFormSchema = z
       return pSet === aSet
     },
     {
-      message: 'Both primary and accent colors are required when setting a palette',
+      message: t('brandingPage.validation.bothColours'),
       path: ['accentColor'],
     },
   )
@@ -103,12 +107,13 @@ const brandingFormSchema = z
       return lines.every((l) => l.length <= 120)
     },
     {
-      message: 'Address: max 4 lines, each at most 120 characters',
+      message: t('brandingPage.validation.address'),
       path: ['addressLinesText'],
     },
   )
+}
 
-type BrandingFormValues = z.infer<typeof brandingFormSchema>
+type BrandingFormValues = z.infer<ReturnType<typeof makeBrandingFormSchema>>
 
 // ============================================================================
 // HELPERS
@@ -243,12 +248,14 @@ interface BrandingFormProps {
  */
 export function BrandingForm({ schoolId, data, schoolName, onSaved }: BrandingFormProps) {
   const { t } = useTranslation('branding')
-  const { t: tS } = useTranslation('settings')
+  const { t: tS, i18n } = useTranslation('settings')
+  const { resolvedSettings } = useShell()
+  const schema = useMemo(() => makeBrandingFormSchema(tS), [tS])
   const branding = data.branding
   const initialValues = useMemo(() => formValuesFromBranding(branding), [branding])
 
   const methods = useForm<BrandingFormValues>({
-    resolver: zodResolver(brandingFormSchema),
+    resolver: zodResolver(schema),
     mode: 'onBlur',
     defaultValues: initialValues,
   })
@@ -296,7 +303,7 @@ export function BrandingForm({ schoolId, data, schoolName, onSaved }: BrandingFo
                 details={[parseAddressLines(live.addressLinesText ?? '')[0], live.panNumber ? `${t('fields.panNumber')} ${live.panNumber}` : ''].filter(Boolean).join(' · ') || undefined}
                 logoUrl={data.urls?.logo}
                 accent={/^#[0-9a-f]{6}$/i.test(live.primaryColor ?? '') ? live.primaryColor : undefined}
-                amount={tS('brandingPage.sampleAmount')}
+                amount={sampleAmount(resolvedSettings.currency, resolvedSettings.numberFormat, i18n.language)}
               />
             </SettingsCard>
           }

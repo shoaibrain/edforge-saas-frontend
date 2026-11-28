@@ -144,7 +144,7 @@
     },
     "title": "Security",
     "description": "Manage your password, two-step sign-in and active sessions",
-    "changePassword": "Change Password",
+    "changePassword": "Change password",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",
@@ -1468,18 +1468,18 @@
     },
     "forms": {
       "sea": {
-        "createTitle": "Set Up State Education Agency",
-        "editTitle": "Edit State Education Agency",
+        "createTitle": "Set up the education authority",
+        "editTitle": "Edit the education authority",
         "description": "The education authority your organization reports to.",
-        "createAction": "Create SEA",
-        "updateAction": "Update SEA"
+        "createAction": "Save",
+        "updateAction": "Save changes"
       },
       "lea": {
         "createTitle": "Create district",
         "editTitle": "Edit district",
-        "description": "Local Education Agencies manage schools and report to the state.",
-        "createAction": "Create District",
-        "updateAction": "Update District"
+        "description": "Schools are grouped under these for reports.",
+        "createAction": "Create",
+        "updateAction": "Save changes"
       },
       "esc": {
         "createTitle": "Create Education Service Center",
@@ -1551,7 +1551,7 @@
       },
       "leaCategory": {
         "Independent": "Independent",
-        "CharterLEA": "Charter LEA",
+        "CharterLEA": "Charter",
         "Intermediate": "Intermediate",
         "SupervisoryUnion": "Supervisory Union",
         "Other": "Other"
@@ -1794,6 +1794,21 @@
       "localForm": {
         "create": "Add {{local}}",
         "edit": "Edit {{local}}"
+      },
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "moveNamed": "Move {{name}} to another {{local}}",
+      "addTo": "Add to a {{local}}",
+      "addToNamed": "Add {{name}} to a {{local}}",
+      "authorityForm": {
+        "create": "Set up the {{authority}}",
+        "edit": "Edit the {{authority}}"
+      },
+      "groupList": {
+        "empty": "No {{groupPlural}} yet.",
+        "create": "Create {{group}}",
+        "showMembers": ", show members",
+        "hideMembers": ", hide members"
       }
     }
   },
@@ -2875,7 +2890,8 @@
       "open": "Open",
       "activate": "Activate school",
       "done": "Done",
-      "todo": "To do"
+      "todo": "To do",
+      "adminOpens": "An organization admin opens the school once these are done."
     },
     "requirements": {
       "academic_year_active": "Open a school year",
@@ -2951,7 +2967,20 @@
     "saved": "School profile saved.",
     "firstYear": {
       "title": "This is the first school year to open.",
-      "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:"
+      "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:",
+      "ifFirst": "If no school in your organization has opened a school year yet, opening this one locks currency, time zone, calendar and week for every school, for good."
+    },
+    "validation": {
+      "name": "Enter a name of 2 to 100 characters.",
+      "email": "Enter an email address, like office@school.edu.",
+      "website": "Enter a full web address, starting with https://.",
+      "phone": "Enter the number with its country code, like +977 1 4000000.",
+      "cantClear": "This can't be left empty once it's set. Enter a new one instead.",
+      "required": "Fill this in to save the address.",
+      "days": "Pick at least one school day.",
+      "times": "The school day must end after it starts.",
+      "period": "Enter a period length from 15 to 180 minutes.",
+      "fixFirst": "Some fields need fixing before this can be saved."
     }
   },
   "brandingPage": {
@@ -2967,8 +2996,13 @@
     },
     "receiptTitle": "On a receipt",
     "receiptSub": "Updates as you type",
-    "sampleAmount": "NPR 12,500.00",
-    "saveMessage": "New documents use these details. Documents already sent stay as they were."
+    "saveMessage": "New documents use these details. Documents already sent stay as they were.",
+    "validation": {
+      "hex": "Enter a colour as # and six hex digits, like #0F766E.",
+      "email": "Enter an email address, like office@school.edu.",
+      "bothColours": "Pick both colours, or clear both.",
+      "address": "Use up to 4 lines of at most 120 characters each."
+    }
   },
   "wizard": {
     "header": {

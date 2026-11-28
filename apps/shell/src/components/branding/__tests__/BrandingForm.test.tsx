@@ -84,7 +84,12 @@ vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) =>
       options?.defaultValue ?? key,
+    i18n: { language: 'en' },
   }),
+}))
+
+vi.mock('@/lib/shell-context', () => ({
+  useShell: () => ({ resolvedSettings: { currency: 'USD', numberFormat: 'international' } }),
 }))
 
 vi.mock('sonner', () => ({
@@ -263,6 +268,8 @@ describe('BrandingForm (M3.4)', () => {
     const receipt = screen.getByRole('figure', { name: 'parts.receipt.label' })
     expect(receipt).toHaveTextContent('parts.receipt.sample')
     expect(receipt).toHaveTextContent('Scoggins Middle School')
+    // The workspace's money, not a fixed currency.
+    expect(receipt).toHaveTextContent('USD 125,000.00')
   })
 
   it('saveSuccess toast fires on successful submit', async () => {

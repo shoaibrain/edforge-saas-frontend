@@ -28,7 +28,7 @@ import { edOrgKeys, useOrganizationHierarchy, useStateEducationAgency } from '@/
 import { deleteLocalEducationAgency } from '@/services/education-org.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
-import { OrgNetworkManager } from '@/components/settings/OrgNetworkManager'
+import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
 import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
 
@@ -44,14 +44,17 @@ function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null;
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const [typed, setTyped] = useState('')
+  const close = () => {
+    setTyped('')
+    onClose()
+  }
   const remove = useMutation({
     mutationFn: (id: string) => deleteLocalEducationAgency(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
       void queryClient.invalidateQueries({ queryKey: edOrgKeys.leas() })
       toast.success(t('organization.page.deleted', { name: group?.name }))
-      setTyped('')
-      onClose()
+      close()
     },
     onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
   })
@@ -61,10 +64,7 @@ function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null;
   return (
     <Modal
       open
-      onClose={() => {
-        setTyped('')
-        onClose()
-      }}
+      onClose={close}
       title={t('organization.page.deleteTitle', { name: group.name })}
       description={linked > 0 ? t('organization.page.deleteLinked', { count: linked, local: t(labels.local) }) : t('organization.page.deleteEmpty')}
       size="sm"
@@ -76,7 +76,7 @@ function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null;
         </label>
       )}
       <ModalFooter>
-        <Button variant="outline" onClick={onClose} disabled={remove.isPending}>
+        <Button variant="outline" onClick={close} disabled={remove.isPending}>
           {t('common.cancel')}
         </Button>
         <Button variant="danger" isLoading={remove.isPending} disabled={mustType && typed !== group.name} onClick={() => remove.mutate(group.id!)}>
@@ -94,7 +94,7 @@ export default function OrganizationSettingsPage() {
   const isPabson = useIsPabson()
   const labels = orgLabelKeys(isPabson)
   const { tenantName, availableSchools } = useShell()
-  const hierarchy = useOrganizationHierarchy()
+  const hierarchy = useOrganizationHierarchy(isAdmin)
   const sea = useStateEducationAgency(isAdmin)
   const [query, setQuery] = useState('')
   const [seaOpen, setSeaOpen] = useState(false)
@@ -118,7 +118,7 @@ export default function OrganizationSettingsPage() {
     [groups, needle, schoolById],
   )
   const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
-  const localTotal = groups.filter((g) => g.id).length
+  const localTotal = groups.filter((g) => g.id && g.active).length
 
   if (!isAdmin) {
     return (
@@ -135,7 +135,11 @@ export default function OrganizationSettingsPage() {
         <span>
           <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
           {' · '}
-          {t('organization.page.summary', { count: schoolTotal, locals: localTotal, localPlural: t(labels.localPlural) })}
+          {t('organization.page.summary', {
+            count: schoolTotal,
+            locals: localTotal,
+            localPlural: localTotal === 1 ? t(labels.local).toLowerCase() : t(labels.localPlural),
+          })}
         </span>
         <span className="ml-auto flex gap-2">
           <Button variant="outline" onClick={() => setLea({ mode: 'create' })}>
@@ -177,7 +181,7 @@ export default function OrganizationSettingsPage() {
               )}
             </SettingsCard>
             <SettingsCard as="aside" title={t(labels.groupPlural)} description={t('organization.page.groupsSub')}>
-              <OrgNetworkManager />
+              <OrgGroupsList labels={labels} enabled={isAdmin} />
             </SettingsCard>
           </>
         }
@@ -216,14 +220,30 @@ export default function OrganizationSettingsPage() {
                       <b className="font-semibold text-[rgb(var(--text-primary))]">{g.id ? g.name : t(labels.noLocal)}</b>
                       {' · '}
                       {t('organization.page.schools', { count: g.schools.length })}
+                      {!g.active && (
+                        <>
+                          {' '}
+                          <StatusBadge tone="neutral">{t('organization.page.statuses.inactive')}</StatusBadge>
+                        </>
+                      )}
                     </th>
                     <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2 text-right">
-                      {g.id && (
+                      {g.id && g.active && (
                         <span className="inline-flex gap-3 text-sm">
-                          <button type="button" className="font-semibold text-[rgb(var(--crayon-teal-ink))]" onClick={() => setLea({ mode: 'edit', id: g.id! })}>
+                          <button
+                            type="button"
+                            className="font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            aria-label={t('organization.page.editNamed', { name: g.name })}
+                            onClick={() => setLea({ mode: 'edit', id: g.id! })}
+                          >
                             {t('common.edit')}
                           </button>
-                          <button type="button" className="font-semibold text-[rgb(var(--state-danger-fg))]" onClick={() => setDeleting(groups.find((x) => x.id === g.id) ?? g)}>
+                          <button
+                            type="button"
+                            className="font-semibold text-[rgb(var(--state-danger-fg))]"
+                            aria-label={t('organization.page.deleteNamed', { name: g.name })}
+                            onClick={() => setDeleting(groups.find((x) => x.id === g.id) ?? g)}
+                          >
                             {t('common.delete')}
                           </button>
                         </span>
@@ -252,9 +272,10 @@ export default function OrganizationSettingsPage() {
                           <button
                             type="button"
                             className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            aria-label={t(g.id ? 'organization.page.moveNamed' : 'organization.page.addToNamed', { name: s.name, local: t(labels.local).toLowerCase() })}
                             onClick={() => setMoving({ schoolId: s.id, schoolName: s.name, leaId: g.id, leaName: g.id ? g.name : null })}
                           >
-                            {t('organization.page.move', { local: t(labels.local).toLowerCase() })}
+                            {t(g.id ? 'organization.page.move' : 'organization.page.addTo', { local: t(labels.local).toLowerCase() })}
                           </button>
                         </td>
                       </tr>
@@ -267,7 +288,12 @@ export default function OrganizationSettingsPage() {
         )}
       </SettingsSplit>
 
-      <SEASetupForm open={seaOpen} onClose={() => setSeaOpen(false)} existingSea={sea.data} />
+      <SEASetupForm
+        open={seaOpen}
+        onClose={() => setSeaOpen(false)}
+        existingSea={sea.data}
+        title={t(sea.data ? 'organization.page.authorityForm.edit' : 'organization.page.authorityForm.create', { authority: t(labels.authority).toLowerCase() })}
+      />
       {lea && (
         <LEAForm
           open

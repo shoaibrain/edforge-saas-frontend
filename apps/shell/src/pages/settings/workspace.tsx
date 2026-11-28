@@ -31,6 +31,8 @@ import { useFieldLockState, type FieldLockState } from '@/hooks/useFieldLockStat
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
+import { sampleAmount } from '@/lib/settings/sample-amount'
+import { countedSchools } from '@/lib/settings/school-count'
 import {
   SettingsCard,
   SettingsEyebrow,
@@ -68,17 +70,10 @@ const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
 /** Two languages ship; each is stored as the workspace locale. */
 const LOCALE_OF: Record<SupportedLanguage, string> = { en: 'en-US', ne: 'ne-NP' }
 
-const SAMPLE_AMOUNT = 125000
 
 /** A holder named only by an ID is left out until the lock record names it (BA3). */
 const looksLikeId = (name: string) => /^[0-9a-f-]{16,}$/i.test(name.trim()) || name.trim() === ''
 
-/** A grouped amount as the workspace prints it: 1,25,000.00 or 125,000.00, in the reader's digits. */
-function sampleAmount(currency: string, numberFormat: Regional['defaultNumberFormat'], language: string): string {
-  const base = numberFormat === 'south_asian' ? 'en-IN' : 'en-US'
-  const locale = language === 'ne' ? `${base}-u-nu-deva` : base
-  return `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(SAMPLE_AMOUNT)}`
-}
 
 /** Only what changed: the server checks a locked key whenever it is present. */
 function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
@@ -119,26 +114,40 @@ export default function WorkspaceSettingsPage() {
   }
 
   const [form, setForm] = useState<WorkspaceSettings | null>(null)
-  const saved = useRef<WorkspaceSettings | null>(null)
+  // What the server holds. State, so a save clears the bar at once; the ref
+  // lets the refetch effect see it without re-running.
+  const [saved, setSavedState] = useState<WorkspaceSettings | null>(null)
+  const savedRef = useRef<WorkspaceSettings | null>(null)
+  const setSaved = (next: WorkspaceSettings | null) => {
+    savedRef.current = next
+    setSavedState(next)
+  }
+  const isAdmin = user?.globalRole === 'TenantAdmin'
 
   const query = useQuery<WorkspaceSettings>({
     queryKey: ['workspaceSettings', user?.tenantId],
     queryFn: () => tenantService.getWorkspaceSettings(user!.tenantId),
-    enabled: !!user?.tenantId,
+    enabled: !!user?.tenantId && isAdmin,
     staleTime: 5 * 60 * 1000,
   })
 
   useEffect(() => {
-    if (query.data) {
-      setForm(query.data)
-      saved.current = query.data
-    }
+    if (!query.data) return
+    const fresh = query.data
+    // Take the server's values unless the person has edits in progress.
+    setForm((prev) => {
+      const before = savedRef.current
+      const editing = !!prev && !!before && Object.keys(workspacePatch(before, prev).regional ?? {}).length > 0
+      return editing ? prev : fresh
+    })
+    setSaved(fresh)
   }, [query.data])
 
   const save = useMutation({
     mutationFn: (patch: Partial<WorkspaceSettings>) => tenantService.updateWorkspaceSettings(user!.tenantId, patch),
-    onSuccess: () => {
-      saved.current = form
+    onSuccess: (_data, sent) => {
+      const before = savedRef.current
+      if (before) setSaved({ ...before, regional: { ...before.regional, ...(sent.regional ?? {}) } })
       void queryClient.invalidateQueries({ queryKey: ['workspaceSettings', user?.tenantId] })
       toast.success(t('workspace.page.saved'))
     },
@@ -156,7 +165,7 @@ export default function WorkspaceSettingsPage() {
     },
   })
 
-  const patch = useMemo(() => (form && saved.current ? workspacePatch(saved.current, form) : {}), [form])
+  const patch = useMemo(() => (form && saved ? workspacePatch(saved, form) : {}), [form, saved])
   const changes = Object.keys(patch.regional ?? {}).length
 
   if (!user) return <Navigate to="/login" />
@@ -182,7 +191,7 @@ export default function WorkspaceSettingsPage() {
 
   const regional = form.regional
   const set = <K extends keyof Regional>(key: K, value: Regional[K]) => setForm((prev) => (prev ? { ...prev, regional: { ...prev.regional, [key]: value } } : prev))
-  const schoolCount = schoolsLoadFailed ? null : availableSchools.length
+  const schoolCount = countedSchools(availableSchools, schoolsLoadFailed)
   const holders = (form.lockHolders ?? []).filter((h: WorkspaceLockHolder) => !looksLikeId(h.schoolName))
   const language = normalizePlatformLanguage(regional.defaultLocale)
   const today = schoolToday(regional.defaultTimezone)
@@ -210,7 +219,12 @@ export default function WorkspaceSettingsPage() {
       <SettingsEyebrow>{form.isLocked ? t('workspace.page.lockedSince') : t('workspace.page.locksWhen')}</SettingsEyebrow>
       {form.isLocked ? (
         <div className="flex flex-col">
-          <LockedRow title={t('workspace.page.fields.defaultCurrency')} description={t('workspace.page.why.currency')} value={regional.defaultCurrency} lock={locks.defaultCurrency} />
+          <LockedRow
+            title={t('workspace.page.fields.defaultCurrency')}
+            description={t('workspace.page.why.currency')}
+            value={t(`workspace.page.currencies.${regional.defaultCurrency}`, { defaultValue: regional.defaultCurrency })}
+            lock={locks.defaultCurrency}
+          />
           <LockedRow
             title={t('workspace.page.fields.defaultTimezone')}
             description={t('workspace.page.why.timezone')}
@@ -379,7 +393,7 @@ export default function WorkspaceSettingsPage() {
 
       <UnsavedChangesBar
         isDirty={changes > 0}
-        onReset={() => saved.current && setForm(saved.current)}
+        onReset={() => saved && setForm(saved)}
         onSave={() => changes > 0 && save.mutate(patch)}
         isSaving={save.isPending}
         message={schoolCount === null ? t('workspace.page.changesUnknown', { count: changes }) : t('workspace.page.changes', { count: changes, schools: schoolCount })}

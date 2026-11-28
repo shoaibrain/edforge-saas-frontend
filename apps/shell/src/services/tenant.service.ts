@@ -108,6 +108,8 @@ export type SchoolRecord = School & {
   shortName?: string
   website?: string
   localEducationAgencyId?: string | null
+  /** The address exactly as the server sent it, so an edit can send it back whole. */
+  rawAddress?: Record<string, unknown> | null
 }
 
 // Helper to map API school format to Frontend School interface
@@ -117,6 +119,7 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
     website: apiSchool.website,
     emisSchoolCode: apiSchool.emisSchoolCode,
     localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
+    rawAddress: apiSchool.address ?? null,
     id: apiSchool.schoolId || apiSchool.id,
     tenantId: apiSchool.tenantId || tenantId || '',
     name: apiSchool.name,
