@@ -28,6 +28,11 @@ describe('course rules mirror', () => {
     expect(suggestCourseCode({ gradeLevels: ['6'] })).toBe('')
   })
 
+  it('suggests codes for the pilot subjects', () => {
+    expect(suggestCourseCode({ academicSubject: 'our_surroundings', gradeLevels: ['1', '3'], curriculumRef: 'CDC_NCF_2076' })).toBe('NCF-SUR-G13')
+    expect(suggestCourseCode({ academicSubject: 'general_knowledge', gradeLevels: ['5'], curriculumRef: 'CDC_NCF_2076' })).toBe('NCF-GK-G5')
+  })
+
   it('finds a free code next to a taken one', () => {
     expect(freeCourseCode('NCF-MATH-G68', ['ncf-math-g68', 'NCF-MATH-G68-2'])).toBe('NCF-MATH-G68-3')
     expect(freeCourseCode('NEW', ['OTHER'])).toBe('NEW')

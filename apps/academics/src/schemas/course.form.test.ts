@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { courseFormSchema, sortGradeCodes } from './course.form'
+import { i18n, initI18n } from '@edforge/i18n'
+import {
+  ACADEMIC_SUBJECT_OPTIONS,
+  PILOT_ACADEMIC_SUBJECTS,
+  courseFormSchema,
+  deriveSubjectAreaFromAcademicSubject,
+  getAcademicSubjectLabel,
+  sortGradeCodes,
+} from './course.form'
 
 describe('sortGradeCodes', () => {
   it('sorts into canonical catalog order (PG → … → 10)', () => {
@@ -52,5 +60,48 @@ describe('courseFormSchema', () => {
   it('refuses a code with a space and credits above 12', () => {
     expect(() => courseFormSchema.parse({ ...valid, courseCode: 'MATH 08476' })).toThrow()
     expect(() => courseFormSchema.parse({ ...valid, credits: 15 })).toThrow()
+  })
+})
+
+describe('pilot academic subjects', () => {
+  it('offers each once in the subject select', () => {
+    const values = ACADEMIC_SUBJECT_OPTIONS.map((o) => o.value)
+    for (const v of PILOT_ACADEMIC_SUBJECTS) expect(values.filter((x) => x === v)).toHaveLength(1)
+    expect(values).toContain('mathematics')
+  })
+
+  it('validates them on the course form', () => {
+    for (const academicSubject of PILOT_ACADEMIC_SUBJECTS) {
+      expect(
+        courseFormSchema.safeParse({
+          courseCode: 'X-1',
+          courseName: 'Pilot subject',
+          academicSubject,
+          courseType: 'required',
+          credits: 1,
+          typicalDuration: 'year',
+          gradeLevels: ['2'],
+        }).success,
+      ).toBe(true)
+    }
+  })
+
+  it('derives a subject area for each', () => {
+    expect(deriveSubjectAreaFromAcademicSubject('computer_science')).toBe('technology')
+    expect(deriveSubjectAreaFromAcademicSubject('our_surroundings')).toBe('social_studies')
+    expect(deriveSubjectAreaFromAcademicSubject('early_literacy')).toBe('english_language_arts')
+    expect(deriveSubjectAreaFromAcademicSubject('general_knowledge')).toBe('other')
+  })
+
+  it('labels them in the current language', async () => {
+    initI18n()
+    await i18n.changeLanguage('en')
+    expect(getAcademicSubjectLabel('early_literacy')).toBe('Rhymes & Reading')
+    expect(getAcademicSubjectLabel('our_surroundings')).toBe('Our Surroundings (Hamro Serofero)')
+    await i18n.changeLanguage('ne')
+    expect(getAcademicSubjectLabel('moral_education')).toBe('नैतिक शिक्षा')
+    expect(getAcademicSubjectLabel('our_surroundings')).toBe('हाम्रो सेरोफेरो')
+    expect(getAcademicSubjectLabel('mathematics')).toBe('Mathematics')
+    await i18n.changeLanguage('en')
   })
 })

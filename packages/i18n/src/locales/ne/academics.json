@@ -1,4 +1,11 @@
 {
+  "academicSubjects": {
+    "general_knowledge": "सामान्य ज्ञान",
+    "moral_education": "नैतिक शिक्षा",
+    "computer_science": "कम्प्युटर विज्ञान",
+    "early_literacy": "कविता र पठन",
+    "our_surroundings": "हाम्रो सेरोफेरो"
+  },
   "courses": {
     "errors": {
       "hasActiveSections": "{{count}} कक्षाले अझै यो पाठ्यक्रम प्रयोग गर्छन्। पहिले ती बन्द गर्नुहोस् वा सार्नुहोस्।",

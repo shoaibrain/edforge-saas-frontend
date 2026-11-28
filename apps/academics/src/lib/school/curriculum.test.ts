@@ -56,6 +56,29 @@ describe('requirement', () => {
   })
 })
 
+describe('pilot academic subjects', () => {
+  it('school-added subjects sit with optional and are school-added at any grade', () => {
+    for (const subject of ['general_knowledge', 'moral_education', 'computer_science']) {
+      const c = course(subject, subject, ['4', '9'], { academicSubject: subject, courseType: 'required' })
+      expect(subjectGroup(c)).toBe('optional')
+      expect(requirement(c)).toBe('school_added')
+      expect(subjectColumn(c, '4')).toBe('opt')
+    }
+  })
+  it('early literacy is pre-primary', () => {
+    expect(subjectGroup(course('l', 'Rhymes', ['1'], { academicSubject: 'early_literacy' }))).toBe('pre_primary')
+    expect(subjectGroup(course('l2', 'Rhymes', ['LKG', 'UKG'], { academicSubject: 'early_literacy' }))).toBe('pre_primary')
+  })
+  it('our surroundings meets the PABSON Grades 1–3 core subject', () => {
+    const surr = course('s', 'Hamro Serofero', ['1', '2', '3'], { academicSubject: 'our_surroundings' })
+    expect(subjectColumn(surr, '2')).toBe('surr')
+    expect(compulsoryColumns('PABSON', '2')).toContain('surr')
+    const [row] = gradeRows(['2'], [surr], { '2': 10 }, 'PABSON')
+    expect(row.cells.surr).toBe(1)
+    expect(row.missing).not.toContain('surr')
+  })
+})
+
 describe('grade bands', () => {
   it('maps codes to NCF bands', () => {
     expect(gradeBand('LKG')).toBe('pre')
