@@ -111,7 +111,7 @@ export function formatAuditValue(field: string, value: unknown, ctx: ChangeConte
     const token = enumToken(text)
     const word = t(`audit.enum.${token}`, { defaultValue: '' })
     if (word) return word
-    return text.includes('_') ? humanize(token) : text
+    return /_/.test(text) ? humanize(token) : text
   }
   return text
 }
