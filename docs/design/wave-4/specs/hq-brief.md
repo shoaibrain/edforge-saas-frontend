@@ -16,7 +16,7 @@ The design was approved by the owner after two independent reviews, and the plan
 
 - Approved canvas: https://claude.ai/artifact/FDk1tgR1GoSyD5fffJrp1C. It is private; ask the owner to share it. Its sources are frozen in `docs/design/wave-4/academics-exams/` in `shoaibrain/edforge-saas-frontend`.
 - Implementation plan: `docs/design/wave-4/specs/academics-exams-implementation-plan.md`, same repo. Read §1 (design review), §8 (backend asks), §9 (decisions) and §10 (delivery).
-- Backend tracking issue: the issue in `shoaibrain/edforge` titled "Wave 4 Academics exams: backend asks B1–B28".
+- Backend tracking issue: shoaibrain/edforge#1581, "Wave 4 Academics exams: backend asks B1–B28 and HQ decisions D1–D15".
 
 Ground rules we followed:
 - Production was inspected read-only on the test tenant, with writes blocked in the browser.
