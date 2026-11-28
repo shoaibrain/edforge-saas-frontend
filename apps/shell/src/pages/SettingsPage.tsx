@@ -279,7 +279,7 @@ function SettingsHome() {
               description={t('home.org.accessSub')}
               extra={census.kind === 'counted' ? t('home.org.people', { count: census.counts.people }) : undefined}
             />
-            <SettingsLinkRow to="/settings/security-policies" icon={ShieldUser} title={t('home.org.roles')} description={t('home.org.rolesSub')} />
+            <SettingsLinkRow to="/settings/roles" icon={ShieldUser} title={t('home.org.roles')} description={t('home.org.rolesSub')} />
             <SettingsLinkRow to="/settings/audit" icon={Activity} title={t('home.org.activity')} description={t('home.org.activitySub')} />
           </SettingsCard>
         )}

@@ -198,7 +198,8 @@
     "account": "Your profile",
     "security": "Sign-in & security",
     "workspace": "Workspace",
-    "schools": "School profile"
+    "schools": "School profile",
+    "roles": "Roles & permissions"
   },
   "userMenu": {
     "label": "Your account, {{name}}",

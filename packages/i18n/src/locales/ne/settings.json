@@ -3205,5 +3205,122 @@
       "addressIncomplete": "ठेगाना सेभ गर्न यी सबै भर्नुहोस्: {{fields}}।",
       "governmentIdFormatRange": "सरकारी विद्यालय ID ८ देखि १० अङ्कको हुनुपर्छ।"
     }
+  },
+  "rolesPage": {
+    "title": "भूमिका र अनुमति",
+    "lead": "हरेक विद्यालय भूमिकाले के गर्न सक्छ भन्ने EdForge ले तोक्छ। त्यो भूमिका कसलाई दिने भन्ने तपाईं <access>प्रयोगकर्ता र पहुँच</access> मा छान्नुहुन्छ। <admins>संस्था प्रशासक</admins> ले हरेक विद्यालयमा सबै काम गर्न सक्छन्।",
+    "rolesLabel": "विद्यालय भूमिका",
+    "about": {
+      "Principal": "एउटा विद्यालय चलाउँछन्",
+      "VicePrincipal": "प्रधानाध्यापकका सहायक",
+      "Teacher": "आफ्ना कक्षाको अङ्क र हाजिरी",
+      "Accountant": "शुल्क, भुक्तानी र रसिद",
+      "Counselor": "परामर्श र विद्यार्थीको हित",
+      "Nurse": "स्वास्थ्य अभिलेख र विद्यार्थीको हेरचाह",
+      "Staff": "कार्यालय र दैनिक काम",
+      "Student": "आफ्नै तालिका, अङ्क र शुल्क",
+      "Parent": "आफ्नै छोराछोरी मात्र"
+    },
+    "held_one": "{{count}} जनासँग छ →",
+    "held_other": "{{count}} जनासँग छ →",
+    "heldNobody": "अहिलेसम्म कसैसँग छैन →",
+    "heldNotCounted": "— जनासँग छ →",
+    "heldCounting": "गन्दै…",
+    "heldCappedHint": "यहाँ गन्न धेरै मानिस भए। कोसँग छ हेर्न प्रयोगकर्ता र पहुँच खोल्नुहोस्।",
+    "heldUnavailableHint": "कोसँग छ भनेर अहिले गन्न सकिएन। हेर्न प्रयोगकर्ता र पहुँच खोल्नुहोस्।",
+    "compareWith": "यससँग तुलना",
+    "compareNobody": "कोही होइन",
+    "legendLabel": "सङ्केत",
+    "legend": {
+      "allowed": "अनुमति छ",
+      "notAllowed": "अनुमति छैन",
+      "blank": "खाली: लागू हुँदैन",
+      "only": "{{role}} लाई मात्र"
+    },
+    "rowsLabel": "पङ्क्ति",
+    "allRows": "सबै",
+    "onlyDifferences": "फरक मात्र · {{count}}",
+    "noDifferences": "{{role}} र {{other}} ले उही काम गर्न सक्छन्।",
+    "table": {
+      "caption": "{{role}} ले गर्न सक्ने काम",
+      "area": "क्षेत्र",
+      "also": "अरू"
+    },
+    "summary": {
+      "none": "पहुँच छैन",
+      "all": "सबै",
+      "viewOnly": "हेर्न मात्र",
+      "most": "धेरैजसो काम",
+      "some": "केही काम"
+    },
+    "cell": {
+      "yes": "{{resource}}, {{action}}: अनुमति छ",
+      "no": "{{resource}}, {{action}}: अनुमति छैन",
+      "na": "{{resource}}, {{action}}: लागू हुँदैन",
+      "plus": "{{resource}}, {{action}}: {{role}} लाई मात्र",
+      "minus": "{{resource}}, {{action}}: {{other}} लाई मात्र"
+    },
+    "footer": "हेर्न मात्र। कुनै भूमिका बदलिँदा EdForge ले हरेक विद्यालयका लागि यी अद्यावधिक गर्छ। कुनै भूमिकालाई थप काम चाहिए आफ्नो EdForge सम्पर्क व्यक्तिलाई सोध्नुहोस्।",
+    "loading": "भूमिकाहरू लोड हुँदैछन्…",
+    "loadFailed": "भूमिकाहरू लोड गर्न सकिएन।",
+    "refused": "तपाईंको भूमिकाले विद्यालय भूमिकाहरू हेर्न मिल्दैन।",
+    "retry": "फेरि प्रयास गर्नुहोस्",
+    "denied": {
+      "title": "तपाईं भूमिका र अनुमति खोल्न सक्नुहुन्न",
+      "body": "हरेक भूमिकाले के गर्न सक्छ हेर्नुपरे संस्था प्रशासकलाई सोध्नुहोस्।"
+    },
+    "resources": {
+      "students": "विद्यार्थी",
+      "teachers": "शिक्षक",
+      "staff": "कर्मचारी",
+      "grades": "अङ्क",
+      "attendance": "हाजिरी",
+      "enrollment": "भर्ना",
+      "courses": "विषयहरू",
+      "scheduling": "तालिका",
+      "reports": "प्रतिवेदन",
+      "settings": "सेटिङ",
+      "branding": "ब्रान्डिङ",
+      "pdf-templates": "कागजात ढाँचा",
+      "billing": "बिलिङ",
+      "payroll": "तलब",
+      "expenses": "खर्च",
+      "special-programs": "विशेष कार्यक्रम",
+      "health-records": "स्वास्थ्य अभिलेख",
+      "student-portal": "विद्यार्थी पोर्टल",
+      "parent-portal": "अभिभावक पोर्टल",
+      "iemis": "सरकारी प्रतिवेदन",
+      "education-organizations": "विद्यालय र समूह",
+      "gradelevels": "कक्षाहरू",
+      "staff-assignments": "कर्मचारी जिम्मेवारी",
+      "employment-history": "रोजगारी इतिहास"
+    },
+    "categories": {
+      "academic": "शैक्षिक",
+      "student-management": "विद्यार्थी",
+      "staff-management": "कर्मचारी",
+      "finance": "वित्त",
+      "health": "स्वास्थ्य",
+      "scheduling": "तालिका",
+      "portal": "पोर्टल",
+      "administration": "प्रशासन",
+      "organization": "संस्था"
+    },
+    "actions": {
+      "view": "हेर्ने",
+      "create": "बनाउने",
+      "edit": "सम्पादन",
+      "delete": "हटाउने",
+      "manage": "व्यवस्थापन",
+      "export": "निर्यात",
+      "approve": "स्वीकृति",
+      "send": "पठाउने",
+      "configure": "मिलाउने",
+      "school": "विद्यालय सेटिङ",
+      "import": "आयात",
+      "verify-code": "कोड जाँच",
+      "view-audit": "अडिट हेर्ने",
+      "manage-templates": "ढाँचा व्यवस्थापन"
+    }
   }
 }

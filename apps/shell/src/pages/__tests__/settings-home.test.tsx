@@ -129,7 +129,7 @@ describe('Settings home', () => {
       '/settings/workspace',
       '/settings/organization',
       '/settings/access',
-      '/settings/security-policies',
+      '/settings/roles',
       '/settings/audit',
     ])
     expect(within(org).getByText('63 people')).toBeInTheDocument()

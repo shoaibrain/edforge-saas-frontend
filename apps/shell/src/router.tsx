@@ -62,7 +62,7 @@ const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/prefer
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolDetailPage = lazyRouteComponent(() => import('./pages/settings/school-detail'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
-const RBACSecurityPage = lazyRouteComponent(() => import('./pages/settings/rbac-security'))
+const RolesPage = lazyRouteComponent(() => import('./pages/settings/roles'))
 const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
@@ -587,13 +587,20 @@ const settingsAuditRoute = createRoute({
   validateSearch: validateAuditSearch,
 })
 
+const settingsRolesRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/roles',
+  component: RolesPage,
+})
+
+// The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
 const settingsSecurityPoliciesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/security-policies',
-  component: RBACSecurityPage,
-  validateSearch: (search: Record<string, unknown>) => ({
-    tab: search.tab === 'assignments' ? 'assignments' : 'roles',
-  }),
+  beforeLoad: ({ search }) => {
+    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/settings/access', replace: true })
+    throw redirect({ to: '/settings/roles', replace: true })
+  },
 })
 
 const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
@@ -973,6 +980,7 @@ const routeTree = rootRoute.addChildren([
       settingsEdOrgDetailRoute,
       settingsAccessRoute,
       settingsAuditRoute,
+      settingsRolesRoute,
       settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,

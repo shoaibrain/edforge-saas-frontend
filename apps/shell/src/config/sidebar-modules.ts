@@ -396,7 +396,7 @@ const settingsModule: ModuleConfig = {
           id: 'rbac-security',
           label: 'Roles & permissions',
           icon: ShieldUser,
-          href: '/settings/security-policies',
+          href: '/settings/roles',
           tenantRoles: ['TenantAdmin'],
         },
         {

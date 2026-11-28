@@ -3205,5 +3205,122 @@
       "addressIncomplete": "Fill in all of these to save the address: {{fields}}.",
       "governmentIdFormatRange": "The Government school ID must be 8 to 10 digits."
     }
+  },
+  "rolesPage": {
+    "title": "Roles & permissions",
+    "lead": "EdForge sets what each school role can do. You choose who holds it in <access>Users & access</access>. <admins>Organization admins</admins> can do everything at every school.",
+    "rolesLabel": "School role",
+    "about": {
+      "Principal": "Runs one school",
+      "VicePrincipal": "Deputy to the principal",
+      "Teacher": "Marks and attendance for their classes",
+      "Accountant": "Fees, payments and receipts",
+      "Counselor": "Guidance and wellbeing",
+      "Nurse": "Health records and student care",
+      "Staff": "Front office and operations",
+      "Student": "Their own timetable, marks and fees",
+      "Parent": "Their own children only"
+    },
+    "held_one": "Held by {{count}} person →",
+    "held_other": "Held by {{count}} people →",
+    "heldNobody": "Nobody yet →",
+    "heldNotCounted": "Held by — people →",
+    "heldCounting": "Counting…",
+    "heldCappedHint": "Too many people to count here. Open Users & access to see who holds it.",
+    "heldUnavailableHint": "Couldn't count who holds it right now. Open Users & access to see.",
+    "compareWith": "Compare with",
+    "compareNobody": "Nobody",
+    "legendLabel": "Key",
+    "legend": {
+      "allowed": "allowed",
+      "notAllowed": "not allowed",
+      "blank": "blank: doesn't apply",
+      "only": "only {{role}}"
+    },
+    "rowsLabel": "Rows",
+    "allRows": "All",
+    "onlyDifferences": "Only differences · {{count}}",
+    "noDifferences": "{{role}} and {{other}} can do the same things.",
+    "table": {
+      "caption": "What {{role}} can do",
+      "area": "Area",
+      "also": "Also"
+    },
+    "summary": {
+      "none": "No access",
+      "all": "Everything",
+      "viewOnly": "View only",
+      "most": "Most actions",
+      "some": "Some actions"
+    },
+    "cell": {
+      "yes": "{{resource}}, {{action}}: allowed",
+      "no": "{{resource}}, {{action}}: not allowed",
+      "na": "{{resource}}, {{action}}: doesn't apply",
+      "plus": "{{resource}}, {{action}}: only {{role}}",
+      "minus": "{{resource}}, {{action}}: only {{other}}"
+    },
+    "footer": "Read-only. EdForge updates these for every school when a role changes. Ask your EdForge contact if a role needs to do more.",
+    "loading": "Loading roles…",
+    "loadFailed": "Couldn't load the roles.",
+    "refused": "Your role can't see the school roles.",
+    "retry": "Try again",
+    "denied": {
+      "title": "You can't open Roles & permissions",
+      "body": "Ask an organization admin if you need to see what each role can do."
+    },
+    "resources": {
+      "students": "Students",
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "grades": "Grades",
+      "attendance": "Attendance",
+      "enrollment": "Enrollment",
+      "courses": "Courses",
+      "scheduling": "Scheduling",
+      "reports": "Reports",
+      "settings": "Settings",
+      "branding": "Branding",
+      "pdf-templates": "Document templates",
+      "billing": "Billing",
+      "payroll": "Payroll",
+      "expenses": "Expenses",
+      "special-programs": "Special programs",
+      "health-records": "Health records",
+      "student-portal": "Student portal",
+      "parent-portal": "Parent portal",
+      "iemis": "Government reporting",
+      "education-organizations": "Schools and groups",
+      "gradelevels": "Grade levels",
+      "staff-assignments": "Staff assignments",
+      "employment-history": "Employment history"
+    },
+    "categories": {
+      "academic": "Academics",
+      "student-management": "Students",
+      "staff-management": "Staff",
+      "finance": "Finance",
+      "health": "Health",
+      "scheduling": "Scheduling",
+      "portal": "Portals",
+      "administration": "Administration",
+      "organization": "Organization"
+    },
+    "actions": {
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "manage": "Manage",
+      "export": "Export",
+      "approve": "Approve",
+      "send": "Send",
+      "configure": "Configure",
+      "school": "School settings",
+      "import": "Import",
+      "verify-code": "Verify codes",
+      "view-audit": "View audit",
+      "manage-templates": "Manage templates"
+    }
   }
 }
