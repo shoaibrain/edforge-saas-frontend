@@ -46,13 +46,15 @@ export interface LEAFormProps {
   editId?: string
   defaultSeaId?: string
   defaultEscId?: string
+  /** The dialog title in the tenant's words (org-labels.ts); a generic one otherwise. */
+  title?: string
 }
 
 // ============================================================================
 // COMPONENT
 // ============================================================================
 
-export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscId }: LEAFormProps) {
+export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscId, title }: LEAFormProps) {
   const { t } = useTranslation('settings')
   const isEdit = mode === 'edit'
   const createMutation = useCreateLea()
@@ -175,7 +177,7 @@ export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscI
     <Modal
       open={open}
       onClose={guardedClose}
-      title={isEdit ? t('organization.forms.lea.editTitle') : t('organization.forms.lea.createTitle')}
+      title={title ?? (isEdit ? t('organization.forms.lea.editTitle') : t('organization.forms.lea.createTitle'))}
       description={t('organization.forms.lea.description')}
       size="2xl"
     >

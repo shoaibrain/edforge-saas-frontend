@@ -58,11 +58,28 @@ describe('accountCensus (interim count rule, until the server counts)', () => {
       page([person('active'), person('invited'), person('invited')], {}),
       page([person('expired'), person('disabled'), person('active')]),
     ])
-    expect(census).toEqual({ kind: 'counted', counts: { people: 6, active: 2, invited: 2, expired: 1, disabled: 1 } })
+    expect(census).toMatchObject({ kind: 'counted', counts: { people: 6, active: 2, invited: 2, expired: 1, disabled: 1 } })
   })
 
   it('counts an empty, complete list as zero', () => {
-    expect(accountCensus([page([])])).toEqual({ kind: 'counted', counts: { people: 0, active: 0, invited: 0, expired: 0, disabled: 0 } })
+    expect(accountCensus([page([])])).toMatchObject({ kind: 'counted', counts: { people: 0, active: 0, invited: 0, expired: 0, disabled: 0 } })
+  })
+
+  it('counts sign-ins in the last 30 days with the newest, and the active organization admins', () => {
+    const now = Date.parse('2026-11-27T12:00:00.000Z')
+    const census = accountCensus(
+      [
+        page([
+          person('active', { userId: 'a', firstName: 'Asha', lastName: 'Karki', globalRole: 'TenantAdmin', lastLoginAt: '2026-11-27T09:08:00.000Z' }),
+          person('active', { userId: 'b', firstName: 'Ramesh', lastName: 'Thapa', lastLoginAt: '2026-11-20T09:00:00.000Z' }),
+          person('active', { userId: 'c', lastLoginAt: '2026-09-01T09:00:00.000Z' }),
+          person('disabled', { userId: 'd', globalRole: 'TenantAdmin' }),
+        ]),
+      ],
+      undefined,
+      now,
+    )
+    expect(census).toMatchObject({ recent: { count: 2, latest: { name: 'Asha Karki', at: '2026-11-27T09:08:00.000Z' } }, activeAdmins: 1 })
   })
 
   it('shows no totals while the list is still paging under the cap', () => {
@@ -126,11 +143,18 @@ describe('filters → GET /users params', () => {
     expect(hasFilters({ school: 'school-hill' })).toBe(true)
   })
 
+  it('sends a school role from the URL as role (the Roles page "Held by" link)', () => {
+    const search = validateAccessSearch({ schoolRole: 'Teacher' })
+    expect(search.schoolRole).toBe('Teacher')
+    expect(listParamsOf(search)).toEqual({ limit: 100, role: 'Teacher' })
+  })
+
   it('sets every dropped value to undefined, so the raw URL value cannot reach GET /users', () => {
-    expect(validateAccessSearch({ account: 'bogus', role: 'Owner', view: 'grid', school: 7, q: 'a' })).toStrictEqual({
+    expect(validateAccessSearch({ account: 'bogus', role: 'Owner', schoolRole: 'Owner', view: 'grid', school: 7, q: 'a' })).toStrictEqual({
       q: undefined,
       account: undefined,
       role: undefined,
+      schoolRole: undefined,
       school: undefined,
       view: undefined,
       person: undefined,
@@ -198,7 +222,7 @@ describe('school-role chips', () => {
     ])
   })
 
-  it('no school role: a standard user has none yet, a tenant admin reaches every school', () => {
+  it('no school role: a standard user has none yet, an organization admin reaches every school', () => {
     expect(roleChips(person('invited'))).toEqual([{ kind: 'none' }])
     expect(roleChips(person('active', { globalRole: 'TenantAdmin' }))).toEqual([{ kind: 'everySchool' }])
   })
@@ -212,9 +236,14 @@ describe('row actions', () => {
     expect(actions('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' })).toEqual(['changeRole', 'disable'])
   })
 
-  it('an account that never signed in, invited or expired, can also be deleted', () => {
-    expect(actions('invited')).toEqual(['changeRole', 'disable', 'delete'])
-    expect(actions('expired')).toEqual(['changeRole', 'disable', 'delete'])
+  it('an account that never signed in, invited or expired: Cancel invitation instead of Disable (N3)', () => {
+    expect(actions('invited')).toEqual(['changeRole', 'cancelInvite'])
+    expect(actions('expired')).toEqual(['changeRole', 'cancelInvite'])
+  })
+
+  it('the last active organization admin: nothing to change or disable', () => {
+    const admin = person('active', { globalRole: 'TenantAdmin', lastLoginAt: '2026-11-20T06:00:00.000Z' })
+    expect(rowActionsOf(admin, false, true).map((a) => (a.disabled ? `${a.action} (off)` : a.action))).toEqual(['changeRole (off)', 'disable (off)'])
   })
 
   it('a disabled account: Enable, and its role stays as it is', () => {
@@ -250,8 +279,8 @@ describe('refusals in plain words (wire envelope)', () => {
 
   it('names the person where the words need them, with the tone of each', () => {
     const cases: [string, number, string, string][] = [
-      ['LAST_TENANT_ADMIN', 409, 'danger', 'Kiran is the only tenant admin who can sign in. Make someone else a tenant admin first.'],
-      ['SELF_DEACTIVATION_FORBIDDEN', 409, 'danger', "You can't disable or demote your own account. Ask another tenant admin to do it."],
+      ['LAST_TENANT_ADMIN', 409, 'danger', 'Kiran is the only organization admin who can sign in. Make someone else an organization admin first.'],
+      ['SELF_DEACTIVATION_FORBIDDEN', 409, 'danger', "You can't disable or demote your own account. Ask another organization admin to do it."],
       ['EMAIL_IN_USE', 409, 'danger', 'This email already has an account. Find the person in the list instead.'],
       ['ACCOUNT_ALREADY_ACTIVE', 409, 'warning', 'Kiran has already signed in, so there is no invite to resend.'],
       ['ACCOUNT_DISABLED', 409, 'warning', "Kiran's account is disabled. Enable it before sending a new invite."],
@@ -265,7 +294,7 @@ describe('refusals in plain words (wire envelope)', () => {
 
   it('says why a delegation was refused when the server gives a known reason', () => {
     expect(accessRefusal(wire(403, 'DELEGATION_DENIED', { reason: 'TARGET_NOT_JUNIOR' }), t)?.text).toBe(
-      'They hold a role at or above yours at this school, so only a tenant admin can change it.',
+      'They hold a role at or above yours at this school, so only an organization admin can change it.',
     )
     expect(accessRefusal(wire(403, 'DELEGATION_DENIED', { reason: 'SOMETHING_NEW' }), t)?.text).toBe('A principal can give only junior roles, and only at their own school.')
   })

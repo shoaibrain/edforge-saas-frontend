@@ -20,7 +20,24 @@ export function isCognitoError(err: unknown, code: string): boolean {
   return errorName(err) === code || errorText(err).includes(code)
 }
 
+/**
+ * The post-authentication trigger refuses an organization admin without
+ * two-step once the admin two-step date has passed (D5). Cognito reports a
+ * trigger refusal as UserLambdaValidationException, with the trigger's
+ * message inside; the trigger's exact text isn't pinned here, so any mention
+ * of two-step or MFA in it counts.
+ */
+export function isAdminTwoStepRefusal(err: unknown): boolean {
+  return isCognitoError(err, 'UserLambdaValidationException') && /mfa|two.?step|two.?factor|multi.?factor|totp/i.test(errorText(err))
+}
+
 export function signInErrorMessage(err: unknown, t: Translate): string {
+  if (isAdminTwoStepRefusal(err)) {
+    return t(
+      'settings:security.page.adminTwoStepRequired',
+      'Organization admins need two-step sign-in, and it isn’t set up on your account. Ask another organization admin or EdForge support to help you set it up.',
+    )
+  }
   if (isCognitoError(err, 'NotAuthorizedException')) {
     return /attempts exceeded/i.test(errorText(err))
       ? t('tooManyAttempts', 'Too many attempts. Please try again later.')

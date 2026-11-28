@@ -5,24 +5,24 @@
  * and consistent styling across all settings pages.
  */
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import {
-  Save,
-  Check,
   ChevronDown,
+  ChevronRight,
   AlertCircle,
   CheckCircle2,
   XCircle,
+  Hourglass,
   Info,
   X,
-  RotateCcw,
   type LucideIcon
 } from 'lucide-react'
 import { Button } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
+import { usePendingBackend, type PendingBackendItem } from '@/lib/settings/pending-backend'
 
 // ============================================================================
 // ANIMATION VARIANTS
@@ -171,118 +171,111 @@ export function SettingsSection({
 }
 
 // ============================================================================
-// SETTINGS CARD
+// SETTINGS CARD — a white card: a head (title, one line, actions), a body and
+// an optional foot line.
 // ============================================================================
 
 export interface SettingsCardProps {
-  title: string
-  description: string
-  children: ReactNode
+  title?: ReactNode
+  description?: ReactNode
+  /** Controls at the right of the head. */
+  actions?: ReactNode
+  /** A quiet line under a rule, e.g. "Changes save as you make them." */
+  footer?: ReactNode
+  children?: ReactNode
+  as?: 'section' | 'aside'
+  /** Names the card when it has no title. */
+  label?: string
   className?: string
+  bodyClassName?: string
 }
 
-export function SettingsCard({ 
-  title, 
-  description, 
-  children,
-  className 
-}: SettingsCardProps) {
-  return (
-    <div className={cn(
-      'flex items-center justify-between p-4 rounded-xl',
-      'bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))]',
-      className
-    )}>
-      <div>
-        <p className="font-medium text-[rgb(var(--text-primary))]">{title}</p>
-        <p className="text-sm text-[rgb(var(--text-tertiary))]">{description}</p>
-      </div>
-      {children}
-    </div>
-  )
-}
-
-// ============================================================================
-// SETTINGS FORM CARD
-// ============================================================================
-
-export interface SettingsFormCardProps {
-  title?: string
-  description?: string
-  icon?: LucideIcon
-  children: ReactNode
-  className?: string
-}
-
-export function SettingsFormCard({
+export function SettingsCard({
   title,
   description,
-  icon: Icon,
+  actions,
+  footer,
   children,
+  as: Tag = 'section',
+  label,
   className,
-}: SettingsFormCardProps) {
+  bodyClassName,
+}: SettingsCardProps) {
+  const headingId = useId()
   return (
-    <motion.div
-      variants={fadeInUp}
+    <Tag
+      aria-labelledby={title ? headingId : undefined}
+      aria-label={title ? undefined : label}
       className={cn(
-        'p-5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]',
-        className
+        'rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))]',
+        className,
       )}
     >
-      {(title || Icon) && (
-        <div className="flex items-center gap-2 mb-4">
-          {Icon && <Icon className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />}
-          {title && (
-            <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{title}</h3>
-          )}
+      {(title || actions) && (
+        <div className="flex flex-wrap items-start gap-3 px-5.5 pt-4.5">
+          <div className="min-w-0">
+            {title && (
+              <h2 id={headingId} className="m-0 flex items-center gap-2 text-lg font-semibold leading-6 text-[rgb(var(--text-primary))]">
+                {title}
+              </h2>
+            )}
+            {description && <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{description}</p>}
+          </div>
+          {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
         </div>
       )}
-      {description && (
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mb-4">{description}</p>
+      {children !== undefined && children !== null && (
+        <div className={cn('flex flex-col gap-4 px-5.5 pb-5 pt-4', bodyClassName)}>{children}</div>
       )}
-      <div className="space-y-4">
-        {children}
-      </div>
-    </motion.div>
+      {footer && (
+        <div className="flex items-center gap-2.5 border-t border-[rgb(var(--border-secondary))] px-5.5 py-3 text-sm text-[rgb(var(--text-tertiary))]">
+          {footer}
+        </div>
+      )}
+    </Tag>
   )
 }
 
 // ============================================================================
-// SETTINGS ROW
+// SETTINGS ROW — a setting: its name and one line on the left, its value or
+// control on the right. Rows stack inside a card body with rules between them.
 // ============================================================================
 
 export interface SettingsRowProps {
-  icon: LucideIcon
-  title: string
-  description: string
-  action: ReactNode
+  title: ReactNode
+  description?: ReactNode
+  /** The value or control. */
+  action?: ReactNode
+  icon?: LucideIcon
+  /** Stack the control under the text, for wide controls such as chips. */
+  stacked?: boolean
   className?: string
 }
 
-export function SettingsRow({ 
-  icon: Icon, 
-  title, 
-  description, 
-  action,
-  className 
-}: SettingsRowProps) {
+export function SettingsRow({ icon: Icon, title, description, action, stacked, className }: SettingsRowProps) {
+  const titleId = useId()
   return (
-    <div className={cn(
-      'flex items-center justify-between p-4 rounded-xl',
-      'bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))]',
-      'hover:border-[rgb(var(--border-secondary))] transition-colors',
-      className
-    )}>
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-[rgb(var(--background-tertiary))]">
-          <Icon className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-        </div>
-        <div>
-          <p className="font-medium text-[rgb(var(--text-primary))]">{title}</p>
-          <p className="text-sm text-[rgb(var(--text-tertiary))]">{description}</p>
-        </div>
-      </div>
-      {action}
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      className={cn(
+        'grid items-center gap-4 border-t border-[rgb(var(--border-secondary))] py-3.5 first:border-t-0 first:pt-1',
+        stacked ? 'grid-cols-1 gap-2.5' : 'grid-cols-[minmax(0,1fr)_auto]',
+        className,
+      )}
+    >
+      <span className="flex min-w-0 items-start gap-3">
+        {Icon && <Icon className="mt-0.5 h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />}
+        <span className="min-w-0">
+          <b id={titleId} className="block text-sm font-semibold text-[rgb(var(--text-primary))]">
+            {title}
+          </b>
+          {description && <span className="block text-sm text-[rgb(var(--text-secondary))]">{description}</span>}
+        </span>
+      </span>
+      {action && (
+        <span className={cn('flex flex-wrap items-center gap-2.5 text-sm font-semibold', !stacked && 'justify-end')}>{action}</span>
+      )}
     </div>
   )
 }
@@ -465,117 +458,6 @@ export function SettingsAlert({
 }
 
 // ============================================================================
-// SAVE BUTTON
-// ============================================================================
-
-export interface SaveButtonProps {
-  isDirty: boolean
-  isSaving: boolean
-  saveSuccess: boolean
-  className?: string
-}
-
-export function SaveButton({ isDirty, isSaving, saveSuccess, className }: SaveButtonProps) {
-  return (
-    <Button 
-    variant="outline"
-      type="submit" 
-      disabled={!isDirty || isSaving} 
-      className={cn('min-w-28', className)}
-    >
-      <AnimatePresence mode="wait">
-        {isSaving ? (
-          <motion.div 
-            key="saving" 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="flex items-center gap-2"
-          >
-            <motion.div 
-              animate={{ rotate: 360 }} 
-              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }} 
-              className="w-4 h-4 border-2 border-[rgb(var(--border-secondary))] border-t-white rounded-full" 
-            />
-            Saving...
-          </motion.div>
-        ) : saveSuccess ? (
-          <motion.div 
-            key="success" 
-            initial={{ opacity: 0, scale: 0.8 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="flex items-center gap-2"
-          >
-            <Check className="w-4 h-4" />
-            Saved!
-          </motion.div>
-        ) : (
-          <motion.div 
-            key="default" 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="flex items-center gap-2"
-          >
-            <Save className="w-4 h-4" />
-            Save
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Button>
-  )
-}
-
-// ============================================================================
-// QUICK ACTION PILL
-// ============================================================================
-
-export interface QuickActionProps {
-  label: string
-  icon: LucideIcon
-  href: string
-  delay?: number
-  /** Signature glyph for this pill; falls back to the original icon + generic motion. */
-  signature?: IconName
-}
-
-export function QuickActionPill({ label, icon: Icon, href, delay = 0, signature }: QuickActionProps) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: delay * 0.05, duration: 0.3 }}
-    >
-      {/* ef-motion on the focusable <a> drives the icon signature on hover + focus-visible. */}
-      <Link to={href} className="ef-motion block">
-        <motion.div
-          whileHover={{ scale: 1.02, y: -2 }}
-          whileTap={{ scale: 0.98 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-          className={cn(
-            'flex items-center gap-2 px-4 py-2.5 rounded-full',
-            'border border-[rgb(var(--border-primary))]',
-            'bg-[rgb(var(--background-secondary))]',
-            'hover:bg-[rgb(var(--background-tertiary))] hover:border-[rgb(var(--border-focus)/0.35)]',
-            'transition-colors cursor-pointer'
-          )}
-        >
-          <AnimatedIcon
-            name={signature}
-            icon={Icon}
-            size={16}
-            applyAccent={false}
-            className="text-[rgb(var(--text-tertiary))]"
-          />
-          <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{label}</span>
-        </motion.div>
-      </Link>
-    </motion.div>
-  )
-}
-
-// ============================================================================
 // SETTINGS SKELETON
 // ============================================================================
 
@@ -627,16 +509,6 @@ export function SettingsSkeleton({
 }
 
 // ============================================================================
-// SETTINGS DIVIDER
-// ============================================================================
-
-export function SettingsDivider({ className }: { className?: string }) {
-  return (
-    <div className={cn('border-t border-[rgb(var(--border-primary))]', className)} />
-  )
-}
-
-// ============================================================================
 // SETTINGS EMPTY STATE
 // ============================================================================
 
@@ -674,7 +546,8 @@ export function SettingsEmptyState({
 }
 
 // ============================================================================
-// UNSAVED CHANGES BAR
+// SAVE BAR — sticks to the bottom of the pane while a form has changes. The
+// message says what saving does ("Everyone will see you as Asha Karki").
 // ============================================================================
 
 export interface UnsavedChangesBarProps {
@@ -682,41 +555,30 @@ export interface UnsavedChangesBarProps {
   onReset: () => void
   onSave: () => void
   isSaving?: boolean
-  message?: string
+  message?: ReactNode
+  /** e.g. "Save for all 6 schools". */
+  saveLabel?: string
 }
 
-export function UnsavedChangesBar({
-  isDirty,
-  onReset,
-  onSave,
-  isSaving = false,
-  message = 'You have unsaved changes',
-}: UnsavedChangesBarProps) {
+export function UnsavedChangesBar({ isDirty, onReset, onSave, isSaving = false, message, saveLabel }: UnsavedChangesBarProps) {
+  const { t } = useTranslation('settings')
+  if (!isDirty) return null
   return (
-    <AnimatePresence>
-      {isDirty && (
-        <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-6 py-4 bg-[rgb(var(--background-primary))] rounded-2xl shadow-2xl border border-[rgb(var(--border-primary))]"
-        >
-          <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
-            {message}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onReset} disabled={isSaving}>
-              <RotateCcw className="w-4 h-4 mr-1.5" />
-              Reset
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onSave} isLoading={isSaving}>
-              <Save className="w-4 h-4 mr-1.5" />
-              Save Changes
-            </Button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div
+      role="region"
+      aria-label={t('parts.saveBar.label')}
+      className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] py-2.5 pl-4.5 pr-3 shadow-overlay"
+    >
+      <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-primary))]" aria-live="polite">
+        {message ?? t('parts.saveBar.unsaved')}
+      </span>
+      <Button type="button" variant="outline" onClick={onReset} disabled={isSaving}>
+        {t('parts.saveBar.discard')}
+      </Button>
+      <Button type="button" variant="primary" onClick={onSave} isLoading={isSaving}>
+        {saveLabel ?? t('common.save')}
+      </Button>
+    </div>
   )
 }
 
@@ -749,6 +611,117 @@ export function SettingsFieldRow({ label, description, children, inline, classNa
         {children}
       </div>
     </div>
+  )
+}
+
+// ============================================================================
+// PAGE FRAME — the breadcrumb names the page, so the heading is for screen
+// readers; one lead line says what the page is for.
+// ============================================================================
+
+export interface SettingsFrameProps {
+  title: string
+  lead?: ReactNode
+  /** `narrow` for single-column pages (Preferences, Sign-in & security). */
+  width?: 'wide' | 'narrow'
+  children: ReactNode
+  className?: string
+}
+
+export function SettingsFrame({ title, lead, width = 'wide', children, className }: SettingsFrameProps) {
+  return (
+    <div
+      className={cn(
+        'mx-auto flex w-full flex-col gap-4.5 px-4 pb-9 pt-6 sm:px-7',
+        width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl',
+        className,
+      )}
+    >
+      <h1 className="sr-only">{title}</h1>
+      {lead && <p className="m-0 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{lead}</p>}
+      {children}
+    </div>
+  )
+}
+
+// ============================================================================
+// CARD + RAIL — the editable card on the left, a sticky summary on the right.
+// One column below lg.
+// ============================================================================
+
+export function SettingsSplit({ children, rail, className }: { children: ReactNode; rail: ReactNode; className?: string }) {
+  return (
+    <div className={cn('grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]', className)}>
+      <div className="flex min-w-0 flex-col gap-4.5">{children}</div>
+      <div className="flex flex-col gap-4.5 lg:sticky lg:top-3">{rail}</div>
+    </div>
+  )
+}
+
+/** A small caps label over a group of fields or lines. */
+export function SettingsEyebrow({ children }: { children: ReactNode }) {
+  return <span className="text-2xs font-semibold uppercase leading-4 tracking-wider text-[rgb(var(--text-tertiary))]">{children}</span>
+}
+
+/** A label and a value on one line, as in a rail. */
+export function SettingsLine({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <span className="text-[rgb(var(--text-secondary))]">{label}</span>
+      <span className="text-right text-[rgb(var(--text-primary))]">{children}</span>
+    </div>
+  )
+}
+
+// ============================================================================
+// LINK ROW — a page to open from Settings home: glyph, name, one line, a
+// quiet extra on the right.
+// ============================================================================
+
+export interface SettingsLinkRowProps {
+  to: string
+  icon: LucideIcon
+  title: string
+  description: string
+  extra?: ReactNode
+}
+
+export function SettingsLinkRow({ to, icon: Icon, title, description, extra }: SettingsLinkRowProps) {
+  return (
+    <Link
+      to={to}
+      className="group grid min-h-14 grid-cols-[20px_minmax(0,1fr)_auto_16px] items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] px-5.5 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--border-focus))]"
+    >
+      <Icon className="h-5 w-5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+      <span className="min-w-0">
+        <b className="block text-sm font-semibold">{title}</b>
+        <span className="block text-sm text-[rgb(var(--text-secondary))]">{description}</span>
+      </span>
+      <span className="text-xs text-[rgb(var(--text-tertiary))]">{extra}</span>
+      <ChevronRight
+        className="h-4 w-4 text-[rgb(var(--text-tertiary))] transition-transform group-hover:translate-x-0.5 group-hover:text-[rgb(var(--text-primary))]"
+        aria-hidden="true"
+      />
+    </Link>
+  )
+}
+
+// ============================================================================
+// WAITING ON THE BACKEND — the note beside a disabled control whose server
+// side is not built yet. See lib/settings/pending-backend.ts.
+// ============================================================================
+
+export function WaitingOnBackend({ item, className }: { item: PendingBackendItem; className?: string }) {
+  const { t } = useTranslation('settings')
+  usePendingBackend(item)
+  return (
+    <span
+      data-pending-backend={item}
+      className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]', className)}
+    >
+      <Hourglass className="h-3.5 w-3.5" aria-hidden="true" />
+      {t('parts.waitingOnBackend')}
+    </span>
   )
 }
 

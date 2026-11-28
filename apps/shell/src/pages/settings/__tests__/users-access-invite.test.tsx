@@ -183,12 +183,12 @@ describe('Invite a person', () => {
     expect(await screen.findByRole('heading', { name: 'Robin Example' })).toBeInTheDocument()
   })
 
-  it('invites a tenant admin and gives the school role after the account exists', async () => {
+  it('invites an organization admin and gives the school role after the account exists', async () => {
     const user = userEvent.setup()
     renderAt('/settings/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
-    await user.click(within(dialog).getByRole('radio', { name: /Tenant admin/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Organization admin/ }))
     await user.click(within(dialog).getByRole('button', { name: /^School\b(?! role)/ }))
     await user.click(screen.getByRole('option', { name: 'Hillside School' }))
     await user.click(within(dialog).getByRole('button', { name: /^School role/ }))

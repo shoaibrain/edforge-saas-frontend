@@ -118,8 +118,8 @@ afterEach(() => resetSchoolContext())
 describe('row "More actions"', () => {
   it.each([
     ['active', 'Avery Example', ['Change role', 'Disable…']],
-    ['invited, never signed in', 'Blake Example', ['Change role', 'Disable…', 'Delete…']],
-    ['expired, never signed in', 'Casey Example', ['Change role', 'Disable…', 'Delete…']],
+    ['invited, never signed in', 'Blake Example', ['Change role', 'Cancel invitation…']],
+    ['expired, never signed in', 'Casey Example', ['Change role', 'Cancel invitation…']],
     ['disabled', 'Drew Example', ['Change role (off)', 'Enable']],
     ['your own', 'Asha Admin', ['Change role (off)', 'Disable… (off)']],
   ])('an %s account offers %s', async (_state, name, items) => {
@@ -137,11 +137,11 @@ describe('change the global role', () => {
     const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
     expect(within(dialog).getByText('School roles stay as they are. Only the global role changes.')).toBeInTheDocument()
     expect(within(dialog).getByRole('radio', { name: /^Standard user · now/ })).not.toBeChecked()
-    expect(within(dialog).getByRole('radio', { name: /^Tenant admin/ })).toBeChecked()
+    expect(within(dialog).getByRole('radio', { name: /^Organization admin/ })).toBeChecked()
     expect(within(dialog).getByText('Sees only what their school roles allow.')).toBeInTheDocument()
     expect(within(dialog).getByText('Every school and every setting, including this page.')).toBeInTheDocument()
     expect(within(dialog).getByText('Avery will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Make tenant admin' })).toBeEnabled()
+    expect(within(dialog).getByRole('button', { name: 'Make organization admin' })).toBeEnabled()
 
     await user.click(within(dialog).getByRole('radio', { name: /^Standard user/ }))
     expect(within(dialog).getByRole('button', { name: 'Make standard user' })).toBeDisabled()
@@ -152,10 +152,10 @@ describe('change the global role', () => {
     renderPage()
     await pick(user, 'Avery Example', 'Change role')
     const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
-    await user.click(within(dialog).getByRole('button', { name: 'Make tenant admin' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Make organization admin' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/users/user-a/global-role', { globalRole: 'TenantAdmin' }))
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Avery is now a tenant admin.', { description: 'They were signed out of 2 devices and will sign in again with the new access.' }),
+      expect(toast.success).toHaveBeenCalledWith('Avery is now an organization admin.', { description: 'They were signed out of 2 devices and will sign in again with the new access.' }),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(listReads()).toBeGreaterThan(1))
@@ -179,7 +179,7 @@ describe('change the global role', () => {
     await pick(user, 'Eli Example', 'Change role')
     const dialog = await screen.findByRole('dialog', { name: "Change Eli Example's global role" })
     await user.click(within(dialog).getByRole('button', { name: 'Make standard user' }))
-    expect(await within(dialog).findByText('Eli is the only tenant admin who can sign in. Make someone else a tenant admin first.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Eli is the only organization admin who can sign in. Make someone else an organization admin first.')).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -190,7 +190,7 @@ describe('change the global role', () => {
     renderPage()
     await pick(user, 'Avery Example', 'Change role')
     const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
-    await user.click(within(dialog).getByRole('button', { name: 'Make tenant admin' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Make organization admin' }))
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith('Someone changed this person a moment ago. We reloaded their details; check and try again.', { id: 'version-conflict' }),
     )
@@ -220,7 +220,7 @@ describe('disable, enable and delete', () => {
     await pick(user, 'Avery Example', 'Disable…')
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
     await user.click(within(dialog).getByRole('button', { name: 'Disable account' }))
-    expect(await within(dialog).findByText("You can't disable or demote your own account. Ask another tenant admin to do it.")).toBeInTheDocument()
+    expect(await within(dialog).findByText("You can't disable or demote your own account. Ask another organization admin to do it.")).toBeInTheDocument()
   })
 
   it('enables a disabled account straight away', async () => {
@@ -235,23 +235,23 @@ describe('disable, enable and delete', () => {
   it('deletes an account that never signed in after confirming', async () => {
     const user = userEvent.setup()
     renderPage()
-    await pick(user, 'Blake Example', 'Delete…')
-    const dialog = await screen.findByRole('dialog', { name: "Delete Blake Example's account?" })
-    expect(within(dialog).getByText('They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.')).toBeInTheDocument()
+    await pick(user, 'Blake Example', 'Cancel invitation…')
+    const dialog = await screen.findByRole('dialog', { name: "Cancel Blake Example's invitation?" })
+    expect(within(dialog).getByText('Their sign-in link stops working and any school role they hold ends. They stay in the list as disabled, so their history is kept.')).toBeInTheDocument()
     expect(apiDelete).not.toHaveBeenCalled()
-    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel invitation' }))
     await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/users/user-b'))
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Blake Example's account was deleted. Their invite no longer works."))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Blake Example's invitation was cancelled."))
   })
 
   it('shows a delete refusal in place', async () => {
     const user = userEvent.setup()
     mock(apiDelete).mockRejectedValue(refused(409, 'LAST_TENANT_ADMIN', '/users/user-c'))
     renderPage()
-    await pick(user, 'Casey Example', 'Delete…')
-    const dialog = await screen.findByRole('dialog', { name: "Delete Casey Example's account?" })
-    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
-    expect(await within(dialog).findByText('Casey is the only tenant admin who can sign in. Make someone else a tenant admin first.')).toBeInTheDocument()
+    await pick(user, 'Casey Example', 'Cancel invitation…')
+    const dialog = await screen.findByRole('dialog', { name: "Cancel Casey Example's invitation?" })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel invitation' }))
+    expect(await within(dialog).findByText('Casey is the only organization admin who can sign in. Make someone else an organization admin first.')).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
   })
 })
@@ -279,7 +279,7 @@ describe('bulk actions', () => {
     expect(apiPatch).toHaveBeenCalledWith('/users/user-e', { status: 'inactive' })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('1 account disabled.'))
     expect(await within(dialog).findByText("1 person wasn't changed")).toBeInTheDocument()
-    expect(within(dialog).getByText(/Eli is the only tenant admin who can sign in\./)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Eli is the only organization admin who can sign in\./)).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: /Disable/ })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
@@ -291,11 +291,11 @@ describe('bulk actions', () => {
     const bar = await select(user, ['Avery Example', 'Blake Example', 'Eli Example'])
     await user.click(within(bar).getByRole('button', { name: /^Change role/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Change the global role of 1 person' })
-    await user.click(within(dialog).getByRole('radio', { name: /^Tenant admin/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /^Organization admin/ }))
     expect(within(dialog).getByRole('heading', { name: 'Change the global role of 2 people' })).toBeInTheDocument()
     expect(within(dialog).getByText('Not included: Eli Example (already has this role).')).toBeInTheDocument()
     expect(within(dialog).getByText('Each of them will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Make tenant admin' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Make organization admin' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(2))
     expect(apiPatch).toHaveBeenCalledWith('/users/user-a/global-role', { globalRole: 'TenantAdmin' })
     expect(apiPatch).toHaveBeenCalledWith('/users/user-b/global-role', { globalRole: 'TenantAdmin' })

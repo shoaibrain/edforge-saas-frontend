@@ -1,740 +1,329 @@
 /**
- * Organization Settings Page
+ * Organization (/settings/organization): every school, grouped by its local
+ * education agency in the tenant's words (org-labels.ts, N1), with the
+ * education authority and groups in the rail. Organization admins only (N2):
+ * only they change the authority, districts and groups (rule 5).
  *
- * Displays the education organization hierarchy tree with SEA → LEA → School structure.
- * Includes quick actions for creating orgs and stats overview.
+ * No "schools without a district" warning: no report reads that link (P-004).
+ * No school-year column: there is no per-school summary, so it would take a
+ * call per row (BA15).
  */
 
-import { useState, useCallback, useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Building2,
-  Landmark,
-  School,
-  Plus,
-  Network,
-  AlertTriangle,
-} from 'lucide-react'
-import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useTranslation } from '@edforge/i18n'
-import { usePermission } from '@edforge/abac'
-import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { extractApiErrorMessage } from '@edforge/api-client'
-import { apiPatch } from '@/lib/api'
-import {
-  useOrganizationHierarchy,
-  useStateEducationAgency,
-  useDeleteLea,
-  useDeleteEsc,
-  edOrgKeys,
-} from '@/hooks/useEducationOrgs'
-import {
-  SettingsPageHeader,
-  SettingsSkeleton,
-  SettingsEmptyState,
-  staggerChildren,
-  fadeInUp,
-} from '@/components/settings/SettingsShared'
-import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
-import { OrganizationHierarchyTree } from '@/components/settings/OrganizationHierarchyTree'
-import type { TreeNodeAction } from '@/components/settings/OrganizationHierarchyTree'
-import { OrphanedSchoolsBanner } from '@/components/settings/OrphanedSchoolsBanner'
+import { Plus, Search } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { Button, Input, InlineAlert, Modal, ModalFooter, StatusBadge } from '@edforge/ui'
+import type { School } from '@edforge/types'
+import { useAuthStore } from '@/stores/auth.store'
+import { useShell } from '@/lib/shell-context'
+import { useIsPabson } from '@/lib/settings/archetype'
+import { orgLabelKeys } from '@/lib/settings/org-labels'
+import { serverErrorMessage } from '@/lib/settings/server-errors'
+import { monogramOf } from '@/lib/shell-people'
+import { groupSchools, type SchoolGroup as Group } from '@/lib/settings/organization'
+import { edOrgKeys, useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
+import { deleteLocalEducationAgency } from '@/services/education-org.service'
+import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
-import { ESCForm } from '@/components/settings/ESCForm'
-import { OrgNetworkManager } from '@/components/settings/OrgNetworkManager'
-import { OrgSetupOnboarding } from '@/components/settings/OrgSetupOnboarding'
+import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
-import { SchoolAssignmentManager } from '@/components/settings/SchoolAssignmentManager'
-import { useModalState } from '@/hooks/useModalState'
-import type { HierarchyNode } from '@aibrains/shared-types'
+import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
 
-// ============================================================================
-// ============================================================================
-// TAB BUTTON
-// ============================================================================
-
-type TabId = 'hierarchy' | 'networks' | 'details'
-
-function TabButton({
-  id,
-  label,
-  activeTab,
-  onSelect,
-}: {
-  id: TabId
-  label: string
-  activeTab: TabId
-  onSelect: (id: TabId) => void
-}) {
-  const isActive = activeTab === id
-
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(id)}
-      className={`relative px-4 py-2 text-sm font-medium transition-colors ${
-        isActive
-          ? 'text-[rgb(var(--action-secondary-fg))] '
-          : 'text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))]'
-      }`}
-      role="tab"
-      aria-selected={isActive}
-    >
-      {label}
-      {isActive && (
-        <motion.div
-          layoutId="org-tab-indicator"
-          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--action-primary-bg))] rounded-full"
-          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-        />
-      )}
-    </button>
-  )
+const STATUS_TONE: Record<string, 'success' | 'info' | 'warning' | 'neutral'> = {
+  active: 'success',
+  setup: 'info',
+  suspended: 'warning',
+  inactive: 'neutral',
+  closed: 'neutral',
 }
 
-// ============================================================================
-// DELETE CONFIRMATION MODAL
-// ============================================================================
-
-function DeleteEdOrgModal({
-  open,
-  onClose,
-  node,
-}: {
-  open: boolean
-  onClose: () => void
-  node: HierarchyNode | null
-}) {
+function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null; onClose: () => void; labels: Record<string, string> }) {
   const { t } = useTranslation('settings')
-  const [confirmText, setConfirmText] = useState('')
-  const deleteLeaMutation = useDeleteLea()
-  const deleteEscMutation = useDeleteEsc()
-
-  if (!node) return null
-
-  const isLea = node.type === 'localEducationAgency'
-  const schoolCount = node.schoolCount || 0
-  const requiresTyping = isLea && schoolCount > 0
-  const entityLabel = isLea ? t('organization.entities.district') : t('organization.entities.serviceCenter')
-  const isPending = deleteLeaMutation.isPending || deleteEscMutation.isPending
-  const canConfirm = !requiresTyping || confirmText === node.name
-
-  const handleDelete = () => {
-    if (!canConfirm) return
-    const mutation = isLea ? deleteLeaMutation : deleteEscMutation
-    mutation.mutate(node.id, {
-      onSuccess: () => {
-        setConfirmText('')
-        onClose()
-      },
-    })
-  }
-
-  const handleClose = () => {
-    setConfirmText('')
+  const queryClient = useQueryClient()
+  const [typed, setTyped] = useState('')
+  const close = () => {
+    setTyped('')
     onClose()
   }
-
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteLocalEducationAgency(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
+      void queryClient.invalidateQueries({ queryKey: edOrgKeys.leas() })
+      toast.success(t('organization.page.deleted', { name: group?.name }))
+      close()
+    },
+    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+  })
+  if (!group?.id) return null
+  const linked = group.schools.length
+  const mustType = linked > 0
   return (
     <Modal
-      open={open}
-      onClose={handleClose}
-      title={t('organization.delete.title', { entity: entityLabel })}
-      description={t('organization.delete.description', { name: node.name })}
-      size="md"
+      open
+      onClose={close}
+      title={t('organization.page.deleteTitle', { name: group.name })}
+      description={linked > 0 ? t('organization.page.deleteLinked', { count: linked, local: t(labels.local) }) : t('organization.page.deleteEmpty')}
+      size="sm"
     >
-      <div className="space-y-4 py-2">
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)]0/10 border border-[rgb(var(--state-danger-border)/0.35)]">
-          <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <p className="font-medium text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">{t('organization.delete.irreversible')}</p>
-            {isLea && schoolCount > 0 && (
-              <p className="mt-1 text-[rgb(var(--text-secondary))]">
-                {t('organization.delete.schoolsBecomeUnassigned', { count: schoolCount })}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {requiresTyping && (
-          <div>
-            <label className="block text-sm text-[rgb(var(--text-secondary))] mb-1.5">
-              {t('organization.delete.typeToConfirm', { name: node.name })}
-            </label>
-            <input
-              type="text"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={node.name}
-              className="w-full px-3 py-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] text-sm text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] focus:border-[rgb(var(--state-danger-border))] transition-colors"
-            />
-          </div>
-        )}
-      </div>
-
+      {mustType && (
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span>{t('organization.page.typeName', { name: group.name })}</span>
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+        </label>
+      )}
       <ModalFooter>
-        <Button variant="outline" onClick={handleClose} disabled={isPending}>
-          {t('organization.actions.cancel')}
+        <Button variant="outline" onClick={close} disabled={remove.isPending}>
+          {t('common.cancel')}
         </Button>
-        <Button
-          variant="danger"
-          onClick={handleDelete}
-          disabled={!canConfirm || isPending}
-          isLoading={isPending}
-        >
-          {t('organization.delete.confirmAction', { entity: entityLabel })}
+        <Button variant="danger" isLoading={remove.isPending} disabled={mustType && typed !== group.name} onClick={() => remove.mutate(group.id!)}>
+          {t('common.delete')}
         </Button>
       </ModalFooter>
     </Modal>
   )
 }
 
-// ============================================================================
-// EMPTY STATE (No Hierarchy)
-// ============================================================================
-
-function OrgEmptyState({ onSetupSea }: { onSetupSea?: () => void }) {
-  const { t } = useTranslation('settings')
-  const canManage = usePermission('manage', 'education-organizations')
-
-  return (
-    <div className="relative min-h-[calc(100vh-300px)] flex flex-col">
-      {/* Gradient background */}
-      <div className="absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-[rgb(var(--state-info-bg)/0.12)] rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[rgb(var(--action-primary-bg))]/5 rounded-full blur-3xl" />
-      </div>
-
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        {/* Animated icon */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative mb-8"
-        >
-          <motion.div
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative"
-          >
-            <div className="w-28 h-28 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-info-fg))] via-[rgb(var(--state-info-fg))] to-[rgb(var(--action-primary-bg))] flex items-center justify-center shadow-2xl shadow-indigo-500/30">
-              <Network className="w-14 h-14 text-[rgb(var(--action-primary-fg))]" strokeWidth={1.5} />
-            </div>
-            <motion.div
-              className="absolute inset-0 rounded-2xl border-2 border-[rgb(var(--state-info-border)/0.40)]"
-              animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0, 0.5] }}
-              transition={{ duration: 2.5, repeat: Infinity, ease: 'easeOut' }}
-            />
-          </motion.div>
-
-          {/* Orbiting org type icons */}
-          {[
-            { Icon: Landmark, color: 'rgb(99, 102, 241)', angle: 0 },
-            { Icon: Building2, color: 'rgb(20, 184, 166)', angle: 120 },
-            { Icon: School, color: 'rgb(6, 182, 212)', angle: 240 },
-          ].map(({ Icon, color, angle }, i) => (
-            <motion.div
-              key={i}
-              // allow-presentation-style: decorative orbiting org-type icon, per-item brand tint
-              className="absolute w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ background: `${color}20`, left: '50%', top: '50%' }}
-              animate={{
-                x: [
-                  Math.cos(((angle) * Math.PI) / 180) * 70,
-                  Math.cos(((angle + 180) * Math.PI) / 180) * 70,
-                  Math.cos(((angle + 360) * Math.PI) / 180) * 70,
-                ],
-                y: [
-                  Math.sin(((angle) * Math.PI) / 180) * 70,
-                  Math.sin(((angle + 180) * Math.PI) / 180) * 70,
-                  Math.sin(((angle + 360) * Math.PI) / 180) * 70,
-                ],
-                opacity: [0.6, 1, 0.6],
-              }}
-              transition={{ duration: 10, repeat: Infinity, ease: 'linear', delay: i * 0.5 }}
-            >
-              <Icon
-                // allow-presentation-style: decorative icon uses its per-item brand tint
-                className="w-4 h-4"
-                style={{ color }}
-              />
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Text */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.5 }}
-          className="text-center max-w-lg mb-8"
-        >
-          <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))] mb-3 tracking-tight">
-            {t('organization.empty.title')}
-          </h2>
-          <p className="text-[rgb(var(--text-secondary))] leading-relaxed">
-            {t('organization.empty.description')}
-          </p>
-        </motion.div>
-
-        {/* CTA */}
-        {canManage && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.5 }}
-            className="flex items-center gap-3"
-          >
-            <Button
-              onClick={onSetupSea}
-              className="gap-2 bg-gradient-to-r from-[rgb(var(--state-info-fg))] to-[rgb(var(--action-primary-bg))] hover:from-[rgb(var(--state-info-fg))] hover:to-[rgb(var(--action-primary-bg-hover))] shadow-lg shadow-indigo-500/25"
-            >
-              <Landmark className="w-4 h-4" />
-              {t('organization.actions.setUpStateAgency')}
-            </Button>
-          </motion.div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// ORGANIZATION SETTINGS PAGE
-// ============================================================================
-
 export default function OrganizationSettingsPage() {
   const { t } = useTranslation('settings')
-  const [activeTab, setActiveTab] = useState<TabId>('hierarchy')
-  const canManage = usePermission('manage', 'education-organizations')
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [showAllSchoolsManager, setShowAllSchoolsManager] = useState(false)
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = user?.globalRole === 'TenantAdmin'
+  const isPabson = useIsPabson()
+  const labels = orgLabelKeys(isPabson)
+  const { tenantName, availableSchools } = useShell()
+  const hierarchy = useOrganizationHierarchy(isAdmin)
+  const sea = useStateEducationAgency(isAdmin)
+  const [query, setQuery] = useState('')
+  const [seaOpen, setSeaOpen] = useState(false)
+  const [lea, setLea] = useState<{ mode: 'create' | 'edit'; id?: string } | null>(null)
+  const [deleting, setDeleting] = useState<Group | null>(null)
+  const [moving, setMoving] = useState<{ schoolId: string; schoolName: string; leaId: string | null; leaName: string | null } | null>(null)
 
-  // Modal state for each entity type
-  const seaModal = useModalState<null>()
-  const leaModal = useModalState<{ id: string; seaId?: string; escId?: string }>()
-  const escModal = useModalState<{ id: string }>()
-  const deleteModal = useModalState<HierarchyNode>()
-  const schoolReassignModal = useModalState<{ 
-    schoolId: string
-    schoolName: string
-    currentLeaId?: string | null
-    currentLeaName?: string | null
-  }>()
-
-  const {
-    data: hierarchy,
-    isLoading: hierarchyLoading,
-    isError: hierarchyError,
-  } = useOrganizationHierarchy()
-
-  const { data: sea } = useStateEducationAgency()
-
-  // Unassign school mutation
-  const unassignSchoolMutation = useMutation({
-    mutationFn: async (schoolId: string) => {
-      await apiPatch(`/schools/${schoolId}`, { localEducationAgencyId: null })
-    },
-    onSuccess: (_, schoolId) => {
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
-      queryClient.invalidateQueries({ queryKey: ['schools'] })
-      queryClient.invalidateQueries({ queryKey: ['schools', schoolId] })
-      toast.success(t('organization.toasts.schoolUnassigned'))
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
-    },
-  })
-
-  // Handle tree node actions
-  const handleNodeAction = useCallback(
-    (action: TreeNodeAction, node: HierarchyNode) => {
-      switch (action) {
-        case 'view-details':
-          if (node.type === 'school') {
-            navigate({ to: '/settings/organization/schools/$schoolId', params: { schoolId: node.id }, search: { tab: undefined } })
-          } else {
-            const orgType = node.type === 'stateEducationAgency'
-              ? 'sea'
-              : node.type === 'localEducationAgency'
-              ? 'lea'
-              : 'esc'
-            // Route will be registered in Task 2.5
-            navigate({ to: `/settings/organization/${orgType}/${node.id}` as string })
-          }
-          break
-        case 'edit':
-          if (node.type === 'stateEducationAgency') {
-            seaModal.openEdit(null)
-          } else if (node.type === 'localEducationAgency') {
-            leaModal.openEdit({ id: node.id })
-          } else if (node.type === 'educationServiceCenter') {
-            escModal.openEdit({ id: node.id })
-          }
-          break
-        case 'add-child':
-          // LEA → add school with pre-selected LEA
-          if (node.type === 'localEducationAgency') {
-            navigate({ to: '/settings/organization/schools/new', search: { leaId: node.id } })
-          }
-          break
-        case 'delete':
-          deleteModal.openDelete(node)
-          break
-        case 'change-district':
-          if (node.type === 'school') {
-            // Note: We don't have direct access to parent LEA info from the node
-            // The modal will handle fetching current assignment if needed
-            schoolReassignModal.openEdit({
-              schoolId: node.id,
-              schoolName: node.name,
-              currentLeaId: undefined,
-              currentLeaName: undefined,
-            })
-          }
-          break
-        case 'unassign-school':
-          if (node.type === 'school') {
-            // Confirm before unassigning
-            if (window.confirm(t('organization.confirm.unassignSchool', { name: node.name }))) {
-              unassignSchoolMutation.mutate(node.id)
-            }
-          }
-          break
-      }
-    },
-    [navigate, seaModal, leaModal, escModal, deleteModal, schoolReassignModal, unassignSchoolMutation, t]
+  const schoolById = useMemo(() => new Map<string, School>(availableSchools.map((s) => [s.id, s])), [availableSchools])
+  const { groups, districtNotReturned } = useMemo(() => groupSchools(hierarchy.data, availableSchools as SchoolRecord[]), [hierarchy.data, availableSchools])
+  const needle = query.trim().toLowerCase()
+  const shown = useMemo(
+    () =>
+      groups
+        .map((g) => ({
+          ...g,
+          schools: needle
+            ? g.schools.filter((s) => s.name.toLowerCase().includes(needle) || schoolById.get(s.id)?.code?.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle))
+            : g.schools,
+        }))
+        .filter((g) => !needle || g.schools.length > 0),
+    [groups, needle, schoolById],
   )
+  const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
+  const localTotal = groups.filter((g) => g.id && g.active).length
 
-  // Extract all schools from hierarchy for bulk management
-  const allSchools = useMemo(() => {
-    if (!hierarchy) return []
-    const schools: HierarchyNode[] = []
-    
-    const extractSchools = (node: HierarchyNode) => {
-      if (node.type === 'school') {
-        schools.push(node)
-      }
-      if (node.children) {
-        node.children.forEach(extractSchools)
-      }
-    }
-    
-    // Extract from SEA tree
-    if (hierarchy.sea) {
-      extractSchools(hierarchy.sea)
-    }
-    
-    // Extract from ESCs
-    hierarchy.educationServiceCenters?.forEach(extractSchools)
-    
-    // Include unassigned schools
-    hierarchy.unassigned?.forEach((school) => schools.push(school))
-    
-    return schools
-  }, [hierarchy])
-
-  // Compute stats from hierarchy
-  const stats = { totalOrgs: 0, activeSchools: 0 }
-
-  if (hierarchy) {
-    const countOrgs = (node: HierarchyNode) => {
-      stats.totalOrgs++
-      if (node.type === 'school') stats.activeSchools++
-      node.children?.forEach(countOrgs)
-    }
-    if (hierarchy.sea) countOrgs(hierarchy.sea)
-    hierarchy.educationServiceCenters?.forEach(countOrgs)
-    hierarchy.unassigned?.forEach(() => { stats.totalOrgs++; stats.activeSchools++ })
-  }
-
-  const hasNoData =
-    !hierarchyLoading &&
-    !hierarchy?.sea &&
-    (!hierarchy?.educationServiceCenters || hierarchy.educationServiceCenters.length === 0) &&
-    (!hierarchy?.unassigned || hierarchy.unassigned.length === 0)
-
-  if (hasNoData && !hierarchyError) {
+  if (!isAdmin) {
     return (
-      <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
-        <OrgEmptyState onSetupSea={seaModal.openCreate} />
-
-        {/* Guided Onboarding */}
-        <OrgSetupOnboarding
-          onSetupSea={seaModal.openCreate}
-          onCreateLea={leaModal.openCreate}
-          onAddSchool={() => navigate({ to: '/settings/organization/schools/new' as string })}
-        />
-
-        {/* SEA Form (still needed in empty state) */}
-        <SEASetupForm
-          open={seaModal.isOpen}
-          onClose={seaModal.close}
-          existingSea={seaModal.mode === 'edit' ? sea : undefined}
-        />
-
-        {/* LEA Form (create mode - for onboarding step 2) */}
-        <LEAForm
-          open={leaModal.isOpen && leaModal.mode !== 'edit'}
-          onClose={leaModal.close}
-          mode="create"
-          defaultSeaId={sea?.id}
-        />
-      </div>
+      <SettingsFrame title={t('organization.page.title')}>
+        <InlineAlert variant="info">{t('organization.page.adminsOnly')}</InlineAlert>
+      </SettingsFrame>
     )
   }
+  if (hierarchy.isLoading) return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={staggerChildren}
-        className="space-y-8"
-      >
-        {/* Header */}
-        <SettingsPageHeader
-          title={t('organization.structure.title')}
-          description={
-            !hierarchyLoading && !hasNoData
-              ? t('organization.structure.summary', { orgCount: stats.totalOrgs, schoolCount: stats.activeSchools })
-              : t('organization.structure.description')
-          }
-          icon={Building2}
-          action={
-            canManage ? (
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))]">
-                {!sea ? (
-                  <Button size="sm" variant="ghost" className="gap-1.5 rounded-md" onClick={seaModal.openCreate}>
-                    <Landmark className="w-3.5 h-3.5" />
-                    {t('organization.actions.setUpSea')}
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="ghost" className="gap-1.5 rounded-md" onClick={() => seaModal.openEdit(null)}>
-                    <Landmark className="w-3.5 h-3.5" />
-                    {t('organization.actions.editSea')}
-                  </Button>
-                )}
-                <div className="w-px h-5 bg-[rgb(var(--border-primary))]" />
-                <Button size="sm" variant="ghost" className="gap-1.5 rounded-md" onClick={leaModal.openCreate}>
-                  <Plus className="w-3.5 h-3.5" />
-                  {t('organization.entities.district')}
+    <SettingsFrame title={t('organization.page.title')}>
+      <div className="flex min-h-10 flex-wrap items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
+        <span>
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
+          {' · '}
+          {t('organization.page.summary', {
+            count: schoolTotal,
+            locals: localTotal,
+            localPlural: localTotal === 1 ? t(labels.local).toLowerCase() : t(labels.localPlural),
+          })}
+        </span>
+        <span className="ml-auto flex gap-2">
+          <Button variant="outline" onClick={() => setLea({ mode: 'create' })}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t(labels.addLocal)}
+          </Button>
+          <Link
+            to="/settings/organization/schools/new"
+            search={{ leaId: undefined }}
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('organization.page.newSchool')}
+          </Link>
+        </span>
+      </div>
+
+      <SettingsSplit
+        rail={
+          <>
+            <SettingsCard
+              as="aside"
+              title={t(labels.authority)}
+              description={t('organization.page.authoritySub')}
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => setSeaOpen(true)}>
+                  {sea.data ? t('common.edit') : t('organization.page.setUp')}
                 </Button>
-                <Button size="sm" variant="ghost" className="gap-1.5 rounded-md" onClick={escModal.openCreate}>
-                  <Plus className="w-3.5 h-3.5" />
-                  {t('organization.entities.serviceCenter')}
-                </Button>
-                {stats.activeSchools > 0 && (
-                  <>
-                    <div className="w-px h-5 bg-[rgb(var(--border-primary))]" />
-                    <Button size="sm" variant="ghost" className="gap-1.5 rounded-md" onClick={() => setShowAllSchoolsManager(true)}>
-                      <Network className="w-3.5 h-3.5" />
-                      {t('organization.actions.assignments')}
-                    </Button>
-                  </>
-                )}
-              </div>
-            ) : undefined
-          }
-        />
-
-        {/* Orphaned Schools Banner */}
-        {hierarchy && hierarchy.unassigned && hierarchy.unassigned.length > 0 && (
-          <motion.div variants={fadeInUp}>
-            <OrphanedSchoolsBanner
-              orphanedSchools={hierarchy.unassigned}
-            />
-          </motion.div>
-        )}
-
-        {/* Tabs */}
-        <motion.div variants={fadeInUp}>
-          <div className="flex items-center border-b border-[rgb(var(--border-primary))]" role="tablist">
-            <TabButton id="hierarchy" label={t('organization.tabs.hierarchy')} activeTab={activeTab} onSelect={setActiveTab} />
-            <TabButton id="networks" label={t('organization.tabs.networks')} activeTab={activeTab} onSelect={setActiveTab} />
-            <TabButton id="details" label={t('organization.tabs.details')} activeTab={activeTab} onSelect={setActiveTab} />
-          </div>
-        </motion.div>
-
-        {/* Tab Content */}
-        <AnimatePresence mode="wait">
-          {activeTab === 'hierarchy' && (
-            <motion.div
-              key="hierarchy"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
+              }
             >
-              <ErrorBoundary>
-                {hierarchyLoading ? (
-                  <SettingsSkeleton rows={6} showHeader={false} />
-                ) : hierarchy ? (
-                  <OrganizationHierarchyTree
-                    sea={hierarchy.sea}
-                    educationServiceCenters={hierarchy.educationServiceCenters || []}
-                    unassigned={hierarchy.unassigned || []}
-                    onNodeAction={canManage ? handleNodeAction : undefined}
-                  />
-                ) : null}
-              </ErrorBoundary>
-            </motion.div>
-          )}
-
-          {activeTab === 'networks' && (
-            <motion.div
-              key="networks"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              <ErrorBoundary>
-                <OrgNetworkManager />
-              </ErrorBoundary>
-            </motion.div>
-          )}
-
-          {activeTab === 'details' && (
-            <motion.div
-              key="details"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              {/* SEA Summary Card */}
-              {sea ? (
-                <div className="p-5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)]">
-                      <Landmark className="w-5 h-5 text-[rgb(var(--state-info-fg))] " />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-                        {t('organization.entities.stateEducationAgency')}
-                      </h3>
-                      <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('organization.details.rootOrganization')}</p>
-                    </div>
-                    {canManage && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="ml-auto gap-1.5"
-                        onClick={() => seaModal.openEdit(null)}
-                      >
-                        {t('organization.actions.edit')}
-                      </Button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <p className="text-[rgb(var(--text-tertiary))]">{t('organization.fields.name')}</p>
-                      <p className="font-medium text-[rgb(var(--text-primary))]">{sea.nameOfInstitution}</p>
-                    </div>
-                    <div>
-                      <p className="text-[rgb(var(--text-tertiary))]">{t('organization.fields.edFiId')}</p>
-                      <p className="font-medium text-[rgb(var(--text-primary))] font-mono">{sea.stateEducationAgencyId}</p>
-                    </div>
-                    <div>
-                      <p className="text-[rgb(var(--text-tertiary))]">{t('organization.fields.status')}</p>
-                      <p className="font-medium text-[rgb(var(--text-primary))]">{sea.operationalStatusDescriptor}</p>
-                    </div>
-                    {sea.webSite && (
-                      <div>
-                        <p className="text-[rgb(var(--text-tertiary))]">{t('organization.fields.website')}</p>
-                        <a
-                          href={sea.webSite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium text-[rgb(var(--action-secondary-fg))]  hover:underline"
-                        >
-                          {sea.webSite}
-                        </a>
-                      </div>
-                    )}
-                  </div>
+              {sea.data ? (
+                <div className="flex flex-col gap-2">
+                  <SettingsLine label={t('organization.page.name')}>{sea.data.nameOfInstitution}</SettingsLine>
+                  {sea.data.stateEducationAgencyId != null && <SettingsLine label={t('organization.page.reportingId')}>{String(sea.data.stateEducationAgencyId)}</SettingsLine>}
+                  {sea.data.webSite && <SettingsLine label={t('organization.page.website')}>{sea.data.webSite}</SettingsLine>}
                 </div>
               ) : (
-                <SettingsEmptyState
-                  icon={Landmark}
-                  title={t('organization.details.noSeaTitle')}
-                  description={t('organization.details.noSeaDescription')}
-                  action={
-                    canManage ? (
-                      <Button size="sm" className="gap-1.5" onClick={seaModal.openCreate}>
-                        <Plus className="w-4 h-4" />
-                        {t('organization.actions.setUpSea')}
-                      </Button>
-                    ) : undefined
-                  }
-                />
+                <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('organization.page.noAuthority')}</p>
               )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+            </SettingsCard>
+            <SettingsCard as="aside" title={t(labels.groupPlural)} description={t('organization.page.groupsSub')}>
+              <OrgGroupsList labels={labels} enabled={isAdmin} />
+            </SettingsCard>
+          </>
+        }
+      >
+        <label className="flex h-10 w-full max-w-sm items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-[rgb(var(--text-tertiary))]">
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">{t('organization.page.find')}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('organization.page.findPlaceholder', { local: t(labels.local).toLowerCase() })}
+            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none"
+          />
+        </label>
 
-      {/* ================================================================ */}
-      {/* FORM MODALS                                                      */}
-      {/* ================================================================ */}
+        {hierarchy.isError ? (
+          // The schools still list (from GET /schools); only the district names are missing.
+          <InlineAlert variant="warning">{t('organization.page.districtsUnavailable', { local: t(labels.local).toLowerCase(), none: t(labels.noLocal), reason: serverErrorMessage(hierarchy.error, t) })}</InlineAlert>
+        ) : (
+          districtNotReturned > 0 && (
+            <InlineAlert variant="info">
+              {t('organization.page.districtNotReturned', { count: districtNotReturned, local: t(labels.local).toLowerCase(), none: t(labels.noLocal) })}
+            </InlineAlert>
+          )
+        )}
+        {shown.length === 0 ? (
+          <SettingsCard title={needle ? t('organization.page.noMatch') : t('organization.page.empty')} description={needle ? undefined : t('organization.page.emptySub')} />
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                  <th scope="col" className="px-3.5 py-3">{t('organization.page.school')}</th>
+                  <th scope="col" className="px-3.5 py-3">{t('organization.page.code')}</th>
+                  <th scope="col" className="px-3.5 py-3">{t('organization.page.status')}</th>
+                  <th scope="col" className="px-3.5 py-3"><span className="sr-only">{t('organization.page.actions')}</span></th>
+                </tr>
+              </thead>
+              {shown.map((g) => (
+                <tbody key={g.id ?? 'none'}>
+                  <tr className="bg-[rgb(var(--background-primary))]">
+                    <th scope="rowgroup" colSpan={3} className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2 text-left font-normal text-[rgb(var(--text-secondary))]">
+                      <b className="font-semibold text-[rgb(var(--text-primary))]">{g.id ? g.name : t(labels.noLocal)}</b>
+                      {' · '}
+                      {t('organization.page.schools', { count: g.schools.length })}
+                      {!g.active && (
+                        <>
+                          {' '}
+                          <StatusBadge tone="neutral">{t('organization.page.statuses.inactive')}</StatusBadge>
+                        </>
+                      )}
+                    </th>
+                    <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2 text-right">
+                      {g.id && g.active && (
+                        <span className="inline-flex gap-3 text-sm">
+                          <button
+                            type="button"
+                            className="font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            aria-label={t('organization.page.editNamed', { name: g.name })}
+                            onClick={() => setLea({ mode: 'edit', id: g.id! })}
+                          >
+                            {t('common.edit')}
+                          </button>
+                          <button
+                            type="button"
+                            className="font-semibold text-[rgb(var(--state-danger-fg))]"
+                            aria-label={t('organization.page.deleteNamed', { name: g.name })}
+                            onClick={() => setDeleting(groups.find((x) => x.id === g.id) ?? g)}
+                          >
+                            {t('common.delete')}
+                          </button>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                  {g.schools.map((s) => {
+                    const school = schoolById.get(s.id)
+                    return (
+                      <tr key={s.id} className="hover:bg-[rgb(var(--background-primary))]">
+                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
+                          <span className="flex items-center gap-2.5">
+                            <span aria-hidden="true" className="grid h-7.5 w-7.5 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] text-xs font-bold text-[rgb(var(--text-secondary))]">
+                              {monogramOf(s.name)}
+                            </span>
+                            <Link to="/settings/organization/schools/$schoolId" params={{ schoolId: s.id }} search={{ tab: undefined }} className="font-semibold text-[rgb(var(--text-primary))] no-underline hover:underline">
+                              {s.name}
+                            </Link>
+                          </span>
+                        </td>
+                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-[rgb(var(--text-secondary))]">{school?.code ?? '—'}</td>
+                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
+                          {school ? <StatusBadge tone={STATUS_TONE[school.status] ?? 'neutral'}>{t(`organization.page.statuses.${school.status}`)}</StatusBadge> : '—'}
+                        </td>
+                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-right">
+                          <button
+                            type="button"
+                            className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            aria-label={t(g.id ? 'organization.page.moveNamed' : 'organization.page.addToNamed', { name: s.name, local: t(labels.local).toLowerCase() })}
+                            onClick={() => setMoving({ schoolId: s.id, schoolName: s.name, leaId: g.id, leaName: g.id ? g.name : null })}
+                          >
+                            {t(g.id ? 'organization.page.move' : 'organization.page.addTo', { local: t(labels.local).toLowerCase() })}
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
+      </SettingsSplit>
 
-      {/* SEA Form */}
       <SEASetupForm
-        open={seaModal.isOpen}
-        onClose={seaModal.close}
-        existingSea={seaModal.mode === 'edit' ? sea : undefined}
+        open={seaOpen}
+        onClose={() => setSeaOpen(false)}
+        existingSea={sea.data}
+        title={t(sea.data ? 'organization.page.authorityForm.edit' : 'organization.page.authorityForm.create', { authority: t(labels.authority).toLowerCase() })}
       />
-
-      {/* LEA Form (create & edit modes) */}
-      <LEAForm
-        open={leaModal.isOpen}
-        onClose={leaModal.close}
-        mode={leaModal.mode === 'edit' ? 'edit' : 'create'}
-        editId={leaModal.mode === 'edit' ? leaModal.data?.id : undefined}
-        defaultSeaId={sea?.id}
-      />
-
-      {/* ESC Form */}
-      <ESCForm
-        open={escModal.isOpen}
-        onClose={escModal.close}
-        mode={escModal.mode === 'edit' ? 'edit' : 'create'}
-        editId={escModal.mode === 'edit' ? escModal.data?.id : undefined}
-      />
-
-      {/* School Reassignment Modal */}
-      {schoolReassignModal.data && (
-        <QuickSchoolReassign
-          open={schoolReassignModal.isOpen}
-          onClose={schoolReassignModal.close}
-          schoolId={schoolReassignModal.data.schoolId}
-          schoolName={schoolReassignModal.data.schoolName}
-          currentLeaId={schoolReassignModal.data.currentLeaId}
-          currentLeaName={schoolReassignModal.data.currentLeaName}
+      {lea && (
+        <LEAForm
+          open
+          onClose={() => setLea(null)}
+          mode={lea.mode}
+          editId={lea.id}
+          defaultSeaId={sea.data?.id}
+          title={t(lea.mode === 'edit' ? 'organization.page.localForm.edit' : 'organization.page.localForm.create', { local: t(labels.local).toLowerCase() })}
         />
       )}
-
-      {/* Delete Confirmation */}
-      <DeleteEdOrgModal
-        open={deleteModal.mode === 'delete'}
-        onClose={deleteModal.close}
-        node={deleteModal.data}
-      />
-
-      {/* All Schools Assignment Manager */}
-      <SchoolAssignmentManager
-        open={showAllSchoolsManager}
-        onClose={() => setShowAllSchoolsManager(false)}
-        schools={allSchools}
-        mode="all"
-      />
-    </div>
+      <DeleteDistrictDialog group={deleting} onClose={() => setDeleting(null)} labels={labels} />
+      {moving && (
+        <QuickSchoolReassign
+          open
+          onClose={() => setMoving(null)}
+          schoolId={moving.schoolId}
+          schoolName={moving.schoolName}
+          currentLeaId={moving.leaId}
+          currentLeaName={moving.leaName}
+        />
+      )}
+    </SettingsFrame>
   )
 }

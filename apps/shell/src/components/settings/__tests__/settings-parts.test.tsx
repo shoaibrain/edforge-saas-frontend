@@ -1,0 +1,133 @@
+/**
+ * The Settings parts (SS0): page frame, card, row, card-plus-rail, save bar,
+ * the waiting-state note, the language picker and the receipt preview.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+
+vi.mock('@edforge/i18n', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useTranslation: () => ({ t: (key: string) => key }),
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}))
+
+import { User } from 'lucide-react'
+import {
+  SettingsCard,
+  SettingsFrame,
+  SettingsLinkRow,
+  SettingsRow,
+  SettingsSplit,
+  UnsavedChangesBar,
+  WaitingOnBackend,
+} from '../SettingsShared'
+import { LanguagePicker } from '../LanguagePicker'
+import { ReceiptPreview } from '../ReceiptPreview'
+import { MODULE_HUE } from '../../layout/Sidebar'
+import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
+
+afterEach(() => {
+  resetPendingBackendForTest()
+  vi.restoreAllMocks()
+})
+
+describe('Settings parts', () => {
+  it('Settings wears the teal module hue', () => {
+    expect(MODULE_HUE.settings).toBe('teal')
+  })
+
+  it('frame: a heading for screen readers and one lead line', () => {
+    render(
+      <SettingsFrame title="Preferences" lead="How EdForge looks and reads for you.">
+        <p>body</p>
+      </SettingsFrame>,
+    )
+    const heading = screen.getByRole('heading', { level: 1, name: 'Preferences' })
+    expect(heading).toHaveClass('sr-only')
+    expect(screen.getByText('How EdForge looks and reads for you.')).toBeInTheDocument()
+  })
+
+  it('card: its title names the region; a foot line sits under the body', () => {
+    render(
+      <SettingsCard title="Notifications" description="What EdForge tells you about." footer="Changes save as you make them.">
+        <p>rows</p>
+      </SettingsCard>,
+    )
+    const card = screen.getByRole('region', { name: 'Notifications' })
+    expect(within(card).getByText('What EdForge tells you about.')).toBeInTheDocument()
+    expect(within(card).getByText('Changes save as you make them.')).toBeInTheDocument()
+  })
+
+  it('card without a title takes its label', () => {
+    render(<SettingsCard label="Your preferences">rows</SettingsCard>)
+    expect(screen.getByRole('region', { name: 'Your preferences' })).toBeInTheDocument()
+  })
+
+  it('row: the setting name labels its control', () => {
+    render(<SettingsRow title="Clock" description="Receipts show 15:08" action={<button type="button">24-hour</button>} />)
+    const row = screen.getByRole('group', { name: 'Clock' })
+    expect(within(row).getByText('Receipts show 15:08')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: '24-hour' })).toBeInTheDocument()
+  })
+
+  it('card + rail: both columns render', () => {
+    render(<SettingsSplit rail={<aside aria-label="How others see you">rail</aside>}>main</SettingsSplit>)
+    expect(screen.getByRole('complementary', { name: 'How others see you' })).toBeInTheDocument()
+    expect(screen.getByText('main')).toBeInTheDocument()
+  })
+
+  it('link row: opens its page', () => {
+    render(<SettingsLinkRow to="/settings/preferences" icon={User} title="Preferences" description="Theme and language" extra="English" />)
+    expect(screen.getByRole('link', { name: /Preferences/ })).toHaveAttribute('href', '/settings/preferences')
+  })
+
+  it('save bar: hidden while clean; says what saving does; Discard and Save', () => {
+    const onReset = vi.fn()
+    const onSave = vi.fn()
+    const { rerender } = render(<UnsavedChangesBar isDirty={false} onReset={onReset} onSave={onSave} />)
+    expect(screen.queryByRole('region', { name: 'parts.saveBar.label' })).not.toBeInTheDocument()
+    rerender(<UnsavedChangesBar isDirty onReset={onReset} onSave={onSave} message="Everyone will see you as Asha Karki." saveLabel="Save for all 6 schools" />)
+    const bar = screen.getByRole('region', { name: 'parts.saveBar.label' })
+    expect(within(bar).getByText('Everyone will see you as Asha Karki.')).toBeInTheDocument()
+    fireEvent.click(within(bar).getByRole('button', { name: 'parts.saveBar.discard' }))
+    fireEvent.click(within(bar).getByRole('button', { name: 'Save for all 6 schools' }))
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('waiting on the backend: a note, and the endpoint logged by name', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    render(<WaitingOnBackend item="BA5" />)
+    expect(screen.getByText('parts.waitingOnBackend')).toBeInTheDocument()
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('[pending-backend] BA5:'))
+  })
+
+  it('language picker: English and Nepali only, native name first', () => {
+    const onChange = vi.fn()
+    render(<LanguagePicker value="en" onChange={onChange} label="Language" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Language: English' }))
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(2)
+    expect(options[0]).toHaveTextContent('English')
+    expect(options[1]).toHaveTextContent('नेपाली')
+    expect(options[1]).toHaveTextContent('parts.languages.ne')
+    expect(options[1]).toHaveAttribute('lang', 'ne')
+    fireEvent.click(options[1])
+    expect(onChange).toHaveBeenCalledWith('ne')
+  })
+
+  it('receipt preview: labelled as a sample, with the amount as formatted', () => {
+    render(<ReceiptPreview name="Scoggins Middle School" amount="रू 12,500.00" date="7 Mangsir 2083" />)
+    const receipt = screen.getByRole('figure', { name: 'parts.receipt.label' })
+    expect(within(receipt).getByText('parts.receipt.sample')).toBeInTheDocument()
+    expect(within(receipt).getAllByText('रू 12,500.00')).toHaveLength(2)
+    expect(within(receipt).getByText('SM')).toBeInTheDocument()
+  })
+})

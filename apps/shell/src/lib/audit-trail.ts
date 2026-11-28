@@ -1,10 +1,11 @@
 /**
- * Settings → Audit trail (/settings/audit): the filters kept in the URL, and
- * the school-day range sent as ISO instants.
+ * Settings → Activity (/settings/audit): the filters kept in the URL, the
+ * school-day range sent as ISO instants, and entries grouped by school day.
  */
 
-import { addIsoDays, isIsoDay } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, isIsoDay, isoDateInTimeZone } from '@edforge/date-utils'
 import type { PeopleAuditFilters } from '@/hooks/useAudit'
+import type { Translate } from '@/lib/users-access'
 
 export type AuditTab = 'people' | 'academics'
 
@@ -78,4 +79,48 @@ export function dayRangeInstants(range: { from?: string; to?: string }, timeZone
     ...(range.from && { from: schoolDayStart(range.from, timeZone).toISOString() }),
     ...(range.to && { to: new Date(schoolDayStart(addIsoDays(range.to, 1), timeZone).getTime() - 1).toISOString() }),
   }
+}
+
+// ============================================================================
+// DAYS
+// ============================================================================
+
+export interface AuditDay<T> {
+  /** The school day (YYYY-MM-DD) in the workspace zone; '' when the entry's time cannot be read. */
+  day: string
+  entries: T[]
+}
+
+/** Entries under the school day they happened on, in the order given (newest first from the server). */
+export function groupByDay<T extends { at: string }>(entries: readonly T[], timeZone?: string | null): AuditDay<T>[] {
+  const days = new Map<string, T[]>()
+  for (const entry of entries) {
+    const at = new Date(entry.at)
+    const day = Number.isNaN(at.getTime()) ? '' : isoDateInTimeZone(timeZone, at)
+    const list = days.get(day)
+    if (list) list.push(entry)
+    else days.set(day, [entry])
+  }
+  return [...days].map(([day, list]) => ({ day, entries: list }))
+}
+
+/** The year part of a medium date ("2083" of "12 Mangsir 2083"), or null when the formats don't nest. */
+function yearPart(day: string, language: string): string | null {
+  const medium = formatSchoolDate(day, 'medium', { language })
+  const short = formatSchoolDate(day, 'monthDay', { language })
+  return medium.startsWith(short) ? medium.slice(short.length) : null
+}
+
+/**
+ * A day heading in the workspace calendar: "Today · 12 Mangsir 2083",
+ * "Yesterday · 11 Mangsir", "10 Mangsir"; the year shows when it is not this one.
+ */
+export function dayHeading(day: string, ctx: { today: string; language: string; t: Translate }): string {
+  const { today, language, t } = ctx
+  if (!day) return t('audit.activity.unknownDay')
+  const medium = formatSchoolDate(day, 'medium', { language })
+  if (day === today) return t('audit.activity.today', { date: medium })
+  const year = yearPart(day, language)
+  const date = year !== null && year === yearPart(today, language) ? formatSchoolDate(day, 'monthDay', { language }) : medium
+  return day === addIsoDays(today, -1) ? t('audit.activity.yesterday', { date }) : date
 }

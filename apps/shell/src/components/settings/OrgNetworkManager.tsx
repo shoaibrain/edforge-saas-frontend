@@ -85,7 +85,7 @@ function StatusBadge({ status }: { status: string }) {
 // MEMBER PANEL
 // ============================================================================
 
-function MemberPanel({ network }: { network: NetworkResponseDto }) {
+export function MemberPanel({ network }: { network: NetworkResponseDto }) {
   const { t } = useTranslation('settings')
   const { data: membersData, isLoading } = useNetworkMembers(network.id)
   const addMemberMutation = useAddNetworkMember()
@@ -262,7 +262,7 @@ function MemberPanel({ network }: { network: NetworkResponseDto }) {
                   aria-label={t('organization.networks.members.removeAria', {
                     name: member.memberName,
                   })}
-                  className="p-1 rounded text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 transition-colors"
+                  className="p-1 rounded text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -279,7 +279,7 @@ function MemberPanel({ network }: { network: NetworkResponseDto }) {
 // DELETE CONFIRMATION
 // ============================================================================
 
-function DeleteNetworkModal({
+export function DeleteNetworkModal({
   open,
   onClose,
   network,
@@ -452,7 +452,7 @@ export function OrgNetworkManager() {
                     aria-label={t('organization.networks.actions.deleteAria', {
                       name: item.nameOfInstitution,
                     })}
-                    className="p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 transition-colors"
+                    className="p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
