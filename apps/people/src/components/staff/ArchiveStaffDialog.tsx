@@ -14,11 +14,21 @@ import { useSchoolDate } from '@edforge/date-utils'
 import { Button, Modal, ModalFooter, PreviewApply } from '@edforge/ui'
 import type { StaffResponseDto, UpdateEmploymentStatusDto } from '@aibrains/shared-types'
 import { useArchiveStaff, useEmploymentStatusPlan, useSchools } from '../../hooks'
-import { ENDED_EMPLOYMENT, planLines, takesAccess } from '../../lib/staff-lifecycle'
+import { ENDED_EMPLOYMENT, planLines, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
+import { Archive } from 'lucide-react'
+import { cn } from '@edforge/ui'
+import { jobKey } from '../../lib/people'
+import { daysAgo } from '../staff-list/quick-action'
+import { PeopleDialog, WhatHappens } from '../people-ui/kit'
+import { SOFT } from '../people-ui/tones'
+
+const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 import { useStaffRefusal } from './useStaffRefusal'
 
 export interface ArchiveStaffDialogProps {
   staff: StaffResponseDto
+  /** When they last signed in, if the caller knows. */
+  lastLoginAt?: string
   onClose: () => void
   /** Called after the archive, so the page can close what showed the record. */
   onArchived?: () => void
@@ -26,9 +36,9 @@ export interface ArchiveStaffDialogProps {
   onEndEmployment: (staff: StaffResponseDto) => void
 }
 
-export function ArchiveStaffDialog({ staff, onClose, onArchived, onEndEmployment }: ArchiveStaffDialogProps) {
-  const { t } = useTranslation('people')
-  const { format } = useSchoolDate()
+export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, onEndEmployment }: ArchiveStaffDialogProps) {
+  const { t, i18n } = useTranslation('people')
+  const { format, today } = useSchoolDate()
   const { schoolMap } = useSchools()
   const archive = useArchiveStaff()
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
@@ -62,6 +72,35 @@ export function ArchiveStaffDialog({ staff, onClose, onArchived, onEndEmployment
 
   const close = () => {
     if (!archive.isPending) onClose()
+  }
+
+  if (!employed) {
+    const lastSeen = lastLoginAt ? daysAgo(t, lastLoginAt, today, i18n.language) : undefined
+    return (
+      <PeopleDialog
+        onClose={close}
+        closeLabel={t('actions.cancel')}
+        title={t('archive.titleQ', { name })}
+        sub={[staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : '', staff.terminationDate ? t('statusChange.sinceLeft', { status: statusLabel(t, staff.employmentStatus).toLowerCase(), date: format(staff.terminationDate, 'medium') }) : statusLabel(t, staff.employmentStatus)].filter(Boolean).join(' · ')}
+        tile={<span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-xl', SOFT.muted)} aria-hidden="true"><Archive className="h-6 w-6" /></span>}
+        actions={
+          <>
+            <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={close} disabled={archive.isPending}>{t('actions.cancel')}</button>
+            <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95')} onClick={() => submit(false)} disabled={archive.isPending}>{t('archive.submit')}</button>
+          </>
+        }
+      >
+        {alert}
+        <WhatHappens
+          title={t('archive.whatNow')}
+          lines={[
+            ...(staff.accessStatus === 'active' ? [{ id: 'login', kind: 'take' as const, text: lastSeen ? t('archive.loginOffSeen', { when: lastSeen }) : t('archive.loginOff') }] : []),
+            { id: 'lists', kind: 'take' as const, text: t('archive.leavesLists') },
+            { id: 'stays', kind: 'keep' as const, text: t('archive.stays') },
+          ]}
+        />
+      </PeopleDialog>
+    )
   }
 
   return (

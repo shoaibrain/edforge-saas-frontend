@@ -22,6 +22,7 @@ import { RadioGroup } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import type { AttendancePolicy } from '@aibrains/shared-types'
 import { useAuthStore } from '@/stores/auth.store'
+import { StaffAttendanceSetting } from '@/components/settings/StaffAttendanceSetting'
 import {
   useSchoolAttendancePolicy,
   useUpdateSchoolAttendancePolicy,
@@ -203,6 +204,8 @@ export default function AttendancePolicyTab({ schoolId }: AttendancePolicyTabPro
           )}
         </div>
       </SectionCard>
+
+      <StaffAttendanceSetting schoolId={schoolId} />
     </div>
   )
 }

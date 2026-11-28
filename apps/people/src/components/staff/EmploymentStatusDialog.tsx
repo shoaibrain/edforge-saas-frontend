@@ -1,31 +1,61 @@
 /**
- * Change a staff member's employment status: choose the status and the date,
- * see what the change does (the server's dry run), then apply it now or, for a
- * later date, schedule it. Refusals show in place; a status that changed
- * underneath reloads the record instead.
+ * Change a staff member's employment status, as on the canvas: one step.
+ * The person in the head; the status as chips in two groups (Stays on staff,
+ * Leaves the school); the day and a reason side by side; and "What happens
+ * on <day>" filled from the server's dry run as soon as a status and a day
+ * are picked. The button names what happens ("Sunita resigns") and is red
+ * when access is taken away. Opened with `initialStatus: 'active'` it is
+ * Back to working (from suspended or long leave) or Rehire (from ended
+ * employment). Refusals show in place; a status that changed underneath
+ * reloads the record instead.
  */
-
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Button, DateInput, Field, Input, Modal, ModalFooter, PreviewApply, Select, Textarea } from '@edforge/ui'
+import { DateInput, Field, Input, cn } from '@edforge/ui'
+import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from 'lucide-react'
+import { ChoiceChip } from '../people-ui/choices'
+import type { Hue } from '../people-ui/tones'
+import { Callout, PeopleDialog, WhatHappens, type EffectKind } from '../people-ui/kit'
 import type { EmploymentStatus, StaffResponseDto, UpdateEmploymentStatusDto } from '@aibrains/shared-types'
 import { staffKeys, usePreviewEmploymentStatus, useSchools, useUpdateEmploymentStatus } from '../../hooks'
 import { isLifecycleResult } from '../../services/staff.service'
-import { allowedNextStatuses, planLines, refusalAllowed, staffRefusal, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
+import { ENDED_EMPLOYMENT, allowedNextStatuses, planLines, refusalAllowed, staffRefusal, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
+import { jobKey, teaches } from '../../lib/people'
 import { useStaffRefusal } from './useStaffRefusal'
 
 const REASON_MAX = 255
-const NOTES_MAX = 1000
+const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const OUTLINE = cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 
 export interface EmploymentStatusDialogProps {
-  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'employmentStatus'>
+  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'employmentStatus'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'hireDate' | 'terminationDate'>>
   onClose: () => void
+  /** Preselect a status: 'active' opens as Back to working or Rehire. */
+  initialStatus?: EmploymentStatus
 }
 
-export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialogProps) {
+const STATUS_CHIP: Record<EmploymentStatus, { group: 'stay' | 'go'; hue: Hue | 'muted'; icon: ReactNode }> = {
+  active: { group: 'stay', hue: 'teal', icon: <RotateCcw /> },
+  on_leave: { group: 'stay', hue: 'violet', icon: <CalendarClock /> },
+  suspended: { group: 'stay', hue: 'muted', icon: <PauseCircle /> },
+  resigned: { group: 'go', hue: 'blue', icon: <LogOut /> },
+  retired: { group: 'go', hue: 'gold', icon: <Sunset /> },
+  terminated: { group: 'go', hue: 'red', icon: <CircleOff /> },
+}
+
+const STATUS_ORDER: EmploymentStatus[] = ['active', 'on_leave', 'suspended', 'resigned', 'retired', 'terminated']
+const KIND: Record<string, EffectKind> = { red: 'take', teal: 'keep', blue: 'keep' }
+
+/** Back to working, Rehire, or a plain change. */
+function modeOf(from: string, to: EmploymentStatus | null): 'back' | 'rehire' | 'change' {
+  if (to !== 'active') return 'change'
+  return ENDED_EMPLOYMENT.has(from) ? 'rehire' : 'back'
+}
+
+export function EmploymentStatusDialog({ staff, onClose, initialStatus }: EmploymentStatusDialogProps) {
   const { t } = useTranslation('people')
   const queryClient = useQueryClient()
   const { today, calendar, format } = useSchoolDate()
@@ -33,32 +63,25 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
   const preview = usePreviewEmploymentStatus()
   const update = useUpdateEmploymentStatus()
 
-  const [step, setStep] = useState<'choose' | 'preview'>('choose')
-  const [status, setStatus] = useState<EmploymentStatus | null>(null)
+  const [status, setStatus] = useState<EmploymentStatus | null>(initialStatus ?? null)
   const [date, setDate] = useState(today)
-  const [dateMissing, setDateMissing] = useState(false)
   const [reason, setReason] = useState('')
-  const [notes, setNotes] = useState('')
   const [allowed, setAllowed] = useState(() => allowedNextStatuses(staff.employmentStatus))
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
 
   const name = staff.firstName
   const fullName = `${staff.firstName} ${staff.lastSurname}`
+  const mode = modeOf(staff.employmentStatus, status)
+  const opened = modeOf(staff.employmentStatus, initialStatus ?? null)
   const when = (day: string) => format(day, 'medium', { secondary: true })
-  const plan = step === 'preview' ? preview.data : undefined
+  const plan = preview.data && preview.variables?.data.employmentStatus === status && preview.variables?.data.effectiveDate === date ? preview.data : undefined
   const busy = update.isPending
-  // The server's day is UTC's (B25): ahead of UTC, a change dated the school's today comes back scheduled.
-  const warnings = !plan?.scheduled
-    ? []
-    : plan.effectiveDate === today
-      ? [t('lifecycle.plan.serverDayBehind')]
-      : [t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })]
+  const job = staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : ''
 
   const requestFor = (effectiveDate: string): UpdateEmploymentStatusDto => ({
     employmentStatus: status as EmploymentStatus,
     effectiveDate,
     ...(reason.trim() && { reason: reason.trim() }),
-    ...(notes.trim() && { notes: notes.trim() }),
   })
 
   /** The server's own list of allowed statuses replaces ours, and the record reloads. */
@@ -72,21 +95,15 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
     fail(err)
   }
 
-  const runPreview = (effectiveDate: string) => {
-    if (!status) return
+  useEffect(() => {
+    if (!status || !date) return
     clear()
-    setStep('preview')
     preview.mutate(
-      { staffId: staff.staffId, data: requestFor(effectiveDate) },
-      {
-        onError: (err) => {
-          if (!staffRefusal(err, t, name)) return
-          setStep('choose')
-          refuse(err)
-        },
-      },
+      { staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } },
+      { onError: (err) => { if (staffRefusal(err, t, name)) refuse(err) } },
     )
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the dry run follows the status and the day only
+  }, [status, date])
 
   const apply = () => {
     if (!plan || !status) return
@@ -112,87 +129,97 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
     if (!busy) onClose()
   }
 
+  const since = ENDED_EMPLOYMENT.has(staff.employmentStatus)
+    ? staff.terminationDate ? t('statusChange.sinceLeft', { status: statusLabel(t, staff.employmentStatus).toLowerCase(), date: format(staff.terminationDate, 'medium') }) : statusLabel(t, staff.employmentStatus)
+    : staff.employmentStatus === 'suspended'
+      ? t('statusChange.sinceSuspended')
+      : staff.hireDate ? t('statusChange.sinceWorking', { date: format(staff.hireDate, 'medium') }) : statusLabel(t, staff.employmentStatus)
+  const sub = [job, staff.role && teaches(staff.role) ? staff.title : undefined, since].filter(Boolean).join(' · ')
+  const leaving = status ? STATUS_CHIP[status].group === 'go' : false
+  const danger = !!plan && takesAccess(plan)
+  const lines = plan
+    ? [
+        ...planLines(plan, { t, schoolName: (id) => schoolMap.get(id), formatDate: when }).map((l) => ({ id: l.id, kind: KIND[l.tone] ?? ('warn' as EffectKind), text: l.detail ? <>{l.label} <span className="text-[rgb(var(--text-secondary))]">{l.detail}</span></> : l.label })),
+        ...(leaving ? [{ id: 'keeps', kind: 'keep' as EffectKind, text: t('statusChange.keepsHistory') }] : []),
+      ]
+    : []
+  const label = plan?.scheduled ? t('lifecycle.schedule', { date: when(plan.effectiveDate) }) : status ? t(`statusChange.do.${mode === 'change' ? status : mode}`, { name }) : t('lifecycle.applyNow')
+
   return (
-    <Modal
-      open
+    <PeopleDialog
       onClose={close}
-      title={t('lifecycle.title', { name: fullName })}
-      description={t('lifecycle.current', { name, status: statusLabel(t, staff.employmentStatus) })}
-      size="lg"
-    >
-      {step === 'choose' ? (
+      closeLabel={t('actions.cancel')}
+      title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
+      sub={sub}
+      person={{ id: staff.staffId, name: fullName }}
+      note={leaving ? t('statusChange.rehireLater') : mode === 'rehire' ? t('statusChange.notSame') : undefined}
+      actions={
         <>
-          <div className="flex flex-col gap-4">
-            {alert}
-            <Select
-              label={t('lifecycle.fields.status')}
-              required
-              value={status}
-              onChange={(v) => setStatus(v as EmploymentStatus | null)}
-              placeholder={t('lifecycle.pickStatus')}
-              emptyMessage={t('lifecycle.noStatus')}
-              options={allowed.map((s) => ({ value: s, label: statusLabel(t, s) }))}
-            />
-            <Field label={t('lifecycle.fields.date')} required controlId="lifecycle-date" error={dateMissing ? t('lifecycle.pickDate') : undefined}>
-              <DateInput
-                id="lifecycle-date"
-                value={date}
-                onChange={(day) => {
-                  setDate(day)
-                  setDateMissing(false)
-                }}
-                calendarSystem={calendar}
-                today={today}
-              />
-            </Field>
-            <Field label={t('lifecycle.fields.reason')} helperText={t('lifecycle.reasonHelp')}>
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} />
-            </Field>
-            <Field label={t('lifecycle.fields.notes')}>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={NOTES_MAX} />
-            </Field>
-          </div>
-          <ModalFooter>
-            <Button variant="outline" onClick={onClose}>{t('actions.cancel')}</Button>
-            <Button onClick={() => (date ? runPreview(date) : setDateMissing(true))} disabled={!status}>{t('lifecycle.preview')}</Button>
-          </ModalFooter>
+          <button type="button" className={OUTLINE} onClick={close}>{t('actions.cancel')}</button>
+          <button
+            type="button"
+            disabled={!plan || busy}
+            onClick={apply}
+            className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}
+          >
+            {label}
+          </button>
         </>
-      ) : (
-        <PreviewApply
-          title={t('lifecycle.plan.title')}
-          summary={status && t('lifecycle.plan.summary', { from: statusLabel(t, staff.employmentStatus), to: statusLabel(t, status), date: when(plan?.effectiveDate ?? date) })}
-          state={preview.isPending ? 'loading' : plan ? 'ready' : 'failed'}
-          loadingLabel={t('lifecycle.plan.loading')}
-          failed={{ message: t('lifecycle.plan.failed'), retryLabel: t('lifecycle.plan.retry'), onRetry: () => runPreview(date) }}
-          lines={plan ? planLines(plan, { t, schoolName: (id) => schoolMap.get(id), formatDate: when }) : []}
-          empty={t('lifecycle.plan.empty')}
-          warnings={warnings}
-          refusal={alert}
-          confirm={
-            plan && takesAccess(plan)
-              ? { label: plan.scheduled ? t('lifecycle.confirmOn', { name, date: when(plan.effectiveDate) }) : t('lifecycle.confirmNow', { name }) }
-              : undefined
-          }
-          back={{ label: t('lifecycle.back'), onClick: () => setStep('choose') }}
-          secondary={
-            plan?.scheduled && date !== today
-              ? {
-                  label: t('lifecycle.applyToday'),
-                  onClick: () => {
-                    setDate(today)
-                    runPreview(today)
-                  },
-                }
-              : undefined
-          }
-          primary={{
-            label: plan?.scheduled ? t('lifecycle.schedule', { date: when(plan.effectiveDate) }) : t('lifecycle.applyNow'),
-            onClick: apply,
-            danger: plan ? takesAccess(plan) : false,
-            busy,
-          }}
-        />
+      }
+    >
+      {alert}
+      {opened !== 'change' && <p className="text-sm text-[rgb(var(--text-secondary))]">{t(`statusChange.describe.${opened}`, { name })}</p>}
+      {opened === 'change' && (
+        <div className="flex flex-col gap-3">
+          {(['stay', 'go'] as const).map((group) => {
+            const options = STATUS_ORDER.filter((st) => allowed.includes(st) && STATUS_CHIP[st].group === group)
+            if (options.length === 0) return null
+            return (
+              <div key={group} className="flex flex-col gap-2">
+                <span id={`lifecycle-${group}`} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`statusChange.group.${group}`)}</span>
+                <div role="radiogroup" aria-labelledby={`lifecycle-${group}`} className="flex flex-wrap gap-2">
+                  {options.map((st) => (
+                    <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} hue={STATUS_CHIP[st].hue} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
+                      {t(`statusChange.chip.${st}`)}
+                    </ChoiceChip>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+          {allowed.length === 0 && <p className="text-sm text-[rgb(var(--text-secondary))]">{t('lifecycle.noStatus')}</p>}
+          {status && <p className="text-sm text-[rgb(var(--text-secondary))]">{t(`statusChange.describe.${status}`, { name })}</p>}
+        </div>
       )}
-    </Modal>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={t(leaving ? 'statusChange.lastDay' : mode === 'rehire' ? 'statusChange.from' : mode === 'change' ? 'lifecycle.fields.date' : 'statusChange.from')} required controlId="lifecycle-date">
+          <DateInput id="lifecycle-date" value={date} onChange={setDate} calendarSystem={calendar} today={today} />
+        </Field>
+        {mode === 'rehire' && job ? (
+          <Field label={t('statusChange.job')} controlId="lifecycle-job">
+            <Input id="lifecycle-job" value={t('statusChange.asBefore', { job })} readOnly />
+          </Field>
+        ) : (
+          <Field label={t('lifecycle.fields.reason')} optionalText={t('addStaff.optional')} helperText={t('lifecycle.reasonHelp')} controlId="lifecycle-reason">
+            <Input id="lifecycle-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} />
+          </Field>
+        )}
+      </div>
+      {status && date && (
+        preview.isPending ? (
+          <p role="status" className="rounded-xl bg-[rgb(var(--background-primary))] px-3.5 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('statusChange.working')}</p>
+        ) : plan ? (
+          <>
+            <WhatHappens title={t('statusChange.whatOn', { date: format(plan.effectiveDate, 'monthDay') })} lines={lines.length ? lines : [{ id: 'none', kind: 'keep', text: t('lifecycle.plan.empty') }]} />
+            {plan.scheduled && <Callout tone="blue">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
+          </>
+        ) : preview.isError && !alert ? (
+          <Callout tone="red">
+            {t('lifecycle.plan.failed')}{' '}
+            <button type="button" className="font-semibold underline" onClick={() => preview.mutate({ staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } })}>{t('lifecycle.plan.retry')}</button>
+          </Callout>
+        ) : null
+      )}
+    </PeopleDialog>
   )
 }

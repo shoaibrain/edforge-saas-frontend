@@ -13,7 +13,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
 import { assignStaffToSchoolSchema, type AssignStaffToSchoolDto } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, CheckboxField } from '@edforge/forms'
@@ -21,8 +21,8 @@ import { useTranslation } from '@edforge/i18n'
 import { Modal, ModalFooter, Button } from '../ui'
 import { useCreateAssignment } from '../../hooks'
 import { useSchools } from '../../hooks/useSchools'
-import { STAFF_ROLE_OPTIONS } from './wizard/staff-wizard.utils'
-import { useDepartments } from './wizard/steps/AssignmentStep'
+import { STAFF_ROLE_OPTIONS } from '../../lib/people'
+import { useDepartments } from '../../hooks/useDepartments'
 import { getRoleI18nKey } from './StaffRoleBadge'
 import { parseApiError } from '../../services/people.service'
 import { schoolToday } from '@edforge/date-utils'
@@ -54,7 +54,13 @@ export function AssignToSchoolModal({
   const createAssignment = useCreateAssignment()
 
   const methods = useForm<AssignStaffToSchoolDto>({
-    resolver: zodResolver(assignStaffToSchoolSchema),
+    // Blank optionals (department, end date, position title) are dropped
+    // before validation and left out of the body; errors read as plain copy.
+    resolver: friendlyZodResolver<AssignStaffToSchoolDto>(assignStaffToSchoolSchema, {
+      t,
+      pick: { schoolId: t('formErrors.pickSchool'), role: t('formErrors.pickRole'), departmentId: t('formErrors.pickOne') },
+      dateOrder: [['beginDate', 'endDate']],
+    }),
     defaultValues: {
       schoolId: '',
       role: '' as AssignStaffToSchoolDto['role'],

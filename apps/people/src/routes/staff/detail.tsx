@@ -8,17 +8,15 @@
  * - Role assignment management
  */
 
-import { useState } from 'react'
-import { useParams, Link } from '@tanstack/react-router'
-import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useParams, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useIsTenantAdmin, usePermission } from '@edforge/abac'
-import { Avatar, Tabs, Button } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
-import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
+import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
+import { Tabs, Button } from '@edforge/ui'
 import {
     User,
     Mail,
@@ -37,19 +35,13 @@ import {
     AlertTriangle,
     CheckCircle2,
     Activity,
-    BarChart3,
     Globe,
     Briefcase,
     Eye,
     EyeOff,
-    Users,
     Edit2,
     Trash2,
     Loader2,
-    Award,
-    GraduationCap,
-    CalendarDays,
-    History,
     BookOpen,
     Phone,
     Heart,
@@ -66,10 +58,11 @@ import {
     CredentialsSection,
     TrainingsSection,
     EmploymentHistory,
+    ArchiveStaffDialog,
+    EmploymentStatusDialog,
     GiveLoginDialog,
     LeaveManagement,
     SchoolDate,
-    StaffActionsMenu,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
@@ -77,7 +70,13 @@ import { staffAccessOf } from '../../lib/staff-access'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { useRemoveAssignment, useSchoolEnrolledTotal, useStaffDetail, useStaffSummary } from '../../hooks'
+import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
+import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
+import { useActiveSchoolId } from '../../stores/app.store'
+import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
+import { ProfileSummary } from '../../components/profile/ProfileSummary'
+import { TabErrorBoundary } from '../../components/profile/TabErrorBoundary'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
 // ============================================================================
@@ -105,28 +104,6 @@ const fadeInUp = {
 // TYPES
 // ============================================================================
 
-type StaffTab = 'overview' | 'profile' | 'assignments' | 'credentials' | 'trainings' | 'employment-history' | 'leave' | 'security'
-
-interface GradeRecord {
-    gradeId: string
-    percentage?: number
-    letterGrade?: string
-}
-
-function percentageToLetter(avg: number): string {
-    if (avg >= 93) return 'A'
-    if (avg >= 90) return 'A-'
-    if (avg >= 87) return 'B+'
-    if (avg >= 83) return 'B'
-    if (avg >= 80) return 'B-'
-    if (avg >= 77) return 'C+'
-    if (avg >= 73) return 'C'
-    if (avg >= 70) return 'C-'
-    if (avg >= 67) return 'D+'
-    if (avg >= 60) return 'D'
-    return 'F'
-}
-
 interface SectionData {
     sectionId: string
     courseId: string
@@ -144,25 +121,7 @@ interface SectionData {
     isActive: boolean
 }
 
-const TABS: { id: StaffTab; label: string; icon: typeof User }[] = [
-    { id: 'overview', label: 'Overview', icon: BarChart3 },
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'assignments', label: 'Assignments', icon: Briefcase },
-    { id: 'credentials', label: 'Credentials', icon: Award },
-    { id: 'trainings', label: 'Trainings', icon: GraduationCap },
-    { id: 'employment-history', label: 'History', icon: History },
-    { id: 'leave', label: 'Leave', icon: CalendarDays },
-    { id: 'security', label: 'Security', icon: Shield },
-]
 
-// Signature glyph per tab (clean counterparts only); unmapped tabs stay static.
-const TAB_SIGNATURE: Partial<Record<StaffTab, IconName>> = {
-    overview: 'overview',
-    profile: 'account',
-    trainings: 'academics',
-    'employment-history': 'auditlog',
-    security: 'security',
-}
 
 // ============================================================================
 // HELPER COMPONENTS
@@ -656,275 +615,6 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
     )
 }
 
-function OverviewTab({
-    staff,
-    assignments,
-    sections,
-    sectionsLoading,
-    schoolMap,
-}: {
-    staff: StaffResponseDto
-    assignments: StaffAssignmentResponseDto[] | undefined
-    sections: SectionData[] | undefined
-    sectionsLoading: boolean
-    schoolMap: Map<string, string>
-}) {
-    const { t } = useTranslation('people')
-    const primarySchoolId = staff.primarySchoolId
-    const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
-
-    const { data: staffSummary } = useStaffSummary(primarySchoolId)
-    const { data: enrolledTotal } = useSchoolEnrolledTotal(primarySchoolId)
-
-    // Grade queries for each section (parallel)
-    const sectionIds = sections?.map(s => s.sectionId) ?? []
-    const gradeQueries = useQueries({
-        queries: sectionIds.map(sectionId => {
-            const section = sections!.find(s => s.sectionId === sectionId)!
-            return {
-                queryKey: ['grades', 'section', sectionId, section.schoolId],
-                queryFn: async () => {
-                    try {
-                        return await apiGet<GradeRecord[]>(
-                            `/academics/grades/section/${sectionId}`,
-                            { schoolId: section.schoolId },
-                        )
-                    } catch {
-                        return [] as GradeRecord[]
-                    }
-                },
-                staleTime: 5 * 60 * 1000,
-                retry: false,
-            }
-        }),
-    })
-
-    // Compute section-level grade averages
-    const sectionGradeMap = new Map<string, { avg: number; letter: string } | null>()
-    sectionIds.forEach((sectionId, i) => {
-        const grades = gradeQueries[i]?.data
-        if (!grades || grades.length === 0) {
-            sectionGradeMap.set(sectionId, null)
-            return
-        }
-        const withPercentage = grades.filter(g => typeof g.percentage === 'number')
-        if (withPercentage.length === 0) {
-            sectionGradeMap.set(sectionId, null)
-            return
-        }
-        const avg = withPercentage.reduce((s, g) => s + g.percentage!, 0) / withPercentage.length
-        sectionGradeMap.set(sectionId, { avg: Math.round(avg), letter: percentageToLetter(avg) })
-    })
-
-    // Overall stats
-    const totalSections = sections?.length ?? 0
-    const totalStudents = sections?.reduce((sum, s) => sum + (s.currentEnrollment ?? 0), 0) ?? 0
-    const totalCapacity = sections?.reduce((sum, s) => sum + (s.maxEnrollment ?? 0), 0) ?? 0
-    const capacityPercent = totalCapacity > 0 ? Math.round((totalStudents / totalCapacity) * 100) : 0
-
-    // Overall average grade across all sections
-    const allAvgs = [...sectionGradeMap.values()].filter(v => v !== null).map(v => v!.avg)
-    const overallAvg = allAvgs.length > 0 ? Math.round(allAvgs.reduce((s, a) => s + a, 0) / allAvgs.length) : null
-    const overallLetter = overallAvg !== null ? percentageToLetter(overallAvg) : null
-
-    // Staffing ratio
-    const staffCount = staffSummary?.total ?? 0
-    const studentCount = enrolledTotal ?? 0
-    const staffingRatio = staffCount > 0 ? Math.round(studentCount / staffCount) : null
-
-    // Active assignments
-    const activeAssignments = assignments?.filter(a => !a.endDate || new Date(a.endDate) >= new Date()) ?? []
-
-    const isTeachingStaff = totalSections > 0
-
-    return (
-        <motion.div
-            variants={staggerChildren}
-            initial="hidden"
-            animate="visible"
-            className="space-y-6"
-        >
-            {/* Stat Cards */}
-            <motion.div variants={fadeInUp} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))]">
-                    <p className="text-xs text-[rgb(var(--text-tertiary))] uppercase tracking-wider font-medium">{t('detail.overview.stats.sections')}</p>
-                    <p className="text-2xl font-bold text-[rgb(var(--text-primary))] mt-1">
-                        {sectionsLoading ? '—' : totalSections}
-                    </p>
-                </div>
-                <div className="p-4 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))]">
-                    <p className="text-xs text-[rgb(var(--text-tertiary))] uppercase tracking-wider font-medium">{t('detail.overview.stats.students')}</p>
-                    <p className="text-2xl font-bold text-[rgb(var(--text-primary))] mt-1">
-                        {sectionsLoading ? '—' : totalStudents}
-                    </p>
-                </div>
-                <div className="p-4 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))]">
-                    <p className="text-xs text-[rgb(var(--text-tertiary))] uppercase tracking-wider font-medium">{t('detail.overview.stats.capacity')}</p>
-                    <p className="text-2xl font-bold text-[rgb(var(--text-primary))] mt-1">
-                        {sectionsLoading ? '—' : `${capacityPercent}%`}
-                    </p>
-                </div>
-                <div className="p-4 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))]">
-                    <p className="text-xs text-[rgb(var(--text-tertiary))] uppercase tracking-wider font-medium">{t('detail.overview.stats.avgGrade')}</p>
-                    <p className="text-2xl font-bold text-[rgb(var(--text-primary))] mt-1">
-                        {overallLetter ? `${overallLetter} (${overallAvg})` : '—'}
-                    </p>
-                </div>
-            </motion.div>
-
-            {/* Main Content Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left Column: Assignments + Section Performance */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* School Assignments */}
-                    <motion.div variants={fadeInUp} className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-3 flex items-center gap-2">
-                            <Briefcase className="w-3.5 h-3.5" />
-                            {t('sections.schoolAssignments')}
-                        </h3>
-                        {activeAssignments.length === 0 ? (
-                            <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('assignments.noActiveAssignments')}</p>
-                        ) : (
-                            <div className="space-y-2">
-                                {activeAssignments.map(a => (
-                                    <div key={a.assignmentId} className="flex items-center justify-between p-2.5 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
-                                                {schoolMap.get(a.schoolId) || a.schoolName || t('assignments.unknownSchool')}
-                                            </p>
-                                            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-                                                {roleLabel(a.role)}
-                                                {typeof a.fullTimeEquivalency === 'number' && ` · ${t('assignments.fteValue', { value: a.fullTimeEquivalency.toFixed(2) })}`}
-                                                {a.beginDate && ` · ${formatDate(a.beginDate)}`}
-                                            </p>
-                                        </div>
-                                        {a.isPrimary && (
-                                            <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--action-secondary-fg))]  flex-shrink-0">
-                                                {t('assignments.primary')}
-                                            </span>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </motion.div>
-
-                    {/* Section Performance Table */}
-                    {isTeachingStaff && (
-                        <motion.div variants={fadeInUp} className="rounded-xl border border-[rgb(var(--border-secondary))]">
-                            <div className="p-5 pb-3">
-                                <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider flex items-center gap-2">
-                                    <BookOpen className="w-3.5 h-3.5" />
-                                    {t('detail.overview.sectionPerformance')}
-                                </h3>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full">
-                                    <thead>
-                                        <tr className="bg-[rgb(var(--background-tertiary))]">
-                                            <th className="px-5 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.course')}</th>
-                                            <th className="px-5 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.enrolled')}</th>
-                                            <th className="px-5 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.avgGrade')}</th>
-                                            <th className="px-5 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.attendancePercent')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[rgb(var(--border-secondary))]">
-                                        {sectionsLoading ? (
-                                            <tr>
-                                                <td colSpan={4} className="px-5 py-6 text-center">
-                                                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-[rgb(var(--text-tertiary))]" />
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            sections?.map(section => {
-                                                const gradeInfo = sectionGradeMap.get(section.sectionId)
-                                                return (
-                                                    <tr key={section.sectionId} className="bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors">
-                                                        <td className="px-5 py-3">
-                                                            <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
-                                                                {section.courseName || '—'}
-                                                            </p>
-                                                            {section.courseCode && (
-                                                                <p className="text-xs text-[rgb(var(--text-tertiary))]">{section.courseCode}</p>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-5 py-3 text-sm text-[rgb(var(--text-secondary))]">
-                                                            {section.currentEnrollment} / {section.maxEnrollment}
-                                                        </td>
-                                                        <td className="px-5 py-3 text-sm">
-                                                            {gradeInfo ? (
-                                                                <span className="font-medium text-[rgb(var(--text-primary))]">
-                                                                    {gradeInfo.letter} ({gradeInfo.avg})
-                                                                </span>
-                                                            ) : (
-                                                                <span className="text-[rgb(var(--text-tertiary))]">—</span>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-5 py-3 text-sm text-[rgb(var(--text-tertiary))]">
-                                                            —
-                                                        </td>
-                                                    </tr>
-                                                )
-                                            })
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </motion.div>
-                    )}
-
-                    {/* Non-teaching fallback */}
-                    {!isTeachingStaff && !sectionsLoading && (
-                        <motion.div variants={fadeInUp} className="text-center py-12 bg-[rgb(var(--background-secondary))] rounded-xl border-2 border-dashed border-[rgb(var(--border-secondary))]">
-                            <BookOpen className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--text-tertiary))] opacity-40" />
-                            <h4 className="text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">{t('detail.overview.noTeachingSectionsTitle')}</h4>
-                            <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-xs mx-auto">
-                                {t('detail.overview.noTeachingSectionsDescription')}
-                            </p>
-                        </motion.div>
-                    )}
-                </div>
-
-                {/* Right Column: Staffing Ratio */}
-                <div className="space-y-6">
-                    <motion.div variants={fadeInUp} className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <Users className="w-3.5 h-3.5" />
-                            {t('detail.overview.staffingRatio')}
-                        </h3>
-                        {primarySchoolId ? (
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-[rgb(var(--text-secondary))]">{t('detail.overview.staff')}</span>
-                                    <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{staffCount || '—'}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-[rgb(var(--text-secondary))]">{t('detail.overview.students')}</span>
-                                    <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{studentCount || '—'}</span>
-                                </div>
-                                <div className="pt-3 border-t border-[rgb(var(--border-secondary))]">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{t('detail.overview.ratio')}</span>
-                                        <span className="text-lg font-bold text-[rgb(var(--text-primary))]">
-                                            {staffingRatio !== null ? `1:${staffingRatio}` : '—'}
-                                        </span>
-                                    </div>
-                                </div>
-                                {schoolMap.get(primarySchoolId) && (
-                                    <p className="text-xs text-[rgb(var(--text-tertiary))] pt-2">
-                                        {t('detail.overview.atSchool', { school: schoolMap.get(primarySchoolId) })}
-                                    </p>
-                                )}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('detail.overview.noPrimarySchoolAssigned')}</p>
-                        )}
-                    </motion.div>
-                </div>
-            </div>
-        </motion.div>
-    )
-}
 
 function AssignmentsTab({
     assignments,
@@ -1386,63 +1076,76 @@ function SecurityTab({
 // MAIN COMPONENT
 // ============================================================================
 
+/**
+ * People › Staff › a person (/people/staff/$staffId?tab=). A header with the
+ * readiness strip, then Overview · Work · Leave · Records · Access · History.
+ * The tab lives in the URL; the roster row (today, readiness, classrooms)
+ * comes from the same data as the Staff list.
+ */
 export default function StaffDetailPage() {
     const { t } = useTranslation('people')
     const { staffId } = useParams({ from: '/staff/$staffId' })
-    const [activeTab, setActiveTab] = useState<StaffTab>('overview')
+    const search = useSearch({ strict: false }) as ProfileSearch
+    const navigate = useNavigate()
+    const tab: ProfileTab = search.tab ?? 'overview'
+    const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
+    const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
+    const [statusOpen, setStatusOpen] = useState<null | { initial?: 'active' }>(null)
+    const [isArchiveOpen, setIsArchiveOpen] = useState(false)
+    /** Edit details: the Add staff form in edit mode; Save and Cancel come back to this tab. */
+    const openEdit = () => void navigate({ to: '/staff/$staffId/edit', params: { staffId }, search: tab === 'overview' ? {} : { from: tab } })
 
-    // Schools lookup for resolving schoolId → name
     const { schoolMap } = useSchools()
-
+    const schoolId = useActiveSchoolId()
     const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
     const isTenantAdmin = useIsTenantAdmin()
-    const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
+    const roster = usePeopleRoster(schoolId)
+    const year = useCurrentAcademicYear(schoolId ?? undefined).data
+    const schoolDays = useSchoolDays(schoolId)
+    const ownLeave = useStaffLeaveRequests(staffId).data
+    const leaveRequests = useMemo(() => {
+        const byId = new Map((ownLeave ?? []).map((l) => [l.leaveId, l]))
+        for (const l of roster.leaves) if (l.staffId === staffId && !byId.has(l.leaveId)) byId.set(l.leaveId, l)
+        return [...byId.values()]
+    }, [ownLeave, roster.leaves, staffId])
+    const isLead = useIsSchoolLead(schoolId)
+    const audit = usePeopleAudit(schoolId, isLead).data ?? []
 
-    // Fetch Assignments
     const { data: assignments, isLoading: isLoadingAssignments } = useQuery({
         queryKey: ['staff', staffId, 'assignments'],
         queryFn: () => staffService.getStaffAssignments(staffId),
+        enabled: tab === 'work',
     })
-
-    // Fetch Teaching Sections — lazy-loaded when Assignments tab is active
     const { data: sections, isLoading: isLoadingSections } = useQuery<SectionData[]>({
         queryKey: ['sections', 'teacher', staffId],
         queryFn: async () => {
             try {
-                const response = await apiGet<{ items: SectionData[] } | SectionData[]>(
-                    '/academics/sections',
-                    { teacherId: staffId },
-                )
-                if (Array.isArray(response)) return response
-                return response.items ?? []
+                const response = await apiGet<{ items: SectionData[] } | SectionData[]>('/academics/sections', { teacherId: staffId })
+                return Array.isArray(response) ? response : response.items ?? []
             } catch {
                 return []
             }
         },
-        enabled: !!staffId && (activeTab === 'overview' || activeTab === 'assignments'),
+        enabled: !!staffId && tab === 'work',
         staleTime: 60_000,
         retry: false,
     })
-
-    // Fetch Security — only if staff has a linked user account
     const { data: security, isLoading: isLoadingSecurity } = useQuery({
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
-        enabled: !!staff?.userId,
+        enabled: !!staff?.userId && (tab === 'access' || tab === 'records'),
     })
-
-    // Fetch Sessions — only when security tab is active and staff has linked user
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
         queryFn: () => peopleService.getUserSessions(staff!.userId!),
-        enabled: activeTab === 'security' && !!staff?.userId,
+        enabled: tab === 'access' && !!staff?.userId,
     })
 
-    // Sprint 4 (S4.6) — admin "Terminate all sessions". Gated on delete:staff,
-    // which is TenantAdmin-only (Principal has manage but not delete) — matching
-    // the backend's TenantAdmin requirement on /sessions/user/:id/revoke-all.
+    // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
     const queryClient = useQueryClient()
+    /** Tab error boundary retry: refetch this person's staff reads, then remount the tab. */
+    const retryTab = () => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'staff' && q.queryKey.includes(staffId) })
     const canTerminateSessions = usePermission('delete', 'staff')
     const [isTerminateModalOpen, setIsTerminateModalOpen] = useState(false)
     const terminateSessionsMutation = useMutation({
@@ -1455,197 +1158,174 @@ export default function StaffDetailPage() {
         onError: () => toast.error(t('detail.security.terminateError')),
     })
 
-    if (isLoadingStaff) {
-        return <LoadingSkeleton />
-    }
+    const crumbName = staff ? [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') : ''
+    useEffect(() => {
+        if (crumbName) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: crumbName } }))
+    }, [staffId, crumbName])
 
+    if (isLoadingStaff) return <LoadingSkeleton />
     if (!staff) {
         return (
-            <div className="min-h-full flex items-center justify-center">
-                <div className="text-center py-16">
-                    <User className="w-12 h-12 mx-auto mb-4 text-[rgb(var(--text-tertiary))] opacity-40" />
-                    <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))] mb-2">{t('detail.notFound.title')}</h2>
-                    <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                        {t('detail.notFound.description')}
-                    </p>
-                    <Link
-                        to="/staff"
-                        className="inline-flex items-center gap-2 mt-6 px-4 py-2 text-sm font-medium text-[rgb(var(--action-secondary-fg))] hover:text-[rgb(var(--state-info-fg))] transition-colors"
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        {t('detail.backToDirectory')}
+            <div className="flex min-h-full items-center justify-center">
+                <div className="py-16 text-center">
+                    <User className="mx-auto mb-4 h-12 w-12 text-[rgb(var(--text-tertiary))] opacity-40" />
+                    <h2 className="mb-2 text-lg font-semibold text-[rgb(var(--text-primary))]">{t('detail.notFound.title')}</h2>
+                    <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('detail.notFound.description')}</p>
+                    <Link to="/staff" className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--crayon-teal-ink))] hover:underline">
+                        <ArrowLeft className="h-4 w-4" />
+                        {t('profile.backToStaff')}
                     </Link>
                 </div>
             </div>
         )
     }
 
-    const displayName = [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') || t('detail.unknownStaff')
+    const row: PersonRow =
+        roster.rows.find((r) => r.id === staff.staffId) ??
+        buildRoster({ staff: [staff], schoolId: schoolId ?? staff.primarySchoolId, leaves: leaveRequests, today: roster.today })[0]
     const openGiveLogin = isTenantAdmin && canGiveLogin(staff) ? () => setIsGiveLoginOpen(true) : undefined
-    const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
-    const statusDotColor = staff.employmentStatus === 'active' ? 'bg-[rgb(var(--state-success-fg))]'
-        : staff.employmentStatus === 'on_leave' ? 'bg-amber-500'
-        : 'bg-[rgb(var(--text-tertiary))]'
+    const onFact = (fact: keyof Readiness) => {
+        if (fact === 'login' && openGiveLogin) openGiveLogin()
+        else if (fact === 'login') setTab('access')
+        else if (fact === 'classrooms' || fact === 'job') setTab('work')
+        else if (isTenantAdmin) openEdit()
+    }
+    const sendAgain = async () => {
+        if (!staff.userId) return
+        try {
+            await staffService.sendInvitation(staff.userId)
+            toast.success(t('staffLook.sent', { name: row.name }))
+            invalidatePeople(queryClient)
+        } catch {
+            toast.error(t('staffLook.sendFailed'))
+        }
+    }
+    const loginAction = !isTenantAdmin ? undefined : row.login === 'invited' && staff.userId ? () => void sendAgain() : openGiveLogin
+    const waiting = leaveRequests.filter((l) => isWaiting(l.status)).length
+    const counts: Partial<Record<ProfileTab, number>> = {
+        work: row.teaching.classrooms.length || undefined,
+        leave: waiting || undefined,
+        access: row.onStaff && row.login !== 'active' ? 1 : undefined,
+    }
+    const tabs = PROFILE_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const menu: ProfileMenuItem[] = !isTenantAdmin
+        ? []
+        : [
+              { label: t('profile.edit'), onClick: openEdit },
+              ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
+              ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
+              ...(row.today.kind === 'suspended' ? [{ label: t('staffLook.do.backToWorking'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
+              ...(row.today.kind === 'left'
+                  ? !staff.archivedAt ? [{ label: t('statusChange.archive'), onClick: () => setIsArchiveOpen(true), danger: true }] : []
+                  : [{ label: t('staffLook.changeStatus'), onClick: () => setStatusOpen({}), danger: true }]),
+          ]
 
     return (
-        <div className="min-h-full">
-            <div className="max-w-full mx-auto px-6 py-6 space-y-0">
-                {/* Header Section */}
-                <div className="space-y-0">
-                    {/* Profile Info */}
-                    <div className="flex items-start gap-4 pb-6">
-                        {/* Avatar */}
-                        <div className="relative flex-shrink-0">
-                            <Avatar
-                                name={displayName}
-                                src={avatarUrl('staff', staff.staffId)}
-                                size="xl"
-                                shape="rounded"
-                                className="w-14 h-14 ring-2"
-                            />
-                            <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[rgb(var(--background-primary))] ${statusDotColor}`} />
-                        </div>
+        <div className="flex min-h-full flex-col gap-5 p-6">
+            <ProfileHeader
+                row={row}
+                today={roster.today}
+                schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
+                onFact={onFact}
+                onLoginAction={loginAction}
+                onRecordLeave={isLead ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
+                menu={menu}
+            />
 
-                        {/* Name & Meta */}
-                        <div className="min-w-0 flex-1">
-                            <h1 className="text-xl font-bold text-[rgb(var(--text-primary))] tracking-tight">
-                                {displayName}
-                            </h1>
-                            <div className="flex flex-wrap items-center gap-2.5 mt-1 text-sm">
-                                <span className="text-[rgb(var(--text-tertiary))] truncate">{staff.email}</span>
-                                <span className="w-1 h-1 rounded-full bg-[rgb(var(--text-tertiary))]" />
-                                <span className="font-medium text-[rgb(var(--action-secondary-fg))] ">
-                                    {roleLabel(staff.role)}
-                                </span>
-                                <span className="w-1 h-1 rounded-full bg-[rgb(var(--text-tertiary))]" />
-                                <StaffStatusBadge status={staff.employmentStatus} />
-                            </div>
-                        </div>
+            <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
-                        {/* Actions Menu */}
-                        <StaffActionsMenu
-                            label={t('actions.actions')}
-                            actions={[
-                                { id: 'assign', label: t('actions.assignToSchool'), icon: Plus, onSelect: () => setIsAssignModalOpen(true) },
-                                ...(openGiveLogin ? [{ id: 'give-login', label: t('giveLogin.action'), icon: Key, onSelect: openGiveLogin }] : []),
-                            ]}
-                        />
-                    </div>
-
-                    {/* Tabs — left-aligned (shared Tabs primitive) */}
-                    <Tabs
-                        tabs={TABS.filter((tab) => !(tab.id === 'security' && !staff.userId)).map((tab) => {
-                            const Icon = tab.icon
-                            const sig = TAB_SIGNATURE[tab.id]
-                            return {
-                                id: tab.id,
-                                label: (
-                                    <span className="flex items-center gap-2">
-                                        <AnimatedIcon name={sig} icon={Icon} size={16} applyAccent={false} />
-                                        {t(`tabs.${tab.id}`, { defaultValue: tab.label })}
-                                    </span>
-                                ),
-                            }
-                        })}
-                        value={activeTab}
-                        onChange={(v) => setActiveTab(v as StaffTab)}
-                        aria-label={t('detail.sectionsAria')}
+            <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
+                <TabErrorBoundary key={tab} onRetry={retryTab}>
+                {tab === 'overview' && (
+                    <ProfileSummary
+                        row={row}
+                        rows={roster.rows}
+                        leaves={leaveRequests}
+                        yearStart={year?.startDate?.slice(0, 10)}
+                        yearName={year?.name}
+                        schoolDays={schoolDays}
+                        schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
+                        audit={audit}
+                        canManage={isLead}
+                        onTab={setTab}
+                        onEdit={isTenantAdmin ? openEdit : undefined}
+                        onLoginAction={loginAction}
                     />
-                </div>
-
-                {/* Content Area */}
-                <div className="min-h-128 pt-6">
-                    <AnimatePresence mode="wait">
-                        <motion.div
-                            key={activeTab}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.25, ease: 'easeOut' }}
-                        >
-                            {activeTab === 'overview' && (
-                                <OverviewTab
-                                    staff={staff}
-                                    assignments={assignments}
-                                    sections={sections}
-                                    sectionsLoading={isLoadingSections}
-                                    schoolMap={schoolMap}
-                                />
-                            )}
-                            {activeTab === 'profile' && (
-                                <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
-                            )}
-                            {activeTab === 'assignments' && (
-                                <AssignmentsTab
-                                    assignments={assignments}
-                                    isLoading={isLoadingAssignments}
-                                    staffId={staffId}
-                                    schoolMap={schoolMap}
-                                    sections={sections}
-                                    sectionsLoading={isLoadingSections}
-                                />
-                            )}
-                            {activeTab === 'credentials' && (
-                                <CredentialsSection staffId={staffId} />
-                            )}
-                            {activeTab === 'trainings' && (
-                                <TrainingsSection staffId={staffId} />
-                            )}
-                            {activeTab === 'employment-history' && (
-                                <EmploymentHistory staff={staff} />
-                            )}
-                            {activeTab === 'leave' && (
-                                <LeaveManagement staffId={staffId} staffName={displayName} />
-                            )}
-                            {activeTab === 'security' && staff.userId && (
-                                <SecurityTab
-                                    security={security}
-                                    sessions={sessionsData?.sessions}
-                                    isLoading={isLoadingSecurity || isLoadingSessions}
-                                    canTerminate={canTerminateSessions}
-                                    onTerminateAll={() => setIsTerminateModalOpen(true)}
-                                />
-                            )}
-                        </motion.div>
-                    </AnimatePresence>
-                </div>
+                )}
+                {tab === 'work' && (
+                    <div className="flex flex-col gap-4">
+                        {isTenantAdmin && (
+                            <div className="flex justify-end">
+                                <Button size="sm" variant="outline" onClick={() => setIsAssignModalOpen(true)}>
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                    {t('actions.assignToSchool')}
+                                </Button>
+                            </div>
+                        )}
+                        <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} sectionsLoading={isLoadingSections} />
+                    </div>
+                )}
+                {tab === 'leave' && <LeaveManagement staffId={staffId} staffName={row.name} />}
+                {tab === 'records' && (
+                    <div className="flex flex-col gap-6">
+                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
+                        <CredentialsSection staffId={staffId} />
+                        <TrainingsSection staffId={staffId} />
+                    </div>
+                )}
+                {tab === 'access' &&
+                    (staff.userId ? (
+                        <SecurityTab
+                            security={security}
+                            sessions={sessionsData?.sessions}
+                            isLoading={isLoadingSecurity || isLoadingSessions}
+                            canTerminate={canTerminateSessions}
+                            onTerminateAll={() => setIsTerminateModalOpen(true)}
+                        />
+                    ) : (
+                        <section className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
+                            <p className="font-semibold text-[rgb(var(--text-primary))]">{t('profile.access.noLogin', { name: staff.firstName })}</p>
+                            <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('profile.access.noLoginHint')}</p>
+                            {openGiveLogin && <Button className="mt-4" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
+                        </section>
+                    ))}
+                {tab === 'history' && <EmploymentHistory staff={staff} />}
+                </TabErrorBoundary>
             </div>
 
-            {/* Terminate all sessions confirm (S4.6) */}
             <Modal
                 open={isTerminateModalOpen}
                 onClose={() => setIsTerminateModalOpen(false)}
                 title={t('detail.security.terminateConfirmTitle')}
-                description={t('detail.security.terminateConfirmBody', { name: displayName })}
+                description={t('detail.security.terminateConfirmBody', { name: row.name })}
                 size="sm"
             >
-                <div className="flex justify-end gap-2 mt-4">
-                    <Button
-                        variant="outline"
-                        onClick={() => setIsTerminateModalOpen(false)}
-                        disabled={terminateSessionsMutation.isPending}
-                    >
+                <div className="mt-4 flex justify-end gap-2">
+                    <Button variant="outline" onClick={() => setIsTerminateModalOpen(false)} disabled={terminateSessionsMutation.isPending}>
                         {t('detail.security.cancel')}
                     </Button>
-                    <Button
-                        variant="danger"
-                        onClick={() => terminateSessionsMutation.mutate()}
-                        disabled={terminateSessionsMutation.isPending}
-                    >
+                    <Button variant="danger" onClick={() => terminateSessionsMutation.mutate()} disabled={terminateSessionsMutation.isPending}>
                         {t('detail.security.terminateConfirm')}
                     </Button>
                 </div>
             </Modal>
 
-            {isGiveLoginOpen && <GiveLoginDialog staff={staff} onClose={() => setIsGiveLoginOpen(false)} />}
-
-            {/* Assign to School Modal */}
-            <AssignToSchoolModal
-                open={isAssignModalOpen}
-                onClose={() => setIsAssignModalOpen(false)}
-                staffId={staffId}
-                staffName={displayName}
-            />
+            {isGiveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setIsGiveLoginOpen(false)} />}
+            {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
+            {isArchiveOpen && (
+                <ArchiveStaffDialog
+                    staff={staff}
+                    lastLoginAt={row.account?.lastLoginAt}
+                    onClose={() => setIsArchiveOpen(false)}
+                    onArchived={() => void navigate({ to: '/staff' })}
+                    onEndEmployment={() => {
+                        setIsArchiveOpen(false)
+                        setStatusOpen({})
+                    }}
+                />
+            )}
+            <AssignToSchoolModal open={isAssignModalOpen} onClose={() => setIsAssignModalOpen(false)} staffId={staffId} staffName={row.name} />
         </div>
     )
 }
+

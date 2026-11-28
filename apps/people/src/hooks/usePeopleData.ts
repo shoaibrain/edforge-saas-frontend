@@ -1,0 +1,223 @@
+/**
+ * The school-wide reads every People page shares: the whole staff roster,
+ * the school's leave, its classrooms, its configuration and staff attendance.
+ * One query key each, so the overview, the staff list and the leave board
+ * read the same data and their figures agree.
+ */
+import { useMemo } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { LeaveRequestResponseDto, PeopleAuditEventDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { useSchoolToday } from '@edforge/date-utils'
+import { useTenantContext } from '@edforge/forms'
+import { apiGet, apiPut } from '../lib/api'
+import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
+import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
+import { useIsSchoolLead } from '@edforge/abac'
+import { staffKeys } from './useStaff'
+import { useCurrentAcademicYear } from './useAcademicYear'
+
+const ROSTER_PAGE = 100
+const ROSTER_MAX_PAGES = 20
+
+export const peopleKeys = {
+  roster: (schoolId: string) => [...staffKeys.all, 'roster', schoolId] as const,
+  leave: (schoolId: string, from: string, to: string) => [...staffKeys.all, 'school-leave', schoolId, from, to] as const,
+  leaveAll: (schoolId: string) => [...staffKeys.all, 'school-leave', schoolId] as const,
+  sections: (schoolId: string, yearId: string) => ['people', 'sections', schoolId, yearId] as const,
+  config: (schoolId: string) => ['people', 'school-config', schoolId] as const,
+  attendance: (schoolId: string, from: string, to: string) => ['people', 'staff-attendance', schoolId, from, to] as const,
+  attendanceAll: (schoolId: string) => ['people', 'staff-attendance', schoolId] as const,
+  audit: (schoolId: string) => ['people', 'audit', schoolId] as const,
+  accounts: (schoolId: string) => ['people', 'accounts', schoolId] as const,
+}
+
+/** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
+export function useSchoolRoster(schoolId: string | null | undefined) {
+  return useQuery<{ items: StaffResponseDto[]; truncated: boolean }>({
+    queryKey: peopleKeys.roster(schoolId ?? ''),
+    enabled: !!schoolId,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const items: StaffResponseDto[] = []
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<StaffListResponseDto>('/staff', { schoolId, limit: ROSTER_PAGE, ...(cursor && { cursor }) })
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < ROSTER_MAX_PAGES)
+      return { items, truncated: !!cursor }
+    },
+  })
+}
+
+/** The school's leave overlapping `from`..`to` (GET /schools/:schoolId/leave). */
+export function useSchoolLeave(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
+  return useQuery<SchoolLeaveResponse>({
+    queryKey: peopleKeys.leave(schoolId ?? '', from, to),
+    enabled: enabled && !!schoolId && !!from && !!to,
+    staleTime: 30_000,
+    queryFn: () => apiGet<SchoolLeaveResponse>(`/schools/${schoolId}/leave`, { from, to }),
+  })
+}
+
+/** This year's active classrooms of the school, every page. */
+export function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined) {
+  return useQuery<SectionLite[]>({
+    queryKey: peopleKeys.sections(schoolId ?? '', academicYearId ?? ''),
+    enabled: !!schoolId && !!academicYearId,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const items: SectionLite[] = []
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<{ items?: SectionLite[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', {
+          schoolId,
+          academicYearId,
+          isActive: true,
+          limit: 200,
+          ...(cursor && { cursor }),
+        })
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < 10)
+      return items
+    },
+  })
+}
+
+export function useSchoolConfig(schoolId: string | null | undefined) {
+  return useQuery<SchoolConfigLite>({
+    queryKey: peopleKeys.config(schoolId ?? ''),
+    enabled: !!schoolId,
+    staleTime: 5 * 60_000,
+    queryFn: () => apiGet<SchoolConfigLite>(`/schools/${schoolId}/configuration`),
+  })
+}
+
+/** The days the school is open (0 = Sunday), from its configuration or the archetype's default. */
+export function useSchoolDays(schoolId: string | null | undefined): number[] {
+  const config = useSchoolConfig(schoolId).data
+  const archetype = useTenantContext().archetype ?? null
+  return config?.schoolDays?.length ? config.schoolDays : defaultSchoolDays(archetype)
+}
+
+export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
+  return useQuery<StaffAttendanceRange>({
+    queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
+    enabled: enabled && !!schoolId,
+    staleTime: 15_000,
+    queryFn: () => apiGet<StaffAttendanceRange>(`/schools/${schoolId}/staff-attendance`, { from, to }),
+  })
+}
+
+export function useMarkStaffAttendance(schoolId: string) {
+  const qc = useQueryClient()
+  return useMutation<StaffAttendanceDay, Error, MarkStaffAttendanceBody & { date: string }>({
+    mutationFn: ({ date, entries, expectedVersion }) =>
+      apiPut<StaffAttendanceDay>(`/schools/${schoolId}/staff-attendance/${date}`, { entries, ...(expectedVersion !== undefined && { expectedVersion }) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) }),
+  })
+}
+
+/** The latest people changes at the school (GET /audit/people), newest first. */
+export function usePeopleAudit(schoolId: string | null | undefined, enabled = true) {
+  return useQuery<PeopleAuditEventDto[]>({
+    queryKey: peopleKeys.audit(schoolId ?? ''),
+    enabled: enabled && !!schoolId,
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => (await apiGet<{ items: PeopleAuditEventDto[] }>('/audit/people', { schoolId, limit: 20 })).items ?? [],
+  })
+}
+
+interface UserRow {
+  userId: string
+  lastInvitedAt?: string
+  lastLoginAt?: string
+  mfaEnabled?: boolean
+  schoolRoles?: Array<{ schoolId: string; roles?: string[]; role?: string }>
+}
+
+/** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Leaders only. */
+export function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
+  return useQuery<Map<string, AccountInfo>>({
+    queryKey: peopleKeys.accounts(schoolId ?? ''),
+    enabled: enabled && !!schoolId,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const out = new Map<string, AccountInfo>()
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<{ items?: UserRow[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/users', { schoolId, limit: 100, ...(cursor && { cursor }) })
+        for (const u of page.items ?? []) {
+          const here = (u.schoolRoles ?? []).filter((r) => r.schoolId === schoolId)
+          out.set(u.userId, { lastInvitedAt: u.lastInvitedAt, lastLoginAt: u.lastLoginAt, mfaEnabled: u.mfaEnabled, roles: here.flatMap((r) => r.roles ?? (r.role ? [r.role] : [])) })
+        }
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < 10)
+      return out
+    },
+  })
+}
+
+/** The window the roster reads leave in: a month back (who is away now) to two months ahead (coming up). */
+export function rosterLeaveWindow(today: string): { from: string; to: string } {
+  return { from: addDays(today, -31), to: addDays(today, 62) }
+}
+
+/**
+ * The roster rows and their counts for the active school. `ready` waits for
+ * the staff and, for the school's leaders, the leave; classrooms fill in when
+ * Academics answers. The school-wide leave is read by leaders only: anyone
+ * else is refused it (403), so their roster never asks and never shows leave
+ * as unknown.
+ */
+export function usePeopleRoster(schoolId: string | null | undefined) {
+  const today = useSchoolToday()
+  const year = useCurrentAcademicYear(schoolId ?? undefined).data
+  const isLead = useIsSchoolLead(schoolId)
+  const roster = useSchoolRoster(schoolId)
+  const window = rosterLeaveWindow(today)
+  const leave = useSchoolLeave(schoolId, window.from, window.to, isLead)
+  const sections = useSchoolSections(schoolId, year?.yearId)
+  const accounts = useSchoolAccounts(schoolId, isLead)
+  const rows = useMemo(
+    () =>
+      buildRoster({
+        staff: roster.data?.items ?? [],
+        schoolId: schoolId ?? '',
+        leaves: leave.data?.items ?? [],
+        sections: sections.data ?? [],
+        today,
+        yearStart: year?.startDate?.slice(0, 10),
+        accounts: accounts.data,
+      }),
+    [roster.data, leave.data, sections.data, schoolId, today, year?.startDate, accounts.data],
+  )
+  const counts = useMemo(() => rosterCounts(rows, year?.startDate?.slice(0, 10) ?? ''), [rows, year?.startDate])
+  return {
+    rows,
+    counts,
+    today,
+    yearStart: year?.startDate?.slice(0, 10),
+    yearName: year?.name,
+    leaves: leave.data?.items ?? ([] as LeaveRequestResponseDto[]),
+    ready: roster.isSuccess && (!isLead || leave.isSuccess || leave.isError),
+    /** A leader's school-wide leave read failed (an older server): leave shows as unknown. Never true for anyone else. */
+    leaveMissing: isLead && leave.isError,
+    classroomsReady: sections.isSuccess,
+    truncated: !!roster.data?.truncated || !!leave.data?.truncated,
+    error: roster.error,
+    refetch: () => {
+      void roster.refetch()
+      if (isLead) void leave.refetch()
+    },
+  }
+}

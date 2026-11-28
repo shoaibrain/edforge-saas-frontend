@@ -17,6 +17,10 @@ import { Overview } from './routes/overview'
 import StaffPage from './routes/staff'
 import StaffDetailPage from './routes/staff/detail'
 import StaffNewPage from './routes/staff/new'
+import StaffEditPage from './routes/staff/edit'
+import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, validateStaffEditSearch, validateStaffSearch } from './lib/people'
+import AttendancePage from './routes/attendance'
+import LeavePage from './routes/leave'
 
 // ============================================================================
 // ROOT ROUTE
@@ -37,14 +41,15 @@ const indexRoute = createRoute({
     component: Overview,
 })
 
-// Staff Directory
+// Staff
 const staffRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff',
     component: StaffPage,
+    validateSearch: validateStaffSearch,
 })
 
-// Staff Creation Wizard
+// Add staff
 const staffNewRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/new',
@@ -56,6 +61,31 @@ const staffDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/$staffId',
     component: StaffDetailPage,
+    validateSearch: validateProfileSearch,
+})
+
+// Edit staff: the Add staff form in edit mode
+const staffEditRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/staff/$staffId/edit',
+    component: StaffEditPage,
+    validateSearch: validateStaffEditSearch,
+})
+
+// Leave board
+const leaveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/leave',
+    component: LeavePage,
+    validateSearch: validateLeaveSearch,
+})
+
+// Staff attendance (only while the school has it on)
+const attendanceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/attendance',
+    component: AttendancePage,
+    validateSearch: validateAttendanceSearch,
 })
 
 const routeTree = rootRoute.addChildren([
@@ -63,6 +93,9 @@ const routeTree = rootRoute.addChildren([
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
+    staffEditRoute,
+    leaveRoute,
+    attendanceRoute,
 ])
 
 export const router = createRouter({

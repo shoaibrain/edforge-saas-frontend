@@ -2,19 +2,11 @@
  * Staff Components Barrel Export
  */
 
-export { CreateUserModal, type CreateUserModalProps } from './CreateUserModal'
-export { EditStaffModal, type EditStaffModalProps } from './EditStaffModal'
 export { ArchiveStaffDialog, type ArchiveStaffDialogProps } from './ArchiveStaffDialog'
 export { EmploymentStatusDialog, type EmploymentStatusDialogProps } from './EmploymentStatusDialog'
 export { GiveLoginDialog, type GiveLoginDialogProps } from './GiveLoginDialog'
-export { BulkDeleteStaffModal, type BulkDeleteStaffModalProps } from './BulkDeleteStaffModal'
-export { StaffWizard } from './wizard'
-export { StaffTable } from './StaffTable'
-export { StaffDrawer } from './StaffDrawer'
-export { StaffActionsMenu } from './StaffActionsMenu'
 export { StaffStatusBadge } from './StaffStatusBadge'
-export { StaffRoleBadge, getRoleLabel } from './StaffRoleBadge'
-export { StaffRoleChip } from './StaffRoleChip'
+export { StaffRoleBadge } from './StaffRoleBadge'
 export { AccessChip } from './AccessChip'
 export { SchoolDate } from './SchoolDate'
 export { AssignToSchoolModal, type AssignToSchoolModalProps } from './AssignToSchoolModal'

@@ -1,0 +1,68 @@
+/**
+ * What the People overview lists, from the same roster rows as Staff: the
+ * things that need the operator, who is away today, and what is coming up.
+ */
+import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
+import { isTaken, isWaiting } from './leave'
+import { hasFlag, type PersonRow, type StaffFlag } from './roster'
+
+export type NeedKind = 'requests' | StaffFlag
+
+export interface Need {
+  kind: NeedKind
+  count: number
+  /** Up to three names, for the line under the count. */
+  names: string[]
+}
+
+const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
+
+export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
+  const byFlag = (f: StaffFlag) => rows.filter((r) => hasFlag(r, f))
+  const waiting = leaves.filter((l) => isWaiting(l.status))
+  return NEED_ORDER.map((kind): Need => {
+    if (kind === 'requests') return { kind, count: waiting.length, names: waiting.slice(0, 3).map((l) => l.staffName) }
+    const people = byFlag(kind)
+    return { kind, count: people.length, names: people.slice(0, 3).map((r) => r.name) }
+  }).filter((n) => n.count > 0)
+}
+
+export interface ComingUp {
+  kind: 'leaveStarts' | 'returns' | 'starts'
+  date: string
+  name: string
+  staffId: string
+  leave?: LeaveRequestResponseDto
+}
+
+/** The next `days` days: approved leave that starts, people who come back, and new starters. */
+export function comingUp(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], today: string, until: string): ComingUp[] {
+  const out: ComingUp[] = []
+  const nameOf = new Map(rows.map((r) => [r.id, r.name]))
+  for (const l of leaves) {
+    if (!isTaken(l.status)) continue
+    const name = nameOf.get(l.staffId) ?? l.staffName
+    if (l.startDate > today && l.startDate <= until) out.push({ kind: 'leaveStarts', date: l.startDate, name, staffId: l.staffId, leave: l })
+    const back = nextDay(l.endDate)
+    if (l.startDate <= today && back > today && back <= until) out.push({ kind: 'returns', date: back, name, staffId: l.staffId, leave: l })
+  }
+  for (const r of rows) {
+    const hire = r.staff.hireDate?.slice(0, 10)
+    if (hire && hire > today && hire <= until && r.onStaff) out.push({ kind: 'starts', date: hire, name: r.name, staffId: r.id })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+}
+
+function nextDay(day: string): string {
+  return new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+}
+
+/** People away today, longest absence last. */
+export function awayToday(rows: readonly PersonRow[]): PersonRow[] {
+  return rows
+    .filter((r) => r.today.kind === 'leave' || r.today.kind === 'long')
+    .sort((a, b) => {
+      const end = (r: PersonRow) => (r.today.kind === 'leave' || r.today.kind === 'long' ? r.today.leave.endDate : '')
+      return end(a).localeCompare(end(b)) || a.name.localeCompare(b.name)
+    })
+}

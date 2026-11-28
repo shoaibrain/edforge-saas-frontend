@@ -2,7 +2,7 @@
  * AddGuardianModal Component
  *
  * Modal for adding a guardian/parent contact to a student's profile.
- * Follows EditStaffModal pattern: react-hook-form + zodResolver,
+ * Uses react-hook-form + zodResolver,
  * @edforge/ui Modal, dirty form guard.
  *
  * Sprint 8 - FAM-01
