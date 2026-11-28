@@ -3275,7 +3275,6 @@
   "rolesPage": {
     "title": "Roles & permissions",
     "lead": "EdForge sets what each school role can do. You choose who holds it in <access>Users & access</access>. <admins>Organization admins</admins> can do everything at every school.",
-    "rolesLabel": "School role",
     "about": {
       "Principal": "Runs one school",
       "VicePrincipal": "Deputy to the principal",
@@ -3294,38 +3293,6 @@
     "heldCounting": "Counting…",
     "heldCappedHint": "Too many people to count here. Open Users & access to see who holds it.",
     "heldUnavailableHint": "Couldn't count who holds it right now. Open Users & access to see.",
-    "compareWith": "Compare with",
-    "compareNobody": "Nobody",
-    "legendLabel": "Key",
-    "legend": {
-      "allowed": "allowed",
-      "notAllowed": "not allowed",
-      "blank": "blank: doesn't apply",
-      "only": "only {{role}}"
-    },
-    "rowsLabel": "Rows",
-    "allRows": "All",
-    "onlyDifferences": "Only differences · {{count}}",
-    "noDifferences": "{{role}} and {{other}} can do the same things.",
-    "table": {
-      "caption": "What {{role}} can do",
-      "area": "Area",
-      "also": "Also"
-    },
-    "summary": {
-      "none": "No access",
-      "all": "Everything",
-      "viewOnly": "View only",
-      "most": "Most actions",
-      "some": "Some actions"
-    },
-    "cell": {
-      "yes": "{{resource}}, {{action}}: allowed",
-      "no": "{{resource}}, {{action}}: not allowed",
-      "na": "{{resource}}, {{action}}: doesn't apply",
-      "plus": "{{resource}}, {{action}}: only {{role}}",
-      "minus": "{{resource}}, {{action}}: only {{other}}"
-    },
     "footer": "Read-only. EdForge updates these for every school when a role changes. Ask your EdForge contact if a role needs to do more.",
     "loading": "Loading roles…",
     "loadFailed": "Couldn't load the roles.",
@@ -3387,6 +3354,27 @@
       "verify-code": "Verify codes",
       "view-audit": "View audit",
       "manage-templates": "Manage templates"
+    },
+    "cardsLabel": "School roles",
+    "canDo": {
+      "everything": "Can see and change everything in a school.",
+      "everyArea": "Can see everything, and change some of it in every area.",
+      "changeAndView": "Can change {{change}}. Can only see {{view}}.",
+      "change": "Can change {{change}}.",
+      "view": "Can only see {{view}}.",
+      "nothing": "Can't see or change anything by default."
+    },
+    "showDetail": "See what {{role}} can do",
+    "hideDetail": "Hide what {{role}} can do",
+    "detailLabel": "What {{role}} can do",
+    "level": {
+      "change": "Can change",
+      "view": "Can view",
+      "none": "Can't do"
+    },
+    "detail": {
+      "can": "Can: {{actions}}",
+      "cannot": "Can't: {{actions}}"
     }
   }
 }

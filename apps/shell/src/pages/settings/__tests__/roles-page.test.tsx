@@ -1,7 +1,8 @@
 /**
- * Roles & permissions (/settings/roles): the matrix is the server's role
- * defaults read against its catalog, mocked at the apiGet boundary; "Held by"
- * counts a complete GET /users list and reads "—" past the cap.
+ * Roles & permissions (/settings/roles): one card per school role, read from
+ * the server's role defaults against its catalog, mocked at the apiGet
+ * boundary; "Held by" counts a complete GET /users list and reads "—" past
+ * the cap.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
@@ -44,7 +45,7 @@ const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 const DEFAULTS = {
   roles: [
     { role: 'Teacher', permissions: ['students:view', 'grades:view,edit', 'attendance:view'] },
-    { role: 'Principal', permissions: ['students:*', 'grades:*', 'branding:view,configure', 'attendance:view'] },
+    { role: 'Principal', permissions: ['students:*', 'grades:*', 'branding:view,configure', 'attendance:*'] },
   ],
 }
 const CATALOG = {
@@ -95,6 +96,21 @@ function renderPage() {
   )
 }
 
+
+/** Opens a role's card and returns its permission detail. */
+function openDetail(role: string) {
+  const toggle = screen.getByRole('button', { name: `See what ${role} can do` })
+  fireEvent.click(toggle)
+  return screen.getByRole('region', { name: `What ${role} can do` })
+}
+
+/** The words a resource reads in a card's detail. */
+const lineOf = (detail: HTMLElement, resource: string) => {
+  const lines = within(detail).getAllByText(resource).flatMap((el) => { const li = el.closest('li'); return li && detail.contains(li) ? [li] : [] })
+  expect(lines).toHaveLength(1)
+  return lines[0] as HTMLElement
+}
+
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
@@ -106,72 +122,88 @@ beforeEach(() => {
 })
 
 describe('Roles & permissions page', () => {
-  it('shows each role from the server defaults, grouped by area, with a legend', async () => {
+  it('shows one card per role, in order, each saying in one line what the role can do', async () => {
     serve()
     renderPage()
 
-    expect(await screen.findByRole('img', { name: 'Students, Delete: allowed' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Principal' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Principal', pressed: true })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Branding, Configure: allowed' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: "Grades, Manage: doesn't apply" })).toBeInTheDocument()
-    const legend = screen.getByRole('list', { name: 'Key' })
-    expect(within(legend).getByText('allowed')).toBeInTheDocument()
-    expect(screen.getAllByText(/· Everything/)).toHaveLength(2)
-    expect(screen.getByText(/· Most actions/)).toBeInTheDocument()
+    const cards = await screen.findByRole('list', { name: 'School roles' })
+    const headings = within(cards).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(headings).toEqual(['Principal', 'Teacher'])
+    expect(screen.getByText('Runs one school')).toBeInTheDocument()
+    expect(screen.getByText('Can see and change everything in a school.')).toBeInTheDocument()
+    expect(screen.getByText('Can change Academics. Can only see Students.')).toBeInTheDocument()
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Teacher' }))
-    expect(await screen.findByRole('img', { name: 'Students, View: allowed' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Students, Edit: not allowed' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Grades, Edit: allowed' })).toBeInTheDocument()
-    expect(screen.getByText(/· View only/)).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    // Assigning a role lives in Users & access; nothing here changes one.
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
-  it('says how many people hold the role and links to Users & access', async () => {
+  it('opens a role\'s permissions from its card, by area, in words', async () => {
+    serve()
+    renderPage()
+    await screen.findByRole('heading', { name: 'Teacher' })
+
+    const toggle = screen.getByRole('button', { name: 'See what Teacher can do' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') as string) as HTMLElement
+    expect(panel).not.toBeVisible()
+
+    const detail = openDetail('Teacher')
+    expect(detail).toBe(panel)
+    expect(detail).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Hide what Teacher can do' })).toHaveAttribute('aria-expanded', 'true')
+
+    expect(within(detail).getByRole('heading', { level: 3, name: 'Students' })).toBeInTheDocument()
+    expect(within(detail).getByRole('heading', { level: 3, name: 'Academics' })).toBeInTheDocument()
+    expect(within(detail).getByRole('heading', { level: 3, name: 'Administration' })).toBeInTheDocument()
+
+    expect(within(lineOf(detail, 'Attendance')).getByText('Can view')).toBeInTheDocument()
+    const grades = lineOf(detail, 'Grades')
+    expect(within(grades).getByText('Can change')).toBeInTheDocument()
+    expect(grades).toHaveTextContent('Can: View and Edit')
+    expect(grades).toHaveTextContent("Can't: Create, Delete, and Export")
+    expect(within(lineOf(detail, 'Branding')).getByText("Can't do")).toBeInTheDocument()
+
+    // The other card stays closed.
+    expect(screen.getByRole('button', { name: 'See what Principal can do' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('names every action a role can change', async () => {
+    serve()
+    renderPage()
+    await screen.findByRole('heading', { name: 'Principal' })
+
+    const detail = openDetail('Principal')
+    expect(lineOf(detail, 'Branding')).toHaveTextContent('Can changeCan: View and Configure')
+    expect(lineOf(detail, 'Students')).toHaveTextContent('Can: View, Create, Edit, Delete, Manage, and Export')
+    expect(within(detail).queryByText(/Can't:/)).not.toBeInTheDocument()
+  })
+
+  it('says how many people hold each role and links to Users & access', async () => {
     serve()
     renderPage()
 
     const held = await screen.findByRole('link', { name: 'Held by 2 people →' })
-    expect(held.getAttribute('href')).toMatch(/^\/settings\/access\?schoolRole=/)
+    expect(held).toHaveAttribute('href', '/settings/access?schoolRole=Principal')
+    expect(screen.getByRole('link', { name: 'Held by 1 person →' })).toHaveAttribute('href', '/settings/access?schoolRole=Teacher')
     expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/settings/access?role=TenantAdmin')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Teacher' }))
-    expect(await screen.findByRole('link', { name: 'Held by 1 person →' })).toBeInTheDocument()
   })
 
   it('reads "—" when the list is too long to count', async () => {
     serve({ users: { items: PEOPLE, hasMore: true } })
     renderPage()
 
-    expect(await screen.findByRole('link', { name: 'Held by — people →' })).toBeInTheDocument()
-  })
-
-  it('compares two roles and can show only the differences', async () => {
-    serve()
-    renderPage()
-    await screen.findByRole('img', { name: 'Students, Delete: allowed' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Compare with' }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Teacher' }))
-
-    expect(await screen.findByRole('img', { name: 'Students, Edit: only Principal' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Students, View: allowed' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Grades, Edit: allowed' })).toBeInTheDocument()
-    expect(screen.getByText('only Teacher')).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: 'Attendance' })).toBeInTheDocument()
-
-    // students 5 + grades 3 + branding 2 = 10 cells differ
-    fireEvent.click(screen.getByRole('button', { name: 'Only differences · 10' }))
-    expect(screen.queryByRole('rowheader', { name: 'Attendance' })).not.toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: 'Branding' })).toBeInTheDocument()
+    expect(await screen.findAllByRole('link', { name: 'Held by — people →' })).toHaveLength(2)
   })
 
   it('leaves out Government reporting for a school that does not file it', async () => {
     serve()
     renderPage()
+    await screen.findByRole('heading', { name: 'Principal' })
 
-    expect(await screen.findByRole('img', { name: 'Students, View: allowed' })).toBeInTheDocument()
+    openDetail('Principal')
     expect(screen.queryByText('Government reporting')).not.toBeInTheDocument()
     expect(screen.queryByText('IEMIS')).not.toBeInTheDocument()
   })
@@ -180,8 +212,12 @@ describe('Roles & permissions page', () => {
     state.archetype = 'PABSON'
     serve()
     renderPage()
+    await screen.findByRole('heading', { name: 'Principal' })
 
-    expect(await screen.findByRole('rowheader', { name: 'Government reporting' })).toBeInTheDocument()
+    // Principal doesn't file it by default, so "everything" would be untrue.
+    expect(screen.getByText('Can change Students, Academics, and Administration.')).toBeInTheDocument()
+    const detail = openDetail('Principal')
+    expect(within(lineOf(detail, 'Government reporting')).getByText("Can't do")).toBeInTheDocument()
     expect(screen.queryByText(/IEMIS/)).not.toBeInTheDocument()
   })
 
@@ -207,9 +243,11 @@ describe('Roles & permissions page', () => {
     await i18n.changeLanguage('ne')
     try {
       renderPage()
-      expect(await screen.findByRole('rowheader', { name: 'सरकारी प्रतिवेदन' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'प्रधानाध्यापक' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'प्रधानाध्यापक' })).toBeInTheDocument()
       expect(await screen.findByRole('link', { name: '2 जनासँग छ →' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'प्रधानाध्यापक ले के गर्न सक्छन् हेर्नुहोस्' }))
+      const detail = screen.getByRole('region', { name: 'प्रधानाध्यापक ले गर्न सक्ने काम' })
+      expect(within(lineOf(detail, 'सरकारी प्रतिवेदन')).getByText('गर्न सक्दैनन्')).toBeInTheDocument()
     } finally {
       await i18n.changeLanguage('en')
     }

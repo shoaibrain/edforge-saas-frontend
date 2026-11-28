@@ -1,13 +1,10 @@
 /**
- * The roles matrix from the server: each school role's default permission
- * patterns (`GET /roles/defaults`) read against the permission catalog.
+ * The school roles from the server: each role's default permission patterns
+ * (`GET /roles/defaults`) read against the permission catalog, in words.
  */
 
 import { patternGrants } from '@edforge/abac'
 import type { PermissionDefinition } from '@/services/users.service'
-
-/** The columns every resource is read against; any other action a resource has shows under "Other". */
-export const MATRIX_ACTIONS = ['view', 'create', 'edit', 'delete', 'manage', 'export'] as const
 
 /** Resources that only exist for one archetype. */
 const ARCHETYPE_ONLY: Record<string, string> = { iemis: 'PABSON' }
@@ -34,7 +31,7 @@ export const humanize = (key: string): string => {
 }
 
 // ============================================================================
-// ROLES PAGE (/settings/roles): one role read on its own, or against another
+// ROLES PAGE (/settings/roles): one card per school role, in words
 // ============================================================================
 
 /** The order the school roles are offered in; a role the server adds goes last. */
@@ -49,85 +46,68 @@ export function sortRoles<T extends { role: string }>(roles: readonly T[]): T[] 
 }
 
 /**
- * One cell. Alone: `yes` or `no`. Against another role: `yes` and `no` when
- * both agree, `plus` when only this role may, `minus` when only the other may.
- * `na` when the resource has no such action.
+ * What a role may do with one resource, in three words: `change` when any
+ * action beyond view is granted (create, edit, delete, manage, configure,
+ * approve, send, import, export…), `view` when only view is, `none` otherwise.
  */
-export type Mark = 'yes' | 'no' | 'plus' | 'minus' | 'na'
+export type AccessLevel = 'change' | 'view' | 'none'
 
-export function markOf(mine: boolean, theirs: boolean): Mark {
-  if (mine && theirs) return 'yes'
-  if (mine) return 'plus'
-  if (theirs) return 'minus'
-  return 'no'
-}
-
-/** How much of an area a role holds, in words rather than a percentage. */
-export type AreaSummary = 'none' | 'all' | 'viewOnly' | 'most' | 'some'
-
-export interface MatrixRow {
+export interface ResourceAccess {
   resource: string
   description: string
-  /** One per `MATRIX_ACTIONS` column. */
-  cells: Mark[]
-  /** The resource's other actions, for the "Also" column. */
-  extras: { action: string; mark: Mark }[]
-  differs: boolean
+  level: AccessLevel
+  /** The resource's actions this role holds, in catalog order. */
+  granted: string[]
+  /** The resource's actions this role doesn't hold, in catalog order. */
+  denied: string[]
 }
 
-export interface MatrixArea {
+export interface AreaAccess {
   category: string
-  summary: AreaSummary
-  rows: MatrixRow[]
+  /** The most the role can do with anything in the area. */
+  level: AccessLevel
+  resources: ResourceAccess[]
 }
 
-export function areaSummary(patterns: readonly string[], resources: readonly PermissionDefinition[]): AreaSummary {
-  let total = 0
-  let granted = 0
-  let beyondView = false
-  for (const p of resources) {
-    for (const action of p.actions) {
-      total += 1
-      if (grants(patterns, p.resource, action)) {
-        granted += 1
-        if (action !== 'view') beyondView = true
-      }
-    }
-  }
-  if (granted === 0) return 'none'
-  if (granted === total) return 'all'
-  if (!beyondView) return 'viewOnly'
-  return granted / total >= 0.6 ? 'most' : 'some'
+export function accessLevel(granted: readonly string[]): AccessLevel {
+  if (granted.some((a) => a !== 'view')) return 'change'
+  return granted.includes('view') ? 'view' : 'none'
+}
+
+/** One role's defaults read against the catalog, grouped by area in the server's order. */
+export function roleAccess(catalog: readonly PermissionDefinition[], patterns: readonly string[]): AreaAccess[] {
+  return byCategory(catalog).map(({ category, resources }) => {
+    const rows = resources.map((p): ResourceAccess => {
+      const granted = p.actions.filter((action) => grants(patterns, p.resource, action))
+      const denied = p.actions.filter((action) => !granted.includes(action))
+      return { resource: p.resource, description: p.description, level: accessLevel(granted), granted, denied }
+    })
+    const level: AccessLevel = rows.some((r) => r.level === 'change') ? 'change' : rows.some((r) => r.level === 'view') ? 'view' : 'none'
+    return { category, level, resources: rows }
+  })
 }
 
 /**
- * The matrix for `patterns`, grouped by area. With `against`, each cell says
- * where the two roles differ, and `onlyDifferences` keeps the rows that do.
- * `differences` counts every cell and extra action that differs.
+ * The one line on a role's card, worked out from its defaults:
+ * - `everything`: every action on every resource;
+ * - `everyArea`: sees every resource and changes something in every area;
+ * - `nothing`: no action at all;
+ * - `some`: the areas it can change something in, and the areas it can only see.
  */
-export function buildMatrix(
-  catalog: readonly PermissionDefinition[],
-  patterns: readonly string[],
-  against: readonly string[] | null = null,
-  onlyDifferences = false,
-): { areas: MatrixArea[]; differences: number } {
-  const other = against ?? patterns
-  let differences = 0
-  const areas: MatrixArea[] = []
-  for (const { category, resources } of byCategory(catalog)) {
-    const rows: MatrixRow[] = []
-    for (const p of resources) {
-      const mark = (action: string) => markOf(grants(patterns, p.resource, action), grants(other, p.resource, action))
-      const cells = MATRIX_ACTIONS.map((action) => (p.actions.includes(action) ? mark(action) : 'na'))
-      const extras = p.actions.filter((a) => !(MATRIX_ACTIONS as readonly string[]).includes(a)).map((action) => ({ action, mark: mark(action) }))
-      const changed = [...cells, ...extras.map((e) => e.mark)].filter((m) => m === 'plus' || m === 'minus').length
-      differences += changed
-      if (onlyDifferences && against && changed === 0) continue
-      rows.push({ resource: p.resource, description: p.description, cells, extras, differs: changed > 0 })
-    }
-    if (rows.length > 0) areas.push({ category, summary: areaSummary(patterns, resources), rows })
+export type RoleSummary =
+  | { kind: 'everything' | 'everyArea' | 'nothing' }
+  | { kind: 'some'; change: string[]; view: string[] }
+
+export function summarizeRole(areas: readonly AreaAccess[]): RoleSummary {
+  const resources = areas.flatMap((a) => a.resources)
+  if (resources.length === 0 || resources.every((r) => r.granted.length === 0)) return { kind: 'nothing' }
+  if (resources.every((r) => r.denied.length === 0)) return { kind: 'everything' }
+  if (resources.every((r) => r.level !== 'none') && areas.every((a) => a.level === 'change')) return { kind: 'everyArea' }
+  return {
+    kind: 'some',
+    change: areas.filter((a) => a.level === 'change').map((a) => a.category),
+    view: areas.filter((a) => a.level === 'view').map((a) => a.category),
   }
-  return { areas, differences }
 }
 
 /**
