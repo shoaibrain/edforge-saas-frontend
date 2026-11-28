@@ -285,16 +285,18 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
         gap.push(`${p.classPeriodName} · ${p.startTime}–${p.endTime}`)
         continue
       }
+      // The published shared-types this app pins predates `periodSet`.
+      const periodSet = (p as { periodSet?: string }).periodSet?.trim()
       rows.push({
         id: p.periodId,
-        label: p.classPeriodName,
+        label: periodSet ? tp('periodWithSet', { name: p.classPeriodName, set: periodSet }) : p.classPeriodName,
         time: `${p.startTime}–${p.endTime}`,
         breakBefore: rows.length > 0 && gap.length > 0 ? gap.join(' · ') : undefined,
       })
       gap = []
     }
     return rows
-  }, [allPeriods, hours, usedPeriodIds])
+  }, [allPeriods, hours, usedPeriodIds, tp])
   const periodLabels = useMemo(() => Object.fromEntries(gridPeriods.map((p) => [p.id, p.label])), [gridPeriods])
   const dayLabels = useMemo(() => Object.fromEntries(days.map((d) => [d, tp(`days.${d}`)])), [days, tp])
 

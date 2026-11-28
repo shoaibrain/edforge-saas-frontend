@@ -184,21 +184,19 @@ export function toCreateStaff(f: AddStaffForm, schoolId: string, opts: { isPabso
 const BLANKABLE: ReadonlySet<RecordKey> = new Set(['middleName', 'phone', 'title'])
 const LISTS: ReadonlySet<RecordKey> = new Set(['addresses', 'emergencyContacts'])
 
-/** Set once, when the person is added; PATCH /staff refuses it (STAFF_FIELD_NOT_EDITABLE). A rehire is a status change. */
-const SET_ON_CREATE: ReadonlySet<RecordKey> = new Set(['hireDate'])
-
 /**
  * PATCH /staff/:id with only what changed between the form as it was read
  * (`before`) and as it is now (`after`). The job, the staff ID, the school,
- * the start date, the employment status and the login are never sent from
- * here.
+ * the employment status and the login are never sent from here; the start
+ * date only when `hireDateEditable` (no termination or rehire yet, see
+ * `canEditHireDate`).
  */
-export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: { isPabson?: boolean } = {}): UpdateStaffDto {
+export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: { isPabson?: boolean; hireDateEditable?: boolean } = {}): UpdateStaffDto {
   const was = recordOf(before, opts)
   const now = recordOf(after, opts)
   const out: Record<string, unknown> = {}
   for (const key of Object.keys(now) as RecordKey[]) {
-    if (SET_ON_CREATE.has(key) || JSON.stringify(was[key]) === JSON.stringify(now[key])) continue
+    if ((key === 'hireDate' && !opts.hireDateEditable) || JSON.stringify(was[key]) === JSON.stringify(now[key])) continue
     const value = now[key]
     if (value !== undefined) out[key] = value
     else if (BLANKABLE.has(key)) out[key] = ''

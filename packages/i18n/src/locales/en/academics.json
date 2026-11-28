@@ -319,6 +319,7 @@
       "removeConfirm": "Remove {{student}} from {{section}}? This will unlink the student from this section.",
       "removeFromSection": "Remove from section",
       "credits": "Credits",
+      "noAttendanceData": "No marks yet",
       "noScheduleData": "No schedule data",
       "addSectionsHint": "Add this student to class sections to begin tracking attendance and grades.",
       "enrollSectionsHint": "Classes and attendance data will appear here once the student is enrolled in sections.",
@@ -2803,6 +2804,7 @@
       "failedLoadClasswork": "Failed to load classwork"
     },
     "page": {
+      "periodWithSet": "{{name}} · {{set}}",
       "backToClassrooms": "Back to classrooms",
       "createTitle": "Add classroom",
       "createLede": "A classroom is a course taught in a year, by named teachers, in a room, at set times. Clashes with other classrooms show before you save.",

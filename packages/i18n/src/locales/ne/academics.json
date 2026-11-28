@@ -319,6 +319,7 @@
       "removeConfirm": "{{student}} लाई {{section}} बाट हटाउने? यसले विद्यार्थीलाई यो section बाट unlink गर्छ।",
       "removeFromSection": "Section बाट हटाउनुहोस्",
       "credits": "Credits",
+      "noAttendanceData": "अहिलेसम्म हाजिरी छैन",
       "noScheduleData": "Schedule data छैन",
       "addSectionsHint": "Attendance र grades track गर्न विद्यार्थीलाई class sections मा थप्नुहोस्।",
       "enrollSectionsHint": "विद्यार्थी sections मा enrolled भएपछि classes र attendance data यहाँ देखिन्छ।",
@@ -2803,6 +2804,7 @@
       "failedLoadClasswork": "कक्षा कार्य लोड गर्न असफल"
     },
     "page": {
+      "periodWithSet": "{{name}} · {{set}}",
       "backToClassrooms": "कक्षाकोठाहरूमा फर्कनुहोस्",
       "createTitle": "कक्षाकोठा थप्नुहोस्",
       "createLede": "कक्षाकोठा भनेको एउटा वर्षमा, तोकिएका शिक्षकले, एउटा कोठामा, तोकिएको समयमा पढाइने विषय हो। अरू कक्षाकोठासँग ठोक्किएमा सेभ गर्नुअघि नै देखिन्छ।",

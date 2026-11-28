@@ -24,17 +24,17 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
 
   const { attendanceRate, totalDays, presentDays, absentDays, lateDays, excusedDays } = summary
   
-  const rateDisplay = attendanceRate != null ? `${Math.round(attendanceRate)}%` : '—%'
-  
-  let narrative = attendanceRate >= 95
+  const rateDisplay = attendanceRate != null ? `${Math.round(attendanceRate)}%` : '—'
+
+  const narrative = attendanceRate == null || totalDays === 0
+    ? '"Awaiting first attendance records."'
+    : attendanceRate >= 95
       ? '"Excellent attendance so far. Keep up the rhythm."'
       : attendanceRate >= 90
         ? '"A good term so far. One slip is nothing — it\'s the pattern that matters."'
         : attendanceRate >= 80
           ? '"A few absences are adding up. Let\'s keep an eye out."'
           : '"Attendance pattern needs attention."'
-
-  if (totalDays === 0) narrative = '"Awaiting first attendance records."'
 
   return (
     <section className="fp-a-hero">

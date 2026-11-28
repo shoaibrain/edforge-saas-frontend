@@ -33,7 +33,7 @@ export function AttendancePatterns({
     const cards: InsightCard[] = []
 
     // No concerns
-    if (summary && summary.attendanceRate >= 90) {
+    if (summary?.attendanceRate != null && summary.attendanceRate >= 90) {
       cards.push({
         key: 'no-concerns',
         title: 'No concerning patterns',

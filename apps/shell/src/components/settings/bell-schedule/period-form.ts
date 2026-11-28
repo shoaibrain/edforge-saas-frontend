@@ -18,6 +18,8 @@ export interface PeriodFormValues {
   endTime: string
   periodType: ClassPeriodType
   isAcademic: boolean
+  /** A standalone class period's set (e.g. Lower, Upper, Fri); '' for none. Bell schedules don't carry one. */
+  periodSet: string
 }
 
 export const minutesOf = (time: string): number => {
@@ -32,16 +34,17 @@ export const addMinutes = (time: string, minutes: number): string => {
 
 export function blankPeriod(after?: string): PeriodFormValues {
   const startTime = after ?? '08:00'
-  return { classPeriodName: '', startTime, endTime: addMinutes(startTime, 45), periodType: 'instructional', isAcademic: true }
+  return { classPeriodName: '', startTime, endTime: addMinutes(startTime, 45), periodType: 'instructional', isAcademic: true, periodSet: '' }
 }
 
-export function periodToForm(p: { classPeriodName: string; startTime: string; endTime: string; periodType?: string; isAcademic?: boolean }): PeriodFormValues {
+export function periodToForm(p: { classPeriodName: string; startTime: string; endTime: string; periodType?: string; isAcademic?: boolean; periodSet?: string }): PeriodFormValues {
   return {
     classPeriodName: p.classPeriodName,
     startTime: p.startTime,
     endTime: p.endTime,
     periodType: (p.periodType as ClassPeriodType | undefined) ?? 'instructional',
     isAcademic: p.isAcademic ?? true,
+    periodSet: p.periodSet ?? '',
   }
 }
 

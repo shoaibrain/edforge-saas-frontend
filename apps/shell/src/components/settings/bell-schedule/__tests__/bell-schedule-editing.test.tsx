@@ -22,7 +22,7 @@ vi.mock('@/lib/api', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { toast } from 'sonner'
-import { apiDelete, apiGet, apiPatch } from '@/lib/api'
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api'
 import { BellScheduleCard } from '../BellScheduleCard'
 import { ClassPeriodsPanel } from '../ClassPeriodsPanel'
 
@@ -104,6 +104,7 @@ describe('BellScheduleCard', () => {
     card()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Period' }))
+    expect(screen.queryByLabelText(/Period set/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Start Time/)).toHaveValue('11:30')
     fireEvent.change(screen.getByLabelText(/Period Name/), { target: { value: 'Lunch' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -209,6 +210,49 @@ describe('ClassPeriodsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p1`, { classPeriodName: 'First' }, quiet))
+  })
+
+  it('adds a class period with a period set, and shows the set on the row', async () => {
+    mock(apiGet).mockResolvedValue({ items: [...standalone, { ...standalone[1], periodId: 'p3', classPeriodName: 'Period 1', periodSet: 'Upper' }], hasMore: false })
+    mock(apiPost).mockResolvedValue(standalone[0])
+    wrap(<ClassPeriodsPanel schoolId={SCHOOL} canCreate canEdit canDelete />)
+
+    expect(await screen.findByText('Upper')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add Period' }))
+    fireEvent.change(screen.getByLabelText(/Period Name/), { target: { value: 'Period 1' } })
+    fireEvent.change(screen.getByLabelText(/Period set/), { target: { value: ' Lower ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    const [url, body] = mock(apiPost).mock.calls[0]
+    expect(url).toBe(`/schools/${SCHOOL}/class-periods`)
+    expect(body).toMatchObject({ classPeriodName: 'Period 1', periodSet: 'Lower' })
+  })
+
+  it('leaves the period set out of a create without one', async () => {
+    mock(apiGet).mockResolvedValue({ items: standalone, hasMore: false })
+    mock(apiPost).mockResolvedValue(standalone[0])
+    wrap(<ClassPeriodsPanel schoolId={SCHOOL} canCreate canEdit canDelete />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Period' }))
+    fireEvent.change(screen.getByLabelText(/Period Name/), { target: { value: 'Period 3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(mock(apiPost).mock.calls[0][1]).not.toHaveProperty('periodSet')
+  })
+
+  it('sends a changed or cleared period set on edit', async () => {
+    mock(apiGet).mockResolvedValue({ items: [{ ...standalone[0], periodSet: 'Fri' }], hasMore: false })
+    mock(apiPatch).mockResolvedValue(standalone[0])
+    wrap(<ClassPeriodsPanel schoolId={SCHOOL} canCreate canEdit canDelete />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Period 1' }))
+    expect(screen.getByLabelText(/Period set/)).toHaveValue('Fri')
+    fireEvent.change(screen.getByLabelText(/Period set/), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p1`, { periodSet: '' }, quiet))
   })
 
   it('shows a role message when the list is refused', async () => {

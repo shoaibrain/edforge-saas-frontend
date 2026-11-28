@@ -178,7 +178,7 @@ describe('YearEndFlow — promote students', () => {
   })
 })
 
-const noResult = (id: string, name: string, attendancePct: number | null = 0) =>
+const noResult = (id: string, name: string, attendancePct: number | null = null) =>
   result(id, name, {
     eligible: false,
     suggestedDecision: 'retained',

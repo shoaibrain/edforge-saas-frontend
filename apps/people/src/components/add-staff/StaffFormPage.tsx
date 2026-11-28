@@ -12,8 +12,10 @@
  * sent now or not at all.
  *
  * Edit: the form is read from the record (`formFromStaff`) and only what
- * changed is sent (`toUpdateStaff`). The staff ID and the start date are
- * shown, never changed (a rehire is a status change). The job belongs to a
+ * changed is sent (`toUpdateStaff`). The staff ID is shown, never changed.
+ * The start date can be corrected until the person first leaves or is
+ * rehired (`canEditHireDate`); after that it is shown only, since a rehire is
+ * a status change. The job belongs to a
  * school assignment (Work tab), the employment status to its own change flow,
  * and the login to the Access tab, so none of them is edited here; the email
  * is read-only once there is a login.
@@ -34,11 +36,11 @@ import { NEPAL_PROVINCES, type StaffResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { staffService } from '../../services/staff.service'
 import { parseApiError } from '../../services/people.service'
-import { invalidatePeople, staffKeys } from '../../hooks/useStaff'
+import { invalidatePeople, staffKeys, useStaffEmploymentHistory } from '../../hooks/useStaff'
 import { useDepartments } from '../../hooks/useDepartments'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
-import { canGiveLogin, statusLabel } from '../../lib/staff-lifecycle'
+import { canEditHireDate, canGiveLogin, statusLabel } from '../../lib/staff-lifecycle'
 import {
   APPOINTMENT_TYPES,
   MARITAL_STATUSES,
@@ -126,6 +128,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const { schoolMap } = useSchools()
   const roster = usePeopleRoster(activeSchoolId)
   const { data: departments = [] } = useDepartments(schoolId ?? undefined)
+  const { data: history } = useStaffEmploymentHistory(editing ? staff.staffId : undefined)
+  const hireDateEditable = editing && canEditHireDate(staff, history)
   const schoolName = schoolId ? schoolMap.get(schoolId) : undefined
   const n = (v: number) => localDigits(v, i18n.language)
   const subjectKeys = isPabson ? ['prePrimary', 'english', 'nepali', 'maths', 'science', 'social', 'computer'] : ['english', 'maths', 'science', 'social', 'computer']
@@ -156,11 +160,11 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   }, [crumbSegment, crumbLabel])
   const errors = useMemo(() => {
     const e = addStaffErrors(form, { isPabson })
-    // The start date isn't edited here, so a record without one can't be stopped by it.
-    if (editing) delete e.hireDate
+    // A locked start date isn't edited here, so a record without one can't be stopped by it.
+    if (editing && !hireDateEditable) delete e.hireDate
     return e
-  }, [form, isPabson, editing])
-  const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { isPabson }) : {}), [editing, before, form, isPabson])
+  }, [form, isPabson, editing, hireDateEditable])
+  const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { isPabson, hireDateEditable }) : {}), [editing, before, form, isPabson, hireDateEditable])
   const dirty = editing && Object.keys(patch).length > 0
 
   // The app's unsaved-changes pattern: the browser warns on reload or close; Cancel asks first.
@@ -412,7 +416,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               <Field label={t('addStaff.job.jobTitle')} optionalText={t('addStaff.optional')} helperText={t('addStaff.job.titleHint')} controlId="add-title">
                 <Input id="add-title" value={form.title} placeholder={t('addStaff.job.titlePh')} onChange={(e) => set({ title: e.target.value })} />
               </Field>
-              {editing ? (
+              {editing && !hireDateEditable ? (
                 <Field label={t('addStaff.job.starts')} optionalText={null} readOnly helperText={t('addStaff.edit.startsLocked')} controlId="add-starts">
                   <Input id="add-starts" value={startsOn || '—'} readOnly />
                 </Field>
