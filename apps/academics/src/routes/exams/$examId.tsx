@@ -4,9 +4,10 @@
  */
 import { useAcadFlag } from '@edforge/abac'
 import { ExamDetailModule as LegacyExamDetailModule } from './legacy/ExamDetailModule'
+import { ExamDetailPage } from './ExamDetailPage'
 
 export function ExamDetailModule() {
-  return useAcadFlag('acadExamDetail') ? <LegacyExamDetailModule /> : <LegacyExamDetailModule />
+  return useAcadFlag('acadExamDetail') ? <ExamDetailPage /> : <LegacyExamDetailModule />
 }
 
 export default ExamDetailModule

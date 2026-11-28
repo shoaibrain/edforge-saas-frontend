@@ -2861,6 +2861,11 @@ export async function getResultCards(params: ResultCardListParams): Promise<Resu
   return apiGet<ResultCardListResponseDto>('/academics/result-cards', queryParams)
 }
 
+/** One result card. GET /academics/result-cards/{cardId}?enrollmentId= (re-read before publishing, R31). */
+export async function getResultCard(cardId: string, enrollmentId: string): Promise<ResultCardResponseDto> {
+  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId })
+}
+
 /**
  * Update operator conduct. PATCH /academics/result-cards/{cardId}/conduct?enrollmentId=
  * `enrollmentId` is required (Invariant 3 — the entity is keyed by it).
