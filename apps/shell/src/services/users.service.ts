@@ -397,6 +397,11 @@ export function toServerRole(role: string): ServerGlobalRole {
   return role === 'TenantAdmin' ? 'TenantAdmin' : 'TenantUser'
 }
 
+/** One global role as the app reads it: the server's `TenantUser` is `StandardUser`; anything else is kept. */
+export function globalRoleFromServer(role: unknown): unknown {
+  return role === 'TenantUser' ? 'StandardUser' : role
+}
+
 function fromServer<T extends { globalRole?: unknown }>(user: T): T {
   return { ...user, globalRole: user.globalRole === 'TenantAdmin' ? 'TenantAdmin' : 'StandardUser' }
 }

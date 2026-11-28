@@ -1,14 +1,16 @@
 /**
- * Audit entries as ActivityTimeline items: a line saying what happened, who
- * it was about and who did it, the reason when there is one, and the changed
- * fields in words. One builder per trail: people, academic, school.
+ * Audit entries as timeline items: a line saying what happened, who it was
+ * about and who did it, the reason when there is one, and the changed fields
+ * in words. One builder per trail: people, academic, school. The people and
+ * academic items carry their instant, for Activity's day headings, and show
+ * only the time; the school log keeps the full date.
  */
 
 import type { PeopleAuditEventDto } from '@aibrains/shared-types'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
 import type { RecordNameOf } from '@/hooks/useRecordNames'
-import { changesBetween, fromChangeList, humanize, type ChangeContext } from '@/lib/audit-changes'
+import { auditFromServer, changesBetween, fromChangeList, humanize, type ChangeContext } from '@/lib/audit-changes'
 import { academicSubjectOf } from '@/lib/audit-subjects'
 import { auditLine } from '@/lib/person-access'
 import type { SchoolNameOf } from '@/lib/users-access'
@@ -33,6 +35,16 @@ export function auditWhen(at: string, ctx: Pick<AuditItemContext, 'language' | '
   return time ? `${date} · ${time}` : date
 }
 
+/** An entry on Activity: grouped under its school day, so `when` is the time alone. */
+export interface AuditEntry extends ActivityItem {
+  at: string
+}
+
+/** "10:42 AM": the time in the school's zone, in the UI language's digits. */
+export function auditTime(at: string, ctx: Pick<AuditItemContext, 'language' | 'timeZone'>): string {
+  return formatSchoolTime(at, { language: ctx.language, timeZone: ctx.timeZone })
+}
+
 function actorName(kind: 'user' | 'system', userId: string, ctx: AuditItemContext): string {
   return kind === 'system' ? ctx.t('audit.system') : ctx.nameOf(userId) ?? ctx.t('audit.someone')
 }
@@ -49,8 +61,9 @@ function subjectName(subject: PeopleAuditEventDto['subject'], ctx: AuditItemCont
   return ctx.t('audit.someone')
 }
 
-export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: AuditItemContext): ActivityItem[] {
-  return events.map((event) => {
+export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: AuditItemContext): AuditEntry[] {
+  return events.map((raw) => {
+    const event = { ...raw, before: auditFromServer(raw.before), after: auditFromServer(raw.after) }
     const line = auditLine(event, ctx)
     const about = ctx.t('audit.people.aboutBy', { name: subjectName(event.subject, ctx), actor: actorName(event.actor.kind, event.actor.userId, ctx) })
     return {
@@ -58,7 +71,8 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
       kind: event.action,
       tone: line.tone,
       title: line.what,
-      when: auditWhen(event.occurredAt, ctx),
+      at: event.occurredAt,
+      when: auditTime(event.occurredAt, ctx),
       detail: <AuditDetail lines={[about, line.detail]} changes={changesBetween(event.before, event.after)} t={ctx.t} language={ctx.language} />,
     }
   })
@@ -88,19 +102,20 @@ function academicSubjectName(event: AcademicAuditEventDto, ctx: AuditItemContext
   return student ?? place
 }
 
-export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx: AuditItemContext): ActivityItem[] {
+export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx: AuditItemContext): AuditEntry[] {
   const { t } = ctx
   return events.map((event) => {
     const record = t(`audit.academics.entity.${event.target.type}`, { defaultValue: humanize(event.target.type) })
     const name = academicSubjectName(event, ctx)
     const actor = actorName('user', event.changedBy, ctx)
-    const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(event.before, event.after)
+    const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(auditFromServer(event.before), auditFromServer(event.after))
     return {
       id: event.auditId,
       kind: event.action,
       tone: academicTone(event.action),
       title: t(`audit.academics.action.${event.action}`, { defaultValue: humanize(event.action) }),
-      when: auditWhen(event.changedAt, ctx),
+      at: event.changedAt,
+      when: auditTime(event.changedAt, ctx),
       detail: (
         <AuditDetail
           lines={[name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor }), event.reason && t('audit.reason', { reason: event.reason })]}

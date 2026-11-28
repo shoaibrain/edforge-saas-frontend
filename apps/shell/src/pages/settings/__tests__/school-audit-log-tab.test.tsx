@@ -92,6 +92,6 @@ describe('School audit log tab', () => {
       }),
     )
     render$()
-    expect(await screen.findByText("Only a tenant admin can read this school's audit log.")).toBeInTheDocument()
+    expect(await screen.findByText("Only an organization admin can read this school's audit log.")).toBeInTheDocument()
   })
 })

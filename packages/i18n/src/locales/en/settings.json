@@ -2347,14 +2347,14 @@
     },
     "denied": {
       "title": "You can't open the audit trail",
-      "body": "Only a tenant admin, or a principal for their own school, reads the audit trail."
+      "body": "Only an organization admin, or a principal for their own school, reads the audit trail."
     },
     "people": {
       "aboutBy": "For {{name}} · by {{actor}}",
       "aStaffMember": "a staff member",
       "aStudent": "a student",
       "schoolNote": "Only changes tied to this school show here. Changes to an account itself are not tied to a school.",
-      "forbidden": "Only a tenant admin, or a principal for their own school, can read the people audit.",
+      "forbidden": "Only an organization admin, or a principal for their own school, can read the people audit.",
       "empty": "No access changes recorded yet."
     },
     "academics": {
@@ -2468,7 +2468,7 @@
       },
       "export": "Export",
       "important": "Marked as an important change",
-      "forbidden": "Only a tenant admin can read this school's audit log.",
+      "forbidden": "Only an organization admin can read this school's audit log.",
       "empty": "No changes recorded for this school yet.",
       "latestOnly_one": "Showing the latest {{count}} change.",
       "latestOnly_other": "Showing the latest {{count}} changes."
@@ -2569,13 +2569,33 @@
       "resent": "Invite resent",
       "reissued": "New invite sent",
       "clear_termination": "Termination cleared",
-      "demote_tenant_admin": "Tenant admin removed",
+      "demote_tenant_admin": "Organization admin removed",
       "disable_login": "Login disabled",
       "enable_login": "Login enabled",
       "end_assignment": "Assignment ended",
       "end_sessions": "Signed out everywhere",
       "keep_grant": "Access kept",
       "remove_staff_grant": "Staff access removed"
+    },
+    "activity": {
+      "title": "Activity",
+      "lead": "Who changed what, and when: people's access, and each school's academic records.",
+      "area": "Area",
+      "areas": {
+        "people": "People and access",
+        "academics": "Academics"
+      },
+      "today": "Today · {{date}}",
+      "yesterday": "Yesterday · {{date}}",
+      "unknownDay": "Date not recorded",
+      "shown_one": "{{count}} change shown",
+      "shown_other": "{{count}} changes shown",
+      "loadFailed": "We couldn't load activity.",
+      "peopleForbidden": "Only an organization admin, or a principal for their own schools, can see changes to people and access.",
+      "denied": {
+        "title": "You can't open Activity",
+        "body": "Only an organization admin, or a principal for their own schools, can see Activity."
+      }
     }
   },
   "yearEnd": {

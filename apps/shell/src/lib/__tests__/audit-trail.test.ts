@@ -1,8 +1,12 @@
 /**
- * Audit trail URL filters and the school-day range sent to the server.
+ * Activity's URL filters, the school-day range sent to the server, and the
+ * school-day groups and headings the entries sit under.
  */
-import { describe, expect, it } from 'vitest'
-import { dayRangeInstants, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { i18n, initI18n } from '@edforge/i18n'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { dayHeading, dayRangeInstants, groupByDay, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
 import { schoolsWithRole } from '../school-roles'
 
 describe('validateAuditSearch', () => {
@@ -55,5 +59,61 @@ describe('schoolsWithRole', () => {
     expect(schoolsWithRole(user, 'Principal').sort()).toEqual(['school-a', 'school-b'])
     expect(schoolsWithRole(user, 'Accountant')).toEqual([])
     expect(schoolsWithRole(null, 'Principal')).toEqual([])
+  })
+})
+
+describe('days', () => {
+  const t = (key: string, values?: Record<string, unknown>) => i18n.t(`settings:${key}`, values)
+  const today = '2026-11-24'
+
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+  })
+  afterEach(() => resetSchoolContext())
+
+  it('groups entries by the day they fell on in the school zone, keeping their order', () => {
+    const entries = [
+      { id: 'a', at: '2026-11-24T06:00:00.000Z' },
+      // 18:30 UTC is already the next morning in Kathmandu.
+      { id: 'b', at: '2026-11-23T18:30:00.000Z' },
+      { id: 'c', at: '2026-11-23T18:00:00.000Z' },
+      { id: 'd', at: '2026-11-20T06:00:00.000Z' },
+      { id: 'e', at: 'not a time' },
+    ]
+    expect(groupByDay(entries, 'Asia/Kathmandu').map((g) => [g.day, g.entries.map((e) => e.id)])).toEqual([
+      ['2026-11-24', ['a', 'b']],
+      ['2026-11-23', ['c']],
+      ['2026-11-20', ['d']],
+      ['', ['e']],
+    ])
+    expect(groupByDay(entries.slice(1, 3), 'America/New_York').map((g) => g.day)).toEqual(['2026-11-23'])
+    expect(groupByDay([], 'Asia/Kathmandu')).toEqual([])
+  })
+
+  it('heads a day Today or Yesterday, and drops the year only within this one', () => {
+    const ctx = { today, language: 'en', t }
+    expect(dayHeading('2026-11-24', ctx)).toBe('Today · 9 Mangsir 2083')
+    expect(dayHeading('2026-11-23', ctx)).toBe('Yesterday · 8 Mangsir')
+    expect(dayHeading('2026-11-20', ctx)).toBe('5 Mangsir')
+    expect(dayHeading('2026-04-01', ctx)).toBe('18 Chaitra 2082')
+    expect(dayHeading('', ctx)).toBe('Date not recorded')
+  })
+
+  it('follows the workspace calendar, and the UI language', async () => {
+    broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'America/New_York', calendarSystem: 'gregorian' })
+    expect(dayHeading('2026-11-23', { today, language: 'en', t })).toBe('Yesterday · Nov 23')
+    expect(dayHeading('2025-11-23', { today, language: 'en', t })).toBe('Nov 23, 2025')
+    resetSchoolContext()
+    broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+    await i18n.changeLanguage('ne')
+    try {
+      expect(dayHeading('2026-11-24', { today, language: 'ne', t })).toBe('आज · ९ मंसिर २०८३')
+      expect(dayHeading('2026-11-23', { today, language: 'ne', t })).toBe('हिजो · ८ मंसिर')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })

@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { i18n, initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { changesBetween, fieldLabel, formatAuditValue, fromChangeList, humanize, isIdentifier } from '../audit-changes'
+import { auditFromServer, changesBetween, fieldLabel, formatAuditValue, fromChangeList, humanize, isIdentifier } from '../audit-changes'
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`settings:${key}`, values)
 const ctx = { t, language: 'en' }
@@ -78,5 +78,46 @@ describe('labels and values', () => {
   it('keeps free text as it is', () => {
     expect(value('name', 'Hillside School')).toBe('Hillside School')
     expect(value('sessionsRevoked', 3)).toBe('3')
+  })
+})
+
+describe('server values', () => {
+  it("applies fromServer's global-role rule to a snapshot without adding a field", () => {
+    expect(auditFromServer({ globalRole: 'TenantUser', status: 'active' })).toEqual({ globalRole: 'StandardUser', status: 'active' })
+    expect(auditFromServer({ globalRole: 'TenantAdmin' })).toEqual({ globalRole: 'TenantAdmin' })
+    expect(auditFromServer({ status: 'active' })).toEqual({ status: 'active' })
+    expect(auditFromServer(undefined)).toBeUndefined()
+  })
+
+  it('never shows a server role name', () => {
+    expect(value('globalRole', 'TenantUser')).toBe('Standard user')
+    expect(value('globalRole', 'StandardUser')).toBe('Standard user')
+    expect(value('kind', 'TenantAdmin')).toBe('Organization admin')
+  })
+
+  it('maps capitalised server values to words', () => {
+    expect(value('status', 'ACTIVE')).toBe('Active')
+    expect(value('status', 'Active')).toBe('Active')
+    expect(value('employmentStatus', 'ON_LEAVE')).toBe('On leave')
+    expect(value('employmentStatus', 'OnLeave')).toBe('On leave')
+    expect(value('status', 'NOT_YET_KNOWN')).toBe('Not yet known')
+  })
+
+  it('leaves names, letter grades and typed text as they were written', () => {
+    expect(value('firstName', 'Admin')).toBe('Admin')
+    expect(value('lastName', 'KC')).toBe('KC')
+    expect(value('letterGradeEarned', 'A')).toBe('A')
+    expect(value('letterGradeEarned', 'AB')).toBe('AB')
+    expect(value('code', 'SCI')).toBe('SCI')
+  })
+
+  it('writes capitalised values in Nepali when the language is Nepali', async () => {
+    await i18n.changeLanguage('ne')
+    try {
+      expect(formatAuditValue('status', 'INACTIVE', { t, language: 'ne' })).toBe(i18n.t('settings:audit.enum.inactive'))
+      expect(formatAuditValue('globalRole', 'TenantUser', { t, language: 'ne' })).toBe('सामान्य प्रयोगकर्ता')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })

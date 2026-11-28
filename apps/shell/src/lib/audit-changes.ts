@@ -4,6 +4,7 @@
  * instead of raw JSON. Shared by every audit viewer in Settings.
  */
 
+import { globalRoleFromServer } from '@/services/users.service'
 import { formatSchoolDate, isIsoDay } from '@edforge/date-utils'
 import type { Translate } from './users-access'
 
@@ -19,6 +20,15 @@ export interface ChangeContext {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** The server's `TenantUser` is the app's `StandardUser` (the users service's rule, re-exported for audit readers). */
+export { globalRoleFromServer }
+
+/** An audit snapshot (`before` or `after`) as the app reads it: `fromServer`'s global-role rule, without adding a field it lacks. */
+export function auditFromServer<T extends Record<string, unknown> | undefined>(snapshot: T): T {
+  if (!snapshot || !('globalRole' in snapshot)) return snapshot
+  return { ...snapshot, globalRole: globalRoleFromServer(snapshot.globalRole) }
+}
 
 /** The fields that differ between two snapshots, in field-name order. A missing `before` makes every field of `after` new. */
 export function changesBetween(before?: Record<string, unknown>, after?: Record<string, unknown>): FieldChange[] {
@@ -49,6 +59,19 @@ const ROLE_FIELDS = new Set(['role', 'roles', 'newRole', 'oldRole'])
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const TOKEN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/
+/** `ACTIVE`, `ON_LEAVE`, `Active`, `OnLeave`: a server value written in capitals. A lone capital (a letter grade) is left as it is. */
+const CAPITALISED = /^(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Z][A-Z0-9]+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)*)$/
+const GLOBAL_ROLES = new Set(['TenantAdmin', 'TenantUser', 'StandardUser'])
+/** Fields people type: a capitalised word there is a name, not a status. */
+const FREE_TEXT_FIELDS = new Set([
+  'firstName', 'middleName', 'lastName', 'lastSurname', 'name', 'fullName', 'title', 'description', 'reason',
+  'email', 'code', 'courseCode', 'courseName', 'sectionNumber', 'rollNumber', 'letterGradeEarned',
+])
+
+/** `ON_LEAVE` and `OnLeave` → `on_leave`, the key the `audit.enum` labels use. */
+function enumToken(text: string): string {
+  return text.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
+}
 
 export function isEmptyValue(value: unknown): boolean {
   return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
@@ -74,9 +97,17 @@ export function formatAuditValue(field: string, value: unknown, ctx: ChangeConte
   }
   const text = String(value)
   if (ROLE_FIELDS.has(field)) return t(`usersAccess.schoolRole.${text}`, { defaultValue: text })
-  if (field === 'globalRole') return t(`usersAccess.globalRole.${text}`, { defaultValue: text })
+  if (field === 'globalRole' || GLOBAL_ROLES.has(text)) {
+    const role = String(globalRoleFromServer(text))
+    return t(`usersAccess.globalRole.${role}`, { defaultValue: humanize(role) })
+  }
   if (isIsoDay(text) || ISO_INSTANT.test(text)) return formatSchoolDate(text, 'medium', { language }) || text
   if (UUID.test(text)) return t('audit.value.linked')
+  if (FREE_TEXT_FIELDS.has(field)) return text
   if (TOKEN.test(text)) return t(`audit.enum.${text}`, { defaultValue: humanize(text) })
+  if (CAPITALISED.test(text)) {
+    const token = enumToken(text)
+    return t(`audit.enum.${token}`, { defaultValue: humanize(token) })
+  }
   return text
 }
