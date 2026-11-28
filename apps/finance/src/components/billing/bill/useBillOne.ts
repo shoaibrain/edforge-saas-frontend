@@ -56,9 +56,11 @@ export function useBillOne(args: {
         ? t('bill.fees.billedOn', { invoice: v.billed.invoiceNumber })
         : group === 'not_applicable'
           ? t(v.notApplicableReason === 'enrollment_type' ? 'bill.fees.notForEnrollment' : 'bill.fees.notForGrade')
-          : v.autoAppliedAtEnrollment
-            ? t('bill.fees.atEnrollment')
-            : undefined
+          : v.agreementCovered
+            ? t('bill.fees.agreementCovered')
+            : v.autoAppliedAtEnrollment
+              ? t('bill.fees.atEnrollment')
+              : undefined
     return { row, group, reach }
   })
 

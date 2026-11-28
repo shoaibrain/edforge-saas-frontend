@@ -2,7 +2,7 @@
  * The fees for the period, grouped by what the server decided per student:
  * due for the period and once-a-year fees open as tickable rows; fees a
  * shorter cycle inside the term can join with one click; already billed,
- * not applying, another cycle and agreement-covered fold to one line each.
+ * not applying and another cycle fold to one line each.
  * Fees that look like test records are hidden behind a note.
  */
 import { useState, type ReactElement } from 'react'
@@ -41,7 +41,7 @@ export interface FeeListProps {
 }
 
 const OPEN: FeeGroup[] = ['due', 'inside', 'once']
-const FOLDED: FeeGroup[] = ['other_cycle', 'billed', 'not_applicable', 'agreement']
+const FOLDED: FeeGroup[] = ['other_cycle', 'billed', 'not_applicable']
 const DOT: Record<FeeGroup, string> = {
   due: 'bg-[rgb(var(--crayon-teal))]',
   inside: 'bg-[rgb(var(--crayon-violet))]',
@@ -49,7 +49,6 @@ const DOT: Record<FeeGroup, string> = {
   other_cycle: 'bg-[rgb(var(--text-tertiary))]',
   billed: 'bg-[rgb(var(--crayon-blue))]',
   not_applicable: 'bg-[rgb(var(--text-tertiary))]',
-  agreement: 'bg-[rgb(var(--crayon-gold))]',
 }
 
 export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMany, onDiscount, money, matchNote, onOneOff }: FeeListProps) {
