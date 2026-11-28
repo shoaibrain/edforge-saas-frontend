@@ -133,3 +133,13 @@ export function useStaffSearch(term: string, enabled = true) {
     refetchOnWindowFocus: false,
   })
 }
+
+/**
+ * Names for user ids on exam records (createdBy/updatedBy): the school's
+ * staff by linked user id; anyone else reads as `fallback`, never a raw id.
+ */
+export function useStaffNames(schoolId: string, fallback: string, enabled = true): (userId: string | undefined) => string {
+  const { data } = useSchoolStaff(schoolId, enabled)
+  const byUser = new Map(flattenStaffData(data).filter((s) => !!s.userId).map((s) => [s.userId as string, getStaffDisplayName(s)]))
+  return (userId) => (userId && byUser.get(userId)) || fallback
+}

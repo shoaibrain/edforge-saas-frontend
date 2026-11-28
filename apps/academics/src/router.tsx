@@ -45,6 +45,7 @@ import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
 import { ReportCardPage } from './routes/grades/report-card'
+import { validateExamsSearch, validateExamDetailSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
@@ -305,12 +306,14 @@ const examsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams',
     component: ExamsModule,
+    validateSearch: validateExamsSearch,
 })
 
 const examDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/$examId',
     component: ExamDetailModule,
+    validateSearch: validateExamDetailSearch,
 })
 
 const gradeLevelsRedirectRoute = createRoute({

@@ -1,0 +1,89 @@
+/**
+ * Exams list (E2): TenantAdmin sees the band, the term strip and Create;
+ * a Principal is refused until B1 and no list call is made; the quick look
+ * opens from `?sel`; read-only roles get no selection; the route switch
+ * keeps the legacy page while `acadExamsList` is off.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { ABACContext } from '@edforge/abac'
+import { examsApi, userAs, EXAMS } from './exams-fixtures'
+
+const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+const navigate = vi.hoisted(() => vi.fn())
+const flags = vi.hoisted(() => ({ current: { acadExamsList: true, acadExamForm: true, acadExamDetail: true } as Record<string, boolean> }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => ({}) }))
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
+vi.mock('../legacy/ExamsModule', () => ({ ExamsModule: () => <div>legacy exams module</div> }))
+const apiGet = vi.hoisted(() => vi.fn())
+vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+
+import { ExamsModule } from '../index'
+
+function renderAs(user: ReturnType<typeof userAs>, permissions: string[] = []) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ABACContext.Provider value={{ user, activeSchoolId: 'school-1', permissionsBySchool: { 'school-1': permissions } }}>{children}</ABACContext.Provider>
+    </QueryClientProvider>
+  )
+  return render(<ExamsModule />, { wrapper })
+}
+
+beforeEach(() => {
+  search.current = {}
+  flags.current = { acadExamsList: true, acadExamForm: true, acadExamDetail: true }
+  apiGet.mockReset()
+  apiGet.mockImplementation(examsApi())
+})
+
+describe('Exams list (wave 4)', () => {
+  it('shows TenantAdmin the band, every exam across pages, and Create', async () => {
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(await screen.findByText('Final Exam')).toBeInTheDocument()
+    for (const e of EXAMS) expect(screen.getAllByText(e.examName as string).length).toBeGreaterThan(0)
+    expect(screen.getByRole('radiogroup', { name: /Terms/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Create exam/ })).toHaveAttribute('href', '/academics/exams/new')
+    expect(screen.getByRole('checkbox', { name: /Select all exams/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ends today/ })).toBeInTheDocument()
+  })
+
+  it('refuses a Principal before B1 and never calls the list', async () => {
+    renderAs(userAs('Principal'), ['students:view'])
+    expect(await screen.findByText(/not turned on for your role/)).toBeInTheDocument()
+    expect(apiGet.mock.calls.some(([url]) => url === '/academics/exams')).toBe(false)
+  })
+
+  it('shows the refusal when the server answers 403', async () => {
+    const { refused } = await import('./exams-fixtures')
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? refused() : undefined)))
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(await screen.findByText(/not turned on for your role/)).toBeInTheDocument()
+  })
+
+  it('opens the quick look from ?sel with the exam papers', async () => {
+    search.current = { sel: 'mid' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    const panel = await screen.findByRole('complementary', { name: /quick look/i })
+    expect(within(panel).getByText('Mid-term Exam')).toBeInTheDocument()
+    expect(await within(panel).findByText('Mathematics')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
+  })
+
+  it('gives a read-only role no selection and "Open exam" in the quick look', async () => {
+    search.current = { sel: 'mid' }
+    renderAs(userAs('Teacher'), ['exams:view'])
+    const panel = await screen.findByRole('complementary', { name: /quick look/i })
+    expect(within(panel).getByRole('button', { name: 'Open exam' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Select all exams/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Create exam')).not.toBeInTheDocument()
+  })
+
+  it('renders the legacy module while acadExamsList is off', () => {
+    flags.current = { acadExamsList: false }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(screen.getByText('legacy exams module')).toBeInTheDocument()
+  })
+})
