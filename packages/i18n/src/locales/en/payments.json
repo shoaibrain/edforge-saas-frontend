@@ -2094,6 +2094,7 @@
       "notForGrade": "not for this grade",
       "notForEnrollment": "not for this enrollment type",
       "atEnrollment": "billed at enrollment",
+      "agreementCovered": "priced by the family agreement",
       "reachAll": "all {{total}}",
       "reachOf": "{{count}} of {{total}}",
       "noRiders": "riders per route are not recorded yet",
@@ -2103,8 +2104,7 @@
         "once": "Once a year or once ever, not billed yet",
         "other_cycle": "Billed on another cycle",
         "billed": "Already billed",
-        "not_applicable": "Doesn't apply to {{who}}",
-        "agreement": "Covered by an agreement"
+        "not_applicable": "Doesn't apply to {{who}}"
       },
       "have": "{{count}} already have it"
     },

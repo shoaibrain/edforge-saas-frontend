@@ -5,8 +5,15 @@ import { bulkReach, chunkIds, feeGroup, groupStudentFees } from '../fees'
 const fee = (o: Partial<BillableFee> = {}): BillableFee => ({ feeStructureId: 'f', applies: true, autoAppliedAtEnrollment: false, ...o })
 
 describe('fee groups', () => {
-  it('follows the server first: agreement, not applicable, billed', () => {
-    expect(feeGroup(fee({ agreementCovered: { agreementId: 'ag' } }), 'monthly', 'month')).toBe('agreement')
+  it('groups a fee an agreement covers by its cycle, so a due one is ticked and the server prices it', () => {
+    const covered = { agreementCovered: { agreementId: 'ag' } }
+    expect(feeGroup(fee(covered), 'monthly', 'month')).toBe('due')
+    expect(feeGroup(fee(covered), 'quarterly', 'term')).toBe('due')
+    expect(feeGroup(fee(covered), 'one_time', 'month')).toBe('once')
+    expect(feeGroup(fee({ ...covered, applies: false, notApplicableReason: 'grade' }), 'monthly', 'month')).toBe('not_applicable')
+    expect(feeGroup(fee({ ...covered, billed: { invoiceId: 'i', invoiceNumber: 'INV-1', status: 'issued' } }), 'monthly', 'month')).toBe('billed')
+  })
+  it('follows the server first: not applicable, billed', () => {
     expect(feeGroup(fee({ applies: false, notApplicableReason: 'grade' }), 'monthly', 'month')).toBe('not_applicable')
     expect(feeGroup(fee({ billed: { invoiceId: 'i', invoiceNumber: 'INV-1', status: 'draft' } }), 'quarterly', 'term')).toBe('billed')
   })

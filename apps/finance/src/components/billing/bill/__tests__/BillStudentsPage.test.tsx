@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   roster: [] as unknown[],
   draftTotals: { count: 0, amount: 0 },
   summaryArgs: [] as unknown[],
+  labCovered: false,
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -52,7 +53,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentBillableFees: () => ({
       data: { gradeLevel: '9', fees: [
         { feeStructureId: 'tech', applies: true, autoAppliedAtEnrollment: false },
-        { feeStructureId: 'lab', applies: true, autoAppliedAtEnrollment: false },
+        { feeStructureId: 'lab', applies: true, autoAppliedAtEnrollment: false, ...(h.labCovered ? { agreementCovered: { agreementId: 'agr-1' } } : {}) },
         { feeStructureId: 'adm', applies: true, autoAppliedAtEnrollment: false, billed: { invoiceId: 'i0', invoiceNumber: 'INV-0018', status: 'issued' } },
         { feeStructureId: 'probe', applies: true, autoAppliedAtEnrollment: false },
       ] },
@@ -111,6 +112,7 @@ beforeEach(() => {
   h.bulk.mockReset().mockResolvedValue({ mode: 'sync', generated: 4, skipped: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
   h.issue.mockReset().mockResolvedValue({ issued: 4, failedIds: [] })
   h.invoices = []
+  h.labCovered = false
   h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
@@ -154,6 +156,20 @@ describe('Bill students: one child', () => {
     await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(2))
     expect(h.generate.mock.calls.map((c) => c[0].data.billingPeriod)).toEqual(['Mangsir 2083', 'Poush 2083'])
     expect(h.generate.mock.calls[0]![0].data.autoIssue).toBeUndefined()
+  })
+
+  it('a fee an active agreement covers starts ticked and is sent, so the server prices it by the agreement', async () => {
+    h.labCovered = true
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
+    expect(screen.getByText('priced by the family agreement')).toBeTruthy()
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as draft' }))
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(1))
+    const call = h.generate.mock.calls[0]![0]
+    expect(call.data.feeStructureIds).toContain('lab')
+    expect(call.overrideAgreement).toBeUndefined()
   })
 
   it('an active agreement opens the override dialog; the override retries with the reason', async () => {

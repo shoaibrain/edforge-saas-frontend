@@ -4,6 +4,9 @@
  * `bulk-preview?detail=lines`); this joins that answer with each fee's
  * frequency from the catalogue to say which group it sits in for the
  * period being billed. Nothing about applicability is recomputed here.
+ *
+ * A fee an agreement covers is grouped like any other: the server replaces it
+ * with the agreement's line only when the request carries it.
  */
 import type { BillableFee } from '@edforge/finance-services'
 import type { FeeFrequency } from '@edforge/types'
@@ -22,7 +25,6 @@ export type FeeGroup =
   | 'other_cycle'
   | 'billed'
   | 'not_applicable'
-  | 'agreement'
 
 /** Quarterly fees are read as per-term until the backend has a per-term frequency. */
 export function cycleOf(frequency: FeeFrequency): Cycle {
@@ -32,7 +34,6 @@ export function cycleOf(frequency: FeeFrequency): Cycle {
 }
 
 export function feeGroup(fee: BillableFee, frequency: FeeFrequency, period: PeriodKind): FeeGroup {
-  if (fee.agreementCovered) return 'agreement'
   if (!fee.applies) return 'not_applicable'
   if (fee.billed) return 'billed'
   const cycle = cycleOf(frequency)

@@ -2094,6 +2094,7 @@
       "notForGrade": "यो कक्षाका लागि होइन",
       "notForEnrollment": "यो भर्ना प्रकारका लागि होइन",
       "atEnrollment": "भर्नामा बिल हुन्छ",
+      "agreementCovered": "पारिवारिक सम्झौताको मूल्यमा",
       "reachAll": "सबै {{total}}",
       "reachOf": "{{total}} मध्ये {{count}}",
       "noRiders": "रुटअनुसार यात्री अझै राखिएका छैनन्",
@@ -2103,8 +2104,7 @@
         "once": "वर्षमा वा जीवनमा एक पटक, बिल हुन बाँकी",
         "other_cycle": "अर्को चक्रमा बिल हुने",
         "billed": "बिल भइसकेको",
-        "not_applicable": "{{who}} लाई लागू हुँदैन",
-        "agreement": "सम्झौताले समेटेको"
+        "not_applicable": "{{who}} लाई लागू हुँदैन"
       },
       "have": "{{count}} मा छ"
     },
