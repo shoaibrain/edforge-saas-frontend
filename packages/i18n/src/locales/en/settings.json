@@ -3380,6 +3380,65 @@
     },
     "empty": "No school roles came back from the server. Try again in a moment."
   },
+  "schoolPages": {
+    "noSchool": "Pick a school in the header to see its settings.",
+    "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
+    "grades": {
+      "title": "Grade levels",
+      "lead": "The grades this school teaches. Classes, fees and report cards use this list.",
+      "cardTitle": "Grades taught",
+      "cardSub": "Tick each grade this school runs.",
+      "bands": {
+        "earlyChildhood": "Early childhood",
+        "primary": "Primary",
+        "middle": "Middle",
+        "high": "High / secondary"
+      },
+      "picked_one": "{{count}} of {{total}} picked",
+      "picked_other": "{{count}} of {{total}} picked",
+      "readOnly": "You can see this school's grades but not change them. Ask the principal or an organization admin.",
+      "pickOne": "Pick at least one grade before saving.",
+      "saved": "Grade levels saved",
+      "reporting": {
+        "toggle": "How these are reported",
+        "lead": "When the school sends its numbers to the government, each grade is counted under one of these names. The list of grades is the same for every school; to add one, contact EdForge support.",
+        "eyebrow": "Grade, then the name it is counted under"
+      }
+    },
+    "rooms": {
+      "title": "Rooms and departments",
+      "lead": "The rooms timetables can use, and the departments that group this school's teachers and subjects."
+    },
+    "attendance": {
+      "title": "Attendance rules",
+      "lead": "How teachers take attendance at this school, and how a school day counts.",
+      "cardTitle": "How attendance is taken",
+      "cardSub": "Choose how this school records each day's attendance and adds it up.",
+      "current": "Now: {{mode}}",
+      "source": {
+        "school": "Chosen for this school",
+        "archetype": "The usual setting for {{archetype}} schools",
+        "default": "The usual setting"
+      },
+      "modes": {
+        "daily_presence": {
+          "label": "Once a day",
+          "description": "A student is present for the day if they attend any class. Once one teacher marks them, other teachers see that mark locked; they can still mark the student late or excused."
+        },
+        "per_section_granular": {
+          "label": "Class by class",
+          "description": "Each class takes its own attendance. A student's day counts as present when they attend enough of their classes."
+        }
+      },
+      "threshold": {
+        "title": "Classes needed for a present day",
+        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value for now; a school setting is coming.",
+        "value": "{{pct}}%"
+      },
+      "adminOnly": "Only organization admins can change how attendance is taken.",
+      "saved": "Attendance is now taken: {{mode}}"
+    }
+  },
   "calendar": {
     "today": "Today",
     "prevMonth": "Previous month",
