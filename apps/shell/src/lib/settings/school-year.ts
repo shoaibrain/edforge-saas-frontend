@@ -5,10 +5,10 @@
  * summary). The server owns all of it; this only reshapes and counts.
  */
 import { useQuery } from '@tanstack/react-query'
-import { academicYearLabel } from '@edforge/date-utils'
+import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { tenantService } from '@/services/tenant.service'
 import { getCalendarDates } from '@/services/calendar.service'
-import { useCalendarStats } from '@/hooks/useCalendar'
+import { calendarKeys, useCalendarStats } from '@/hooks/useCalendar'
 import { termColor, type CalendarMark, type CalendarSystem, type CalendarTerm } from '@/components/calendar'
 
 /** School closed for students. */
@@ -114,10 +114,10 @@ export function shownYear<T extends YearLike>(years: readonly T[]): T | null {
 }
 
 /** "School year 2083" — never a generated slug. */
-export function yearTitle(year: YearLike | null, calendar: CalendarSystem, t: (k: string, o?: Record<string, unknown>) => string): string {
+export function yearTitle(year: YearLike | null, calendar: CalendarSystem, t: (k: string, o?: Record<string, unknown>) => string, language = 'en'): string {
   if (!year) return ''
   const label = academicYearLabel(year, calendar) || year.name || ''
-  return t('schoolYearPage.yearTitle', { year: label })
+  return t('schoolYearPage.yearTitle', { year: localDigits(label, language) })
 }
 
 /** Everything a school page needs about its shown year; each part loads on its own. */
@@ -138,7 +138,8 @@ export function useSchoolYearData(schoolId: string | null, calendar: CalendarSys
     staleTime: 5 * 60 * 1000,
   })
   const dates = useQuery({
-    queryKey: ['calendar-dates', schoolId, yearId, 'year-marks'],
+    // Under calendarKeys.dates so a rebuild, a day edit or a block change refreshes the marks.
+    queryKey: [...calendarKeys.dates(schoolId ?? ''), 'year-marks', yearId],
     queryFn: () => getCalendarDates(schoolId!, { academicYearId: yearId, limit: 400 }),
     enabled: !!schoolId && !!yearId,
     staleTime: 5 * 60 * 1000,

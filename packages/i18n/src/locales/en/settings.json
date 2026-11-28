@@ -3462,7 +3462,7 @@
       "current": "Now: {{mode}}",
       "source": {
         "school": "Chosen for this school",
-        "archetype": "The usual setting for {{archetype}} schools",
+        "archetype": "The usual setting for your organization's schools",
         "default": "The usual setting"
       },
       "modes": {
@@ -3482,7 +3482,8 @@
       },
       "adminOnly": "Only organization admins can change how attendance is taken.",
       "saved": "Attendance is now taken: {{mode}}"
-    }
+    },
+    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it."
   },
   "schoolYearPage": {
     "yearTitle": "School year {{year}}",

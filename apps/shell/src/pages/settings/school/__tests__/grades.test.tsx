@@ -8,9 +8,11 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { UserIdentity } from '@edforge/types'
-import { ABACContext } from '@edforge/abac'
+import { ABACContext, type ABACContextValue } from '@edforge/abac'
 import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
 import { initSchoolPagesI18n } from './school-pages-i18n'
+import { i18n } from '@edforge/i18n'
+import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 
 vi.mock('@/lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -36,12 +38,12 @@ function serveSchool(enabledGradeLevels: string[]) {
   })
 }
 
-function renderPage(user: UserIdentity) {
+function renderPage(user: UserIdentity, server: Partial<ABACContextValue> = {}) {
   auth.user = user
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL }}>
+      <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL, ...server }}>
         <SchoolGradesPage />
       </ABACContext.Provider>
     </QueryClientProvider>,
@@ -65,7 +67,8 @@ describe('Grade levels page', () => {
     expect(screen.getByLabelText('Grade 1')).toBeChecked()
     expect(screen.getByLabelText('Grade 2')).not.toBeChecked()
     expect(screen.getAllByRole('checkbox')).toHaveLength(GRADE_LEVEL_OPTIONS.length)
-    for (const option of GRADE_LEVEL_OPTIONS) expect(screen.getByLabelText(option.label)).toBeInTheDocument()
+    for (const option of GRADE_LEVEL_OPTIONS) expect(screen.getByLabelText(gradeLabel(i18n.getFixedT('en', 'settings'), option.value))).toBeInTheDocument()
+    expect(screen.queryByText(/Early Childhood Development/)).not.toBeInTheDocument()
     expect(screen.getByText('2 of 20 picked')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith(`/schools/${SCHOOL}`)
   })
@@ -96,9 +99,9 @@ describe('Grade levels page', () => {
     mock(apiPatch).mockResolvedValue({ schoolId: SCHOOL, enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1'] })
     renderPage(PRINCIPAL)
 
-    fireEvent.click(await screen.findByLabelText('Upper KG (UKG)'))
+    fireEvent.click(await screen.findByLabelText('Upper KG'))
     fireEvent.click(screen.getByLabelText('Nursery'))
-    fireEvent.click(screen.getByLabelText('Lower KG (LKG)'))
+    fireEvent.click(screen.getByLabelText('Lower KG'))
     fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
@@ -133,9 +136,15 @@ describe('Grade levels page', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That change wasn't accepted. Check the values and try again."))
   })
 
-  it('reads only for a role without gradelevels:edit', async () => {
+  it('gives a teacher the no-access state', async () => {
     serveSchool(['PG', '1'])
     renderPage(TEACHER)
+    expect(await screen.findByText(/You don't have access to this school's settings/)).toBeInTheDocument()
+  })
+
+  it('reads only for a principal the server refuses gradelevels:edit', async () => {
+    serveSchool(['PG', '1'])
+    renderPage(PRINCIPAL, { permissionsBySchool: { [SCHOOL]: ['students:view'] } })
 
     expect(await screen.findByText(/can see this school's grades but not change them/)).toBeInTheDocument()
     for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled()

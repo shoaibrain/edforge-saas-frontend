@@ -2,11 +2,13 @@
  * Every "This school" page (SS14) works on the school picked in the header
  * switcher. This hook reads it, loads its record (the same `['school', id]`
  * cache the rest of Settings uses) and says who may change it: organization
- * admins edit; everyone else who can open the page reads.
+ * admins edit; everyone else who may view the school's settings reads; anyone
+ * else gets a no-access state, whatever the URL.
  */
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { InlineAlert } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
@@ -20,18 +22,21 @@ export interface SchoolPage {
   error: unknown
   /** Organization admins change a school's setup (server rule); others read. */
   isAdmin: boolean
+  /** May open this school's settings at all (`view settings:school`). */
+  canView: boolean
 }
 
 export function useSchoolPage(): SchoolPage {
   const { activeSchoolId } = useActiveSchool()
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
+  const canView = usePermission('view', 'settings:school', activeSchoolId ?? undefined)
   const query = useQuery({
     queryKey: ['school', activeSchoolId],
     queryFn: () => tenantService.getSchool(activeSchoolId!),
-    enabled: !!activeSchoolId,
+    enabled: !!activeSchoolId && canView,
     staleTime: 5 * 60 * 1000,
   })
-  return { schoolId: activeSchoolId ?? null, school: query.data, isLoading: query.isLoading, error: query.error, isAdmin }
+  return { schoolId: activeSchoolId ?? null, school: query.data, isLoading: query.isLoading, error: query.error, isAdmin, canView }
 }
 
 /**
@@ -54,6 +59,13 @@ export function SchoolPageFrame({
     return (
       <SettingsFrame title={title} width="narrow">
         <InlineAlert variant="info">{t('schoolPages.noSchool')}</InlineAlert>
+      </SettingsFrame>
+    )
+  }
+  if (!page.canView) {
+    return (
+      <SettingsFrame title={title} width="narrow">
+        <InlineAlert variant="info">{t('schoolPages.noAccess')}</InlineAlert>
       </SettingsFrame>
     )
   }

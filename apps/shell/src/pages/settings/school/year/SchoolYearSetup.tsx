@@ -95,7 +95,7 @@ export function SchoolYearSetup({ schoolId, school, isAdmin = false, step, onSte
               options={years.map((y: any) => ({
                 value: y.yearId || y.id,
                 label: t('schoolYearPage.switcher.option', {
-                  year: yearTitle(y, calendar, tr),
+                  year: yearTitle(y, calendar, tr, language),
                   status: t(`academicSetup.status.${y.status}`, { defaultValue: '' }),
                 }),
               }))}
@@ -122,7 +122,7 @@ export function SchoolYearSetup({ schoolId, school, isAdmin = false, step, onSte
             setSelectedMonth(key)
             goTo('holidays')
           }}
-          label={yearTitle(activeYear ?? null, calendar, tr)}
+          label={yearTitle(activeYear ?? null, calendar, tr, language)}
         />
       )}
 

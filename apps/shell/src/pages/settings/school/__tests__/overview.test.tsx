@@ -15,6 +15,8 @@ import { PERSONAS } from '@/test/personas'
 import { initSchoolPagesI18n } from './school-pages-i18n'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null }))
+const access = vi.hoisted(() => ({ view: true }))
+vi.mock('@edforge/abac', () => ({ usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : true) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
@@ -28,7 +30,7 @@ vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof 
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-sm' }) }))
 vi.mock('@/hooks/useEducationOrgs', () => ({ edOrgKeys: { hierarchy: () => ['h'] }, useOrganizationHierarchy: () => ({ data: undefined }) }))
-vi.mock('@/hooks/useCalendar', () => ({ useCalendarStats: () => ({ data: { instructionalDays: 190, holidays: 22, instructionalDaysRemaining: 120 } }) }))
+vi.mock('@/hooks/useCalendar', () => ({ calendarKeys: { dates: (id: string) => ['calendar', 'dates', id] }, useCalendarStats: () => ({ data: { instructionalDays: 190, holidays: 22, instructionalDaysRemaining: 120 } }) }))
 vi.mock('@/services/calendar.service', () => ({ getCalendarDates: vi.fn().mockResolvedValue({ items: [] }) }))
 
 const svc = vi.hoisted(() => ({
@@ -67,6 +69,7 @@ beforeAll(initSchoolPagesI18n)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  access.view = true
   svc.getSchool.mockResolvedValue(SCHOOL('active'))
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2083-academic-year', status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }])
   svc.getGradingPeriods.mockResolvedValue([
@@ -80,6 +83,9 @@ beforeEach(() => {
     requirements: [
       { key: 'current_academic_year', label: 'raw label', met: true },
       { key: 'grading_periods', label: 'raw label', met: false },
+      { key: 'calendar_generated', met: false },
+      { key: 'bell_schedule', met: false },
+      { key: 'academic_year_active', met: false },
     ],
   })
 })
@@ -130,6 +136,38 @@ describe('School overview', () => {
     expect(screen.getByText('Setting up')).toBeInTheDocument()
     const careful = screen.getByRole('region', { name: 'Pause or close this school' })
     expect(within(careful).getAllByRole('button').map((b) => b.textContent)).toEqual(['Delete this school'])
+  })
+
+  it('lists only the steps the server asks for, and offers Activate once they are met (GENERIC)', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    svc.getActivationRequirements.mockResolvedValue({
+      canActivate: true,
+      archetype: 'GENERIC',
+      requirements: [
+        { key: 'current_academic_year', met: true },
+        { key: 'academic_year_active', met: true },
+      ],
+    })
+    renderPage(PERSONAS.genericOrgAdmin)
+    const ready = await screen.findByRole('region', { name: 'Get it ready' })
+    expect(await within(ready).findByText('2 of 2 done. Finish these, then open the school.')).toBeInTheDocument()
+    expect(within(ready).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(ready).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(ready).getByRole('button', { name: 'Activate school' })).toBeEnabled()
+  })
+
+  it('sends Next to the School year step that meets the first open requirement', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    renderPage(PERSONAS.orgAdmin)
+    const ready = await screen.findByRole('region', { name: 'Get it ready' })
+    expect(await within(ready).findByRole('link', { name: 'Next: Add at least 4 terms' })).toBeInTheDocument()
+  })
+
+  it('says so when the person may not view the school’s settings, and reads nothing', async () => {
+    access.view = false
+    renderPage(PERSONAS.teacher)
+    expect(await screen.findByText(/You don't have access to this school's settings/)).toBeInTheDocument()
+    expect(svc.getSchool).not.toHaveBeenCalled()
   })
 
   it('gives a principal no status actions and no Change history', async () => {

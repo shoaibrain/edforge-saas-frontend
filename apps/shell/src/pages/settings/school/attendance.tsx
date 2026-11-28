@@ -74,7 +74,7 @@ function AttendanceRules({ schoolId, isAdmin }: { schoolId: string; isAdmin: boo
     policy.modeSource === 'school'
       ? t('schoolPages.attendance.source.school')
       : policy.archetype
-        ? t('schoolPages.attendance.source.archetype', { archetype: policy.archetype })
+        ? t('schoolPages.attendance.source.archetype')
         : t('schoolPages.attendance.source.default')
 
   const handleSave = () => {

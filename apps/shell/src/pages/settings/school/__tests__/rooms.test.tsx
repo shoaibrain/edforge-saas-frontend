@@ -29,6 +29,7 @@ const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 const quiet = { meta: { gracefulDegradation: true } }
 
 const ADMIN: UserIdentity = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin', tenantId: 't1', assignments: {} }
+const PRINCIPAL: UserIdentity = { id: 'u-principal', email: 'principal@school.example', name: 'Principal', globalRole: 'StandardUser', tenantId: 't1', assignments: { [SCHOOL]: 'Principal' } }
 const TEACHER: UserIdentity = { id: 'u-teacher', email: 'teacher@school.example', name: 'Teacher', globalRole: 'StandardUser', tenantId: 't1', assignments: { [SCHOOL]: 'Teacher' } }
 
 const ROOM = {
@@ -174,15 +175,20 @@ describe('Rooms and departments page', () => {
     expect(toast.success).toHaveBeenCalledWith('Department updated')
   })
 
-  it('hides add, edit and delete from a role that can only view', async () => {
+  it('hides room add, edit and delete from a principal the server lets only view scheduling', async () => {
     serveReads()
-    renderPage(TEACHER, { permissionsBySchool: { [SCHOOL]: ['scheduling:view'] } })
+    renderPage(PRINCIPAL, { permissionsBySchool: { [SCHOOL]: ['scheduling:view'] } })
 
     expect(await screen.findByText('101')).toBeInTheDocument()
-    expect(await screen.findByText('Science')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Edit/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Room' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add Department' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit room 101' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete room 101' })).not.toBeInTheDocument()
+  })
+
+  it('gives a teacher the no-access state and reads nothing', async () => {
+    serveReads()
+    renderPage(TEACHER)
+    expect(await screen.findByText(/You don't have access to this school's settings/)).toBeInTheDocument()
+    expect(screen.queryByText('101')).not.toBeInTheDocument()
   })
 })

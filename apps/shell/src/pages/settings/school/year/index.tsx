@@ -17,6 +17,7 @@ export default function SchoolYearPage() {
     <SchoolPageFrame page={page} title={t('schoolYearPage.title')} lead={t('schoolYearPage.lead')}>
       {(school, schoolId) => (
         <SchoolYearSetup
+          key={schoolId}
           schoolId={schoolId}
           school={school}
           isAdmin={page.isAdmin}

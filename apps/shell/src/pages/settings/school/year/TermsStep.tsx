@@ -8,7 +8,7 @@ import { Plus, ListChecks, Sparkles } from 'lucide-react'
 import { tenantService } from '@/services/tenant.service'
 import type { GradingPeriod } from '@/services/tenant.service'
 import { DateInput, Field, InlineAlert, Input, Select } from '@edforge/ui'
-import { useCreateAcademicSession } from '@/hooks/useCalendar'
+import { calendarKeys, useCreateAcademicSession } from '@/hooks/useCalendar'
 import { TermActions } from '@/components/settings/academic-setup/TermActions'
 import { UnpairedGradingPeriods } from '@/components/settings/academic-setup/UnpairedGradingPeriods'
 import { humanize } from '@/lib/role-matrix'
@@ -457,7 +457,7 @@ function SessionRowWithExamForm({
       queryClient.invalidateQueries({ queryKey: ['grading-periods', schoolId, yearId] })
       // Refresh calendar dates so the auto-synced exam_window rows show up
       // immediately on the wizard's inline grid + the SchoolFullCalendar.
-      queryClient.invalidateQueries({ queryKey: ['calendar-dates'] })
+      queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
       setErrorMessage(null)
       setWarnings(result.warnings ?? [])
       // Close the form on save success; the operator can re-open to edit

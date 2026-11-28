@@ -83,6 +83,7 @@ vi.mock('@/components/year-end/CloseYearButton', () => ({ CloseYearButton: () =>
 vi.mock('@/services/calendar.service', () => ({ getCalendarDates: () => Promise.resolve({ items: [] }) }))
 
 vi.mock('@/hooks/useCalendar', () => ({
+  calendarKeys: { dates: (id: string) => ['calendar', 'dates', id] },
   useAcademicSessions: () => ({ data: { items: mockSessionsRef.items } }),
   useCalendarStats: () => ({ data: { totalDays: 0 } }),
   useCalendarDates: () => ({ data: [] }),

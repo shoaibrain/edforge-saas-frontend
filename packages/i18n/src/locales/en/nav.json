@@ -204,12 +204,14 @@
     "workspace": "Workspace",
     "schools": "School profile",
     "roles": "Roles & permissions",
-    "school": "School",
-    "about": "About the school",
-    "year": "School year",
-    "grades": "Grades and classes",
-    "rooms": "Rooms and departments",
-    "attendance": "Attendance rules"
+    "schoolPage": {
+      "overview": "School overview",
+      "about": "About the school",
+      "year": "School year",
+      "grades": "Grades and classes",
+      "rooms": "Rooms and departments",
+      "attendance": "Attendance rules"
+    }
   },
   "userMenu": {
     "label": "Your account, {{name}}",

@@ -14,7 +14,8 @@ import { usePermission } from '@edforge/abac'
 import { CalendarPlus, PencilLine } from 'lucide-react'
 import { Button, Select } from '@edforge/ui'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { useCalendarDates, useUpdateCalendarDate, useGenerateCalendar, useLocaleHolidays } from '@/hooks/useCalendar'
+import { calendarKeys, useCalendarDates, useUpdateCalendarDate, useGenerateCalendar, useLocaleHolidays } from '@/hooks/useCalendar'
+import { useIsPabson } from '@/lib/settings/archetype'
 import { HolidaysPanel } from '@/components/settings/academic-setup/HolidaysPanel'
 import type { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
@@ -46,6 +47,7 @@ export interface HolidaysStepProps {
 
 export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaults, calendar, months, month, onSelectMonth, terms, marks, today, language, isAdmin }: HolidaysStepProps) {
   const { t, i18n } = useTranslation('settings')
+  const isPabson = useIsPabson()
   const canCreateSchedule = usePermission('create', 'scheduling', schoolId)
   const canDeleteSchedule = usePermission('delete', 'scheduling', schoolId)
   const [weekendOption, setWeekendOption] = useState(
@@ -152,7 +154,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
   // The month view reads its own copy of the year's days; refresh it after a change here.
   const queryClient = useQueryClient()
   const refreshMarks = () => {
-    void queryClient.invalidateQueries({ queryKey: ['calendar-dates', schoolId] })
+    void queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
   }
 
   // "Add holiday or event" opens the multi-day dialog the list below uses.
@@ -198,7 +200,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
 
       {/* Calendar Stats */}
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl mb-3">
-        <div className="grid grid-cols-3 gap-2 p-3.5">
+        <div className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-3 sm:gap-2">
           <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg px-3 py-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('academicSetup.steps.years')}
@@ -266,7 +268,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
                 ) : (
                   <p className="m-0 text-xs text-[rgb(var(--text-tertiary))]">{t('schoolYearPage.holidays.pickDay')}</p>
                 )}
-                {canRebuild && <RebuildCalendarLink schoolId={schoolId} isPabson={calendar === 'bikram_sambat'} />}
+                {canRebuild && <RebuildCalendarLink schoolId={schoolId} isPabson={isPabson} />}
               </div>
             }
           />

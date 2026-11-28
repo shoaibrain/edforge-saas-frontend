@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { tenantService } from '@/services/tenant.service'
 import { getCalendarDates } from '@/services/calendar.service'
+import { calendarKeys } from '@/hooks/useCalendar'
 import { marksFromDates, termsFromPeriods, useSchoolYearData, type CalendarDateLike, type PeriodLike } from '@/lib/settings/school-year'
 import type { CalendarMark, CalendarSystem, CalendarTerm } from '@/components/calendar'
 
@@ -25,7 +26,7 @@ export function useYearCalendar(
     staleTime: 5 * 60 * 1000,
   })
   const dates = useQuery({
-    queryKey: ['calendar-dates', schoolId, yearId, 'year-marks'],
+    queryKey: [...calendarKeys.dates(schoolId), 'year-marks', yearId],
     queryFn: () => getCalendarDates(schoolId, { academicYearId: yearId, limit: 400 }),
     enabled: other,
     staleTime: 5 * 60 * 1000,

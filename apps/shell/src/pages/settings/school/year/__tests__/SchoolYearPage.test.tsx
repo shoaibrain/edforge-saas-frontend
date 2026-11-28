@@ -44,6 +44,7 @@ const state = {
 }
 const mockUpdateDate = vi.fn()
 vi.mock('@/hooks/useCalendar', () => ({
+  calendarKeys: { dates: (id: string) => ['calendar', 'dates', id] },
   useAcademicSessions: () => ({ data: { items: state.sessions } }),
   useCalendarStats: () => ({ data: { totalDays: state.totalDays, instructionalDays: 0, holidays: 0 } }),
   useCalendarDates: () => ({ data: { items: state.dates } }),

@@ -12,6 +12,7 @@
  * page reads, with a note, and every box is disabled.
  */
 
+import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 import { useId, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -43,7 +44,6 @@ const BANDS = [
   { id: 'high', codes: ['9', '10', '11', '12'] },
 ] as const
 
-const LABEL_BY_CODE: Record<string, string> = Object.fromEntries(GRADE_LEVEL_OPTIONS.map((o) => [o.value, o.label]))
 
 const DESCRIPTOR_NAMES = new Map(GRADE_LEVEL_DESCRIPTOR_CATALOG.entries.map((e) => [e.code, e.displayName]))
 
@@ -138,7 +138,7 @@ function GradeLevels({ schoolId, school }: { schoolId: string; school: School })
                   {band.codes.map((code) => (
                     <Checkbox
                       key={code}
-                      label={LABEL_BY_CODE[code] ?? code}
+                      label={gradeLabel(t, code)}
                       checked={selected.has(code)}
                       disabled={!canEdit}
                       onChange={() => toggle(code)}
@@ -197,7 +197,7 @@ function ReportingDisclosure() {
               const descriptor = GRADE_RANGE_TO_DESCRIPTOR[option.value]
               if (!descriptor) return null
               return (
-                <SettingsLine key={option.value} label={option.label}>
+                <SettingsLine key={option.value} label={gradeLabel(t, option.value)}>
                   {descriptorName(descriptor, i18n?.language)}
                 </SettingsLine>
               )

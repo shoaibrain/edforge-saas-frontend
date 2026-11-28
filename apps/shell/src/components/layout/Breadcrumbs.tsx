@@ -282,12 +282,16 @@ export function Breadcrumbs() {
 
     // "This school" pages read Settings › {school} › {page} (SS14): the school is the
     // header's, so its name stands in for the "school" segment; the overview is the school.
-    if (/^\/settings\/school(\/|$)/.test(pathname) && schoolName) {
+    // Their page names live under breadcrumb.schoolPage so the bare segments
+    // ("grades", "attendance") keep their own labels elsewhere in the app.
+    if (/^\/settings\/school(\/|$)/.test(pathname)) {
       const settingsCrumb = items.find((c) => c.path === '/settings')
-      const pageCrumb = items.find((c) => /^\/settings\/school\/[^/]+$/.test(c.path))
+      const found = items.find((c) => /^\/settings\/school\/[^/]+$/.test(c.path))
+      const segment = found?.path.split('/').pop()
+      const pageCrumb = found && { ...found, label: tNav(`breadcrumb.schoolPage.${segment}`, { defaultValue: found.label }) }
       const schoolCrumb: BreadcrumbItem = {
         id: 'crumb-/settings/school',
-        label: schoolName,
+        label: schoolName || tNav('breadcrumb.schoolPage.overview'),
         path: '/settings/school',
         isCurrentPage: !pageCrumb,
         isDynamic: false,

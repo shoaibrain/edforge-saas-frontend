@@ -13,6 +13,8 @@ import { PERSONAS } from '@/test/personas'
 import { initSchoolPagesI18n } from './school-pages-i18n'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: 'school-sm' as string | null }))
+const access = vi.hoisted(() => ({ view: true }))
+vi.mock('@edforge/abac', () => ({ usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : true) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
@@ -65,6 +67,7 @@ beforeAll(initSchoolPagesI18n)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  access.view = true
   state.activeSchoolId = 'school-sm'
   svc.getSchool.mockResolvedValue(SCHOOL)
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2082/83', status: 'active', isCurrent: true }])

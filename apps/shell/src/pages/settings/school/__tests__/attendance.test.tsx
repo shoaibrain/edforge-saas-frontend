@@ -72,7 +72,7 @@ describe('Attendance rules page', () => {
     const { container } = renderPage(ADMIN)
 
     expect(await screen.findByText('Now: Once a day')).toBeInTheDocument()
-    expect(screen.getByText('The usual setting for PABSON schools')).toBeInTheDocument()
+    expect(screen.getByText("The usual setting for your organization's schools")).toBeInTheDocument()
     const tile = screen.getByTestId('attendance-mode-tile')
     expect(tile.className).toContain('--crayon-teal-soft')
     expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
