@@ -80,6 +80,11 @@ export default defineConfig({
         env: {
           ...(process.env as Record<string, string>),
           PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
+          // Wave-4 academics pages ship dark behind frontend flags; e2e turns them on
+          // (non-production builds only, packages/config/src/acad-flags.ts).
+          VITE_ACAD_UI_FLAG_OVERRIDES:
+            process.env.VITE_ACAD_UI_FLAG_OVERRIDES ??
+            JSON.stringify({ acadExamsList: 'all', acadExamForm: 'all', acadExamDetail: 'all', acadCourseDetail: 'all', acadOverviewToday: 'all' }),
         },
       }
     : undefined,
