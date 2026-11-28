@@ -1,6 +1,6 @@
 # Academics exams, course detail and overview: implementation plan
 
-2026-11-28 · for the owner-approved canvas `docs/design/wave-4/academics-exams/` (v3) · revised the same day after an independent review (see the Review log at the end)
+2026-11-28 · for the owner-approved canvas `docs/design/wave-4/academics-exams/` (v3) · revised the same day after an independent review (see the Review log at the end) · decisions D1–D15 answered by HQ (§9)
 
 This plan turns the six artboards into the tenant frontend. It has three jobs: review the approved design against the code and backend as they are today, say exactly how each region is built and where each figure comes from, and order the work into small PRs. Backend truth was read from `edforge/` (shared-types schemas, the academics service, the result-batch Lambda, `tenant-api-prod.json`, the identity role defaults). Where the canvas asks for something the backend cannot do yet, this plan names the ask, what the UI does until it lands, and whether EdForge HQ has to decide something first.
 
@@ -488,7 +488,7 @@ Add to `packages/abac/src/permissions.ts` `Resource`: `'exams' | 'exam-scores' |
 | B20 | (frontend) confirm and button labels keyed from→to | done in E0 | No |
 | B21 | `GET /academics/exams?courseId=` | derived from year papers (§5.4.1) | No |
 | **B22** (new) | `GET /academics/exams/summary?schoolId&academicYearId`: per exam `{papers, fullMarks, gradesCovered, expected, marked, draftCards, publishedCards}`; or maintain these on the exam row | bounded reads; Marks column and pipeline meters hidden | No |
-| **B23** (new) | Paper population = students associated with a section of the paper's course; Lambda skips, not NGs, papers a student does not take. Minimum first step: skip a paper when the student's grade is not in `course.gradeLevels` (R28). Roster (B11) uses the same rule | grade-fit block in the form; "Not in a section" note on rows; close sheet warnings; Classes empty-state copy | **Yes**: confirm optional-subject model (D3) |
+| **B23** (new) | Paper population = students associated with a section of the paper's course; Lambda skips, not NGs, papers a student does not take. Per D3: use section enrolment when the course has per-course sections or is optional; fall back to `course.gradeLevels` for compulsory grade-wide courses (R28). Roster (B11) uses the same rule | grade-fit block in the form; "Not in a section" note on rows; close sheet warnings; Classes empty-state copy | Decided (D3): section enrolment when sectioned or optional, `course.gradeLevels` fallback for compulsory grade-wide courses |
 | **B24** (new, optional) | `POST /exams` accepts `courses[]` atomically | sequential create with recovery to the edit page | No |
 | **B25** (new) | Reject a second paper for the same course on one exam (409 `EXAM_COURSE_DUPLICATE`) | added courses are not offered | No |
 | **B26** (new) | At most one Final per grade per year (409 `EXAM_FINAL_EXISTS`) | warning in the form | **Yes**: is it a hard rule (D12) |
@@ -501,25 +501,34 @@ Ed-Fi notes: an exam paper is an `Assessment` per course offering and a mark is 
 
 ---
 
-## 9. Decisions needed
+## 9. Decisions (answered by EdForge HQ and the CEO, 2026-11-28, shoaibrain/edforge#1581)
 
-| # | Who | Question | Working answer in this plan |
-| --- | --- | --- | --- |
-| D1 | HQ | Grant B1 permissions to Principal, VicePrincipal, Teacher as proposed? | UI built for the proposal |
-| D2 | HQ/Owner | May a Vice Principal delete exams? | No |
-| D3 | HQ/Owner | Optional subjects: paper population from section associations (B23)? | Yes |
-| D4 | Owner + HQ | Ship the interim client publish loop (non-Final exams) before B3? | Yes, behind `acadExamDetail` |
-| D5 | HQ | NEB rule (B14) and PABSON letter table (D+/D/E vs D/NG) | Show server values until confirmed |
-| D6 | HQ/Owner | Per-exam grading policy (B16) or school default only? | Default only in V1 |
-| D7 | HQ/Owner | Should a class teacher see their class's cards and edit remarks; should other teachers see cards at all? | Class teacher: view + remark; others: no |
-| D8 | HQ | Pass mark per part: archetype 35% default, editable? | Yes |
-| D9 | Owner | Remove Enrolment-by-grade and Staff-roster widgets and the date filters from Overview? | Yes (canvas) |
-| D10 | Owner | Confirm `description` ("Notes for staff") never shows in the parent app | Must confirm before E3 ships |
-| D11 | HQ/Owner | Keep Exempt (B9), and who sets it? | Principal only |
-| D12 | HQ | One Final per grade per year as a hard rule (B26)? | Warning only |
-| D13 | HQ/Owner | Teacher roster access: build B11 first, or grant `enrollment:view` to Teacher now? | B11 (a teacher should not list the whole school's enrolments) |
-| D14 | Owner | Until B23, block or only warn when a multi-grade exam has a paper not taught in every grade? | Block |
-| D15 | Owner + HQ | Interim publishing for Final exams (which triggers next-year enrolment per card)? | No: Finals wait for B3 |
+| # | Decision | What the frontend does |
+| --- | --- | --- |
+| D1 | **Approved.** Principal and VicePrincipal: `exams:view\|create\|update\|transition`, `result-cards:view\|update\|publish`; Principal also `exams:delete`. Teacher: `exams:view` + `exam-scores:enter` scoped to assigned courses | §6 resource map as written; Teacher sees marks for own papers only |
+| D2 | **No.** A Vice Principal may not delete exams (Principal and TenantAdmin only) | Delete hidden for VicePrincipal |
+| D3 | **Changed.** Paper population uses section enrolment when the course has per-course sections or is optional, and falls back to `course.gradeLevels` for compulsory grade-wide courses without per-course section rosters (no 0-student papers, no cross-grade NG) | B23 implements this; roster expected counts follow the same rule (§5.3.5); the "Not in a section" row note shows only for sectioned or optional courses |
+| D4 | **Approved.** Interim browser publish for non-Final exams, behind `acadExamDetail`, until B3 | §5.3.6 loop as written |
+| D5 | **Approved.** NEB 2078 grades (A+, A, B+, B, C+, C, D, NG); a part below its pass mark gives NG; any NG gives overall NG with GPA withheld. The server's grading policy stays the source of truth for display | Show server values; NG callout copy per the rule; no client-side grade computation |
+| D6 | **Approved.** School default grading policy only in V1 | Locked "School default" value in the form |
+| D7 | **Approved.** A class teacher views own class cards and edits remarks; other teachers see no cards | Result cards tab hidden for non-class teachers |
+| D8 | **Approved.** 35% pass mark per part by default (PABSON archetype), editable per paper | Papers editor prefills 35% |
+| D9 | **Approved.** Drop the Overview enrolment-by-grade and staff widgets and the date filters | E8 as written |
+| D10 | **Confirmed.** `description` ("Notes for staff") is never exposed in parent or student portals; HQ enforces it in the portal serializers | E3 may ship the field; flag goes to `all` only after HQ verifies the serializers (launch line) |
+| D11 | **Approved.** Keep Exempt; Principal and TenantAdmin only | Exempt control hidden for other roles (once B9 lands) |
+| D12 | **Warning only.** One Final per grade per year warns, never blocks (supplementary and re-exams) | Form warning as written |
+| D13 | **B11.** Teacher-scoped exam roster; no broad `enrollment:view` for Teachers | Teacher mark entry stays blocked until B11 |
+| D14 | **Block.** Multi-grade paper mismatch is blocked until B23 lands | Papers editor blocks as written |
+| D15 | **No.** No interim browser publishing for Final exams; they wait for B3 | Publish for Finals shows the backend-pending state |
+
+### Backend priority and launch line (HQ)
+
+- **P0, next sprint, before any Wave 4 flag goes to `internal`:** B27, B10, B23 (per D3), B13, B1 (serialised on the identity service per DR-028), plus the frontend hotfix E0b.
+- **P1, before `all` (pilot GA):** B3, B4, B11, B14, B28, plus HQ's verification of the D10 portal serializers.
+- **P1/P2, batched after P0:** B2, B5–B9, B12, B15, B16, B18, B25, B26.
+- **Deferred (P2, post-V1 unless a primary screen is blocked):** B17, B19, B21, B22, B24. Their interim behaviour in §8 stays as the shipped behaviour.
+
+The frontend is cleared to start E0b, E0, E1a and E1b against `main`.
 
 ---
 
