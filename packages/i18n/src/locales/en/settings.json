@@ -1810,7 +1810,9 @@
         "create": "Create {{group}}",
         "showMembers": ", show members",
         "hideMembers": ", hide members"
-      }
+      },
+      "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"No {{local}}\" for now.",
+      "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"No {{local}}\" for now."
     }
   },
   "rbac": {

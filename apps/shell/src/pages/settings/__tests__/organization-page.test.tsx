@@ -71,8 +71,23 @@ beforeEach(async () => {
 
 describe('Organization', () => {
   it('groups schools by district, then the ones with none', () => {
-    const groups = groupSchools(HIERARCHY as never)
+    const { groups } = groupSchools(HIERARCHY as never, [])
     expect(groups.map((g) => [g.name, g.schools.length])).toEqual([['Kathmandu', 2], ['Lalitpur', 0], ['', 1]])
+  })
+
+  it('lists every school from GET /schools, grouped by district, and none disappears (W2)', () => {
+    const { groups, districtNotReturned } = groupSchools(HIERARCHY as never, [
+      { id: 'school-sm', name: 'Scoggins Middle School', localEducationAgencyId: 'lea-ktm' },
+      { id: 'school-hm', name: 'Himalayan Model School', localEducationAgencyId: 'lea-lal' },
+      { id: 'school-lp', name: 'Lili-A Model School', localEducationAgencyId: 'lea-gone' },
+      { id: 'school-nn', name: 'New Horizon School' },
+    ])
+    expect(groups.map((g) => [g.name, g.schools.map((s) => s.name)])).toEqual([
+      ['Kathmandu', ['Golden Gate School', 'Scoggins Middle School']],
+      ['Lalitpur', ['Himalayan Model School']],
+      ['', ['Lili-A Model School', 'New Horizon School', 'Westfield High School']],
+    ])
+    expect(districtNotReturned).toBe(1)
   })
 
   it('drops a deleted (Inactive) district with no schools, and keeps one that still has schools, marked inactive', () => {
@@ -85,7 +100,7 @@ describe('Organization', () => {
       educationServiceCenters: [],
       unassigned: [],
     }
-    expect(groupSchools(tree as never).map((g) => [g.name, g.active])).toEqual([['Bhaktapur', true], ['Kathmandu', false]])
+    expect(groupSchools(tree as never, []).groups.map((g) => [g.name, g.active])).toEqual([['Bhaktapur', true], ['Kathmandu', false]])
   })
 
   it('shows the groups in the tenant’s words, with no "without a district" warning', () => {

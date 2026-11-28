@@ -26,6 +26,7 @@ import { monogramOf } from '@/lib/shell-people'
 import { groupSchools, type SchoolGroup as Group } from '@/lib/settings/organization'
 import { edOrgKeys, useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
 import { deleteLocalEducationAgency } from '@/services/education-org.service'
+import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
 import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
@@ -103,7 +104,7 @@ export default function OrganizationSettingsPage() {
   const [moving, setMoving] = useState<{ schoolId: string; schoolName: string; leaId: string | null; leaName: string | null } | null>(null)
 
   const schoolById = useMemo(() => new Map<string, School>(availableSchools.map((s) => [s.id, s])), [availableSchools])
-  const groups = useMemo(() => groupSchools(hierarchy.data), [hierarchy.data])
+  const { groups, districtNotReturned } = useMemo(() => groupSchools(hierarchy.data, availableSchools as SchoolRecord[]), [hierarchy.data, availableSchools])
   const needle = query.trim().toLowerCase()
   const shown = useMemo(
     () =>
@@ -198,6 +199,9 @@ export default function OrganizationSettingsPage() {
           />
         </label>
 
+        {districtNotReturned > 0 && (
+          <InlineAlert variant="info">{t('organization.page.districtNotReturned', { count: districtNotReturned, local: t(labels.local).toLowerCase() })}</InlineAlert>
+        )}
         {hierarchy.isError ? (
           <InlineAlert variant="danger">{serverErrorMessage(hierarchy.error, t)}</InlineAlert>
         ) : shown.length === 0 ? (
