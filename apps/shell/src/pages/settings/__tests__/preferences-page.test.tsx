@@ -67,19 +67,16 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('Preferences', () => {
-  it('saves the clock as soon as it changes', async () => {
-    renderPage()
-    fireEvent.click(within(await row('Clock')).getByRole('button', { name: '24-hour' }))
-    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { timeFormat: '24h' }))
-    expect(await screen.findByText(/^Saved\./)).toBeInTheDocument()
-  })
-
-  it('saves the date order, and shows today in the workspace order', async () => {
+  it('shows the date order and clock as the organization’s, read-only, until they can follow the person (W3, BA13)', async () => {
     renderPage()
     const dates = await row('Date order')
-    expect(within(dates).getByText(/Today shows as \d{2}\/\d{2}\/\d{4}/)).toBeInTheDocument()
-    fireEvent.click(within(dates).getByRole('button', { name: 'YYYY-MM-DD' }))
-    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { dateFormat: 'YYYY-MM-DD' }))
+    expect(within(dates).getByText(/Today shows as \d{2}\/\d{2}\/\d{4}\. Your organization sets the date order for everyone\./)).toBeInTheDocument()
+    expect(within(dates).getByText('DD/MM/YYYY')).toBeInTheDocument()
+    expect(within(dates).queryByRole('button')).not.toBeInTheDocument()
+    const clock = await row('Clock')
+    expect(within(clock).getByText('24-hour')).toBeInTheDocument()
+    expect(within(clock).queryByRole('button')).not.toBeInTheDocument()
+    expect(updatePreferences).not.toHaveBeenCalled()
   })
 
   it('saves the appearance on the device and the account', async () => {

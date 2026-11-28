@@ -28,9 +28,6 @@ import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { usersService, type NotificationCategorySettings, type UpdatePreferencesDto } from '@/services/users.service'
 
-const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
-const CLOCKS = ['24h', '12h'] as const
-
 const notificationsCardEnabled = () => import.meta.env.PUBLIC_SETTINGS_NOTIFICATIONS === 'true'
 
 /**
@@ -152,8 +149,6 @@ export default function PreferencesPage() {
   const startOptions = (user?.globalRole === 'TenantAdmin' ? availableSchools : availableSchools.filter((s) => user && workSchoolIds(user).includes(s.id))).map(
     (s) => ({ value: s.id, label: s.name }),
   )
-  const dateFormat = (DATE_ORDERS as readonly string[]).includes(preferences.data?.dateFormat ?? '') ? preferences.data!.dateFormat : 'MM/DD/YYYY'
-  const timeFormat = preferences.data?.timeFormat ?? '12h'
 
   return (
     <SettingsFrame title={t('preferences.title')} lead={t('preferences.page.lead')} width="narrow">
@@ -189,29 +184,16 @@ export default function PreferencesPage() {
               />
             }
           />
+          {/* W3: until dates and times can follow the person (BA13), these show the organization's format, read-only. */}
           <SettingsRow
             title={t('preferences.page.dateOrder')}
-            description={t('preferences.page.dateOrderSub', { today: todayShown })}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.page.dateOrder')}
-                value={dateFormat}
-                onChange={(next) => write({ dateFormat: next })}
-                tabs={DATE_ORDERS.map((id) => ({ id, label: id }))}
-              />
-            }
+            description={t('preferences.page.dateOrderOrg', { today: todayShown })}
+            action={<span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{settings.dateFormat}</span>}
           />
           <SettingsRow
             title={t('preferences.page.clock')}
-            description={t('preferences.page.clockSub', { time: clockShown })}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.page.clock')}
-                value={timeFormat}
-                onChange={(next) => write({ timeFormat: next as '12h' | '24h' })}
-                tabs={CLOCKS.map((id) => ({ id, label: t(`preferences.page.clocks.${id}`) }))}
-              />
-            }
+            description={t('preferences.page.clockOrg', { time: clockShown })}
+            action={<span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t(`preferences.page.clocks.${settings.timeFormat === '24h' ? '24h' : '12h'}`)}</span>}
           />
           <SettingsRow
             title={t('preferences.page.startIn')}

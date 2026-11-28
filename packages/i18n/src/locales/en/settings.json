@@ -345,9 +345,7 @@
       },
       "languageSub": "Menus and messages. Names and records stay as typed.",
       "dateOrder": "Date order",
-      "dateOrderSub": "Today shows as {{today}}, your organization's order. Your choice is saved for when dates follow you.",
       "clock": "Clock",
-      "clockSub": "Receipts and attendance show {{time}}, your organization's clock. Your choice is saved too.",
       "clocks": {
         "24h": "24-hour",
         "12h": "12-hour"
@@ -378,7 +376,9 @@
         }
       },
       "loadFailed": "We couldn't load your preferences.",
-      "noDefault": "The school I used last"
+      "noDefault": "The school I used last",
+      "dateOrderOrg": "Today shows as {{today}}. Your organization sets the date order for everyone.",
+      "clockOrg": "Receipts and attendance show {{time}}. Your organization sets the clock for everyone."
     }
   },
   "workspace": {
