@@ -214,7 +214,7 @@ function SettingsHome() {
           {schoolLinks && activeSchool && (
             <SettingsCard title={activeSchool.name} description={t('home.school.sub')} bodyClassName="p-0 pt-3.5 gap-0">
               {canViewSchool && (
-                <SettingsLinkRow to="/settings/organization/schools" icon={School} title={t('home.school.profile')} description={t('home.school.profileSub')} />
+                <SettingsLinkRow to="/settings/school" icon={School} title={t('home.school.profile')} description={t('home.school.profileSub')} />
               )}
               {canViewBranding && (
                 <SettingsLinkRow to="/settings/branding" icon={Paintbrush} title={t('home.school.branding')} description={t('home.school.brandingSub')} />

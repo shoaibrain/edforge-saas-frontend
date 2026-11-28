@@ -19,6 +19,7 @@ import { useMemo } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useOptionalShell } from '@/lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 
@@ -197,6 +198,7 @@ interface BreadcrumbItem {
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const schoolName = useOptionalShell()?.activeSchool?.name ?? null
 
   /**
    * Translate a URL segment to a localized label.
@@ -278,6 +280,27 @@ export function Breadcrumbs() {
       }]
     })
 
+    // "This school" pages read Settings › {school} › {page} (SS14): the school is the
+    // header's, so its name stands in for the "school" segment; the overview is the school.
+    if (/^\/settings\/school(\/|$)/.test(pathname) && schoolName) {
+      const settingsCrumb = items.find((c) => c.path === '/settings')
+      const pageCrumb = items.find((c) => /^\/settings\/school\/[^/]+$/.test(c.path))
+      const schoolCrumb: BreadcrumbItem = {
+        id: 'crumb-/settings/school',
+        label: schoolName,
+        path: '/settings/school',
+        isCurrentPage: !pageCrumb,
+        isDynamic: false,
+        isNonNavigable: false,
+      }
+      return [
+        { id: 'crumb-home', label: tNav('home'), path: '/home', isCurrentPage: false, isDynamic: false, isNonNavigable: false },
+        ...(settingsCrumb ? [settingsCrumb] : []),
+        schoolCrumb,
+        ...(pageCrumb ? [{ ...pageCrumb, isCurrentPage: true }] : []),
+      ]
+    }
+
     if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
       items.pop()
       items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
@@ -296,7 +319,7 @@ export function Breadcrumbs() {
       ...items,
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, tNav])
+  }, [matches, tNav, schoolName])
 
   if (breadcrumbs.length === 0) {
     return null

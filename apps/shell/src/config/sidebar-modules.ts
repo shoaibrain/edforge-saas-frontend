@@ -43,6 +43,9 @@ import {
   Network,
   UserCheck,
   ShieldUser,
+  CalendarDays,
+  Building2,
+  ClipboardCheck,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
@@ -342,11 +345,42 @@ const settingsModule: ModuleConfig = {
       label: 'This school',
       items: [
         {
-          id: 'school-profile',
-          label: 'School profile',
+          id: 'school-overview',
+          label: 'School overview',
           icon: School,
-          // Redirects to the header's school; also the prefix of every school page.
-          href: '/settings/organization/schools',
+          href: '/settings/school',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'school-year',
+          label: 'School year',
+          icon: CalendarDays,
+          href: '/settings/school/year',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'school-grades',
+          label: 'Grades and classes',
+          icon: BookOpen,
+          href: '/settings/school/grades',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'school-rooms',
+          label: 'Rooms and departments',
+          icon: Building2,
+          href: '/settings/school/rooms',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'school-attendance',
+          label: 'Attendance rules',
+          icon: ClipboardCheck,
+          href: '/settings/school/attendance',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
         },

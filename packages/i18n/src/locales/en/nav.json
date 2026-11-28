@@ -105,7 +105,11 @@
     "view-grades": "Grades",
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
-    "school-profile": "School profile"
+    "school-overview": "School overview",
+    "school-year": "School year",
+    "school-grades": "Grades and classes",
+    "school-rooms": "Rooms and departments",
+    "school-attendance": "Attendance rules"
   },
 
   "group": {
@@ -199,7 +203,13 @@
     "security": "Sign-in & security",
     "workspace": "Workspace",
     "schools": "School profile",
-    "roles": "Roles & permissions"
+    "roles": "Roles & permissions",
+    "school": "School",
+    "about": "About the school",
+    "year": "School year",
+    "grades": "Grades and classes",
+    "rooms": "Rooms and departments",
+    "attendance": "Attendance rules"
   },
   "userMenu": {
     "label": "Your account, {{name}}",

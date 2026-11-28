@@ -9,7 +9,7 @@ describe('Settings sidebar (D2)', () => {
   it('has Overview, then You, This school and Organization', () => {
     expect(groups.map((g) => g.id)).toEqual(['main', 'you', 'this-school', 'organization'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
-    expect(group('this-school').items.map((i) => i.id)).toEqual(['school-profile', 'branding', 'audit-trail'])
+    expect(group('this-school').items.map((i) => i.id)).toEqual(['school-overview', 'school-year', 'school-grades', 'school-rooms', 'school-attendance', 'branding', 'audit-trail'])
   })
 
   it('shows the Organization group to organization admins only (N2)', () => {
@@ -30,9 +30,10 @@ describe('Settings sidebar (D2)', () => {
     expect(schoolActivity.visibleTo?.(PERSONAS.principal, null)).toBe(false)
   })
 
-  it('School profile opens the header’s school and needs one', () => {
-    const profile = group('this-school').items.find((i) => i.id === 'school-profile')!
-    expect(profile.href).toBe('/settings/organization/schools')
-    expect(profile.requiresActiveSchool).toBe(true)
+  it('gives each school page its own row on the header’s school, with no tabs (SS14)', () => {
+    const pages = group('this-school').items.filter((i) => i.id.startsWith('school-'))
+    expect(pages.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/year', '/settings/school/grades', '/settings/school/rooms', '/settings/school/attendance'])
+    for (const item of pages) expect(item.requiresActiveSchool).toBe(true)
+    for (const item of pages) expect(item.href).not.toContain('?tab=')
   })
 })

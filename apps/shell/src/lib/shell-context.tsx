@@ -667,6 +667,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
 // HOOKS
 // ============================================================================
 
+/** The shell context, or null outside a ShellProvider (for chrome that also renders in isolation). */
+export function useOptionalShell(): ShellContextValue | null {
+  return useContext(ShellContext)
+}
+
 export function useShell(): ShellContextValue {
   const context = useContext(ShellContext)
   if (!context) {

@@ -2853,8 +2853,8 @@
     },
     "school": {
       "sub": "The school picked in the header",
-      "profile": "School profile",
-      "profileSub": "Name, codes, address and grade levels",
+      "profile": "School overview",
+      "profileSub": "The year, the school day, grades, rooms and attendance",
       "branding": "Branding",
       "brandingSub": "Logo and colour on report cards and receipts",
       "activity": "Activity",
@@ -2910,24 +2910,7 @@
     }
   },
   "schoolProfile": {
-    "title": "School profile",
-    "noAccess": "Your role can't open this school's profile.",
-    "notFound": "We couldn't find this school.",
     "label": "School profile",
-    "tabsLabel": "School",
-    "tabs": {
-      "config": "Profile",
-      "academic-setup": "School year",
-      "attendance": "Attendance",
-      "structure": "Rooms and departments",
-      "grade-levels": "Grade levels",
-      "audit-log": "Change history"
-    },
-    "yearOpen": "Year {{year}} open",
-    "yearNotOpen": "Year {{year}} not open yet",
-    "noYear": "No school year yet",
-    "changeStatus": "Change status",
-    "settingUpLine": "{{name}} is setting up. Finish the checklist, then activate it.",
     "moves": {
       "active": {
         "menu": "Activate",
@@ -2969,10 +2952,6 @@
       "done": "Done."
     },
     "setup": {
-      "title": "Ready to open?",
-      "sub": "{{done}} of {{total}} done. Finish these, then activate the school.",
-      "checkWorkspace": "Check money, time and calendar",
-      "open": "Open",
       "activate": "Activate school",
       "done": "Done",
       "todo": "To do",
@@ -2986,17 +2965,9 @@
       "calendar_generated": "Make the school calendar",
       "other": "Finish a set-up step"
     },
-    "now": {
-      "title": "This school now",
-      "year": "School year",
-      "status": "Status"
-    },
     "careful": {
-      "title": "Careful",
-      "sub": "These can't be undone.",
       "rebuild": "Rebuild this year's calendar",
       "rebuildSub": "Holidays and school days go back to the year's template. Changes made by hand are lost.",
-      "nothingToRebuild": "There's no calendar to rebuild for this year yet.",
       "rebuildButton": "Rebuild",
       "confirmTitle": "Rebuild the {{year}} calendar?",
       "confirmBody_one": "{{count}} day goes back to the template, and changes made by hand are lost.",
@@ -3384,6 +3355,10 @@
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
     "title": "School",
+    "about": {
+      "title": "About the school",
+      "lead": "Its name, codes, place and contact, and the school day."
+    },
     "overview": {
       "title": "School overview",
       "status": {
@@ -3445,7 +3420,7 @@
       },
       "policy": {
         "daily_presence": "Once a day",
-        "per_section_granular": "Every class"
+        "per_section_granular": "Class by class"
       },
       "careful": {
         "title": "Pause or close this school",

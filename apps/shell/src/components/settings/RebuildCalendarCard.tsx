@@ -3,8 +3,8 @@
  * the year's template, and every change made by hand is lost. Organization
  * admins only on screen (E1); the name of the year is typed to confirm.
  *
- * Two ways in, one dialog: the Careful card (school profile) and a red text
- * link under the school year page's calendar.
+ * A red text link under the school year page's calendar (SS17), opening the
+ * one confirm dialog.
  */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -14,7 +14,6 @@ import { Button, Input, Modal, ModalFooter } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { useCalendarStats, useGenerateCalendar, useLocaleHolidays } from '@/hooks/useCalendar'
-import { SettingsCard, SettingsRow } from '@/components/settings/SettingsShared'
 
 interface YearLike {
   yearId?: string
@@ -96,30 +95,8 @@ function RebuildCalendarDialog({ r }: { r: Rebuild }) {
   )
 }
 
-export function RebuildCalendarCard({ schoolId, isPabson }: { schoolId: string; isPabson: boolean }) {
-  const { t } = useTranslation('settings')
-  const r = useRebuildCalendar(schoolId, isPabson)
-  return (
-    <SettingsCard as="aside" title={t('schoolProfile.careful.title')} description={t('schoolProfile.careful.sub')}>
-      <div>
-        <SettingsRow
-          stacked
-          title={t('schoolProfile.careful.rebuild')}
-          description={r.actionable ? t('schoolProfile.careful.rebuildSub') : t('schoolProfile.careful.nothingToRebuild')}
-          action={
-            <Button variant="outline" size="sm" className="text-[rgb(var(--state-danger-fg))]" disabled={!r.actionable} onClick={() => r.setOpen(true)}>
-              {t('schoolProfile.careful.rebuildButton')}
-            </Button>
-          }
-        />
-      </div>
-      <RebuildCalendarDialog r={r} />
-    </SettingsCard>
-  )
-}
-
 /**
- * The same rebuild as a red text link (the school year page, under the
+ * The rebuild as a red text link (the school year page, under the
  * calendar). Shows nothing while the open year has no calendar to rebuild.
  */
 export function RebuildCalendarLink({ schoolId, isPabson, className }: { schoolId: string; isPabson: boolean; className?: string }) {

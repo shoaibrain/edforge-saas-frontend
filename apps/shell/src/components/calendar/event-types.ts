@@ -14,7 +14,7 @@
  * =========
  *   apps/shell/src/components/calendar/fullcalendar-utils.ts
  *   apps/shell/src/styles/fullcalendar-theme.css        (per-type CSS rules — manual sync)
- *   apps/shell/src/pages/settings/tabs/AcademicSetupTab.tsx
+ *   apps/shell/src/pages/settings/school/year/HolidaysStep.tsx
  *
  * CSS note: the per-type CSS rules in fullcalendar-theme.css still need
  * manual addition when a new event type ships (browsers can't ingest TS

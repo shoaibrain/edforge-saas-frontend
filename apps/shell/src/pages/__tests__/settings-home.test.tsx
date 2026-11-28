@@ -141,7 +141,7 @@ describe('Settings home', () => {
     expect(screen.queryByRole('region', { name: 'Organization' })).not.toBeInTheDocument()
     const school = screen.getByRole('region', { name: 'Scoggins Middle School' })
     expect(within(school).getByRole('link', { name: /Activity/ })).toHaveAttribute('href', '/settings/audit')
-    expect(within(school).getByRole('link', { name: /School profile/ })).toBeInTheDocument()
+    expect(within(school).getByRole('link', { name: /School overview/ })).toHaveAttribute('href', '/settings/school')
   })
 
   it('shows the two-step strip to someone else only when theirs is off', () => {

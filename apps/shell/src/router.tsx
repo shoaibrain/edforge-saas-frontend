@@ -29,7 +29,6 @@ import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
-import { useAppStore } from './stores/app.store'
 import { isAuthenticated } from '@edforge/auth'
 import { useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
@@ -61,7 +60,13 @@ const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
 const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
-const SchoolDetailPage = lazyRouteComponent(() => import('./pages/settings/school-detail'))
+const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
+const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
+const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
+const SchoolYearPage = lazyRouteComponent(() => import('./pages/settings/school/year'))
+const SchoolGradesPage = lazyRouteComponent(() => import('./pages/settings/school/grades'))
+const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/settings/school/rooms'))
+const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/settings/roles'))
 const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
@@ -671,26 +676,37 @@ const settingsEdOrgDetailRoute = createRoute({
   component: EducationOrgDetailPage,
 })
 
-// New: School detail under organization hierarchy
+// "This school" (SS14): one page per area, each on the school picked in the header.
+const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
+const settingsSchoolAboutRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/about', component: SchoolAboutPage })
+const settingsSchoolYearRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/school/year',
+  component: SchoolYearPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    step: typeof search.step === 'string' ? search.step : undefined,
+  }),
+})
+const settingsSchoolGradesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/grades', component: SchoolGradesPage })
+const settingsSchoolRoomsRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/rooms', component: SchoolRoomsPage })
+const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
+
+// Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization/schools/$schoolId',
-  component: SchoolDetailPage,
+  component: SchoolLegacyLink,
   validateSearch: (search: Record<string, unknown>) => ({
     tab: (search.tab as string | undefined),
   }),
 })
 
-// "School profile" in the sidebar: the school picked in the header.
+// The old "School profile" link: the header's school overview.
 const settingsOrgSchoolsRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization/schools',
   beforeLoad: () => {
-    const schoolId = useAppStore.getState().activeSchoolId
-    if (schoolId) {
-      throw redirect({ to: '/settings/organization/schools/$schoolId', params: { schoolId }, search: { tab: undefined } })
-    }
-    throw redirect({ to: '/settings' })
+    throw redirect({ to: '/settings/school', replace: true })
   },
 })
 
@@ -1003,6 +1019,12 @@ const routeTree = rootRoute.addChildren([
       settingsOrganizationRoute,
       settingsOrgSchoolsRoute,
       settingsOrgSchoolDetailRoute,
+      settingsSchoolRoute,
+      settingsSchoolAboutRoute,
+      settingsSchoolYearRoute,
+      settingsSchoolGradesRoute,
+      settingsSchoolRoomsRoute,
+      settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
       settingsAccessRoute,
