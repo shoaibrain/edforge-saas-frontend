@@ -6,6 +6,9 @@
  * Grade-level constants and school-type mappings are imported from @aibrains/shared-types.
  */
 
+import type { CreateSchoolDto } from '@aibrains/shared-types'
+import { getCountryConfig } from '@aibrains/shared-types'
+
 // ============================================================================
 // SERVER ERROR MAPPING
 // ============================================================================
@@ -13,7 +16,6 @@
 export const STEP_INDEX_BASIC = 0
 export const STEP_INDEX_LOCATION = 1
 export const STEP_INDEX_ORGANIZATION = 2
-export const STEP_INDEX_EDFI = 3
 
 /**
  * Route a Zod error path (`['address', 'country']`) to the step index that
@@ -22,9 +24,8 @@ export const STEP_INDEX_EDFI = 3
  * the rare unmapped field will still be visible alongside the toast.
  */
 export function fieldPathToStepIndex(path: string): number {
-  if (/^(address|phone|email|institutionTelephones)(\.|$)/.test(path)) return STEP_INDEX_LOCATION
+  if (/^(address|phone|email|website|academicCalendarType|institutionTelephones)(\.|$)/.test(path)) return STEP_INDEX_LOCATION
   if (/^(localEducationAgencyId|administrativeFundingControlDescriptor|schoolTypeDescriptor)(\.|$)/.test(path)) return STEP_INDEX_ORGANIZATION
-  if (/^(gradeLevels|schoolCategories)(\.|$)/.test(path)) return STEP_INDEX_EDFI
   return STEP_INDEX_BASIC
 }
 
@@ -34,43 +35,16 @@ export function flattenZodPath(path: unknown): string {
   return path.filter((p) => p != null).map(String).join('.')
 }
 
-import type { CreateSchoolDto } from '@aibrains/shared-types'
-import {
-  getDefaultsForCountry,
-  getTimezoneOptionsForCountry,
-} from '@aibrains/shared-types'
-
 // Re-export canonical constants from shared-types for use by wizard steps
 export {
   ORDERED_GRADES,
   GRADE_LEVEL_OPTIONS,
-  GRADE_LEVEL_OPTIONS as GRADE_OPTIONS,
-  GRADE_RANGE_TO_DESCRIPTOR,
   SCHOOL_TYPE_OPTIONS,
-  SCHOOL_TYPE_LABELS,
-  TYPE_TO_SUGGESTED_CATEGORY,
-  TYPE_TO_SUGGESTED_DESCRIPTOR,
-  SCHOOL_TYPE_GRADE_DEFAULTS,
   getDefaultGradeRange,
-  getGradeLevelLabel,
-  getGradeIndex,
-  isValidGradeRange,
-  computeGradeLevels,
-  getSuggestedCategory,
-  getSuggestedDescriptor,
   validateSchoolTypeGradeRange,
-  // Country configuration — from shared-types registry
   COUNTRY_OPTIONS,
-  COUNTRY_REGISTRY,
   getCountryConfig,
-  getTimezoneOptionsForCountry,
-  getLocaleOptionsForCountry,
-  getDefaultsForCountry,
-  STATE_TIMEZONE_MAP,
 } from '@aibrains/shared-types'
-
-// Backward-compatible aliases
-export const US_TIMEZONE_OPTIONS = getTimezoneOptionsForCountry('USA')
 
 // ============================================================================
 // SCHOOL DAYS DEFAULTS
@@ -132,104 +106,42 @@ export function generateSchoolCode(name: string): string {
 // DTO TRANSFORMATION
 // ============================================================================
 
-/** Filter out array entries with empty required fields */
-function filterIdCodes(codes: any[] | undefined): any[] | undefined {
-  if (!codes?.length) return undefined
-  const filtered = codes.filter((c) => c?.identificationCode?.trim())
-  return filtered.length > 0 ? filtered : undefined
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' && value !== '' ? value : undefined
+
+/** The address fields of the chosen country only, so values typed under another country are not sent. */
+function buildAddress(data: Record<string, unknown>): CreateSchoolDto['address'] | undefined {
+  const street1 = text(data['address.street1'])
+  if (!street1) return undefined
+  const country = text(data['address.country']) ?? 'USA'
+  const fields = getCountryConfig(country)
+    .addressFields.filter((f) => f.key !== 'country')
+    .map((f) => [f.key, text(data[`address.${f.key}`])])
+  return { ...Object.fromEntries(fields), street1, country }
 }
 
-function filterPhones(phones: any[] | undefined): any[] | undefined {
-  if (!phones?.length) return undefined
-  const filtered = phones.filter((p) => p?.telephoneNumber?.trim())
-  return filtered.length > 0 ? filtered : undefined
-}
-
-function filterRatings(ratings: any[] | undefined): any[] | undefined {
-  if (!ratings?.length) return undefined
-  const filtered = ratings.filter((r) => r?.title?.trim() && r?.rating?.trim())
-  return filtered.length > 0 ? filtered : undefined
-}
-
-/** Transform flat wizard data into the nested CreateSchoolDto structure */
-export function transformWizardDataToDto(
-  data: Record<string, unknown>,
-): CreateSchoolDto {
-  const hasAddress = data['address.street1']
-  const country = (data['address.country'] as string) || 'USA'
-  const defaults = getDefaultsForCountry(country)
-
-  // Build address based on country
-  let address: CreateSchoolDto['address'] | undefined
-  if (hasAddress) {
-    const baseAddress: any = {
-      street1: data['address.street1'] as string,
-      street2: (data['address.street2'] as string) || undefined,
-      country,
-    }
-
-    if (country === 'NPL') {
-      // Nepal: ward, municipality, district, province
-      baseAddress.wardNumber = (data['address.wardNumber'] as string) || undefined
-      baseAddress.municipality = (data['address.municipality'] as string) || undefined
-      baseAddress.district = (data['address.district'] as string) || undefined
-      baseAddress.province = (data['address.province'] as string) || undefined
-      baseAddress.city = (data['address.city'] as string) || undefined
-    } else if (country === 'USA') {
-      // US: city, state (2-char), zipCode
-      baseAddress.city = data['address.city'] as string
-      baseAddress.state = data['address.state'] as string
-      baseAddress.zipCode = data['address.zipCode'] as string
-    } else {
-      // Generic: city, state/region, zipCode
-      baseAddress.city = (data['address.city'] as string) || undefined
-      baseAddress.state = (data['address.state'] as string) || undefined
-      baseAddress.zipCode = (data['address.zipCode'] as string) || undefined
-      baseAddress.region = (data['address.region'] as string) || undefined
-    }
-
-    address = baseAddress
-  }
-
+/**
+ * Flat wizard data → CreateSchoolDto. Time zone and locale are never sent:
+ * they belong to the organization's workspace (DR-003), and the server
+ * derives them when they are absent.
+ */
+export function transformWizardDataToDto(data: Record<string, unknown>): CreateSchoolDto {
   return {
     name: data.name as string,
     schoolCode: data.schoolCode as string,
-    // Sprint C Gap 3 — pass through IEMIS/external school code. Backend
-    // enforces PABSON-required + immutable (shared-types 0.29.0 +
-    // FIELD_MUTABILITY.immutable). Empty string becomes undefined so the
-    // payload stays clean.
-    emisSchoolCode: (data.emisSchoolCode as string) || undefined,
-    shortName: (data.shortName as string) || undefined,
-    schoolType: data.schoolType as any,
+    emisSchoolCode: text(data.emisSchoolCode),
+    shortName: text(data.shortName),
+    schoolType: data.schoolType as CreateSchoolDto['schoolType'],
     gradeRange: {
       start: data['gradeRange.start'] as string,
       end: data['gradeRange.end'] as string,
     },
-    phone: (data.phone as string) || undefined,
-    email: (data.email as string) || undefined,
-    website: (data.website as string) || undefined,
-    address,
-    timezone: (data.timezone as string) || defaults.timezone,
-    locale: (data.locale as string) || defaults.locale,
-    academicCalendarType: (data.academicCalendarType as any) || defaults.calendarSystem === 'bikram_sambat' ? 'annual' : 'semester',
-    calendarSystem: (data.calendarSystem as any) || defaults.calendarSystem,
-    localEducationAgencyId:
-      (data.localEducationAgencyId as string) || undefined,
-    schoolCategories: (data.schoolCategories as string[])?.length
-      ? (data.schoolCategories as any)
-      : undefined,
-    schoolTypeDescriptor: ((data.schoolTypeDescriptor as string) || undefined) as any,
-    gradeLevels: (data.gradeLevels as string[])?.length
-      ? (data.gradeLevels as any)
-      : undefined,
-    charterStatusDescriptor:
-      ((data.charterStatusDescriptor as string) || undefined) as any,
-    administrativeFundingControlDescriptor:
-      ((data.administrativeFundingControlDescriptor as string) || undefined) as any,
-    titleIPartASchoolDesignationDescriptor:
-      (data.titleIPartASchoolDesignationDescriptor as string) || undefined,
-    identificationCodes: filterIdCodes(data.identificationCodes as any[]),
-    institutionTelephones: filterPhones(data.institutionTelephones as any[]),
-    accountabilityRatings: filterRatings(data.accountabilityRatings as any[]),
+    phone: text(data.phone),
+    email: text(data.email),
+    website: text(data.website),
+    address: buildAddress(data),
+    academicCalendarType: text(data.academicCalendarType) as CreateSchoolDto['academicCalendarType'],
+    calendarSystem: text(data.calendarSystem) as CreateSchoolDto['calendarSystem'],
+    localEducationAgencyId: text(data.localEducationAgencyId),
   }
 }

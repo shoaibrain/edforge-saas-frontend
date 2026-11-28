@@ -1380,10 +1380,10 @@
       "website": "Website",
       "status": "Status",
       "operationalStatus": "Operational Status",
-      "edFiId": "Ed-Fi ID",
-      "leaCategory": "LEA Category",
+      "edFiId": "ID number",
+      "leaCategory": "Category",
       "charterStatus": "Charter Status",
-      "parentLea": "Parent LEA"
+      "parentLea": "Part of"
     },
     "actions": {
       "cancel": "Cancel",
@@ -1470,13 +1470,13 @@
       "sea": {
         "createTitle": "Set Up State Education Agency",
         "editTitle": "Edit State Education Agency",
-        "description": "Configure the root organization in your Ed-Fi hierarchy.",
+        "description": "The education authority your organization reports to.",
         "createAction": "Create SEA",
         "updateAction": "Update SEA"
       },
       "lea": {
-        "createTitle": "Create District (LEA)",
-        "editTitle": "Edit District (LEA)",
+        "createTitle": "Create district",
+        "editTitle": "Edit district",
         "description": "Local Education Agencies manage schools and report to the state.",
         "createAction": "Create District",
         "updateAction": "Update District"
@@ -1492,8 +1492,8 @@
     "form": {
       "identity": "Identity",
       "basicInfo": "Basic Info",
-      "edFiIdHelp": "The unique numeric code assigned by the state. If you don't have one, enter any positive integer as a placeholder.",
-      "operationalStatusHelp": "Current operating status of this organization per Ed-Fi standards.",
+      "edFiIdHelp": "The number the education authority gave this organization. If it hasn't given one, enter any whole number for now.",
+      "operationalStatusHelp": "Whether this organization is open right now.",
       "leaCategoryHelp": "The classification of this district. Independent is the most common for standard school districts.",
       "charterStatusHelp": "Only applies to charter-type organizations.",
       "parentLeaHelp": "Optional. Only needed if this district reports through another district, such as charter networks.",
@@ -1585,10 +1585,10 @@
       "createTitle": "Create Network",
       "editTitle": "Edit Network",
       "description": "Education Organization Networks group organizations for reporting, collaboration, or governance.",
-      "edFiIdHelp": "The unique numeric code for this network. If you don't have one, enter any positive integer as a placeholder.",
+      "edFiIdHelp": "A number for this group. If you don't have one, enter any whole number for now.",
       "networkPurpose": "Network Purpose",
-      "networkPurposeHelp": "The primary purpose of this network grouping per Ed-Fi standards.",
-      "operationalStatusHelp": "Current operating status of this network per Ed-Fi standards.",
+      "networkPurposeHelp": "What this group is for.",
+      "operationalStatusHelp": "Whether this group is active right now.",
       "createAction": "Create Network",
       "updateAction": "Update Network"
     },
@@ -1751,6 +1751,49 @@
       "toasts": {
         "assigned": "Schools assigned successfully",
         "noChanges": "No changes to apply"
+      }
+    },
+    "page": {
+      "title": "Organization",
+      "adminsOnly": "Only organization admins can open Organization.",
+      "summary_one": "{{count}} school in {{locals}} {{localPlural}}",
+      "summary_other": "{{count}} schools in {{locals}} {{localPlural}}",
+      "newSchool": "New school",
+      "authoritySub": "Where your reports go",
+      "setUp": "Set up",
+      "noAuthority": "Not set up yet.",
+      "name": "Name",
+      "reportingId": "Reporting ID",
+      "website": "Website",
+      "groupsSub": "Put schools together for shared reports, like a cluster in one valley.",
+      "find": "Find a school",
+      "findPlaceholder": "Find a school, code or {{local}}",
+      "noMatch": "No schools match.",
+      "empty": "No schools yet.",
+      "emptySub": "Add the first school with New school.",
+      "school": "School",
+      "code": "Code",
+      "status": "Status",
+      "actions": "Actions",
+      "schools_one": "{{count}} school",
+      "schools_other": "{{count}} schools",
+      "move": "Move to another {{local}}",
+      "statuses": {
+        "setup": "Setting up",
+        "active": "Active",
+        "suspended": "Suspended",
+        "inactive": "Inactive",
+        "closed": "Closed"
+      },
+      "deleteTitle": "Delete {{name}}?",
+      "deleteLinked_one": "It's marked inactive, and its {{count}} school stays linked to it. Move the school first if it belongs to another {{local}}.",
+      "deleteLinked_other": "It's marked inactive, and its {{count}} schools stay linked to it. Move them first if they belong to another {{local}}.",
+      "deleteEmpty": "It's marked inactive. No schools are linked to it.",
+      "typeName": "Type {{name}} to confirm.",
+      "deleted": "{{name}} is marked inactive.",
+      "localForm": {
+        "create": "Add {{local}}",
+        "edit": "Edit {{local}}"
       }
     }
   },
@@ -2745,5 +2788,200 @@
     },
     "privacy": "You and your organization's admins can see your personal settings.",
     "privacyLink": "How EdForge keeps your data"
+  },
+  "orgLabels": {
+    "pabson": {
+      "authority": "Education authority",
+      "local": "District",
+      "localPlural": "districts",
+      "addLocal": "District",
+      "noLocal": "No district",
+      "group": "Group",
+      "groupPlural": "Groups"
+    },
+    "generic": {
+      "authority": "State education agency",
+      "local": "Local education agency",
+      "localPlural": "local education agencies",
+      "addLocal": "Local education agency",
+      "noLocal": "No local education agency",
+      "group": "Network",
+      "groupPlural": "Networks"
+    }
+  },
+  "wizard": {
+    "header": {
+      "back": "Back",
+      "createTitle": "Add a school",
+      "createLead": "Fill in these steps to add a school to your organization.",
+      "editTitle": "Edit school",
+      "editLead": "Change this school's details."
+    },
+    "workspaceBanner": {
+      "text": "Your workspace settings aren't confirmed yet, so this school may get the wrong calendar.",
+      "link": "Check workspace settings first"
+    },
+    "steps": {
+      "basic": {
+        "title": "School details",
+        "description": "Name, code, type and grades"
+      },
+      "location": {
+        "title": "Address and contact",
+        "description": "Where the school is and how to reach it"
+      },
+      "organization": {
+        "description": "Optional. You can add this later."
+      },
+      "review": {
+        "title": "Check and create",
+        "description": "Check the details, then create the school."
+      }
+    },
+    "actions": {
+      "create": "Create school",
+      "save": "Save changes"
+    },
+    "toasts": {
+      "created": "School created",
+      "updated": "School saved",
+      "fixFields_one": "{{count}} field needs fixing",
+      "fixFields_other": "{{count}} fields need fixing"
+    },
+    "errors": {
+      "fieldRejected": "This wasn't accepted. Check it and try again."
+    },
+    "optional": "Optional",
+    "basic": {
+      "name": {
+        "label": "School name",
+        "placeholder": "e.g. Sunrise Secondary School"
+      },
+      "shortName": {
+        "label": "Short name",
+        "placeholder": "e.g. Sunrise",
+        "help": "Optional. Shown where the full name doesn't fit."
+      },
+      "schoolCode": {
+        "label": "School code",
+        "placeholder": "e.g. SSS",
+        "help": "2 to 10 letters or numbers. You can't change it after the school is created."
+      },
+      "schoolType": {
+        "label": "School type"
+      },
+      "governmentId": {
+        "label": "Government school ID",
+        "placeholder": "e.g. 123456789",
+        "helpRequired": "The 9-digit ID the government gave this school. You can't change it after the school is created.",
+        "helpOptional": "Optional. The ID the government gave this school, 8 to 10 digits. You can't change it after the school is created."
+      },
+      "grades": {
+        "label": "Grades",
+        "first": "Lowest grade",
+        "last": "Highest grade",
+        "between": "to"
+      }
+    },
+    "schoolTypes": {
+      "elementary": "Primary school",
+      "middle": "Lower secondary school",
+      "high": "Secondary school",
+      "k12": "Basic and secondary school",
+      "charter": "Charter school",
+      "private": "Private school",
+      "vocational": "Vocational school",
+      "special_education": "Special education school"
+    },
+    "grades": {
+      "numbered": "Grade {{grade}}",
+      "ECD": "ECD (early childhood)",
+      "PPC": "PPC (pre-primary class)",
+      "PG": "Playgroup",
+      "NUR": "Nursery",
+      "LKG": "Lower KG",
+      "UKG": "Upper KG",
+      "PK": "Pre-K",
+      "K": "Kindergarten"
+    },
+    "countries": {
+      "NPL": "Nepal",
+      "USA": "United States",
+      "IND": "India",
+      "GBR": "United Kingdom",
+      "CAN": "Canada",
+      "AUS": "Australia",
+      "OTHER": "Other"
+    },
+    "location": {
+      "addressHeading": "Address",
+      "contactHeading": "Contact",
+      "yearHeading": "School year",
+      "choose": "Choose one",
+      "address": {
+        "street1": "Street address",
+        "street2": "Address line 2",
+        "city": "City or town",
+        "state": "State or province",
+        "zipCode": "Postal code",
+        "region": "Region or county",
+        "wardNumber": "Ward number",
+        "municipality": "Municipality",
+        "district": "District",
+        "province": "Province",
+        "country": "Country"
+      },
+      "provinces": {
+        "Koshi": "Koshi Province",
+        "Madhesh": "Madhesh Province",
+        "Bagmati": "Bagmati Province",
+        "Gandaki": "Gandaki Province",
+        "Lumbini": "Lumbini Province",
+        "Karnali": "Karnali Province",
+        "Sudurpashchim": "Sudurpashchim Province"
+      },
+      "phone": "Phone number",
+      "phonePlaceholder": "{{prefix}} …",
+      "email": "Email address",
+      "emailPlaceholder": "office@example.com",
+      "website": "Website",
+      "websitePlaceholder": "https://example.com",
+      "calendarType": {
+        "label": "Terms in the school year",
+        "help": "You can add the term dates later.",
+        "options": {
+          "annual": "1 term (the whole year)",
+          "semester": "2 terms",
+          "trimester": "3 terms",
+          "quarter": "4 terms"
+        }
+      },
+      "workspaceNote": "Time zone, language and calendar are set once for the whole organization, in Workspace settings."
+    },
+    "organization": {
+      "help": "Pick the one this school is part of.",
+      "principalLater": "You can add the principal later, in the school's profile."
+    },
+    "review": {
+      "heading": "Check the school's details",
+      "lead": "Make sure everything is right before you create the school.",
+      "notProvided": "Not added. You can add it later.",
+      "gradeRange": "{{first}} to {{last}}"
+    },
+    "validation": {
+      "nameLength": "Enter a school name of 2 to 100 characters.",
+      "schoolCodeLength": "Enter a school code of 2 to 10 characters.",
+      "schoolType": "Choose a school type.",
+      "gradeStart": "Choose the lowest grade.",
+      "gradeEnd": "Choose the highest grade.",
+      "gradeOrder": "The lowest grade must come before the highest grade.",
+      "gradesDontFitType": "These grades don't match the school type ({{type}}). Change the grades or the type.",
+      "governmentIdRequired": "Enter the Government school ID.",
+      "governmentIdFormat": "The Government school ID must be exactly 9 digits.",
+      "email": "Enter an email address like office@example.com.",
+      "website": "Enter the full web address, starting with https://",
+      "addressIncomplete": "Fill in all of these to save the address: {{fields}}.",
+      "governmentIdFormatRange": "The Government school ID must be 8 to 10 digits."
+    }
   }
 }
