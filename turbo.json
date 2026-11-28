@@ -14,7 +14,8 @@
     "VITE_ESEWA_SECRET_KEY",
     "VITE_KHALTI_PUBLIC_KEY",
     "VITE_DEFAULT_LOCALE",
-    "VITE_MOCK_PAYMENTS"
+    "VITE_MOCK_PAYMENTS",
+    "VITE_ACAD_UI_FLAG_OVERRIDES"
   ],
   "ui": "stream",
   "tasks": {

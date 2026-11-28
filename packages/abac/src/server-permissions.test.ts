@@ -120,3 +120,19 @@ describe('serverDecides', () => {
     expect(serverDecides('billing', 'view', ['Teacher', 'Accountant'], ['billing:view'])).toBe(true)
   })
 })
+
+describe('exam pairs (wave 4)', () => {
+  it('maps the frontend exam pairs onto the permissions the exam routes enforce', () => {
+    expect(serverDecides('exams', 'manage', ['Principal'], ['exams:update'])).toBe(true)
+    expect(serverDecides('exams', 'delete', ['Principal'], ['exams:update'])).toBe(false)
+    expect(serverDecides('exam-scores', 'edit', ['Teacher'], ['exams:update'])).toBe(true)
+    expect(serverDecides('result-cards', 'approve', ['Principal'], ['result-cards:publish'])).toBe(true)
+    expect(serverDecides('result-cards', 'edit', ['Principal'], ['result-cards:view'])).toBe(false)
+  })
+
+  it('refuses every school role by default until the backend grants exam permissions (B1)', () => {
+    for (const [role, defaults] of serverDefaults) {
+      expect(serverDecides('exams', 'view', [role], defaults), role).toBe(false)
+    }
+  })
+})

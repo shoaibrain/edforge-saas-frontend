@@ -1,0 +1,106 @@
+/**
+ * Exam dates against the school's terms (plan §4.2). Days are ISO
+ * `YYYY-MM-DD`; display goes through `@edforge/date-utils` (BS first with AD
+ * beneath on Bikram Sambat schools), never a second converter.
+ */
+import type { ExamResponseDto } from '@aibrains/shared-types'
+import { schoolDateRangeParts } from '@edforge/date-utils'
+import type { GradingPeriodResponseDto } from '../../services/school.service'
+
+export interface Term {
+  id: string
+  name: string
+  sequence: number
+  startDate: string
+  endDate: string
+  examStartDate?: string
+  examEndDate?: string
+}
+
+/** Grading periods as terms, in sequence order. */
+export function toTerms(periods: readonly GradingPeriodResponseDto[] | undefined): Term[] {
+  return [...(periods ?? [])]
+    .map((p) => ({
+      id: p.termId ?? p.periodId ?? '',
+      name: p.name,
+      sequence: p.sequence ?? 0,
+      startDate: p.startDate,
+      endDate: p.endDate,
+      examStartDate: p.examStartDate,
+      examEndDate: p.examEndDate,
+    }))
+    .filter((t) => !!t.id)
+    .sort((a, b) => a.sequence - b.sequence || a.startDate.localeCompare(b.startDate))
+}
+
+const DAY = 86_400_000
+const utc = (day: string) => Date.parse(`${day}T00:00:00Z`)
+
+/** Whole days from `a` to `b` (negative when b is earlier). */
+export function daysFrom(a: string, b: string): number {
+  return Math.round((utc(b) - utc(a)) / DAY)
+}
+
+/** Exam length counting both ends: 20–28 Nov is 9 days. */
+export function examLength(start: string, end: string): number {
+  return daysFrom(start, end) + 1
+}
+
+export function termContaining(terms: readonly Term[], day: string): Term | undefined {
+  return terms.find((t) => t.startDate <= day && day <= t.endDate)
+}
+
+/** The term containing today, else the next one to start, else the last. */
+export function defaultTerm(terms: readonly Term[], today: string): Term | undefined {
+  return termContaining(terms, today) ?? terms.find((t) => t.startDate > today) ?? terms[terms.length - 1]
+}
+
+export function insideTerm(start: string, end: string, term: Pick<Term, 'startDate' | 'endDate'>): boolean {
+  return term.startDate <= start && end <= term.endDate
+}
+
+export type WhenNote = { kind: 'endsToday' } | { kind: 'ended'; days: number } | { kind: 'startsToday' } | { kind: 'inDays'; days: number }
+
+/**
+ * The red/blue note under a row's dates: an in-progress exam ending today or
+ * already past its last day, or a scheduled exam starting soon.
+ */
+export function whenNote(exam: Pick<ExamResponseDto, 'status' | 'startDate' | 'endDate'>, today: string): WhenNote | null {
+  if (exam.status === 'in_progress') {
+    if (exam.endDate === today) return { kind: 'endsToday' }
+    if (exam.endDate < today) return { kind: 'ended', days: daysFrom(exam.endDate, today) }
+    return null
+  }
+  if (exam.status === 'scheduled' && exam.startDate >= today) {
+    const days = daysFrom(today, exam.startDate)
+    return days === 0 ? { kind: 'startsToday' } : { kind: 'inDays', days }
+  }
+  return null
+}
+
+/** Other exams sharing a grade whose days overlap (a warning, never a block). */
+export function findOverlaps<E extends Pick<ExamResponseDto, 'examId' | 'startDate' | 'endDate' | 'gradeLevels'>>(
+  draft: { examId?: string; startDate: string; endDate: string; gradeLevels: readonly string[] },
+  exams: readonly E[],
+): E[] {
+  if (!draft.startDate || !draft.endDate) return []
+  const grades = new Set(draft.gradeLevels)
+  return exams.filter(
+    (e) =>
+      e.examId !== draft.examId &&
+      e.startDate <= draft.endDate &&
+      draft.startDate <= e.endDate &&
+      ((e.gradeLevels ?? []).length === 0 || (e.gradeLevels ?? []).some((g) => grades.has(g))),
+  )
+}
+
+export interface DateLines {
+  primary: string
+  secondary: string | null
+}
+
+/** "20 – 28 Mangsir 2083" with "Dec 6 – Dec 14, 2026" beneath on BS schools. */
+export function examDateLines(start: string, end: string, calendar: string, language: string): DateLines {
+  const parts = schoolDateRangeParts(start, end, 'medium', { calendar, language, secondary: true })
+  return parts ? { primary: parts.primary, secondary: parts.secondary } : { primary: '—', secondary: null }
+}

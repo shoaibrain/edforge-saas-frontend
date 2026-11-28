@@ -73,6 +73,18 @@ export function useGradingPolicies(schoolId: string, enabled = true) {
   })
 }
 
+/**
+ * The school's default grading policy, which the result Lambda reads at
+ * generation time (no per-exam policy until B16). `missing` once the list has
+ * loaded with no active default.
+ */
+export function useDefaultGradingPolicy(schoolId: string, enabled = true) {
+  const query = useGradingPolicies(schoolId, enabled)
+  const policy = query.data?.find((p) => p.isDefault && p.isActive !== false)
+  const scheme: 'letter_gpa' | 'division' = policy?.schemeType === 'division' ? 'division' : 'letter_gpa'
+  return { ...query, policy, scheme, missing: query.isSuccess && !policy }
+}
+
 export function useGradingPolicy(policyId: string, schoolId: string, enabled = true) {
   return useQuery<GradingPolicyResponse, Error>({
     queryKey: gradeKeys.policy(policyId, schoolId),

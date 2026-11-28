@@ -9,6 +9,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { readAllPages } from '../lib/exams/paging'
+import { useAcademicsI18n } from '../lib/i18n'
 import type {
   CreateExamDto,
   UpdateExamDto,
@@ -22,6 +24,7 @@ import {
   getExamPattern,
   createExam,
   updateExam,
+  deleteExam,
   transitionExamStatus,
   parseApiError,
   type ExamListParams,
@@ -34,6 +37,33 @@ export const examKeys = {
   details: () => [...examKeys.all, 'detail'] as const,
   detail: (examId: string, schoolId: string) => [...examKeys.details(), examId, schoolId] as const,
   pattern: () => [...examKeys.all, 'pattern'] as const,
+  year: (schoolId: string, academicYearId: string) => [...examKeys.all, 'year', schoolId, academicYearId] as const,
+}
+
+/** Pages read for the year's exams before the list says some may be missing. */
+export const YEAR_EXAM_PAGES = 10
+
+export interface YearExams {
+  items: ExamResponseDto[]
+  /** False when the read stopped at the page cap: the list says some exams may be missing. */
+  complete: boolean
+}
+
+/**
+ * Every exam of the year. `academicYearId` is a filter over all the school's
+ * exams (applied after the page limit), so pages can be short or empty; the
+ * read follows the cursor to the end, capped at 10 pages of 100.
+ */
+export function useYearExams(schoolId: string, academicYearId: string, enabled = true) {
+  return useQuery<YearExams, Error>({
+    queryKey: examKeys.year(schoolId, academicYearId),
+    queryFn: async () => {
+      const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor }), YEAR_EXAM_PAGES)
+      return { items: read.items, complete: read.complete }
+    },
+    enabled: enabled && !!schoolId && !!academicYearId,
+    staleTime: 60 * 1000,
+  })
 }
 
 /**
@@ -78,13 +108,15 @@ export function useExamPattern(enabled = true) {
   })
 }
 
-export function useCreateExam() {
+export function useCreateExam(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ExamResponseDto, Error, CreateExamDto>({
     mutationFn: (data) => createExam(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: examKeys.lists() })
-      toast.success('Exam created')
+      queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'year'] })
+      if (!opts.quiet) toast.success(t('examModule.toasts.created'))
     },
     onError: (error) => {
       toast.error(parseApiError(error).message)
@@ -98,14 +130,16 @@ export interface UpdateExamVars {
   data: UpdateExamDto
 }
 
-export function useUpdateExam() {
+export function useUpdateExam(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ExamResponseDto, Error, UpdateExamVars>({
     mutationFn: ({ examId, schoolId, data }) => updateExam(examId, schoolId, data),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: [...examKeys.details(), updated.examId] })
       queryClient.invalidateQueries({ queryKey: examKeys.lists() })
-      toast.success('Exam updated')
+      queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'year'] })
+      if (!opts.quiet) toast.success(t('examModule.toasts.updated'))
     },
     onError: (error) => {
       toast.error(parseApiError(error).message)
@@ -120,15 +154,32 @@ export interface TransitionExamStatusVars {
   notes?: string
 }
 
-export function useTransitionExamStatus() {
+export function useTransitionExamStatus(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ExamResponseDto, Error, TransitionExamStatusVars>({
     mutationFn: ({ examId, schoolId, targetStatus, notes }) =>
       transitionExamStatus(examId, schoolId, targetStatus, notes),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: [...examKeys.details(), updated.examId] })
       queryClient.invalidateQueries({ queryKey: examKeys.lists() })
-      toast.success(`Exam moved to ${updated.status.replace(/_/g, ' ')}`)
+      queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'year'] })
+      if (!opts.quiet) toast.success(t('examModule.toasts.moved', { status: t(`examModule.status.${updated.status}`) }))
+    },
+    onError: (error) => {
+      toast.error(parseApiError(error).message)
+    },
+  })
+}
+
+export function useDeleteExam() {
+  const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
+  return useMutation<void, Error, { examId: string; schoolId: string }>({
+    mutationFn: ({ examId, schoolId }) => deleteExam(examId, schoolId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: examKeys.all })
+      toast.success(t('examModule.toasts.deleted'))
     },
     onError: (error) => {
       toast.error(parseApiError(error).message)

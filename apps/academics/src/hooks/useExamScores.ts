@@ -188,20 +188,17 @@ export function useUpdateExamScore(examId: string) {
 
 export function useBulkExamScores(examId: string, schoolId: string) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<BulkExamScoreResponseDto, Error, BulkExamScoreDto>({
     mutationFn: (data) => createBulkExamScores(examId, schoolId, data),
     onSuccess: (resp) => {
       queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
       if (resp.alreadyProcessed) {
-        toast.success('Scores already saved (idempotent)')
+        toast.success(t('examModule.marks.alreadySaved'))
+      } else if (resp.totalFailed > 0) {
+        toast.error(t('examModule.marks.savePartial', { saved: resp.totalCreated, failed: resp.totalFailed }))
       } else {
-        const created = resp.totalCreated
-        const failed = resp.totalFailed
-        if (failed > 0) {
-          toast.error(`${created} saved, ${failed} failed`)
-        } else {
-          toast.success(`${created} score${created === 1 ? '' : 's'} saved`)
-        }
+        toast.success(t('examModule.marks.saved', { count: resp.totalCreated }))
       }
     },
     onError: (error) => toast.error(parseApiError(error).message),

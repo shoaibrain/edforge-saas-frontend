@@ -6,9 +6,11 @@
  * Single-card mutations always pass enrollmentId (Invariant 3).
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { ResultCardListResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
+import { readAllPages } from '../lib/exams/paging'
+import { useAcademicsI18n } from '../lib/i18n'
 import {
   getResultCards,
   updateResultCardConduct,
@@ -22,6 +24,59 @@ export const resultCardKeys = {
   all: ['result-cards'] as const,
   lists: () => [...resultCardKeys.all, 'list'] as const,
   list: (params: ResultCardListParams) => [...resultCardKeys.lists(), params] as const,
+  everything: (examId: string, schoolId: string) => [...resultCardKeys.lists(), 'all', examId, schoolId] as const,
+}
+
+/** Cards read for a full set; above it figures show "—" until B17. */
+export const CARDS_CAP = 500
+
+export interface AllResultCards {
+  /** Null when the exam has more cards than the cap. */
+  items: ResultCardResponseDto[] | null
+  /** Whatever was read, capped. */
+  partial: ResultCardResponseDto[]
+  complete: boolean
+}
+
+/**
+ * Every card of an exam, up to 500, paged by 100 with no status filter
+ * (status is filtered after the page limit, R3). Shared by the band, sort,
+ * ledger and the publish loop.
+ */
+export function fetchAllResultCards(examId: string, schoolId: string, cap = CARDS_CAP): Promise<AllResultCards> {
+  return readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), Math.ceil(cap / 100)).then((r) => ({
+    items: r.complete ? r.items : null,
+    partial: r.items,
+    complete: r.complete,
+  }))
+}
+
+export function useAllResultCards(examId: string, schoolId: string, enabled = true) {
+  return useQuery<AllResultCards, Error>({
+    queryKey: resultCardKeys.everything(examId, schoolId),
+    queryFn: () => fetchAllResultCards(examId, schoolId),
+    enabled: enabled && !!examId && !!schoolId,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * Draft-card counts for closed, generated exams on the list and overview:
+ * up to 5 pages of 100 each; past the cap the count reads "{n}+".
+ */
+export function useDraftCardCounts(examIds: readonly string[], schoolId: string, enabled = true) {
+  return useQueries({
+    queries: examIds.map((examId) => ({
+      queryKey: [...resultCardKeys.lists(), 'draft-count', examId, schoolId] as const,
+      queryFn: async () => {
+        const r = await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 5)
+        return { drafts: r.items.filter((c) => c.status === 'draft').length, capped: !r.complete }
+      },
+      enabled: enabled && !!schoolId,
+      staleTime: 60 * 1000,
+    })),
+    combine: (results) => new Map(examIds.map((id, i) => [id, results[i]?.data])),
+  })
 }
 
 /**
@@ -42,13 +97,14 @@ interface ConductVars {
   conduct: string
 }
 
-export function useUpdateResultCardConduct() {
+export function useUpdateResultCardConduct(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, ConductVars>({
     mutationFn: ({ cardId, enrollmentId, conduct }) => updateResultCardConduct(cardId, enrollmentId, conduct),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
-      toast.success('Conduct updated')
+      if (!opts.quiet) toast.success(t('examModule.toasts.conduct'))
     },
     onError: (error) => toast.error(parseApiError(error).message),
   })
@@ -60,14 +116,15 @@ interface RemarkVars {
   classTeacherRemark: string
 }
 
-export function useUpdateResultCardRemark() {
+export function useUpdateResultCardRemark(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, RemarkVars>({
     mutationFn: ({ cardId, enrollmentId, classTeacherRemark }) =>
       updateResultCardRemark(cardId, enrollmentId, classTeacherRemark),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
-      toast.success('Remark updated')
+      if (!opts.quiet) toast.success(t('examModule.toasts.remark'))
     },
     onError: (error) => toast.error(parseApiError(error).message),
   })
@@ -81,11 +138,12 @@ interface PublishVars {
 
 export function usePublishResultCard() {
   const queryClient = useQueryClient()
+  const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, PublishVars>({
     mutationFn: ({ cardId, enrollmentId, notes }) => publishResultCard(cardId, enrollmentId, notes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
-      toast.success('Result card published')
+      toast.success(t('examModule.toasts.cardPublished'))
     },
     onError: (error) => toast.error(parseApiError(error).message),
   })

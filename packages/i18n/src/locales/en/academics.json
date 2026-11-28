@@ -1396,7 +1396,7 @@
     "status": {
       "draft": "Draft",
       "scheduled": "Scheduled",
-      "in_progress": "In Progress",
+      "in_progress": "In progress",
       "closed": "Closed",
       "published": "Published"
     },
@@ -1414,8 +1414,12 @@
     "types": {
       "midterm": "Midterm",
       "final": "Final",
-      "unit_test": "Unit Test",
-      "quiz": "Quiz"
+      "unit_test": "Unit test",
+      "quiz": "Quiz",
+      "terminal": "Terminal",
+      "send_up": "Send-up",
+      "pre_board": "Pre-board",
+      "monthly_test": "Monthly test"
     },
     "resultGeneration": {
       "label": "Result generation",
@@ -1589,7 +1593,159 @@
       "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
       "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
       "blockedEdits_one": "{{count}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
-      "blockedEdits_other": "{{count}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved."
+      "blockedEdits_other": "{{count}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved.",
+      "alreadySaved": "These marks were already saved."
+    },
+    "typeLabels": {
+      "unit_test": "Unit Test",
+      "terminal": "Terminal Exam",
+      "send_up": "Send-up Exam",
+      "pre_board": "Pre-board Exam",
+      "final": "Final Exam",
+      "monthly_test": "Monthly Test"
+    },
+    "typeAbbr": {
+      "unit_test": "UT",
+      "terminal": "TE",
+      "send_up": "SU",
+      "pre_board": "PB",
+      "final": "FE",
+      "monthly_test": "MT"
+    },
+    "typeHints": {
+      "unit_test": "A short test inside a term. Marks stay with the class.",
+      "terminal": "The end-of-term exam. Its result cards go to families.",
+      "send_up": "Grade 10 rehearsal before the board exam decides who sits it.",
+      "pre_board": "A full practice of the board exam.",
+      "final": "The year's last exam. Its published cards feed promotion.",
+      "monthly_test": "A short monthly check for every grade."
+    },
+    "ordinals": {
+      "1": "First",
+      "2": "Second",
+      "3": "Third",
+      "4": "Fourth"
+    },
+    "toasts": {
+      "created": "Exam created",
+      "updated": "Exam saved",
+      "deleted": "Exam deleted",
+      "moved": "Exam moved to {{status}}",
+      "paperAdded": "Paper added",
+      "paperUpdated": "Paper saved",
+      "paperRemoved": "Paper removed",
+      "conduct": "Conduct saved",
+      "remark": "Remark saved",
+      "cardPublished": "Result card published"
+    },
+    "pending": {
+      "title": "{{feature}}: waiting on EdForge",
+      "body": "This is planned and needs a change on EdForge's side first.",
+      "features": {
+        "rebuildResults": "Rebuilding results",
+        "publishFinal": "Publishing a Final exam",
+        "markLedger": "Mark ledger for more than 500 students",
+        "editSplitMark": "Changing a saved Theory/Practical mark",
+        "clearMark": "Clearing a saved mark"
+      }
+    },
+    "confirm": {
+      "draft_scheduled": {
+        "title": "Schedule this exam?",
+        "body": "Staff see the dates. Subjects stay editable until the exam starts.",
+        "cta": "Schedule exam"
+      },
+      "scheduled_draft": {
+        "title": "Move back to Draft?",
+        "body": "Type and grades become editable again. Staff no longer see it as scheduled.",
+        "cta": "Back to Draft"
+      },
+      "scheduled_in_progress": {
+        "title": "Start this exam?",
+        "body": "Mark sheets open. Subjects and marks schemes lock so every paper is marked against the same scheme.",
+        "bodyCount": "Mark sheets open for {{count}} students. Subjects and marks schemes lock.",
+        "cta": "Start exam"
+      },
+      "in_progress_scheduled": {
+        "title": "Move back to Scheduled?",
+        "body": "Marks already entered are kept. Mark sheets close, and subjects become editable again: subjects that already have marks can't be removed or have their full marks lowered.",
+        "cta": "Back to Scheduled"
+      },
+      "in_progress_closed": {
+        "title": "Close the exam and build results?",
+        "body": "Marks lock and draft result cards are built for every student. This can't be undone in this version.",
+        "cta": "Close exam and build results"
+      },
+      "closed_published": {
+        "title": "Publish the exam and its result cards?",
+        "body": "The exam and all {{count}} result cards become visible to students and parents. Published results are final in this version.",
+        "cta": "Publish exam and {{count}} result cards",
+        "progress": "Publishing cards {{done}} of {{total}}…",
+        "partial": "Published {{done}} of {{total}} cards. {{done}} families can already see their cards; the exam is still Closed. Try again to finish.",
+        "retry": "Try again"
+      },
+      "delete": {
+        "title": "Delete this exam?",
+        "body": "The exam and its papers are removed. This can't be undone.",
+        "cta": "Delete exam"
+      },
+      "discard": {
+        "title": "Discard your changes?",
+        "body": "What you changed on this page will be lost.",
+        "keep": "Keep editing",
+        "cta": "Discard"
+      },
+      "cancel": "Cancel"
+    },
+    "checks": {
+      "name": "Has a name",
+      "type": "Type is in the exam pattern",
+      "grades": "At least one grade",
+      "dates": "Dates inside {{term}}",
+      "papers": "Every grade has a paper",
+      "papersNone": "Add at least one paper",
+      "papersMissing_one": "{{count}} grade has no paper yet",
+      "papersMissing_other": "{{count}} grades have no paper yet",
+      "parts": "Theory + Practical add up on every paper",
+      "papersOutside_one": "{{count}} paper is no longer taught in these grades",
+      "papersOutside_other": "{{count}} papers are no longer taught in these grades",
+      "policy": "School has a default grading policy",
+      "schedulePapers_one": "{{count}} paper",
+      "schedulePapers_other": "{{count}} papers",
+      "scheduleGrades": "Every grade has a paper",
+      "scheduleDates": "Dates inside the term",
+      "startStudents_one": "{{count}} student on the roster",
+      "startStudents_other": "{{count}} students on the roster",
+      "startDay": "The first day has come",
+      "startEarly": "The first day is {{date}}: starting early opens mark sheets now",
+      "backMarks_one": "{{count}} mark entered; it is kept",
+      "backMarks_other": "{{count}} marks entered; they are kept",
+      "closeUnmarked_one": "{{count}} paper still has blanks: blanks are graded NG on result cards",
+      "closeUnmarked_other": "{{count}} papers still have blanks: blanks are graded NG on result cards",
+      "closeAllMarked": "Every paper is marked",
+      "closePartial_one": "{{count}} paper is not taught in every grade: students in the other grades will get NG for it",
+      "closePartial_other": "{{count}} papers are not taught in every grade: students in the other grades will get NG for them",
+      "closeOptional": "Optional subjects: students who don't take a subject still get NG for it until EdForge separates “not taking” from “absent”",
+      "publishLocked": "Marks are locked",
+      "publishCards_one": "{{count}} draft result card ready",
+      "publishCards_other": "{{count}} draft result cards ready",
+      "publishNg_one": "{{count}} student has an NG",
+      "publishNg_other": "{{count}} students have an NG",
+      "publishFinal": "Publishing a Final also moves students into next year's classes, so all cards must publish at once. This is waiting on EdForge.",
+      "statusLabels": {
+        "ok": "Done",
+        "warn": "Check",
+        "error": "Needs a fix",
+        "pending": "To do"
+      }
+    },
+    "errors": {
+      "EXAM_TYPE_NOT_ALLOWED_FOR_ARCHETYPE": "That exam type isn't part of this school's exam pattern.",
+      "EXAM_GRADE_LEVEL_NOT_ENABLED": "One of the grades isn't taught at this school. Check the grade map in Curriculum.",
+      "EXAM_LOCKED": "This exam has started, so it can no longer be changed.",
+      "EXAM_COURSE_GRADE_MISMATCH": "This course isn't taught in the exam's grades.",
+      "PASSING_MARKS_EXCEEDS_MAX": "The pass mark is higher than the full marks.",
+      "generic": "Something went wrong. Nothing was lost; try again."
     }
   },
   "classrooms": {

@@ -6,6 +6,12 @@
  * Each flag is 'off', 'internal' (tenants listed in VITE_INTERNAL_TENANT_IDS, so no ids live
  * in the repo) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
+ *
+ * The wave-4 `acadExams*`, `acadCourseDetail` and `acadOverviewToday` flags are frontend-only
+ * rollout flags (docs/design/wave-4/specs/academics-exams-implementation-plan.md §10): no backend
+ * flag sits behind them. While one is 'off' its route renders the legacy page unchanged.
+ * Non-production builds (dev, e2e) may override any flag with VITE_ACAD_UI_FLAG_OVERRIDES, a JSON
+ * map of flag → state; production builds ignore it.
  */
 
 export type AcadFlagState = 'off' | 'internal' | 'all'
@@ -26,12 +32,43 @@ export const ACAD_UI_FLAGS = {
   acadClassworkAttachments: 'off',
   acadTransferCertificate: 'off',
   acadStudentDocuments: 'off',
+  acadExamsList: 'off',
+  acadExamForm: 'off',
+  acadExamDetail: 'off',
+  acadCourseDetail: 'off',
+  acadOverviewToday: 'off',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
 
 export function internalTenantIds(raw: string | undefined): string[] {
   return (raw ?? '').split(',').map((id) => id.trim()).filter(Boolean)
+}
+
+const STATES: readonly AcadFlagState[] = ['off', 'internal', 'all']
+
+/**
+ * The flag map with dev/e2e overrides applied. `raw` is the JSON of VITE_ACAD_UI_FLAG_OVERRIDES;
+ * unknown flags, unknown states and unreadable JSON are ignored, and production ignores it all.
+ */
+export function withFlagOverrides(
+  raw: string | undefined,
+  isProduction: boolean,
+  flags: Readonly<Record<AcadFlag, AcadFlagState>> = ACAD_UI_FLAGS,
+): Readonly<Record<AcadFlag, AcadFlagState>> {
+  if (isProduction || !raw) return flags
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return flags
+  }
+  if (!parsed || typeof parsed !== 'object') return flags
+  const out: Record<string, AcadFlagState> = { ...flags }
+  for (const [flag, state] of Object.entries(parsed as Record<string, unknown>)) {
+    if (flag in flags && STATES.includes(state as AcadFlagState)) out[flag] = state as AcadFlagState
+  }
+  return out as Record<AcadFlag, AcadFlagState>
 }
 
 export function isAcadFlagOn(

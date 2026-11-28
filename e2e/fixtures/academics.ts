@@ -136,7 +136,8 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/academics/grades/overview**', (r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, sections: [] })))
 
   // Exams.
-  await page.route('**/api/academics/exams/exam-pattern**', (r) => r.fulfill(json({ archetype: E2E_TENANT.archetype, examPattern: ['First Term', 'Mid Term', 'Final Term'] })))
+  // Pattern keys, as the server returns them (wave-4 plan §10.2); exams.ts has the full exam layer.
+  await page.route('**/api/academics/exams/exam-pattern**', (r) => r.fulfill(json({ archetype: E2E_TENANT.archetype, examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] })))
   await page.route('**/api/academics/exams?**', (r) => r.fulfill(json({ items: [], total: 0 })))
 
   // Attendance surfaces (classrooms attendance tab shares these; the dedicated
