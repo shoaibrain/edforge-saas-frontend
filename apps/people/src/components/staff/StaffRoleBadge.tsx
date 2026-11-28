@@ -34,21 +34,3 @@ export function StaffRoleBadge({ role }: { role: StaffRole }) {
   )
 }
 
-/** Get the human-readable label for a staff role (hook-free, for use outside React components) */
-export function getRoleLabel(role: StaffRole): string {
-  // Static fallback for non-component contexts; components should use t() directly
-  const ROLE_LABELS: Record<StaffRole, string> = {
-    teacher: 'Teacher',
-    principal: 'Principal',
-    vice_principal: 'Vice Principal',
-    counselor: 'Counselor',
-    librarian: 'Librarian',
-    nurse: 'Nurse',
-    admin_staff: 'Admin Staff',
-    support_staff: 'Support Staff',
-    it_staff: 'IT Staff',
-    substitute: 'Substitute',
-    contractor: 'Contractor',
-  }
-  return ROLE_LABELS[role] || role
-}

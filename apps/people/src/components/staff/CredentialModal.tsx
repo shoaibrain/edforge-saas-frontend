@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -89,7 +89,13 @@ export function CredentialModal({
   const updateCredential = useUpdateCredential()
 
   const methods = useForm<CreateCredentialDto>({
-    resolver: zodResolver(createCredentialSchema),
+    // Blank optionals (field, expiry, state, description, document URL) are
+    // dropped before validation and left out of the body; errors read as
+    // plain copy.
+    resolver: friendlyZodResolver<CreateCredentialDto>(createCredentialSchema, {
+      t,
+      pick: { credentialTypeDescriptor: t('formErrors.pickType') },
+    }),
     defaultValues: {
       credentialIdentifier: '',
       credentialTypeDescriptor: 'certification',

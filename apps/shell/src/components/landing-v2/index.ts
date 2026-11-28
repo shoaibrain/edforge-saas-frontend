@@ -1,5 +1,5 @@
 export { LandingRoot } from './LandingRoot'
-export { resolveAssetUrl, LANDING_VIDEOS } from './config'
+export { resolveAssetUrl, LANDING_VIDEOS, LANDING_VIDEO_POSTERS } from './config'
 
 // Primitives
 export { EdforgeLogo } from './components/Brand'

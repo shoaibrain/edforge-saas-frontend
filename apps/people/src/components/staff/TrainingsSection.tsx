@@ -10,6 +10,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
+import { useTranslation } from '@edforge/i18n'
 import {
   GraduationCap,
   Plus,
@@ -64,20 +65,31 @@ const staggerChildren = {
 // HELPERS
 // ============================================================================
 
-function humanizeKey(key: string): string {
-  return key.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+/**
+ * `snake_case` → `Title Case`. Null-safe: partial rows written outside the
+ * app can omit any field, and one bad row must not take the Records tab down.
+ */
+function humanizeKey(key: string | null | undefined): string {
+  if (typeof key !== 'string' || key === '') return ''
+  return key.split('_').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
-function formatDateRange(start: string, end?: string): string {
+/** "start → end", just one side when the other is missing, '' when both are. */
+function formatDateRange(start?: string | null, end?: string | null): string {
+  if (!start && !end) return ''
+  if (!start) return formatDate(end ?? undefined)
   if (!end || end === start) return formatDate(start)
   return `${formatDate(start)} → ${formatDate(end)}`
 }
+
+const isHours = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 // ============================================================================
 // COMPONENT
 // ============================================================================
 
 export function TrainingsSection({ staffId }: { staffId: string }) {
+  const { t } = useTranslation('people')
   const { data: trainings, isLoading } = useStaffTrainings(staffId)
   const deleteTraining = useDeleteStaffTraining()
   const [modalOpen, setModalOpen] = useState(false)
@@ -114,14 +126,16 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
 
   // Sort by start date DESC (most recent first) — useful for CEHRD reporting
   // ("trainings completed this year") and matches operator mental model.
-  const sorted = (trainings ?? []).slice().sort((a, b) =>
-    a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0,
-  )
+  const sorted = (trainings ?? []).slice().sort((a, b) => {
+    const as = a.startDate ?? ''
+    const bs = b.startDate ?? ''
+    return as < bs ? 1 : as > bs ? -1 : 0
+  })
 
   // Total hours summary (CEHRD Flash-II input)
   const totalHours = sorted
-    .filter((t) => t.status === 'completed')
-    .reduce((sum, t) => sum + (t.durationHours ?? 0), 0)
+    .filter((tr) => tr.status === 'completed')
+    .reduce((sum, tr) => sum + (isHours(tr.durationHours) ? tr.durationHours : 0), 0)
 
   return (
     <motion.div
@@ -173,48 +187,60 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
           </div>
         ) : (
           <div className="grid gap-4">
-            {sorted.map((training) => (
+            {sorted.map((training, index) => {
+              const typeLabel = humanizeKey(training.trainingType) || t('trainings.typeOther')
+              const typeColor = (training.trainingType && TRAINING_TYPE_COLORS[training.trainingType]) || TRAINING_TYPE_COLORS.other
+              const range = formatDateRange(training.startDate, training.endDate)
+              return (
               <motion.div
-                key={training.trainingId}
+                key={training.trainingId ?? `training-${index}`}
                 variants={fadeInUp}
                 className="p-5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-focus)/0.35)] transition-all group"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-4 min-w-0">
                     {/* Type icon */}
-                    <div className={`p-3 rounded-xl flex-shrink-0 ${TRAINING_TYPE_COLORS[training.trainingType] ?? TRAINING_TYPE_COLORS.other}`}>
+                    <div className={`p-3 rounded-xl flex-shrink-0 ${typeColor}`}>
                       <GraduationCap className="w-6 h-6" />
                     </div>
 
                     <div className="min-w-0">
                       {/* Title */}
                       <h4 className="font-semibold text-[rgb(var(--text-primary))] truncate">
-                        {training.trainingTitle}
+                        {training.trainingTitle?.trim() || typeLabel || t('trainings.untitled')}
                       </h4>
-                      <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-                        {training.trainingProvider}
-                      </p>
+                      {training.trainingProvider && (
+                        <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
+                          {training.trainingProvider}
+                        </p>
+                      )}
 
                       {/* Badges */}
                       <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${TRAINING_TYPE_COLORS[training.trainingType] ?? TRAINING_TYPE_COLORS.other}`}>
-                          {humanizeKey(training.trainingType)}
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${typeColor}`}>
+                          {typeLabel}
                         </span>
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${STATUS_COLORS[training.status] ?? STATUS_COLORS.scheduled}`}>
-                          {humanizeKey(training.status)}
-                        </span>
+                        {training.status && (
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${STATUS_COLORS[training.status] ?? STATUS_COLORS.scheduled}`}>
+                            {humanizeKey(training.status)}
+                          </span>
+                        )}
                       </div>
 
                       {/* Details */}
                       <div className="flex items-center gap-4 mt-2 text-xs text-[rgb(var(--text-tertiary))] flex-wrap">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {formatDateRange(training.startDate, training.endDate)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {training.durationHours}h
-                        </span>
+                        {range && (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {range}
+                          </span>
+                        )}
+                        {isHours(training.durationHours) && (
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {training.durationHours}h
+                          </span>
+                        )}
                         {training.certificateNumber && (
                           <span className="flex items-center gap-1">
                             <FileText className="w-3 h-3" />
@@ -245,6 +271,7 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
+                    {training.trainingId && (
                     <button
                       onClick={() => handleDelete(training.trainingId)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--state-danger-bg))]0/10 text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
@@ -257,10 +284,12 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
                         <Trash2 className="w-4 h-4" />
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
               </motion.div>
-            ))}
+              )
+            })}
           </div>
         )}
       </motion.div>

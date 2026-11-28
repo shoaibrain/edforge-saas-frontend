@@ -1,0 +1,121 @@
+/**
+ * URL state for the People pages: a link or a refresh lands on the same
+ * filters, the same open person and the same tab. Unknown values are dropped
+ * rather than trusted; numbers may arrive as strings.
+ */
+import { CHIPS, FLAGS, type StaffChip, type StaffFlag, type StaffSort } from './roster'
+
+type Raw = Record<string, unknown>
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : undefined)
+const typed = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined)
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | undefined => {
+  const s = str(v)
+  return s && (allowed as readonly string[]).includes(s) ? (s as T) : undefined
+}
+const isoDay = (v: unknown): string | undefined => {
+  const s = str(v)
+  return s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : undefined
+}
+export const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
+export const LOGIN_FILTERS = ['active', 'invited', 'none', 'disabled'] as const
+
+export interface StaffSearch {
+  q?: string
+  /** Absent = On staff. */
+  chip?: StaffChip
+  flag?: StaffFlag
+  job?: string
+  login?: (typeof LOGIN_FILTERS)[number]
+  sort?: StaffSort
+  view?: 'cards'
+  sel?: string
+  /** How many rows show: 15, then "Show N more". */
+  shown?: number
+}
+
+export function validateStaffSearch(raw: Raw): StaffSearch {
+  return {
+    q: typed(raw.q),
+    chip: oneOf(raw.chip, CHIPS),
+    flag: oneOf(raw.flag, FLAGS),
+    job: str(raw.job),
+    login: oneOf(raw.login, LOGIN_FILTERS),
+    sort: oneOf(raw.sort, STAFF_SORTS),
+    view: oneOf(raw.view, ['cards'] as const),
+    sel: str(raw.sel),
+    shown: (() => {
+      const n = Number(str(raw.shown))
+      return Number.isInteger(n) && n > 15 ? n : undefined
+    })(),
+  }
+}
+
+export const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
+export type ProfileTab = (typeof PROFILE_TABS)[number]
+
+export interface ProfileSearch {
+  tab?: ProfileTab
+}
+
+/** Edit staff (`/staff/$staffId/edit?from=`): the profile tab Edit was opened from. */
+export interface StaffEditSearch {
+  from?: ProfileTab
+}
+
+export function validateStaffEditSearch(raw: Raw): StaffEditSearch {
+  return { from: oneOf(raw.from, PROFILE_TABS) }
+}
+
+/** Old `?tab=` values and the tab they now live in, so existing links keep working. */
+const LEGACY_TABS: Record<string, ProfileTab> = { profile: 'overview', assignments: 'work', credentials: 'records', trainings: 'records', 'employment-history': 'history', security: 'access' }
+
+export function validateProfileSearch(raw: Raw): ProfileSearch {
+  const legacy = str(raw.tab)
+  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
+}
+
+/** Leave board filters, one at a time; absent = Waiting. */
+export const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'exam', 'back', 'all'] as const
+export type LeaveFilter = (typeof LEAVE_FILTERS)[number]
+
+export interface LeaveSearch {
+  f?: LeaveFilter
+  /** A day of the month strip, YYYY-MM-DD. */
+  day?: string
+  /** The month shown: any day in it, YYYY-MM-DD; absent = this month. */
+  month?: string
+  sel?: string
+  /** Record leave is open in the quick-look slot. */
+  rec?: true
+  /** The staff ID Record leave opens with (from a profile). */
+  who?: string
+  q?: string
+  type?: string
+  job?: string
+  sort?: 'asked' | 'name'
+}
+
+export function validateLeaveSearch(raw: Raw): LeaveSearch {
+  return {
+    f: oneOf(raw.f, LEAVE_FILTERS),
+    day: isoDay(raw.day),
+    month: isoDay(raw.month),
+    sel: str(raw.sel),
+    rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
+    who: str(raw.who),
+    q: typed(raw.q),
+    type: str(raw.type),
+    job: str(raw.job),
+    sort: oneOf(raw.sort, ['asked', 'name'] as const),
+  }
+}
+
+export interface AttendanceSearch {
+  date?: string
+  q?: string
+}
+
+export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
+  return { date: isoDay(raw.date), q: typed(raw.q) }
+}

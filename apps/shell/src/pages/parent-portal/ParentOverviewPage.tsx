@@ -20,11 +20,12 @@
  */
 
 import { GraduationCap, CalendarCheck2, FileText, Wallet } from 'lucide-react'
+import { useCurrency } from '@edforge/types/use-currency'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
-import { useShell } from '../../lib/shell-context'
+import { useSettings, useShell } from '../../lib/shell-context'
 import { useParentPortal } from './ParentPortalLayout'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
 import { usePortalAttendanceSummary } from '../../hooks/usePortalStudentAttendance'
@@ -58,6 +59,8 @@ import {
 export default function ParentOverviewPage() {
   const { activeChild } = useParentPortal()
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const settings = useSettings()
+  const { format: formatCurrency } = useCurrency(settings)
   const { activeSchoolYear } = useShell()
   const user = useAuthStore((s) => s.user)
   const parentFirstName = user?.displayName?.split(' ')[0]
@@ -93,7 +96,7 @@ export default function ParentOverviewPage() {
   const childName = activeChild.firstName
   const courseCount = sections?.length ?? 0
   const gradedCount = grades?.grades?.filter((g) => g.letterGrade != null).length ?? 0
-  const allInvoices = invoices?.items ?? []
+  const allInvoices = Array.isArray(invoices) ? invoices : (invoices?.items ?? [])
   const isWeekendDay = isWeekend()
 
   const gpaInsight = deriveGpaInsight(
@@ -107,7 +110,7 @@ export default function ParentOverviewPage() {
     attendance?.totalDays
   )
   const assignmentsInsight = deriveAssignmentsInsight(classwork)
-  const balanceInsight = deriveBalanceInsight(allInvoices)
+  const balanceInsight = deriveBalanceInsight(allInvoices, formatCurrency)
 
   const heroNarrative = deriveHeroNarrative({
     childName,
@@ -223,6 +226,7 @@ export default function ParentOverviewPage() {
         <BillingCallout
           invoices={allInvoices}
           loading={invoicesLoading}
+          formatCurrency={formatCurrency}
           staggerIndex={4}
         />
       </WidgetErrorBoundaryV2>

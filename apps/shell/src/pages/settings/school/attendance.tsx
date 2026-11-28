@@ -24,6 +24,7 @@ import { useSchoolAttendancePolicy, useUpdateSchoolAttendancePolicy } from '@/ho
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { cn } from '@/lib/utils'
 import { SettingsCard, SettingsRow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
+import { StaffAttendanceSetting } from '@/components/settings/StaffAttendanceSetting'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
 
 const MODES: readonly AttendancePolicy[] = ['daily_presence', 'per_section_granular']
@@ -131,6 +132,8 @@ function AttendanceRules({ schoolId, isAdmin }: { schoolId: string; isAdmin: boo
 
         {!isAdmin && <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">{t('schoolPages.attendance.adminOnly')}</p>}
       </SettingsCard>
+
+      <StaffAttendanceSetting schoolId={schoolId} />
 
       {isAdmin && (
         <UnsavedChangesBar

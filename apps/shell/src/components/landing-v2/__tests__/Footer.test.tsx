@@ -8,7 +8,7 @@ describe('Footer', () => {
 
   it('renders the logo + tagline + legal entity', () => {
     const { getByText, getByRole } = render(<Footer />)
-    expect(getByRole('img', { name: 'Edforge' })).toBeInTheDocument()
+    expect(getByRole('img', { name: 'EdForge' })).toBeInTheDocument()
     expect(getByText(FOOTER.tagline)).toBeInTheDocument()
     expect(getByText(FOOTER.legalEntity)).toBeInTheDocument()
   })

@@ -2,35 +2,49 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// Scope: the wizard MOUNTS and renders step 1. The full 5-step create drive
-// (asserting the POST /staff | /staff/with-user body via captureStaffWrites) is
-// a documented follow-up — each step gates "Continue" on step-specific required
-// fields, so a reliable drive needs per-step field mapping.
+// People › Add staff: one task page. The create goes to POST /staff, or to
+// POST /staff/with-user when the login is sent now; classrooms are never part
+// of it.
 
 import { test, expect } from '../../fixtures/test'
-import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
-import { mockPeopleApi } from '../../fixtures/people'
+import { captureStaffWrites, mockPeopleApi } from '../../fixtures/people'
 
-test.describe('People staff creation wizard', () => {
+test.describe('People › Add staff', () => {
   test.beforeEach(async ({ page }) => {
     await mockPeopleApi(page)
   })
 
-  test('wizard mounts on step 1 @smoke', async ({ page }) => {
-    const errors = await collectConsoleErrors(page)
+  test('adds a teacher without a login @smoke', async ({ page }) => {
+    const writes = await captureStaffWrites(page)
     await page.goto('/people/staff/new')
+    await expect(page.getByRole('heading', { name: 'Add staff', level: 1 })).toBeVisible()
 
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
-    await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
-    // Page header + first step render.
-    await expect(page.getByRole('heading', { name: 'Add Staff Member' })).toBeVisible()
-    await expect(page.getByText('Personal Info').first()).toBeVisible()
-    // The @edforge/wizard progress stepper (a nav, not an ARIA tablist).
-    await expect(page.getByRole('navigation', { name: 'Wizard progress' })).toBeVisible()
-    // Step-1 required field + the primary advance action ("Continue", not "Next").
-    await expect(page.getByText('First Name').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await page.getByLabel('First name').fill('Sabina')
+    await page.getByLabel('Last name').fill('Shrestha')
+    await page.getByRole('radio', { name: 'Teacher', exact: true }).click()
+    await page.getByLabel('Job title').fill('Nepali')
+    await page.getByRole('textbox', { name: /^Email/ }).fill('sabina.shrestha@e2e.edforge.test')
+    await expect(page.getByRole('radio', { name: 'Later, from their profile' })).toBeChecked()
+    await page.getByRole('button', { name: 'Add staff', exact: true }).click()
 
-    await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+    await expect.poll(() => writes.staffCreates.length).toBe(1)
+    expect(writes.staffCreates[0]).toMatchObject({ firstName: 'Sabina', lastSurname: 'Shrestha', role: 'teacher', title: 'Nepali' })
+    expect(writes.staffWithUserCreates).toHaveLength(0)
+    await expect(page).toHaveURL(/\/people\/staff\/staff-created/)
+  })
+
+  test('sends the login with the create when Send now is picked', async ({ page }) => {
+    const writes = await captureStaffWrites(page)
+    await page.goto('/people/staff/new')
+    await page.getByLabel('First name').fill('Ram')
+    await page.getByLabel('Last name').fill('Thapa')
+    await page.getByRole('radio', { name: 'Librarian' }).click()
+    await page.getByRole('textbox', { name: /^Email/ }).fill('ram.thapa@e2e.edforge.test')
+    await page.getByRole('radio', { name: 'Send now' }).click()
+    await expect(page.getByText(/Signs in as Staff, from the job/)).toBeVisible()
+    await page.getByRole('button', { name: 'Add and send login' }).click()
+
+    await expect.poll(() => writes.staffWithUserCreates.length).toBe(1)
+    expect(writes.staffWithUserCreates[0]).toMatchObject({ role: 'librarian', createUserAccount: true, globalRole: 'TenantUser' })
   })
 })

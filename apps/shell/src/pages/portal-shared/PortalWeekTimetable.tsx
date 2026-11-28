@@ -4,6 +4,7 @@
  */
 
 import { useMemo } from 'react'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { TimetableSlot, TimetableClassBlock } from '@edforge/ui'
 
 export interface PortalWeekTimetableProps {
@@ -28,31 +29,25 @@ export function PortalWeekTimetable({
   blocks,
   weekStartDate,
 }: PortalWeekTimetableProps) {
-  
-  // Calculate days for the header (Mon -> Fri)
   const days = useMemo(() => {
-    const monday = new Date(weekStartDate)
+    const todayIso = schoolToday()
     return Array.from({ length: 5 }).map((_, i) => {
-      const dt = new Date(monday)
-      dt.setDate(dt.getDate() + i)
+      const iso = addIsoDays(weekStartDate, i)
+      const [y, m, d] = iso.split('-').map(Number)
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
       return {
-        iso: dt.toISOString().slice(0, 10),
-        dayName: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dt.getDay()],
-        dateNum: dt.getDate(),
-        // Mock a 'Today' active state by checking if it's currently that date
-        isActive: new Date().toDateString() === dt.toDateString()
+        iso,
+        dayName: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dow],
+        dateNum: d,
+        isActive: iso === todayIso,
       }
     })
   }, [weekStartDate])
 
-  // Get distinct hours for Y axis
-  // Alternatively map each period to a row if hours are irregular.
-  // The prototype maps exact hour marks. Let's map periods to rows.
   const rows = useMemo(() => {
-    return [...periods].sort((a,b) => parseHour(a.startTime) - parseHour(b.startTime))
+    return [...periods].sort((a, b) => parseHour(a.startTime) - parseHour(b.startTime))
   }, [periods])
 
-  // Helper to lookup block
   const getBlockStyles = (blockName: string) => {
     const n = blockName.toLowerCase()
     if (n.includes('break') || n.includes('recess') || n.includes('lunch')) {
@@ -60,7 +55,7 @@ export function PortalWeekTimetable({
     }
     if (n.includes('math') || n.includes('arithmetic')) return 'blue'
     if (n.includes('chem') || n.includes('science')) return 'red'
-    return 'green' // Default (homeroom, abstract)
+    return 'green'
   }
 
   return (
@@ -68,13 +63,13 @@ export function PortalWeekTimetable({
       <div className="fp-tt-grid">
         {/* Header Row */}
         <div className="fp-tt-header">
-           <div /> {/* Top left empty */}
-           {days.map(d => (
-             <div key={d.iso} className="fp-tt-col">
-               <div className="fp-tt-col-day">{d.dayName}</div>
-               <div className={`fp-tt-col-date ${d.isActive ? 'active' : ''}`}>{d.dateNum}</div>
-             </div>
-           ))}
+          <div />
+          {days.map((d) => (
+            <div key={d.iso} className="fp-tt-col">
+              <div className="fp-tt-col-day">{d.dayName}</div>
+              <div className={`fp-tt-col-date ${d.isActive ? 'active' : ''}`}>{d.dateNum}</div>
+            </div>
+          ))}
         </div>
 
         {/* Timeline Rows */}
@@ -84,39 +79,41 @@ export function PortalWeekTimetable({
           return (
             <div key={period.periodNumber} className="fp-tt-row">
               <div className="fp-tt-time text-right pr-4">
-                 {/* Only print time if it's the first period of that hour, or always */}
-                 {formatHourLabel(hour)}
+                {formatHourLabel(hour)}
               </div>
 
-              {/* Find block per day */}
-              {[1, 2, 3, 4, 5].map(dayNum => {
-                const block = blocks.find(b => b.periodNumber === period.periodNumber && b.dayOfWeek === dayNum)
+              {[1, 2, 3, 4, 5].map((dayNum) => {
+                const block = blocks.find((b) => b.periodNumber === period.periodNumber && b.dayOfWeek === dayNum)
 
                 if (!block) {
                   return <div key={dayNum} className="fp-tt-block empty" />
                 }
 
                 const style = getBlockStyles(block.courseName)
-                
+
                 if (style === 'break') {
-                   return (
-                     <div key={dayNum} className="fp-tt-block break">
-                       {block.courseName}
-                     </div>
-                   )
+                  return (
+                    <div key={dayNum} className="fp-tt-block break">
+                      {block.courseName}
+                    </div>
+                  )
                 }
+
+                const teacherLast = block.teacherName?.trim().split(/\s+/).pop()
 
                 return (
                   <div key={dayNum} className={`fp-tt-block ${style}`}>
                     <h4>{block.courseName}</h4>
-                    <span>Rm {block.room ?? 'TBD'} • {block.teacherName?.split(' ').pop()}</span>
+                    <span>
+                      Rm {block.room ?? 'TBD'}
+                      {teacherLast ? ` • ${teacherLast}` : ''}
+                    </span>
                   </div>
                 )
               })}
             </div>
           )
         })}
-
       </div>
     </div>
   )

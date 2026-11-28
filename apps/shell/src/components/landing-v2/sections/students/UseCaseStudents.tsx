@@ -1,6 +1,6 @@
 import { UseCasePanel } from '../../components/UseCasePanel'
 import { USE_CASE_STUDENTS } from '../../landing.strings'
-import { resolveAssetUrl, LANDING_VIDEOS } from '../../config'
+import { resolveAssetUrl, LANDING_VIDEOS, LANDING_VIDEO_POSTERS } from '../../config'
 import { StudentDashboard } from './StudentDashboard'
 
 /**
@@ -23,6 +23,7 @@ export function UseCaseStudents() {
       accent="var(--lp-ink)"
       features={USE_CASE_STUDENTS.features}
       videoSrc={resolveAssetUrl(LANDING_VIDEOS.students)}
+      videoPosterSrc={resolveAssetUrl(LANDING_VIDEO_POSTERS.students)}
       dashboardFallback={<StudentDashboard />}
       showMode="video"
     />

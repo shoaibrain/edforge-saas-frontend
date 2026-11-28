@@ -1,14 +1,28 @@
 name: CI
 
-# Path-filtered PR gates (DR-035):
-# - Docs-only PRs skip pnpm/Playwright runs completely.
-# - Runtime code PRs run validate (typecheck, icons, lint, test-collection,
-#   vitest, DR-016 zod pin guard) + mocked @smoke Playwright tests on ubuntu-24.04.
+# Lean, Cost-Effective PR Gates (DR-035):
+# - Docs-only PRs skip pnpm/Vitest completely.
+# - Code PRs & main pushes run affected typecheck, lint, and Vitest (--changed)
+#   in ~2–4 min (staying inside GitHub Pro's free private-repo minutes).
+# - Full 4,600-test Vitest + Playwright E2E run on Google Cloud Build
+#   (cloudbuild.yaml) or on-demand via workflow_dispatch / Colab QA notebook.
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_full_tests:
+        description: 'Run full monorepo typecheck, lint, and Vitest suite'
+        required: false
+        default: false
+        type: boolean
+      run_e2e:
+        description: 'Run mocked @smoke Playwright suite'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -23,7 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       code: ${{ steps.filter.outputs.code }}
-      e2e_smoke: ${{ steps.filter.outputs.e2e_smoke }}
+      full_suite: ${{ steps.filter.outputs.full_suite }}
       env_scripts: ${{ steps.filter.outputs.env_scripts }}
     steps:
       - name: Checkout
@@ -34,11 +48,22 @@ jobs:
       - name: Compute changed path flags
         id: filter
         run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "full_suite=${{ inputs.run_full_tests }}" >> "$GITHUB_OUTPUT"
+            echo "env_scripts=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             BASE="origin/${{ github.base_ref }}"
             FILES="$(git diff --name-only "$BASE...HEAD")"
           else
-            FILES="ALL_MAIN_GATES"
+            if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              FILES="$(git diff --name-only HEAD~1..HEAD)"
+            else
+              FILES="ALL_MAIN_GATES"
+            fi
           fi
 
           match() {
@@ -51,12 +76,12 @@ jobs:
           }
 
           CODE="$(match '^(apps/|packages/|api/|types/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
-          E2E="$(match '^(apps/|packages/|e2e/|scripts/(build-deploy\.sh|e2e/)|playwright\.config\.ts|package\.json|pnpm-lock\.yaml)')"
+          FULL="$(match '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig\.json|eslint\.config\.js|test-utils/)')"
           ENV_SC="$(match '^scripts/env/')"
 
           {
             echo "code=$CODE"
-            echo "e2e_smoke=$E2E"
+            echo "full_suite=$FULL"
             echo "env_scripts=$ENV_SC"
           } >> "$GITHUB_OUTPUT"
 
@@ -99,6 +124,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -112,29 +139,56 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Resolve diff base
+        id: base
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build workspace packages
         run: pnpm build:packages
 
-      - name: Typecheck
-        run: pnpm turbo typecheck
+      - name: Typecheck (affected on PR/push; full on root config change or dispatch)
+        run: |
+          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
+            pnpm turbo typecheck
+          else
+            pnpm turbo typecheck --filter="...[${{ steps.base.outputs.ref }}]"
+          fi
 
       - name: Icon coverage guard
         run: pnpm check:icons
 
-      - name: Lint
-        run: pnpm turbo lint
+      - name: Lint (affected on PR/push; full on root config change or dispatch)
+        run: |
+          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
+            pnpm turbo lint
+          else
+            pnpm turbo lint --filter="...[${{ steps.base.outputs.ref }}]"
+          fi
 
       - name: Test collection guard
         run: pnpm lint:test-collection
 
-      - name: Unit tests
-        run: pnpm vitest run
+      - name: Unit tests (changed on PR/push; full suite runs on Cloud Build / dispatch)
+        run: |
+          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
+            pnpm vitest run
+          else
+            pnpm vitest run --changed "${{ steps.base.outputs.ref }}" --passWithNoTests
+          fi
 
   e2e-smoke:
     name: e2e smoke (@smoke, mocked)
     runs-on: ubuntu-24.04
     needs: detect-changes
-    if: needs.detect-changes.outputs.e2e_smoke == 'true'
+    # Offloaded to Google Cloud Build (cloudbuild.yaml) per DR-035; manual opt-in here only.
+    if: github.event_name == 'workflow_dispatch' && inputs.run_e2e == true
     steps:
       - name: Checkout
         uses: actions/checkout@v4

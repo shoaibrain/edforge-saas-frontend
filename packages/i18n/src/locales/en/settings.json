@@ -3549,5 +3549,13 @@
     },
     "unnamedHoliday": "Holiday",
     "unnamedEvent": "School event"
+  },
+  "staffAttendance": {
+    "title": "Staff attendance",
+    "body": "Mark each morning who is in: present, late, half day, absent or on leave. Leave already approved is filled in for you. Turn it off and People hides Attendance; days already marked are kept.",
+    "adminOnly": "Only a school admin can turn this on or off.",
+    "turnedOn": "Staff attendance is on. It shows in People › Attendance.",
+    "turnedOff": "Staff attendance is off.",
+    "failed": "Staff attendance could not be changed. Try again."
   }
 }

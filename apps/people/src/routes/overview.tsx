@@ -1,447 +1,376 @@
 /**
- * People Overview Page — dashboard recipe
- *
- * PageHeader (pagebar, date-only — People isn't academic-year scoped, with the
- * ⑧ AttentionCorner pill in the attention slot) → StatBand → WidgetCard grid.
- * Total, System access, the employment-type bars and the no-system-access
- * signal (info, Data quality) come from `GET /staff/summary`, the school's
- * whole staff. Teachers, Support, departments and the unassigned-department
- * signal (warn, Capacity) have no summary field and count the loaded
- * `useStaffList` roster. Signals auto-resolve as records are fixed. Reuses
- * the inline StaffRow/BarRow bodies, framed by WidgetCard.
+ * People overview (/people), as on the approved canvas: the band (On staff by
+ * job family · Set up to work · Logins) under a "Staff room" head with
+ * Message staff, Record leave and Add staff; Needs you, Teaching load and
+ * Coming up; Away today and Latest in the rail. Every figure comes from the
+ * same roster as People › Staff, so the two pages always agree; each line
+ * links to the list it counts.
  */
-
-import { useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Users, UserPlus, ChevronRight } from 'lucide-react'
-import {
-  Avatar,
-  AttentionCorner,
-  AttentionCornerPill,
-  AttentionCornerShade,
-  Container,
-  PageHeader,
-  StatBand,
-  type Signal,
-  type StatMetric,
-  useSignalAcks,
-  WidgetGrid,
-  WidgetCard,
-  WidgetErrorBoundaryV2,
-} from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
-import { localDigits } from '@edforge/date-utils'
+import type { ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { BookOpen, CalendarClock, CalendarPlus, CalendarX, KeyRound, Lock, Mail, Phone, Plus, Send, User, UserPlus } from 'lucide-react'
+import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import type { StaffResponseDto } from '@aibrains/shared-types'
-
-import { useIsTenantAdmin } from '@edforge/abac'
-import { useStaffList, useStaffSummary } from '../hooks'
-import { useModalState } from '../hooks'
+import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { useTenantContext } from '@edforge/forms'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants, cn } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
-import { StaffRoleChip } from '../components/staff/StaffRoleChip'
-import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
-import { ACCESS_LABEL_KEY, staffAccessOf } from '../lib/staff-access'
-import { CreateUserModal } from '../components/staff'
+import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
+import { addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needsYou, teaches, workingDaysOff, type ComingUp, type JobFamily, type Need, type PersonRow, type StaffFlag } from '../lib/people'
+import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
+import { BandHead, HeadLink, Legend, PCard, Pending, TileButton } from '../components/people-ui/kit'
+import { useBackLabel } from '../components/people-ui/back'
+import { eventText } from '../components/people-ui/audit'
+import { daysAgo } from '../components/staff-list/quick-action'
+import { tonal, type Hue } from '../components/people-ui/tones'
 
-// ============================================================================
-// HELPERS
-// ============================================================================
-
-function formatDate(d?: string | Date | null): string {
-  if (!d) return ''
-  const date = new Date(d)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const NEED: Record<Need['kind'], { hue: Hue; icon: ReactNode }> = {
+  requests: { hue: 'orange', icon: <CalendarX /> },
+  leftlogin: { hue: 'red', icon: <Lock /> },
+  noroom: { hue: 'violet', icon: <BookOpen /> },
+  invited: { hue: 'blue', icon: <Mail /> },
+  nologin: { hue: 'gold', icon: <KeyRound /> },
+  nophone: { hue: 'teal', icon: <Phone /> },
 }
+const COMING: Record<ComingUp['kind'], { hue: Hue; icon: ReactNode }> = {
+  leaveStarts: { hue: 'blue', icon: <CalendarClock /> },
+  returns: { hue: 'violet', icon: <User /> },
+  starts: { hue: 'teal', icon: <UserPlus /> },
+}
+const FAMILIES: Array<{ family: JobFamily; tone: 'violet' | 'orange' | 'gold' | 'teal'; bar: 'violet' | 'orange' | 'part' | 'done' }> = [
+  { family: 'teaching', tone: 'violet', bar: 'violet' },
+  { family: 'leadership', tone: 'orange', bar: 'orange' },
+  { family: 'office', tone: 'gold', bar: 'part' },
+  { family: 'care', tone: 'teal', bar: 'done' },
+]
+const LOAD_KEYS = ['none', 'oneTwo', 'threeFour', 'fiveSix', 'sevenPlus'] as const
+const INVITE_DAYS = 7
+const ROW = 'flex items-center gap-3.5 px-4 py-3'
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
+/** A card row: a crayon tile, a sentence and the detail under it, then whatever sits on the right. */
+function TileRow({ hue, icon, title, sub, children }: { hue: Hue; icon: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <li className={ROW}>
+      <Tile hue={hue}>{icon}</Tile>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-[rgb(var(--text-primary))]">{title}</span>
+        {sub && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{sub}</span>}
+      </span>
+      {children}
+    </li>
+  )
+}
 
 export function Overview() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
-  const modal = useModalState()
+  const isLead = useIsSchoolLead(schoolId)
+  const isAdmin = useIsTenantAdmin()
+  const archetype = useTenantContext().archetype ?? null
+  const { format, formatRange } = useSchoolDate()
+  const back = useBackLabel()
+  const schoolDays = useSchoolDays(schoolId)
+  const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, yearName } = usePeopleRoster(schoolId)
+  const audit = usePeopleAudit(schoolId, isLead).data ?? []
+  const n = (v: number) => (ready ? localDigits(v, i18n.language) : '—')
 
-  const { items: staff, isLoading, hasMore } = useStaffList(
-    schoolId ? { schoolId } : undefined,
-  )
-  const { data: summary, restricted: summaryRestricted } = useStaffSummary(schoolId)
-  const summarySub = summaryRestricted ? t('stats.tags.notForRole') : undefined
-  // Creating a staff record is TenantAdmin only on the server.
-  const canCreate = useIsTenantAdmin()
-
-  const goStaff = () => navigate({ to: '/staff' as string })
-
-  const stats = useMemo(() => {
-    const teachers = staff.filter((s) => s.role === 'teacher')
-    const support = staff.filter(
-      (s) =>
-        s.role === 'support_staff' ||
-        s.role === 'admin_staff' ||
-        s.role === 'it_staff',
+  if (!schoolId) return null
+  if (error) {
+    return (
+      <div className="p-6">
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {t('staffList.error')}
+            <button type="button" className="font-semibold underline" onClick={refetch}>{t('staffList.retry')}</button>
+          </span>
+        </InlineAlert>
+      </div>
     )
-    const unassigned = staff.filter((s) => !s.departmentName).length
-
-    const deptMap = new Map<string, number>()
-    for (const s of staff) {
-      const dept = s.departmentName || t('common.unassigned')
-      deptMap.set(dept, (deptMap.get(dept) || 0) + 1)
-    }
-    const departments = Array.from(deptMap.entries()).sort((a, b) => b[1] - a[1])
-
-    return {
-      teachers: teachers.length,
-      support: support.length,
-      unassigned,
-      departments,
-    }
-  }, [staff, t])
-  const more = hasMore ? '+' : ''
-  const total = summary?.total ?? 0
-  const noAccess = summary?.byAccessStatus.none ?? 0
-  const activeStaff = summary?.byEmploymentStatus.active ?? 0
-
-  // Activity feed — derive from staff creation dates
-  const activityFeed = useMemo(() => {
-    return [...staff]
-      .filter((s) => s.createdAt)
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime(),
-      )
-      .slice(0, 5)
-      .map((s) => ({
-        id: s.staffId,
-        text: s.userId
-          ? t('overview.activity.accountCreated', { name: `${s.firstName} ${s.lastSurname}` })
-          : t('overview.activity.onboardedNoAccess', {
-              name: `${s.firstName} ${s.lastSurname}`,
-              role: s.role
-                ? t(`roles.${getRoleI18nKey(s.role)}`, { defaultValue: s.role })
-                : t('overview.activity.staffFallback'),
-            }),
-        time: formatDate(s.createdAt),
-        color: s.userId ? '#1D9E75' : '#7F77DD',
-      }))
-  }, [staff, t])
-
-  // ── ⑧ Attention Corner signals (spec §7b) ─────────────────────────────────
-  // Derived on every render (department from the roster, access from the
-  // summary), so assigning the department or provisioning access
-  // auto-resolves the signal. None while the data loads.
-  const { acked, ack, unack } = useSignalAcks()
-  const signals: Signal[] = []
-  if (!isLoading && stats.unassigned > 0) {
-    signals.push({
-      id: 'people.unassignedDepartment',
-      severity: 'warn',
-      domain: t('headerZone.domains.capacity'),
-      title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
-      description: t('overview.signals.unassignedDescription'),
-      fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
-    })
-  }
-  if (noAccess > 0) {
-    signals.push({
-      id: 'people.noSystemAccess',
-      severity: 'info',
-      domain: t('headerZone.domains.dataQuality'),
-      title: t('overview.signals.noAccessTitle', { count: noAccess }),
-      description: t('overview.signals.noAccessDescription'),
-      fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
-    })
   }
 
-  // ── StatBand metrics (calm; attention only via state) ────────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t('stats.totalStaff'),
-      value: summary ? String(total) : '—',
-      iconSignature: 'people',
-      state: 'normal',
-      primary: true,
-      sub: summary
-        ? activeStaff === total
-          ? t('stats.tags.allActive')
-          : t('stats.tags.activeCount', { count: activeStaff })
-        : summarySub,
-    },
-    {
-      label: t('stats.activeTeachers'),
-      value: isLoading ? '—' : `${stats.teachers}${more}`,
-      iconSignature: 'academics',
-      state: 'normal',
-      sub: t('overview.stats.fullTimeContract'),
-    },
-    {
-      label: t('stats.supportStaff'),
-      value: isLoading ? '—' : `${stats.support}${more}`,
-      iconSignature: 'staff',
-      state: stats.support > 0 ? 'normal' : 'muted',
-      sub: stats.support > 0 ? t('stats.tags.active') : t('overview.stats.noneOnboarded'),
-    },
-    {
-      label: t('stats.systemAccess'),
-      value: summary ? String(summary.byAccessStatus.active) : '—',
-      iconSignature: 'security',
-      state: 'normal',
-      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : summarySub,
-    },
-  ]
+  const needs = needsYou(rows, leaves)
+  const away = awayToday(rows)
+  const upcoming = comingUp(rows, leaves, today, addDays(today, 30)).slice(0, 6)
+  const maxLoad = Math.max(1, ...counts.load)
+  const firstRun = ready && rows.length === 0
+  const onStaff = rows.filter((r) => r.onStaff)
+  const emails = onStaff.map((r) => r.staff.email).filter(Boolean)
+  const leaveType = (l: LeaveRequestResponseDto) => t(leaveTypeKey(l.leaveType, archetype))
 
+  const needText = (need: Need): { title: string; sub: string } => {
+    const people = rows.filter((r) => hasFlag(r, need.kind as StaffFlag))
+    const one = people[0]
+    const names = need.names.join(', ') + (need.count > need.names.length ? t('peopleOverview.needs.more', { count: need.count - need.names.length, n: n(need.count - need.names.length) }) : '')
+    const title = t(`peopleOverview.needs.t.${need.kind}`, { count: need.count, n: n(need.count), name: need.kind === 'requests' ? '' : one?.name })
+    switch (need.kind) {
+      case 'requests': {
+        const oldest = leaves.filter((l) => isWaiting(l.status)).map((l) => l.createdAt).sort()[0]
+        return { title, sub: oldest ? t('peopleOverview.needs.s.requests', { names, when: daysAgo(t, oldest, today, i18n.language) }) : names }
+      }
+      case 'leftlogin': {
+        if (need.count > 1 || !one || one.today.kind !== 'left') return { title, sub: names }
+        const parts = [one.today.on ? t('peopleOverview.needs.s.leftOn', { status: t(`today.left.${one.today.status}`), date: format(one.today.on, 'monthDay') }) : '']
+        if (one.account?.lastLoginAt) parts.push(t('peopleOverview.needs.s.lastIn', { when: daysAgo(t, one.account.lastLoginAt, today, i18n.language) }))
+        return { title, sub: parts.filter(Boolean).join(' · ') }
+      }
+      case 'noroom':
+        return { title, sub: t('peopleOverview.needs.s.noroom', { names }) }
+      case 'invited': {
+        const expired = people.filter((r) => r.account?.lastInvitedAt && Date.parse(today) - Date.parse(r.account.lastInvitedAt.slice(0, 10)) > INVITE_DAYS * 86_400_000).length
+        if (expired) return { title, sub: t('peopleOverview.needs.s.expired', { count: expired, n: n(expired) }) }
+        if (need.count === 1) return { title, sub: one?.account?.lastInvitedAt ? t('staffLook.invitedAgo', { when: daysAgo(t, one.account.lastInvitedAt, today, i18n.language) }) : '' }
+        return { title, sub: names }
+      }
+      case 'nologin': {
+        const teachers = people.filter((r) => teaches(r.staff.role)).length
+        return { title, sub: teachers ? t('peopleOverview.needs.s.teachers', { count: teachers, n: n(teachers) }) : names }
+      }
+      case 'nophone':
+        return { title, sub: t('peopleOverview.needs.s.nophone') }
+    }
+  }
+  const needDo = (need: Need) =>
+    need.kind === 'leftlogin' || need.kind === 'invited' || need.kind === 'nophone'
+      ? t(`peopleOverview.needs.do.${need.kind}`, { count: need.count })
+      : t(`peopleOverview.needs.do.${need.kind}`)
+  const needLink = (need: Need) =>
+    need.kind === 'requests' ? { to: '/leave' as const, search: {} } : need.count === 1 && need.kind !== 'noroom' ? { to: '/staff' as const, search: { sel: rows.find((r) => hasFlag(r, need.kind as StaffFlag))?.id } } : { to: '/staff' as const, search: { flag: need.kind } }
+
+  const comingText = (c: ComingUp) => {
+    const row = rows.find((r) => r.id === c.staffId)
+    const what = c.leave ? leaveType(c.leave).toLowerCase() : ''
+    const title = t(`peopleOverview.coming.t.${c.kind}`, { name: c.name, what })
+    if (c.kind === 'leaveStarts' && c.leave) {
+      const days = workingDaysOff(c.leave, schoolDays)
+      return { title, sub: t('peopleOverview.coming.s.leaveStarts', { dates: formatRange(c.leave.startDate, c.leave.endDate, 'monthDay'), days: localDigits(days, i18n.language) }) }
+    }
+    if (c.kind === 'returns' && c.leave) return { title, sub: t('peopleOverview.coming.s.returns', { date: format(c.leave.startDate, 'monthDay') }) }
+    const job = row ? t(jobKey(row.staff.role), { defaultValue: row.staff.role }) : ''
+    return { title, sub: t(row?.login === 'none' ? 'peopleOverview.coming.s.startsLogin' : 'peopleOverview.coming.s.starts', { job }) }
+  }
+  const comingLink = (c: ComingUp) =>
+    c.kind === 'leaveStarts' && c.leave
+      ? { to: '/leave' as const, params: {}, search: { sel: c.leave.leaveId, month: c.leave.startDate.slice(0, 10) } }
+      : { to: '/staff/$staffId' as const, params: { staffId: c.staffId }, search: c.kind === 'starts' ? { tab: 'access' as const } : { tab: 'work' as const } }
+
+  if (firstRun) {
+    return (
+      <div className="flex flex-col gap-5 p-6">
+        <h1 className="sr-only">{t('peopleOverview.title')}</h1>
+        <section className="flex flex-col items-center gap-4 rounded-2xl bg-[rgb(var(--background-primary))] px-8 py-14 text-center">
+          <Tile hue="orange" size="lg"><UserPlus /></Tile>
+          <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('peopleOverview.first.title')}</h2>
+          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.body')}</p>
+          {isAdmin && (
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</button>
+              <button type="button" className={buttonVariants({ variant: 'outline' })} disabled>{t('peopleOverview.first.import')}</button>
+            </span>
+          )}
+          {isAdmin && <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.importNote')} <Pending>{t('staffLook.needsBackend')}</Pending></span>}
+        </section>
+      </div>
+    )
+  }
+
+  const missing = counts.onStaff - counts.setUp
+  const coverRooms = away.reduce((sum, r) => sum + r.teaching.classrooms.length, 0)
   return (
-    <Container size="full" padding="lg" className="overflow-auto py-6">
-      {/* Screen-reader page heading (breadcrumb names the page visually) */}
-      <h1 className="sr-only">{t('title')}</h1>
-
-      {/* ---- ⑧ Header zone — attention pill left, actions right ---- */}
-      <div className="mb-4">
-        <AttentionCorner
-          signals={signals}
-          acked={acked}
-          onAck={ack}
-          onUnack={unack}
-          labels={{
-            needAttention: t('headerZone.needAttention'),
-            allClear: t('headerZone.allClear'),
-            region: t('headerZone.region'),
-            minimize: t('headerZone.minimize'),
-            acknowledge: t('headerZone.acknowledge'),
-            acknowledged: t('headerZone.acknowledged'),
-            acknowledgedHint: t('headerZone.acknowledgedHint'),
-            dismiss: t('headerZone.dismiss'),
-            emptyTitle: t('headerZone.emptyTitle'),
-          }}
-        >
-          <PageHeader
-            mode="pagebar"
-            attention={<AttentionCornerPill data-testid="attention-pill" byDomain formatCount={(n) => localDigits(n, i18n?.language)} />}
-            actions={[
-              {
-                label: t('staffDirectory.title'),
-                icon: <Users className="h-3.5 w-3.5" />,
-                onClick: goStaff,
-              },
-              ...(canCreate
-                ? [
-                    {
-                      label: t('staffDirectory.addStaff'),
-                      icon: <UserPlus className="h-3.5 w-3.5" />,
-                      primary: true,
-                      onClick: () => modal.openCreate(),
-                    },
-                  ]
-                : []),
-            ]}
+    <div className="flex flex-col gap-5 p-6">
+      <h1 className="sr-only">{t('peopleOverview.title')}</h1>
+      {leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
+      <PulseBand
+        label={t('peopleOverview.band')}
+        head={
+          <BandHead
+            title={t('peopleOverview.head')}
+            parts={[format(today, 'weekday')]}
+            actions={
+              isLead && (
+                <>
+                  {emails.length > 0 && <TileButton hue="blue" icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton>}
+                  <TileButton hue="orange" icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>
+                  {isAdmin && <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>}
+                </>
+              )
+            }
           />
-          <AttentionCornerShade />
-        </AttentionCorner>
-      </div>
-
-      {/* ---- StatBand — staff KPIs ---- */}
-      <div className="mb-4">
-        <StatBand metrics={metrics} ariaLabel={t('overview.kpi.region')} />
-      </div>
-
-      {/* ---- WidgetCard grid ---- */}
-      <WidgetGrid>
-        {/* Staff roster */}
-        <WidgetCard
-          title={t('overview.roster.title')}
-          iconSignature="staff"
-          span={8}
-          footer={
-            <button
-              type="button"
-              onClick={goStaff}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[rgb(var(--action-secondary-fg))] transition-opacity hover:opacity-80"
-            >
-              {t('overview.roster.viewDirectory')}
-              <ChevronRight className="h-3 w-3" />
-            </button>
-          }
+        }
+      >
+        <PulseSection
+          tone="orange"
+          label={t('staffList.band.onStaff')}
+          value={n(counts.onStaff)}
+          unit={t('peopleOverview.people', { n: n(counts.working) })}
+          caption={t('peopleOverview.joinedLeft', { joined: n(counts.isNew), left: n(counts.leftThisYear) })}
+          action={<HeadLink onClick={() => void navigate({ to: '/staff' })}>{t('peopleOverview.seeAll')}</HeadLink>}
         >
-          <WidgetErrorBoundaryV2>
-            {isLoading ? (
-              <div className="py-5 text-center">
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {t('overview.roster.loading')}
-                </span>
-              </div>
-            ) : staff.length === 0 ? (
-              <div className="py-5 text-center">
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {t('overview.roster.empty')}
-                </span>
-              </div>
-            ) : (
-              staff.slice(0, 5).map((s) => <StaffRow key={s.staffId} staff={s} />)
-            )}
-          </WidgetErrorBoundaryV2>
-        </WidgetCard>
+          <StackBar label={FAMILIES.map((f) => `${t(`addStaff.job.family.${f.family}`)} ${counts.families[f.family]}`).join(', ')} parts={FAMILIES.map((f) => ({ value: counts.families[f.family], tone: f.bar }))} />
+          <Legend items={FAMILIES.map((f) => ({ tone: f.tone, label: t(`addStaff.job.family.${f.family}`), count: n(counts.families[f.family]) }))} />
+        </PulseSection>
+        {isLead && (
+          <PulseSection
+            tone="teal"
+            label={t('staffList.band.setUp')}
+            value={n(counts.setUp)}
+            unit={t('peopleOverview.setUpUnit', { n: n(counts.onStaff) })}
+            caption={missing > 0 ? (counts.cantSignIn * 2 >= missing ? t('peopleOverview.loginGap', { n: n(counts.cantSignIn) }) : t('peopleOverview.stepGap', { n: n(missing) })) : undefined}
+          >
+            <StackBar label={t('staffList.band.setUpBar', { ready: counts.setUp, missing })} parts={[{ value: counts.setUp, tone: 'done' }, { value: missing, tone: 'part' }]} />
+            <Legend items={[{ tone: 'teal', label: t('peopleOverview.fully'), count: n(counts.setUp) }, { tone: 'gold', label: t('peopleOverview.missing'), count: n(missing) }]} />
+          </PulseSection>
+        )}
+        {isLead && (
+          <PulseSection
+            tone="blue"
+            label={t('peopleOverview.logins')}
+            value={n(counts.login.active)}
+            unit={t('staffList.band.canSignIn', { n: n(counts.onStaff) })}
+            caption={counts.mfaOn === null ? undefined : t('peopleOverview.mfa', { on: n(counts.mfaOn), n: n(counts.login.active) })}
+          >
+            <StackBar
+              label={t('peopleOverview.loginBar', { active: counts.login.active, invited: counts.login.invited, none: counts.login.none, disabled: counts.login.disabled })}
+              parts={[{ value: counts.login.active, tone: 'done' }, { value: counts.login.invited, tone: 'blue' }, { value: counts.login.none, tone: 'rest' }, { value: counts.login.disabled, tone: 'red' }]}
+            />
+            <Legend
+              items={[
+                { tone: 'teal', label: t('login.active'), count: n(counts.login.active) },
+                { tone: 'blue', label: t('login.invited'), count: n(counts.login.invited) },
+                { tone: 'rest', label: t('login.none'), count: n(counts.login.none) },
+                { tone: 'red', label: t('login.disabled'), count: n(counts.login.disabled) },
+              ]}
+            />
+          </PulseSection>
+        )}
+      </PulseBand>
 
-        {/* Employment breakdown */}
-        <WidgetCard title={t('overview.breakdown.title')} iconSignature="overview" span={4}>
-          <WidgetErrorBoundaryV2>
-            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-disabled))]">
-              {t('overview.breakdown.employmentType')}
-            </div>
-            {summaryRestricted ? (
-              <div className="text-xs text-[rgb(var(--text-tertiary))]">{summarySub}</div>
-            ) : (
-              <>
-                <BarRow label={t('employmentTypes.fullTime')} value={summary?.byEmploymentType.full_time ?? 0} total={total} color="#D85A30" />
-                <BarRow label={t('overview.breakdown.contract')} value={summary?.byEmploymentType.contract ?? 0} total={total} color="#EF9F27" />
-                <BarRow label={t('overview.breakdown.partTime')} value={summary?.byEmploymentType.part_time ?? 0} total={total} color="#378ADD" />
-              </>
-            )}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex flex-col gap-5">
+          {isLead && (
+            <PCard title={t('peopleOverview.needs.title')} caption={ready && needs.length > 0 ? t('peopleOverview.needs.caption', { count: needs.length, n: n(needs.length) }) : undefined}>
+              {!ready ? (
+                <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" role="status">{t('staffList.loading')}</p>
+              ) : needs.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.needs.none')}</p>
+              ) : (
+                <ul className="divide-y divide-[rgb(var(--border-secondary))]">
+                  {needs.map((need) => {
+                    const text = needText(need)
+                    return (
+                      <TileRow key={need.kind} hue={NEED[need.kind].hue} icon={NEED[need.kind].icon} title={text.title} sub={text.sub}>
+                        <Link {...needLink(need)} className={tonal(need.kind === 'leftlogin' ? 'red' : 'teal')}>{needDo(need)}</Link>
+                      </TileRow>
+                    )
+                  })}
+                </ul>
+              )}
+            </PCard>
+          )}
 
-            <div className="my-2.5 h-px bg-[rgb(var(--border-primary))]" />
-
-            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-disabled))]">
-              {t('overview.breakdown.byDepartment')}
-            </div>
-            {stats.departments.length === 0 ? (
-              <div className="text-xs text-[rgb(var(--text-tertiary))]">
-                {t('overview.breakdown.noDepartments')}
-              </div>
-            ) : (
-              stats.departments.slice(0, 4).map(([dept, count]) => (
-                <BarRow key={dept} label={dept} value={count} total={staff.length} color="#7F77DD" showCount />
-              ))
-            )}
-          </WidgetErrorBoundaryV2>
-        </WidgetCard>
-
-        {/* Recent activity */}
-        <WidgetCard title={t('overview.activity.title')} iconSignature="overview" span={8}>
-          <WidgetErrorBoundaryV2>
-            {activityFeed.length === 0 ? (
-              <>
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className={`flex items-start gap-2 py-1.5 ${i < 3 ? 'border-b border-[rgb(var(--border-primary))]' : ''}`}
-                  >
-                    <div className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[rgb(var(--text-tertiary))]" />
-                    <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                      {t('overview.activity.empty')}
-                    </span>
+          <PCard
+            title={t('peopleOverview.load.title')}
+            caption={yearName ? t('peopleOverview.load.caption', { year: yearName }) : t('peopleOverview.load.captionNoYear')}
+            aside={<HeadLink href="/academics/classrooms">{t('peopleOverview.load.open')}</HeadLink>}
+            bodyClassName="flex flex-col gap-4 px-4 pb-4 pt-6"
+          >
+            <div className="grid grid-cols-5 items-end gap-3" role="list" aria-label={t('peopleOverview.load.title')}>
+              {counts.load.map((v, i) => {
+                const label = i === 4 ? t('peopleOverview.load.sevenPlus') : t(`peopleOverview.load.${LOAD_KEYS[i]}`)
+                const bar = (
+                  <>
+                    <b className="text-xs font-bold tabular-nums text-[rgb(var(--text-primary))]">{n(v)}</b>
+                    <span
+                      className={cn('block w-14 rounded-md', i === 0 ? 'shadow-[inset_0_0_0_2px_rgb(var(--crayon-gold-ink))]' : i === 4 ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-violet))]')}
+                      style={{ height: `${Math.max(8, (v / maxLoad) * 96)}px` }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs text-[rgb(var(--text-secondary))]">{label}</span>
+                  </>
+                )
+                return (
+                  <div key={LOAD_KEYS[i]} role="listitem" aria-label={t('peopleOverview.load.bar', { count: v, what: label })} className="flex flex-col items-center gap-1.5 text-center">
+                    {i === 0 && v > 0 ? <Link to="/staff" search={{ flag: 'noroom' }} className="flex flex-col items-center gap-1.5 rounded-lg px-2 hover:bg-[rgb(var(--background-tertiary)/0.6)]">{bar}</Link> : bar}
                   </div>
-                ))}
-              </>
+                )
+              })}
+            </div>
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Legend items={[{ tone: 'violet', label: t('peopleOverview.load.teachers') }, { tone: 'gold', label: t('peopleOverview.load.worth') }]} />
+              <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.load.periods')} <Pending>{t('staffLook.needsBackend')}</Pending></span>
+            </span>
+          </PCard>
+
+          <PCard title={t('peopleOverview.coming.title')} caption={t('peopleOverview.coming.caption')}>
+            {upcoming.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{leaveMissing ? t('staffList.leaveUnknown') : t('peopleOverview.coming.none')}</p>
             ) : (
-              activityFeed.map((item, i) => (
-                <div
-                  key={item.id}
-                  className={`flex items-start gap-2 py-1.5 ${i < activityFeed.length - 1 ? 'border-b border-[rgb(var(--border-primary))]' : ''}`}
-                >
-                  <div
-                    // allow-presentation-style: dot color is data-driven (per-activity success/role tone)
-                    style={{ background: item.color }}
-                    className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full"
-                  />
-                  <div className="flex-1">
-                    <div className="text-xs leading-normal text-[rgb(var(--text-secondary))]">
-                      {item.text}
-                    </div>
-                    <div className="mt-0.5 text-xs text-[rgb(var(--text-disabled))]">
-                      {item.time}
-                    </div>
-                  </div>
-                </div>
-              ))
+              <ul className="divide-y divide-[rgb(var(--border-secondary))]">
+                {upcoming.map((c) => {
+                  const text = comingText(c)
+                  return (
+                    <TileRow key={`${c.kind}-${c.staffId}-${c.date}`} hue={COMING[c.kind].hue} icon={COMING[c.kind].icon} title={text.title} sub={text.sub}>
+                      <span className="hidden shrink-0 text-sm text-[rgb(var(--text-secondary))] sm:inline">{format(c.date, 'monthDay')}</span>
+                      <Link {...comingLink(c)} className={tonal('teal')}>{t(`peopleOverview.coming.do.${c.kind}`)}</Link>
+                    </TileRow>
+                  )
+                })}
+              </ul>
             )}
-          </WidgetErrorBoundaryV2>
-        </WidgetCard>
-
-        {/* Staff directory shortcut */}
-        <WidgetCard title={t('staffDirectory.title')} iconSignature="staff" span={4}>
-          <div className="flex h-full flex-col justify-between gap-3">
-            <p className="text-xs leading-normal text-[rgb(var(--text-tertiary))]">
-              {t('overview.directoryShortcutDescription')}
-            </p>
-            <button
-              type="button"
-              onClick={goStaff}
-              className="inline-flex w-fit items-center gap-1 text-xs font-medium text-[rgb(var(--action-secondary-fg))] transition-opacity hover:opacity-80"
-            >
-              {t('overview.roster.viewDirectory')}
-              <ChevronRight className="h-3 w-3" />
-            </button>
-          </div>
-        </WidgetCard>
-      </WidgetGrid>
-
-      {/* CREATE USER MODAL */}
-      <CreateUserModal open={modal.mode === 'create'} onClose={modal.close} />
-    </Container>
-  )
-}
-
-// ============================================================================
-// SUB-COMPONENTS
-// ============================================================================
-
-function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
-  const { t } = useTranslation('people')
-  const access = staffAccessOf(s)
-  const roleLabel = s.role
-    ? t(`roles.${getRoleI18nKey(s.role)}`, { defaultValue: s.role })
-    : t('overview.activity.staffFallback')
-
-  return (
-    <div className="flex items-center gap-2.5 border-b border-[rgb(var(--border-primary))] py-2">
-      <Avatar name={`${s.firstName} ${s.lastSurname}`} src={avatarUrl('staff', s.staffId)} size="sm" className="flex-shrink-0" />
-      <div className="min-w-0 flex-1">
-        <div className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-[rgb(var(--text-primary))]">
-          {s.firstName} {s.lastSurname}
+          </PCard>
         </div>
-        <div className="text-xs text-[rgb(var(--text-disabled))]">
-          {roleLabel} · {s.email}
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <StaffRoleChip role={s.role} />
-        <div
-          className={`h-1.5 w-1.5 rounded-full ${access === 'active' ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
-          title={t(ACCESS_LABEL_KEY[access])}
-        />
-      </div>
-    </div>
-  )
-}
 
-function BarRow({
-  label,
-  value,
-  total,
-  color,
-  showCount,
-}: {
-  label: string
-  value: number
-  total: number
-  color: string
-  showCount?: boolean
-}) {
-  const pct = total > 0 ? Math.round((value / total) * 100) : 0
-  return (
-    <div className="mb-2 flex items-center gap-2">
-      <span className="w-16 flex-shrink-0 text-xs text-[rgb(var(--text-tertiary))]">
-        {label}
-      </span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded bg-[rgb(var(--border-primary))]">
-        <div
-          // allow-presentation-style: bar fill width is the data value (%) and color is the per-series prop
-          style={{ background: color, width: `${pct}%` }}
-          className="h-full rounded transition-[width] duration-700 ease-out"
-        />
+        <aside className="flex flex-col gap-5" aria-label={t('peopleOverview.rail')}>
+          <PCard tint="blue" title={t('peopleOverview.away.title')} caption={leaveMissing ? `${format(today, 'monthDay')} · —` : t('peopleOverview.away.caption', { count: away.length, n: n(away.length), date: format(today, 'monthDay') })}>
+            {away.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{leaveMissing ? t('staffList.leaveUnknown') : t('peopleOverview.away.none')}</p>
+            ) : (
+              <ul className="divide-y divide-[rgb(var(--border-secondary))]">
+                {away.map((r: PersonRow) => {
+                  const l = r.today.kind === 'leave' || r.today.kind === 'long' ? r.today.leave : undefined
+                  return (
+                    <li key={r.id}>
+                      <Link to="/staff" search={{ sel: r.id }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[rgb(var(--background-tertiary)/0.5)]">
+                        <PersonCell row={r} sub={l ? t('peopleOverview.away.line', { type: leaveType(l), dates: formatRange(l.startDate, l.endDate, 'monthDay') }) : undefined} />
+                        {l && <span className="shrink-0 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.away.back', { date: back(l.endDate) })}</span>}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm">
+              <span className="inline-flex items-center gap-1.5 text-[rgb(var(--text-secondary))]">
+                {coverRooms > 0 && <>{t('peopleOverview.away.cover', { count: coverRooms, n: n(coverRooms) })} <Pending>{t('staffLook.needsBackend')}</Pending></>}
+              </span>
+              <Link to="/leave" search={{ f: 'away' }} className="font-semibold text-[rgb(var(--text-primary))] hover:underline">{t('peopleOverview.away.month')}</Link>
+            </div>
+          </PCard>
+          {isLead && (
+            <PCard title={t('peopleOverview.latest.title')} caption={t('peopleOverview.latest.caption')}>
+              {audit.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.latest.none')}</p>
+              ) : (
+                <ol className="divide-y divide-[rgb(var(--border-secondary))] text-sm">
+                  {audit.slice(0, 6).map((e) => {
+                    const subject = rows.find((r) => r.id === e.subject.staffId || (e.subject.userId && r.staff.userId === e.subject.userId))
+                    return (
+                      <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
+                        <Avatar name={subject?.name ?? '?'} src={subject ? avatarUrl('staff', subject.id) : undefined} size="sm" />
+                        <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
+                        <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </PCard>
+          )}
+          {!isLead && <Chip hue="muted" className="self-start">{t('peopleOverview.directoryOnly')}</Chip>}
+        </aside>
       </div>
-      <span className="w-8 text-right text-xs text-[rgb(var(--text-tertiary))]">
-        {showCount ? value : `${pct}%`}
-      </span>
     </div>
   )
 }

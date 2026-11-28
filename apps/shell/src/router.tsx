@@ -779,14 +779,19 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 // ACADEMICS ROUTES
 // ============================================================================
 
+// Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
+// students:view for their own portals, so gate on staff:view to block direct
+// URL navigation to /academics/* without flashing protected UI.
 const academicsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/$', // Splat route
   errorComponent: RemoteModuleError,
   component: () => (
-    <Suspense fallback={<LoadingScreen />}>
-      <AcademicsModule />
-    </Suspense>
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
   ),
 })
 
@@ -817,14 +822,18 @@ const peopleNewRoute = createRoute({
   },
 })
 
+// People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
+// permission so Parent and Student roles cannot load /people/* by URL.
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
   errorComponent: RemoteModuleError,
   component: () => (
-    <Suspense fallback={<LoadingScreen />}>
-      <PeopleModule />
-    </Suspense>
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <PeopleModule />
+      </Suspense>
+    </RequirePermission>
   ),
 })
 

@@ -79,6 +79,9 @@ export interface NavItem {
   // School-specific visibility - requires an active school context
   requiresActiveSchool?: boolean
 
+  // Shown only while the active school has this module switch on (`features.<name>`)
+  requiresSchoolFeature?: 'staffAttendance'
+
   // Badge for notifications/counts
   badge?: number | string
 
@@ -576,13 +579,32 @@ const peopleModule: ModuleConfig = {
           permission: { action: 'view', resource: 'staff' },
         },
         {
-          // Staff Directory: Departments as filter, Attendance as tab
+          // Staff: the roster on the page kit (People redesign P1)
           id: 'staff-directory',
-          label: 'Staff Directory',
+          label: 'Staff',
           icon: UsersRound,
           href: '/people/staff',
           permission: { action: 'view', resource: 'staff' },
           requiresActiveSchool: true,
+        },
+        {
+          // Leave: the school's month of leave and the requests to answer (People redesign P4)
+          id: 'people-leave',
+          label: 'Leave',
+          icon: Calendar,
+          href: '/people/leave',
+          permission: { action: 'view', resource: 'staff' },
+          requiresActiveSchool: true,
+        },
+        {
+          // Staff attendance (hajiri): only while the school has it on (Settings › school › Attendance)
+          id: 'people-attendance',
+          label: 'Attendance',
+          icon: ClipboardList,
+          href: '/people/attendance',
+          permission: { action: 'view', resource: 'staff' },
+          requiresActiveSchool: true,
+          requiresSchoolFeature: 'staffAttendance',
         },
         // HR Admin nav intentionally omitted — HR administration (payroll,
         // reviews, contracts) is out of scope for V1 and ships in a later

@@ -13,6 +13,8 @@ import { initSchoolPagesI18n } from './school-pages-i18n'
 
 vi.mock('@/lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+// Staff attendance has its own test; this file covers the student attendance mode.
+vi.mock('@/components/settings/StaffAttendanceSetting', () => ({ StaffAttendanceSetting: ({ schoolId }: { schoolId: string }) => <div data-testid="staff-attendance-setting">{schoolId}</div> }))
 
 const SCHOOL = 'school-hill'
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
@@ -78,6 +80,7 @@ describe('Attendance rules page', () => {
     expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(tile.parentElement).toHaveTextContent('Now: Once a day')
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+    expect(screen.getByTestId('staff-attendance-setting')).toHaveTextContent(SCHOOL)
     expect(screen.getAllByRole('radio')).toHaveLength(2)
     expect(screen.getByRole('radio', { name: /Once a day/ })).toBeChecked()
   })
