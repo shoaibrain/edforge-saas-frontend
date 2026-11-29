@@ -263,7 +263,9 @@
         "sibling": "Sibling",
         "aunt": "Aunt",
         "uncle": "Uncle",
-        "other": "Other"
+        "other": "Other",
+        "local_guardian": "Local guardian",
+        "elder_sibling": "Elder brother or sister"
       },
       "badges": {
         "primary": "Primary",

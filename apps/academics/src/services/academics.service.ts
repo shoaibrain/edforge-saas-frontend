@@ -85,12 +85,12 @@ export type {
   ClassworkTopicResponseDto,
   SectionClassworkResponseDto,
   CreateClassworkItemDto,
-  StudentAttendanceSummaryDto,
 } from '@aibrains/shared-types'
 
 // Import for internal use
 import type {
   AttendancePolicyResponseDto,
+  StudentAttendanceSummaryDto,
   PresenceLockResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
