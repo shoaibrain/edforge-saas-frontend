@@ -9,7 +9,9 @@
  * Create: the staff ID is made from the initials when the page opens and
  * checked on the server. A same-name match (people who left included) offers
  * Rehire instead. The sign-in role follows the job on the server. A login is
- * sent now or not at all.
+ * sent now or not at all; when the email already signs in to the workspace
+ * and backs no staff record, that login is offered for linking instead, so
+ * no second login is made and no invite goes out.
  *
  * Edit: the form is read from the record (`formFromStaff`) and only what
  * changed is sent (`toUpdateStaff`). The staff ID is shown, never changed.
@@ -20,7 +22,7 @@
  * and the login to the Access tab, so none of them is edited here; the email
  * is read-only once there is a login.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma, User, UserPen, UserPlus, Users } from 'lucide-react'
@@ -32,7 +34,7 @@ import { useIsTenantAdmin } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { InlineAlert, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { Field, Input, Select, Switch } from '@edforge/ui/forms'
-import { NEPAL_PROVINCES, type StaffResponseDto } from '@aibrains/shared-types'
+import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { staffService } from '../../services/staff.service'
 import { parseApiError } from '../../services/people.service'
@@ -143,6 +145,11 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const [another, setAnother] = useState(false)
   const [newSubject, setNewSubject] = useState<string | null>(null)
   const [emailTaken, setEmailTaken] = useState<StaffResponseDto | null>(null)
+  /** The workspace login that already signs in with the email typed and backs no staff record. */
+  const [foundLogin, setFoundLogin] = useState<UserResponseDto | null>(null)
+  const [linkLogin, setLinkLogin] = useState(true)
+  /** One lookup per email typed, so Save can wait for the one the blur started. */
+  const lookup = useRef<{ email: string; found: Promise<{ staff: StaffResponseDto | null; login: UserResponseDto | null }> } | null>(null)
   const [notThem, setNotThem] = useState<string | null>(null)
   const [rehire, setRehire] = useState<StaffResponseDto | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
@@ -181,6 +188,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const name = [form.firstName.trim(), form.middleName.trim(), form.lastSurname.trim()].filter(Boolean).join(' ')
   const staffId = editing ? staffCode(staff) ?? '' : staffIdFor(form.firstName, form.lastSurname, digits)
   const signIn = form.job ? suggestedSignInRole(form.job) : undefined
+  const linking = !editing && !!foundLogin && linkLogin
+  const sending = !editing && !foundLogin && form.sendLogin
+  const loginName = foundLogin ? [foundLogin.firstName, foundLogin.lastName].filter(Boolean).join(' ') || foundLogin.email : ''
   const isTeacher = !!form.job && teaches(form.job)
   const jobName = form.job ? t(jobKey(form.job), { defaultValue: form.job }) : ''
   const startsOn = form.hireDate ? format(form.hireDate, 'medium') : ''
@@ -211,15 +221,28 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const toTab = (tab: ProfileTab) => leave(() => editing && void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: { tab } }))
   const cancel = editing ? leave(backToProfile) : () => void navigate({ to: '/staff' })
 
-  const checkEmail = async () => {
-    const email = form.email.trim()
-    if (!email || errors.email || (editing && email.toLowerCase() === before.email.trim().toLowerCase())) return setEmailTaken(null)
-    try {
-      const found = await staffService.getStaffByEmail(email)
-      setEmailTaken(found && (!editing || found.staffId !== staff.staffId) ? found : null)
-    } catch {
-      setEmailTaken(null)
+  const lookUp = (email: string) => {
+    if (lookup.current?.email !== email) {
+      const holder = staffService.getStaffByEmail(email).then((s) => (s && (!editing || s.staffId !== staff.staffId) ? s : null), () => null)
+      const user = editing ? Promise.resolve(undefined) : staffService.findLoginByEmail(email).catch(() => undefined)
+      lookup.current = { email, found: Promise.all([holder, user]).then(([s, u]) => ({ staff: s, login: !s && u && !u.staffId ? u : null })) }
     }
+    return lookup.current.found
+  }
+
+  /** Who already holds the email: a staff record (a warning), or a login nobody is linked to yet (an offer). */
+  const checkEmail = async () => {
+    const email = form.email.trim().toLowerCase()
+    if (!email || errors.email || (editing && email === before.email.trim().toLowerCase())) {
+      setEmailTaken(null)
+      setFoundLogin(null)
+      return null
+    }
+    const found = await lookUp(email)
+    if (lookup.current?.email !== email) return null
+    setEmailTaken(found.staff)
+    setFoundLogin(found.login)
+    return found
   }
 
   const sendAgain = async () => {
@@ -240,6 +263,12 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       return
     }
     const { code, payload } = readApiError(err)
+    if (code === 'USER_ALREADY_LINKED' || code === 'USER_NOT_FOUND') {
+      lookup.current = null
+      setFoundLogin(null)
+      setServerError(t('addStaff.link.gone'))
+      return
+    }
     if (code === 'STAFF_FIELD_NOT_EDITABLE') {
       const fields = Array.isArray(payload.fields) ? payload.fields : []
       setLockedFields(fields.map((f) => (f && typeof f === 'object' ? String((f as { field?: unknown }).field ?? '') : '')).filter(Boolean))
@@ -266,12 +295,23 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         backToProfile()
         return
       }
-      const dto = toCreateStaff({ ...form, staffUniqueId: staffId }, schoolId, { isPabson })
-      const created = form.sendLogin ? await staffService.createStaffWithUser(dto as never) : await staffService.createStaff(dto as never)
+      // Save can be pressed before the blur's lookup answers. An offer that only now shows (or goes) is read first.
+      const offer = (await checkEmail())?.login ?? null
+      if (offer?.userId !== foundLogin?.userId) {
+        window.setTimeout(() => document.getElementById('add-login')?.scrollIntoView?.({ block: 'center' }), 0)
+        return
+      }
+      const dto = toCreateStaff({ ...form, sendLogin: sending, staffUniqueId: staffId }, schoolId, { isPabson })
+      const created = sending
+        ? await staffService.createStaffWithUser(dto as never)
+        : await staffService.createStaff((linking && offer ? { ...dto, userId: offer.userId } : dto) as never)
       const newId = (created as { staff?: { staffId: string }; staffId?: string }).staff?.staffId ?? (created as { staffId: string }).staffId
       invalidatePeople(qc)
-      toast.success(form.sendLogin ? t('addStaff.done.withLogin', { name, email: form.email.trim() }) : t('addStaff.done.plain', { name }))
+      if (linking && offer?.accountStatus === 'disabled') toast.warning(t('addStaff.done.linked', { name }), { description: t('giveLogin.done.linkedDisabled') })
+      else toast.success(linking ? t('addStaff.done.linked', { name }) : sending ? t('addStaff.done.withLogin', { name, email: form.email.trim() }) : t('addStaff.done.plain', { name }))
       if (another) {
+        setFoundLogin(null)
+        setLinkLogin(true)
         setForm(emptyAddStaffForm(today))
         setDigits(String(Math.floor(1000 + Math.random() * 9000)))
         setTried(false)
@@ -304,7 +344,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     { key: 'role', title: t('addStaff.rail.roleT'), done: !!form.job, sub: form.job ? t('addStaff.rail.roleDone', { job: jobName, date: form.hireDate ? format(form.hireDate, 'monthDay') : '' }) : t('addStaff.rail.roleTodo'), todo: false },
     editing
       ? { key: 'login', title: t('addStaff.rail.loginT'), done: login === 'active', sub: loginText, todo: false }
-      : { key: 'login', title: t('addStaff.rail.loginT'), done: form.sendLogin, sub: form.sendLogin ? t('addStaff.rail.loginNow') : t(`addStaff.rail.loginLater2.${pron}`), todo: false },
+      : { key: 'login', title: t('addStaff.rail.loginT'), done: sending || linking, sub: linking ? t('addStaff.link.rail') : sending ? t('addStaff.rail.loginNow') : t(`addStaff.rail.loginLater2.${pron}`), todo: false },
     ...(isTeacher || !form.job
       ? [
           editing
@@ -518,7 +558,17 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 </Field>
               ) : (
                 <Field label={t('addStaff.contact.email')} optionalText={t('addStaff.contact.emailNeeded')} required error={show('email')} controlId="add-email">
-                  <Input id="add-email" type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} onBlur={() => void checkEmail()} autoComplete="email" />
+                  <Input
+                    id="add-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => {
+                      set({ email: e.target.value })
+                      setFoundLogin(null)
+                    }}
+                    onBlur={() => void checkEmail()}
+                    autoComplete="email"
+                  />
                 </Field>
               )}
             </div>
@@ -533,6 +583,11 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   {t('addStaff.contact.duplicate', { name: `${emailTaken.firstName} ${emailTaken.lastSurname}` })}
                   <button type="button" className="font-semibold underline" onClick={leave(() => void navigate({ to: '/staff/$staffId', params: { staffId: emailTaken.staffId } }))}>{t('addStaff.contact.openThem')}</button>
                 </span>
+              </InlineAlert>
+            )}
+            {foundLogin && (
+              <InlineAlert variant="info" title={t('addStaff.link.found', { name: loginName })}>
+                {t('addStaff.link.foundMore')}
               </InlineAlert>
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -621,6 +676,21 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                     <button type="button" className={LINK} onClick={toTab('access')}>{t('addStaff.edit.manageLogin')}</button>
                   ) : null}
                 </Note>
+              </>
+            ) : foundLogin ? (
+              <>
+                <RuleHead n={next()} id="add-login" done={linking} title={t('addStaff.login.title')} />
+                <Label id="add-link">{t('addStaff.link.label')}</Label>
+                <Segmented
+                  labelId="add-link"
+                  value={linkLogin ? 'link' : 'later'}
+                  options={[{ value: 'link', label: t('addStaff.link.now') }, { value: 'later', label: t('addStaff.login.later') }]}
+                  onChange={(v) => setLinkLogin(v === 'link')}
+                />
+                <p className="text-xs text-[rgb(var(--text-secondary))]">
+                  {linkLogin ? t('addStaff.link.goes', { name: loginName, email: foundLogin.email }) : t('addStaff.link.notNow')}
+                  {linkLogin && signIn && <> {t('addStaff.link.adds', { role: t(`lifecycle.schoolRole.${signIn}`) })}</>}
+                </p>
               </>
             ) : (
               <>
@@ -722,7 +792,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               disabled={saving}
               className={cn('inline-flex h-10 items-center rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-60', FOCUS)}
             >
-              {editing ? t('addStaff.edit.save') : form.sendLogin ? t('addStaff.saveSend') : t('addStaff.save')}
+              {editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : t('addStaff.save')}
             </button>
           </span>
         </div>

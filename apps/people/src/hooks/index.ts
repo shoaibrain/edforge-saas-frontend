@@ -13,6 +13,8 @@ export {
   useUpdateStaff,
   useArchiveStaff,
   useGiveLogin,
+  useUserRoles,
+  useAddSchoolRole,
   useCreateAssignment,
   useUpdateAssignment,
   useRemoveAssignment,

@@ -1,7 +1,8 @@
 /**
  * People › Add staff: one page; nothing is sent until the name, job and email
  * are there; the create goes to the active school; "Send now" sends the
- * login with it; classrooms are never asked for.
+ * login with it; an email that already signs in to the workspace is linked
+ * instead, with no second login and no invite; classrooms are never asked for.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -11,7 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 
 const navigate = vi.hoisted(() => vi.fn())
-const staffService = vi.hoisted(() => ({ createStaff: vi.fn(), createStaffWithUser: vi.fn(), getStaffByEmail: vi.fn() }))
+const staffService = vi.hoisted(() => ({ createStaff: vi.fn(), createStaffWithUser: vi.fn(), getStaffByEmail: vi.fn(), findLoginByEmail: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../services/staff.service', () => ({ staffService }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))
@@ -23,13 +24,16 @@ const rosterRows = vi.hoisted(() => [
 vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: rosterRows, counts: { onStaff: 12 } }) }))
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
 vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} /> }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 const tenant = vi.hoisted(() => ({ archetype: null as string | null }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: tenant.archetype }) }))
 const departments = vi.hoisted(() => ({ value: [] as Array<{ id: string; name: string; code: string }> }))
 vi.mock('../../hooks/useDepartments', () => ({ useDepartments: () => ({ data: departments.value }) }))
 
+import { toast } from 'sonner'
 import StaffNewPage from '../staff/new'
+
+const LOGIN = { userId: 'user-9', email: 'sunita.rai@school.np', firstName: 'Sunita', lastName: 'Rai', globalRole: 'TenantAdmin', status: 'active', accountStatus: 'active' }
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -49,6 +53,7 @@ beforeEach(() => {
   tenant.archetype = null
   departments.value = []
   staffService.getStaffByEmail.mockRejectedValue(new Error('404'))
+  staffService.findLoginByEmail.mockResolvedValue(undefined)
   staffService.createStaff.mockResolvedValue({ staffId: 'new-1' })
   staffService.createStaffWithUser.mockResolvedValue({ staff: { staffId: 'new-2' }, user: { userId: 'u' } })
 })
@@ -102,6 +107,76 @@ describe('Add staff', () => {
     await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.np')
     await user.tab()
     expect(await screen.findByText('Sunita Rai already uses this email.')).toBeInTheDocument()
+  })
+
+  it('links a login that already signs in with the email: one create with its userId, no second login, no invite', async () => {
+    const user = userEvent.setup()
+    staffService.findLoginByEmail.mockResolvedValue(LOGIN)
+    renderPage()
+    await fillBasics(user)
+    await user.tab()
+    expect(await screen.findByText('Sunita Rai already has a login with this email.')).toBeInTheDocument()
+    expect(staffService.findLoginByEmail).toHaveBeenCalledWith('sunita.rai@school.np')
+    expect(screen.getByRole('radio', { name: 'Link it now' })).toBeChecked()
+    expect(screen.queryByRole('radio', { name: 'Send now' })).not.toBeInTheDocument()
+    expect(screen.getByText(/No new login is made and no invite email is sent\. The Teacher role from this job is added/)).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'What gets made' })).getByText('The existing login is linked')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add and link login' }))
+    expect(staffService.createStaff).toHaveBeenCalledTimes(1)
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-9', email: 'sunita.rai@school.np', role: 'teacher', primarySchoolId: 'school-hill' }))
+    expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('createUserAccount')
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith('Sunita Rai added and linked to their existing login.')
+    expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'new-1' }, search: {} })
+  })
+
+  it('shows the offer before anything is made when Add staff is pressed ahead of the lookup', async () => {
+    const user = userEvent.setup()
+    staffService.findLoginByEmail.mockResolvedValue(LOGIN)
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    expect(await screen.findByText('Sunita Rai already has a login with this email.')).toBeInTheDocument()
+    expect(staffService.createStaff).not.toHaveBeenCalled()
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+    expect(staffService.findLoginByEmail).toHaveBeenCalledTimes(1)
+
+    await user.click(await screen.findByRole('button', { name: 'Add and link login' }))
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-9' }))
+  })
+
+  it('adds the record without the login when Not now is picked, and never offers a login that backs another staff record', async () => {
+    const user = userEvent.setup()
+    staffService.findLoginByEmail.mockResolvedValue(LOGIN)
+    const first = renderPage()
+    await fillBasics(user)
+    await user.tab()
+    await user.click(await screen.findByRole('radio', { name: 'Not now' }))
+    expect(screen.getByText(/Link the existing one later with Give login/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('userId')
+    first.unmount()
+
+    staffService.findLoginByEmail.mockResolvedValue({ ...LOGIN, staffId: '0b6f4f0e-7a8b-4c1d-9e2f-3a4b5c6d7e8f' })
+    renderPage()
+    await fillBasics(user)
+    await user.tab()
+    expect(await screen.findByRole('radio', { name: 'Send now' })).toBeInTheDocument()
+    expect(screen.queryByText(/already has a login with this email/)).not.toBeInTheDocument()
+  })
+
+  it('says so and drops the offer when the login was linked elsewhere in the meantime', async () => {
+    const user = userEvent.setup()
+    staffService.findLoginByEmail.mockResolvedValue(LOGIN)
+    staffService.createStaff.mockRejectedValue({ response: { status: 400, data: { code: 'USER_ALREADY_LINKED', message: 'This user already backs another staff record' } } })
+    renderPage()
+    await fillBasics(user)
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Add and link login' }))
+    expect(await screen.findByText(/That login was linked to another staff record in the meantime/)).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Link it now' })).not.toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('finds someone of the same name who left and offers to rehire them', async () => {

@@ -67,7 +67,7 @@ import {
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
 import { staffAccessOf } from '../../lib/staff-access'
-import { canGiveLogin } from '../../lib/staff-lifecycle'
+import { canGiveLogin, primaryRepair } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
@@ -76,6 +76,8 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
+import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
+import { MissingPrimaryBanner } from '../../components/profile/MissingPrimaryBanner'
 import { TabErrorBoundary } from '../../components/profile/TabErrorBoundary'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
@@ -1115,7 +1117,8 @@ export default function StaffDetailPage() {
     const { data: assignments, isLoading: isLoadingAssignments } = useQuery({
         queryKey: ['staff', staffId, 'assignments'],
         queryFn: () => staffService.getStaffAssignments(staffId),
-        enabled: tab === 'work',
+        // An admin reads them on every tab: a missing primary assignment is flagged above the tabs.
+        enabled: tab === 'work' || isTenantAdmin,
     })
     const { data: sections, isLoading: isLoadingSections } = useQuery<SectionData[]>({
         queryKey: ['sections', 'teacher', staffId],
@@ -1184,6 +1187,7 @@ export default function StaffDetailPage() {
         roster.rows.find((r) => r.id === staff.staffId) ??
         buildRoster({ staff: [staff], schoolId: schoolId ?? staff.primarySchoolId, leaves: leaveRequests, today: roster.today })[0]
     const openGiveLogin = isTenantAdmin && canGiveLogin(staff) ? () => setIsGiveLoginOpen(true) : undefined
+    const repair = isTenantAdmin && assignments ? primaryRepair(staff, assignments, roster.today) : null
     const onFact = (fact: keyof Readiness) => {
         if (fact === 'login' && openGiveLogin) openGiveLogin()
         else if (fact === 'login') setTab('access')
@@ -1232,6 +1236,8 @@ export default function StaffDetailPage() {
                 menu={menu}
             />
 
+            {repair && <MissingPrimaryBanner staff={staff} repair={repair} schoolName={schoolMap.get(staff.primarySchoolId) ?? staff.primarySchoolName} />}
+
             <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
             <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
@@ -1273,22 +1279,33 @@ export default function StaffDetailPage() {
                         <TrainingsSection staffId={staffId} />
                     </div>
                 )}
-                {tab === 'access' &&
-                    (staff.userId ? (
-                        <SecurityTab
-                            security={security}
-                            sessions={sessionsData?.sessions}
-                            isLoading={isLoadingSecurity || isLoadingSessions}
-                            canTerminate={canTerminateSessions}
-                            onTerminateAll={() => setIsTerminateModalOpen(true)}
-                        />
-                    ) : (
-                        <section className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
-                            <p className="font-semibold text-[rgb(var(--text-primary))]">{t('profile.access.noLogin', { name: staff.firstName })}</p>
-                            <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('profile.access.noLoginHint')}</p>
-                            {openGiveLogin && <Button className="mt-4" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
-                        </section>
-                    ))}
+                {tab === 'access' && (
+                    <div className="flex flex-col gap-5">
+                        {isLead && (
+                            <SchoolRolesCard
+                                staff={staff}
+                                schoolId={schoolId ?? staff.primarySchoolId}
+                                schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
+                                canAdd={isTenantAdmin && row.onStaff}
+                            />
+                        )}
+                        {staff.userId ? (
+                            <SecurityTab
+                                security={security}
+                                sessions={sessionsData?.sessions}
+                                isLoading={isLoadingSecurity || isLoadingSessions}
+                                canTerminate={canTerminateSessions}
+                                onTerminateAll={() => setIsTerminateModalOpen(true)}
+                            />
+                        ) : (
+                            <section className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
+                                <p className="font-semibold text-[rgb(var(--text-primary))]">{t('profile.access.noLogin', { name: staff.firstName })}</p>
+                                <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('profile.access.noLoginHint')}</p>
+                                {openGiveLogin && <Button className="mt-4" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
+                            </section>
+                        )}
+                    </div>
+                )}
                 {tab === 'history' && <EmploymentHistory staff={staff} />}
                 </TabErrorBoundary>
             </div>

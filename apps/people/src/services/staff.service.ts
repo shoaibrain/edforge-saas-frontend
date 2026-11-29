@@ -35,6 +35,8 @@ import type {
   StaffLifecyclePlanDto,
   StaffAccountResultDto,
   StaffSummaryDto,
+  UserListResponseDto,
+  UserResponseDto,
 } from '@aibrains/shared-types'
 
 // Re-export types for convenience
@@ -121,6 +123,17 @@ export async function archiveStaff(staffId: string, options: { terminate?: boole
  */
 export async function giveLogin(staffId: string): Promise<StaffAccountResultDto> {
   return apiPost<StaffAccountResultDto>(`/staff/${staffId}/account`, {})
+}
+
+/**
+ * The workspace login that signs in with this email, if there is one.
+ * GET /users?search= (TenantAdmin). The search also matches names, so the
+ * email is compared exactly.
+ */
+export async function findLoginByEmail(email: string): Promise<UserResponseDto | undefined> {
+  const wanted = email.trim().toLowerCase()
+  const page = await apiGet<UserListResponseDto>('/users', { search: wanted, limit: 20 })
+  return (page.items ?? []).find((u) => u.email?.toLowerCase() === wanted)
 }
 
 /**
@@ -439,6 +452,7 @@ export const staffService = {
   updateStaff,
   archiveStaff,
   giveLogin,
+  findLoginByEmail,
   sendInvitation,
   listStaff,
   getStaffSummary,

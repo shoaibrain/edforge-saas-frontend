@@ -9,7 +9,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import axios from 'axios'
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
-import type { AssignRoleDto } from '@aibrains/shared-types'
+import type { AssignRoleDto, UserRolesResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // TYPES - Import from @aibrains/shared-types
@@ -271,7 +271,15 @@ export async function getUserAssignments(userId: string): Promise<SchoolAssignme
 }
 
 /**
- * Assign role to user
+ * A user's roles, one row per school, with where each role comes from
+ * GET /users/:id/roles
+ */
+export async function getUserRoles(userId: string): Promise<UserRolesResponseDto> {
+  return apiGet<UserRolesResponseDto>(`/users/${userId}/roles`)
+}
+
+/**
+ * Assign role to user: added to the roles already held at the school
  * POST /users/:id/roles
  */
 export async function assignRole(userId: string, data: AssignRoleDto): Promise<void> {
@@ -358,6 +366,7 @@ export const peopleService = {
   deleteUser,
   // Assignments
   getUserAssignments,
+  getUserRoles,
   assignRole,
   // Security
   getUserSecurity,

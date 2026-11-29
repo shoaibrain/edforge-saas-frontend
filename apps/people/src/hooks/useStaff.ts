@@ -36,9 +36,12 @@ import type {
   CancelLeaveDto,
   StaffLifecyclePlanDto,
   StaffAccountResultDto,
+  AssignRoleDto,
+  UserRolesResponseDto,
 } from '@aibrains/shared-types'
 import type { QueryClient } from '@tanstack/react-query'
 import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
+import { peopleService } from '../services/people.service'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -63,6 +66,8 @@ export const staffKeys = {
     [...staffKeys.all, 'trainings', id] as const,
   leave: (id: string) =>
     [...staffKeys.all, 'leave', id] as const,
+  roles: (userId: string) =>
+    [...staffKeys.all, 'roles', userId] as const,
 }
 
 /**
@@ -118,6 +123,19 @@ export function useStaffEmploymentHistory(staffId: string | undefined) {
     queryFn: () => staffService.getEmploymentHistory(staffId!),
     enabled: !!staffId,
     staleTime: 60_000,
+  })
+}
+
+/**
+ * The sign-in roles of a staff member's login, one row per school
+ */
+export function useUserRoles(userId: string | undefined, enabled = true) {
+  return useQuery<UserRolesResponseDto>({
+    queryKey: staffKeys.roles(userId!),
+    queryFn: () => peopleService.getUserRoles(userId!),
+    enabled: enabled && !!userId,
+    staleTime: 30_000,
+    retry: false,
   })
 }
 
@@ -186,6 +204,18 @@ export function useGiveLogin() {
   return useMutation<StaffAccountResultDto, Error, string>({
     mutationFn: (staffId) => staffService.giveLogin(staffId),
     onSettled: () => invalidatePeople(queryClient),
+  })
+}
+
+/**
+ * Add a sign-in role to the ones a login already holds at a school
+ */
+export function useAddSchoolRole() {
+  const queryClient = useQueryClient()
+
+  return useMutation<void, Error, { userId: string; data: AssignRoleDto }>({
+    mutationFn: ({ userId, data }) => peopleService.assignRole(userId, data),
+    onSuccess: () => invalidatePeople(queryClient),
   })
 }
 

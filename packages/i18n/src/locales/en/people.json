@@ -1348,6 +1348,41 @@
       "changeEmail": "Change email",
       "invitedNoDate": "Invited, not signed in yet."
     },
+    "rolesCard": {
+      "title": "Roles at this school",
+      "add": "Add role",
+      "source": {
+        "staff": "From the job",
+        "admin": "Added by an admin",
+        "guardian": "From a guardian link",
+        "student": "From the student record",
+        "legacy": "From before role sources"
+      },
+      "noLogin": "Roles start with a login. {{name}} will sign in as {{role}}, from the job; other roles can be added after.",
+      "none": "{{name}} has no role at this school yet.",
+      "loadFailed": "The roles couldn't be read.",
+      "retry": "Try again",
+      "duties": {
+        "title": "{{name}} is both {{lead}} and {{accounts}} here.",
+        "body": "The person who approves money matters also records them. This is shown so the school knows; nothing is blocked."
+      },
+      "addTitle": "Add a role for {{name}}",
+      "addSub": "At {{school}}",
+      "addNote": "Added to the roles they already have. Nothing is taken away.",
+      "pick": "Role to add",
+      "added": "{{role}} added for {{name}}",
+      "refused": "Only a school admin can add this role.",
+      "already": "{{name}} already has the {{role}} role here.",
+      "failed": "The role wasn't added. Try again."
+    },
+    "primaryFix": {
+      "title": "{{name}} has no primary school assignment",
+      "body": "Their Work tab is empty and the job gives no role until there is one. Fix adds {{job}} at {{school}} as their primary assignment.",
+      "fix": "Fix",
+      "done": "{{name}} now has a primary assignment at {{school}}",
+      "failed": "The assignment wasn't added. Try again, or assign the school from the Work tab.",
+      "theirSchool": "their school"
+    },
     "recentCard": {
       "title": "Recent",
       "full": "Full history",
@@ -1569,6 +1604,18 @@
       },
       "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days."
     },
+    "link": {
+      "found": "{{name}} already has a login with this email.",
+      "foundMore": "It isn't linked to a staff record yet. Link it under Login below: no second login is made and no invite email is sent.",
+      "label": "Use the login they already have",
+      "now": "Link it now",
+      "goes": "{{name}} keeps signing in with {{email}}. No new login is made and no invite email is sent.",
+      "adds": "The {{role}} role from this job is added to the roles they already have.",
+      "notNow": "The staff record is added without a login. Link the existing one later with Give login on their profile.",
+      "rail": "The existing login is linked",
+      "save": "Add and link login",
+      "gone": "That login was linked to another staff record in the meantime, so it can't be linked here. Add the staff member without it, or check Users & Access."
+    },
     "rail": {
       "label": "What gets made",
       "card": "Staff card",
@@ -1630,7 +1677,8 @@
     },
     "done": {
       "plain": "{{name}} added",
-      "withLogin": "{{name}} added. Login sent to {{email}}."
+      "withLogin": "{{name}} added. Login sent to {{email}}.",
+      "linked": "{{name}} added and linked to their existing login."
     },
     "sub": "One person at a time. They get a staff ID now, and a login only if you send one. You can fill the rest in later from their profile.",
     "onStaff": "{{n}} on staff",
