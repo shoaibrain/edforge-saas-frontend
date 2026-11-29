@@ -5,7 +5,11 @@ import type { ReactNode } from 'react'
 let pathname = '/'
 
 vi.mock('@tanstack/react-router', () => ({
-  useMatches: () => [{ pathname, params: { _splat: pathname.replace(/^\/[^/]+\//, '') }, routeId: '/finance/$' }],
+  // A module is one splat route: the router hands its rest both as `_splat` and as `*`.
+  useMatches: () => {
+    const splat = pathname.replace(/^\/[^/]+\//, '')
+    return [{ pathname, params: { _splat: splat, '*': splat }, routeId: `/${pathname.split('/')[1]}/$` }]
+  },
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -53,5 +57,22 @@ describe('Breadcrumbs', () => {
 
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(hrefs).toContain(`/finance/invoices/${INVOICE_ID}`)
+  })
+
+  it('names a module page by its segment, not the splat param (/academics/curriculum)', () => {
+    pathname = '/academics/curriculum'
+    render(<Breadcrumbs />)
+
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics'])
+    expect(screen.getByText('Curriculum')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('*')).toBeNull()
+  })
+
+  it('names the students list the same way (/academics/students)', () => {
+    pathname = '/academics/students'
+    render(<Breadcrumbs />)
+
+    expect(screen.getByText('Students')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('*')).toBeNull()
   })
 })
