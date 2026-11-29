@@ -189,7 +189,7 @@ describe('CourseFormPage, create', () => {
     const user = userEvent.setup()
     renderPage({ mode: 'create' })
 
-    await pickSubject(user, /Computer Science/)
+    await pickSubject(user, /^Computer Science \(Optional\)$/)
     const grades = screen.getByRole('group', { name: 'Grades' })
     for (const g of ['6', '7', '8']) await user.click(within(grades).getByRole('button', { name: g }))
 
@@ -294,7 +294,7 @@ describe('CourseFormPage, create', () => {
     expect(await screen.findByText('Grades 4–8 compulsory · Grades 9–10 compulsory')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/academics/grade-level-rules', { schoolId: SCHOOL })
 
-    await pickSubject(user, /Computer Science/)
+    await pickSubject(user, /^Computer Science \(Optional\)$/)
     expect(screen.getByText('Grades 9–10 optional (Optional I and II, pick 2)')).toBeInTheDocument()
   })
 

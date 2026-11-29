@@ -68,7 +68,9 @@ const ACADEMIC_SUBJECT_LABELS: Record<AcademicSubjectDescriptor, string> = {
 
 function academicSubjectLabel(value: AcademicSubjectDescriptor): string {
   const fallback = ACADEMIC_SUBJECT_LABELS[value]
-  return String(i18n.t(`academics:academicSubjects.${value}`, { defaultValue: fallback }))
+  const translated: unknown = i18n.t(`academics:academicSubjects.${value}`, { defaultValue: fallback })
+  // Before i18n is ready, or for a subject with no key, t can hand back nothing or the key.
+  return typeof translated === 'string' && translated && !translated.endsWith(`academicSubjects.${value}`) ? translated : fallback
 }
 
 export const ACADEMIC_SUBJECT_OPTIONS = ACADEMIC_SUBJECT_DESCRIPTORS.map((value) => ({
