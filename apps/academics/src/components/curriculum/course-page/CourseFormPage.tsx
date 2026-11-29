@@ -53,7 +53,6 @@ import {
   courseFormSchema,
   defaultCourseFormData,
   deriveSubjectAreaFromAcademicSubject,
-  type CourseAcademicSubject,
   getAcademicSubjectLabel,
   getCourseTypeLabel,
   getCreditTypeLabel,
@@ -115,7 +114,7 @@ function formValuesFrom(course: CourseResponseDto): CourseFormData {
   return {
     courseCode: course.courseCode,
     courseName: course.courseName,
-    academicSubject: course.academicSubject as CourseAcademicSubject,
+    academicSubject: course.academicSubject as AcademicSubjectDescriptor,
     courseType: course.courseType,
     creditType: course.creditType ?? undefined,
     credits: course.credits,
@@ -373,9 +372,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     }))
     const shared = {
       courseName: data.courseName.trim(),
-      // The pinned shared-types DTO does not list the pilot subjects yet; the
-      // deployed academics service accepts them. Drop the cast once pinned.
-      academicSubject: data.academicSubject as AcademicSubjectDescriptor,
+      academicSubject: data.academicSubject,
       subjectArea: subject,
       courseType: data.courseType,
       creditType: data.creditType ?? defaultCreditType(data.courseType as CourseType),

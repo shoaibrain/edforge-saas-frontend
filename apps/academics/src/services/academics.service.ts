@@ -90,6 +90,7 @@ export type {
 // Import for internal use
 import type {
   AttendancePolicyResponseDto,
+  StudentAttendanceSummaryDto,
   PresenceLockResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
@@ -1305,19 +1306,8 @@ export interface DailyAttendanceSummary {
   }>
 }
 
-export interface StudentAttendanceSummary {
-  studentId: string
-  studentName: string
-  totalDays: number
-  present: number
-  absent: number
-  late: number
-  excused: number
-  halfDay: number
-  /** `null` when no day in the range has a mark. */
-  attendanceRate: number | null
-  dateRange: { start: string; end: string }
-}
+/** `attendanceRate` is null when no day in the range has a mark. */
+export type StudentAttendanceSummary = StudentAttendanceSummaryDto
 
 /**
  * Record a single attendance entry

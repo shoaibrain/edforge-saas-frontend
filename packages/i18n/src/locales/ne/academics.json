@@ -263,7 +263,9 @@
         "sibling": "दाजुभाइ/दिदीबहिनी",
         "aunt": "फुपू/माइजू",
         "uncle": "काका/मामा",
-        "other": "अन्य"
+        "other": "अन्य",
+        "local_guardian": "स्थानीय अभिभावक",
+        "elder_sibling": "दाजु वा दिदी"
       },
       "badges": {
         "primary": "Primary",

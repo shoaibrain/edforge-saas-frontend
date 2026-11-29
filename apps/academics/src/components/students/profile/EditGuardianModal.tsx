@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
 import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
-import { phoneFormatForArchetype } from '@aibrains/shared-types'
+import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -36,17 +36,8 @@ export interface EditGuardianModalProps {
 // ============================================================================
 
 // Every value guardianRelationshipSchema accepts, so a guardian created through
-// the enrolment form (which offers all eight) can still be hydrated and saved.
-const RELATIONSHIP_VALUES = [
-  'mother',
-  'father',
-  'guardian',
-  'grandparent',
-  'sibling',
-  'aunt',
-  'uncle',
-  'other',
-] as const
+// the enrolment form can still be hydrated and saved.
+const RELATIONSHIP_VALUES = guardianRelationshipSchema.options
 
 const guardianFormSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(50),

@@ -165,6 +165,9 @@ function isDynamicSegment(segment: string): boolean {
  */
 const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
 
+/** The rest of the URL under a module's splat route, not a route parameter of its own. */
+const SPLAT_PARAMS = new Set(['*', '_splat'])
+
 /**
  * Pages whose last crumb would only repeat the one before it ("School profile ›
  * School details"): the trail ends at the parent, which becomes the current page.
@@ -273,7 +276,8 @@ export function Breadcrumbs() {
       const path = '/' + segments.slice(0, index + 1).join('/')
       const isCurrentPage = index === segments.length - 1
       // A route parameter is an id whatever it looks like (slugs such as "school-e2e" included).
-      const paramKey = Object.keys(params).find(key => params[key] === segment)
+      // Not the module's splat: on a one-segment page (/academics/curriculum) it equals the segment.
+      const paramKey = Object.keys(params).find(key => !SPLAT_PARAMS.has(key) && params[key] === segment)
       const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []

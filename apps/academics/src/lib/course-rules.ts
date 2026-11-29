@@ -8,8 +8,7 @@
  * is not published yet; once 0.106.0 is, import from there and delete the
  * copies marked MIRROR.
  */
-import { resolveDescriptorEntry } from '@aibrains/shared-types'
-import type { CourseAcademicSubject } from '../schemas/course.form'
+import { resolveDescriptorEntry, type AcademicSubjectDescriptor } from '@aibrains/shared-types'
 
 type CourseType =
   | 'required'
@@ -71,7 +70,7 @@ const byGradeOrder = (a: string, b: string) =>
   (GRADE_ORDER.indexOf(a) + 1 || 99) - (GRADE_ORDER.indexOf(b) + 1 || 99)
 
 // MIRROR: suggestCourseCode (the catalog's NCF-<SUBJ>-G<band> form)
-const SUBJECT_MNEMONIC: Record<CourseAcademicSubject, string> = {
+const SUBJECT_MNEMONIC: Record<AcademicSubjectDescriptor, string> = {
   mathematics: 'MATH',
   science: 'SCI',
   english: 'ENG',
@@ -105,7 +104,7 @@ const CURRICULUM_PREFIX: Record<CurriculumRef, string> = {
 export const COURSE_CODE_MAX = 20
 
 export function suggestCourseCode(input: {
-  academicSubject?: CourseAcademicSubject
+  academicSubject?: AcademicSubjectDescriptor
   gradeLevels?: readonly string[]
   curriculumRef?: CurriculumRef
 }): string {
