@@ -40,10 +40,8 @@ export interface ScheduleTabProps {
   onAddToSection?: () => void
 }
 
-// The live summary reads `null` when no day in the range has a mark.
-type AttendanceSummary = Omit<NonNullable<StudentProfileResponseDto['attendanceSummary']>, 'attendanceRate'> & {
-  attendanceRate: number | null
-}
+// `attendanceRate` is null when no day in the range has a mark.
+type AttendanceSummary = NonNullable<StudentProfileResponseDto['attendanceSummary']>
 type Classroom = NonNullable<StudentProfileResponseDto['classrooms']>[number]
 
 // ============================================================================

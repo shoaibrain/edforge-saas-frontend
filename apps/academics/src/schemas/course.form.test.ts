@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
+import { ACADEMIC_SUBJECT_DESCRIPTORS } from '@aibrains/shared-types'
 import { i18n, initI18n } from '@edforge/i18n'
 import {
   ACADEMIC_SUBJECT_OPTIONS,
-  PILOT_ACADEMIC_SUBJECTS,
   courseFormSchema,
   deriveSubjectAreaFromAcademicSubject,
   getAcademicSubjectLabel,
@@ -63,7 +63,13 @@ describe('courseFormSchema', () => {
   })
 })
 
+const PILOT_ACADEMIC_SUBJECTS = ['general_knowledge', 'moral_education', 'computer_science', 'early_literacy', 'our_surroundings'] as const
+
 describe('pilot academic subjects', () => {
+  it('come from the shared-types enum', () => {
+    for (const v of PILOT_ACADEMIC_SUBJECTS) expect(ACADEMIC_SUBJECT_DESCRIPTORS).toContain(v)
+  })
+
   it('offers each once in the subject select', () => {
     const values = ACADEMIC_SUBJECT_OPTIONS.map((o) => o.value)
     for (const v of PILOT_ACADEMIC_SUBJECTS) expect(values.filter((x) => x === v)).toHaveLength(1)

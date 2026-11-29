@@ -85,6 +85,7 @@ export type {
   ClassworkTopicResponseDto,
   SectionClassworkResponseDto,
   CreateClassworkItemDto,
+  StudentAttendanceSummaryDto,
 } from '@aibrains/shared-types'
 
 // Import for internal use
@@ -1305,19 +1306,8 @@ export interface DailyAttendanceSummary {
   }>
 }
 
-export interface StudentAttendanceSummary {
-  studentId: string
-  studentName: string
-  totalDays: number
-  present: number
-  absent: number
-  late: number
-  excused: number
-  halfDay: number
-  /** `null` when no day in the range has a mark. */
-  attendanceRate: number | null
-  dateRange: { start: string; end: string }
-}
+/** `attendanceRate` is null when no day in the range has a mark. */
+export type StudentAttendanceSummary = StudentAttendanceSummaryDto
 
 /**
  * Record a single attendance entry
