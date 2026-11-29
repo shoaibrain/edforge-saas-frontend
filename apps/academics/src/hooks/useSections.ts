@@ -55,6 +55,7 @@ import {
   type UpdateSectionBody,
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
+import { perClassroomGate } from '../lib/request-gate'
 
 // ============================================================================
 // QUERY KEYS
@@ -489,7 +490,7 @@ export function useBulkSectionRosters(sectionIds: string[], schoolId: string) {
   return useQueries({
     queries: sectionIds.map(sectionId => ({
       queryKey: sectionKeys.roster(sectionId),
-      queryFn: () => getSectionRoster(sectionId, schoolId),
+      queryFn: ({ signal }) => perClassroomGate(() => getSectionRoster(sectionId, schoolId), signal),
       enabled: !!schoolId && !!sectionId,
       staleTime: 2 * 60 * 1000,
     })),

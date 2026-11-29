@@ -78,7 +78,7 @@ export function GradebookTab() {
   const search = useSearch({ strict: false }) as GradebookSearch
   const gradePerms = useResourcePermissions('grades')
   const isOnStaff = useClassroomStaffWrite()
-  const data = useClassroomsData(schoolId, search.year, search.term)
+  const data = useClassroomsData(schoolId, search.year, search.term, undefined, { attendance: false })
   const { year, term, periods, policy, calendarSystem, today } = data
   const yearFile = useYearFileLabel()(year)
   const [teacherId, setTeacherId] = useState<string | null>(null)
