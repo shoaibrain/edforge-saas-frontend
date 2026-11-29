@@ -6,7 +6,7 @@
 
 import { readApiError } from '@edforge/api-client/errors'
 import type { PreviewLine } from '@edforge/ui'
-import type { EmploymentHistoryResponseDto, EmploymentStatus, StaffLifecycleEffect, StaffLifecyclePlanDto, StaffResponseDto } from '@aibrains/shared-types'
+import type { AssignStaffToSchoolDto, EmploymentHistoryResponseDto, EmploymentStatus, StaffAssignmentResponseDto, StaffLifecycleEffect, StaffLifecyclePlanDto, StaffResponseDto } from '@aibrains/shared-types'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -14,7 +14,7 @@ export type Translate = (key: string, values?: Record<string, unknown>) => strin
 /** Employment that has ended: it can only be rehired, and it can be archived. */
 export const ENDED_EMPLOYMENT: ReadonlySet<string> = new Set<EmploymentStatus>(['terminated', 'resigned', 'retired'])
 
-/** The server refuses a login (STAFF_NOT_ACTIVE) to staff in these, and to archived staff. */
+/** The server refuses a login or a new assignment (STAFF_NOT_ACTIVE) to staff in these, and to archived staff. */
 const LOGIN_BLOCKED: ReadonlySet<string> = new Set<EmploymentStatus>(['terminated', 'resigned', 'retired', 'suspended'])
 
 /** The transitions the server accepts (CORE-6.B01). A refusal carries the server's own list in `allowed`. */
@@ -33,6 +33,39 @@ export function allowedNextStatuses(current: string): EmploymentStatus[] {
 
 export function canGiveLogin(staff: Pick<StaffResponseDto, 'userId' | 'employmentStatus' | 'archivedAt'>): boolean {
   return !staff.userId && !staff.archivedAt && !LOGIN_BLOCKED.has(staff.employmentStatus)
+}
+
+/** How a missing primary assignment is put back: a new one, or the one already at the school made primary. */
+export type PrimaryRepair = { kind: 'create'; data: AssignStaffToSchoolDto } | { kind: 'promote'; assignmentId: string }
+
+/**
+ * Someone on staff has one active primary school assignment, written with
+ * their record. A record without one (older data) is repaired at its own
+ * school with the job it already holds; null when nothing is missing or the
+ * server would refuse the write.
+ */
+export function primaryRepair(
+  staff: Pick<StaffResponseDto, 'primarySchoolId' | 'role' | 'hireDate' | 'employmentStatus' | 'archivedAt' | 'departmentId' | 'title'>,
+  assignments: readonly Pick<StaffAssignmentResponseDto, 'assignmentId' | 'schoolId' | 'isPrimary' | 'assignmentStatus'>[],
+  today: string,
+): PrimaryRepair | null {
+  if (!staff.primarySchoolId || staff.archivedAt || LOGIN_BLOCKED.has(staff.employmentStatus)) return null
+  const active = assignments.filter((a) => a.assignmentStatus === 'active')
+  if (active.some((a) => a.isPrimary)) return null
+  const here = active.find((a) => a.schoolId === staff.primarySchoolId)
+  if (here) return { kind: 'promote', assignmentId: here.assignmentId }
+  return {
+    kind: 'create',
+    data: {
+      schoolId: staff.primarySchoolId,
+      role: staff.role,
+      isPrimary: true,
+      beginDate: staff.hireDate?.slice(0, 10) || today,
+      fullTimeEquivalency: 1,
+      ...(staff.departmentId && { departmentId: staff.departmentId }),
+      ...(staff.title && { positionTitle: staff.title.slice(0, 100) }),
+    },
+  }
 }
 
 /**

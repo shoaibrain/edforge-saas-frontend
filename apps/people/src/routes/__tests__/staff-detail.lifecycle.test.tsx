@@ -2,7 +2,8 @@
  * Staff profile (/people/staff/:id?tab=): a staff member with no login can be
  * given one from the header, the readiness strip and the Access tab; only a
  * tenant admin sees it; the History tab opens the status change; the Access
- * tab shows no security score.
+ * tab shows no security score and lists the roles at this school; a missing
+ * primary assignment is flagged above the tabs and fixed in one press.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
@@ -31,7 +32,7 @@ vi.mock('@edforge/abac', async () => {
 })
 
 import { toast } from 'sonner'
-import { apiGet, apiPost } from '../../lib/api'
+import { apiGet, apiPatch, apiPost } from '../../lib/api'
 import StaffDetailPage from '../staff/detail'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -49,7 +50,10 @@ const STAFF = {
   accessStatus: 'none',
 }
 
+const PRIMARY = { assignmentId: 'assign-1', staffId: 'staff-1', schoolId: 'school-hill', role: 'teacher', isPrimary: true, beginDate: '2026-04-14', assignmentStatus: 'active' }
+
 let staff: Record<string, unknown>
+let assignments: Array<Record<string, unknown>>
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -69,10 +73,12 @@ beforeEach(() => {
   admin.value = true
   route.search = {}
   staff = { ...STAFF }
+  assignments = [PRIMARY]
   broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
   mock(apiGet).mockImplementation(async (url: string) => {
     if (url === '/staff/staff-1') return staff
     if (url === '/staff/staff-1/employment-history') return { items: [] }
+    if (url === '/staff/staff-1/assignments') return { items: assignments }
     if (url === '/schools') return { items: [{ schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' }] }
     if (url === '/users/user-1/security') return { mfaEnabled: false, activeSessions: 1, failedLoginAttempts: 0, recommendations: [] }
     if (url === '/users/user-1/security/sessions') return { sessions: [] }
@@ -174,5 +180,76 @@ describe('staff profile lifecycle', () => {
     staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
     renderPage()
     expect(within(await screen.findByRole('region', { name: 'Login and roles' })).queryByRole('button', { name: 'Change email' })).not.toBeInTheDocument()
+  })
+
+  it('flags a missing primary assignment above the tabs and adds it in one press, at their school with their job', async () => {
+    const user = userEvent.setup()
+    staff = { ...STAFF, hireDate: '2026-04-14T00:00:00.000Z' }
+    assignments = []
+    mock(apiPost).mockImplementation(async (_url: string, body: Record<string, unknown>) => {
+      assignments = [{ ...PRIMARY, ...body }]
+      return assignments[0]
+    })
+    renderPage()
+
+    const banner = (await screen.findByText('Asha has no primary school assignment')).closest('[role="status"]') as HTMLElement
+    expect(banner).toHaveTextContent('Fix adds Teacher at Hillside School as their primary assignment.')
+    await user.click(within(banner).getByRole('button', { name: 'Fix' }))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/assignments', { schoolId: 'school-hill', role: 'teacher', isPrimary: true, beginDate: '2026-04-14', fullTimeEquivalency: 1 }))
+    expect(toast.success).toHaveBeenCalledWith('Asha now has a primary assignment at Hillside School')
+    await waitFor(() => expect(screen.queryByText('Asha has no primary school assignment')).not.toBeInTheDocument())
+  })
+
+  it('makes the assignment already at the school primary, and says so when the fix is refused', async () => {
+    const user = userEvent.setup()
+    assignments = [{ ...PRIMARY, isPrimary: false }]
+    mock(apiPatch).mockRejectedValue({ response: { status: 500, data: { message: 'boom' } } })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Fix' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/staff/staff-1/assignments/assign-1', { isPrimary: true }))
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(await screen.findByText("The assignment wasn't added. Try again, or assign the school from the Work tab.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fix' })).toBeEnabled()
+  })
+
+  it('shows no fix when the primary assignment is there, to someone who is not an admin, or for someone who left', async () => {
+    const first = renderPage()
+    await screen.findByRole('banner')
+    await waitFor(() => expect(mock(apiGet).mock.calls.some(([u]) => u === '/staff/staff-1/assignments')).toBe(true))
+    expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+    first.unmount()
+
+    assignments = []
+    admin.value = false
+    const second = renderPage()
+    await screen.findByRole('banner')
+    expect(screen.queryByText('Asha has no primary school assignment')).not.toBeInTheDocument()
+    second.unmount()
+
+    admin.value = true
+    staff = { ...STAFF, employmentStatus: 'resigned' }
+    renderPage()
+    expect(within(await screen.findByRole('banner')).getByText('Resigned')).toBeInTheDocument()
+    await waitFor(() => expect(mock(apiGet).mock.calls.filter(([u]) => u === '/staff/staff-1/assignments').length).toBeGreaterThan(1))
+    expect(screen.queryByText('Asha has no primary school assignment')).not.toBeInTheDocument()
+  })
+
+  it('lists the roles at this school on the Access tab, each with its source', async () => {
+    route.search = { tab: 'access' }
+    staff = { ...STAFF, userId: 'user-1', accessStatus: 'active' }
+    const grant = (role: string, source: string) => ({ role, source, grantedBy: 'admin-1', grantedAt: '2026-11-01T00:00:00.000Z' })
+    const base = mock(apiGet).getMockImplementation() as (url: string) => Promise<unknown>
+    mock(apiGet).mockImplementation(async (url: string) =>
+      url === '/users/user-1/roles'
+        ? { userId: 'user-1', globalRole: 'TenantUser', schoolRoles: [{ userId: 'user-1', schoolId: 'school-hill', role: 'Teacher', roles: ['Teacher', 'Accountant'], grants: [grant('Teacher', 'staff'), grant('Accountant', 'admin')], isActive: true }] }
+        : base(url),
+    )
+    renderPage()
+    const card = await screen.findByRole('region', { name: 'Roles at this school' })
+    const items = await within(card).findAllByRole('listitem')
+    expect(items.map((li) => li.textContent)).toEqual(['TeacherFrom the job', 'AccountantAdded by an admin'])
+    expect(within(card).getByRole('button', { name: 'Add role' })).toBeInTheDocument()
+    expect(screen.getByText('Security Status')).toBeInTheDocument()
   })
 })
