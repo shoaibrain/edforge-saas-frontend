@@ -74,13 +74,17 @@ export function useBillMany(args: {
     const group = n === 0 ? 'not_applicable' : cycle === 'once' ? 'once' : cycle === periodKind ? 'due' : periodKind === 'month' ? 'other_cycle' : 'inside'
     const total = who.count
     const reached = reach.byFee.get(row.fee.id)
+    const optIn = row.fee.assignmentMode === 'opt_in'
     const text =
       choices.ticked.has(row.key) && reached !== undefined
         ? [t('bill.fees.reachOf', { count: reached, total }), have(row.fee.id) > 0 ? t('bill.fees.have', { count: have(row.fee.id) }) : ''].filter(Boolean).join(' · ')
-        : n === total
-          ? t('bill.fees.reachAll', { total })
-          : t('bill.fees.reachOf', { count: n, total })
-    return { row, group, reach: text, blocked: row.fee.feeType === 'transport' ? t('bill.fees.noRiders') : undefined }
+        : optIn
+          ? t('bill.fees.optInEach')
+          : n === total
+            ? t('bill.fees.reachAll', { total })
+            : t('bill.fees.reachOf', { count: n, total })
+    // A route fee billed by grade has no riders recorded; an opt-in fee bills the students assigned to it.
+    return { row, group, reach: text, blocked: row.fee.feeType === 'transport' && !optIn ? t('bill.fees.noRiders') : undefined }
   })
 
   const keys = useRef(new Map<string, string>())

@@ -821,6 +821,9 @@ importers:
 
   packages/finance-services:
     dependencies:
+      '@aibrains/shared-types':
+        specifier: ^0.107.0
+        version: 0.107.0(zod@3.24.4)
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../api-client

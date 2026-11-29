@@ -181,6 +181,20 @@ export {
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
 export {
+  bulkFeeAssignments,
+  endFeeAssignment,
+  getFeeAssignments,
+  getStudentFeeAssignments,
+} from './services/fee-assignments.service'
+export type { FeeAssignmentListStatus } from './services/fee-assignments.service'
+export {
+  feeAssignmentKeys,
+  useFeeAssignments,
+  useStudentFeeAssignments,
+  useBulkFeeAssignments,
+  useEndFeeAssignment,
+} from './hooks/useFeeAssignments'
+export {
   getStudentBillableFees,
   previewInvoice,
   isUnsupportedRoute,

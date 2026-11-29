@@ -28,6 +28,7 @@ import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
 import { FeesList } from '../../components/configuration/fees-page/FeesList'
 import { FeeQuickLook, type FeeAction } from '../../components/configuration/fees-page/FeeQuickLook'
 import { FeeActionDialog } from '../../components/configuration/fees-page/FeeActionDialog'
+import { FeeAssignmentsDrawer } from '../../components/configuration/fee-assignments/FeeAssignmentsDrawer'
 import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
@@ -64,7 +65,7 @@ export default function FeeStructuresPage() {
   const agreements = useSchoolAgreements(schoolId).data?.items
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
 
-  const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price'> } | null>(null)
+  const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
   const ready = settingsReady && feesQuery.isSuccess && (invoicesQuery.isSuccess || !year)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
@@ -77,6 +78,7 @@ export default function FeeStructuresPage() {
   const entries = useMemo(() => catalogEntries(yearFees, usageByFamily(invoicesQuery.data ?? [], yearFees)), [yearFees, invoicesQuery.data])
   const view = useMemo(() => buildFeesView({ entries, grades: gradeCodes, search }), [entries, gradeCodes, search])
   const selected = search.sel ? view.all.find((e) => e.fee.id === search.sel) : undefined
+  const assigning = search.assign ? view.all.find((e) => e.fee.id === search.assign && e.fee.assignmentMode === 'opt_in')?.fee : undefined
 
   const inForce = useMemo(() => (agreements ?? []).filter((a) => a.status === 'active' && a.effectiveFrom <= today && a.effectiveTo >= today), [agreements, today])
   const agreementsFor = (row: CatalogEntry) => {
@@ -235,7 +237,13 @@ export default function FeeStructuresPage() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.fee.id)}
-                onAction={(a) => (a === 'edit' || a === 'price' ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } }) : setAction({ row: selected, action: a }))}
+                onAction={(a) =>
+                  a === 'assign'
+                    ? set({ assign: selected.fee.id })
+                    : a === 'edit' || a === 'price'
+                      ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } })
+                      : setAction({ row: selected, action: a })
+                }
               />
             </div>
           )}
@@ -243,6 +251,8 @@ export default function FeeStructuresPage() {
       )}
       </>
       )}
+
+      {assigning && <FeeAssignmentsDrawer fee={assigning} schoolId={schoolId} onClose={() => set({ assign: undefined })} />}
 
       {action && (
         <FeeActionDialog

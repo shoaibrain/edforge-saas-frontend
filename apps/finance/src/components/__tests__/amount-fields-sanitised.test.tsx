@@ -19,6 +19,7 @@ vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useFeeStructures: () => ({ data: [] }),
   useGradeCounts: () => ({ data: [] }),
+  useFeeAssignments: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))

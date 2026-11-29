@@ -45,6 +45,9 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   AGREEMENT_ACTIVATION_TENANT_ADMIN_ONLY: 'financeErrors.agreementActivationTenantAdminOnly',
   AGREEMENT_COVERS_TAXED_FEE: 'financeErrors.agreementCoversTaxedFee',
   AGREEMENT_COVERS_DRAFT: 'financeErrors.agreementCoversDraft',
+  FEE_NOT_OPT_IN: 'financeErrors.feeNotOptIn',
+  FEE_NOT_ASSIGNED: 'financeErrors.feeNotAssigned',
+  FEE_ASSIGNMENT_NOT_FOUND: 'financeErrors.feeAssignmentNotFound',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */

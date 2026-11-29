@@ -13,7 +13,7 @@ import type { FeeStructure } from '@edforge/types'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Checkbox, DateInput, Field, Input, Select, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useCreateFeeStructure, useFeeStructures, useGradeCounts, useUpdateFeeStructure } from '@edforge/finance-services'
+import { useAcademicYears, useCreateFeeStructure, useFeeAssignments, useFeeStructures, useGradeCounts, useUpdateFeeStructure } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -69,7 +69,12 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
   const dup = duplicateOf(d, fees, fee?.id)
   const grades = fee?.gradeLevels?.length ? [...new Set([...gradeCodes, ...fee.gradeLevels])] : gradeCodes
   const picked = d.allGrades ? grades : d.grades
-  const children = (counts ?? []).filter((c) => picked.includes(c.gradeLevel)).reduce((n, c) => n + c.count, 0)
+  const assigned = useFeeAssignments(schoolId, d.optIn && fee ? fee.id : null).data
+  // An opt-in fee bills the students assigned to it, not whole grades.
+  const children = d.optIn
+    ? (assigned?.length ?? 0)
+    : (counts ?? []).filter((c) => picked.includes(c.gradeLevel)).reduce((n, c) => n + c.count, 0)
+  const childrenKnown = d.optIn ? !fee || !!assigned : !!counts
 
   const months = useMemo(() => (year?.startDate ? yearMonths(year.startDate, calendar) : []), [year?.startDate, calendar])
   const startIndex = Math.max(0, months.findIndex((m) => { const s = monthOf(d.effectiveFrom, calendar); return m.year === s.year && m.month === s.month }))
@@ -156,8 +161,16 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
             {editing && <Link to="/configuration/fee-structures/$feeId/price" params={{ feeId: fee.id }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('changePriceLink')}</Link>}
           </Section>
 
-          <Section title={k('who')} sub={touched && errors.grades ? undefined : k('whoSub', { count: children })}>
-            <Checkbox label={k('allGrades')} checked={d.allGrades} onChange={(e) => put({ allGrades: e.target.checked })} />
+          <Section title={k('who')} sub={touched && errors.grades ? undefined : d.optIn ? k('whoSubOptIn', { count: children }) : k('whoSub', { count: children })}>
+            <span role="group" aria-label={k('appliesTo')} className="flex flex-wrap gap-2">
+              {([false, true] as const).map((optIn) => (
+                <button key={String(optIn)} type="button" aria-pressed={d.optIn === optIn} className={cn(SEG, d.optIn === optIn ? SEG_ON : SEG_OFF)} onClick={() => put({ optIn })}>
+                  {k(optIn ? 'appliesOptIn' : 'appliesGrade')}
+                </button>
+              ))}
+            </span>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{k(d.optIn ? 'appliesOptInHelp' : 'appliesGradeHelp')}</p>
+            <Checkbox label={k(d.optIn ? 'allGradesOptIn' : 'allGrades')} checked={d.allGrades} onChange={(e) => put({ allGrades: e.target.checked })} />
             {!d.allGrades && (
               <span role="group" aria-label={k('grades')} className="flex flex-wrap gap-1.5">
                 {grades.map((g) => {
@@ -172,7 +185,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
               </span>
             )}
             {shownError('grades') && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{shownError('grades')}</p>}
-            {isChosen(d.feeType) && <p className="text-sm text-[rgb(var(--text-secondary))]">{k('chosen')}</p>}
+            {isChosen(d.feeType) && !d.optIn && <p className="text-sm text-[rgb(var(--text-secondary))]">{k('chosen')}</p>}
             <Checkbox label={k('newOnly')} description={k('newOnlyHelp')} checked={d.newOnly} onChange={(e) => put({ newOnly: e.target.checked })} />
           </Section>
 
@@ -209,8 +222,8 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
               )}
               <dl className="flex flex-col gap-1.5 text-sm">
                 <Row a={k('perBill')} b={money(preview.perBill)} />
-                <Row a={k('childrenIn')} b={counts ? String(children) : '—'} />
-                <Row a={k('restOfYear', { from: dayLabel(d.effectiveFrom, calendar, lang), count: preview.billsLeft })} b={counts ? money(preview.restOfYear * children) : '—'} />
+                <Row a={k(d.optIn ? 'assignedIn' : 'childrenIn')} b={childrenKnown ? String(children) : '—'} />
+                <Row a={k('restOfYear', { from: dayLabel(d.effectiveFrom, calendar, lang), count: preview.billsLeft })} b={childrenKnown ? money(preview.restOfYear * children) : '—'} />
               </dl>
             </div>
           </div>

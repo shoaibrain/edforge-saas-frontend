@@ -6,8 +6,9 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { StackBar, cn } from '@edforge/ui'
-import { appliesToGrade, dayLabel, feeGroupOf, perBill, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
+import { appliesToGrade, dayLabel, perBill, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
 import { GROUP_TONE, gradeSpan, type FeesGroup } from './fees-view'
+import { OptInBadge } from './OptInBadge'
 
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
@@ -90,7 +91,7 @@ export function FeesList(p: {
                       <span className="mt-1 flex flex-wrap gap-1">
                         {fee.autoApplyOnEnrollment && fee.isActive && <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{k('tags.onEnrolment')}</span>}
                         {!!fee.enrollmentTypes?.length && <span className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{k('tags.newOnly')}</span>}
-                        {feeGroupOf(fee) === 'transport' && <span className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{k('tags.optIn')}</span>}
+                        {fee.assignmentMode === 'opt_in' && <OptInBadge feeId={fee.id} />}
                         {taxed && <span className={cn(TAG, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>{k('tags.tax', { type: fee.taxType, rate: fee.taxRate })}</span>}
                         {row.copies > 1 && <span className={cn(TAG, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')}>{k('tags.copies', { count: row.copies })}</span>}
                         {row.standing === 'test' && <span className={cn(TAG, 'border border-dashed border-[rgb(var(--border-primary))] italic text-[rgb(var(--text-tertiary))]')}>{k('tags.test')}</span>}
@@ -108,7 +109,10 @@ export function FeesList(p: {
                       <span className="flex gap-0.5" aria-hidden="true">
                         {p.grades.map((gr) => <i key={gr} className={cn('block h-2.5 flex-1 rounded-sm', appliesToGrade(fee, gr) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]')} />)}
                       </span>
-                      <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">{gradeSpan(fee, p.grades, p.gradeLabel, k('table.allGrades'))}</span>
+                      <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
+                        {gradeSpan(fee, p.grades, p.gradeLabel, k('table.allGrades'))}
+                        {fee.assignmentMode === 'opt_in' && ` · ${k('table.chosenStudents')}`}
+                      </span>
                     </td>
                     <td className={cn(TD, side)}>
                       <span className="block whitespace-nowrap">{fee.effectiveFrom ? dayLabel(fee.effectiveFrom, p.calendar, p.lang) : '—'}</span>

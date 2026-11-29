@@ -15,7 +15,7 @@ import type { GenerateInvoiceDto, InvoiceBlocker, InvoiceNotice } from '@edforge
 export interface BillableFee {
   feeStructureId: string
   applies: boolean
-  notApplicableReason?: 'grade' | 'enrollment_type'
+  notApplicableReason?: 'grade' | 'enrollment_type' | 'not_assigned'
   /** Already on one of the student's invoices, by the server's own duplicate guards. */
   billed?: { invoiceId: string; invoiceNumber: string; billingPeriod?: string; status: string }
   /** Billed automatically when the student enrolls. */

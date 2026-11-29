@@ -1,0 +1,76 @@
+/**
+ * #701: a student's opt-in fees on the account page, with End, Change and Add.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+
+const h = vi.hoisted(() => ({
+  bulk: vi.fn(),
+  end: vi.fn(),
+  items: [] as unknown[],
+  canEdit: true,
+}))
+
+const fee = (id: string, name: string, amount: number) => ({ id, name, amount, taxRate: 0, taxType: 'none', frequency: 'monthly', feeType: 'transport', isActive: true, assignmentMode: 'opt_in' })
+
+vi.mock('@edforge/finance-services', () => ({
+  useStudentFeeAssignments: () => ({ data: h.items, isLoading: false, isError: false }),
+  useFeeStructures: () => ({ data: [fee('bus-a', 'Bus · Route A', 1500), fee('bus-b', 'Bus · Route B', 1800)] }),
+  useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
+  useEndFeeAssignment: () => ({ mutateAsync: h.end, isPending: false }),
+}))
+vi.mock('@edforge/abac', () => ({ usePermission: () => h.canEdit }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-29' }))
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
+}))
+
+import { AccountOptionalFees } from '../AccountOptionalFees'
+
+const settings = { calendarSystem: 'gregorian', locale: 'en-US', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD' } as never
+const format = (n: number) => `NPR ${n}`
+
+beforeEach(() => {
+  h.bulk.mockReset().mockResolvedValue({ action: 'assign', changed: ['stu-1'], unchanged: [], failed: [] })
+  h.end.mockReset().mockResolvedValue({})
+  h.items = [{ feeStructureId: 'bus-a', studentId: 'stu-1', effectiveFrom: '2026-10-01', status: 'active' }]
+  h.canEdit = true
+})
+afterEach(cleanup)
+
+const render1 = () => render(<AccountOptionalFees schoolId="s-1" studentId="stu-1" settings={settings} format={format} />)
+
+describe('AccountOptionalFees', () => {
+  it('lists the fee the student is assigned, with its price', () => {
+    render1()
+    expect(screen.getByText(/Bus · Route A · NPR 1500/)).toBeInTheDocument()
+  })
+
+  it('ends an assignment after a confirm', async () => {
+    render1()
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.end' }))
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.endYes' }))
+    await vi.waitFor(() => expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' }))
+    expect(h.bulk).not.toHaveBeenCalled()
+  })
+
+  it('changes to another route: ends the current one, then assigns the new one from today', async () => {
+    render1()
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.change' }))
+    fireEvent.click(screen.getByRole('button', { name: /studentAccount\.aside\.optionalFees\.changeTo/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /Bus · Route B/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
+    await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
+    expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' })
+    expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus-b', dto: { studentIds: ['stu-1'], action: 'assign', effectiveFrom: '2026-11-29' } })
+    expect(h.end.mock.invocationCallOrder[0]).toBeLessThan(h.bulk.mock.invocationCallOrder[0])
+  })
+
+  it('offers no write controls without billing edit', () => {
+    h.canEdit = false
+    render1()
+    expect(screen.queryByRole('button', { name: 'studentAccount.aside.optionalFees.end' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'studentAccount.aside.optionalFees.add' })).not.toBeInTheDocument()
+  })
+})

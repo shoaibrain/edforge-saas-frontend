@@ -15,15 +15,22 @@ import type {
   AgreementAuditAction,
   BillingAgreement,
   BillingAgreementListCounts,
+  FeeAssignmentMode,
   Invoice as SharedInvoice,
 } from '@aibrains/shared-types'
 
 export type {
   AgreementAuditAction,
   AgreementDateRefusalCode,
+  BulkStudentFeeAssignmentDto,
+  BulkStudentFeeAssignmentResult,
+  FeeAssignmentMode,
   InvoiceBlocker,
   InvoiceBlockerCode,
   InvoiceNotice,
+  StudentFeeAssignment,
+  StudentFeeAssignmentFailureCode,
+  StudentFeeAssignmentStatus,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -77,6 +84,8 @@ export interface FeeStructure {
   versionParentId?: string
   /** Who this fee is for (empty = everyone). */
   enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  /** `grade` bills every student in the grades; `opt_in` only the students assigned to it. Absent means `grade`. */
+  assignmentMode?: FeeAssignmentMode
   createdAt: string
   updatedAt: string
 }
@@ -99,6 +108,7 @@ export interface CreateFeeStructureDto {
   effectiveTo?: string
   /** Who the fee is for (empty = everyone). */
   enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  assignmentMode?: FeeAssignmentMode
 }
 
 export interface UpdateFeeStructureDto {
@@ -115,6 +125,7 @@ export interface UpdateFeeStructureDto {
   effectiveFrom?: string
   effectiveTo?: string
   enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  assignmentMode?: FeeAssignmentMode
   /** Why a fee was retired or repriced; kept in the audit trail. */
   reason?: string
 }

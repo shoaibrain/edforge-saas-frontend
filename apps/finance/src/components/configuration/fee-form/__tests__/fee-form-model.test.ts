@@ -56,3 +56,25 @@ describe('toCreate and toUpdate', () => {
     expect(toUpdate(draftOf(f), f)).toEqual({})
   })
 })
+
+describe('opt-in fees (#701)', () => {
+  const base = { ...emptyDraft({ academicYearId: 'y', today: '2026-11-22', kind: 'bs' }), name: 'Bus · Route A', amountText: '1500', feeType: 'transport' as const }
+
+  it('needs no grade: any student can be assigned', () => {
+    expect(validate({ ...base, optIn: true })).toEqual({})
+    expect(validate({ ...base, optIn: false })).toEqual({ grades: 'gradesRequired' })
+  })
+
+  it('creates with the assignment mode', () => {
+    expect(toCreate({ ...base, optIn: true }, '2083', 'NPR')).toMatchObject({ assignmentMode: 'opt_in', gradeLevels: [] })
+    expect(toCreate({ ...base, grades: ['1'] }, '2083', 'NPR')).toMatchObject({ assignmentMode: 'grade', gradeLevels: ['1'] })
+  })
+
+  it('reads the mode back and sends it only when it changed', () => {
+    const bus = fee('bus', { feeType: 'transport', assignmentMode: 'opt_in', gradeLevels: [] })
+    expect(draftOf(bus).optIn).toBe(true)
+    expect(draftOf(fee('pri')).optIn).toBe(false)
+    expect(toUpdate(draftOf(bus), bus)).toEqual({})
+    expect(toUpdate({ ...draftOf(bus), optIn: false }, bus)).toEqual({ assignmentMode: 'grade' })
+  })
+})
