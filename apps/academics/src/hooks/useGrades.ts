@@ -39,6 +39,7 @@ import {
   type BulkFinalizeResponse,
 } from '../services/academics.service'
 import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
+import { perClassroomGate } from '../lib/request-gate'
 
 // ============================================================================
 // QUERY KEYS
@@ -173,7 +174,7 @@ export function useBulkSectionGrades(
   return useQueries({
     queries: sectionIds.map((sectionId) => ({
       queryKey: gradeKeys.sectionGrade(sectionId, params),
-      queryFn: () => getSectionGrades(sectionId, params),
+      queryFn: ({ signal }) => perClassroomGate(() => getSectionGrades(sectionId, params), signal),
       enabled: enabled && !!sectionId && !!params.schoolId,
       staleTime: 60 * 1000,
     })),

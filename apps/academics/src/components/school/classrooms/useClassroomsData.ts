@@ -29,6 +29,7 @@ import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school
 import type { ClassroomRow } from '../../../lib/school/classrooms'
 import type { SectionWave1 } from '../../../types/wave1'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
+import { perClassroomGate } from '../../../lib/request-gate'
 import { schoolToday } from '@edforge/date-utils'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'
@@ -94,7 +95,18 @@ function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: bool
   return query
 }
 
-export function useClassroomsData(schoolId: string, yearParam: string | undefined, termParam?: string, dayParam?: string): ClassroomsData {
+export interface ClassroomsDataOptions {
+  /** Read each classroom's attendance for the day. The gradebook never shows it. */
+  attendance?: boolean
+}
+
+export function useClassroomsData(
+  schoolId: string,
+  yearParam: string | undefined,
+  termParam?: string,
+  dayParam?: string,
+  { attendance = true }: ClassroomsDataOptions = {},
+): ClassroomsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const calendarSystem = regional?.calendarSystem ?? 'gregorian'
@@ -157,8 +169,9 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
   const todayRecords = useQueries({
     queries: openIds.map((sectionId) => ({
       queryKey: sectionAttendanceKeys.records(sectionId, schoolId, day),
-      queryFn: async () => (await getSectionAttendanceByDate(sectionId, schoolId, day)).items,
-      enabled: !!schoolId && todayKind === 'school',
+      queryFn: ({ signal }) =>
+        perClassroomGate(async () => (await getSectionAttendanceByDate(sectionId, schoolId, day)).items, signal),
+      enabled: attendance && !!schoolId && todayKind === 'school',
       staleTime: 30 * 1000,
     })),
   })
