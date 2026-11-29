@@ -283,6 +283,8 @@ export interface FeesSearch {
   grade?: string
   per?: 'term' | 'month'
   sel?: string
+  /** An opt-in fee whose students are being assigned. */
+  assign?: string
 }
 
 export function validateFeesSearch(raw: Raw): FeesSearch {
@@ -296,6 +298,7 @@ export function validateFeesSearch(raw: Raw): FeesSearch {
     grade: str(raw.grade),
     per: oneOf(raw.per, ['term', 'month'] as const),
     sel: str(raw.sel),
+    assign: str(raw.assign),
   }
 }
 

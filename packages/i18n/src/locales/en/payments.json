@@ -1243,7 +1243,37 @@
       "account": "Account",
       "opened": "Opened",
       "updated": "Last updated",
-      "accountId": "Account ID"
+      "accountId": "Account ID",
+      "optionalFees": {
+        "title": "Optional fees",
+        "add": "Add",
+        "loading": "Loading optional fees…",
+        "loadFailed": "Optional fees could not be loaded.",
+        "none": "No optional fee assigned.",
+        "unknownFee": "A fee no longer in the catalogue",
+        "since": "Since {{date}}",
+        "until": "until {{date}}",
+        "change": "Change",
+        "end": "End",
+        "endConfirm": "End {{fee}} from today? Bills from tomorrow leave it out.",
+        "changeTo": "Change to",
+        "addWhich": "Choose a fee",
+        "fromToday": "Starts today.",
+        "cancel": "Cancel",
+        "endYes": "End it",
+        "changeYes": "Change",
+        "addYes": "Add",
+        "ended": "Optional fee ended",
+        "changed": "Optional fee changed",
+        "added": "Optional fee added",
+        "failed": "That change could not be saved. Try again.",
+        "per": {
+          "monthly": "/mo",
+          "quarterly": "/term",
+          "annual": "/yr",
+          "one_time": " once"
+        }
+      }
     },
     "statementPicker": {
       "short": "Statement",
@@ -1498,7 +1528,10 @@
       "gone": "It no longer exists.",
       "changed": "Someone changed it at the same moment. Try again.",
       "failed": "It could not be cancelled. Try again."
-    }
+    },
+    "feeNotOptIn": "This fee bills by grade, so students cannot be assigned to it. Set it to apply only to assigned students first.",
+    "feeNotAssigned": "This student is not assigned to an optional fee on this bill for the billing date. Assign them, or leave the fee off.",
+    "feeAssignmentNotFound": "That student is not assigned to this fee."
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -2106,7 +2139,9 @@
         "billed": "Already billed",
         "not_applicable": "Doesn't apply to {{who}}"
       },
-      "have": "{{count}} already have it"
+      "have": "{{count}} already have it",
+      "notAssigned": "not assigned to this student",
+      "optInEach": "billed to each assigned student"
     },
     "cycle": {
       "monthly": "Monthly",
@@ -2174,7 +2209,8 @@
       "unavailable_other": "{{count}} students could not be priced and are left out.",
       "perMonth": "{{count}} months picked: each student gets one invoice per month.",
       "eachSome": "{{count}} at {{amount}}",
-      "byAgreement": "{{count}} by agreement"
+      "byAgreement": "{{count}} by agreement",
+      "optInMatched": "optional fees matched per student"
     },
     "dock": {
       "due": "Due",
@@ -3182,7 +3218,8 @@
       "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
       "draftsOnly_one": "1 draft, not sent",
       "draftsOnly_other": "{{count}} drafts, not sent",
-      "neverBilled": "Never billed"
+      "neverBilled": "Never billed",
+      "chosenStudents": "assigned students only"
     },
     "per": {
       "monthly": "a month",
@@ -3199,7 +3236,10 @@
       "copies_one": "1 copy",
       "copies_other": "{{count}} copies",
       "test": "Test record",
-      "retired": "Retired"
+      "retired": "Retired",
+      "optInCount_one": "Opt-in · 1 student",
+      "optInCount_other": "Opt-in · {{count}} students",
+      "optInCount": "Opt-in · {{count}} students"
     },
     "quick": {
       "label": "Fee quick look",
@@ -3238,7 +3278,9 @@
       "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
       "noteRetired": "Retired: no new bills. Every bill it made stays.",
       "price": "Change price",
-      "replaced": "replaced from {{date}}"
+      "replaced": "replaced from {{date}}",
+      "assign": "Manage students",
+      "assignedOnly": "Assigned students only"
     },
     "dialog": {
       "cancel": "Cancel",
@@ -3399,7 +3441,16 @@
       "yearRequired": "Pick the academic year",
       "fromRequired": "Pick when it starts",
       "toAfterFrom": "Must be after the start"
-    }
+    },
+    "appliesTo": "Applies to",
+    "appliesGrade": "All students in the chosen grades",
+    "appliesOptIn": "Only students you assign",
+    "appliesGradeHelp": "Every student in these grades is billed this fee.",
+    "appliesOptInHelp": "For a service only some students take, such as a bus route, hostel, meals or a club. Bills include it for the students assigned to it.",
+    "allGradesOptIn": "Any grade can be assigned",
+    "whoSubOptIn_one": "1 student assigned",
+    "whoSubOptIn_other": "{{count}} students assigned",
+    "assignedIn": "Students assigned now"
   },
   "priceChange": {
     "title": "Change the price of {{name}}",
@@ -4241,5 +4292,41 @@
     "refused": "Your role can't see the school year, so this page can't be shown. Ask an administrator for access.",
     "failed": "The school years couldn't be loaded.",
     "retry": "Try again"
+  },
+  "feeAssignments": {
+    "title": "Students on {{fee}}",
+    "subtitle_one": "1 student assigned",
+    "subtitle_other": "{{count}} students assigned",
+    "help": "Bills include this fee for each assigned student from the start date. Ending an assignment stops it from today.",
+    "from": "Starts on",
+    "search": "Find a student",
+    "grades": "Grades",
+    "allGrades": "All grades",
+    "loading": "Loading students…",
+    "none": "No student matches.",
+    "students": "Students",
+    "selectAll": "Select every student shown",
+    "shown_one": "1 student shown",
+    "shown_other": "{{count}} students shown",
+    "pick": "Select {{name}}",
+    "since": "since {{date}}",
+    "selected_one": "1 selected",
+    "selected_other": "{{count}} selected",
+    "assign_one": "Assign 1 student",
+    "assign_other": "Assign {{count}} students",
+    "end_one": "End for 1 student",
+    "end_other": "End for {{count}} students",
+    "unknownStudent": "Student no longer active",
+    "result": {
+      "assigned_one": "1 student assigned",
+      "assigned_other": "{{count}} students assigned",
+      "ended_one": "1 assignment ended",
+      "ended_other": "{{count}} assignments ended",
+      "unchanged_one": "1 already so",
+      "unchanged_other": "{{count}} already so",
+      "failed_one": "1 not in this school",
+      "failed_other": "{{count}} not in this school"
+    },
+    "error": "The assignment could not be saved. Try again."
   }
 }

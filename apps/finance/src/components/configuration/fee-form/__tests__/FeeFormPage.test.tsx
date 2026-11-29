@@ -14,6 +14,7 @@ vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useFeeStructures: () => ({ data: h.fees }),
   useGradeCounts: () => ({ data: [{ gradeLevel: '1', count: 24 }, { gradeLevel: '2', count: 22 }] }),
+  useFeeAssignments: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: h.create, isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
 }))
@@ -76,5 +77,16 @@ describe('FeeFormPage', () => {
     type(/feeForm\.name/, 'Tuition · Lower primary')
     fireEvent.click(screen.getByRole('button', { name: 'feeForm.save' }))
     await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { name: 'Tuition · Lower primary' } }))
+  })
+
+  it('makes an opt-in fee that bills only assigned students', async () => {
+    render(<FeeFormPage />)
+    type(/feeForm\.name/, 'Bus · Route A')
+    type(/feeForm\.amount/, '1500')
+    fireEvent.click(screen.getByRole('button', { name: 'feeForm.appliesOptIn' }))
+    expect(screen.getByText('feeForm.appliesOptInHelp')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'feeForm.add' }))
+    await vi.waitFor(() => expect(h.create).toHaveBeenCalled())
+    expect(h.create.mock.calls[0][0]).toMatchObject({ name: 'Bus · Route A', assignmentMode: 'opt_in', gradeLevels: [] })
   })
 })

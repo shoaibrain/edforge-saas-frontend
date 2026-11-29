@@ -21,6 +21,9 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccounts: () => ({ data: h.accounts, isLoading: false, error: null, refetch: vi.fn() }),
   useStudentInvoiceHistory: () => ({ data: h.invoices, isLoading: false, isError: false, isSuccess: true, refetch: vi.fn() }),
   useCurrentAcademicYear: () => ({ data: null }),
+  useStudentFeeAssignments: () => ({ data: [], isLoading: false, isError: false }),
+  useBulkFeeAssignments: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useEndFeeAssignment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAccountStatement: (_s: string, _a: string, params: unknown) => {
     h.statementParams.push(params)
     return { data: h.statement, isLoading: false, isError: false, refetch: vi.fn() }

@@ -35,6 +35,8 @@ export interface FeeDraft {
   effectiveTo: string
   autoApply: boolean
   proRate: boolean
+  /** Billed only to the students assigned to it (assignmentMode `opt_in`). */
+  optIn: boolean
 }
 
 export type FeeField = 'name' | 'description' | 'amount' | 'grades' | 'academicYearId' | 'effectiveFrom' | 'effectiveTo'
@@ -69,6 +71,7 @@ export function emptyDraft(input: { academicYearId: string; today: string; yearE
     effectiveTo: input.yearEnd?.slice(0, 10) ?? '',
     autoApply: false,
     proRate: true,
+    optIn: false,
   }
 }
 
@@ -88,6 +91,7 @@ export function draftOf(fee: FeeStructure): FeeDraft {
     effectiveTo: fee.effectiveTo?.slice(0, 10) ?? '',
     autoApply: !!fee.autoApplyOnEnrollment,
     proRate: !!fee.proRateOnMidTermEntry,
+    optIn: fee.assignmentMode === 'opt_in',
   }
 }
 
@@ -115,19 +119,25 @@ export function validate(draft: FeeDraft): Partial<Record<FeeField, string>> {
   if (!draft.amountText.trim() || !(amount > 0)) out.amount = 'amountRequired'
   else if (amount > 10_000_000) out.amount = 'amountMax'
   else if (Math.round(amount * 100) !== amount * 100) out.amount = 'amountDecimals'
-  if (!draft.allGrades && draft.grades.length === 0) out.grades = 'gradesRequired'
+  // An opt-in fee with no grade chosen can be assigned to a student of any grade.
+  if (!draft.optIn && !draft.allGrades && draft.grades.length === 0) out.grades = 'gradesRequired'
   if (!draft.academicYearId) out.academicYearId = 'yearRequired'
   if (!draft.effectiveFrom) out.effectiveFrom = 'fromRequired'
   if (draft.effectiveTo && draft.effectiveFrom && draft.effectiveTo <= draft.effectiveFrom) out.effectiveTo = 'toAfterFrom'
   return out
 }
 
+function gradeLevelsOf(draft: FeeDraft): string[] {
+  return draft.allGrades ? [] : [...draft.grades]
+}
+
 function asFee(draft: FeeDraft): FeeStructure {
   return {
     id: '', schoolId: '', name: draft.name, academicYear: '', academicYearId: draft.academicYearId, feeType: draft.feeType,
     amount: amountOf(draft), currency: '', taxRate: taxRateOf(draft.taxType), taxType: draft.taxType, frequency: draft.frequency,
-    gradeLevels: draft.allGrades ? [] : [...draft.grades], isActive: true, autoApplyOnEnrollment: draft.autoApply,
+    gradeLevels: gradeLevelsOf(draft), isActive: true, autoApplyOnEnrollment: draft.autoApply,
     enrollmentTypes: draft.newOnly ? ['new_admission'] : [], effectiveFrom: draft.effectiveFrom, createdAt: '', updatedAt: '',
+    assignmentMode: draft.optIn ? 'opt_in' : 'grade',
   }
 }
 
@@ -172,7 +182,7 @@ export function toCreate(draft: FeeDraft, academicYearName: string, currency: st
     taxType: draft.taxType,
     taxRate: taxRateOf(draft.taxType),
     frequency: draft.frequency,
-    gradeLevels: draft.allGrades ? [] : [...draft.grades],
+    gradeLevels: gradeLevelsOf(draft),
     autoApplyOnEnrollment: draft.autoApply,
     proRateOnMidTermEntry: draft.proRate,
     effectiveFrom: draft.effectiveFrom,
@@ -180,6 +190,7 @@ export function toCreate(draft: FeeDraft, academicYearName: string, currency: st
     academicYear: academicYearName,
     academicYearId: draft.academicYearId,
     ...(draft.newOnly && { enrollmentTypes: ['new_admission'] }),
+    assignmentMode: draft.optIn ? 'opt_in' : 'grade',
   }
 }
 
@@ -190,9 +201,10 @@ export function toUpdate(draft: FeeDraft, fee: FeeStructure): UpdateFeeStructure
   if (draft.name.trim() !== before.name) out.name = draft.name.trim()
   if (draft.description.trim() !== before.description) out.description = draft.description.trim()
   if (draft.frequency !== before.frequency) out.frequency = draft.frequency
-  const grades = draft.allGrades ? [] : [...draft.grades].sort()
+  const grades = gradeLevelsOf(draft).sort()
   const was = before.allGrades ? [] : [...before.grades].sort()
   if (grades.join(',') !== was.join(',')) out.gradeLevels = grades
+  if (draft.optIn !== before.optIn) out.assignmentMode = draft.optIn ? 'opt_in' : 'grade'
   if (draft.newOnly !== before.newOnly) out.enrollmentTypes = draft.newOnly ? ['new_admission'] : []
   if (draft.autoApply !== before.autoApply) out.autoApplyOnEnrollment = draft.autoApply
   if (draft.proRate !== before.proRate) out.proRateOnMidTermEntry = draft.proRate

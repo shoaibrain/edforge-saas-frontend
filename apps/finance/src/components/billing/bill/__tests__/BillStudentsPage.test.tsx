@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   draftTotals: { count: 0, amount: 0 },
   summaryArgs: [] as unknown[],
   labCovered: false,
+  labNotAssigned: false,
+  previewBlockers: [] as unknown[],
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -53,7 +55,9 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentBillableFees: () => ({
       data: { gradeLevel: '9', fees: [
         { feeStructureId: 'tech', applies: true, autoAppliedAtEnrollment: false },
-        { feeStructureId: 'lab', applies: true, autoAppliedAtEnrollment: false, ...(h.labCovered ? { agreementCovered: { agreementId: 'agr-1' } } : {}) },
+        h.labNotAssigned
+          ? { feeStructureId: 'lab', applies: false, notApplicableReason: 'not_assigned', autoAppliedAtEnrollment: false }
+          : { feeStructureId: 'lab', applies: true, autoAppliedAtEnrollment: false, ...(h.labCovered ? { agreementCovered: { agreementId: 'agr-1' } } : {}) },
         { feeStructureId: 'adm', applies: true, autoAppliedAtEnrollment: false, billed: { invoiceId: 'i0', invoiceNumber: 'INV-0018', status: 'issued' } },
         { feeStructureId: 'probe', applies: true, autoAppliedAtEnrollment: false },
       ] },
@@ -61,7 +65,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     }),
     useInvoicePreview: (_s: string, dto: unknown) => {
       h.previewDto = dto
-      return { data: dto ? { lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }], subtotal: 1000, discountTotal: 0, taxTotal: 0, total: 1000, blockers: [] } : undefined, isFetching: false, isError: false }
+      return { data: dto ? { lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }], subtotal: 1000, discountTotal: 0, taxTotal: 0, total: 1000, blockers: h.previewBlockers } : undefined, isFetching: false, isError: false }
     },
     useGenerateInvoice: () => ({ mutateAsync: h.generate }),
     useBulkGenerateInvoices: () => ({ mutateAsync: h.bulk }),
@@ -113,6 +117,8 @@ beforeEach(() => {
   h.issue.mockReset().mockResolvedValue({ issued: 4, failedIds: [] })
   h.invoices = []
   h.labCovered = false
+  h.labNotAssigned = false
+  h.previewBlockers = []
   h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
@@ -170,6 +176,23 @@ describe('Bill students: one child', () => {
     const call = h.generate.mock.calls[0]![0]
     expect(call.data.feeStructureIds).toContain('lab')
     expect(call.overrideAgreement).toBeUndefined()
+  })
+
+  it('an opt-in fee the student is not assigned to starts unticked and says why', async () => {
+    h.labNotAssigned = true
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
+    const group = await screen.findByText(/Doesn.t apply/)
+    expect(screen.queryByRole('checkbox', { name: 'Bill Computer Lab Fee', checked: true })).toBeNull()
+    fireEvent.click(within(group.closest('li')!).getByRole('button', { name: 'Show' }))
+    expect(screen.getByText('not assigned to this student')).toBeInTheDocument()
+  })
+
+  it('words a FEE_NOT_ASSIGNED refusal instead of showing the server text', async () => {
+    h.previewBlockers = [{ code: 'FEE_NOT_ASSIGNED', message: 'raw server text' }]
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect(screen.getAllByText(/not assigned to an optional fee/).length).toBeGreaterThan(0))
+    expect(screen.queryByText('raw server text')).toBeNull()
   })
 
   it('an active agreement opens the override dialog; the override retries with the reason', async () => {

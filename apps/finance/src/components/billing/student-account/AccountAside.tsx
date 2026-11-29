@@ -21,6 +21,7 @@ import { AccountAgreementCard } from './AccountAgreementCard'
 import { AccountAgreementHistory } from './AccountAgreementHistory'
 import { AccountCreditNotes } from './AccountCreditNotes'
 import { AccountFamily } from './AccountFamily'
+import { AccountOptionalFees } from './AccountOptionalFees'
 import type { FamilySummaryResponse } from '@edforge/types'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
@@ -115,6 +116,8 @@ export function AccountAside({
       )}
 
       <AccountAgreementCard schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
+
+      <AccountOptionalFees schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
 
       {managesBilling && <AccountAgreementHistory schoolId={schoolId} studentId={account.studentId} settings={settings} />}
 

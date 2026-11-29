@@ -104,6 +104,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     testLike: looksLikeTest(r.row.fee.name),
     discount: Number(p.choices.discounts[r.row.key]?.amount) || undefined,
   }))
+  // Opt-in fees are matched to each student's assignments by the server, never by grade.
+  const optInTicked = p.side.rows.some((r) => r.row.fee.assignmentMode === 'opt_in' && p.choices.ticked.has(r.row.key))
   const discountRow = discountFor ? rows.find((r) => r.key === discountFor) : undefined
   const extraDup = p.repeats.reduce((n, r) => n + r.extraAmount, 0)
   const verdicts = copyVerdicts(p.repeats, approver)
@@ -246,7 +248,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
               head={k('preview.stackHead', { count: studentsBilled })}
               sub={k('preview.stackSub', { label: p.labels.join(', ') })}
               total={p.manySide.total}
-              grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? (g.agreementPriced > 0 ? k('preview.eachSome', { count: g.invoices - g.agreementPriced, amount: money(g.eachAmount) }) : k('preview.each', { amount: money(g.eachAmount) })) : '', g.agreementPriced > 0 ? k('preview.byAgreement', { count: g.agreementPriced }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : ''].filter(Boolean).join(' · '), total: g.total }))}
+              grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? (g.agreementPriced > 0 ? k('preview.eachSome', { count: g.invoices - g.agreementPriced, amount: money(g.eachAmount) }) : k('preview.each', { amount: money(g.eachAmount) })) : '', g.agreementPriced > 0 ? k('preview.byAgreement', { count: g.agreementPriced }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : '', optInTicked ? k('preview.optInMatched') : ''].filter(Boolean).join(' · '), total: g.total }))}
               warnings={[...(p.manySide.unavailable > 0 ? [k('preview.unavailable', { count: p.manySide.unavailable })] : []), ...(p.labels.length > 1 ? [k('preview.perMonth', { count: p.labels.length })] : [])]}
               checking={p.manySide.checking}
               money={money}

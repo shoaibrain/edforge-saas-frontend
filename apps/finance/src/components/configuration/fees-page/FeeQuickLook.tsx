@@ -10,7 +10,7 @@ import { useFeeStructureVersions } from '@edforge/finance-services'
 import { dayLabel, feeGroupOf, perBill, priceHistory, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
 import { gradeSpan } from './fees-view'
 
-export type FeeAction = 'edit' | 'price' | 'retire' | 'copies' | 'delete' | 'restore'
+export type FeeAction = 'edit' | 'price' | 'retire' | 'copies' | 'delete' | 'restore' | 'assign'
 
 export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang, money, gradeLabel, onClose, returnFocus, onAction }: {
   row: CatalogEntry
@@ -63,6 +63,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
         <div className="flex flex-wrap gap-2">
           {row.standing !== 'retired' && row.standing !== 'test' && fee.isActive && <Button className="flex-1" onClick={() => onAction('price')}>{k('quick.price')}</Button>}
           {row.standing !== 'retired' && <Button variant="secondary" onClick={() => onAction('edit')}>{k('quick.edit')}</Button>}
+          {fee.assignmentMode === 'opt_in' && fee.isActive && <Button variant="outline" onClick={() => onAction('assign')}>{k('quick.assign')}</Button>}
           {end && <Button variant={end === 'restore' ? 'primary' : 'outline'} onClick={() => onAction(end)}>{k(`quick.${end}`)}</Button>}
           {row.copies > 1 && row.standing !== 'retired' && <Button variant="outline" className="w-full" onClick={() => onAction('copies')}>{k('quick.copies', { count: row.copies - 1 })}</Button>}
         </div>
@@ -70,7 +71,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
     >
       {notes.map((n) => <div key={n} role="note" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">{n}</div>)}
       <Block title={k('quick.who')}>
-        <Line a={gradeSpan(fee, grades, gradeLabel, k('table.allGrades'))} b={feeGroupOf(fee) === 'transport' ? k('tags.optIn') : fee.enrollmentTypes?.length ? k('tags.newOnly') : fee.frequency === 'one_time' ? k('quick.whenBilled') : k('quick.everyChild')} />
+        <Line a={gradeSpan(fee, grades, gradeLabel, k('table.allGrades'))} b={fee.assignmentMode === 'opt_in' ? k('quick.assignedOnly') : fee.enrollmentTypes?.length ? k('tags.newOnly') : fee.frequency === 'one_time' ? k('quick.whenBilled') : k('quick.everyChild')} />
         {fee.autoApplyOnEnrollment && <Line a={k('tags.onEnrolment')} b="" />}
         {fee.proRateOnMidTermEntry && <Line a={k('quick.proRate')} b="" />}
       </Block>

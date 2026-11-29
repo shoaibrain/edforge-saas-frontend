@@ -43,7 +43,10 @@ export function useBillOne(args: {
   }
   const verdictOf = (row: CatalogFee): BillableFee => {
     const fromServer = billable.data ? serverVerdict(row, billable.data) : undefined
-    const base = fromServer ?? { feeStructureId: row.fee.id, applies: feeApplies(row.fee, { currentGradeLevel: grade }), autoAppliedAtEnrollment: !!row.fee.autoApplyOnEnrollment }
+    // Without the server's answer an opt-in fee is never assumed to apply: only an assignment bills it.
+    const base: BillableFee = fromServer ?? (row.fee.assignmentMode === 'opt_in'
+      ? { feeStructureId: row.fee.id, applies: false, notApplicableReason: 'not_assigned', autoAppliedAtEnrollment: !!row.fee.autoApplyOnEnrollment }
+      : { feeStructureId: row.fee.id, applies: feeApplies(row.fee, { currentGradeLevel: grade }), autoAppliedAtEnrollment: !!row.fee.autoApplyOnEnrollment })
     const already = row.copyIds.map((id) => onLabel.get(id)).find(Boolean)
     return base.billed || !already ? base : { ...base, billed: already }
   }
@@ -55,7 +58,7 @@ export function useBillOne(args: {
       group === 'billed' && v.billed
         ? t('bill.fees.billedOn', { invoice: v.billed.invoiceNumber })
         : group === 'not_applicable'
-          ? t(v.notApplicableReason === 'enrollment_type' ? 'bill.fees.notForEnrollment' : 'bill.fees.notForGrade')
+          ? t(v.notApplicableReason === 'enrollment_type' ? 'bill.fees.notForEnrollment' : v.notApplicableReason === 'not_assigned' ? 'bill.fees.notAssigned' : 'bill.fees.notForGrade')
           : v.agreementCovered
             ? t('bill.fees.agreementCovered')
             : v.autoAppliedAtEnrollment
@@ -130,7 +133,7 @@ export function useBillOne(args: {
     checking: !!dto && serverPreviews && !fresh,
     total: fresh ? fresh.total : client.total,
     lines,
-    blocked: blocker ? blocker.message : null,
+    blocked: blocker ? (blocker.code === 'FEE_NOT_ASSIGNED' ? t('financeErrors.feeNotAssigned') : blocker.message) : null,
     make,
     owes,
     lateCount: payables.data ? open.filter((i) => isLate(i, settings.today)).length : null,
