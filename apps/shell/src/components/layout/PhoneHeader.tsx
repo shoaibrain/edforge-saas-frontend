@@ -1,25 +1,24 @@
 /**
- * Phone chrome above the content (#711 PR-3).
+ * Phone chrome above the content (#711 PR-3, #717 §10.3).
  *
- * Portrait: a 52px app bar — school (opens the School sheet), the section
- * title menu in modules, the avatar (opens the Account sheet). On Home the
- * greeting is a large title at the top of the content that collapses into the
- * bar once it scrolls away.
+ * Portrait: a 52px app bar. Home reads "Today" and the school date; a module
+ * shows its section title menu; a Settings page shows "‹ Settings". The avatar
+ * opens the account sheet, which holds the school switcher.
  * Landscape: one 44px bar that also carries the tabs inline, so the chrome
  * stays near 11% of a 400px-tall screen with 44px targets.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
 import { Sheet } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
+import { useSettings } from '../../lib/shell-context'
 import { cn } from '../../lib/utils'
-import { SchoolSwitcher } from './SchoolSwitcher'
 import { UserMenu } from './UserMenu'
 import { TabBar } from './TabBar'
-import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 
 /** A module's sections, behind its title: the phone's way into Academics, Finance, People, Settings pages. */
 function SectionMenu({ compact }: { compact: boolean }) {
@@ -92,27 +91,19 @@ function SectionMenu({ compact }: { compact: boolean }) {
   )
 }
 
-/** Home's large title: rendered first inside #main-content, so it scrolls away like a native large title. */
-export function HomeLargeTitle({ onHiddenChange }: { onHiddenChange: (hidden: boolean) => void }) {
-  const { greeting, date } = useHomeGreeting()
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => onHiddenChange(!entry.isIntersecting), { threshold: 0 })
-    observer.observe(el)
-    return () => {
-      observer.disconnect()
-      onHiddenChange(false)
-    }
-  }, [onHiddenChange])
-
+/** Home's title: "Today" and the date in the school's calendar. No greeting (§10.2). */
+function TodayTitle() {
+  const { t, i18n } = useTranslation('nav')
+  const settings = useSettings()
+  const date = formatSchoolDate(schoolToday(settings.timezone), 'weekday', {
+    calendar: settings.calendarSystem,
+    language: i18n.language,
+  })
   return (
-    <div ref={ref} className="px-4 pb-2 pt-3">
-      <h1 className="text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text-primary))]">{greeting}</h1>
-      <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{date}</p>
-    </div>
+    <h1 className="m-0 flex min-w-0 items-baseline gap-2 px-2 leading-tight">
+      <span className="flex-none text-xl font-bold text-[rgb(var(--text-primary))]">{t('phoneTabs.today')}</span>
+      <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{date}</span>
+    </h1>
   )
 }
 
@@ -131,11 +122,12 @@ function BackToSettings() {
   )
 }
 
-export function PhoneHeader({ landscape, smallTitle }: { landscape: boolean; smallTitle?: string }) {
+export function PhoneHeader({ landscape, showTabs }: { landscape: boolean; showTabs: boolean }) {
   const { t } = useTranslation('nav')
   const { moduleId } = useSidebarModule()
-  const pathname = usePathname()
-  const onSettingsPage = moduleId === 'settings' && pathname.replace(/\/$/, '') !== '/settings'
+  const pathname = usePathname().replace(/\/+$/, '')
+  const onSettingsPage = moduleId === 'settings' && pathname !== '/settings'
+  const onHome = pathname === '/home'
 
   return (
     <header
@@ -145,12 +137,11 @@ export function PhoneHeader({ landscape, smallTitle }: { landscape: boolean; sma
         landscape ? 'h-[calc(44px+var(--safe-top))]' : 'h-[calc(52px+var(--safe-top))]',
       )}
     >
-      {onSettingsPage ? <BackToSettings /> : <SchoolSwitcher variant="sheet" compact={landscape} />}
-      <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1 justify-center')}>
-        <SectionMenu compact={landscape} />
-        {smallTitle && <span className="truncate px-2 text-base font-semibold text-[rgb(var(--text-primary))]">{smallTitle}</span>}
+      {onSettingsPage ? <BackToSettings /> : !onHome && !landscape && <span aria-hidden="true" className="w-11 flex-none" />}
+      <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1', !onHome && !landscape && 'justify-center')}>
+        {onHome ? <TodayTitle /> : <SectionMenu compact={landscape} />}
       </div>
-      {landscape && <TabBar layout="inline" />}
+      {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}
       <UserMenu variant="sheet" />
     </header>
   )

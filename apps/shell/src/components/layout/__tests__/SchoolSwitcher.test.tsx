@@ -104,26 +104,6 @@ describe('SchoolSwitcher', () => {
     expect(workSchoolIds(PERSONAS.teacherAndParent)).toEqual([SCHOOLS.scoggins.id])
   })
 
-  it('phones: the school name opens a bottom sheet; a pick switches and closes it', async () => {
-    state.user = PERSONAS.orgAdmin
-    state.activeSchoolId = SCHOOLS.scoggins.id
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <QueryClientProvider client={qc}>
-        <SchoolSwitcher variant="sheet" />
-      </QueryClientProvider>,
-    )
-    const trigger = await screen.findByRole('button', { name: new RegExp(SCHOOLS.scoggins.name) })
-    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
-    fireEvent.click(trigger)
-    const sheet = await screen.findByRole('dialog', { name: 'All schools' })
-    expect(sheet.querySelector('[data-sheet]')).not.toBeNull()
-    expect(within(sheet).getByRole('link', { name: 'Manage schools' })).toBeInTheDocument()
-    fireEvent.click(within(sheet).getByRole('button', { name: /Himalayan Model School/ }))
-    expect(setActiveSchool).toHaveBeenCalledWith(SCHOOLS.himalayan.id)
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  })
-
   it('makes one schools call, with no per-school year reads', async () => {
     await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(getSchools).toHaveBeenCalledTimes(1)

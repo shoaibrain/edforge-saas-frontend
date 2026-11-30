@@ -3,9 +3,12 @@
  *
  * `bar` (portrait): bottom bar above the home indicator, icon over label.
  * `inline` (landscape): the same tabs inside the 44px top bar, icon beside label.
- * Tabs come from the role's home module through the sidebar's own ABAC filter,
- * so a role never sees a tab it could not open. Pressing a module tab fetches
- * that module's remote (idle preloading is off on phones, #711 §9).
+ * Staff see their persona's 3–4 places (#717 §10.3: Teacher, Principal,
+ * Organization admin, Accountant; no Settings tab, which lives behind the
+ * avatar); students and parents keep their portal module's tabs. Every tab
+ * passes the sidebar's own ABAC filter, so a role never sees a tab it could
+ * not open. Pressing a module tab fetches that module's remote (idle
+ * preloading is off on phones, #711 §9).
  */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -18,6 +21,7 @@ import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePathname } from '../../hooks/useSidebarModule'
 import { getHomeModuleForSchoolRole, getModuleConfig } from '../../config/sidebar-modules'
 import { deriveTabs, matchActiveTab, remoteForPath, type TabItem } from '../../lib/tab-bar'
+import { personaTabGroup, phonePersona } from '../../lib/phone-persona'
 import { preloadAppRemote } from '../../lib/mf-remotes'
 import { cn } from '../../lib/utils'
 
@@ -31,7 +35,15 @@ function useTabLayout() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const role = user && activeSchoolId ? user.assignments[activeSchoolId] ?? null : null
-  const groups = useSecureNavGroups(getModuleConfig(getHomeModuleForSchoolRole(role)).groups)
+  const persona = phonePersona(user, activeSchoolId)
+  const groups = useSecureNavGroups(persona ? [personaTabGroup(persona)] : getModuleConfig(getHomeModuleForSchoolRole(role)).groups)
+  if (persona) {
+    const tabs: TabItem[] = groups
+      .flatMap((g) => g.items)
+      .filter((item) => item.href)
+      .map((item) => ({ id: item.id, href: item.href!, icon: item.icon, label: t(`phoneTabs.${item.label}`) }))
+    return { tabs, more: [], layout: { tabs, more: [] } }
+  }
   const label = (item: TabItem): TabItem => ({ ...item, label: t(`sidebar.${item.id}`, { defaultValue: item.label }) })
   const layout = deriveTabs({ id: 'home', label: t('home'), href: '/home', icon: Home }, groups)
   return { tabs: layout.tabs.map(label), more: layout.more.map(label), layout }

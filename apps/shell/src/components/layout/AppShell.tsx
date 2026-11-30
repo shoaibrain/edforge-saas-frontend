@@ -1,17 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { useKeyboardOpen } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
-import { useHomeGreeting } from '../../hooks/useHomeGreeting'
-import { PhoneHeader, HomeLargeTitle } from './PhoneHeader'
+import { PhoneHeader } from './PhoneHeader'
 import { TabBar } from './TabBar'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
-import { useHomeStore } from '../../stores/home.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useShellLayout } from '../../hooks/useShellLayout'
+import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
+import { isTaskScreen } from '../../lib/phone-persona'
 import { preloadAppRemotes, shouldPreloadOnIdle } from '../../lib/mf-remotes'
 import { cn } from '../../lib/utils'
 
@@ -30,14 +32,18 @@ const MAIN_STYLE: CSSProperties = {
  * One navigation system per layout (#711 §5): phones get the app bar + tab bar
  * (portrait) or one top bar with inline tabs (landscape); tablets the 68px
  * rail; desktops the 240px sidebar. The content pane is always #main-content.
+ * `data-tab-bar` tells bottom bars in the content that the tab bar already
+ * clears the home indicator.
  */
 export function AppShell({ children }: AppShellProps) {
   const layout = useShellLayout()
   const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
   const isSchoolTransitioning = useAppStore((s) => s.isSchoolTransitioning)
-  const isHomeV2 = useHomeStore((s) => s.isHomeV2Active)
-  const { greeting } = useHomeGreeting()
-  const [largeTitleHidden, setLargeTitleHidden] = useState(false)
+  const onTaskScreen = useRouterState({
+    select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
+  })
+  const typing = useTextEntryFocused()
+  const keyboardOpen = useKeyboardOpen()
 
   // Accessibility: Focus management on route changes
   useRouteFocus()
@@ -56,7 +62,9 @@ export function AppShell({ children }: AppShellProps) {
   // The app is up: module and page loads from here on use the quiet loader.
   useEffect(endAppStart, [])
 
-  const showLargeTitle = layout === 'phone-portrait' && isHomeV2
+  // Task screens and the soft keyboard hide the tabs (#717 §10.3, §10.5).
+  const showTabs = !onTaskScreen && !typing && !keyboardOpen
+  const showTabBar = layout === 'phone-portrait' && showTabs
 
   const main = (
     <main
@@ -72,7 +80,6 @@ export function AppShell({ children }: AppShellProps) {
       style={MAIN_STYLE}
       aria-label="Main content"
     >
-      {showLargeTitle && <HomeLargeTitle onHiddenChange={setLargeTitleHidden} />}
       {children}
       <SchoolTransitionOverlay />
     </main>
@@ -80,14 +87,11 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isPhone) {
     return (
-      <div className="flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]">
+      <div className="flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]" data-tab-bar={showTabBar ? 'visible' : undefined}>
         <SkipLink targetId="main-content" />
-        <PhoneHeader
-          landscape={layout === 'phone-landscape'}
-          smallTitle={showLargeTitle && largeTitleHidden ? greeting : undefined}
-        />
+        <PhoneHeader landscape={layout === 'phone-landscape'} showTabs={showTabs} />
         <div className="min-h-0 flex-1">{main}</div>
-        {layout === 'phone-portrait' && <TabBar layout="bar" />}
+        {showTabBar && <TabBar layout="bar" />}
       </div>
     )
   }

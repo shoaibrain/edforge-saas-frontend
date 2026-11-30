@@ -1,0 +1,188 @@
+/**
+ * The phone account sheet behind the avatar (#717 spec §10.3): profile, the
+ * school switcher, EN/ने and dark mode, the Settings rows and sign out. It
+ * sizes to its content. Tablet and desktop keep the avatar popover.
+ */
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronLeft, Moon, Sun } from 'lucide-react'
+import { Avatar, GroupedList, ListRow, Sheet } from '@edforge/ui'
+import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
+import { localDigits } from '@edforge/date-utils'
+import { useAuthStore } from '../../stores/auth.store'
+import { useThemeStore } from '../../stores/theme.store'
+import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
+import { useSaveLanguage } from '../../hooks/useLanguagePreference'
+import { roleLineOf } from '../../lib/shell-people'
+import { cn } from '../../lib/utils'
+import { useSchoolChoices } from '../../hooks/useSchoolChoices'
+import { Monogram, SchoolChoiceList } from './SchoolSwitcher'
+
+const LANGUAGES: { id: SupportedLanguage; short: string; nameKey: string }[] = [
+  { id: 'en', short: 'EN', nameKey: 'languageEnglish' },
+  { id: 'ne', short: 'ने', nameKey: 'languageNepali' },
+]
+
+function LanguagePill() {
+  const { t, i18n } = useTranslation('nav')
+  const saveLanguage = useSaveLanguage()
+  const current = normalizePlatformLanguage(i18n.language)
+  return (
+    <div role="group" aria-label={t('language')} className="flex h-11 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+      {LANGUAGES.map((lang) => {
+        const on = current === lang.id
+        return (
+          <button
+            key={lang.id}
+            type="button"
+            lang={lang.id}
+            aria-pressed={on}
+            aria-label={t(lang.nameKey)}
+            onClick={() => !on && saveLanguage(lang.id)}
+            className={cn(
+              'min-w-11 rounded-lg px-3 text-base font-semibold transition-colors motion-reduce:transition-none',
+              on
+                ? 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-primary))] shadow-sm'
+                : 'text-[rgb(var(--text-secondary))]',
+            )}
+          >
+            {lang.short}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Light or dark. From "match this device" it flips to the opposite of what the device shows now. */
+function DarkModeToggle() {
+  const { t } = useTranslation('nav')
+  const resolvedTheme = useThemeStore((s) => s.resolvedTheme)
+  const setTheme = useThemeStore((s) => s.setTheme)
+  const dark = resolvedTheme === 'dark'
+  const icon = 'absolute h-5.5 w-5.5 transition-all duration-300 ease-out motion-reduce:transition-none'
+  return (
+    <button
+      type="button"
+      aria-pressed={dark}
+      aria-label={t('accountSheet.darkMode')}
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      className="relative grid h-11 w-11 place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]"
+    >
+      <Sun aria-hidden="true" className={cn(icon, dark ? 'rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100')} />
+      <Moon aria-hidden="true" className={cn(icon, dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0')} />
+    </button>
+  )
+}
+
+function AccountView({ close, showSchools }: { close: () => void; showSchools: () => void }) {
+  const { t, i18n } = useTranslation('nav')
+  const navigate = useNavigate()
+  const logout = useAuthStore((s) => s.logout)
+  const avatarSrc = useCurrentUserAvatar()
+  const { user, schools, activeSchool, activeSchoolId, isTenantAdmin, roleLabel } = useSchoolChoices()
+
+  if (!user) return null
+  const go = (to: string) => () => {
+    close()
+    void navigate({ to })
+  }
+  const canSwitch = isTenantAdmin || schools.length > 1
+  const counted = { count: schools.length, n: localDigits(schools.length, i18n.language) }
+  const schoolLine = isTenantAdmin
+    ? t('accountSheet.orgSchools', counted)
+    : schools.length > 1
+      ? t('accountSheet.workAt', counted)
+      : activeSchool && roleLabel(activeSchool.id)
+
+  return (
+    <div className="flex flex-col gap-6 px-4 pb-4 pt-1">
+      <GroupedList aria-label={t('profile')}>
+        <ListRow
+          leading={<Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />}
+          title={<b className="font-semibold">{user.displayName || user.name}</b>}
+          subtitle={roleLineOf(user, activeSchoolId, activeSchool?.name, t)}
+          href="/settings/account"
+          onPress={go('/settings/account')}
+        />
+        {activeSchool && (
+          <ListRow
+            leading={<Monogram name={activeSchool.name} />}
+            title={activeSchool.name}
+            subtitle={schoolLine}
+            value={canSwitch ? <span className="font-semibold text-[rgb(var(--tint-ink))]">{t('accountSheet.switch')}</span> : undefined}
+            onPress={canSwitch ? showSchools : undefined}
+          />
+        )}
+      </GroupedList>
+
+      <section aria-labelledby="account-sheet-display" className="flex flex-col">
+        <h2 id="account-sheet-display" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+          {t('accountSheet.display')}
+        </h2>
+        <div className="flex items-center gap-3 px-1">
+          <LanguagePill />
+          <DarkModeToggle />
+        </div>
+      </section>
+
+      <GroupedList header={t('settings')} footer={t('accountSheet.footer')}>
+        <ListRow title={t('accountSheet.security')} href="/settings/security" onPress={go('/settings/security')} />
+        <ListRow title={t('preferences')} href="/settings/preferences" onPress={go('/settings/preferences')} />
+        <ListRow title={t('userMenu.allSettings')} href="/settings" onPress={go('/settings')} />
+      </GroupedList>
+
+      <button
+        type="button"
+        onClick={() => {
+          close()
+          void logout()
+        }}
+        className="min-h-12 w-full rounded-xl bg-[rgb(var(--background-secondary))] text-base font-medium text-[rgb(var(--state-danger-fg))] active:bg-[rgb(var(--background-tertiary))]"
+      >
+        {t('signOut')}
+      </button>
+    </div>
+  )
+}
+
+function SchoolsView({ back, close }: { back: () => void; close: () => void }) {
+  const { t } = useTranslation('nav')
+  return (
+    <div className="pb-2">
+      <div className="flex items-center gap-1 px-2 pb-1">
+        <button
+          type="button"
+          onClick={back}
+          className="flex h-11 min-w-11 items-center gap-0.5 rounded-lg pl-1 pr-2 text-base font-medium text-[rgb(var(--tint))]"
+        >
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+          {t('accountSheet.back')}
+        </button>
+        <h2 className="m-0 flex-1 truncate pr-12 text-center text-base font-semibold text-[rgb(var(--text-primary))]">
+          {t('schoolSwitcher.choose')}
+        </h2>
+      </div>
+      <SchoolChoiceList asMenu={false} onDone={close} />
+    </div>
+  )
+}
+
+export function PhoneAccountSheet({ open, onClose, label }: { open: boolean; onClose: () => void; label: string }) {
+  const [view, setView] = useState<'account' | 'schools'>('account')
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setView('account')
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} ariaLabel={label} padded={false} closeOnBack>
+      {view === 'schools' ? (
+        <SchoolsView back={() => setView('account')} close={onClose} />
+      ) : (
+        <AccountView close={onClose} showSchools={() => setView('schools')} />
+      )}
+    </Sheet>
+  )
+}

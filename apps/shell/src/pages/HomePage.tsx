@@ -9,6 +9,7 @@
  *
  * All data is fetched from existing APIs (academics, finance, identity).
  * Greeting and date info are rendered in the Header topbar for admin V2.
+ * Phones show staff the Today home of their role instead (#717 §10.2).
  */
 
 import { useEffect } from 'react'
@@ -17,6 +18,9 @@ import { useAppStore } from '../stores/app.store'
 import { useHomeStore } from '../stores/home.store'
 import { useTranslation } from '@edforge/i18n'
 import { getGreeting } from '../lib/greeting'
+import { phonePersona } from '../lib/phone-persona'
+import { useShellLayout } from '../hooks/useShellLayout'
+import { PhoneToday } from '../components/home/phone/PhoneToday'
 
 // Dynamic Page Components
 import {
@@ -44,6 +48,8 @@ export default function HomePage() {
   const firstName = user?.displayName || user?.name?.split(' ')[0]
   const greeting = getGreeting(firstName, t)
   const isV2Role = roleCategory === 'administrator' || roleCategory === 'educator' || roleCategory === 'student'
+  const layout = useShellLayout()
+  const persona = layout === 'phone-portrait' || layout === 'phone-landscape' ? phonePersona(user, activeSchoolId) : null
 
   // Signal to Header that V2 home page is active (all V2 roles)
   useEffect(() => {
@@ -52,6 +58,10 @@ export default function HomePage() {
       return () => setHomeV2Active(false)
     }
   }, [isV2Role, setHomeV2Active])
+
+  if (persona && activeSchoolId) {
+    return <PhoneToday persona={persona} schoolId={activeSchoolId} />
+  }
 
   // Admin V2 — renders its own layout with data-page="home-v2"
   if (roleCategory === 'administrator') {

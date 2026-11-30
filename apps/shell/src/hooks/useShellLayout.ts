@@ -12,7 +12,7 @@ export type ShellLayout = 'phone-portrait' | 'phone-landscape' | 'tablet' | 'des
 
 export function useShellLayout(): ShellLayout {
   const breakpoint = useBreakpoint()
-  const shortViewport = useMediaQuery('(max-height: 500px)')
+  const shortViewport = useMediaQuery('(max-height: 500px) and (orientation: landscape)')
   if (breakpoint === 'phone') return shortViewport ? 'phone-landscape' : 'phone-portrait'
   return breakpoint
 }

@@ -48,6 +48,68 @@
     "fees": "Fees",
     "payments": "Payments"
   },
+  "phoneToday": {
+    "loading": "Loading today",
+    "noSchool": "No school today",
+    "noSchoolSub": "Today is not a school day in the calendar.",
+    "attendanceUnavailable": "Today's attendance could not be loaded.",
+    "unavailable": "Not available",
+    "teacher": {
+      "toTake": "Attendance to take",
+      "partial": "{{recorded}} of {{total}} marked",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
+      "takeAttendance": "Take attendance",
+      "allMarked": "All your classes are marked",
+      "allMarkedSub": "Attendance is in for today.",
+      "today": "Today's attendance",
+      "noClasses": "No classes yet",
+      "noClassesSub": "Your classes show here once a principal assigns them to you.",
+      "yourClasses": "Your classes",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes",
+      "marked": "Marked",
+      "notMarked": "Not marked"
+    },
+    "school": {
+      "thisMorning": "Your school this morning",
+      "attendanceTitle": "Today's attendance",
+      "notMarkedYet": "No attendance marked yet",
+      "present": "{{rate}}% present",
+      "classesMarked": "{{taken}} of {{total}} classes marked",
+      "seeNotMarked_one": "See the {{n}} class not marked",
+      "seeNotMarked_other": "See the {{n}} classes not marked",
+      "atAGlance": "At a glance",
+      "collectedToday": "Collected today",
+      "owedNow": "Owed now",
+      "enrolled": "Students enrolled",
+      "classrooms": "Open classrooms",
+      "toCheck": "To check",
+      "urgent": "Urgent"
+    },
+    "admin": {
+      "schoolThisMorning": "{{school}} this morning",
+      "schools_one": "{{n}} school",
+      "schools_other": "{{n}} schools",
+      "otherSchools": "Your other schools",
+      "switchHint": "Tap a school to switch to it."
+    },
+    "accountant": {
+      "search": "Find a student by name or number",
+      "results": "Students",
+      "noMatch": "No student matches “{{query}}”",
+      "searchFailed": "The search didn't work. Check the connection and try again.",
+      "paidUp": "Paid up",
+      "grade": "Grade {{grade}}",
+      "collectedToday": "Collected today",
+      "payments_one": "{{n}} payment",
+      "payments_other": "{{n}} payments",
+      "noPaymentsYet": "No payments yet today",
+      "justNow": "Just now",
+      "toFollowUp": "To follow up",
+      "late": "Late"
+    }
+  },
   "homeV2": {
     "selectSchool": "Select a school from the sidebar to view the dashboard.",
     "selectSchoolTeacher": "Select a school from the sidebar to view your dashboard.",

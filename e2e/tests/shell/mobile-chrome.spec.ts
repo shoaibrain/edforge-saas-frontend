@@ -1,9 +1,11 @@
-// spec: #711 PR-3 (phone chrome: tab bar, School / Account / section sheets)
+// spec: #711 PR-3, #717 PR-S (role tabs, account sheet, Today homes, task screens)
 // seed: e2e/tests/seed.spec.ts
 //
 // Runs on phone-portrait (390×844) and phone-landscape (727×400). One
 // navigation system per viewport: the bottom tab bar in portrait, the tabs
-// inline in a single 44px top bar in landscape; never the sidebar.
+// inline in a single 44px top bar in landscape; never the sidebar. Each staff
+// role gets its own 3–4 tabs and no Settings tab; Settings, language, dark
+// mode and the school switcher live in the account sheet behind the avatar.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -15,14 +17,14 @@ const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Main', exac
 test.describe('Phone chrome — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('one navigation system, five tabs, 44px targets, no overflow @phone', async ({ page }) => {
+  test('one navigation system, the admin’s four tabs, 44px targets, no overflow @phone', async ({ page }) => {
     await page.goto('/home')
     const nav = tabBar(page)
     await expect(nav).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveCount(0)
 
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Academics', 'People', 'Finance', 'Settings'])
-    await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('link')).toHaveText(['Today', 'Schools', 'People', 'Money'])
+    await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
       expect(box.height).toBeGreaterThanOrEqual(44)
       expect(box.width).toBeGreaterThanOrEqual(44)
@@ -41,46 +43,63 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('the school name opens the School sheet @phone', async ({ page }) => {
+  test('Home reads Today and the date, with no greeting @phone', async ({ page }) => {
     await page.goto('/home')
-    await page.getByRole('button', { name: /Switch school/ }).click()
-    const sheet = page.getByRole('dialog', { name: 'All schools' })
+    await expect(page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible()
+    await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
+    await expect(page.locator('[data-page="phone-today"]')).toBeVisible()
+  })
+
+  test('the avatar opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
+    await page.goto('/home')
+    await expect(page.getByRole('banner').getByRole('button', { name: /Switch school/ })).toHaveCount(0)
+    await page.getByRole('button', { name: /^Your account/ }).click()
+    const sheet = page.getByRole('dialog', { name: /^Your account/ })
     await expect(sheet.locator('[data-sheet]')).toBeVisible()
+    await expect(sheet.getByRole('group', { name: 'Language' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Dark mode' })).toBeVisible()
+    await expect(sheet.getByRole('link', { name: 'All settings' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
+
+    await sheet.getByRole('button', { name: /in your organization/ }).click()
+    await expect(sheet.getByRole('heading', { name: 'Choose a school' })).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Manage schools' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
   })
 
-  test('the avatar opens the Account sheet @phone', async ({ page }) => {
-    await page.goto('/home')
-    await page.getByRole('button', { name: /^Your account/ }).click()
-    const sheet = page.getByRole('dialog', { name: /^Your account/ })
-    await expect(sheet.locator('[data-sheet]')).toBeVisible()
-    await expect(sheet.getByText('Appearance')).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
-  })
-
   test('a module tab opens the module; its title lists the sections @phone', async ({ page }) => {
     await page.goto('/home')
-    await tabBar(page).getByRole('link', { name: 'Academics' }).click()
-    await expect(page).toHaveURL(/\/academics/)
-    await expect(tabBar(page).getByRole('link', { name: 'Academics' })).toHaveAttribute('aria-current', 'page')
-    await page.getByRole('button', { name: /^Academics sections/ }).click()
-    const sheet = page.getByRole('dialog', { name: 'Academics' })
-    await expect(sheet.getByRole('link', { name: 'Classrooms' })).toBeVisible()
-    await sheet.getByRole('link', { name: 'Classrooms' }).click()
-    await expect(page).toHaveURL(/\/academics\/classrooms/)
-    await expect(sheet).toHaveCount(0)
+    await tabBar(page).getByRole('link', { name: 'Money' }).click()
+    await expect(page).toHaveURL(/\/finance/)
+    await expect(tabBar(page).getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')
+    await page.getByRole('button', { name: /^Finance sections/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Finance' })).toBeVisible()
+  })
+
+  test('a task screen hides the tabs @phone', async ({ page }) => {
+    await page.goto('/finance/payments/record')
+    await expect(page.getByRole('banner')).toBeVisible()
+    await expect(tabBar(page)).toHaveCount(0)
   })
 })
 
 test.describe('Phone chrome — teacher', () => {
   test.use({ role: 'Teacher' })
 
-  test('a teacher gets no Finance tab @phone', async ({ page }) => {
+  test('a teacher gets Today, Classes and Students, and no money tab @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page)).toBeVisible()
-    await expect(tabBar(page).getByRole('link', { name: 'Finance' })).toHaveCount(0)
+    await expect(tabBar(page).getByRole('link')).toHaveText(['Today', 'Classes', 'Students'])
+  })
+})
+
+test.describe('Phone chrome — accountant', () => {
+  test.use({ role: 'Accountant' })
+
+  test('the accountant’s Home opens on the counter search @phone', async ({ page }) => {
+    await page.goto('/home')
+    await expect(tabBar(page).getByRole('link')).toHaveText(['Today', 'Payments', 'Accounts'])
+    await expect(page.getByRole('searchbox', { name: 'Find a student by name or number' })).toBeVisible()
   })
 })
 

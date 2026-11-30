@@ -8,7 +8,7 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { useDashboardSummary } from '@edforge/finance-services'
@@ -647,30 +647,6 @@ export function useRecentActivityItems(
   }, [financeSummary, formatShort, t, language, settings.timezone])
 
   return { items, isLoading: financeLoading }
-}
-
-// ============================================================================
-// HOOK: useOnlineStatus — Ticket 4.2
-// Tracks browser online/offline state for stale data banner
-// ============================================================================
-
-export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  )
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true)
-    const handleOffline = () => setIsOnline(false)
-    window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [])
-
-  return isOnline
 }
 
 // ============================================================================

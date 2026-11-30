@@ -115,6 +115,8 @@ describe('host CSS contract (production Tailwind pipeline)', () => {
     expect(rules.length, '`phone:text-base` is missing from the host CSS — check the @custom-variant phone in @edforge/theme.').toBeGreaterThan(0)
     expect(rules[0].media).toContain('max-width: 767px')
     expect(rules[0].media).toContain('max-height: 500px')
+    // A keyboard shrinks a portrait phone's viewport under 500px; it must not read as landscape.
+    expect(rules[0].media).toContain('orientation: landscape')
   }, 30_000)
 })
 
