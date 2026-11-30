@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { Button, Input, Select, cn, ConfirmSheet } from '@edforge/ui'
+import { Button, Input, Select, cn, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -215,21 +215,21 @@ export function EnrollmentsTab() {
         <p className="rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.enrollments.empty.${stage}`)}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <table className="w-full border-collapse text-sm" aria-label={t(`school.students.enrollments.stage.${stage}`)}>
-            <thead>
-              <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-                <th scope="col" className="px-4 py-2.5">{t('school.students.col.student')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.csv.grade')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.what')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.date')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.joined')}</th>
-                <th scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.enrollments.col.next')}</span></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full border-collapse text-sm" aria-label={t(`school.students.enrollments.stage.${stage}`)}>
+            <TableHeader>
+              <TableRow className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                <TableHead scope="col" className="px-4 py-2.5">{t('school.students.col.student')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.csv.grade')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.what')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.date')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.enrollments.col.joined')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.enrollments.col.next')}</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {shown.map((r) => (
-                <tr key={r.key} className="border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]">
-                  <td className="px-4 py-2.5">
+                <TableRow key={r.key} className="border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]">
+                  <TableCell className="px-4 py-2.5">
                     <span className="flex items-center gap-3">
                       <UserAvatar userId={r.studentId} userName={r.name} role="student" size="sm" />
                       <span className="flex min-w-0 flex-col">
@@ -237,11 +237,11 @@ export function EnrollmentsTab() {
                         {r.number && <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{r.number}</span>}
                       </span>
                     </span>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(r.grade, t)}</span>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[rgb(var(--text-primary))]">
                       <i className={cn('block h-2 w-2 rounded-full', DOT[r.stage])} aria-hidden="true" />
                       {r.what}
@@ -255,8 +255,8 @@ export function EnrollmentsTab() {
                           : t('school.students.enrollments.certificateNoDate', { number: r.certificate.number })}
                       </span>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 tabular-nums">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 tabular-nums">
                     {r.date ? (
                       <span className="flex flex-col">
                         <span className="text-[rgb(var(--text-primary))]">{longDate(r.date, calendarSystem)}</span>
@@ -265,15 +265,15 @@ export function EnrollmentsTab() {
                     ) : (
                       <span className="text-[rgb(var(--text-tertiary))]">—</span>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 text-[rgb(var(--text-secondary))]">{r.joined ? t(`school.students.enrollments.joined.${r.joined}`) : '—'}</td>
-                  <td className="px-3 py-2.5 text-right">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-[rgb(var(--text-secondary))]">{r.joined ? t(`school.students.enrollments.joined.${r.joined}`) : '—'}</TableCell>
+                  <TableCell className="px-3 py-2.5 text-right">
                     <NextStep row={r} t={t} canEdit={perms.edit} canRemove={perms.delete} onRemove={() => setRemoving(r)} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

@@ -59,7 +59,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string, { e
   const staff = useSchoolStaff(schoolId)
   const attendancePolicy = useAttendancePolicy(schoolId)
   const gradingPolicies = useGradingPolicies(schoolId)
-  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: !!schoolId })
+  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: enabled && !!schoolId })
   const gradebook = useSectionGrades(section.sectionId, { schoolId }, enabled && !!schoolId)
   const unjudged = isPrePrimaryCourse(course.data?.gradeLevels)
 

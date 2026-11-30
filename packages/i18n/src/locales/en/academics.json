@@ -337,6 +337,26 @@
     }
   },
   "studentsModule": {
+    "phone": {
+      "title": "Students",
+      "search": "Search by name, student number or phone",
+      "total": "{{value}} students",
+      "emptyTitle": "No students here yet",
+      "emptyFiltered": "Nobody matches. Clear the search or the filters.",
+      "number": "No. {{number}}",
+      "noGrade": "No grade",
+      "loading": "Loading…",
+      "more": "Show {{count}} more",
+      "statusFilter": "Status",
+      "status": {
+        "active": "Active",
+        "pending": "Admission pending",
+        "suspended": "Suspended",
+        "all": "Everyone"
+      },
+      "gradeFilter": "Grade",
+      "allGrades": "All grades"
+    },
     "insight": {
       "enrolledAcrossGrades": "{{students}} students enrolled across {{grades}} grades",
       "attendanceToday": "{{rate}}% attendance today",
@@ -1414,6 +1434,45 @@
     }
   },
   "examModule": {
+    "phone": {
+      "subtitle": "{{exam}} · out of {{full}} · pass {{pass}}",
+      "subtitleParts": "{{exam}} · out of {{full}}",
+      "choose": "What to mark",
+      "segment": {
+        "todo": "To do",
+        "done": "Done",
+        "check": "Check"
+      },
+      "listLabel": "Students",
+      "empty": {
+        "todo": "Everyone here has a mark.",
+        "done": "No marks entered yet.",
+        "check": "Nothing to check."
+      },
+      "roll": "Roll {{roll}}",
+      "upTo": "Up to {{full}}",
+      "enter": "Enter",
+      "partsAria": "Enter marks for {{name}}",
+      "entered": "{{entered}} of {{total}} entered",
+      "progress": "Marks entered",
+      "previous": "Previous student",
+      "next": "Next",
+      "summary": "{{entered}} entered · {{todo}} to do",
+      "save": "Save {{value}} mark",
+      "save_other": "Save {{value}} marks",
+      "fixRed": "Fix the marks in red",
+      "keptOnPhone": "Saved on this phone",
+      "notSaved": "Not saved yet",
+      "prevPage": "Previous 50 students",
+      "nextPage": "Next 50 students",
+      "pickPaper": "Choose a subject",
+      "pickClass": "Choose a class",
+      "pickGrade": "Choose a grade",
+      "nextStudent": "Next student",
+      "done": "Done",
+      "total": "Total {{total}} of {{full}}",
+      "partLabel": "{{part}} · out of {{full}}"
+    },
     "description": "Plan, run, and publish midterms, finals, and term examinations",
     "descriptionWithYear": "Plan, run, and publish exams for {{yearName}}",
     "createExam": "Create Exam",
@@ -2528,6 +2587,32 @@
     }
   },
   "classrooms": {
+    "phone": {
+      "back": "Classrooms",
+      "subtitle": "{{teacher}} · {{students}} students",
+      "todayGroup": "Today",
+      "classGroup": "Class",
+      "progressGroup": "Progress",
+      "progressSub": "Attendance this month and marks this term",
+      "notTaken": "Not taken yet today",
+      "taken": "Taken · {{present}} of {{total}} present",
+      "search": "Search by name or student number",
+      "studentsCount": "{{value}} students",
+      "number": "No. {{number}}",
+      "rosterActions": "Roster",
+      "attendanceRate": "{{rate}}% attendance",
+      "belowPass": "Below pass",
+      "marksMissing": "{{value}} marks missing",
+      "yours": "Your classrooms",
+      "noGrade": "No grade",
+      "listTitle": "Classrooms",
+      "listSearch": "Search by class or teacher",
+      "noMatch": "No classroom matches. Clear the search or the filter.",
+      "ofMarked": "{{recorded}} of {{total}}",
+      "notTakenShort": "Not taken",
+      "gradeFilter": "Grade",
+      "allGrades": "All grades"
+    },
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
       "enrollmentChanged": "This student's enrollment just changed. We reloaded it.",

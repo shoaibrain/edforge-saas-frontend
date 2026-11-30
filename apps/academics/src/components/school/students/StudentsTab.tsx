@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
-import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
+import { Button, Checkbox, Input, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -430,29 +430,29 @@ export function StudentsTab() {
       ) : (
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <table className="w-full border-collapse text-sm" aria-label={t('school.students.listLabel')}>
-            <thead>
-              <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-                <th scope="col" className="w-10 py-2.5 pl-4">
+          <Table className="w-full border-collapse text-sm" aria-label={t('school.students.listLabel')}>
+            <TableHeader>
+              <TableRow className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                <TableHead scope="col" className="w-10 py-2.5 pl-4">
                   <Checkbox size="sm" checked={allShown} indeterminate={!allShown && shown.some((s) => selected.has(s.studentId))} onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((s) => s.studentId)))} aria-label={t('school.students.selectAllShown')} />
-                </th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.student')}</th>
-                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</th>}
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</th>
-                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</th>}
-                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</th>}
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</th>
-                <th scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></th>
-              </tr>
-            </thead>
+                </TableHead>
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.student')}</TableHead>
+                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</TableHead>}
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</TableHead>
+                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</TableHead>}
+                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</TableHead>}
+                <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</TableHead>
+                <TableHead scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></TableHead>
+              </TableRow>
+            </TableHeader>
             {groups.map((g) => (
-              <tbody key={g.key}>
-                <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)]">
-                  <th scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
+              <TableBody key={g.key}>
+                <TableRow className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)]">
+                  <TableHead scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
                     <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.students.length })}</span>
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
                 {g.students.map((s) => (
                   <Row
                     key={s.studentId}
@@ -470,9 +470,9 @@ export function StudentsTab() {
                     onOpen={() => setSearch({ sel: search.sel === s.studentId ? undefined : s.studentId })}
                   />
                 ))}
-              </tbody>
+              </TableBody>
             ))}
-          </table>
+          </Table>
         </div>
         {open && (
           <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
@@ -581,11 +581,11 @@ function Row({
   const flag = checks.includes('duplicate') ? (readmitted ? 'readmitted' : 'duplicate') : checks.includes('test') ? 'test' : null
   const name = s.fullName || `${s.firstName} ${s.lastName}`
   return (
-    <tr className={cn('border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]', (open || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]')}>
-      <td className="w-10 py-2.5 pl-4">
+    <TableRow className={cn('border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]', (open || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]')}>
+      <TableCell className="w-10 py-2.5 pl-4">
         <Checkbox size="sm" checked={selected} onChange={onToggle} aria-label={t('school.students.select', { name })} />
-      </td>
-      <td className="px-3 py-2.5">
+      </TableCell>
+      <TableCell className="px-3 py-2.5">
         <span className={cn('flex min-w-0 items-center gap-3', compact ? 'max-w-56' : 'max-w-xs')}>
           <UserAvatar userId={s.studentId} userName={name} role="student" size="sm" />
           <span className="flex min-w-0 flex-col">
@@ -603,8 +603,8 @@ function Row({
             </span>
           </span>
         </span>
-      </td>
-      {!compact && <td className="px-3 py-2.5">
+      </TableCell>
+      {!compact && <TableCell className="px-3 py-2.5">
         {rooms === null ? (
           <span className="text-[rgb(var(--text-tertiary))]">…</span>
         ) : rooms === 0 ? (
@@ -612,27 +612,27 @@ function Row({
         ) : (
           <span className="text-[rgb(var(--text-primary))]">{t('school.students.classroomCount', { count: rooms })}</span>
         )}
-      </td>}
-      <td className="px-3 py-2.5"><GuardianCell guardians={s.guardians} /></td>
-      {!compact && <td className="px-3 py-2.5">
+      </TableCell>}
+      <TableCell className="px-3 py-2.5"><GuardianCell guardians={s.guardians} /></TableCell>
+      {!compact && <TableCell className="px-3 py-2.5">
         {siblings > 0 && (
           <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint-soft))] px-2.5 text-xs font-bold text-[rgb(var(--tint-ink))]">
             {t('school.students.siblingCount', { count: siblings })}
           </span>
         )}
-      </td>}
-      {!compact && <td className="px-3 py-2.5">
+      </TableCell>}
+      {!compact && <TableCell className="px-3 py-2.5">
         <span className="flex min-w-28 items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
             <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${rate === undefined ? 0 : Math.min(100, rate)}%` }} />
           </span>
           <b className="w-10 text-right text-xs font-semibold tabular-nums text-[rgb(var(--text-secondary))]">{rate === undefined ? '—' : `${Math.round(rate)}%`}</b>
         </span>
-      </td>}
-      <td className="px-3 py-2.5">
+      </TableCell>}
+      <TableCell className="px-3 py-2.5">
         <StudentStatusBadge group={group} t={t} />
-      </td>
-      <td className="px-3 py-2.5 text-right">
+      </TableCell>
+      <TableCell className="px-3 py-2.5 text-right">
         <button
           type="button"
           onClick={onOpen}
@@ -644,8 +644,8 @@ function Row({
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }
 

@@ -15,7 +15,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import * as XLSX from 'xlsx'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
-import { Button, Checkbox, InlineAlert, Select, cn } from '@edforge/ui'
+import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -473,25 +473,25 @@ export function ImportStudentsPage() {
               </div>
 
               <div className="overflow-x-auto rounded-2xl bg-[rgb(var(--background-secondary))]">
-                <table className="w-full text-sm" aria-label={filter ? t('school.students.import.rowsOf', { kind: t(`school.students.import.kind.${filter}`) }) : t('school.students.import.rowsAll')}>
-                  <thead>
-                    <tr className="border-b border-[rgb(var(--border-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                <Table className="w-full text-sm" aria-label={filter ? t('school.students.import.rowsOf', { kind: t(`school.students.import.kind.${filter}`) }) : t('school.students.import.rowsAll')}>
+                  <TableHeader>
+                    <TableRow className="border-b border-[rgb(var(--border-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                       {(['row', 'student', 'born', 'grade', 'guardian', 'will'] as const).map((c) => (
-                        <th key={c} scope="col" className="px-4 py-2.5">{t(`school.students.import.col.${c}`)}</th>
+                        <TableHead key={c} scope="col" className="px-4 py-2.5">{t(`school.students.import.col.${c}`)}</TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {shown.map((r) => (
-                      <tr key={r.row} className="border-b border-[rgb(var(--border-secondary))] last:border-0">
-                        <td className="px-4 py-2.5 tabular-nums text-[rgb(var(--text-tertiary))]">{r.row}</td>
-                        <td className="px-4 py-2.5">
+                      <TableRow key={r.row} className="border-b border-[rgb(var(--border-secondary))] last:border-0">
+                        <TableCell className="px-4 py-2.5 tabular-nums text-[rgb(var(--text-tertiary))]">{r.row}</TableCell>
+                        <TableCell className="px-4 py-2.5">
                           <span className="flex flex-col">
                             <b className="font-semibold text-[rgb(var(--text-primary))]">{r.name || t('school.students.import.blankRow')}</b>
                             {r.kind !== 'skip' && <span className="text-xs text-[rgb(var(--text-tertiary))]">{r.reportingId ? t('school.students.import.reportingId', { id: r.reportingId }) : t('school.students.import.noReportingId')}</span>}
                           </span>
-                        </td>
-                        <td className="px-4 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5">
                           {r.dateOfBirth ? (
                             <span className="flex flex-col">
                               <span className="text-[rgb(var(--text-primary))]">{longDate(r.dateOfBirth, calendarSystem)}</span>
@@ -500,19 +500,19 @@ export function ImportStudentsPage() {
                           ) : (
                             <span className="text-[rgb(var(--text-tertiary))]">{r.dateRaw || '—'}</span>
                           )}
-                        </td>
-                        <td className="px-4 py-2.5">{r.gradeLevel ? gradeName(r.gradeLevel, t) : <span className="text-[rgb(var(--state-danger-fg))]">{r.gradeRaw || '—'}</span>}</td>
-                        <td className="px-4 py-2.5 text-[rgb(var(--text-secondary))]">{r.guardian || '—'}</td>
-                        <td className="px-4 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5">{r.gradeLevel ? gradeName(r.gradeLevel, t) : <span className="text-[rgb(var(--state-danger-fg))]">{r.gradeRaw || '—'}</span>}</TableCell>
+                        <TableCell className="px-4 py-2.5 text-[rgb(var(--text-secondary))]">{r.guardian || '—'}</TableCell>
+                        <TableCell className="px-4 py-2.5">
                           <span className="flex flex-col gap-1">
                             <span className={cn('inline-flex h-6 w-fit items-center rounded-full px-2.5 text-xs font-bold', KIND_PILL[r.kind])}>{t(`school.students.import.kind.${r.kind}`)}</span>
                             {r.notes.length > 0 && !(r.kind === 'skip' && r.notes[0].key === 'empty') && <span className="text-xs text-[rgb(var(--text-secondary))]">{notesText(r)}</span>}
                           </span>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}

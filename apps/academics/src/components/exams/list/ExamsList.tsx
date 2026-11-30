@@ -6,7 +6,7 @@
  */
 import { Fragment, type KeyboardEvent } from 'react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
-import { Pager, cn } from '@edforge/ui'
+import { Pager, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import { ExamStatusChip } from '../ExamStatusChip'
 import { examDateLines, whenNote } from '../../../lib/exams/dates'
@@ -71,7 +71,7 @@ export function ExamsList(p: ExamsListProps) {
     const flagNote = note(e)
     const sel = p.selected.has(e.examId)
     return (
-      <tr
+      <TableRow
         key={key}
         tabIndex={0}
         aria-selected={p.selectedId === e.examId || undefined}
@@ -85,11 +85,11 @@ export function ExamsList(p: ExamsListProps) {
         )}
       >
         {p.selectable && (
-          <td className={cn(TD, 'pr-0')} onClick={(ev) => ev.stopPropagation()} onKeyDown={(ev) => ev.stopPropagation()}>
+          <TableCell className={cn(TD, 'pr-0')} onClick={(ev) => ev.stopPropagation()} onKeyDown={(ev) => ev.stopPropagation()}>
             <Checkbox size="sm" checked={sel} onChange={() => p.onToggle(e.examId)} aria-label={k('selection.selectRow', { name: e.examName })} />
-          </td>
+          </TableCell>
         )}
-        <td className={TD}>
+        <TableCell className={TD}>
           <span className="block font-semibold text-[rgb(var(--text-primary))]">{e.examName}</span>
           <span className="block text-xs text-[rgb(var(--text-secondary))]">
             {t(`examModule.types.${e.examType}`)}
@@ -97,8 +97,8 @@ export function ExamsList(p: ExamsListProps) {
             {e.status === 'draft' && p.draftsWithoutPapers.has(e.examId) && ` · ${k('table.noSubjects')}`}
           </span>
           {flagNote && <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{flagNote}</span>}
-        </td>
-        <td className={TD}>
+        </TableCell>
+        <TableCell className={TD}>
           <span className="flex flex-wrap gap-1">
             {(e.gradeLevels ?? []).length === 0 ? (
               <span className="rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs text-[rgb(var(--text-secondary))]">{k('table.allGradesOld')}</span>
@@ -110,8 +110,8 @@ export function ExamsList(p: ExamsListProps) {
               ))
             )}
           </span>
-        </td>
-        <td className={TD}>
+        </TableCell>
+        <TableCell className={TD}>
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dates.primary}</span>
           {dates.secondary && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{dates.secondary}</span>}
           {when && (
@@ -119,11 +119,11 @@ export function ExamsList(p: ExamsListProps) {
               {when.kind === 'endsToday' ? k('table.endsToday') : when.kind === 'ended' ? k('table.ended', { count: when.days }) : when.kind === 'startsToday' ? k('table.startsToday') : k('table.inDays', { count: when.days, value: formatNumber(when.days) })}
             </span>
           )}
-        </td>
-        <td className={TD}>
+        </TableCell>
+        <TableCell className={TD}>
           <ExamStatusChip status={e.status} />
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
     )
   }
 
@@ -144,38 +144,38 @@ export function ExamsList(p: ExamsListProps) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-[rgb(var(--background-primary))]">
-            <tr>
+        <Table className="w-full">
+          <TableHeader className="bg-[rgb(var(--background-primary))]">
+            <TableRow>
               {p.selectable && (
-                <th scope="col" className={cn(TH, 'w-10 pr-0')}>
+                <TableHead scope="col" className={cn(TH, 'w-10 pr-0')}>
                   <Checkbox size="sm" checked={allOn} indeterminate={!allOn && shown.some((r) => p.selected.has(r.examId))} onChange={() => p.onToggleAll(shown.map((r) => r.examId), !allOn)} aria-label={k('selection.selectAll')} />
-                </th>
+                </TableHead>
               )}
-              <th scope="col" className={TH}>{k('table.exam')}</th>
-              <th scope="col" className={TH}>{k('table.grades')}</th>
-              <th scope="col" className={TH}>{k('table.dates')}</th>
-              <th scope="col" className={TH}>{k('table.status')}</th>
-            </tr>
-          </thead>
+              <TableHead scope="col" className={TH}>{k('table.exam')}</TableHead>
+              <TableHead scope="col" className={TH}>{k('table.grades')}</TableHead>
+              <TableHead scope="col" className={TH}>{k('table.dates')}</TableHead>
+              <TableHead scope="col" className={TH}>{k('table.status')}</TableHead>
+            </TableRow>
+          </TableHeader>
           {p.grouped ? (
             groupByGrade(shown, p.ctx.gradeOrder).map((g) => (
-              <tbody key={g.grade ?? 'none'}>
-                <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
-                  <th scope="rowgroup" colSpan={cols} className="px-3 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
+              <TableBody key={g.grade ?? 'none'}>
+                <TableRow className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
+                  <TableHead scope="rowgroup" colSpan={cols} className="px-3 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.grade ? p.ctx.gradeLabel(g.grade) : k('table.allGradesOld')}
                     <span className="ml-2 text-xs font-normal text-[rgb(var(--text-tertiary))]">{k('table.groupCount', { count: g.rows.length })}</span>
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
                 {g.rows.map((r) => row(r, `${g.grade}-${r.examId}`))}
-              </tbody>
+              </TableBody>
             ))
           ) : (
-            <tbody>
+            <TableBody>
               <Fragment>{shown.map((r) => row(r, r.examId))}</Fragment>
-            </tbody>
+            </TableBody>
           )}
-        </table>
+        </Table>
       </div>
       <Pager
         className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"

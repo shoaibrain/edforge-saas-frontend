@@ -1,0 +1,153 @@
+/// <reference types="@testing-library/jest-dom" />
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ExamResponseDto } from '@aibrains/shared-types'
+import { MarksTab } from '../MarksTab'
+import type { ExamsContext } from '../../../../hooks/useExamsContext'
+import type { ExamDetailData } from '../../../../hooks/useExamDetail'
+import type { ExamAbilities } from '../../../../lib/exams/abilities'
+
+const save = vi.fn(async () => ({ created: 1, patched: 0, failed: 0, errored: false }))
+const enrollments = [
+  { enrollmentId: 'e1', studentId: 's1', studentName: 'Aarav Sharma', gradeLevel: '5', status: 'enrolled' },
+  { enrollmentId: 'e2', studentId: 's2', studentName: 'Bina Rai', gradeLevel: '5', status: 'enrolled' },
+  { enrollmentId: 'e3', studentId: 's3', studentName: 'Chandra Thapa', gradeLevel: '5', status: 'enrolled' },
+]
+
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
+vi.mock('../../../../hooks/useExamRosterPage', () => ({ useExamRosterPage: () => ({ isLoading: false, data: { items: enrollments, next: undefined } }) }))
+vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save, saving: false }) }))
+vi.mock('../../../../hooks/useSections', () => ({
+  useSections: () => ({ data: undefined }),
+  flattenSectionPages: () => [],
+  useBulkSectionRosters: () => [],
+}))
+
+function setPhone() {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes('max-width: 767px'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+const paper = { examCourseId: 'p1', courseId: 'c1', courseName: 'Science', maxMarks: 100, passingMarks: 40, components: [] }
+const exam = { examId: 'x1', schoolId: 'school-1', examName: 'Second term exam', status: 'in_progress', academicYearId: 'y1', gradeLevels: ['5'] } as unknown as ExamResponseDto
+const ctx = { schoolId: 'school-1', gradeLabel: (g: string) => `Grade ${g}` } as unknown as ExamsContext
+const abilities = { enterMarks: () => true } as unknown as ExamAbilities
+const scores = (saved: Map<string, unknown> = new Map()) => ({
+  data: { byPaper: new Map([['p1', saved]]) },
+  isComplete: true,
+  isError: false,
+  refetch: vi.fn(async () => ({ data: { byPaper: new Map([['p1', saved]]) } })),
+})
+const data = (saved?: Map<string, unknown>) => ({ papers: [paper], courses: [{ courseId: 'c1', gradeLevels: ['5'] }], scores: scores(saved) }) as unknown as ExamDetailData
+
+function Harness({ saved }: { saved?: Map<string, unknown> }) {
+  return <MarksTab ctx={ctx} exam={exam} data={data(saved)} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} />
+}
+
+const field = (name: string) => screen.getByRole('textbox', { name: new RegExp(`Mark for ${name}`, 'i') })
+
+describe('Exam mark entry on a phone', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    setPhone()
+  })
+  afterEach(() => localStorage.clear())
+
+  it('shows one number field per student, with the paper as a row, and no table', () => {
+    render(<Harness />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Science · Grade 5' })).toBeInTheDocument()
+    expect(screen.getByText('Second term exam · out of 100 · pass 40')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Second term exam/ })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    for (const name of ['Aarav Sharma', 'Bina Rai', 'Chandra Thapa']) {
+      const input = field(name)
+      expect(input).toHaveAttribute('inputmode', 'numeric')
+      expect(input).toHaveAttribute('enterkeyhint', 'next')
+    }
+    expect(screen.getByRole('button', { name: 'To do 3' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says the limit in plain words, moves on with Next, and keeps rows put while typing', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(field('Aarav Sharma'))
+    await user.keyboard('78')
+    expect(screen.getByText('1 of 3 entered')).toBeInTheDocument()
+    expect(field('Aarav Sharma')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(field('Bina Rai')).toHaveFocus()
+    await user.keyboard('112')
+    expect(screen.getByText('Up to 100')).toBeInTheDocument()
+    expect(screen.getByText('Fix the marks in red')).toBeInTheDocument()
+  })
+
+  it('keeps unsaved marks on the phone and brings them back', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<Harness />)
+    await user.type(field('Aarav Sharma'), '78')
+    expect(JSON.parse(localStorage.getItem('exam-marks:x1:p1:5') ?? '{}').edits).toEqual({ e1: { text: '78' } })
+    unmount()
+    render(<Harness />)
+    expect(screen.getByRole('button', { name: 'Done 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    expect(field('Aarav Sharma')).toHaveValue('78')
+  })
+
+  it('saves the entered marks in one bulk save and clears the kept draft', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(field('Aarav Sharma'), '78')
+    await user.click(document.body)
+    expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save 1 mark' }))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e1', rawScore: 78 })], patches: [] })
+    expect(localStorage.getItem('exam-marks:x1:p1:5')).toBeNull()
+  })
+
+  it('reads only outside In progress, with no save bar', () => {
+    const closed = { ...exam, status: 'published' } as ExamResponseDto
+    render(<MarksTab ctx={ctx} exam={closed} data={data()} abilities={{ enterMarks: () => false } as unknown as ExamAbilities} mine={null} search={{}} set={vi.fn()} />)
+    expect(field('Aarav Sharma')).toHaveAttribute('readonly')
+    expect(screen.queryByRole('button', { name: /Save/ })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Students' })).getAllByRole('listitem')).toHaveLength(3)
+  })
+})
+
+describe('Exam marks on a desktop', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('min-width: 1024px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+  })
+
+  it('keeps the table, saves typed marks and keeps no draft on the device', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' }), '55')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e2', rawScore: 55 })], patches: [] })
+    expect(localStorage.getItem('exam-marks:x1:p1:5')).toBeNull()
+  })
+})

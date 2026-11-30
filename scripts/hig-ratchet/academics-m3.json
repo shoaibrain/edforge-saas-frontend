@@ -23,12 +23,12 @@
     "apps/academics/src/components/classrooms/progress/steps/attendance"
   ],
   "counts": {
-    "crayon": 458,
-    "palette": 26,
+    "crayon": 0,
+    "palette": 4,
     "hex": 0,
-    "accentProps": 23,
-    "tableFiles": 18,
-    "overlays": 21,
+    "accentProps": 0,
+    "tableFiles": 6,
+    "overlays": 0,
     "headlessDialog": 0
   }
 }

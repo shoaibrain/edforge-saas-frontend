@@ -9,7 +9,7 @@ import { useCallback } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { EmptyState, LoadingState, Tabs } from '@edforge/ui'
+import { EmptyState, LoadingState, Tabs, useIsPhone } from '@edforge/ui'
 import { ExamHero } from '../../components/exams/detail/ExamHero'
 import { ExamOverviewTab } from '../../components/exams/detail/ExamOverviewTab'
 import { ExamSubjectsList } from '../../components/exams/detail/ExamSubjectsList'
@@ -27,6 +27,7 @@ import { useAcademicsI18n } from '../../lib/i18n'
 
 export function ExamDetailPage() {
   const { t, formatNumber } = useAcademicsI18n()
+  const isPhone = useIsPhone()
   const navigate = useNavigate()
   const { examId } = useParams({ strict: false }) as { examId: string }
   const search = validateExamDetailSearch(useSearch({ strict: false }) as Record<string, unknown>)
@@ -61,6 +62,11 @@ export function ExamDetailPage() {
   const marking = exam.status !== 'draft' && exam.status !== 'scheduled'
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.tabs.${key}`, o)
   const panelId = (id: string) => `exam-panel-${id}`
+
+  // Mark entry is a task screen on a phone: it owns the screen and brings its own way back.
+  if (isPhone && tab === 'marks') {
+    return <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} onBack={() => set({ tab: 'overview' })} />
+  }
 
   return (
     <div className="flex min-h-full flex-col gap-5 p-6">
