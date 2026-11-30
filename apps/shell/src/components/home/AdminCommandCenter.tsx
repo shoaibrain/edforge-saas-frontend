@@ -8,7 +8,7 @@
  * section error boundaries, reduced-motion stagger) are preserved.
  */
 
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { WifiOff } from 'lucide-react'
 import {
@@ -34,7 +34,7 @@ import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useGettingStarted } from '../../hooks/useGettingStarted'
 import { GettingStartedGuide } from './GettingStartedGuide'
-import { AttendanceTrendCard, AttendanceTrendFooter } from './AttendanceTrendCard'
+import { AttendanceTrendFooter } from './AttendanceTrendFooter'
 import { FinanceSummaryCard, FinanceSummaryFooter } from './FinanceSummaryCard'
 import { AttendanceBySectionCard } from './AttendanceBySectionCard'
 import { RecentActivityFeed } from './RecentActivityFeed'
@@ -55,6 +55,11 @@ import {
   type HomeAlert,
 } from '../../hooks/useHomeData'
 import { useHomeStore } from '../../stores/home.store'
+import { useInView } from '../../hooks/useInView'
+
+// Recharts (~100 KB gzip) loads with the trend card, not with Home (#711 PR-6).
+const AttendanceTrendCard = lazy(() => import('./AttendanceTrendCard').then((m) => ({ default: m.AttendanceTrendCard })))
+const chartSkeleton = <div className="h-48 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
 
 // ============================================================================
 // ANIMATION VARIANTS (Ticket 4.7: prefers-reduced-motion support)
@@ -108,12 +113,19 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const today = useTodayAttendance(schoolId, academicYearId)
   // Finance is staff-only: a role without billing:view neither sees nor fetches it.
   const canViewBilling = usePermission('view', 'billing', schoolId ?? undefined)
+  // The KPI band loads first; what only widgets and alerts need waits for it (#711 PR-6 bandwidth budget).
+  // Settled once the year is known (or refused) and the snapshot has answered — its reads stay
+  // disabled with no year, so this never waits forever.
+  const kpiSettled = (academicYear !== undefined || !!yearError) && !snapshot.isLoading
   const { data: financeSummary, isLoading: financeLoading, isError: financeError, refetch: financeRefetch } =
-    useFinanceSummary(canViewBilling ? schoolId : null)
+    useFinanceSummary(canViewBilling && kpiSettled ? schoolId : null)
+  const financePending = canViewBilling && (!kpiSettled || financeLoading)
   // The same figure and source as Finance's "Owed now": every account's balance, previous dues included.
   const owed = useStudentAccountSummary(canViewBilling && schoolId ? schoolId : '')
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
-  const trend = useHomeAttendanceTrend(schoolId, !!schoolId && canViewAttendance)
+  // The trend chart and its data load when the card scrolls into view.
+  const [trendRef, trendSeen] = useInView<HTMLDivElement>()
+  const trend = useHomeAttendanceTrend(schoolId, !!schoolId && canViewAttendance && trendSeen)
   const showTrend = canViewAttendance && !trend.isRefused
   const showClassroomAttendance = canViewAttendance && !yearRefused && today.status !== 'refused'
 
@@ -132,7 +144,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
 
   // Bottom row data
   const sectionAttendance = useSectionAttendanceItems(schoolId, academicYearId)
-  const activityFeed = useRecentActivityItems(financeSummary, financeLoading)
+  const activityFeed = useRecentActivityItems(financeSummary, financePending)
 
   // ── Sync to store for Header ────────────────────────────────────────────
   useEffect(() => {
@@ -148,13 +160,17 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const noYearSub = t('homeV2.kpi.noYear')
   const notForRole = t('homeV2.kpi.notForRole')
 
-  const attendanceBase = { label: t('homeV2.kpi.todaysAttendance'), iconSignature: 'metric_attendance', state: 'normal' } as const
+  const attendanceBase = { label: t('homeV2.kpi.todaysAttendance'), shortLabel: t('homeV2.kpi.todaysAttendanceShort'), iconSignature: 'metric_attendance', state: 'normal' } as const
+  // Before any classroom marks a roll, "0%" reads as everyone absent; say it plainly instead.
+  const notMarkedYet = today.status === 'ready' && today.total > 0 && today.taken === 0
   const attendanceMetric: StatMetric = yearRefused || today.status === 'refused'
     ? { ...attendanceBase, value: '—', sub: notForRole }
     : noYear
     ? { ...attendanceBase, value: '—', sub: noYearSub }
     : today.status === 'no_school'
       ? { ...attendanceBase, value: t('homeV2.kpi.noSchool'), sub: t('homeV2.kpi.noSchoolCaption') }
+      : notMarkedYet
+        ? { ...attendanceBase, value: t('homeV2.kpi.notMarkedYet'), sub: t('homeV2.kpi.notMarkedSub', { count: today.total, total: count(today.total) }) }
       : rate != null
         ? {
             ...attendanceBase,
@@ -171,12 +187,18 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               sub: today.status === 'failed' ? failed : today.status === 'ready' ? t('homeV2.kpi.noClassroomsToday') : undefined,
             }
 
+  const overdue = financeSummary?.overdue ?? 0
   const owedMetric: StatMetric = {
     label: t('homeV2.kpi.owedNow'),
+    shortLabel: t('homeV2.kpi.owedNowShort'),
     value: owed.data && !owed.data.truncated ? formatShort(owed.data.totalOutstanding) : '—',
     iconSignature: 'fees',
     state: 'normal',
-    sub: owed.data
+    // An overdue amount is a status line under the figure — never a pill over it.
+    ...(overdue > 0 ? { subTone: 'danger' as const } : {}),
+    sub: overdue > 0
+      ? t('homeV2.kpi.overdueLine', { amount: formatShort(overdue) })
+      : owed.data
       ? owed.data.truncated
         ? t('homeV2.kpi.owedPartial')
         : t('homeV2.kpi.owedOn', { count: owed.data.accountsWithBalance, accounts: count(owed.data.accountsWithBalance), total: count(owed.data.totalAccounts) })
@@ -188,6 +210,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const metrics: StatMetric[] = [
     {
       label: t('homeV2.kpi.enrolledThisYear'),
+      shortLabel: t('homeV2.kpi.enrolledThisYearShort'),
       value: snapshot.totalEnrolled != null ? count(snapshot.totalEnrolled) : '—',
       iconSignature: 'students',
       state: 'normal',
@@ -196,6 +219,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     },
     {
       label: t('homeV2.kpi.activeClassrooms'),
+      shortLabel: t('homeV2.kpi.activeClassroomsShort'),
       value: snapshot.activeSections != null ? count(snapshot.activeSections) : '—',
       iconSignature: 'sections',
       state: 'normal',
@@ -233,7 +257,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     if (availableSchools.length === 0 && gettingStarted.show) {
       return (
         <motion.div
-          className="flex flex-col gap-4 px-7 py-5 min-h-full bg-[rgb(var(--background-primary))]"
+          className="flex flex-col gap-4 px-7 py-5 phone:px-4 phone:py-3 min-h-full bg-[rgb(var(--background-primary))]"
           variants={staggerContainer}
           initial={prefersReducedMotion ? undefined : 'hidden'}
           animate="visible"
@@ -260,7 +284,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
 
   return (
     <motion.div
-      className="flex flex-col gap-4 px-7 py-5 min-h-full bg-[rgb(var(--background-primary))]"
+      className="flex flex-col gap-4 px-7 py-5 phone:px-4 phone:py-3 min-h-full bg-[rgb(var(--background-primary))]"
       variants={staggerContainer}
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
@@ -338,12 +362,15 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                 span={canViewBilling ? 8 : 12}
                 footer={<AttendanceTrendFooter />}
               >
-                <AttendanceTrendCard
-                  chartData={trend.chartData}
-                  summary={trend.summary}
-                  isLoading={trend.isLoading}
-                  bare
-                />
+                <div ref={trendRef}>
+                  {trendSeen ? (
+                    <Suspense fallback={chartSkeleton}>
+                      <AttendanceTrendCard chartData={trend.chartData} summary={trend.summary} isLoading={trend.isLoading} bare />
+                    </Suspense>
+                  ) : (
+                    chartSkeleton
+                  )}
+                </div>
               </WidgetCard>
             )}
 
@@ -353,7 +380,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                 iconSignature="fees"
                 span={showTrend ? 4 : 6}
                 metric={
-                  financeSummary && !financeLoading && !financeError
+                  financeSummary && !financePending && !financeError
                     ? t('homeV2.kpi.collected', { rate: formatRate(financeSummary.collectionRate, language) })
                     : undefined
                 }
@@ -366,7 +393,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                   overdue={financeSummary?.overdue ?? 0}
                   collectionRate={financeSummary?.collectionRate ?? 0}
                   byFeeType={financeSummary?.byFeeType}
-                  isLoading={financeLoading}
+                  isLoading={financePending}
                   isError={financeError}
                   onRetry={() => financeRefetch()}
                   bare

@@ -29,7 +29,7 @@ import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school
 import type { ClassroomRow } from '../../../lib/school/classrooms'
 import type { SectionWave1 } from '../../../types/wave1'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
-import { perClassroomGate } from '../../../lib/request-gate'
+import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { schoolToday } from '@edforge/date-utils'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'

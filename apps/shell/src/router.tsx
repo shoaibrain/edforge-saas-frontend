@@ -30,7 +30,7 @@ import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
 import { isAuthenticated } from '@edforge/auth'
-import { useLocaleEffect, useTranslation } from '@edforge/i18n'
+import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
@@ -84,8 +84,9 @@ const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
-const FeePaymentPage = lazyRouteComponent(() => import('./pages/parent-portal/FeePaymentPage'))
-const PaymentCallbackPage = lazyRouteComponent(() => import('./pages/payments/callback'))
+// Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
+const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
+const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 const DesignSystemDevPage = lazyRouteComponent(() => import('./pages/dev/design-system'))
 
 async function loadRemoteWithRetry(
@@ -115,14 +116,15 @@ async function loadRemoteWithRetry(
   throw lastError
 }
 
+// Each module's strings load alongside its remote, so its first render has them (#711 PR-6).
 const AcademicsModule = React.lazy(() =>
-  loadRemoteWithRetry('academics/AcademicsModule')
+  Promise.all([loadRemoteWithRetry('academics/AcademicsModule'), loadNamespaces('academics')]).then(([module]) => module),
 )
 const FinanceModule = React.lazy(() =>
-  loadRemoteWithRetry('finance/FinanceModule')
+  Promise.all([loadRemoteWithRetry('finance/FinanceModule'), loadNamespaces('payments')]).then(([module]) => module),
 )
 const PeopleModule = React.lazy(() =>
-  loadRemoteWithRetry('people/PeopleModule')
+  Promise.all([loadRemoteWithRetry('people/PeopleModule'), loadNamespaces('people')]).then(([module]) => module),
 )
 
 // Analytics is PARKED (adoption dashboard fails with a backend 403). The remote

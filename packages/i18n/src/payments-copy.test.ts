@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { I18N_RESOURCES } from "./config";
+import { I18N_RESOURCES } from "./resources";
 
 describe("payments copy boundaries", () => {
   it("keeps fee structure amount headers currency-neutral", () => {

@@ -20,6 +20,7 @@ import { queryClient } from './lib/query-client'
 // index.css imports @edforge/theme itself. Importing the theme again here emitted it
 // as a second stylesheet that could load after index.css and override its
 // responsive utilities (e.g. list + quick-look grids collapsed to one column).
+import '@fontsource-variable/inter/wght.css'
 import './index.css'
 
 // Read the device's language choice before i18n caches the browser's over it.

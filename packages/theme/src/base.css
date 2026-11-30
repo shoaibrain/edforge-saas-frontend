@@ -9,7 +9,7 @@
 
 /* Custom theme configuration with Coolors palette */
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-display: 'Fraunces', Georgia, 'Noto Serif Devanagari', serif;
   --font-devanagari: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
 
@@ -192,7 +192,7 @@
 /* CSS Custom Properties for theming */
 :root {
   /* Font */
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
 
   /* Brand tint (#711 HIG Color) — the ONE accent: primary actions, links,
      selected states, focus. Status colors below never reuse it. */

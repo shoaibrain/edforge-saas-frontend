@@ -10,6 +10,7 @@ import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from '@edforge/i18n'
 import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { SchoolTownScene } from './sign-in/SchoolTownScene'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
 import './sign-in/sign-in.css'
 
 const LATIN_LETTERS = ['A', 'B', 'C'] as const
@@ -25,6 +26,7 @@ function useTimeOfDay(): TimeOfDay {
 }
 
 export function AuthLayout({ children }: { children: ReactNode }) {
+  useFontStylesheets('signIn')
   const { t, i18n } = useTranslation('auth')
   const reducedMotion = Boolean(useReducedMotion())
   const timeOfDay = useTimeOfDay()

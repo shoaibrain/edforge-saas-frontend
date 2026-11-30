@@ -50,7 +50,7 @@ export function useStudentPortal() {
 // ============================================================================
 
 export default function StudentPortalLayout() {
-  useFontStylesheets('geist')
+  useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
 

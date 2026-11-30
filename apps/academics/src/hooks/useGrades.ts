@@ -39,7 +39,7 @@ import {
   type BulkFinalizeResponse,
 } from '../services/academics.service'
 import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
-import { perClassroomGate } from '../lib/request-gate'
+import { perClassroomGate } from '@edforge/api-client/request-gate'
 
 // ============================================================================
 // QUERY KEYS

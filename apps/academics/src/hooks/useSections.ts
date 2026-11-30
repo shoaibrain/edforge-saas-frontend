@@ -55,7 +55,7 @@ import {
   type UpdateSectionBody,
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
-import { perClassroomGate } from '../lib/request-gate'
+import { perClassroomGate } from '@edforge/api-client/request-gate'
 
 // ============================================================================
 // QUERY KEYS

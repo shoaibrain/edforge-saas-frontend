@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { I18N_RESOURCES, NAMESPACES, type Namespace } from "./config";
+import { NAMESPACES, type Namespace } from "./config";
+import { I18N_RESOURCES } from "./resources";
 
 type LocaleObject = Record<string, unknown>;
 

@@ -198,10 +198,10 @@ describe('Home: Active classrooms', () => {
 })
 
 describe("Home: Today's attendance", () => {
-  it('before anyone marks, shows classrooms taken and no rate', async () => {
+  it('before anyone marks, says so in words, with no rate', async () => {
     renderHome()
-    const today = await tile("Today's attendance: 0 of 8")
-    expect(today).toHaveTextContent('classrooms taken so far')
+    const today = await tile("Today's attendance: Not marked yet")
+    expect(today).toHaveTextContent('No roll taken in 8 classrooms today')
     expect(today).not.toHaveTextContent('%')
     expect(mockGet).toHaveBeenCalledWith('/academics/attendance/overview', { schoolId: 'school-1', academicYearId: 'year-1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
   })
@@ -237,7 +237,7 @@ describe("Home: Today's attendance", () => {
       url === '/academics/sections' ? Promise.resolve(pages[params?.cursor ?? 'first']) : table(url, params),
     )
     renderHome()
-    await tile("Today's attendance: 0 of 8")
+    expect(await tile("Today's attendance: Not marked yet")).toHaveTextContent('No roll taken in 8 classrooms today')
     expect(mockGet).toHaveBeenCalledWith('/academics/sections', { schoolId: 'school-1', academicYearId: 'year-1', isActive: true, limit: 200, cursor: 'next' })
   })
 

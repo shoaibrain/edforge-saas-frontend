@@ -110,7 +110,15 @@
       "belowThreshold": "सीमाभन्दा तल",
       "critical": "गम्भीर",
       "region": "मुख्य मेट्रिक्स",
-      "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन"
+      "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन",
+      "enrolledThisYearShort": "विद्यार्थी",
+      "activeClassroomsShort": "कक्षाकोठा",
+      "todaysAttendanceShort": "हाजिरी",
+      "owedNowShort": "बाँकी",
+      "notMarkedYet": "अझै हाजिरी लिइएको छैन",
+      "notMarkedSub_one": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
+      "notMarkedSub_other": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
+      "overdueLine": "{{amount}} म्याद नाघेको"
     },
     "alerts": {
       "unableToLoad": "अलर्टहरू लोड गर्न असमर्थ",

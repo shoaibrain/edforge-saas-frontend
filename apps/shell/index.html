@@ -8,13 +8,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <!-- Google Fonts — preconnect + stylesheet (replaces CSS @import for faster LCP) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
-    <!-- Sign-in page: Outfit (display), Caveat (handwritten crayon captions), Mukta (Devanagari for नेपाली). -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Caveat:wght@600;700&family=Mukta:wght@500;600;700&display=swap" />
-    <!-- Page-specific fonts (Fraunces, Geist, Instrument Serif, JetBrains Mono) are added by the
+    <!-- Inter is self-hosted (bootstrap.tsx), so a signed-in page makes no font requests to a
+         third party (#711 PR-6). Page-specific fonts (sign-in, portals, landing) are added by the
          pages that use them — see src/lib/font-stylesheets.ts. -->
 
     <!-- Open Graph -->

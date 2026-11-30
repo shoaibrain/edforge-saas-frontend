@@ -9,7 +9,9 @@
 export {
   initI18n,
   i18n,
-  I18N_RESOURCES,
+  loadNamespaces,
+  bundleAllNamespaces,
+  LAZY_NAMESPACES,
   SUPPORTED_LANGUAGES,
   LANGUAGE_LABELS,
   NAMESPACES,

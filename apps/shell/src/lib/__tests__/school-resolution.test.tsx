@@ -16,11 +16,15 @@ vi.mock('../../services/tenant.service', () => ({
     getMyPermissions: vi.fn(),
     getTenant: vi.fn(),
     getSchools: vi.fn(),
-    getCurrentAcademicYear: vi.fn(),
     getWorkspaceSettings: vi.fn(),
     getMyWorkspaceSettings: vi.fn(),
     getSchoolConfiguration: vi.fn(),
   },
+  mapApiAcademicYear: vi.fn(),
+}))
+vi.mock('../../services/home.service', () => ({
+  currentAcademicYearKey: (schoolId: string) => ['currentAcademicYear', schoolId],
+  getCurrentAcademicYear: vi.fn().mockResolvedValue(null),
 }))
 vi.mock('../query-client', () => ({
   armSchoolTransitionErrorToast: vi.fn(),
@@ -58,7 +62,6 @@ function mockServices({ defaultSchoolId }: { defaultSchoolId?: string } = {}) {
   vi.mocked(tenantService.getMyPermissions).mockResolvedValue({ userId: USER_ID, globalRole: 'TenantAdmin', isFullAccess: true, schools: [], schoolPermissions: [] })
   vi.mocked(tenantService.getTenant).mockResolvedValue({ id: 'tenant-1', name: 'Tenant One' } as never)
   vi.mocked(tenantService.getSchools).mockResolvedValue(SCHOOLS as never)
-  vi.mocked(tenantService.getCurrentAcademicYear).mockResolvedValue(null as never)
   vi.mocked(tenantService.getWorkspaceSettings).mockResolvedValue({ regional: null } as never)
   vi.mocked(tenantService.getMyWorkspaceSettings).mockResolvedValue({ regional: null } as never)
   vi.mocked(tenantService.getSchoolConfiguration).mockResolvedValue(null as never)
