@@ -256,3 +256,42 @@
     transition-duration: 0.01ms;
   }
 }
+
+
+/* ============================================================================
+ * HIG PRIMITIVES (#717 PR-A) — shared by every remote's phone screens.
+ * ============================================================================ */
+
+:root {
+  /* Bottom padding a bar pinned inside #main-content needs. The shell sets
+     data-tab-bar="visible" on its frame while its tab bar clears the home
+     indicator; task screens hide the tab bar and get the full inset. */
+  --content-safe-bottom: var(--safe-bottom);
+}
+[data-tab-bar='visible'] {
+  --content-safe-bottom: 0px;
+}
+
+/* Section headers: uppercase and tracking read in Latin script; Devanagari has
+   no case, and letter-spacing breaks its conjuncts. */
+.ef-hig-section-header {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+html[lang='ne'] .ef-hig-section-header {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Scroll containers in task screens: momentum, no scroll chaining, no bar. */
+.ef-hig-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ef-hig-scroll::-webkit-scrollbar {
+  display: none;
+}

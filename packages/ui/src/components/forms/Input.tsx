@@ -15,7 +15,7 @@ const inputShellVariants = cva(
     variants: {
       size: {
         sm: 'min-h-8 rounded-lg text-sm',
-        md: 'min-h-10 rounded-lg text-sm',
+        md: 'min-h-10 phone:min-h-11 rounded-lg text-sm',
         lg: 'min-h-12 rounded-xl text-base',
       },
       invalid: {

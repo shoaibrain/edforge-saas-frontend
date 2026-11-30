@@ -3,8 +3,6 @@
  *
  * SVG-based donut ring progress indicator for attendance rates.
  * Color thresholds: red (<80%), orange (<90%), green (≥90%).
- *
- * Shared between StudentTable attendance column and QuickDrawer stat tiles.
  */
 
 import type { CSSProperties } from 'react'

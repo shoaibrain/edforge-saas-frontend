@@ -80,5 +80,29 @@
     "thursday": "बिहीबार",
     "friday": "शुक्रबार",
     "saturday": "शनिबार"
+  },
+  "hig": {
+    "back": "पछाडि",
+    "close": "बन्द गर्नुहोस्",
+    "filters": "फिल्टर",
+    "filtersCount_one": "फिल्टर · {{count}}",
+    "filtersCount_other": "फिल्टर · {{count}}",
+    "clear": "खाली गर्नुहोस्",
+    "reset": "रिसेट",
+    "apply": "लागू गर्नुहोस्",
+    "showResults_one": "{{count}} नतिजा देखाउनुहोस्",
+    "showResults_other": "{{count}} नतिजा देखाउनुहोस्",
+    "showMore_one": "थप {{count}} देखाउनुहोस्",
+    "showMore_other": "थप {{count}} देखाउनुहोस्",
+    "search": "खोज्नुहोस्",
+    "clearSearch": "खोज खाली गर्नुहोस्",
+    "saved": "सुरक्षित भयो",
+    "saving": "सुरक्षित गर्दै…",
+    "unsavedChanges": "सुरक्षित नगरिएका परिवर्तन",
+    "notSaved": "सुरक्षित भएन: इन्टरनेट जाँच गर्नुहोस्",
+    "tryAgain": "पुन: प्रयास गर्नुहोस्",
+    "undo": "पूर्ववत् गर्नुहोस्",
+    "offline": "इन्टरनेट छैन। तपाईंको काम यही फोनमा सुरक्षित छ।",
+    "loading": "लोड हुँदैछ"
   }
 }

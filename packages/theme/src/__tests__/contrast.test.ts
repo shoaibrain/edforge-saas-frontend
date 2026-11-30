@@ -68,6 +68,18 @@ const PAIRS: [fg: string, bg: string][] = [
   ['state-danger-fg', 'state-danger-bg'],
   ['state-danger-fg', 'background-secondary'],
   ['state-info-fg', 'state-info-bg'],
+  // HIG primitives (#717 PR-A): group headers/footers on the page, pressed rows,
+  // the search field and the neutral segment, selected rows on cells.
+  ['text-tertiary', 'background-primary'],
+  ['text-tertiary', 'background-tertiary'],
+  ['text-secondary', 'background-tertiary'],
+  ['text-primary', 'background-tertiary'],
+  ['tint-ink', 'background-secondary'],
+  // Today card: text and the white action on both ends of the gradient.
+  ['today-ink', 'today-from'],
+  ['today-ink', 'today-to'],
+  ['today-muted', 'today-from'],
+  ['today-muted', 'today-to'],
 ]
 
 describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme) => {

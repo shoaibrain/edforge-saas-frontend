@@ -51,8 +51,8 @@ function dateToIsoLocal(d: Date): string {
 /**
  * Wrap `getBsMonthDays` with the legacy silent-fallback semantics the
  * frontend test suite asserts (`getDaysInBSMonth(9999, 1) === 30`).
- * Shared-types throws on out-of-range; the BSDateInput picker relies on
- * a numeric return so the UI can render an empty month gracefully.
+ * Shared-types throws on out-of-range; the BS date picker relies on a
+ * numeric return so the UI can render an empty month gracefully.
  */
 function safeGetBsMonthDays(year: number, month: number): number {
   try {
@@ -237,7 +237,7 @@ export function isValidBSDate(bs: BSDate): boolean {
  * Get the number of days in a BS month.
  *
  * Wraps shared-types' `getBsMonthDays` with a silent fallback to 30 on
- * out-of-range input. The fallback exists so the BSDateInput picker can
+ * out-of-range input. The fallback exists so the BS date picker can
  * render an empty month rather than crash on an unexpected year value.
  */
 export function getDaysInBSMonth(year: number, month: number): number {
