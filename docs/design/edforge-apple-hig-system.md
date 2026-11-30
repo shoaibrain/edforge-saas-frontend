@@ -6,6 +6,7 @@
 | **Base** | `origin/main` @ `a7b7324e`, after #711 PR-1 to PR-6 (#712 to #716, #718). Module counts are from `a54ff53a`; #718 changed only three import lines in `apps/academics`. |
 | **Sources** | The code at that commit, traced from each router to the component it renders, plus the #711 baselines. There was no live browser pass for this spec: the only signed-in session available was on a pilot tenant, which DR-022 rules out. Each wave captures its own screens on the internal-dev tenant (§7.2). |
 | **Applies to** | Every PR that changes what a phone user sees in `apps/academics`, `apps/finance` and `apps/people`, and the `packages/ui` / `packages/theme` primitives they use. `apps/shell` adopts it after #711 PR-7 lands (§6.4). |
+| **Revision** | 2 (30 Nov 2026). Revision 1 was the first spec. Revision 2 adds §10: the clickable prototypes, the independent review and the CEO's design calls. Where §10 conflicts with an earlier section, §10 wins. |
 | **Changes to this document** | HQ only. A module agent that needs something this document does not allow asks on #717. It does not invent a local answer. |
 
 **Contents**
@@ -20,6 +21,7 @@
 7. [Gates, packet and sign-off](#7-gates-pr-packet-and-sign-off)
 8. [Constraints and trade-offs](#8-constraints-and-trade-offs)
 9. [Decisions requested from HQ/CEO](#9-decisions-requested-from-hqceo)
+10. [Revision 2: prototype round with the CEO](#10-revision-2-prototype-round-with-the-ceo) (wins wherever it conflicts with §0–§9)
 
 ---
 
@@ -1325,3 +1327,132 @@ Then stop for HQ review. Merge is HQ's.
    - leave decisions move from inline row buttons into the decision sheet (M4).
 
    Gaps found in §5 are filed as backend issues, and the waves ship the frontend-only fallback without adding fan-out (C3).
+
+---
+
+## 10. Revision 2: prototype round with the CEO
+
+Before any code, we prototyped the phone experience, had an independent reviewer critique revision 1, and iterated each screen with the CEO through comments on the design canvas. This section records the result. **Where it conflicts with §0–§9, it wins.**
+
+- **Prototypes:** the design canvas *EdForge Mobile — phone prototypes* is private; the owner shares the link. Its sources and screenshots are in [`mobile-prototypes/`](mobile-prototypes/).
+- **Names:** every name and number in the prototypes is made up.
+- **Colour:** they use the merged #713 tokens: one tint `#2B6F7A`, neutral surfaces, status colours only for status.
+
+### 10.1 What the independent review said, and what changed
+
+The review called revision 1 "a good engineering contract but not yet a product design". It had frozen the shell's tab bar, Home and app bar, so the module waves would have polished screens inside the desktop app's structure.
+
+| Review finding | Revision 2 answer |
+| --- | --- |
+| The tab bar copies the desktop module list, Settings is a permanent tab, and a teacher gets Home / Academics / Settings. | Tabs follow each role's jobs (§10.3). Settings, language, dark mode, the school switcher and sign-out live in the account sheet behind the avatar. |
+| Home opens on a 30px "Good morning" plus a dashboard. | No greeting. Every role's Home leads with what matters right now (§10.2). |
+| Nobody counted the 4–5 taps to *reach* attendance. | Teacher Today puts "Take attendance" on the "Up next" card: 1 tap from launch. |
+| Too much chrome on task screens: about 5 rows visible on a real Android phone. | Task screens hide the tab bar, use one compact top bar, and collapse the large title into it on scroll. |
+| The test viewport is an iPhone (390 × 844). | Round 2 screens are drawn at 360 × 740, a typical Android viewport. Both sizes go into the `@phone` projects. |
+| Keyboard, Android back, Nepali typography and offline are not covered. | The mark entry board shows the number pad with its toolbar above it. Back closes a sheet first. Nepali screen R2c. Offline screen R2d. Each is written into the PR-A contract (§10.5). |
+| Predictable primitives are missing, so waves will stall. | PR-A gains `PickerSheet`, `Toast` (with Undo), `EmptyState` and loading specs, and `AvatarStack` (§10.5). |
+
+### 10.2 The Today pattern (every staff role)
+
+One pattern, three blocks:
+
+1. **A teal brand card** for the one thing that matters most right now, with at most one primary action.
+2. **A snapshot or follow-up list** of what needs attention, read-only unless the action already exists in the product.
+3. **The people behind the numbers:** faces, names, small human moments.
+
+| Role | Brand card | Then | Then | Screen |
+| --- | --- | --- | --- | --- |
+| Teacher | **Up next:** class, room, topic, the class's faces, "Take attendance" | **Your day:** a timetable timeline. A free period carries the unfinished marks chip. | **Your students:** a birthday, a big improvement, back after an absence | ![](mobile-prototypes/screens/Main.png) |
+| Principal | **Your school this morning:** % present, classes marked, staff away, "See the 4 classes not marked" | **At a glance:** fees today, owed now, Term 2 marks entered, new admissions | **Your people:** staff away and their cover, best class this month | ![](mobile-prototypes/screens/HomePrincipal.png) |
+| Organization admin | **Across your organization:** students in, attendance, money collected, system status | **Your schools:** one row per school with its attendance bar and a plain note | **To check:** expired invitations, principals without 2-step sign-in | ![](mobile-prototypes/screens/HomeAdmin.png) |
+| Accountant | **Collected today:** the total, the cash/bank split, and the student search inside the card | **To follow up:** families over 60 days late, bills to issue | **Mangsir so far:** collected vs billed | ![](mobile-prototypes/screens/HomeAccountant.png) |
+
+Students and parents are out of scope for this programme.
+
+**What is not on Home (CEO decision):** approvals and reminders. Those mechanisms are not built: leave has its own endpoints, but there is no generic approval inbox and no staff reminder. They are filed for HQ review as shoaibrain/edforge#1601. Until it is approved and built, Home shows read-only snapshots and links into existing screens. There is no Approvals tab and no "Remind" button.
+
+### 10.3 Navigation (supersedes §1.3 for the PR-S shell work)
+
+- **Tabs per role, 3–4 maximum, no Settings tab:**
+  - Teacher: Today · Classes · Students.
+  - Principal: Today · Academics · People · Money.
+  - Organization admin: Today · Schools · People · Money.
+  - Accountant: Today · Payments · Accounts.
+- **Avatar → account sheet**, which holds:
+  - the profile row;
+  - the **school switcher** row ("School name · You work at 2 schools · Switch"), replacing the school button in the app bar;
+  - one compact row with the language pill **EN / ने** and an animated sun/moon **dark mode** icon (no "Auto" option);
+  - the Settings rows;
+  - sign out.
+
+  The sheet sizes to its content.
+- **The top bar** on Home reads "Today · Sun, 15 Mangsir" plus the avatar. On task screens it is "‹ {where you came from}" plus at most one trailing action.
+
+Because this changes `apps/shell`, it is **PR-S's scope**, sequenced after #711 PR-7, and it now moves **ahead of** the module waves (§10.6).
+
+### 10.4 Screen decisions from the CEO review
+
+| Screen | Decision | Screen |
+| --- | --- | --- |
+| Take attendance | Full scrolling roster with a collapsing large title. Each row has a 40px student avatar, the roll number under the name, and **one compact segmented control** P / A / L. The selected segment lifts: white = present, solid red = absent, amber = late. 44px tap area per segment. A status dot on the avatar for exceptions. Save bar with live counts. | ![](mobile-prototypes/screens/Attendance.png) |
+| Attendance in Nepali | Devanagari throughout, initials in Devanagari. Tests the alternative "ask all absence reasons in one sheet at save". | ![](mobile-prototypes/screens/AttendanceNe.png) |
+| Mark entry | One student per row with an avatar. The number pad has a real toolbar above it: "13 of 41 entered" + progress bar + "Saved on this phone", a back arrow, and a solid **Next**. | ![](mobile-prototypes/screens/Marks.png) |
+| Fee counter | One screen: the student and their balance (late amount as a status line), the bills this payment covers, the amount with the amount in words, cash / bank / cheque, and one "Record NPR 8,000 in cash" button. | ![](mobile-prototypes/screens/Counter.png) |
+| Payment recorded | The amount, who paid, the receipt number and what is still owed. "Share on Viber or WhatsApp" (Web Share), Download PDF, "Next student". | ![](mobile-prototypes/screens/Receipt.png) |
+| Cashier counter home (alternative to R3c) | Search first. Results with avatars and balances (siblings together). A drawer card with the cash/bank split. "Just now" payments that reopen their receipts. | ![](mobile-prototypes/screens/CashierToday.png) |
+| Offline save | Top banner "No internet. Your work is kept on this phone". It says plainly what is saved and that it sends itself; the app can be closed. Buttons: "Try sending now" and "Change marks". | ![](mobile-prototypes/screens/Offline.png) |
+| Account sheet | As in §10.3. | ![](mobile-prototypes/screens/AccountSheet.png) |
+| Leave decision (reference only) | Calendar-style date tiles, a "Sick leave" capsule, a cover warning with "Find cover", the year's leave bar. **Not shipped until #1601**, beyond the leave endpoints that exist. | ![](mobile-prototypes/screens/Leave.png) |
+
+**Binding rules added by the CEO review:**
+
+- **Faces everywhere.** Every list row or interface that names a student or staff member carries their avatar: the photo where the school uploaded one, otherwise initials on neutral tones. Never a third-party avatar service (the existing `no-remote-avatars` test). This joins P1–P8 as **P9**.
+- **No empty slabs.** A screen that ends early either sizes to its content (sheets) or uses the space for something the person acts on next. It is never blank padding.
+- **Not a chore list.** Home is about the person's day and their people. Tasks appear inside that context (attendance on the "Up next" card, marks in the free period), not as an overdue list.
+- **Colour still means something.** Teal is the brand and the selection; amber is attention; red is absent, late or overdue; green is good news. Brand gradients appear only on the Today card. There are no per-category hues.
+- **Only promise what exists.** No button for a feature the backend lacks (approvals, reminders, "Send to guardian"). Show a read-only view and file the gap.
+
+### 10.5 PR-A additions
+
+On top of §3, PR-A also ships:
+
+| Primitive | Why |
+| --- | --- |
+| `TodayCard` | The teal brand card with an optional `AvatarStack`, one primary action and one meta pill, shared by all four homes. |
+| `AvatarStack` | Overlapping faces with a "+N"; used on the Today cards, follow-ups and staff away. |
+| `PickerSheet` | The single list-picker sheet M2, M3 and M4 all need (paper, class, leave type, opt-in fee). |
+| `Toast` (with Undo) | The confirmation after a sheet save. |
+| `EmptyState` / skeleton spec | One per list type, plain words, the same height as real rows. |
+| `useSheetHistory` | Android back closes the open sheet before leaving the route. |
+| Keyboard rule | `interactive-widget=resizes-content`, and the tab bar hides while a field has focus. The landscape layout query ignores a keyboard-shrunk viewport. |
+| Nepali type rule | Group headers in `ne`: no uppercase, no letter-spacing, +1px, relaxed line height. Self-hosted Noto Sans Devanagari subset. |
+
+### 10.6 Plan to ship fast without losing quality
+
+Each step rides the existing ladder: local gates, then preview and internal-dev validation, then HQ review, then merge and deploy through the Deployer session. Every PR carries 360 × 740 and 390 × 844 screenshots (light, dark, `ne`) checked against these prototypes.
+
+| Step | Scope | Runs | Done when |
+| --- | --- | --- | --- |
+| **0** | HQ signs off this spec (revision 2). | — | Decisions in §10.7 answered. |
+| **1 · PR-A** | Shared primitives (§3 + §10.5), ratchet, e2e helpers. | Alone | Gates green; primitives match the prototypes pixel for pixel. |
+| **2 · PR-S** (after #711 PR-7) | Shell: role tabs, account sheet with school switcher and EN/ने + dark icon, Today shell with the four role homes, task screens without the tab bar, Android back. | In parallel with step 3 once PR-A lands | All four homes match R3 and 1a at both sizes. |
+| **3 · M1–M4** | The module waves (§5) with the §10.4 decisions: attendance first, then counter, marks and people, in parallel. | In parallel, disjoint files (§6.2) | Each wave's `@phone` spec drives its flow end to end; budget numbers in the packet. |
+| **4 · PR-Z + M2b** | Clean-up and finance configuration. | After the waves | Ratchet counts at zero. |
+| **5** | Field check: 3–5 real users per role on Android, in Nepali, on a throttled connection. | After step 3 | Attendance under 20 s for 40 students; a payment recorded in under a minute; the findings logged. |
+
+**Testing reality:** GitHub Actions is refused for billing, so e2e has never run on #711. Shipping fast at this quality needs one of these:
+
+- fix billing;
+- run Cloud Build `fe-pr-full-suite`;
+- approve the compute offload (`docs/ops/compute-offload.md`) for the `@phone` suites.
+
+Until then every packet says plainly which specs ran.
+
+### 10.7 Decisions requested (revision 2)
+
+1. **Approve the Today pattern and the four role homes** (1a, R3a, R3b, R3c). Also: is the accountant home R3c, or the counter-first R2a?
+2. **Approve role-based tabs with no Settings tab**, and the account sheet holding the school switcher, EN/ने and dark mode. This brings PR-S forward to run beside the module waves.
+3. **Approve P9 (faces everywhere)** and the other §10.4 rules.
+4. **Attendance absence reasons:** a sheet on each A tap (revision 1) or one sheet at save (R2c)?
+5. **Testing path** for the `@phone` e2e suites: billing fix, Cloud Build or compute offload.
+6. **#1601 (reminders and approvals):** approve, change or defer. Home stays read-only until then.

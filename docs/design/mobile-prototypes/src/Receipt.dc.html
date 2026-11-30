@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment recorded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2B6F7A;text-decoration:none}a:hover{color:#1F4F56}
+</style>
+</helmet>
+<div style="width: 360px; height: 740px; box-sizing: border-box; background: #F2F4F3; font-family: Inter, system-ui, sans-serif; color: #1D3533; display: flex; flex-direction: column; overflow: hidden;">
+
+  <header style="flex: none; height: 52px; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px;">
+    <a href="CashierToday.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; font-size: 16px; font-weight: 600; color: #2B6F7A;">Done</a>
+  </header>
+
+  <main style="flex: 1; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; gap: 18px;">
+    <section style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 8px 0 4px;">
+      <span style="width: 56px; height: 56px; border-radius: 50%; background: #DDF3E3; display: grid; place-items: center;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1A6E37" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      </span>
+      <h1 style="margin: 6px 0 0; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums;">NPR 8,000</h1>
+      <p style="margin: 0; font-size: 15px; color: #4E6663;">received in cash from Aarav Shrestha</p>
+      <p style="margin: 0; font-size: 13px; color: #5B6F6C;">Receipt R-2081-00412 · 15 Mangsir</p>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 12px; overflow: hidden;">
+      <div style="display: flex; justify-content: space-between; min-height: 48px; align-items: center; padding: 0 16px; border-bottom: 1px solid rgba(29,53,51,0.08); font-size: 15px;"><span>Tuition · Kartik</span><span style="font-variant-numeric: tabular-nums;">4,000</span></div>
+      <div style="display: flex; justify-content: space-between; min-height: 48px; align-items: center; padding: 0 16px; border-bottom: 1px solid rgba(29,53,51,0.08); font-size: 15px;"><span>Tuition · Mangsir</span><span style="font-variant-numeric: tabular-nums;">4,000</span></div>
+      <div style="display: flex; justify-content: space-between; min-height: 48px; align-items: center; padding: 0 16px; font-size: 15px; color: #4E6663;"><span>Still owed</span><b style="color: #1D3533; font-variant-numeric: tabular-nums;">NPR 4,500</b></div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 style="margin: 0; padding: 0 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Give the receipt</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 12px; overflow: hidden;">
+        <li style="border-bottom: 1px solid rgba(29,53,51,0.08);"><button style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; background: none; font: 500 16px Inter, sans-serif; color: #1D3533; text-align: left;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B6F7A" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+          <span style="flex: 1;">Share on Viber or WhatsApp</span></button></li>
+        <li><button style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; background: none; font: 500 16px Inter, sans-serif; color: #1D3533; text-align: left;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B6F7A" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          <span style="flex: 1;">Download PDF to print</span></button></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer style="flex: none; padding: 10px 16px 14px; border-top: 1px solid rgba(29,53,51,0.1); background: rgba(255,255,255,0.96);">
+    <a href="CashierToday.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; background: #2B6F7A; color: #FFFFFF; font-size: 16px; font-weight: 600;">Next student</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
