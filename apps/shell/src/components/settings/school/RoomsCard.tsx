@@ -267,7 +267,7 @@ export function RoomsCard({ schoolId }: { schoolId: string }) {
               maxLength={100}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
             <Field label={t('schoolRooms.form.floor')} optionalText={null}>
               <Input
                 type="number"

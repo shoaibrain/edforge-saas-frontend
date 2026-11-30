@@ -195,7 +195,7 @@ export default function OrganizationSettingsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('organization.page.findPlaceholder', { local: t(labels.local).toLowerCase() })}
-            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none"
+            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none phone:text-base"
           />
         </label>
 

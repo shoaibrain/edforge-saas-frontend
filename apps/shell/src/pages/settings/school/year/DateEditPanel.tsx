@@ -185,7 +185,7 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
       {/* Edit section divider */}
       <div className="relative mb-2.5">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[rgba(255,255,255,0.06)]" />
+          <div className="w-full border-t border-[rgb(var(--border-primary)/0.2)]" />
         </div>
         <div className="relative flex justify-center">
           <span className="px-2 text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-primary))]">Edit</span>
@@ -212,7 +212,7 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
           "Early Release — Students Only" instead of raw `teacher_only` /
           `early_release` enum jargon. Mapping handled in
           single-day-curated-options.ts. */}
-      <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+      <div className="grid grid-cols-2 phone:grid-cols-1 gap-2.5 mb-2.5">
         <div className="flex flex-col gap-1">
           <Select
             label="Event Type"
@@ -291,7 +291,7 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
       </Field>
 
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+        <button onClick={onClose} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
           Cancel
         </button>
         <button

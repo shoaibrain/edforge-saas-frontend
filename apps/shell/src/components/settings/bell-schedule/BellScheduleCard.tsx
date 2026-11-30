@@ -127,7 +127,7 @@ export function BellScheduleCard({ schoolId, schedule, calendarSystem, canEdit, 
               type="button"
               onClick={() => setDefault.mutate(schedule.bellScheduleId)}
               disabled={setDefault.isPending}
-              className="text-xs font-medium px-2 py-0.5 rounded bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] border border-[rgb(var(--tint)/0.3)] hover:bg-[rgb(var(--tint)/0.18)] disabled:opacity-50 transition-colors"
+              className="phone:min-h-11 text-xs font-medium px-2 py-0.5 rounded bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] border border-[rgb(var(--tint)/0.3)] hover:bg-[rgb(var(--tint)/0.18)] disabled:opacity-50 transition-colors"
             >
               {t('schoolBellSchedule.actions.setAsDefault')}
             </button>

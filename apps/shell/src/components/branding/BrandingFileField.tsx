@@ -337,7 +337,7 @@ function BrandingFileFieldInner({
         type="button"
         onClick={triggerPicker}
         disabled={disabled || upload.isPending}
-        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="phone:min-h-11 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {upload.isPending ? (
           <>

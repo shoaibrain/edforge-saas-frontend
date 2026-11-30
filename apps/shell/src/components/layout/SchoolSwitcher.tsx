@@ -187,7 +187,7 @@ export function SchoolSwitcher({ variant = 'menu', compact = false }: { variant?
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => asMenu && e.key !== 'Escape' && e.stopPropagation()}
-            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))]"
+            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))] phone:text-base"
           />
         </label>
       )}

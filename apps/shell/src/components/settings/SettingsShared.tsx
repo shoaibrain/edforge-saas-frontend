@@ -120,7 +120,7 @@ export function SettingsCard({
       )}
     >
       {(title || actions) && (
-        <div className="flex flex-wrap items-start gap-3 px-5.5 pt-4.5">
+        <div className="flex flex-wrap items-start gap-3 px-5.5 pt-4.5 phone:px-4">
           <div className="min-w-0">
             {title && (
               <h2 id={headingId} className="m-0 flex items-center gap-2 text-lg font-semibold leading-6 text-[rgb(var(--text-primary))]">
@@ -133,7 +133,7 @@ export function SettingsCard({
         </div>
       )}
       {children !== undefined && children !== null && (
-        <div className={cn('flex flex-col gap-4 px-5.5 pb-5 pt-4', bodyClassName)}>{children}</div>
+        <div className={cn('flex flex-col gap-4 px-5.5 pb-5 pt-4 phone:px-4', bodyClassName)}>{children}</div>
       )}
       {footer && (
         <div className="flex items-center gap-2.5 border-t border-[rgb(var(--border-secondary))] px-5.5 py-3 text-sm text-[rgb(var(--text-tertiary))]">
@@ -168,7 +168,8 @@ export function SettingsRow({ icon: Icon, title, description, action, stacked, c
       aria-labelledby={titleId}
       className={cn(
         'grid items-center gap-4 border-t border-[rgb(var(--border-secondary))] py-3.5 first:border-t-0 first:pt-1',
-        stacked ? 'grid-cols-1 gap-2.5' : 'grid-cols-[minmax(0,1fr)_auto]',
+        // Phones stack the control under its label, so nothing squeezes beside the text.
+        stacked ? 'grid-cols-1 gap-2.5' : 'grid-cols-[minmax(0,1fr)_auto] phone:grid-cols-1 phone:gap-2.5',
         className,
       )}
     >
@@ -182,7 +183,7 @@ export function SettingsRow({ icon: Icon, title, description, action, stacked, c
         </span>
       </span>
       {action && (
-        <span className={cn('flex flex-wrap items-center gap-2.5 text-sm font-semibold', !stacked && 'justify-end')}>{action}</span>
+        <span className={cn('flex flex-wrap items-center gap-2.5 text-sm font-semibold', !stacked && 'justify-end phone:justify-start')}>{action}</span>
       )}
     </div>
   )
@@ -298,15 +299,17 @@ export function UnsavedChangesBar({ isDirty, onReset, onSave, isSaving = false, 
     <div
       role="region"
       aria-label={t('parts.saveBar.label')}
-      className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] py-2.5 pl-4.5 pr-3 shadow-overlay"
+      // Sticky inside the content pane, which ends above the phone tab bar; the safe-area
+      // term keeps it clear of the home indicator where there is no bottom bar (landscape).
+      className="sticky bottom-[calc(0.75rem+var(--safe-bottom))] z-20 flex flex-wrap items-center gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] py-2.5 pl-4.5 pr-3 shadow-overlay phone:bottom-[calc(0.5rem+var(--safe-bottom))] phone:px-3"
     >
-      <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-primary))]" aria-live="polite">
+      <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-primary))] phone:basis-full" aria-live="polite">
         {message ?? t('parts.saveBar.unsaved')}
       </span>
-      <Button type="button" variant="outline" onClick={onReset} disabled={isSaving}>
+      <Button type="button" variant="outline" onClick={onReset} disabled={isSaving} className="phone:flex-1">
         {t('parts.saveBar.discard')}
       </Button>
-      <Button type="button" variant="primary" onClick={onSave} isLoading={isSaving}>
+      <Button type="button" variant="primary" onClick={onSave} isLoading={isSaving} className="phone:flex-1">
         {saveLabel ?? t('common.save')}
       </Button>
     </div>
@@ -331,7 +334,7 @@ export function SettingsFrame({ title, lead, width = 'wide', children, className
   return (
     <div
       className={cn(
-        'mx-auto flex w-full flex-col gap-4.5 px-4 pb-9 pt-6 sm:px-7',
+        'mx-auto flex w-full flex-col gap-4.5 px-4 pb-9 pt-6 sm:px-7 phone:gap-4 phone:px-4 phone:pt-3',
         width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl',
         className,
       )}

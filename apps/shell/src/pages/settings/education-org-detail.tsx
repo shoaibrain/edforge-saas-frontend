@@ -413,7 +413,7 @@ export default function EducationOrgDetailPage() {
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
             {/* Identity */}
             <InfoCard title={t('organization.form.identity')} icon={Building2}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 phone:grid-cols-1 gap-4">
                 <FieldRow label={t('organization.fields.name')} value={name} />
                 <FieldRow label={t('organization.fields.shortName')} value={orgData.shortNameOfInstitution} />
                 <FieldRow label={t('organization.fields.edFiId')} value={edfiId} />
@@ -490,7 +490,7 @@ export default function EducationOrgDetailPage() {
             {/* Telephones */}
             {telephones.length > 0 && (
               <InfoCard title={t('organization.form.telephones')} icon={Phone}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {telephones.map((tel, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
                       <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
@@ -506,7 +506,7 @@ export default function EducationOrgDetailPage() {
             {/* Identification Codes */}
             {identificationCodes.length > 0 && (
               <InfoCard title={t('organization.form.identificationCodes')} icon={Hash}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {identificationCodes.map((code, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
                       <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
@@ -524,7 +524,7 @@ export default function EducationOrgDetailPage() {
             {/* Hierarchy (LEA only) */}
             {orgType === 'lea' && (
               <InfoCard title={t('organization.tabs.hierarchy')} icon={Network}>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 phone:grid-cols-1 gap-4">
                   {(orgData as typeof lea & object).stateEducationAgencyId && (
                     <FieldRow
                       label={t('organization.entities.stateEducationAgency')}

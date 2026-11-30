@@ -45,7 +45,7 @@ export function YearDatesStep({
           <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('schoolYearPage.steps.dates')}</h2>
           <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{t('academicSetup.years.description')}</p>
         </div>
-        <button onClick={onCreateYear} className="bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity">
+        <button onClick={onCreateYear} className="phone:min-h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity">
           <Plus className="w-3.5 h-3.5" /> {t('academicSetup.actions.newAcademicYear')}
         </button>
       </div>
@@ -68,7 +68,7 @@ export function YearDatesStep({
               type="button"
               onClick={() => onSetCurrentYear(driftedActiveYear)}
               disabled={setCurrentPending}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="phone:min-h-11 mt-2 inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Star className="w-3 h-3" />
               {t('academicSetup.actions.setAsCurrent')}
@@ -82,13 +82,13 @@ export function YearDatesStep({
           <div className="h-24 bg-[rgb(var(--background-secondary))] rounded-xl" />
         </div>
       ) : years.length === 0 ? (
-        <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl p-10 text-center">
+        <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl p-10 text-center">
           <CalendarDays className="w-8 h-8 mx-auto mb-3 opacity-40" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1.5">{t('academicSetup.years.emptyTitle')}</h3>
           <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-72 mx-auto leading-relaxed mb-4">
             {t('academicSetup.years.emptyDescription')}
           </p>
-          <button onClick={onCreateYear} className="bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
+          <button onClick={onCreateYear} className="phone:min-h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
             + {t('academicSetup.actions.createAcademicYear')}
           </button>
         </div>
@@ -98,14 +98,14 @@ export function YearDatesStep({
             const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
               planning: { bg: 'bg-[rgb(var(--state-warning-bg))]', text: 'text-[rgb(var(--state-warning-fg))]', label: t('academicSetup.status.planning') },
               active: { bg: 'bg-[rgb(var(--state-success-bg))]', text: 'text-[rgb(var(--state-success-fg))]', label: t('academicSetup.status.active') },
-              completed: { bg: 'bg-[rgba(255,255,255,0.06)]', text: 'text-[rgb(var(--text-tertiary))]', label: t('academicSetup.status.completed') },
+              completed: { bg: 'bg-[rgb(var(--background-tertiary))]', text: 'text-[rgb(var(--text-tertiary))]', label: t('academicSetup.status.completed') },
             }
             const status = statusConfig[year.status] || statusConfig.planning
             const range = schoolDateRangeParts(year.startDate, year.endDate, 'medium', { calendar: calendarSystem, language: i18n.language, secondary: true })
 
             return (
-              <div key={year.id} className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-                <div className="px-4 py-3 flex items-center justify-between border-b border-[rgba(255,255,255,0.05)]">
+              <div key={year.id} className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl overflow-hidden">
+                <div className="px-4 py-3 flex items-center justify-between border-b border-[rgb(var(--border-primary)/0.2)]">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-sm"><CalendarDays className="w-4 h-4" aria-hidden="true" /></div>
                     <div>
@@ -148,7 +148,7 @@ export function YearDatesStep({
                         {t('academicSetup.badges.notCurrent')}
                       </span>
                     )}
-                    <button onClick={() => onEditYear(year)} className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)] transition-all">
+                    <button onClick={() => onEditYear(year)} className="phone:min-h-11 px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] transition-all">
                       {t('common.edit')}
                     </button>
                     {/* Set as Current — operator self-recovery for the
@@ -158,7 +158,7 @@ export function YearDatesStep({
                       <button
                         onClick={() => onSetCurrentYear(year)}
                         disabled={setCurrentPending}
-                        className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(55,138,221,0.25)] text-[rgb(var(--tint-ink))] hover:bg-[rgba(55,138,221,0.06)] transition-all disabled:opacity-50 inline-flex items-center gap-1"
+                        className="phone:min-h-11 px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(55,138,221,0.25)] text-[rgb(var(--tint-ink))] hover:bg-[rgba(55,138,221,0.06)] transition-all disabled:opacity-50 inline-flex items-center gap-1"
                         title={t('academicSetup.years.setCurrentTooltip')}
                       >
                         <Star className="w-3 h-3" />
@@ -169,7 +169,7 @@ export function YearDatesStep({
                       <CloseYearButton schoolId={schoolId} year={{ id: year.yearId || year.id, name: yearName(year, calendarSystem), status: year.status, startDate: year.startDate, endDate: year.endDate }} years={yearOptions} calendarSystem={calendarSystem} />
                     )}
                     {year.status === 'planning' && (
-                      <button onClick={() => onActivateYear(year)} className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity">
+                      <button onClick={() => onActivateYear(year)} className="phone:min-h-11 px-2.5 py-1 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity">
                         {t('academicSetup.actions.activate')}
                       </button>
                     )}

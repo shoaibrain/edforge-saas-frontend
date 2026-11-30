@@ -44,7 +44,7 @@ export function PeriodDrawer({ title, description, initial, isPending, onClose, 
             />
           </Field>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
           <Field label={t('schoolBellSchedule.periodForm.startTime')} required>
             <Input type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />
           </Field>

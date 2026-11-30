@@ -194,7 +194,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
         {canCreate && (
           <button
             onClick={() => setShowForm(true)}
-            className="bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+            className="phone:min-h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" /> {t('academicSetup.actions.addSession')}
           </button>
@@ -216,7 +216,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('academicSetup.sessions.pabsonTemplate.title')}
               </h3>
-              <p className="text-[10.5px] text-[rgb(var(--text-tertiary))] leading-relaxed">
+              <p className="text-2xs text-[rgb(var(--text-tertiary))] leading-relaxed">
                 {t('academicSetup.sessions.pabsonTemplate.description')}
               </p>
             </div>
@@ -224,7 +224,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
               type="button"
               onClick={handleApplyTemplate}
               disabled={isTemplateApplying}
-              className="flex-shrink-0 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 disabled:opacity-50"
+              className="phone:min-h-11 flex-shrink-0 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 disabled:opacity-50"
             >
               {isTemplateApplying ? t('academicSetup.actions.applying') : t('academicSetup.actions.applyTemplate')}
             </button>
@@ -233,10 +233,10 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
             {pabsonTemplate.map((seg, i) => (
               <div
                 key={i}
-                className="bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)] rounded-md px-2.5 py-1.5"
+                className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.15)] rounded-md px-2.5 py-1.5"
               >
                 <div className="font-medium text-[rgb(var(--text-secondary))]">{seg.name}</div>
-                <div className="text-[9.5px] text-[rgb(var(--text-tertiary))] mt-0.5">
+                <div className="text-2xs text-[rgb(var(--text-tertiary))] mt-0.5">
                   {formatSchoolDateRange(seg.beginDate, seg.endDate, 'medium', { calendar: calendarSystem, language: i18n.language })}
                 </div>
               </div>
@@ -246,8 +246,8 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
       )}
 
       {/* Sessions card */}
-      <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between">
+      <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-[rgb(var(--border-primary)/0.2)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-6 h-6 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
               <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
@@ -263,7 +263,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
         {showForm && (
           <div className="mx-4 my-3 bg-[rgba(55,138,221,0.03)] border border-[rgba(55,138,221,0.1)] rounded-lg p-3.5">
             <h4 className="text-xs font-semibold text-[rgb(var(--text-primary))] mb-2.5">{t('academicSetup.sessions.newSession')}</h4>
-            <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+            <div className="grid grid-cols-2 phone:grid-cols-1 gap-2.5 mb-2.5">
               <Field label={t('academicSetup.fields.sessionName')} required density="compact">
                 <Input value={sessionName} onChange={e => setSessionName(e.target.value)} placeholder={t('academicSetup.sessions.sessionNamePlaceholder')} />
               </Field>
@@ -308,8 +308,8 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <button onClick={() => { setShowForm(false); setFormError(null) }} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">{t('common.cancel')}</button>
-              <button onClick={handleCreate} disabled={createSession.isPending} className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50">{createSession.isPending ? t('academicSetup.actions.creating') : t('academicSetup.actions.createSession')}</button>
+              <button onClick={() => { setShowForm(false); setFormError(null) }} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">{t('common.cancel')}</button>
+              <button onClick={handleCreate} disabled={createSession.isPending} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50">{createSession.isPending ? t('academicSetup.actions.creating') : t('academicSetup.actions.createSession')}</button>
             </div>
           </div>
         )}
@@ -366,7 +366,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
 
       {/* Nepal suggestions panel */}
       {isNepal && sessions.length === 0 && (
-        <div className="mt-2 bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.06)] rounded-lg p-3">
+        <div className="mt-2 bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg p-3">
           <p className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-2">{t('academicSetup.sessions.nepalSuggestionsTitle')}</p>
           <div className="space-y-1.5">
             {[
@@ -378,7 +378,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
                   <span className="text-xs font-medium text-[rgb(var(--text-primary))]">{s.label}</span>
                   <span className="text-xs text-[rgb(var(--text-tertiary))] ml-2">{s.detail}</span>
                 </div>
-                <button onClick={() => prefillNepalSemester(s.type)} className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+                <button onClick={() => prefillNepalSemester(s.type)} className="phone:min-h-11 px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
                   + {t('academicSetup.actions.use')}
                 </button>
               </div>
@@ -498,7 +498,7 @@ function SessionRowWithExamForm({
   const termCode = session.termDescriptor || session.termType
 
   return (
-    <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg overflow-hidden">
+    <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg overflow-hidden">
       {/* Session summary row */}
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2 flex-wrap">
@@ -519,7 +519,7 @@ function SessionRowWithExamForm({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs px-1.5 py-px rounded border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.04)] text-[rgb(var(--text-tertiary))]">
+          <span className="text-xs px-1.5 py-px rounded border border-[rgb(var(--border-primary)/0.2)] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
             {termCode
               ? t(`academicSetup.termDescriptors.${termCode}`, { defaultValue: humanize(termCode) })
               : t('academicSetup.sessions.sessionFallback')}
@@ -556,7 +556,7 @@ function SessionRowWithExamForm({
           <p className="text-xs text-[rgb(var(--text-tertiary))] mb-2">
             {t('academicSetup.examWindow.rangeHelp', { start: session.beginDate, end: session.endDate })}
           </p>
-          <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-2.5 mb-2.5">
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
                 {t('academicSetup.examWindow.startDate')}
@@ -598,7 +598,7 @@ function SessionRowWithExamForm({
                 setExamStart(associatedGp?.examStartDate ?? '')
                 setExamEnd(associatedGp?.examEndDate ?? '')
               }}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
             >
               {t('common.cancel')}
             </button>
@@ -606,7 +606,7 @@ function SessionRowWithExamForm({
               type="button"
               onClick={() => updateGp.mutate()}
               disabled={updateGp.isPending || !examStart || !examEnd}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
+              className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
             >
               {updateGp.isPending ? t('academicSetup.actions.saving') : t('academicSetup.examWindow.saveDates')}
             </button>
@@ -621,7 +621,7 @@ function SessionRowWithExamForm({
             <span aria-hidden>⚠</span>
             {t('academicSetup.examWindow.warningTitle', { count: warnings.length })}
           </p>
-          <ul className="text-[10.5px] text-[rgb(var(--text-secondary))] space-y-0.5 ml-4 list-disc">
+          <ul className="text-2xs text-[rgb(var(--text-secondary))] space-y-0.5 ml-4 list-disc">
             {warnings.map(w => (
               <li key={w.date}>
                 <strong>{new Date(w.date + 'T12:00:00').toLocaleDateString(i18n.language === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</strong>{' '}

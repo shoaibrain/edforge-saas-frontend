@@ -238,17 +238,6 @@
       "good": "Good",
       "strong": "Strong"
     },
-    "passwordLastChanged": {
-      "never": "Never changed",
-      "today": "Changed today",
-      "yesterday": "Changed yesterday",
-      "daysAgo": "Changed {{count}} days ago"
-    },
-    "overview": {
-      "title": "Security Overview",
-      "description": "Quick summary of your account security.",
-      "loadFailed": "Unable to load security overview."
-    },
     "page": {
       "title": "Sign-in & security",
       "lead": "How you sign in, and where your account is signed in right now.",
@@ -423,111 +412,9 @@
     "pageDescription": "Organization-wide configuration that applies to all schools",
     "saved": "Workspace settings saved",
     "saveFailed": "Failed to save settings",
-    "tenantInfo": {
-      "title": "Tenant Info",
-      "description": "Read-only — set at provisioning and cannot be changed.",
-      "name": "Name",
-      "archetype": "Archetype",
-      "country": "Country",
-      "tier": "Tier",
-      "created": "Created"
-    },
-    "accessDenied": {
-      "title": "Access Denied",
-      "message": "You don't have permission to view workspace settings."
-    },
     "error": {
       "loadTitle": "Failed to Load Settings",
       "loadDescription": "Unable to load workspace settings. Please try again."
-    },
-    "localization": {
-      "title": "Localization",
-      "description": "Language, timezone, and date/time formatting"
-    },
-    "financeCalendar": {
-      "title": "Finance & Calendar",
-      "description": "Currency, calendar system, and number formatting"
-    },
-    "fields": {
-      "defaultTimezone": {
-        "label": "Default Timezone",
-        "description": "Organization's primary timezone for scheduling and timestamps"
-      },
-      "defaultLanguage": {
-        "label": "Default Language",
-        "description": "Primary language for new users and system communications"
-      },
-      "dateFormat": {
-        "label": "Date Format",
-        "description": "How dates are displayed across the platform"
-      },
-      "timeFormat": {
-        "label": "Time Format",
-        "description": "12 or 24 hour clock"
-      },
-      "weekStartsOn": {
-        "label": "Week Starts On",
-        "description": "First day of the week in calendars"
-      },
-      "defaultCurrency": {
-        "label": "Default Currency",
-        "description": "Currency used for invoices, payments, and financial reports"
-      },
-      "calendarSystem": {
-        "label": "Calendar System",
-        "description": "Primary calendar system for date display"
-      },
-      "dualDate": {
-        "label": "Show Bikram Sambat Dates",
-        "description": "Display BS dates alongside Gregorian dates in finance and academic modules"
-      },
-      "numberFormat": {
-        "label": "Number Format",
-        "description": "How numbers are grouped in financial displays"
-      }
-    },
-    "locking": {
-      "locked": "Locked",
-      "lockedPrefix": "Locked.",
-      "lockedDefaultReason": "Regional settings that affect stored data are frozen while an academic year is active.",
-      "displayFieldsEditable": "Display-only fields (language, date/time format, number grouping) remain editable.",
-      "blockedBy": "Blocked by",
-      "headsUpPrefix": "Heads up —",
-      "headsUpDescription": "Fields that affect stored data (currency, calendar system, timezone, week start) become read-only when an academic year is active, to preserve consistency across reports, invoices, and audit trails. Display-only fields remain editable throughout.",
-      "tooltipMultiple": "{{count}} active academic years across schools",
-      "howItWorksTitle": "How locking works",
-      "tenantInfoLabel": "Tenant Info",
-      "tenantInfoDescription": "fields above are permanently locked — set once at provisioning.",
-      "dataIntegrityLabel": "Regional Settings — data-integrity fields",
-      "dataIntegrityDescription": "(currency, calendar system, timezone, week start) lock automatically when any academic year is active.",
-      "displayOnlyLabel": "Regional Settings — display-only fields",
-      "displayOnlyDescription": "(language, date/time format, number format, Bikram Sambat toggle) stay editable throughout — changing them re-renders without touching stored data.",
-      "brandingPoliciesLabel": "Branding & Policies",
-      "brandingPoliciesDescription": "(coming soon) remain editable at any time, independent of academic-year state.",
-      "schoolOverrideNote": "Schools can override these defaults in their individual School Configuration."
-    },
-    "permissions": {
-      "title": "Permissions",
-      "prefix": "Only users with the",
-      "suffix": "role can modify these settings. Every change is audit-logged with your user ID and a timestamp."
-    },
-    "governanceProfile": {
-      "title": "Governance Profile",
-      "subtitle": "Regional defaults your governance body locks. Set at provisioning, applied tenant-wide.",
-      "governanceBody": "Governance Body",
-      "currency": "Currency",
-      "timezone": "Timezone",
-      "calendar": "Calendar",
-      "operatorChoice": "Operator's choice",
-      "locked": "Locked by governance body",
-      "archetype": {
-        "PABSON": "PABSON — Private & Boarding Schools, Nepal",
-        "GENERIC": "Generic"
-      },
-      "calendarValue": {
-        "gregorian": "Gregorian",
-        "bikram_sambat": "Bikram Sambat (BS)"
-      }
     },
     "page": {
       "title": "Workspace",
@@ -718,12 +605,6 @@
       "editNamed": "Edit {{name}}",
       "deleteNamed": "Delete {{name}}"
     },
-    "table": {
-      "code": "Code",
-      "name": "Name",
-      "scope": "Scope",
-      "departmentHead": "Department Head"
-    },
     "form": {
       "createTitle": "Create Department",
       "editTitle": "Edit Department",
@@ -750,18 +631,6 @@
       "descriptionSuffix": "This action cannot be undone.",
       "confirm": "Delete {{name}}? This can't be undone."
     },
-    "bulkDelete": {
-      "title": "Delete {{count}} Department",
-      "title_other": "Delete {{count}} Departments",
-      "description": "You're about to permanently delete the following departments. This cannot be undone.",
-      "confirm": "Delete {{count}}",
-      "success": "Deleted {{count}} department",
-      "success_other": "Deleted {{count}} departments",
-      "partial": "Deleted {{deleted}}; {{failed}} failed"
-    },
-    "selection": {
-      "lockedDelete": "Requires permission to delete departments"
-    },
     "filter": {
       "label": "Filter by scope",
       "all": "All scopes"
@@ -776,197 +645,17 @@
       "organization": "Organization departments are shared by every school."
     }
   },
-  "schoolDetail": {
-    "schoolFallback": "School",
-    "notFound": "School not found or could not be loaded.",
-    "status": {
-      "setup": "Setup Mode",
-      "active": "Active",
-      "inactive": "Inactive",
-      "suspended": "Suspended",
-      "closed": "Closed"
-    },
-    "statusActions": {
-      "activate": "Activate School",
-      "suspend": "Suspend School",
-      "deactivate": "Deactivate School",
-      "reactivate": "Reactivate School"
-    },
-    "tabs": {
-      "ariaLabel": "School detail sections",
-      "configuration": "Configuration",
-      "academicSetup": "Academic Setup",
-      "attendance": "Attendance",
-      "structure": "Structure",
-      "gradeLevels": "Grade Levels",
-      "auditLog": "Audit Log",
-      "pending": "{{count}} pending"
-    },
-    "setupBanner": {
-      "title": "Complete school setup before activating",
-      "description": "Configure your school's academic structure so EdForge can track attendance, grades, and scheduling correctly.",
-      "progress": "{{completed}} of {{total}} setup tasks complete",
-      "activate": "✓ Activate School"
-    },
-    "delete": {
-      "title": "Delete School",
-      "setupPrefix": "This will",
-      "permanentlyRemove": "permanently remove",
-      "setupSuffix": "the school and all associated data. This cannot be undone.",
-      "setupBullet": "School entity and configuration will be permanently deleted",
-      "activePrefix": "This will",
-      "deactivateWord": "deactivate",
-      "activeSuffix": "the school. It can be reactivated later by an administrator.",
-      "inactiveBullet": "School will be set to Inactive status",
-      "operationsBullet": "Academic operations will be suspended",
-      "reactivateBullet": "Can be reactivated from the school detail page",
-      "confirmTypePrefix": "Type",
-      "confirmTypeSuffix": "to confirm"
-    },
-    "accessDenied": {
-      "title": "Access Denied",
-      "message": "You don't have permission to view this school's settings."
-    },
-    "toasts": {
-      "deleted": "School deleted successfully",
-      "deleteFailed": "Failed to delete school",
-      "activated": "School activated successfully",
-      "statusUpdated": "School status updated to {{status}}",
-      "statusFailed": "Failed to update school status"
-    }
-  },
   "gradeLevels": {
     "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support.",
     "reportedAs": "Reported as {{name}}"
   },
   "schoolConfiguration": {
-    "lockedTooltip": "Locked during active academic year",
-    "lockBanner": {
-      "title": "Active Academic Year",
-      "description": "Some settings are locked while an academic year is active. Schedule, term structure, and grading fields cannot be changed until the current academic year is completed or archived."
-    },
-    "toasts": {
-      "saved": "Configuration saved successfully",
-      "saveFailed": "Failed to save changes"
-    },
-    "sections": {
-      "identity": {
-        "title": "School Identity",
-        "description": "Basic school information"
-      },
-      "location": {
-        "title": "Location & Contact",
-        "description": "Physical address and contact information"
-      },
-      "schedule": {
-        "title": "Schedule & Operations",
-        "description": "School days and operating hours"
-      },
-      "academic": {
-        "title": "Academic Settings",
-        "description": "Grading and term structure"
-      },
-      "features": {
-        "title": "Enabled Features",
-        "description": "Control which modules are active for this school"
-      },
-      "notifications": {
-        "title": "Notifications",
-        "description": "Configure how notifications are delivered"
-      },
-      "attendance": {
-        "title": "Attendance Settings",
-        "description": "Attendance tracking configuration"
-      }
-    },
-    "fields": {
-      "displayName": {
-        "label": "Display Name",
-        "description": "Full name of the school"
-      },
-      "schoolType": {
-        "label": "School Type",
-        "description": "Level of education"
-      },
-      "website": {
-        "label": "Website",
-        "description": "School's public website",
-        "placeholder": "https://www.school.edu"
-      },
-      "selectField": "Select {{field}}",
-      "phoneEmail": {
-        "label": "Phone & Email",
-        "phonePlaceholder": "Phone number",
-        "emailPlaceholder": "Email address"
-      },
-      "schoolDays": {
-        "label": "School Days",
-        "description": "Days when school is in session"
-      },
-      "schoolHours": {
-        "label": "School Hours",
-        "description": "Daily start and end times"
-      },
-      "periodDuration": {
-        "label": "Period Duration",
-        "description": "Length of each class period",
-        "unit": "minutes"
-      },
-      "termStructure": {
-        "label": "Term Structure",
-        "description": "How the academic year is divided"
-      },
-      "gradingScale": {
-        "label": "Grading Scale",
-        "description": "Grading policies are managed in the Grades & Assessments module",
-        "help": "Grading scales, category weights, and calculation rules are configured through Grading Policies in the Grades & Assessments module.",
-        "action": "Manage Grading Policies"
-      },
-      "notificationsEnabled": {
-        "label": "Enable Notifications",
-        "description": "Master toggle for all notifications"
-      },
-      "emailNotifications": {
-        "label": "Email Notifications",
-        "description": "Send notifications via email"
-      },
-      "smsNotifications": {
-        "label": "SMS Notifications",
-        "description": "Send notifications via text message"
-      },
-      "attendanceRequired": {
-        "label": "Attendance Required",
-        "description": "Is attendance tracking mandatory for this school?"
-      }
-    },
-    "schoolTypes": {
-      "elementary": "Elementary School",
-      "middle": "Middle School",
-      "high": "High School",
-      "k12": "K-12 School",
-      "charter": "Charter School",
-      "private": "Private School",
-      "vocational": "Vocational School",
-      "special_education": "Special Education"
-    },
-    "termStructures": {
-      "semester": "Semester (2 terms)",
-      "trimester": "Trimester (3 terms)",
-      "quarter": "Quarter (4 terms)",
-      "year": "Full Year (1 term)"
-    },
-    "inheritance": {
-      "title": "Inheriting from Workspace:",
-      "description": "Some settings are inherited from your organization's workspace settings. Changes here will override the workspace defaults for this school only."
-    }
+    "lockedTooltip": "Locked during active academic year"
   },
   "schoolCalendar": {
     "title": "School Calendar",
     "subtitle": "{{year}} Calendar Management",
     "academicYearFallback": "Academic Year",
-    "actions": {
-      "sessions": "Sessions"
-    },
     "stats": {
       "daysElapsed": "{{passed}} of {{total}} days elapsed",
       "instructionalDays": "Instructional Days",
@@ -981,10 +670,6 @@
     }
   },
   "academicSetup": {
-    "navigation": {
-      "title": "Setup Steps",
-      "description": "Complete these steps in order. Each builds on the previous — you need an academic year before setting up sessions, and sessions before generating a calendar."
-    },
     "steps": {
       "years": "Academic Years",
       "sessions": "Sessions & Terms",
@@ -1390,11 +1075,6 @@
   "organization": {
     "title": "Organization",
     "description": "Manage school and district settings",
-    "structure": {
-      "title": "Organization Structure",
-      "description": "Manage your education organization hierarchy",
-      "summary": "{{orgCount}} organizations · {{schoolCount}} schools"
-    },
     "tabs": {
       "hierarchy": "Hierarchy",
       "networks": "Networks",
@@ -1439,15 +1119,6 @@
       "addPhone": "Add Phone",
       "addCode": "Add Code"
     },
-    "empty": {
-      "title": "Build your organization hierarchy",
-      "description": "Set up your State Education Agency, add districts (LEAs) and service centers (ESCs), then organize your schools under them for Ed-Fi compliant reporting."
-    },
-    "details": {
-      "rootOrganization": "Root organization",
-      "noSeaTitle": "No State Education Agency",
-      "noSeaDescription": "Set up your SEA to establish the root of your organization hierarchy."
-    },
     "detail": {
       "backToOrganizations": "Back to Organizations",
       "notFoundTitle": "Organization not found",
@@ -1460,12 +1131,6 @@
         "children": "Child Organizations"
       }
     },
-    "confirm": {
-      "unassignSchool": "Unassign \"{{name}}\" from its district?\n\nThe school will move to the unassigned schools list."
-    },
-    "toasts": {
-      "schoolUnassigned": "School unassigned from district"
-    },
     "delete": {
       "title": "Delete {{entity}}",
       "description": "Are you sure you want to delete \"{{name}}\"?",
@@ -1474,37 +1139,6 @@
       "schoolsBecomeUnassigned_other": "This district has {{count}} schools that will become unassigned.",
       "typeToConfirm": "Type {{name}} to confirm:",
       "confirmAction": "Delete {{entity}}"
-    },
-    "orphanedBanner": {
-      "title": "{{count}} school is not assigned to a district",
-      "title_other": "{{count}} schools are not assigned to a district",
-      "description": "Assign schools to a Local Education Agency (LEA) for proper Ed-Fi reporting."
-    },
-    "tree": {
-      "emptyTitle": "No organization hierarchy",
-      "emptyDescription": "Set up your State Education Agency to get started building your organizational structure.",
-      "searchPlaceholder": "Search organizations...",
-      "searchAria": "Search organizations",
-      "expandAll": "Expand All",
-      "collapseAll": "Collapse All",
-      "organizationCount": "{{count}} organization",
-      "organizationCount_other": "{{count}} organizations",
-      "ariaLabel": "Organization hierarchy",
-      "nodeAria": "{{name}} - {{type}}",
-      "unassignedSchools": "Unassigned Schools ({{count}})",
-      "actions": {
-        "viewDetails": "View Details",
-        "changeDistrict": "Change District",
-        "unassignFromDistrict": "Unassign from District",
-        "addSchool": "Add School"
-      },
-      "counts": {
-        "schools": "{{count}} school",
-        "schools_other": "{{count}} schools",
-        "students": "{{count}} student",
-        "students_other": "{{count}} students",
-        "staff": "{{count}} staff"
-      }
     },
     "forms": {
       "sea": {
@@ -1671,31 +1305,6 @@
         "confirm": "Delete Network"
       }
     },
-    "onboarding": {
-      "title": "Get Started",
-      "description": "Set up your organization structure in three easy steps",
-      "dismissAria": "Dismiss onboarding",
-      "stepLabel": "Step {{number}}",
-      "complete": "Complete",
-      "progress": "{{complete}} of {{total}} steps complete",
-      "allDone": "All done!",
-      "progressAria": "Onboarding progress",
-      "skip": "Skip onboarding - I know what I'm doing",
-      "steps": {
-        "sea": {
-          "label": "Set Up State Education Agency",
-          "description": "Create your SEA - the root of your organization hierarchy. This represents your state education department."
-        },
-        "lea": {
-          "label": "Create Your First District",
-          "description": "Add a Local Education Agency (LEA) - your school district. Districts organize schools for administration and reporting."
-        },
-        "schools": {
-          "label": "Add Schools",
-          "description": "Assign schools to your district. Schools are where students enroll and staff teach."
-        }
-      }
-    },
     "quickReassign": {
       "title": "Change School District",
       "description": "Reassign \"{{schoolName}}\" to a different district",
@@ -1713,84 +1322,6 @@
       "toasts": {
         "assigned": "{{schoolName}} assigned to {{districtName}}",
         "unassigned": "{{schoolName}} unassigned from district"
-      }
-    },
-    "edfiExport": {
-      "title": "Ed-Fi Export Preview",
-      "description": "Preview and validate Ed-Fi Data Standard JSON output for your education organizations",
-      "previewEntityAria": "Preview {{label}}",
-      "selectEntityAria": "Select an entity to preview",
-      "selectEntityPlaceholder": "Select an entity to preview...",
-      "noEntities": "No entities found for this type.",
-      "emptyPreview": "Select an entity to preview its Ed-Fi JSON output",
-      "singletonSea": "Singleton - one SEA per tenant",
-      "noSea": "No State Education Agency configured yet.",
-      "staffUnavailable": "Staff export preview will be available from the People module.",
-      "entities": {
-        "network": "Organization Network",
-        "staff": "Staff"
-      },
-      "actions": {
-        "copy": "Copy",
-        "copyAria": "Copy JSON to clipboard",
-        "download": "Download",
-        "downloadAria": "Download JSON file"
-      },
-      "validation": {
-        "title": "Validation",
-        "summary": "{{passCount}} pass, {{warnCount}} warn, {{failCount}} fail",
-        "isSet": "{{field}} is set",
-        "isMissing": "{{field}} is missing",
-        "requiredMissing": "{{field}} is required but missing",
-        "optionalUnset": "{{field}} is optional and not set"
-      },
-      "toasts": {
-        "copied": "JSON copied to clipboard"
-      }
-    },
-    "edfiPreview": {
-      "title": "Ed-Fi JSON Preview",
-      "description": "Real-time Ed-Fi Data Standard output",
-      "generateError": "Unable to generate preview",
-      "fieldsComplete": "{{filled}}/{{total}} fields",
-      "validation": {
-        "good": "Good Ed-Fi compliance",
-        "partial": "Partial compliance - add more fields",
-        "minimal": "Minimal data - fill basic fields first"
-      },
-      "actions": {
-        "copyJson": "Copy JSON",
-        "copyAria": "Copy Ed-Fi JSON to clipboard",
-        "copied": "Copied!"
-      }
-    },
-    "assignmentManager": {
-      "title": "Manage School Assignments",
-      "description": "Assign schools to districts (LEAs) for Ed-Fi reporting",
-      "searchPlaceholder": "Search schools...",
-      "filterAria": "Filter schools",
-      "bulkAssignAria": "Bulk assign selected schools",
-      "bulkAssignPlaceholder": "Bulk Assign To...",
-      "selectedCount": "{{count}} selected",
-      "noDistricts": "No districts available. Create a Local Education Agency first.",
-      "noMatches": "No schools match your filters.",
-      "unassigned": "Unassigned",
-      "changesReady": "{{selectedCount}} selected · {{changedCount}} changes ready",
-      "schoolsShown": "{{shown}} of {{total}} schools shown",
-      "applyChanges": "Apply Changes",
-      "applyChangesWithCount": "Apply Changes ({{count}})",
-      "filters": {
-        "allSchools": "All Schools",
-        "unassignedOnly": "Unassigned Only"
-      },
-      "table": {
-        "schoolName": "School Name",
-        "currentDistrict": "Current District",
-        "newAssignment": "New Assignment"
-      },
-      "toasts": {
-        "assigned": "Schools assigned successfully",
-        "noChanges": "No changes to apply"
       }
     },
     "page": {
@@ -1858,21 +1389,6 @@
   "rbac": {
     "title": "Security Policies",
     "description": "Manage roles and permissions",
-    "matrix": {
-      "roles": "School roles",
-      "title": "Permission matrix",
-      "description": "What each role can do by default, as the server sets it. Read-only.",
-      "resource": "Resource",
-      "other": "Other",
-      "granted": "{{action}} {{resource}}: allowed",
-      "notGranted": "{{action}} {{resource}}: not allowed",
-      "coverage": "{{count}} permission · {{pct}}%",
-      "coverage_other": "{{count}} permissions · {{pct}}%",
-      "coverageLabel": "{{role}} permission coverage",
-      "loading": "Loading the role matrix…",
-      "loadFailed": "Couldn't load the role matrix.",
-      "refused": "Your role can't view the role matrix."
-    },
     "resources": {
       "students": "Students",
       "teachers": "Teachers",
@@ -1898,17 +1414,6 @@
       "gradelevels": "Grade levels",
       "staff-assignments": "Staff assignments",
       "employment-history": "Employment history"
-    },
-    "categories": {
-      "academic": "Academics",
-      "student-management": "Students",
-      "staff-management": "Staff",
-      "finance": "Finance",
-      "health": "Health",
-      "scheduling": "Scheduling",
-      "portal": "Portals",
-      "administration": "Administration",
-      "organization": "Organization"
     },
     "actions": {
       "view": "View",

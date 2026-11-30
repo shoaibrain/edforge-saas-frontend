@@ -199,9 +199,9 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
       </div>
 
       {/* Calendar Stats */}
-      <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl mb-3">
+      <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl mb-3">
         <div className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-3 sm:gap-2">
-          <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg px-3 py-2.5">
+          <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg px-3 py-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('academicSetup.steps.years')}
             </p>
@@ -210,7 +210,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
               {t('schoolCalendar.stats.daysElapsed', { passed: 0, total: totalDays })}
             </p>
           </div>
-          <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg px-3 py-2.5">
+          <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg px-3 py-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('schoolCalendar.stats.instructionalDays')}
             </p>
@@ -219,7 +219,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
               {t('schoolCalendar.stats.instructionalProgress', { completed: 0, remaining: instructionalDays })}
             </p>
           </div>
-          <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg px-3 py-2.5">
+          <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg px-3 py-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('schoolCalendar.stats.holidays')}
             </p>
@@ -373,7 +373,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
           </div>
 
           {/* Locale row */}
-          <div className="grid grid-cols-2 gap-2.5 mb-3">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-2.5 mb-3">
             <Select
               label={t('academicSetup.calendar.countryLocale')}
               optionalText={null}
@@ -429,7 +429,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
                     className={`w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all ${
                       isActive
                         ? 'bg-[rgba(55,138,221,0.15)] border-[rgba(55,138,221,0.3)] text-[rgb(var(--tint-ink))]'
-                        : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))]'
+                        : 'bg-[rgb(var(--background-tertiary))] border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))]'
                     }`}
                   >
                     {day.short}
@@ -442,7 +442,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
 
           {/* Preview */}
           {activeYear && (
-            <div className="bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.07)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-tertiary))] leading-relaxed">
+            <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-tertiary))] leading-relaxed">
               <strong className="text-[rgb(var(--text-primary))]">{t('academicSetup.calendar.previewLabel')}</strong>{' '}
               {t('academicSetup.calendar.previewRangePrefix')}{' '}
               <strong className="text-[rgb(var(--tint-ink))]">{activeYear.startDate ? new Date(activeYear.startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>{' '}
@@ -462,14 +462,14 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
           <div className="flex justify-end gap-2">
             <button
               onClick={() => setShowGenPanel(false)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]"
+              className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
             >
               {t('common.cancel')}
             </button>
             <button
               onClick={() => setShowConfirm(true)}
               disabled={!yearId || generateCalendar.isPending}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50 bg-[rgb(var(--action-primary-bg))]"
+              className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50 bg-[rgb(var(--action-primary-bg))]"
             >
               {t('schoolCalendar.generate.title')}
             </button>
@@ -486,7 +486,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
       {showConfirm && !calendarExists && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={() => setShowConfirm(false)} />
-          <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
+          <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-2xl shadow-xl p-5">
             <h3 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-2">
               {t('schoolCalendar.generate.title')}
             </h3>
@@ -510,14 +510,14 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setShowConfirm(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]"
+                className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
               >
                 {t('common.cancel')}
               </button>
               <button
                 onClick={handleGenerate}
                 disabled={generateCalendar.isPending}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50 bg-[rgb(var(--action-primary-bg))]"
+                className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50 bg-[rgb(var(--action-primary-bg))]"
               >
                 {generateCalendar.isPending
                   ? t('academicSetup.actions.generating')
