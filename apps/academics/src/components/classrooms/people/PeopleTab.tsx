@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, ListOrdered, Search, TrendingDown, UserPlus } from 'lucide-react'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Button, Checkbox, Input, PdfAction, Select, cn, ConfirmSheet } from '@edforge/ui'
+import { Button, Checkbox, Input, PdfAction, Select, cn, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -28,6 +28,7 @@ import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
 import { RosterWorkspace } from './RosterWorkspace'
 import { RollNumbersWorkspace } from './RollNumbersWorkspace'
+import { PhonePeople } from './PhonePeople'
 
 type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' | 'roster' | 'rolls' }
 
@@ -47,7 +48,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   const schedPerms = useResourcePermissions('scheduling')
   const canNumber = rollNumbersOn && schedPerms.edit
 
-  const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId)
+  const isPhone = useIsPhone()
+  // A step brings its own reads; the roster insights wait until the tab shows.
+  const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId, { enabled: !search.mode })
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<PeopleSort>('needs')
   const [selectMode, setSelectMode] = useState(false)
@@ -162,6 +165,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   }
   if (search.mode === 'rolls' && canNumber) {
     return <RollNumbersWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
+  }
+  if (isPhone) {
+    return <PhonePeople rows={rows} loading={isLoading} canAdd={!closed} canNumber={canNumber} onStep={(mode) => setSearch({ mode })} />
   }
 
   return (
