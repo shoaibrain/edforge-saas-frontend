@@ -91,10 +91,6 @@ export interface ShellContextValue {
   theme: 'light' | 'dark' | 'system'
   setTheme: (theme: 'light' | 'dark' | 'system') => void
 
-  // Sidebar
-  sidebarCollapsed: boolean
-  toggleSidebar: () => void
-
   /** The /users/me profile could not be loaded, so role-based gates are unknown, not denied. */
   profileLoadFailed: boolean
   retryProfileLoad: () => void
@@ -130,8 +126,6 @@ export function ShellProvider({ children }: ShellProviderProps) {
     setActiveSchoolId,
     setActiveSchoolStatus,
     setSchoolTransitioning,
-    sidebarCollapsed,
-    toggleSidebar,
   } = useAppStore()
 
   const queryClient = useQueryClient()
@@ -596,8 +590,6 @@ export function ShellProvider({ children }: ShellProviderProps) {
       resolvedSettings,
       theme,
       setTheme,
-      sidebarCollapsed,
-      toggleSidebar,
       navigate,
       profileLoadFailed: isUserProfileError && !profileSynced,
       retryProfileLoad: () => {
@@ -631,8 +623,6 @@ export function ShellProvider({ children }: ShellProviderProps) {
       effectiveSchoolConfiguration,
       resolvedSettings,
       theme,
-      sidebarCollapsed,
-      toggleSidebar,
       isUserProfileError,
       profileSynced,
       refetchUserProfile,

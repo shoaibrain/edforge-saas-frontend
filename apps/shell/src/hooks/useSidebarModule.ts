@@ -44,7 +44,7 @@ export interface UseSidebarModuleReturn {
  * Custom hook to get current pathname with guaranteed reactivity.
  * Uses useSyncExternalStore to subscribe to router state changes.
  */
-function usePathname(): string {
+export function usePathname(): string {
   const router = useRouter()
   
   return useSyncExternalStore(

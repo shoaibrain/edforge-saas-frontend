@@ -55,7 +55,6 @@ export async function seedPabsonVisualSession(page: Page, theme: VisualTheme): P
           state: {
             activeSchoolId: 'school-pabson-visual',
             activeSchoolStatus: 'active',
-            sidebarCollapsed: false,
             theme,
           },
           version: 0,

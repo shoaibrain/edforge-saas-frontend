@@ -25,8 +25,6 @@
   "languageNepali": "Nepali",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "expandSidebar": "Expand sidebar",
-  "collapseSidebar": "Collapse sidebar",
   "globalHeader": "Global header",
   "security": "Security",
   "organization": "Organization",
@@ -49,6 +47,13 @@
   "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
 
+  "tabBar": {
+    "label": "Main",
+    "more": "More"
+  },
+  "sections": {
+    "open": "{{module}} sections, now {{section}}"
+  },
   "sidebar": {
     "academics": "Academics",
     "people": "People",
