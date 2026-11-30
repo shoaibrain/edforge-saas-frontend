@@ -10,10 +10,11 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, Tabs, cn } from '@edforge/ui'
+import { Card, Tabs, cn, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
+import { PhoneStudents } from '../../components/school/students/PhoneStudents'
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
 import { GuardiansTab } from '../../components/school/students/GuardiansTab'
@@ -44,7 +45,11 @@ const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
 
 export function StudentsModule() {
   const schoolId = useActiveSchoolId()
+  const isPhone = useIsPhone()
+  const search = useSearch({ strict: false }) as StudentsModuleSearch
   if (!schoolId) return <NoSchoolGuard />
+  // The list is the phone's student screen; the other sections keep their page for now.
+  if (isPhone && (search.tab ?? 'students') === 'students') return <PhoneStudents />
   return <StudentsPage schoolId={schoolId} />
 }
 
