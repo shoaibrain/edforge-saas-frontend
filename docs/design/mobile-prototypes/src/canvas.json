@@ -1,0 +1,36 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-30T21:30:00Z"},
+  "title": "EdForge Mobile — 5 phone prototypes",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "1a · Teacher Today (no greeting, no Settings tab)"},
+    "AccountSheet.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "1b · Account sheet holds Settings", "is_interactive": true},
+    "Attendance.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "2 · Take attendance (tap A / L)", "is_interactive": true},
+    "Counter.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "3 · Fee counter: take a payment"},
+    "Marks.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "title": "4 · Exam mark entry"},
+    "Leave.dc.html": {"x": 2350, "y": 0, "w": 390, "h": 844, "title": "5 · Principal: leave decision sheet"},
+    "CashierToday.dc.html": {"x": 0, "y": 1244, "w": 360, "h": 740, "title": "R2a · Cashier Today: search is the home"},
+    "PrincipalToday.dc.html": {"x": 440, "y": 1244, "w": 360, "h": 740, "title": "R2b · Principal Today: what needs you"},
+    "AttendanceNe.dc.html": {"x": 880, "y": 1244, "w": 360, "h": 740, "title": "R2c · Attendance in Nepali, reasons asked at save"},
+    "Offline.dc.html": {"x": 1320, "y": 1244, "w": 360, "h": 740, "title": "R2d · Save with no connection"},
+    "Receipt.dc.html": {"x": 1760, "y": 1244, "w": 360, "h": 740, "title": "R2e · Payment recorded: share the receipt"},
+    "HomePrincipal.dc.html": {"x": 0, "y": 2484, "w": 390, "h": 844, "title": "R3a · /home · Principal"},
+    "HomeAdmin.dc.html": {"x": 470, "y": 2484, "w": 390, "h": 844, "title": "R3b · /home · Organization admin"},
+    "HomeAccountant.dc.html": {"x": 940, "y": 2484, "w": 390, "h": 844, "title": "R3c · /home · Accountant"}
+  },
+  "order": ["Main.dc.html", "AccountSheet.dc.html", "Attendance.dc.html", "Counter.dc.html", "Marks.dc.html", "Leave.dc.html", "CashierToday.dc.html", "PrincipalToday.dc.html", "AttendanceNe.dc.html", "Offline.dc.html", "Receipt.dc.html", "HomePrincipal.dc.html", "HomeAdmin.dc.html", "HomeAccountant.dc.html"],
+  "notes": {
+    "t1": {"x": 0, "y": -300, "text": "EdForge on a phone: lead with the person's next task", "kind": "title1", "maxW": 2740},
+    "s1": {"x": 0, "y": -190, "w": 820, "size": "m", "fill": "teal", "text": "Navigation: the bottom bar holds only the role's 3–4 daily places. Settings, language, theme and sign-out move into the account sheet (avatar). No greeting: the top of Today is the next thing to do."},
+    "s2": {"x": 940, "y": -190, "w": 820, "size": "m", "fill": "orange", "text": "Task screens: everyone starts Present; one tap marks an exception. The counter is one screen: who, what it pays, how much, record. One bar at the bottom, always in thumb reach."},
+    "s3": {"x": 1880, "y": -190, "w": 860, "size": "m", "fill": "blue", "text": "Marks: one student per row with a number pad, Next moves on. Leave: decide from one sheet with the context (who covers, who else is away)."},
+    "t2": {"x": 0, "y": 944, "text": "Round 2 · each role's own Today, Nepali, and when things go wrong (360 × 740)", "kind": "title1", "maxW": 2120},
+    "s4": {"x": 0, "y": 1054, "w": 800, "size": "m", "fill": "teal", "text": "Tabs follow the role's jobs. Cashier: Counter · Payments · Students. Principal: Today · Approvals · People · Money. The avatar sheet holds settings for all."},
+    "s5": {"x": 880, "y": 1054, "w": 1240, "size": "m", "fill": "purple", "text": "R2c tests the review's question: ask absent reasons in one sheet at save instead of a sheet per tap. R2d/R2e: no connection keeps the marks and says so; a recorded payment ends on Share receipt."},
+    "t3": {"x": 0, "y": 2184, "text": "Round 3 · /home for every staff persona (teacher is 1a)", "kind": "title1", "maxW": 1330},
+    "s6": {"x": 0, "y": 2294, "w": 1330, "size": "m", "fill": "teal", "text": "One pattern for every role: a teal brand card for the one thing that matters most right now, then the decisions waiting on you, then the people behind the numbers. Students and parents are out of scope."}
+  },
+  "designSystems": []
+}
