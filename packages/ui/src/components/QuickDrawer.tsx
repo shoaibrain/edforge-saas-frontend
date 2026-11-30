@@ -31,6 +31,7 @@ import {
 } from 'react'
 import { cn } from '../utils'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useIsPhone } from '../hooks/useBreakpoint'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
 // ============================================================================
@@ -91,7 +92,7 @@ function QuickDrawerRoot({
   style,
 }: QuickDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null)
-  const isMobile = useMediaQuery('(max-width: 768px)')
+  const isMobile = useIsPhone()
   const noMotion = usePrefersReducedMotion()
   const mode: 'side' | 'sheet' = isMobile ? 'sheet' : 'side'
 

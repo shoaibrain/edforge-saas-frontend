@@ -1,0 +1,320 @@
+/**
+ * Sheet + Modal/Drawer phone presentation (P2 sheet mode).
+ *
+ * Load-bearing behaviors:
+ * - Modal and Drawer render as a bottom sheet on phones with
+ *   presentation="auto" (opt-in; the default stays dialog/drawer) and are
+ *   unchanged off phones.
+ * - The accessible contract survives the switch (dialog name, close label),
+ *   so existing call sites and their tests keep working.
+ * - ModalFooter/DrawerFooter become sticky sheet footers.
+ * - Swipe-down on the grab zone dismisses; closeDisabled and reduced motion
+ *   turn swipe off.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { Sheet } from '../Sheet'
+import { Modal, ModalFooter } from '../Modal'
+import { Drawer, DrawerFooter } from '../Drawer'
+import { shouldDismissSwipe } from '../../hooks/useSheetSwipe'
+
+function installMatchMedia(width: number, { reducedMotion = false } = {}) {
+  window.matchMedia = vi.fn((query: string) => {
+    const min = query.match(/min-width:\s*(\d+)px/)
+    const max = query.match(/max-width:\s*(\d+)px/)
+    const matches = min
+      ? width >= Number(min[1])
+      : max
+        ? width <= Number(max[1])
+        : query.includes('prefers-reduced-motion')
+          ? reducedMotion
+          : false
+    return {
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+const PHONE = 375
+const DESKTOP = 1280
+
+const sheetPanel = () => document.querySelector('[data-sheet]') as HTMLElement | null
+
+describe('Sheet', () => {
+  beforeEach(() => installMatchMedia(PHONE))
+
+  it('names the dialog from the title and renders the close button + pinned footer', () => {
+    render(
+      <Sheet open onClose={() => {}} title="Filters" footer={<button>Apply</button>}>
+        <p>body</p>
+      </Sheet>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    expect(
+      screen
+        .getByRole('button', { name: 'Apply' })
+        .parentElement!.classList.contains('ef-sheet-footer'),
+    ).toBe(true)
+    expect(sheetPanel()!.getAttribute('data-height')).toBe('auto')
+  })
+
+  it('uses ariaLabel when there is no visible title (shell chrome sheets)', () => {
+    render(
+      <Sheet open onClose={() => {}} ariaLabel="Account" padded={false}>
+        <button>Sign out</button>
+      </Sheet>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+
+  it('Esc closes; closeDisabled suppresses Esc and the close button', () => {
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <Sheet open onClose={onClose} title="T">
+        <input aria-label="field" />
+      </Sheet>,
+    )
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    onClose.mockClear()
+    rerender(
+      <Sheet open onClose={onClose} title="T" closeDisabled>
+        <input aria-label="field" />
+      </Sheet>,
+    )
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect((screen.getByRole('button', { name: 'Close' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('swipe-to-dismiss', () => {
+  it('shouldDismissSwipe: distance (capped by sheet height) or fling velocity', () => {
+    expect(shouldDismissSwipe(0, 5, 600)).toBe(false) // no downward travel
+    expect(shouldDismissSwipe(-50, 5, 600)).toBe(false) // upward drag
+    expect(shouldDismissSwipe(119, 0, 600)).toBe(false)
+    expect(shouldDismissSwipe(120, 0, 600)).toBe(true) // 120px cap
+    expect(shouldDismissSwipe(60, 0, 200)).toBe(true) // 25% of a short sheet
+    expect(shouldDismissSwipe(10, 0, 0)).toBe(false) // unmeasured → 120px rule
+    expect(shouldDismissSwipe(20, 0.6, 600)).toBe(true) // fast fling
+  })
+
+  function drag(from: number, to: number) {
+    const grab = document.querySelector('[data-sheet-grab]') as HTMLElement
+    fireEvent.pointerDown(grab, {
+      pointerId: 1,
+      clientY: from,
+      button: 0,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerMove(grab, {
+      pointerId: 1,
+      clientY: to,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerUp(grab, {
+      pointerId: 1,
+      clientY: to,
+      pointerType: 'touch',
+    })
+  }
+
+  it('a long drag on the grab zone dismisses', () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T">
+        <p>body</p>
+      </Sheet>,
+    )
+    act(() => drag(100, 400))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('a short drag snaps back without closing', () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T">
+        <p>body</p>
+      </Sheet>,
+    )
+    // A slow 10px drag on a 600px sheet: under both distance and velocity.
+    vi.spyOn(sheetPanel()!, 'getBoundingClientRect').mockReturnValue({
+      height: 600,
+    } as DOMRect)
+    const now = vi.spyOn(performance, 'now')
+    const grab = document.querySelector('[data-sheet-grab]') as HTMLElement
+    now.mockReturnValue(0)
+    fireEvent.pointerDown(grab, { pointerId: 1, clientY: 100, button: 0 })
+    now.mockReturnValue(1000)
+    fireEvent.pointerMove(grab, { pointerId: 1, clientY: 110 })
+    fireEvent.pointerUp(grab, { pointerId: 1, clientY: 110 })
+    now.mockRestore()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(sheetPanel()!.style.transform).toBe('')
+  })
+
+  it('is off when closeDisabled', () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T" closeDisabled>
+        <p>body</p>
+      </Sheet>,
+    )
+    act(() => drag(100, 400))
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('is off under prefers-reduced-motion', () => {
+    installMatchMedia(PHONE, { reducedMotion: true })
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T">
+        <p>body</p>
+      </Sheet>,
+    )
+    act(() => drag(100, 400))
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('Modal presentation', () => {
+  const modal = (props: Partial<React.ComponentProps<typeof Modal>> = {}) => (
+    <Modal open onClose={() => {}} title="Edit student" {...props}>
+      <form>
+        <input aria-label="Name" />
+        <ModalFooter>
+          <button type="submit">Save</button>
+        </ModalFooter>
+      </form>
+    </Modal>
+  )
+
+  it('default: stays a centred dialog on phones (sheet mode is opt-in)', () => {
+    installMatchMedia(PHONE)
+    render(modal())
+    expect(sheetPanel()).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Edit student' })).toBeTruthy()
+  })
+
+  it('auto: bottom sheet on phones, with a sticky footer and the same accessible contract', () => {
+    installMatchMedia(PHONE)
+    render(modal({ presentation: 'auto' }))
+    expect(sheetPanel()).not.toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Edit student' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close modal' })).toBeTruthy()
+    expect(
+      screen
+        .getByRole('button', { name: 'Save' })
+        .parentElement!.classList.contains('ef-sheet-footer--inline'),
+    ).toBe(true)
+  })
+
+  it('auto: unchanged centred dialog off phones', () => {
+    installMatchMedia(DESKTOP)
+    render(modal({ presentation: 'auto' }))
+    expect(sheetPanel()).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Edit student' })).toBeTruthy()
+    expect(
+      screen
+        .getByRole('button', { name: 'Save' })
+        .parentElement!.classList.contains('ef-sheet-footer'),
+    ).toBe(false)
+  })
+
+  it('presentation="dialog" opts out on phones; "sheet" forces it on desktop', () => {
+    installMatchMedia(PHONE)
+    const { unmount } = render(modal({ presentation: 'dialog' }))
+    expect(sheetPanel()).toBeNull()
+    unmount()
+
+    installMatchMedia(DESKTOP)
+    render(modal({ presentation: 'sheet' }))
+    expect(sheetPanel()).not.toBeNull()
+  })
+
+  it('sheet height follows size: sm–lg fit content, xl+ fill the screen', () => {
+    installMatchMedia(PHONE)
+    const { unmount } = render(modal({ presentation: 'auto', size: 'lg' }))
+    expect(sheetPanel()!.getAttribute('data-height')).toBe('auto')
+    unmount()
+    render(modal({ presentation: 'auto', size: '2xl' }))
+    expect(sheetPanel()!.getAttribute('data-height')).toBe('full')
+  })
+})
+
+describe('Drawer presentation', () => {
+  it('default: stays a side drawer on phones (sheet mode is opt-in)', () => {
+    installMatchMedia(PHONE)
+    render(
+      <Drawer open onClose={() => {}} title="Record payment">
+        <p>body</p>
+      </Drawer>,
+    )
+    expect(sheetPanel()).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Record payment' })).toBeTruthy()
+  })
+
+  it('auto: full-height sheet on phones with the pinned footer and closeDisabled honored', () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Drawer
+        open
+        onClose={onClose}
+        title="Record payment"
+        footer={<button>Post</button>}
+        closeDisabled
+        presentation="auto"
+      >
+        <p>body</p>
+      </Drawer>,
+    )
+    expect(sheetPanel()!.getAttribute('data-height')).toBe('full')
+    expect(screen.getByRole('dialog', { name: 'Record payment' })).toBeTruthy()
+    expect(
+      screen
+        .getByRole('button', { name: 'Post' })
+        .parentElement!.classList.contains('ef-sheet-footer'),
+    ).toBe(true)
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Close drawer',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('auto: unchanged side drawer off phones; DrawerFooter keeps its desktop styling', () => {
+    installMatchMedia(DESKTOP)
+    render(
+      <Drawer open onClose={() => {}} title="Record payment" presentation="auto">
+        <DrawerFooter>
+          <button>Post</button>
+        </DrawerFooter>
+      </Drawer>,
+    )
+    expect(sheetPanel()).toBeNull()
+    expect(
+      screen
+        .getByRole('button', { name: 'Post' })
+        .parentElement!.classList.contains('ef-sheet-footer'),
+    ).toBe(false)
+  })
+})

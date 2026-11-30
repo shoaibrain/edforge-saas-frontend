@@ -22,8 +22,8 @@ const textareaVariants = cva(
   {
     variants: {
       size: {
-        sm: 'min-h-20 rounded-lg px-3 py-2 text-sm',
-        md: 'min-h-24 rounded-lg px-3 py-2.5 text-sm',
+        sm: 'min-h-20 rounded-lg px-3 py-2 text-sm phone:text-base',
+        md: 'min-h-24 rounded-lg px-3 py-2.5 text-sm phone:text-base',
         lg: 'min-h-32 rounded-xl px-4 py-3 text-base',
       },
       invalid: {

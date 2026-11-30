@@ -39,7 +39,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown, ThumbsUp, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
 import {
   DEFAULT_ATTENTION_LABELS,
@@ -279,7 +279,7 @@ export function AttentionCornerShade({ className }: { className?: string }) {
   const ctx = useAttentionContext('AttentionCornerShade')
   const { open, setOpen, pillRef, labels, visible } = ctx
   const reduce = useReducedMotion()
-  const isMobile = useMediaQuery('(max-width: 767px)')
+  const isMobile = useIsPhone()
   const sheetRef = useRef<HTMLDivElement | null>(null)
   useFocusTrap(sheetRef, open && isMobile)
 

@@ -111,3 +111,148 @@
   color: #ae2012;
 }
 
+
+/* ============================================================================
+ * BOTTOM SHEET — phone presentation of overlays (@edforge/ui Sheet; Modal and
+ * Drawer render through it on phones). Shared here so every app — shell
+ * chrome and module remotes alike — gets the same sheet. Metrics are tokens;
+ * colors come from the theme surface/overlay tokens.
+ * ============================================================================ */
+
+:root {
+  /* Device safe-area insets (0 on desktop; real values on notched phones
+     once the host page sets viewport-fit=cover). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --sheet-radius: 20px;
+  --sheet-max-h: 92dvh;
+  --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
+  --sheet-motion: 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  --sheet-scrim-bg: rgba(24, 22, 14, 0.34);
+  --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
+}
+
+.dark {
+  --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
+  --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
+}
+
+.ef-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--sheet-scrim-bg);
+}
+
+.ef-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--sheet-max-h);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  background: rgb(var(--background-secondary));
+  box-shadow: var(--sheet-shadow);
+  overscroll-behavior: contain;
+}
+
+.ef-sheet[data-height='full'] {
+  height: calc(100dvh - var(--safe-top) - var(--sheet-full-gap));
+  max-height: none;
+}
+
+/* Grab zone: the handle (and the header when present) start a swipe. */
+.ef-sheet-grab {
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.ef-sheet-handle {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgb(var(--text-disabled));
+  margin: 8px auto 4px;
+}
+
+/* Scrollable body; the last thing in the sheet clears the home indicator. */
+.ef-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--safe-bottom);
+}
+
+.ef-sheet-body--padded {
+  padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+}
+
+/* bodyLayout="fill": children own scrolling + their pinned footer. */
+.ef-sheet-body--fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: var(--safe-bottom);
+}
+
+/* A pinned footer clears the home indicator itself. */
+.ef-sheet-body--with-footer {
+  padding-bottom: 0;
+}
+.ef-sheet-body--padded.ef-sheet-body--with-footer {
+  padding-bottom: 1rem;
+}
+
+/* Pinned footer (Sheet `footer` prop, Drawer `footer` prop). */
+/* Layout (flex/justify/gap) is applied as utilities by the component so a
+   caller's className can still override it. */
+.ef-sheet-footer {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem calc(0.75rem + var(--safe-bottom));
+  border-top: 1px solid rgb(var(--border-secondary) / 0.4);
+  background: rgb(var(--background-secondary));
+}
+
+/* ModalFooter / DrawerFooter rendered inside a sheet body: stick to the
+   bottom of the scroll area so the primary action is always reachable.
+   Negative margins cancel .ef-sheet-body--padded. */
+.ef-sheet-footer--inline {
+  position: sticky;
+  bottom: calc(-1rem - var(--safe-bottom));
+  margin: 1rem -1rem calc(-1rem - var(--safe-bottom));
+}
+
+/* Headless UI Transition classes */
+.ef-sheet-fade {
+  transition: opacity 200ms ease;
+}
+.ef-sheet-fade-hidden {
+  opacity: 0;
+}
+.ef-sheet-fade-shown {
+  opacity: 1;
+}
+.ef-sheet-slide {
+  transition: transform var(--sheet-motion);
+}
+.ef-sheet-slide-hidden {
+  transform: translateY(100%);
+}
+.ef-sheet-slide-shown {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-sheet-fade,
+  .ef-sheet-slide {
+    transition-duration: 0.01ms;
+  }
+}
