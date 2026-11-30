@@ -232,7 +232,7 @@ function LinkFamilyModal({
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title={t('family.group.linkAction')} size="md">
+    <Modal presentation="auto" open={open} onClose={handleClose} title={t('family.group.linkAction')} size="md">
       <div className="space-y-4">
         <SegmentedControl
           value={mode}
@@ -369,7 +369,7 @@ function UnlinkConfirmModal({
 }) {
   const { t } = useTranslation('academics')
   return (
-    <Modal
+    <Modal presentation="auto"
       open={open}
       onClose={isPending ? () => {} : onClose}
       title={t('family.group.unlinkTitle')}

@@ -74,20 +74,14 @@ const RELATIONSHIPS = ['father', 'mother', 'grandparent', 'uncle', 'aunt', 'sibl
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 const STRIP = {
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  violet: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   plain: 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
 } as const
 
-const TILE = {
-  violet: ['bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', 'bg-[rgb(var(--crayon-violet))]'],
-  blue: ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-blue))]'],
-  gold: ['bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', 'bg-[rgb(var(--crayon-gold))]'],
-  teal: ['bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', 'bg-[rgb(var(--crayon-teal))]'],
-  red: ['bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', 'bg-[rgb(var(--crayon-red))]'],
-  orange: ['bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', 'bg-[rgb(var(--crayon-orange))]'],
-} as const
+const TILE_CARD = 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]'
+const TILE_ICON = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
 
 function catalogOptions(catalog: { entries: readonly { uri: string; displayName: Record<string, string | undefined> }[] }, lang: string) {
   return catalog.entries.map((e) => ({ value: e.uri, label: (lang.startsWith('ne') ? e.displayName['ne-NP'] : undefined) ?? e.displayName.en ?? e.uri }))
@@ -97,7 +91,7 @@ function Section({ id, n, done, title, body, optional, children }: { id: string;
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <header className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] px-5 py-4">
-        <span className={cn('grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-bold', done ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]')}>
+        <span className={cn('grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
           {done ? <Check className="h-4 w-4" aria-hidden="true" /> : n}
         </span>
         <div className="min-w-0 flex-1">
@@ -364,7 +358,7 @@ export function AddStudentPage() {
 
   const stripItem = (key: 'child' | 'family' | 'start', hue: keyof typeof STRIP, n: number) => (
     <a href={`#${key}`} className={cn('flex items-center gap-2.5 rounded-xl py-2 pl-2 pr-3.5 no-underline', STRIP[hue])}>
-      <span className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-extrabold', sectionDone[key] ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-secondary))]')}>
+      <span className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-extrabold', sectionDone[key] ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-secondary))]')}>
         {sectionDone[key] ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : n}
       </span>
       <span className="flex flex-col leading-tight">
@@ -377,7 +371,7 @@ export function AddStudentPage() {
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
       <h1 className="sr-only">{t('school.students.add.title')}</h1>
-      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t('school.students.add.back')}
       </Link>
@@ -395,7 +389,7 @@ export function AddStudentPage() {
             </span>
           </a>
         ))}
-        <span className="ml-auto inline-flex h-7 items-center gap-1.5 self-center rounded-full bg-[rgb(var(--crayon-teal-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-teal-ink))]">
+        <span className="ml-auto inline-flex h-7 items-center gap-1.5 self-center rounded-full bg-[rgb(var(--tint-soft))] px-2.5 text-xs font-bold text-[rgb(var(--tint-ink))]">
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           {t('school.students.add.live')}
         </span>
@@ -446,7 +440,7 @@ export function AddStudentPage() {
             <Field label={t('school.students.add.gender')}>
               <RadioGroup name="add-gender" direction="horizontal" value={draft.gender || undefined} onChange={(v) => set({ gender: v as AdmissionDraft['gender'] })} options={(['female', 'male', 'other'] as const).map((g) => ({ value: g, label: t(`school.students.gender.${g}`) }))} aria-label={t('school.students.add.gender')} />
             </Field>
-            <Field label={t('school.students.add.dob')} hint={age !== null ? <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.ql.age', { count: age })}</span> : undefined}>
+            <Field label={t('school.students.add.dob')} hint={age !== null ? <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.age', { count: age })}</span> : undefined}>
               <DateInput value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={data.today} today={data.today} />
             </Field>
             <Field label={t('school.students.ql.reportingId')} optional={t('school.students.add.optional')} htmlFor="add-rid" hint={<span id="add-rid-h" className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.add.reportingHint')}</span>}>
@@ -454,7 +448,7 @@ export function AddStudentPage() {
             </Field>
 
             {(dup.current.length > 0 || dup.left.length > 0) && (
-              <div role="alert" className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))] md:col-span-2">
+              <div role="alert" className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-3 text-sm text-[rgb(var(--tint-ink))] md:col-span-2">
                 <b>{t('school.students.add.dupTitle')}</b>
                 {[...dup.current, ...dup.left].map((m) => (
                   <span key={m.studentId} className="flex flex-wrap items-center gap-2">
@@ -524,15 +518,15 @@ export function AddStudentPage() {
                     const lead = h.children[0]
                     return (
                       <div key={h.key} role="option" aria-selected={false} className="flex flex-wrap items-start gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-4 py-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true"><Home className="h-4 w-4" /></span>
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><Home className="h-4 w-4" /></span>
                         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                          <span className="flex flex-wrap items-baseline gap-2"><b className="font-bold text-[rgb(var(--text-primary))]">{h.familyId ? h.name : t('school.students.add.familyOf', { name: h.name })}</b><span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t(`school.students.add.why.${h.why}`)}</span></span>
+                          <span className="flex flex-wrap items-baseline gap-2"><b className="font-bold text-[rgb(var(--text-primary))]">{h.familyId ? h.name : t('school.students.add.familyOf', { name: h.name })}</b><span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t(`school.students.add.why.${h.why}`)}</span></span>
                           <span className="flex flex-wrap gap-2.5">
                             {h.children.map((c) => (
                               <span key={c.studentId} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
                                 <UserAvatar userId={c.studentId} userName={`${c.firstName} ${c.lastName}`} role="student" size="sm" />
                                 {c.firstName} {c.lastName}
-                                <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(c.currentGradeLevel, t)}</span>
+                                <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(c.currentGradeLevel, t)}</span>
                               </span>
                             ))}
                           </span>
@@ -566,7 +560,7 @@ export function AddStudentPage() {
             )}
 
             {draft.familyMode === 'join' && draft.siblingId && (
-              <div className="flex flex-col gap-3 rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.4)] p-4 md:col-span-2">
+              <div className="flex flex-col gap-3 rounded-2xl bg-[rgb(var(--tint-soft)/0.4)] p-4 md:col-span-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.students.add.from', { family: familyName ?? '' })}</span>
                   <span className="flex-1" />
@@ -597,7 +591,7 @@ export function AddStudentPage() {
                 <EmergencyStrip t={t} name={primary ? `${primary.firstName} ${primary.lastName}` : null} />
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="list" aria-label={t('school.students.add.rolesLabel')}>
                   {(['primary', 'local', 'legal', 'family'] as const).map((k, i) => (
-                    <div key={k} role="listitem" className={cn('rounded-xl px-3 py-2.5 text-sm', [STRIP.teal, STRIP.gold, STRIP.violet, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]'].at(i))}>
+                    <div key={k} role="listitem" className={cn('rounded-xl px-3 py-2.5 text-sm', [STRIP.teal, STRIP.gold, STRIP.violet, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'].at(i))}>
                       <b className="block">{t(`school.students.add.role.${k}`)}</b>
                       {t(`school.students.add.role.${k}Body`)}
                     </div>
@@ -619,7 +613,7 @@ export function AddStudentPage() {
                     aria-checked={draft.gradeLevel === g}
                     aria-label={t('school.students.add.gradeOption', { grade: gradeName(g, t), count: counts.get(g) ?? 0 })}
                     onClick={() => set({ gradeLevel: g })}
-                    className={cn('inline-flex min-w-12 flex-col items-center justify-center rounded-xl border px-2.5 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', draft.gradeLevel === g ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]' : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]')}
+                    className={cn('inline-flex min-w-12 flex-col items-center justify-center rounded-xl border px-2.5 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', draft.gradeLevel === g ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]')}
                   >
                     {g}
                     <span className="text-2xs font-medium opacity-80" aria-hidden="true">{counts.get(g) ?? 0}</span>
@@ -627,7 +621,7 @@ export function AddStudentPage() {
                 ))}
               </div>
               {range && (
-                <span aria-live="polite" className={cn('text-xs font-semibold', checks[2].state === 'warn' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--crayon-teal-ink))]')}>
+                <span aria-live="polite" className={cn('text-xs font-semibold', checks[2].state === 'warn' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--tint-ink))]')}>
                   {t('school.students.add.usualAge', { grade: gradeName(draft.gradeLevel, t), from: range[0], to: range[1] })}
                   {age !== null && ` · ${t(checks[2].state === 'warn' ? 'school.students.add.ageOff' : 'school.students.add.ageFits', { age })}`}
                 </span>
@@ -653,7 +647,7 @@ export function AddStudentPage() {
               </>
             )}
             {draft.joinedAs === 'returning' && (
-              <p className="rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-blue-ink))] md:col-span-2" role="note">
+              <p className="rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 text-sm text-[rgb(var(--tint-ink))] md:col-span-2" role="note">
                 <b>{t('school.students.add.returningTitle')}</b> {t('school.students.add.returningBody')}
               </p>
             )}
@@ -663,12 +657,12 @@ export function AddStudentPage() {
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 md:col-span-2">
               {docsOn && (
                 <>
-                  <DocTile hue="violet" icon={<Camera className="h-4 w-4" />} title={t('school.students.add.photo')} sub={chosenDoc('photo')?.file.name ?? t('school.students.add.photoSub')} act={t(chosenDoc('photo') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('photo')} pickLabel={t('school.students.add.choosePhoto')} onPick={(f) => pickDoc('photo', f)} />
-                  <DocTile hue="blue" icon={<FileText className="h-4 w-4" />} title={t('school.students.add.birth')} sub={chosenDoc('birth_certificate')?.file.name ?? t('school.students.add.birthSub')} act={t(chosenDoc('birth_certificate') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('birth_certificate')} pickLabel={t('school.students.add.chooseBirth')} onPick={(f) => pickDoc('birth_certificate', f)} />
-                  <DocTile hue="gold" off={draft.joinedAs !== 'transfer_in'} icon={<ShieldCheck className="h-4 w-4" />} title={t('school.students.add.tc')} sub={draft.joinedAs === 'transfer_in' ? chosenDoc('transfer_certificate')?.file.name ?? t('school.students.add.tcNeeded') : t('school.students.add.tcOnly')} act={draft.joinedAs === 'transfer_in' ? t(chosenDoc('transfer_certificate') ? 'school.students.add.change' : 'school.students.add.add') : t('school.students.add.notNeeded')} accept={documentAccept('transfer_certificate')} pickLabel={t('school.students.add.chooseTc')} onPick={(f) => pickDoc('transfer_certificate', f)} />
+                  <DocTile icon={<Camera className="h-4 w-4" />} title={t('school.students.add.photo')} sub={chosenDoc('photo')?.file.name ?? t('school.students.add.photoSub')} act={t(chosenDoc('photo') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('photo')} pickLabel={t('school.students.add.choosePhoto')} onPick={(f) => pickDoc('photo', f)} />
+                  <DocTile icon={<FileText className="h-4 w-4" />} title={t('school.students.add.birth')} sub={chosenDoc('birth_certificate')?.file.name ?? t('school.students.add.birthSub')} act={t(chosenDoc('birth_certificate') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('birth_certificate')} pickLabel={t('school.students.add.chooseBirth')} onPick={(f) => pickDoc('birth_certificate', f)} />
+                  <DocTile off={draft.joinedAs !== 'transfer_in'} icon={<ShieldCheck className="h-4 w-4" />} title={t('school.students.add.tc')} sub={draft.joinedAs === 'transfer_in' ? chosenDoc('transfer_certificate')?.file.name ?? t('school.students.add.tcNeeded') : t('school.students.add.tcOnly')} act={draft.joinedAs === 'transfer_in' ? t(chosenDoc('transfer_certificate') ? 'school.students.add.change' : 'school.students.add.add') : t('school.students.add.notNeeded')} accept={documentAccept('transfer_certificate')} pickLabel={t('school.students.add.chooseTc')} onPick={(f) => pickDoc('transfer_certificate', f)} />
                 </>
               )}
-              <DocTile hue="teal" icon={<Home className="h-4 w-4" />} title={t('school.students.add.address')} sub={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.fromFamily') : t('school.students.add.onProfile')} act={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.filled') : '—'} />
+              <DocTile icon={<Home className="h-4 w-4" />} title={t('school.students.add.address')} sub={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.fromFamily') : t('school.students.add.onProfile')} act={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.filled') : '—'} />
             </div>
             {docs.length > 0 && (
               <div className="md:col-span-2">
@@ -678,11 +672,11 @@ export function AddStudentPage() {
           </Section>
 
           <Section id="health" n={5} done={false} title={t('school.students.add.health')} body={t('school.students.add.healthBody')} optional={t('school.students.add.anyTime')}>
-            <HealthField hue="red" icon={<AlertTriangle className="h-4 w-4" />} label={t('school.students.add.allergies')} value={draft.allergies} onChange={(v) => set({ allergies: v })} hint={t('school.students.add.commaHint')} />
-            <HealthField hue="orange" icon={<HeartPulse className="h-4 w-4" />} label={t('school.students.add.conditions')} value={draft.conditions} onChange={(v) => set({ conditions: v })} hint={t('school.students.add.commaHint')} />
-            <HealthField hue="teal" icon={<Pill className="h-4 w-4" />} label={t('school.students.add.medicines')} value={draft.medicines} onChange={(v) => set({ medicines: v })} hint={t('school.students.add.commaHint')} />
-            <div className={cn('flex flex-col gap-2 rounded-xl p-3', TILE.blue[0])}>
-              <span className="flex items-center gap-2 text-sm font-bold"><span className={cn('grid h-7 w-7 place-items-center rounded-lg text-[rgb(var(--action-primary-fg))]', TILE.blue[1])} aria-hidden="true"><Droplet className="h-4 w-4" /></span>{t('school.students.add.blood')}</span>
+            <HealthField icon={<AlertTriangle className="h-4 w-4" />} label={t('school.students.add.allergies')} value={draft.allergies} onChange={(v) => set({ allergies: v })} hint={t('school.students.add.commaHint')} />
+            <HealthField icon={<HeartPulse className="h-4 w-4" />} label={t('school.students.add.conditions')} value={draft.conditions} onChange={(v) => set({ conditions: v })} hint={t('school.students.add.commaHint')} />
+            <HealthField icon={<Pill className="h-4 w-4" />} label={t('school.students.add.medicines')} value={draft.medicines} onChange={(v) => set({ medicines: v })} hint={t('school.students.add.commaHint')} />
+            <div className={cn('flex flex-col gap-2 rounded-xl p-3', TILE_CARD)}>
+              <span className="flex items-center gap-2 text-sm font-bold"><span className={cn('grid h-7 w-7 place-items-center rounded-lg', TILE_ICON)} aria-hidden="true"><Droplet className="h-4 w-4" /></span>{t('school.students.add.blood')}</span>
               <Select value={draft.bloodType} onChange={(v) => set({ bloodType: v ?? '' })} clearable placeholder={t('school.students.add.choose')} aria-label={t('school.students.add.blood')} options={BLOOD.map((b) => ({ value: b, label: b }))} />
             </div>
           </Section>
@@ -690,11 +684,11 @@ export function AddStudentPage() {
 
         <aside aria-label={t('school.students.add.card')} className="flex flex-col gap-4 xl:sticky xl:top-4 xl:w-96 xl:flex-none">
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-            <div className="relative h-16 bg-[rgb(var(--crayon-violet-soft))]">
-              <span className="absolute -bottom-7 left-5 grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--crayon-violet))] text-xl font-extrabold text-[rgb(var(--action-primary-fg))] ring-4 ring-[rgb(var(--background-secondary))]" aria-hidden="true">
+            <div className="relative h-16 bg-[rgb(var(--tint-soft))]">
+              <span className="absolute -bottom-7 left-5 grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-xl font-extrabold text-[rgb(var(--action-primary-fg))] ring-4 ring-[rgb(var(--background-secondary))]" aria-hidden="true">
                 {draft.firstName || draft.lastName ? `${draft.firstName.trim()[0] ?? ''}${draft.lastName.trim()[0] ?? ''}`.toUpperCase() : <Users className="h-6 w-6" />}
               </span>
-              {draft.gradeLevel && <span className="absolute right-4 top-4 inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(draft.gradeLevel, t)}</span>}
+              {draft.gradeLevel && <span className="absolute right-4 top-4 inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(draft.gradeLevel, t)}</span>}
             </div>
             <div className="flex flex-col gap-1 px-5 pb-3 pt-9">
               <b className="text-lg font-bold text-[rgb(var(--text-primary))]">{draft.firstName || draft.lastName ? `${draft.firstName} ${draft.lastName}`.trim() : t('school.students.add.newStudent')}</b>
@@ -709,7 +703,7 @@ export function AddStudentPage() {
               <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.students.add.checks')}</span>
               {checks.map((c) => (
                 <span key={c.key} role="listitem" className={cn('flex items-start gap-2.5 text-sm', c.state === 'ok' || c.state === 'warn' ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
-                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--crayon-gold))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
+                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
                     {c.state === 'ok' ? '✓' : c.state === 'warn' ? '!' : c.state === 'info' ? 'i' : '·'}
                   </i>
                   {t(`school.students.add.check.${c.key}.${c.label ?? c.state}`, { age: String(c.values?.age ?? ''), grade: draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '' })}
@@ -719,7 +713,7 @@ export function AddStudentPage() {
             <div className="flex flex-col gap-2.5 px-5 pb-5">
               <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">{ready ? t('school.students.add.ready', { n: passing, total: checks.length }) : t('school.students.add.notReady')}</span>
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-                <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
+                <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
               <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit()} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
@@ -770,7 +764,7 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
         carried && g.fromFamily ? (
           <div key={i} className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5">
             <Checkbox checked={g.include} onChange={(e) => onChange(i, { include: e.target.checked })} aria-label={t('school.students.add.useGuardian', { name: `${g.firstName} ${g.lastName}` })} />
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] text-xs font-bold text-[rgb(var(--crayon-blue-ink))]" aria-hidden="true">{initials(g)}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-xs font-bold text-[rgb(var(--tint-ink))]" aria-hidden="true">{initials(g)}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
               <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)}{!g.askPhone && ` · ${g.phone}`}</span>
@@ -809,7 +803,7 @@ function GuardianToggles({ g, i, t, onChange }: { g: GuardianDraft; i: number; t
 
 function EmergencyStrip({ t, name }: { t: Translate; name: string | null }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-red-soft))] px-3 py-2 text-sm text-[rgb(var(--crayon-red-ink))]">
+    <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <AlertTriangle className="h-4 w-4 flex-none" aria-hidden="true" />
       <span className="min-w-0 flex-1"><b>{name ? t('school.students.add.emergencyNamed', { name }) : t('school.students.add.emergency')}</b> {t('school.students.add.emergencyAuto')}</span>
       <Button size="sm" variant="ghost" onClick={() => backendPending(t('school.students.add.emergencyOther'), ['Guardian roles · name another emergency contact (edforge#1261)'], { everyClick: true })}>{t('school.students.add.emergencyOther')}</Button>
@@ -817,16 +811,16 @@ function EmergencyStrip({ t, name }: { t: Translate; name: string | null }) {
   )
 }
 
-function DocTile({ hue, icon, title, sub, act, off, accept, pickLabel, onPick }: { hue: keyof typeof TILE; icon: ReactNode; title: string; sub: string; act: string; off?: boolean; accept?: readonly string[]; pickLabel?: string; onPick?: (file: File) => void }) {
+function DocTile({ icon, title, sub, act, off, accept, pickLabel, onPick }: { icon: ReactNode; title: string; sub: string; act: string; off?: boolean; accept?: readonly string[]; pickLabel?: string; onPick?: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const body = (
     <>
-      <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', off ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]' : cn(TILE[hue][1], 'text-[rgb(var(--action-primary-fg))]'))} aria-hidden="true">{icon}</span>
+      <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', off ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]' : TILE_ICON)} aria-hidden="true">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight"><b className="text-sm">{title}</b><small className="truncate text-xs opacity-85">{sub}</small></span>
       <em className="whitespace-nowrap text-xs font-bold not-italic">{act}</em>
     </>
   )
-  const cls = cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left', off ? 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-tertiary))]' : TILE[hue][0])
+  const cls = cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left', off ? 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-tertiary))]' : TILE_CARD)
   if (!onPick || off) return <div className={cls}>{body}</div>
   return (
     <>
@@ -847,10 +841,10 @@ function DocTile({ hue, icon, title, sub, act, off, accept, pickLabel, onPick }:
   )
 }
 
-function HealthField({ hue, icon, label, value, onChange, hint }: { hue: keyof typeof TILE; icon: ReactNode; label: string; value: string; onChange: (v: string) => void; hint: string }) {
+function HealthField({ icon, label, value, onChange, hint }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; hint: string }) {
   return (
-    <div className={cn('flex flex-col gap-2 rounded-xl p-3', TILE[hue][0])}>
-      <span className="flex items-center gap-2 text-sm font-bold"><span className={cn('grid h-7 w-7 place-items-center rounded-lg text-[rgb(var(--action-primary-fg))]', TILE[hue][1])} aria-hidden="true">{icon}</span>{label}</span>
+    <div className={cn('flex flex-col gap-2 rounded-xl p-3', TILE_CARD)}>
+      <span className="flex items-center gap-2 text-sm font-bold"><span className={cn('grid h-7 w-7 place-items-center rounded-lg', TILE_ICON)} aria-hidden="true">{icon}</span>{label}</span>
       <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2} aria-label={label} />
       <span className="text-xs opacity-80">{hint}</span>
     </div>

@@ -90,7 +90,7 @@ function FieldRow({
           <div className="inline-flex flex-col items-end gap-0.5">
             <span className="text-sm text-[rgb(var(--text-secondary))]">{display.label}</span>
             <span
-              className="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded border border-amber-500/30 bg-[rgb(var(--state-warning-fg))]/10 text-[rgb(var(--state-warning-fg))]"
+              className="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]"
               data-testid="derived-badge"
             >
               <AlertTriangle className="w-2.5 h-2.5" aria-hidden />

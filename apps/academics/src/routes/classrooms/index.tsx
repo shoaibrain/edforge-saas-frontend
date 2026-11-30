@@ -19,12 +19,13 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
-import { Button, Tabs } from '@edforge/ui'
+import { Button, Tabs, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
+import { PhoneClassrooms } from '../../components/school/classrooms/PhoneClassrooms'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
 import { AttendanceTab } from '../../components/school/attendance/AttendanceTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -55,6 +56,18 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
 // ============================================================================
 
 export function ClassroomsModule() {
+  const isPhone = useIsPhone()
+  const search = useSearch({ strict: false }) as { tab?: string; mode?: string }
+  const tab = search.tab || 'classrooms'
+  // Phones get the list and the attendance board as their own screens, without the tab strip.
+  if (isPhone && tab === 'classrooms') return <PhoneClassrooms />
+  if (isPhone && tab === 'attendance') {
+    return search.mode === 'report' ? <AttendanceTab /> : <div className="min-h-full bg-[rgb(var(--background-primary))] px-4 pb-8 pt-3"><AttendanceTab /></div>
+  }
+  return <ClassroomsPage />
+}
+
+function ClassroomsPage() {
   const navigate = useNavigate()
   const schedPerms = useResourcePermissions('scheduling')
   const schoolId = useActiveSchoolId() || ''

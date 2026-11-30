@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Tabs, type TabItem } from '@edforge/ui'
+import { Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useDeleteSection, useSection } from '../../hooks/useSections'
 import { useCourse } from '../../hooks/useCourses'
@@ -31,7 +31,6 @@ import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
-import { ConfirmationDialog } from '../../components/common/ConfirmationDialog'
 import { classroomTitle } from '../../lib/add-students'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
@@ -43,6 +42,7 @@ import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 // --- Classwork ---
 import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
 
 // ============================================================================
 // TYPES
@@ -99,6 +99,7 @@ export function ClassroomDetailPage() {
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
   const { t, formatNumber } = useAcademicsI18n()
+  const isPhone = useIsPhone()
 
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
   const search = useSearch({ strict: false }) as ClassroomSearch
@@ -192,6 +193,59 @@ export function ClassroomDetailPage() {
   // Closing and reopening need delete on scheduling. A close that stopped part-way is sent again to finish it.
   const offerClose = canClose && schedPerms.delete && (!closed || section.currentEnrollment > 0)
   const showClose = closing && offerClose
+
+  const deleteSheet = (
+    <ConfirmSheet
+      open={confirmDelete}
+      onCancel={() => setConfirmDelete(false)}
+      onConfirm={async () => {
+        await deleteMutation.mutateAsync({ sectionId, schoolId })
+        setConfirmDelete(false)
+        navigate({ to: '/classrooms', search: { tab: undefined } })
+      }}
+      title={t('classrooms.deleteDialog.title', { name: classroomTitle(section) })}
+      body={t('classrooms.deleteDialog.body')}
+      confirmLabel={t('classrooms.deleteDialog.confirm')}
+      cancelLabel={t('classrooms.deleteDialog.cancel')}
+      tone="danger"
+      busy={deleteMutation.isPending}
+    />
+  )
+
+  if (isPhone) {
+    const actions = schedPerms.edit ? (
+      <ClassroomActionsMenu
+        onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
+        onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
+        onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
+        onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
+        canDelete={section.currentEnrollment === 0}
+      />
+    ) : undefined
+    const stepMode = showClose ? 'close' : search.mode && search.mode !== 'close' ? search.mode : undefined
+    const pushed: PhoneClassroomTab | null = !stepMode && search.tab && activeTab !== 'overview' ? activeTab : null
+    const content = showClose ? (
+      <CloseClassroomPage
+        section={section}
+        schoolId={schoolId}
+        onCancel={() => navigate({ search: { tab: activeTab } as never, replace: true })}
+        onClosed={() => navigate({ search: { tab: activeTab } as never, replace: true })}
+        onDelete={schedPerms.delete && section.currentEnrollment === 0 ? () => setConfirmDelete(true) : undefined}
+      />
+    ) : (
+      <TabErrorBoundary tabName={t(`classrooms.tabs.${activeTab}`)}>
+        {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
+        {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
+        {activeTab === 'classwork' && <ClassworkTab section={section} />}
+      </TabErrorBoundary>
+    )
+    return (
+      <>
+        <PhoneClassroom section={section} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
+        {deleteSheet}
+      </>
+    )
+  }
 
   return (
     <div className="min-h-full">
@@ -340,21 +394,7 @@ export function ClassroomDetailPage() {
         </div>
       )}
 
-      <ConfirmationDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={async () => {
-          await deleteMutation.mutateAsync({ sectionId, schoolId })
-          setConfirmDelete(false)
-          navigate({ to: '/classrooms', search: { tab: undefined } })
-        }}
-        title={t('classrooms.deleteDialog.title', { name: classroomTitle(section) })}
-        description={t('classrooms.deleteDialog.body')}
-        confirmText={t('classrooms.deleteDialog.confirm')}
-        cancelText={t('classrooms.deleteDialog.cancel')}
-        variant="destructive"
-        isLoading={deleteMutation.isPending}
-      />
+      {deleteSheet}
     </div>
   )
 }

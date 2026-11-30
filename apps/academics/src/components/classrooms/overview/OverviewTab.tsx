@@ -168,9 +168,9 @@ export function OverviewTab({ section }: { section: SectionResponseDto }) {
 }
 
 const TONE = {
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
 }
 
 function Upcoming({ day, calendar, title, detail, onClick }: { day: string; calendar: string; title: string; detail: string; onClick?: () => void }) {
@@ -198,7 +198,7 @@ function Glance({ heading, onOpen, big, line }: { heading: string; onOpen: () =>
   return (
     <div role="listitem" className="flex flex-col gap-1 border-t border-[rgb(var(--border-secondary))] px-5 py-4 first:border-t-0 md:border-l md:border-t-0 md:first:border-l-0">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-        <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 hover:text-[rgb(var(--crayon-violet-ink))]">
+        <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 hover:text-[rgb(var(--tint-ink))]">
           {heading}<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </h3>
@@ -214,7 +214,7 @@ function RecentRow({ item, marked, today, calendar, onOpen, t }: { item: StreamI
   const due = dueState(item.dueDate, today)
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-4 py-2.5 text-left hover:border-[rgb(var(--crayon-violet))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-4 py-2.5 text-left hover:border-[rgb(var(--tint))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
         <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', TILE[item.type])}><TypeIcon type={item.type} className="h-4 w-4" /></span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{item.title}</span>

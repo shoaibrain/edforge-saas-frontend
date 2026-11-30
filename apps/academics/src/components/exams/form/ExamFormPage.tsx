@@ -452,7 +452,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         >
           {allErrors.length > 0 && <ErrorSummary title={k('errors.summary', { count: allErrors.length })} errors={allErrors} />}
 
-          <FormStep id="sec-type" number={1} accent="violet" title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-type" number={1} title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {scheduled ? (
               <LockedValue label={k('fields.type')} value={typeLabel(draft.type)} reason={k('locks.type')} />
             ) : (
@@ -462,7 +462,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 </p>
                 <OptionCardGroup
                   label={k('fields.type')}
-                  accent="violet"
+                 
                   value={draft.type}
                   onChange={(type) => set({ type })}
                   options={ctx.pattern.map((type) => ({ value: type, title: `${t(`examModule.typeAbbr.${type}`)} · ${typeLabel(type)}`, hint: t(`examModule.typeHints.${type}`) }))}
@@ -488,7 +488,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.term')}</p>
                 <OptionCardGroup
                   label={k('fields.term')}
-                  accent="violet"
+                 
                   value={draft.termId}
                   onChange={(termId) => {
                     const next = ctx.terms.find((tm) => tm.id === termId)
@@ -504,7 +504,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
           </FormStep>
 
-          <FormStep id="sec-name" number={2} accent="violet" title={k('steps.name.title')} description={k('steps.name.description')} state={step(['name'])}>
+          <FormStep id="sec-name" number={2} title={k('steps.name.title')} description={k('steps.name.description')} state={step(['name'])}>
             <label htmlFor="exam-name" className="text-sm font-medium text-[rgb(var(--text-primary))]">
               {k('fields.name')} <span aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]">*</span>
             </label>
@@ -512,7 +512,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             <p id="exam-name-help" className="text-xs text-[rgb(var(--text-secondary))]">
               {tried && draft.name.trim().length < 2 ? <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.name')}</span> : k('nameHelp')}{' '}
               {suggestion && suggestion !== draft.name && (
-                <button type="button" className="font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={() => set({ name: suggestion })}>
+                <button type="button" className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => set({ name: suggestion })}>
                   {k('useSuggestion', { name: suggestion })}
                 </button>
               )}
@@ -520,7 +520,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             {duplicate && <InlineAlert variant="warning">{k('duplicateName')}</InlineAlert>}
           </FormStep>
 
-          <FormStep id="sec-grades" number={3} accent="violet" title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])}>
+          <FormStep id="sec-grades" number={3} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])}>
             {ctx.gradeChoices.length === 0 && !ctx.gradesLoading ? (
               <InlineAlert variant="warning" title={k('noGradesTitle')}>
                 {k('noGradesBody')}
@@ -531,7 +531,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             {draft.grades.length > 0 && !scheduled && <p className="text-sm text-[rgb(var(--text-secondary))]">{k('gradesChosen', { grades: gl(draft.grades) })}</p>}
           </FormStep>
 
-          <FormStep id="sec-dates" number={4} accent="violet" title={k('steps.dates.title')} description={k('steps.dates.description', { term: term?.name ?? '' })} state={step(['dates'])}>
+          <FormStep id="sec-dates" number={4} title={k('steps.dates.title')} description={k('steps.dates.description', { term: term?.name ?? '' })} state={step(['dates'])}>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="exam-start" className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.first')}</label>
@@ -555,7 +555,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             {overlaps.length > 0 && <InlineAlert variant="warning">{k('overlap', { name: overlaps[0]?.examName ?? '', count: overlaps.length })}</InlineAlert>}
           </FormStep>
 
-          <FormStep id="sec-subjects" number={5} accent="violet" title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])}>
+          <FormStep id="sec-subjects" number={5} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])}>
             {coursesQuery.isLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('papers.loadingCourses')}</p>
             ) : (
@@ -577,7 +577,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
           </FormStep>
 
-          <FormStep id="sec-notes" number={6} accent="violet" title={k('steps.notes.title')} description={k('steps.notes.description')} optionalLabel={k('optional')}>
+          <FormStep id="sec-notes" number={6} title={k('steps.notes.title')} description={k('steps.notes.description')} optionalLabel={k('optional')}>
             <label htmlFor="exam-notes" className="sr-only">{k('steps.notes.title')}</label>
             <Textarea id="exam-notes" rows={3} maxLength={2000} value={draft.description} placeholder={k('notesPlaceholder')} onChange={(e) => set({ description: e.target.value })} />
           </FormStep>

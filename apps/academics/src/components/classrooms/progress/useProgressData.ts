@@ -25,6 +25,7 @@ import {
   type RegisterRecord,
 } from '../../../lib/progress'
 import { schoolToday } from '@edforge/date-utils'
+import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { usePeopleData } from '../people/usePeopleData'
 import type { CountingPolicy } from '../../../lib/school/attendance'
 
@@ -47,12 +48,24 @@ export interface GradableItem {
   dueDate?: string
 }
 
-export function useProgressData(section: SectionResponseDto, schoolId: string, termParam: string | undefined) {
+export interface ProgressDataOptions {
+  /**
+   * The step open on the Progress page (?mode=). A step owns the screen, so
+   * the register stays quiet while one is open, and the attendance step,
+   * which reads its own roster and day, needs none of the marks either
+   * (#717 C10).
+   */
+  step?: string
+}
+
+export function useProgressData(section: SectionResponseDto, schoolId: string, termParam: string | undefined, { step }: ProgressDataOptions = {}) {
+  const marksOn = step !== 'attendance'
+  const registerOn = !step
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const calendarSystem = regional?.calendarSystem ?? 'gregorian'
 
-  const people = usePeopleData(section, schoolId)
+  const people = usePeopleData(section, schoolId, { enabled: marksOn })
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const year = useCurrentAcademicYear(schoolId)
   const yearId = year.data?.yearId ?? ''
@@ -68,9 +81,9 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
   }, [periodsReady, periods, termParam, today, yearId])
   const term = periods.find((p) => periodId(p) === termId) ?? null
 
-  const gradebook = useSectionGrades(section.sectionId, { schoolId, termId: termId ?? undefined }, !!schoolId && !!termId)
+  const gradebook = useSectionGrades(section.sectionId, { schoolId, termId: termId ?? undefined }, marksOn && !!schoolId && !!termId)
   const policies = useGradingPolicies(schoolId)
-  const classwork = useClassworkItems(section.sectionId, schoolId)
+  const classwork = useClassworkItems(section.sectionId, schoolId, marksOn)
 
   const policy = useMemo(() => policies.data?.find((p) => p.isDefault) ?? policies.data?.[0] ?? null, [policies.data])
   const categories = useMemo<PolicyCategory[]>(
@@ -112,7 +125,7 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
   const calendar = useQuery({
     queryKey: ['calendar-dates', schoolId, 'range', from, today],
     queryFn: () => getCalendarDays(schoolId, from, today),
-    enabled: !!schoolId,
+    enabled: registerOn && !!schoolId,
     staleTime: 10 * 60 * 1000,
     retry: false,
   })
@@ -123,8 +136,8 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
   const dayQueries = useQueries({
     queries: days.map((date) => ({
       queryKey: sectionAttendanceKeys.records(section.sectionId, schoolId, date),
-      queryFn: async () => (await getSectionAttendanceByDate(section.sectionId, schoolId, date)).items,
-      enabled: !!schoolId,
+      queryFn: ({ signal }: { signal: AbortSignal }) => perClassroomGate(async () => (await getSectionAttendanceByDate(section.sectionId, schoolId, date)).items, signal),
+      enabled: registerOn && !!schoolId,
       staleTime: 30 * 1000,
     })),
   })

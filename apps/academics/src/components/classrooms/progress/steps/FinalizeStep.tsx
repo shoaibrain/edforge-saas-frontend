@@ -89,7 +89,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
       <div className="flex flex-col gap-5">
         {back}
         <section aria-labelledby="fin-done" className="mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-6">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true"><Check className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><Check className="h-5 w-5" /></span>
           <h2 id="fin-done" className="text-xl font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.finalize.done', { count: outcome.finalized, term: termName })}</h2>
           {outcome.failed.length > 0 && (
             <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
@@ -115,7 +115,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
       {back}
       <section aria-labelledby="fin-h" className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-secondary))] px-6 py-5">
-          <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]" aria-hidden="true"><Lock className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]" aria-hidden="true"><Lock className="h-5 w-5" /></span>
           <div className="min-w-0">
             <h2 id="fin-h" className="text-xl font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.finalize.title', { term: termName })}</h2>
             <p className="text-sm text-[rgb(var(--text-secondary))]">
@@ -186,7 +186,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
                       </span>
                     </th>
                     <td className="py-2 font-semibold tabular-nums text-[rgb(var(--text-primary))]">{r.term ? `${r.term.percent}%` : '—'}</td>
-                    <td className={cn('py-2 font-semibold', r.belowPass ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{unjudged ? '—' : r.term?.letter || '—'}</td>
+                    <td className={cn('py-2 font-semibold', r.belowPass ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{unjudged ? '—' : r.term?.letter || '—'}</td>
                     <td className="py-2">
                       <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold', r.belowPass ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
                         {unjudged ? t('classrooms.progress.notJudged') : r.belowPass ? t('classrooms.progress.finalize.belowPass') : t('classrooms.progress.finalize.pass')}
@@ -232,7 +232,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
 function Step({ n, label }: { n: number; label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] text-xs font-bold text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">{n}</span>
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-xs font-bold text-[rgb(var(--tint-ink))]" aria-hidden="true">{n}</span>
       <h3 className="font-semibold text-[rgb(var(--text-primary))]">{label}</h3>
     </div>
   )
@@ -250,7 +250,7 @@ function Count({ big, label }: { big: number; label: string }) {
 function Line({ ok, text }: { ok?: boolean; text: string }) {
   return (
     <p className="flex items-start gap-2 text-[rgb(var(--text-primary))]">
-      <span aria-hidden="true" className={cn('font-bold', ok ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--state-danger-fg))]')}>{ok ? '✓' : '!'}</span>
+      <span aria-hidden="true" className={cn('font-bold', ok ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--state-danger-fg))]')}>{ok ? '✓' : '!'}</span>
       <span>{text}</span>
     </p>
   )

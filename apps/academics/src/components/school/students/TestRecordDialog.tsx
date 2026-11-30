@@ -56,7 +56,7 @@ export function TestRecordDialog({ studentId, name, isTestRecord, schoolId, t, o
   }
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open
       onClose={() => !setTestRecord.isPending && onClose()}
       title={t(key(marking ? 'markTitle' : 'unmarkTitle'), { name })}

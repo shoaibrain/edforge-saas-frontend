@@ -11,7 +11,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Search, ShieldX } from 'lucide-react'
-import { Button, EmptyState, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill } from '@edforge/ui'
+import { Button, EmptyState, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { isCode } from '@edforge/api-client/errors'
 import type { GuardianDirectoryItemDto, GuardianLinkStatus } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -26,7 +26,7 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const LINK_STATUSES: readonly GuardianLinkStatus[] = ['linked', 'invited', 'missing', 'failed']
 const TH = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
-const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--crayon-violet-ink))]'
+const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]'
 
 export function GuardiansTab() {
   const { t } = useAcademicsI18n()
@@ -104,7 +104,7 @@ export function GuardiansTab() {
           label={t('school.students.guardians.portal')}
           value={linkStatus ?? ''}
           active={!!linkStatus}
-          hue="teal"
+         
           options={[{ value: '', label: t('school.students.guardians.all') }, ...LINK_STATUSES.map((s) => ({ value: s, label: t(`guardian.link.${s}`) }))]}
           onChange={(v) => setLinkStatus((v || null) as GuardianLinkStatus | null)}
         />
@@ -146,18 +146,18 @@ export function GuardiansTab() {
 function GuardianList({ guardians, t }: { guardians: readonly GuardianDirectoryItemDto[]; t: Translate }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <table className="w-full border-collapse text-sm" aria-label={t('school.students.guardians.list')}>
-        <thead>
-          <tr className="bg-[rgb(var(--background-primary))] text-left">
-            <th scope="col" className={TH}>{t('school.students.guardians.col.guardian')}</th>
-            <th scope="col" className={TH}>{t('school.students.guardians.col.children')}</th>
-            <th scope="col" className={TH}>{t('school.students.guardians.col.portal')}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className="w-full border-collapse text-sm" aria-label={t('school.students.guardians.list')}>
+        <TableHeader>
+          <TableRow className="bg-[rgb(var(--background-primary))] text-left">
+            <TableHead scope="col" className={TH}>{t('school.students.guardians.col.guardian')}</TableHead>
+            <TableHead scope="col" className={TH}>{t('school.students.guardians.col.children')}</TableHead>
+            <TableHead scope="col" className={TH}>{t('school.students.guardians.col.portal')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {guardians.map((g) => (
-            <tr key={g.key} className="border-t border-[rgb(var(--border-secondary))] align-top hover:bg-[rgb(var(--background-primary))]">
-              <td className="max-w-72 px-4 py-3">
+            <TableRow key={g.key} className="border-t border-[rgb(var(--border-secondary))] align-top hover:bg-[rgb(var(--background-primary))]">
+              <TableCell className="max-w-72 px-4 py-3">
                 <span className="flex flex-col gap-1">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
                   {g.phone || g.email ? (
@@ -167,8 +167,8 @@ function GuardianList({ guardians, t }: { guardians: readonly GuardianDirectoryI
                   )}
                   <GuardianContactMarker guardian={g} className="w-fit" />
                 </span>
-              </td>
-              <td className="px-4 py-3">
+              </TableCell>
+              <TableCell className="px-4 py-3">
                 <ul className="flex flex-col gap-1.5" aria-label={t('school.students.guardians.childrenOf', { name: `${g.firstName} ${g.lastName}` })}>
                   {g.students.map((s) => (
                     <li key={`${s.studentId}-${s.guardianId ?? ''}`} className="flex flex-wrap items-center gap-2">
@@ -180,12 +180,12 @@ function GuardianList({ guardians, t }: { guardians: readonly GuardianDirectoryI
                     </li>
                   ))}
                 </ul>
-              </td>
-              <td className="px-4 py-3"><GuardianLinkBadge status={g.linkStatus} /></td>
-            </tr>
+              </TableCell>
+              <TableCell className="px-4 py-3"><GuardianLinkBadge status={g.linkStatus} /></TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

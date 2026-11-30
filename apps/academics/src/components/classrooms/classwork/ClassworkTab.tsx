@@ -14,7 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ArrowDown, ArrowUp, CalendarClock, ChevronRight, ClipboardList, FileText, FolderPlus, HelpCircle, MessageCircle, NotebookPen, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, Input, Select, cn, ConfirmSheet } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
@@ -43,7 +43,6 @@ import {
   type StreamSort,
   type StreamTopic,
 } from '../../../lib/classwork'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { useClassworkData, type ClassworkData } from './useClassworkData'
 import { ClassworkEditor } from './ClassworkEditor'
 import { ClassworkFiles } from './ClassworkFiles'
@@ -269,9 +268,9 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
 }
 
 const LOOK_TONE = {
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  violet: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
 }
 
 function Skeleton() {
@@ -377,19 +376,19 @@ function TopicBlock({
         </ul>
       )}
       {topic && (
-        <ConfirmationDialog
+        <ConfirmSheet
           open={confirm}
-          onClose={() => setConfirm(false)}
+          onCancel={() => setConfirm(false)}
           onConfirm={async () => {
             await deleteTopic.mutateAsync({ topicId: topic.topicId, schoolId, sectionId: section.sectionId })
             setConfirm(false)
           }}
           title={t('classrooms.cw.deleteTopicTitle', { name: topic.name })}
-          description={t('classrooms.cw.deleteTopicBody', { count: items.length })}
-          confirmText={t('classrooms.cw.delete')}
-          cancelText={t('classrooms.cw.keep')}
-          variant="destructive"
-          isLoading={deleteTopic.isPending}
+          body={t('classrooms.cw.deleteTopicBody', { count: items.length })}
+          confirmLabel={t('classrooms.cw.delete')}
+          cancelLabel={t('classrooms.cw.keep')}
+          tone="danger"
+          busy={deleteTopic.isPending}
         />
       )}
     </section>
@@ -410,7 +409,7 @@ function DueChip({ dueDate, today, calendar, t }: { dueDate?: string; today: str
   return (
     <span className={cn(
       'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold',
-      state === 'over' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : state === 'soon' ? 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+      state === 'over' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : state === 'soon' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
     )}>
       {t('classrooms.cw.due', { date: longDate(dueDate, calendar) })}
     </span>
@@ -427,7 +426,7 @@ function ItemRow({ item, progress, today, calendar, open, onOpen, t }: { item: S
       aria-expanded={open}
       className={cn(
         'flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl border bg-[rgb(var(--background-secondary))] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-        open ? 'border-[rgb(var(--crayon-violet))] shadow-[inset_0_0_0_1px_rgb(var(--crayon-violet))]' : 'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--crayon-violet))]',
+        open ? 'border-[rgb(var(--tint))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]' : 'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--tint))]',
       )}
     >
       <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl', TILE[item.type])}><TypeIcon type={item.type} className="h-5 w-5" /></span>
@@ -443,7 +442,7 @@ function ItemRow({ item, progress, today, calendar, open, onOpen, t }: { item: S
       {showMarks && progress && (
         <span className="hidden items-center gap-2 text-xs tabular-nums text-[rgb(var(--text-secondary))] sm:flex">
           <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-            <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${Math.round((progress.marked / progress.total) * 100)}%` }} />
+            <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${Math.round((progress.marked / progress.total) * 100)}%` }} />
           </span>
           {t('classrooms.cw.marked', { marked: progress.marked, total: progress.total })}
         </span>
@@ -551,9 +550,9 @@ function ItemPanel({
           </Button>
         )}
       </div>
-      <ConfirmationDialog
+      <ConfirmSheet
         open={confirm}
-        onClose={() => setConfirm(false)}
+        onCancel={() => setConfirm(false)}
         onConfirm={async () => {
           try {
             await remove.mutateAsync({ itemId: item.itemId, schoolId, sectionId: section.sectionId })
@@ -564,11 +563,11 @@ function ItemPanel({
           }
         }}
         title={t('classrooms.cw.deleteTitle', { name: item.title })}
-        description={progress?.linked ? t('classrooms.cw.deleteBodyMarked') : t('classrooms.cw.deleteBody')}
-        confirmText={t('classrooms.cw.delete')}
-        cancelText={t('classrooms.cw.keep')}
-        variant="destructive"
-        isLoading={remove.isPending}
+        body={progress?.linked ? t('classrooms.cw.deleteBodyMarked') : t('classrooms.cw.deleteBody')}
+        confirmLabel={t('classrooms.cw.delete')}
+        cancelLabel={t('classrooms.cw.keep')}
+        tone="danger"
+        busy={remove.isPending}
       />
     </aside>
   )
@@ -587,7 +586,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }

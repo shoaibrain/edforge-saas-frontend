@@ -36,7 +36,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section aria-labelledby={`close-step-${n}`} className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] px-6 py-5">
       <h3 id={`close-step-${n}`} className="flex items-center gap-2 font-semibold text-[rgb(var(--text-primary))]">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] text-xs font-bold text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-xs font-bold text-[rgb(var(--tint-ink))]" aria-hidden="true">
           {n}
         </span>
         {title}
@@ -163,7 +163,7 @@ export function CloseClassroomPage({
           <>
             {inGrade.length > 0 && (
               <div className="flex gap-3 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3">
-                <Users className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+                <Users className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--tint-ink))]" aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <p className="text-sm">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">
@@ -234,7 +234,7 @@ export function CloseClassroomPage({
         <ul className="flex flex-col gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {(['stayRecords', 'stayReadOnly', 'stayReopen'] as const).map((k) => (
             <li key={k} className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+              <Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--tint-ink))]" aria-hidden="true" />
               {t(`classrooms.close.${k}`)}
             </li>
           ))}

@@ -86,7 +86,7 @@ function AttendanceBlock({ row, thresholds, t }: { row: PeopleRow; thresholds: P
             <polyline
               points={sparkPoints(series)}
               fill="none"
-              stroke={row.lowAttendance ? 'rgb(var(--crayon-gold-ink))' : 'rgb(var(--crayon-teal))'}
+              stroke={row.lowAttendance ? 'rgb(var(--state-warning-fg))' : 'rgb(var(--tint))'}
               strokeWidth={1.6}
               strokeLinecap="round"
               strokeLinejoin="round"

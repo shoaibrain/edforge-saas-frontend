@@ -49,18 +49,18 @@ export interface PeopleData {
   isLoading: boolean
 }
 
-export function usePeopleData(section: SectionResponseDto, schoolId: string): PeopleData {
+export function usePeopleData(section: SectionResponseDto, schoolId: string, { enabled = true }: { enabled?: boolean } = {}): PeopleData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const from = daysBefore(today, TREND_DAYS)
 
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
-  const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: !!section.courseId })
+  const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: enabled && !!section.courseId })
   const staff = useSchoolStaff(schoolId)
   const attendancePolicy = useAttendancePolicy(schoolId)
   const gradingPolicies = useGradingPolicies(schoolId)
-  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: !!schoolId })
-  const gradebook = useSectionGrades(section.sectionId, { schoolId }, !!schoolId)
+  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: enabled && !!schoolId })
+  const gradebook = useSectionGrades(section.sectionId, { schoolId }, enabled && !!schoolId)
   const unjudged = isPrePrimaryCourse(course.data?.gradeLevels)
 
   const students = useMemo(() => roster.data?.students ?? [], [roster.data])
@@ -74,7 +74,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
     queries: chunks.map((chunk) => ({
       queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, today],
       queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, today, signal),
-      enabled: !!schoolId,
+      enabled: enabled && !!schoolId,
       staleTime: 10 * 60 * 1000,
     })),
   })

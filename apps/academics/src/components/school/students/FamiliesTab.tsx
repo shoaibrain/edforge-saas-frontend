@@ -38,7 +38,7 @@ type Focus = 'suggest' | 'no_phone' | 'no_guardian' | null
 const SIZES: readonly FamilySize[] = ['all', 'multi', 'single']
 const SUGGESTIONS_SHOWN = 5
 
-const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--crayon-violet-ink))]'
+const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]'
 
 function seg(on: boolean): string {
   return cn(
@@ -213,9 +213,9 @@ export function FamiliesTab() {
           </div>
 
           {suggestions.length > 0 && (
-            <section aria-labelledby="fam-sug-h" className="flex flex-col gap-2 rounded-2xl bg-[rgb(var(--crayon-gold-soft)/0.5)] p-4">
+            <section aria-labelledby="fam-sug-h" className="flex flex-col gap-2 rounded-2xl bg-[rgb(var(--state-warning-bg)/0.5)] p-4">
               <div className="flex flex-wrap items-baseline gap-2">
-                <h2 id="fam-sug-h" className="text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">{t('school.students.families.suggestTitle')}</h2>
+                <h2 id="fam-sug-h" className="text-sm font-bold text-[rgb(var(--state-warning-fg))]">{t('school.students.families.suggestTitle')}</h2>
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.suggestSub')}</span>
               </div>
               {(allSuggestions ? suggestions : suggestions.slice(0, SUGGESTIONS_SHOWN)).map((sug) => {
@@ -312,7 +312,7 @@ export function FamiliesTab() {
                 {shown.map((f) => (
                   <li key={f.familyId} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
                     <div className="flex items-center gap-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true"><Home className="h-4 w-4" /></span>
+                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><Home className="h-4 w-4" /></span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <b className="truncate font-bold text-[rgb(var(--text-primary))]">{f.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">
@@ -322,9 +322,9 @@ export function FamiliesTab() {
                       </span>
                     </div>
                     {f.matchedOn && f.matchedOn.length > 0 && (
-                      <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.families.matchedOn', { what: f.matchedOn.map((m) => t(`school.students.families.match.${m}`)).join(', ') })}</span>
+                      <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.families.matchedOn', { what: f.matchedOn.map((m) => t(`school.students.families.match.${m}`)).join(', ') })}</span>
                     )}
-                    <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-blue-soft)/0.6)] px-3 py-2 text-sm">
+                    <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--tint-soft)/0.6)] px-3 py-2 text-sm">
                       <span className="flex min-w-0 flex-1 flex-col">
                         <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{f.contact.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.primaryContact')}</span>
@@ -332,7 +332,7 @@ export function FamiliesTab() {
                       {f.contact.masked ? (
                         <GuardianContactMarker guardian={{ contactMasked: true }} />
                       ) : f.contact.phone ? (
-                        <a href={`tel:${f.contact.phone}`} className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline">
+                        <a href={`tel:${f.contact.phone}`} className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                           {f.contact.phone}
                         </a>
@@ -382,7 +382,7 @@ export function FamiliesTab() {
                   <span className="text-xs text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>
                 </span>
                 <span className={GRADE_CHIP}>{gradeName(s.currentGradeLevel, t)}</span>
-                <Link to="/students/$studentId" params={{ studentId: s.studentId }} search={{ tab: 'family' }} className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+                <Link to="/students/$studentId" params={{ studentId: s.studentId }} search={{ tab: 'family' }} className="text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                   {t('school.students.families.addGuardian')}
                 </Link>
               </li>

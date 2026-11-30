@@ -64,7 +64,7 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
           title={k('bySubject')}
           actions={
             marking ? (
-              <button type="button" className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={onOpenMarks}>
+              <button type="button" className="text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={onOpenMarks}>
                 {k('openSheets')}
               </button>
             ) : undefined
