@@ -1,0 +1,34 @@
+{
+  "scope": "academics-m3",
+  "owner": "Wave M3 — students, classrooms, exam marks (spec §5.3, §6.2)",
+  "paths": [
+    "apps/academics/src/components/school/students",
+    "apps/academics/src/components/school/classrooms",
+    "apps/academics/src/components/students",
+    "apps/academics/src/components/enrollment",
+    "apps/academics/src/components/classrooms",
+    "apps/academics/src/components/exams",
+    "apps/academics/src/components/grades",
+    "apps/academics/src/routes/students",
+    "apps/academics/src/routes/classrooms",
+    "apps/academics/src/routes/exams",
+    "apps/academics/src/lib/school",
+    "apps/academics/src/lib/exams",
+    "apps/academics/src/hooks/useStudents.ts",
+    "apps/academics/src/hooks/useExamRosterPage.ts",
+    "apps/academics/src/hooks/useExamScores.ts"
+  ],
+  "exclude": [
+    "apps/academics/src/components/classrooms/progress/steps/TakeAttendanceStep.tsx",
+    "apps/academics/src/components/classrooms/progress/steps/attendance"
+  ],
+  "counts": {
+    "crayon": 458,
+    "palette": 26,
+    "hex": 0,
+    "accentProps": 23,
+    "tableFiles": 18,
+    "overlays": 21,
+    "headlessDialog": 0
+  }
+}

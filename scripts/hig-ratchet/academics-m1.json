@@ -1,0 +1,24 @@
+{
+  "scope": "academics-m1",
+  "owner": "Wave M1 — daily attendance (spec §5.1, §6.2)",
+  "paths": [
+    "apps/academics/src/components/classrooms/progress/steps/TakeAttendanceStep.tsx",
+    "apps/academics/src/components/classrooms/progress/steps/attendance",
+    "apps/academics/src/components/school/attendance",
+    "apps/academics/src/components/attendance",
+    "apps/academics/src/hooks/useAttendance.ts",
+    "apps/academics/src/hooks/useSectionAttendance.ts",
+    "apps/academics/src/hooks/useOfflineAttendance.ts",
+    "apps/academics/src/stores/attendance.store.ts",
+    "apps/academics/src/hooks/useHasHover.ts"
+  ],
+  "counts": {
+    "crayon": 26,
+    "palette": 0,
+    "hex": 1,
+    "accentProps": 0,
+    "tableFiles": 0,
+    "overlays": 0,
+    "headlessDialog": 0
+  }
+}

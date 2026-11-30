@@ -1,0 +1,16 @@
+{
+  "scope": "finance",
+  "owner": "Wave M2 / M2b — finance counter and billing (spec §5.2, §6.2)",
+  "paths": [
+    "apps/finance/src"
+  ],
+  "counts": {
+    "crayon": 404,
+    "palette": 0,
+    "hex": 0,
+    "accentProps": 9,
+    "tableFiles": 19,
+    "overlays": 9,
+    "headlessDialog": 0
+  }
+}

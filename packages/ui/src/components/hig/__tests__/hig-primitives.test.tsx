@@ -1,0 +1,446 @@
+/**
+ * Apple HIG phone primitives (#717 PR-A).
+ *
+ * Load-bearing behaviours:
+ * - Rows are links when they have an href (client routing still intercepts),
+ *   buttons with only onPress, and never nest a control inside the pressable.
+ * - MobileCardRow has exactly three fields; MobileCardList covers loading,
+ *   empty, error and "Show N more" paging.
+ * - StatusChoice is a radiogroup whose selected segment never clears on a
+ *   second tap, with arrow keys and disabled reasons.
+ * - MobilePageFrame is phone-only chrome and leaves desktop untouched.
+ * - SearchBar debounces and holds back 1-character searches; FilterSheet
+ *   applies once; PickerSheet picks and closes.
+ * - Every label the primitives own comes from common.hig.* in en and ne.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { Users } from 'lucide-react'
+import { toast } from 'sonner'
+import { i18n, initI18n } from '@edforge/i18n'
+import { Checkbox, Input } from '../../forms'
+import {
+  AvatarStack,
+  FilterSheet,
+  FormSection,
+  GroupedList,
+  ListRow,
+  MobileCardList,
+  MobileCardRow,
+  MobilePageFrame,
+  OfflineBanner,
+  PickerSheet,
+  SearchBar,
+  StatusChoice,
+  StickySaveBar,
+  TodayCard,
+  showHigToast,
+  type StatusChoiceOption,
+} from '..'
+
+vi.mock('sonner', () => {
+  const fn = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() })
+  return { toast: fn }
+})
+
+function setPhone(phone: boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: phone ? query.includes('max-width: 767px') : query.includes('min-width: 1024px'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => setPhone(true))
+
+afterEach(async () => {
+  vi.useRealTimers()
+  if (i18n.language !== 'en') await i18n.changeLanguage('en')
+})
+
+describe('GroupedList + ListRow', () => {
+  it('renders the header, footer and a link row with a chevron', () => {
+    const onPress = vi.fn()
+    render(
+      <GroupedList header="This school" footer="Changes affect everyone at this school.">
+        <ListRow title="Calendar and terms" value="2083 · Term 2" icon={Users} href="/settings/calendar" onPress={onPress} />
+      </GroupedList>,
+    )
+    const section = screen.getByRole('region', { name: 'This school' })
+    const link = within(section).getByRole('link', { name: /Calendar and terms/ })
+    expect(link).toHaveAttribute('href', '/settings/calendar')
+    fireEvent.click(link)
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Changes affect everyone at this school.')).toBeInTheDocument()
+  })
+
+  it('keeps a control outside the pressable element', () => {
+    render(
+      <GroupedList aria-label="Prefs">
+        <ListRow title="Dark mode" onPress={vi.fn()} control={<Checkbox aria-label="Dark mode switch" />} />
+      </GroupedList>,
+    )
+    expect(screen.queryByRole('button', { name: /Dark mode/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Dark mode switch' })).toBeInTheDocument()
+  })
+
+  it('shows the disabled reason and does not fire', () => {
+    const onPress = vi.fn()
+    render(
+      <GroupedList aria-label="x">
+        <ListRow title="Close the year" onPress={onPress} disabled disabledReason="Exams are still open" />
+      </GroupedList>,
+    )
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('Exams are still open')).toBeInTheDocument()
+  })
+})
+
+describe('MobileCardRow + MobileCardList', () => {
+  const rows = [
+    { id: 'a', name: 'Student One', meta: 'Grade 5 · Roll 1', owed: '12,500' },
+    { id: 'b', name: 'Student Two', meta: 'Grade 5 · Roll 2', owed: '0' },
+  ]
+
+  it('renders three fields per row and pushes on tap', () => {
+    const onPress = vi.fn()
+    render(
+      <MobileCardList
+        items={rows}
+        getKey={(r) => r.id}
+        state="ready"
+        header="2 students"
+        empty={{ title: 'No students' }}
+        renderRow={(r) => <MobileCardRow title={r.name} meta={r.meta} trailing={r.owed} onPress={onPress} />}
+      />,
+    )
+    const first = screen.getByRole('button', { name: /Student One/ })
+    expect(first).toHaveTextContent('Grade 5 · Roll 1')
+    expect(first).toHaveTextContent('12,500')
+    fireEvent.click(first)
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('pages with "Show 25 more"', () => {
+    const onLoadMore = vi.fn()
+    render(
+      <MobileCardList
+        items={rows}
+        getKey={(r) => r.id}
+        state="ready"
+        hasMore
+        onLoadMore={onLoadMore}
+        aria-label="Students"
+        empty={{ title: 'No students' }}
+        renderRow={(r) => <MobileCardRow title={r.name} />}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Show 25 more' }))
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+  })
+
+  it('covers loading, empty and error', () => {
+    const onRetry = vi.fn()
+    const props = { items: [] as typeof rows, getKey: (r: (typeof rows)[number]) => r.id, renderRow: () => <MobileCardRow title="x" /> }
+    const { rerender } = render(<MobileCardList {...props} state="loading" aria-label="Students" empty={{ title: 'No students' }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+
+    rerender(<MobileCardList {...props} state="empty" empty={{ title: 'No students owe money', body: 'Everyone is paid up.' }} />)
+    expect(screen.getByText('No students owe money')).toBeInTheDocument()
+
+    rerender(<MobileCardList {...props} state="error" errorTitle="Could not load" onRetry={onRetry} empty={{ title: 'x' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('selects a row with a 44px checkbox outside the pressable', () => {
+    const onSelectedChange = vi.fn()
+    render(
+      <GroupedList aria-label="x">
+        <MobileCardRow title="Student One" selectable selectLabel="Select Student One" onSelectedChange={onSelectedChange} href="/s/1" />
+      </GroupedList>,
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Student One' }))
+    expect(onSelectedChange).toHaveBeenCalledWith(true)
+    expect(screen.getByRole('link', { name: /Student One/ })).toHaveAttribute('href', '/s/1')
+  })
+})
+
+describe('StatusChoice', () => {
+  type S = 'present' | 'absent' | 'late'
+  const options: StatusChoiceOption<S>[] = [
+    { value: 'present', short: 'P', label: 'Present', tone: 'neutral' },
+    { value: 'absent', short: 'A', label: 'Absent', tone: 'danger' },
+    { value: 'late', short: 'L', label: 'Late', tone: 'warning', disabled: true, disabledReason: 'Marked in Class 5 B' },
+  ]
+
+  it('is a radiogroup; a tap sets, a second tap on the selected segment does nothing', () => {
+    const onChange = vi.fn()
+    render(<StatusChoice value="present" onChange={onChange} options={options} aria-label="Attendance for Student One" />)
+    const group = screen.getByRole('radiogroup', { name: 'Attendance for Student One' })
+    const present = within(group).getByRole('radio', { name: 'Present' })
+    expect(present).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(present)
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(within(group).getByRole('radio', { name: 'Absent' }))
+    expect(onChange).toHaveBeenCalledWith('absent')
+  })
+
+  it('skips disabled options with the arrow keys and names the reason', () => {
+    const onChange = vi.fn()
+    render(<StatusChoice value="absent" onChange={onChange} options={options} aria-label="Attendance" />)
+    const absent = screen.getByRole('radio', { name: 'Absent' })
+    expect(absent).toHaveAttribute('tabindex', '0')
+    fireEvent.keyDown(absent, { key: 'ArrowRight' })
+    expect(onChange).toHaveBeenCalledWith('present')
+    expect(screen.getByRole('radio', { name: 'Late. Marked in Class 5 B' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('keeps a 44px tap area around each segment', () => {
+    render(<StatusChoice value={null} onChange={vi.fn()} options={options} aria-label="Attendance" />)
+    for (const radio of screen.getAllByRole('radio')) expect(radio.className).toContain('h-11')
+  })
+})
+
+describe('AvatarStack + TodayCard', () => {
+  it('shows faces and the remainder, named for screen readers', () => {
+    render(<AvatarStack people={[{ name: 'Ann Bee' }, { name: 'Cal Dee' }, { name: 'Eve Fox' }]} max={2} total={41} label="41 students" />)
+    const stack = screen.getByRole('img', { name: '41 students' })
+    expect(stack).toHaveTextContent('+39')
+    expect(stack).toHaveTextContent('AB')
+  })
+
+  it('renders the headline and one primary action', () => {
+    const onPress = vi.fn()
+    render(
+      <TodayCard
+        pill="In 25 min · 10:00"
+        eyebrow="Room 12"
+        title="Class 5 A · Science"
+        people={{ people: [{ name: 'Ann Bee' }], total: 41, label: '41 students', caption: '41 students' }}
+        action={{ label: 'Take attendance', onPress }}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Class 5 A · Science' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('MobilePageFrame', () => {
+  it('draws phone chrome: back row, large title, sticky accessory, bottom bar', () => {
+    render(
+      <MobilePageFrame
+        title="Class 5 A"
+        subtitle="Sunday · Today"
+        back={{ label: 'Classrooms', href: '/academics/classrooms' }}
+        accessory={<Input aria-label="Search students" />}
+        bottomBar={<div>bar</div>}
+      >
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Classrooms' })).toHaveAttribute('href', '/academics/classrooms')
+    expect(screen.getByLabelText('Search students')).toBeInTheDocument()
+    expect(screen.getByText('bar')).toBeInTheDocument()
+  })
+
+  it('keeps a screen-reader title when the shell already names the screen', () => {
+    render(
+      <MobilePageFrame title="Students" titleDisplay="hidden">
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Students' })).toHaveClass('sr-only')
+  })
+
+  it('leaves tablet and desktop untouched', () => {
+    setPhone(false)
+    render(
+      <MobilePageFrame title="Class 5 A" desktopHeader={<header>desktop header</header>} back={{ label: 'Classrooms', href: '/x' }}>
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByText('desktop header')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Classrooms' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  it('shows skeletons while loading and a retry on error', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <MobilePageFrame title="Students" state="loading">
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    expect(screen.queryByText('list')).not.toBeInTheDocument()
+    rerender(
+      <MobilePageFrame title="Students" state="error" onRetry={onRetry}>
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalled()
+  })
+})
+
+describe('SearchBar', () => {
+  it('debounces, holds back one-character searches, and clears at once', () => {
+    vi.useFakeTimers()
+    const onChange = vi.fn()
+    render(<SearchBar value="" onChange={onChange} placeholder="Search by name or roll number" />)
+    const input = screen.getByRole('searchbox', { name: 'Search by name or roll number' })
+
+    fireEvent.change(input, { target: { value: 'a' } })
+    act(() => void vi.advanceTimersByTime(500))
+    expect(onChange).not.toHaveBeenCalled()
+
+    fireEvent.change(input, { target: { value: 'aa ' } })
+    act(() => void vi.advanceTimersByTime(299))
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => void vi.advanceTimersByTime(1))
+    expect(onChange).toHaveBeenLastCalledWith('aa')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(onChange).toHaveBeenLastCalledWith('')
+  })
+
+  it('offers Filters with a count', () => {
+    const onOpenFilters = vi.fn()
+    render(<SearchBar value="" onChange={vi.fn()} placeholder="Search" filterCount={2} onOpenFilters={onOpenFilters} />)
+    fireEvent.click(screen.getByRole('button', { name: /Filters · 2/ }))
+    expect(onOpenFilters).toHaveBeenCalled()
+  })
+})
+
+describe('FilterSheet + PickerSheet', () => {
+  const sections = [
+    { id: 'show', label: 'Show', type: 'single' as const, options: [{ value: 'owes', label: 'Owes money' }, { value: 'all', label: 'Everyone' }] },
+    { id: 'grade', label: 'Grade', type: 'multi' as const, options: [{ value: '5', label: 'Grade 5' }, { value: '6', label: 'Grade 6' }] },
+  ]
+
+  it('keeps a draft and applies the whole thing once', () => {
+    const onApply = vi.fn()
+    const onClose = vi.fn()
+    render(<FilterSheet open onClose={onClose} sections={sections} value={{ show: 'owes' }} onApply={onApply} resultCount={42} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Grade 5' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Grade 6' }))
+    expect(onApply).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 42 results' }))
+    expect(onApply).toHaveBeenCalledTimes(1)
+    expect(onApply).toHaveBeenCalledWith({ show: 'all', grade: ['5', '6'] })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('picks one option and closes', () => {
+    const onSelect = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <PickerSheet
+        open
+        onClose={onClose}
+        title="Paper"
+        value="science"
+        onSelect={onSelect}
+        options={[{ value: 'science', label: 'Science (theory)' }, { value: 'maths', label: 'Maths' }]}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: 'Science (theory)' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Maths' }))
+    expect(onSelect).toHaveBeenCalledWith('maths')
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('adds a search field to long lists', () => {
+    const options = Array.from({ length: 13 }, (_, i) => ({ value: String(i), label: `Class ${i + 1}` }))
+    render(<PickerSheet open onClose={vi.fn()} title="Class" value={null} onSelect={vi.fn()} options={options} searchPlaceholder="Find a class" />)
+    expect(screen.getByRole('searchbox', { name: 'Find a class' })).toBeInTheDocument()
+  })
+})
+
+describe('FormSection + StickySaveBar', () => {
+  it('shows a section error as an alert', () => {
+    render(
+      <FormSection title="Payment" error="The bank reference is already used.">
+        <Input aria-label="Amount" />
+      </FormSection>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('The bank reference is already used.')
+    expect(screen.getByRole('region', { name: 'Payment' })).toBeInTheDocument()
+  })
+
+  it('pins a summary, a status and one primary action', () => {
+    const onPress = vi.fn()
+    render(<StickySaveBar summary="38 present · 2 absent · 1 late" status="Not saved yet" statusTone="warning" primary={{ label: 'Save attendance', onPress }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Not saved yet')
+    fireEvent.click(screen.getByRole('button', { name: 'Save attendance' }))
+    expect(onPress).toHaveBeenCalled()
+  })
+
+  it('hides an edit form bar until something changed', () => {
+    const { rerender } = render(<StickySaveBar show="dirty" dirty={false} primary={{ label: 'Save' }} />)
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    rerender(<StickySaveBar show="dirty" dirty primary={{ label: 'Save' }} />)
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+})
+
+describe('feedback', () => {
+  it('offers Undo on a toast', () => {
+    const onUndo = vi.fn()
+    showHigToast({ message: 'Marked absent', onUndo })
+    const [message, opts] = vi.mocked(toast.success).mock.calls.at(-1) as [string, { action: { label: string; onClick: () => void }; duration: number }]
+    expect(message).toBe('Marked absent')
+    expect(opts.action.label).toBe('Undo')
+    expect(opts.duration).toBe(6000)
+    opts.action.onClick()
+    expect(onUndo).toHaveBeenCalled()
+  })
+
+  it('shows the offline banner only while offline', () => {
+    const spy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    const { unmount } = render(<OfflineBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('No internet. Your work is kept on this phone.')
+    unmount()
+    spy.mockReturnValue(true)
+    render(<OfflineBanner />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    spy.mockRestore()
+  })
+})
+
+describe('Nepali', () => {
+  it('reads every primitive label from common.hig in ne', async () => {
+    await i18n.changeLanguage('ne')
+    render(
+      <>
+        <SearchBar value="क" onChange={vi.fn()} placeholder="खोज्नुहोस्" onOpenFilters={vi.fn()} />
+        <MobileCardList
+          items={[{ id: '1' }]}
+          getKey={(r) => r.id}
+          state="ready"
+          hasMore
+          onLoadMore={vi.fn()}
+          aria-label="विद्यार्थी"
+          empty={{ title: 'x' }}
+          renderRow={() => <MobileCardRow title="विद्यार्थी" />}
+        />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: /फिल्टर/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'खोज खाली गर्नुहोस्' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'थप 25 देखाउनुहोस्' })).toBeInTheDocument()
+  })
+})

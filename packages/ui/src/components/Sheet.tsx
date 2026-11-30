@@ -31,6 +31,7 @@ import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useSheetSwipe } from '../hooks/useSheetSwipe'
+import { useSheetHistory } from '../hooks/useSheetHistory'
 
 // ============================================================================
 // CONTEXT — lets ModalFooter / DrawerFooter switch to the sticky sheet footer
@@ -103,6 +104,12 @@ export interface SheetProps {
    * footer (`shrink-0`) — for views that switch their own footer.
    */
   bodyLayout?: 'scroll' | 'fill'
+  /**
+   * Android back (and browser back) closes the sheet instead of leaving the
+   * page. Opt-in while call sites migrate (#717 PR-A).
+   * @default false
+   */
+  closeOnBack?: boolean
 }
 
 // ============================================================================
@@ -127,10 +134,12 @@ export function Sheet({
   className,
   bodyClassName,
   bodyLayout = 'scroll',
+  closeOnBack = false,
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const handleClose = closeDisabled ? () => undefined : onClose
+  useSheetHistory(open && closeOnBack && !closeDisabled, onClose)
   const swipe = useSheetSwipe(panelRef, {
     enabled: !closeDisabled && !reducedMotion,
     onDismiss: onClose,

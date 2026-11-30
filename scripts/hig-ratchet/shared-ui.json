@@ -1,0 +1,16 @@
+{
+  "scope": "shared-ui",
+  "owner": "PR-A / PR-Z — packages/ui and packages/theme stay at zero module colour",
+  "paths": [
+    "packages/ui/src"
+  ],
+  "counts": {
+    "crayon": 164,
+    "palette": 2,
+    "hex": 0,
+    "accentProps": 0,
+    "tableFiles": 4,
+    "overlays": 4,
+    "headlessDialog": 4
+  }
+}

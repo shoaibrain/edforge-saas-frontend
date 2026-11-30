@@ -202,6 +202,11 @@
   --tint-soft: 220 237 238;
   --tint-ink: 31 79 86;
   --on-tint: 255 255 255;
+  /* Today card (#717 §10.2): the one brand gradient, white text on teal. */
+  --today-from: 43 111 122;
+  --today-to: 31 79 86;
+  --today-ink: 255 255 255;
+  --today-muted: 214 236 238;
 
   /* Background — calm neutrals: page, grouped cell, raised */
   --background-primary: 242 244 243;
@@ -368,6 +373,10 @@
   --tint-soft: 28 53 55;
   --tint-ink: 169 218 221;
   --on-tint: 15 23 21;
+  --today-from: 33 76 83;
+  --today-to: 22 50 55;
+  --today-ink: 236 244 240;
+  --today-muted: 184 222 224;
 
   /* Background */
   --background-primary: 14 19 18;

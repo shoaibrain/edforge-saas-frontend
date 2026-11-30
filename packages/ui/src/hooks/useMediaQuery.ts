@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 
 /**
  * Returns true when the viewport matches the given media query.
- * Reads the query synchronously on first render (so a responsive layout such
- * as QuickDrawer's side/sheet switch never paints one frame of the wrong
- * mode); false during SSR or where matchMedia is unavailable.
+ * Reads the query synchronously on first render (so a layout that swaps on a
+ * breakpoint never paints one frame of the wrong mode); false during SSR or
+ * where matchMedia is unavailable.
  */
 function readQuery(query: string): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'

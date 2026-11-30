@@ -330,6 +330,16 @@ export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/us
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
+export {
+  useInView,
+  useConstrainedNetwork,
+  isConstrainedNetwork,
+  useOnlineStatus,
+  useKeyboardOpen,
+  isKeyboardOpen,
+  KEYBOARD_THRESHOLD_PX,
+} from './hooks/useDeviceSignals'
+export { useSheetHistory } from './hooks/useSheetHistory'
 
 // V2 Shared Components
 export {
@@ -341,14 +351,6 @@ export {
   type AttendanceTrendProps,
   type AttendanceTrendDirection,
 } from './components/AttendanceTrend'
-export {
-  QuickDrawer,
-  useQuickDrawer,
-  type QuickDrawerRootProps,
-  type QuickDrawerHeaderProps,
-  type QuickDrawerBodyProps,
-  type QuickDrawerFooterProps,
-} from './components/QuickDrawer'
 
 // Header Zone (⑧ AttentionCorner · ⑨ SelectionContextBar)
 export {
@@ -370,6 +372,10 @@ export {
 
 // Page kit: hero band, month strip, pill filters, quick look, backend-pending
 export * from './components/page-kit'
+
+// Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
+// search and filter sheets, forms and save bar, status choice, Today card.
+export * from './components/hig'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
