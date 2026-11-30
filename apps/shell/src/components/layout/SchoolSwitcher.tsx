@@ -92,7 +92,7 @@ export function SchoolSwitcher() {
           className="flex h-10 items-center gap-2 rounded-lg px-2 text-xs font-medium text-[color:var(--shell-text-2)] no-underline"
         >
           <span className="grid h-7 w-7 place-items-center rounded-lg border border-dashed border-[rgb(var(--border-focus)/0.40)]">
-            <Plus className="h-3.5 w-3.5 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 text-[rgb(var(--tint-ink))]" aria-hidden="true" />
           </span>
           {t('schoolSwitcher.createSchool')}
         </Link>
@@ -100,8 +100,8 @@ export function SchoolSwitcher() {
     }
     return (
       <div className="flex h-10 items-center gap-2 px-2">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))]">
-          <AlertCircle className="h-3.5 w-3.5 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--state-warning-bg))]">
+          <AlertCircle className="h-3.5 w-3.5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
         </span>
         <span className="text-xs text-[color:var(--shell-text-3)]">{t('schoolSwitcher.noSchool')}</span>
       </div>
@@ -207,7 +207,7 @@ export function SchoolSwitcher() {
                       </span>
                       <span className="flex items-center gap-2">
                         {school.status === 'setup' && <StatusBadge tone="info">{t('schoolSwitcher.settingUp')}</StatusBadge>}
-                        {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--crayon-teal-ink))]" aria-label={t('schoolSwitcher.current')} />}
+                        {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
                       </span>
                     </button>
                   </MenuItem>

@@ -148,7 +148,7 @@ export function PersonDevices({ userId, name, status, t, language }: { userId: s
                   : t('usersAccess.drawer.devices.since', { date: formatSchoolDate(s.createdAt, 'medium', { language, secondary: true }) })
                 return (
                   <li key={s.sessionId} className="flex items-center gap-3 text-sm">
-                    <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]" aria-hidden="true">
+                    <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true">
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">

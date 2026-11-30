@@ -16,10 +16,10 @@ export interface ActivityItem {
 }
 
 const DOT_COLORS: Record<ActivityItem['type'], string> = {
-  payment: 'rgb(var(--crayon-teal))',
-  overdue: 'rgb(var(--crayon-red))',
-  attendance: 'rgb(var(--crayon-blue))',
-  bulk: 'rgb(var(--crayon-violet))',
+  payment: 'rgb(var(--tint))',
+  overdue: 'rgb(var(--state-danger-border))',
+  attendance: 'rgb(var(--tint))',
+  bulk: 'rgb(var(--border-primary))',
   system: 'rgb(var(--text-tertiary))',
 }
 
@@ -109,7 +109,7 @@ export function RecentActivityFeed({ items, isLoading, bare }: RecentActivityFee
         <Link
           to="/finance/$"
           params={{ _splat: 'billing' }}
-          className="text-xs cursor-pointer transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
+          className="text-xs cursor-pointer transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
         >
           {t('homeV2.activity.viewAll')}
         </Link>

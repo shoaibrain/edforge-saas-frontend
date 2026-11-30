@@ -37,8 +37,8 @@ export function CheckFlag({
       className={cn(
         'inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline hover:shadow-[inset_0_0_0_1px_currentColor]',
         tone === 'gold'
-          ? 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]'
-          : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+          ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
+          : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
       )}
     >
       {children}
@@ -48,7 +48,7 @@ export function CheckFlag({
 
 export function GoLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]">
+    <Link to={to} className="text-sm font-semibold text-[rgb(var(--tint-ink))]">
       {children}
     </Link>
   )

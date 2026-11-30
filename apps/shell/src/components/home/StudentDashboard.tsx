@@ -45,22 +45,18 @@ const STUDENT_LINKS = [
   {
     icon: GraduationCap,
     href: '/student-portal/grades',
-    hue: 'violet',
   },
   {
     icon: ClipboardCheck,
     href: '/student-portal/attendance',
-    hue: 'blue',
   },
   {
     icon: CalendarDays,
     href: '/student-portal/schedule',
-    hue: 'gold',
   },
   {
     icon: BookOpen,
     href: '/student-portal/assignments',
-    hue: 'teal',
   },
 ]
 
@@ -117,16 +113,8 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
                       to={link.href as any}
                       className="flex flex-col gap-2 p-3 rounded-lg transition-colors bg-[rgb(var(--background-tertiary))]"
                     >
-                      <div
-                        // allow-presentation-style: per-link accent tint
-                        className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ background: `rgb(var(--crayon-${link.hue}-soft))` }}
-                      >
-                        <Icon
-                          // allow-presentation-style: per-link accent color
-                          className="w-4 h-4"
-                          style={{ color: `rgb(var(--crayon-${link.hue}-ink))` }}
-                        />
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgb(var(--background-tertiary))]">
+                        <Icon className="w-4 h-4 text-[rgb(var(--text-secondary))]" />
                       </div>
                       <div>
                         <p className="text-xs font-medium text-[rgb(var(--text-tertiary))]">

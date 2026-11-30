@@ -217,9 +217,9 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
     <>
       {!workspaceConfirmedAt && !isEditMode && (
         <div className="max-w-4xl mx-auto px-6 pt-4">
-          <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-[rgb(var(--crayon-gold-soft))] border border-[rgb(var(--crayon-gold)/0.35)]">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--crayon-gold-ink))] flex-shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-sm text-[rgb(var(--crayon-gold-ink))]">
+          <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border)/0.35)]">
+            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-warning-fg))] flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-sm text-[rgb(var(--state-warning-fg))]">
               {t('wizard.workspaceBanner.text')}{' '}
               <a href="/settings/workspace" className="font-medium underline hover:no-underline">
                 {t('wizard.workspaceBanner.link')}

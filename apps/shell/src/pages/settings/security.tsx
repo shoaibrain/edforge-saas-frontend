@@ -497,7 +497,7 @@ export default function SecurityPage() {
         <div>
           <SecurityRow
             icon={KeyRound}
-            tone="blue"
+            tone="neutral"
             title={t('security.password')}
             description={
               overview.isPending && !!user?.id ? (
@@ -516,7 +516,7 @@ export default function SecurityPage() {
           />
           <SecurityRow
             icon={Smartphone}
-            tone="violet"
+            tone="neutral"
             title={t('security.twoStep.title')}
             description={
               mfa.isPending
@@ -534,7 +534,7 @@ export default function SecurityPage() {
 
       <SettingsCard
         title={
-          <TileTitle icon={Laptop} tone="orange">
+          <TileTitle icon={Laptop} tone="neutral">
             {t('security.page.whereTitle')}
           </TileTitle>
         }
@@ -565,7 +565,7 @@ export default function SecurityPage() {
 
       <SettingsCard
         title={
-          <TileTitle icon={Clock} tone="gold">
+          <TileTitle icon={Clock} tone="neutral">
             {t('security.page.recentTitle')}
           </TileTitle>
         }

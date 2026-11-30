@@ -33,7 +33,7 @@ export function FinanceSummaryFooter() {
     <Link
       to="/finance/$"
       params={{ _splat: '' }}
-      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
     >
       {t('homeV2.finance.viewFinance')}
       <ArrowRight className="w-3 h-3" />
@@ -147,13 +147,13 @@ export function FinanceSummaryCard({
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
                   {t('homeV2.finance.collected')}
                 </span>
-                <span className="text-xs font-medium text-[rgb(var(--crayon-teal-ink))]">
+                <span className="text-xs font-medium text-[rgb(var(--tint-ink))]">
                   {formatShort(totalCollected)}
                 </span>
               </div>
               <AnimatedBar
                 percentage={collectedPct}
-                color="rgb(var(--crayon-teal))"
+                color="rgb(var(--tint))"
                 label={`${t('homeV2.finance.collected')}: ${formatShort(totalCollected)}`}
               />
             </div>
@@ -170,7 +170,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={outstandingPct}
-                color="rgb(var(--crayon-gold))"
+                color="rgb(var(--state-warning-border))"
                 label={`${t('homeV2.finance.outstanding')}: ${formatShort(outstanding)}`}
               />
             </div>
@@ -187,7 +187,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={overduePct}
-                color="rgb(var(--crayon-red))"
+                color="rgb(var(--state-danger-border))"
                 label={`${t('homeV2.finance.overdue')}: ${formatShort(overdue)}`}
               />
             </div>

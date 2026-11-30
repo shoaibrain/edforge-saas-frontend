@@ -35,7 +35,7 @@ function initialsOf(name: string): string {
 export function ReceiptPreview({ name, tagline, details, logoUrl, accent, amount, date, className }: ReceiptPreviewProps) {
   const { t } = useTranslation('settings')
   // The school's own document colour is data: it reaches the classes below as one variable.
-  const accentVar = { '--receipt-accent': accent || 'rgb(var(--crayon-teal))' } as CSSProperties
+  const accentVar = { '--receipt-accent': accent || 'rgb(var(--tint))' } as CSSProperties
   return (
     <figure
       aria-label={t('parts.receipt.label')}

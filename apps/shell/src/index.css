@@ -113,7 +113,7 @@ body {
 
 :root {
   /* Seamless shell surface — topbar, sidebar, page bg ALL identical */
-  --shell-page-bg: #e6f0e0;
+  --shell-page-bg: rgb(var(--background-primary));
 
   /* Content pane card */
   --shell-cp-bg: rgb(var(--background-secondary));
@@ -129,26 +129,6 @@ body {
 
   /* Nav item hover */
   --shell-ni-hover: rgba(29,53,51,0.06);
-
-  /* Nav pill active — teal (home, academics) */
-  --shell-pill-teal-bg: rgb(var(--crayon-teal-soft));
-  --shell-pill-teal-text: rgb(var(--crayon-teal-ink));
-  --shell-pill-teal-icon: rgb(var(--crayon-teal-ink));
-
-  /* Nav pill active — amber (finance) */
-  --shell-pill-amber-bg: rgb(var(--crayon-gold-soft));
-  --shell-pill-amber-text: rgb(var(--crayon-gold-ink));
-  --shell-pill-amber-icon: rgb(var(--crayon-gold-ink));
-
-  /* Nav pill active — coral (people) */
-  --shell-pill-coral-bg: rgb(var(--crayon-orange-soft));
-  --shell-pill-coral-text: rgb(var(--crayon-orange-ink));
-  --shell-pill-coral-icon: rgb(var(--crayon-orange-ink));
-
-  /* Nav pill active — blue (settings) */
-  --shell-pill-blue-bg: rgb(var(--crayon-blue-soft));
-  --shell-pill-blue-text: rgb(var(--crayon-blue-ink));
-  --shell-pill-blue-icon: rgb(var(--crayon-blue-ink));
 
   /* Shell text stack */
   --shell-text-1: rgb(var(--text-primary));
@@ -172,9 +152,8 @@ body {
 }
 
 .dark {
-  /* Dusk: green-teal frame. Text, pills and the content pane read semantic tokens,
-     which already carry their dark values (base.css), so only these differ. */
-  --shell-page-bg: #0f1715;
+  /* Text, pills, the frame and the content pane read semantic tokens, which
+     already carry their dark values (base.css), so only these differ. */
   --shell-cp-shadow: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 0.5px rgba(228,237,232,0.07);
   --shell-ni-hover: rgba(228,237,232,0.06);
   --shell-divider: rgba(228,237,232,0.07);

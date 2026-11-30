@@ -45,12 +45,12 @@ export interface AuditFeedProps {
 }
 
 const DOT: Record<ActivityTone, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal))]',
-  blue: 'bg-[rgb(var(--crayon-blue))]',
-  violet: 'bg-[rgb(var(--crayon-violet))]',
-  gold: 'bg-[rgb(var(--crayon-gold))]',
-  orange: 'bg-[rgb(var(--crayon-orange))]',
-  red: 'bg-[rgb(var(--crayon-red))]',
+  teal: 'bg-[rgb(var(--tint))]',
+  blue: 'bg-[rgb(var(--tint))]',
+  violet: 'bg-[rgb(var(--border-primary))]',
+  gold: 'bg-[rgb(var(--state-warning-border))]',
+  orange: 'bg-[rgb(var(--border-primary))]',
+  red: 'bg-[rgb(var(--state-danger-border))]',
   muted: 'bg-[rgb(var(--text-tertiary))]',
 }
 

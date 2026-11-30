@@ -139,7 +139,7 @@ export function ESCForm({ open, onClose, mode, editId }: ESCFormProps) {
           {/* Basic Info */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <MapPin className="w-4 h-4 text-[rgb(var(--state-warning-fg))]" />
               <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('organization.form.basicInfo')}</h3>
             </div>
 

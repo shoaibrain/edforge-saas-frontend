@@ -30,7 +30,6 @@ import {
 } from '../SettingsShared'
 import { LanguagePicker } from '../LanguagePicker'
 import { ReceiptPreview } from '../ReceiptPreview'
-import { MODULE_HUE } from '../../layout/Sidebar'
 import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
 
 afterEach(() => {
@@ -39,10 +38,6 @@ afterEach(() => {
 })
 
 describe('Settings parts', () => {
-  it('Settings wears the teal module hue', () => {
-    expect(MODULE_HUE.settings).toBe('teal')
-  })
-
   it('frame: a heading for screen readers and one lead line', () => {
     render(
       <SettingsFrame title="Preferences" lead="How EdForge looks and reads for you.">

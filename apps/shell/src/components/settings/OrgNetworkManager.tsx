@@ -42,12 +42,12 @@ import { schoolToday } from '@edforge/date-utils'
 
 const purposeColors: Record<string, string> = {
   Collaborative:
-    'bg-[rgb(var(--state-info-bg)/0.18)]0/10 text-[rgb(var(--state-info-fg))] dark:text-[rgb(var(--state-info-fg))]',
+    'bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))] dark:text-[rgb(var(--state-info-fg))]',
   Disciplinary:
-    'bg-[rgb(var(--state-danger-bg)/0.18)]0/10 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]',
+    'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]',
   Governance: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
-  'Shared Services': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  Other: 'bg-[rgb(var(--background-tertiary))]0/10 text-[rgb(var(--text-secondary))] ',
+  'Shared Services': 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  Other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] ',
 }
 
 function PurposeBadge({ purpose }: { purpose: string }) {
@@ -71,7 +71,7 @@ function StatusBadge({ status }: { status: string }) {
   const isActive = status === 'Active'
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ' : 'bg-[rgb(var(--background-tertiary))]0/10 text-[rgb(var(--text-secondary))] '}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] '}`}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
@@ -310,7 +310,7 @@ export function DeleteNetworkModal({
       size="md"
     >
       <div className="py-2">
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)]0/10 border border-[rgb(var(--state-danger-border)/0.35)]">
+        <div className="flex items-start gap-3 p-3 rounded-lg bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border)/0.35)]">
           <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] shrink-0 mt-0.5" />
           <div className="text-sm">
             <p className="font-medium text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">

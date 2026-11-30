@@ -50,9 +50,9 @@ export function AccessPulse({ census, t, language, tenantName }: { census: Accou
           <ShareBar
             label={breakdown!}
             parts={[
-              { value: counts.active, className: 'bg-[rgb(var(--crayon-teal))]' },
-              { value: counts.invited, className: 'bg-[rgb(var(--crayon-blue))]' },
-              { value: counts.expired, className: 'bg-[rgb(var(--crayon-gold))]' },
+              { value: counts.active, className: 'bg-[rgb(var(--state-success-border))]' },
+              { value: counts.invited, className: 'bg-[rgb(var(--tint))]' },
+              { value: counts.expired, className: 'bg-[rgb(var(--state-warning-border))]' },
               { value: counts.disabled, className: 'bg-[rgb(var(--border-primary))]' },
             ]}
           />

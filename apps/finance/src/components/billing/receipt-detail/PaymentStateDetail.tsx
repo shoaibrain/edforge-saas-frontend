@@ -163,14 +163,12 @@ export function PaymentStateDetail({ payment, schoolId, settings, format, notice
       label: t('receiptDetail.band.datePaid'),
       value: formatDate(paidOn, settings),
       icon: <Calendar className="h-4 w-4" />,
-      hue: 'blue',
       sub: paidBs ? `BS ${paidBs}` : undefined,
     },
     {
       label: t('receiptDetail.band.method'),
       value: formatPaymentGateway(payment.gateway, t),
       icon: <Banknote className="h-4 w-4" />,
-      hue: 'violet',
     },
   ]
   if (payment.status === 'cancelled') {

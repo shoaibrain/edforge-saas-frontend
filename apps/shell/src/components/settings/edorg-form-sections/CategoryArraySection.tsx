@@ -74,7 +74,7 @@ export function CategoryArraySection({ name = 'categories', orgType }: CategoryA
       </div>
 
       {fields.length === 0 && (
-        <p className="text-xs text-amber-600 dark:text-amber-400 py-2">
+        <p className="text-xs text-[rgb(var(--state-warning-fg))] py-2">
           {t('organization.form.categoryRequired')}
         </p>
       )}
@@ -96,7 +96,7 @@ export function CategoryArraySection({ name = 'categories', orgType }: CategoryA
             <button
               type="button"
               onClick={() => remove(index)}
-              className="mt-5 p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 transition-colors"
+              className="mt-5 p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

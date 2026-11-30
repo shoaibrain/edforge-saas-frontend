@@ -73,8 +73,8 @@ const ORG_TYPE_META: Record<
     labelKey: 'organization.typeBadges.esc',
     fullLabelKey: 'organization.entities.educationServiceCenter',
     icon: MapPin,
-    color: 'text-amber-600 dark:text-amber-400',
-    bgColor: 'bg-amber-500/10',
+    color: 'text-[rgb(var(--state-warning-fg))]',
+    bgColor: 'bg-[rgb(var(--state-warning-bg))]',
   },
 }
 
@@ -113,7 +113,7 @@ function ChildOrgItem({ node, onNavigate }: { node: HierarchyNode; onNavigate: (
   const typeColors: Record<string, string> = {
     localEducationAgency:
       'bg-[rgb(var(--action-primary-bg))]/10 text-[rgb(var(--action-secondary-fg))]  border-[rgb(var(--border-focus)/0.35)]',
-    educationServiceCenter: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    educationServiceCenter: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border)/0.35)]',
     school:
       'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]  border-[rgb(var(--state-info-border)/0.35)]',
   }

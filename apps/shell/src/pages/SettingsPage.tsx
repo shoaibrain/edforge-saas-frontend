@@ -105,9 +105,9 @@ function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census
           <ShareBar
             label={t('home.pulse.people.bar', { active: counts.active, invited: counts.invited, expired: counts.expired, disabled: counts.disabled })}
             parts={[
-              { value: counts.active, className: 'bg-[rgb(var(--crayon-teal))]' },
-              { value: counts.invited, className: 'bg-[rgb(var(--crayon-blue))]' },
-              { value: counts.expired, className: 'bg-[rgb(var(--crayon-gold))]' },
+              { value: counts.active, className: 'bg-[rgb(var(--state-success-border))]' },
+              { value: counts.invited, className: 'bg-[rgb(var(--tint))]' },
+              { value: counts.expired, className: 'bg-[rgb(var(--state-warning-border))]' },
               { value: counts.disabled, className: 'bg-[rgb(var(--border-primary))]' },
             ]}
           />
@@ -129,8 +129,8 @@ function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census
           <ShareBar
             label={t('home.pulse.schools.bar', { active, setup })}
             parts={[
-              { value: active, className: 'bg-[rgb(var(--crayon-teal))]' },
-              { value: setup, className: 'bg-[rgb(var(--crayon-blue))]' },
+              { value: active, className: 'bg-[rgb(var(--state-success-border))]' },
+              { value: setup, className: 'bg-[rgb(var(--tint))]' },
             ]}
           />
         )}
@@ -190,7 +190,7 @@ function SettingsHome() {
         <InlineAlert variant="warning" title={t('home.twoStep.title')}>
           <span className="flex flex-wrap items-center justify-between gap-3">
             {t('home.twoStep.body')}
-            <Link to="/settings/security" className="font-semibold text-[rgb(var(--crayon-teal-ink))]">
+            <Link to="/settings/security" className="font-semibold text-[rgb(var(--tint-ink))]">
               {t('home.twoStep.action')}
             </Link>
           </span>
@@ -287,7 +287,7 @@ function SettingsHome() {
 
       <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">
         {t('home.privacy')}{' '}
-        <a href="/privacy" className="text-[rgb(var(--crayon-teal-ink))]">
+        <a href="/privacy" className="text-[rgb(var(--tint-ink))]">
           {t('home.privacyLink')}
         </a>
       </p>

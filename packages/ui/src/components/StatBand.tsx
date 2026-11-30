@@ -21,7 +21,7 @@ import { cn, focusRing } from '../utils'
 import { StatusPill, type StatusPillVariant } from './StatusPill'
 import { AnimatedProgressBar } from './AnimatedProgressBar'
 import { Ring } from './Ring'
-import { AnimatedIcon, ICON_ACCENT, type AccentHue, type IconName } from './motion'
+import { AnimatedIcon, type IconName } from './motion'
 
 export type { IconName }
 
@@ -33,9 +33,6 @@ export type StatBandState =
   | 'info'
   | 'live'
   | 'muted'
-
-/** Crayon hue for a segment's icon chip at rest (normal state only). */
-export type StatBandHue = 'teal' | 'orange' | 'violet' | 'gold' | 'blue' | 'red'
 
 export type StatBandPillTone = 'good' | 'warn' | 'critical' | 'info' | 'neutral'
 
@@ -54,12 +51,6 @@ interface StatMetricBase {
   iconSignature?: IconName
   /** Drives the single accent color. Default "normal" (neutral). */
   state?: StatBandState
-  /**
-   * Crayon for the icon chip while the segment is in the normal state, so the
-   * band carries colour at rest. Defaults to the hue of `iconSignature`.
-   * Attention states (good/warn/critical/info/live/muted) keep their own colour.
-   */
-  hue?: StatBandHue
   /**
    * Opt-in: color the big value itself for `good` (success green).
    * `warn`/`critical` values are always colored; `good` stays neutral by
@@ -113,6 +104,8 @@ export interface StatBandProps extends HTMLAttributes<HTMLDivElement> {
 
 // ---- state → token className maps (docs/design-system/handoff-token-map.md) ----
 
+// Chips stay neutral at rest (#711 HIG Color): colour is reserved for status
+// and the tint, so data never competes with what is tappable or urgent.
 const CHIP: Record<StatBandState, string> = {
   normal: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
   muted: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
@@ -120,35 +113,7 @@ const CHIP: Record<StatBandState, string> = {
   info: 'bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]',
   warn: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   critical: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
-  live: 'bg-[rgb(var(--mint-soft))] text-[rgb(var(--border-focus))]',
-}
-
-const HUE_CHIP: Record<StatBandHue, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-}
-
-// Red is left out of the derived hues: an at-rest red chip reads as an alarm,
-// and red belongs to the critical state. Pass hue="red" to opt in.
-const SIGNATURE_HUE: Partial<Record<AccentHue, StatBandHue>> = {
-  emerald: 'teal',
-  teal: 'teal',
-  violet: 'violet',
-  indigo: 'violet',
-  amber: 'orange',
-  gold: 'gold',
-  sky: 'blue',
-  blue: 'blue',
-}
-
-function chipClass(metric: StatMetric, state: StatBandState): string {
-  if (state !== 'normal') return CHIP[state]
-  const hue = metric.hue ?? (metric.iconSignature ? SIGNATURE_HUE[ICON_ACCENT[metric.iconSignature]] : undefined)
-  return hue ? HUE_CHIP[hue] : CHIP.normal
+  live: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
 }
 
 const VALUE: Record<StatBandState, string> = {
@@ -286,7 +251,7 @@ function Segment({ metric }: { metric: StatMetric }) {
     'border-l border-[rgb(var(--border-primary)/0.15)] first:border-l-0',
     'transition-colors hover:bg-[rgb(var(--background-tertiary)/0.4)]',
     clickable && focusRing,
-    clickable && metric.active && 'bg-[rgb(var(--mint-soft))] hover:bg-[rgb(var(--mint-soft))]',
+    clickable && metric.active && 'bg-[rgb(var(--tint-soft))] hover:bg-[rgb(var(--tint-soft))]',
   )
 
   const body = (
@@ -299,7 +264,7 @@ function Segment({ metric }: { metric: StatMetric }) {
       {/* head: icon chip + label */}
       <div className="flex items-center gap-2.5">
         {metric.icon || metric.iconSignature ? (
-          <span className={cn('relative grid h-7 w-7 shrink-0 place-items-center rounded-lg', chipClass(metric, state))}>
+          <span className={cn('relative grid h-7 w-7 shrink-0 place-items-center rounded-lg', CHIP[state])}>
             {metric.iconSignature ? (
               <AnimatedIcon name={metric.iconSignature} size={16} applyAccent={false} />
             ) : (

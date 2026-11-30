@@ -179,7 +179,7 @@ function StatusBadge({
     success:
       'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]  border-[rgb(var(--state-success-border)/0.35)]',
     warning:
-      'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+      'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border)/0.35)]',
     neutral:
       'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] border-[rgb(var(--border-primary))]',
   }

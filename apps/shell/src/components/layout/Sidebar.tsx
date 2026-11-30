@@ -2,15 +2,15 @@
  * Dynamic Sidebar Component — Shell V2
  *
  * Gmail-inspired seamless sidebar with pill nav items and SIGNATURE animated icons.
- * Icon motion + the per-item accent come from @edforge/ui/motion and @edforge/theme
- * (icon-motion.css). This file only wires the trigger contract (`.ef-motion` +
- * `.is-active` on the focusable <a>) and sets the per-item `--accent`; CSS owns the
+ * Icon motion comes from @edforge/ui/motion and @edforge/theme (icon-motion.css).
+ * This file wires the trigger contract (`.ef-motion` + `.is-active` on the
+ * focusable <a>) and sets `--accent` to the single brand tint; CSS owns the
  * motion. Features ABAC permission filtering.
  *
  * Icon mapping is EXPLICIT (NAV_SIGNATURE): an item animates only when it has a
  * hand-picked signature glyph. Every other item renders its original Lucide glyph
- * unchanged (static, but still accent-tinted) — so the manifest's icon choice is
- * never silently swapped. Accent falls back to the module hue for unmapped items.
+ * unchanged (static, but still tinted when active) — so the manifest's icon choice
+ * is never silently swapped.
  */
 
 import { useState, useEffect, useSyncExternalStore, type CSSProperties } from 'react'
@@ -21,13 +21,13 @@ import {
   ArrowLeft,
   type LucideIcon,
 } from 'lucide-react'
-import { AnimatedIcon, resolveAccent, resolveAccentTone, type IconName, type AccentHue } from '@edforge/ui/motion'
+import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarStore } from '../../stores/sidebar.store'
 import { SIDEBAR_NAV_ICON_SIZE, SIDEBAR_NAV_ICON_SIZE_COLLAPSED } from '../../config/ui-constants'
 import { useSidebarModule, useActiveNavItem } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
-import type { NavItem, NavItemGroup, SidebarModule } from '../../config/sidebar-modules'
+import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
 import { Tooltip } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
@@ -76,57 +76,22 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   'auth-debug': 'authdebug',
 }
 
-// Accent hue per module — the fallback for items without their own signature, so
-// every item in a module shares a coherent tint. Mirrors the prototype's primary
-// nav hues (home emerald, academics violet, people amber, finance teal, settings blue).
-export const MODULE_HUE: Record<SidebarModule, AccentHue> = {
-  home: 'emerald',
-  'home-student': 'emerald',
-  'home-parent': 'emerald',
-  'student-portal': 'emerald',
-  'parent-portal': 'emerald',
-  academics: 'violet',
-  finance: 'gold',
-  people: 'amber',
-  settings: 'teal',
-  analytics: 'teal',
-}
+// One tint for every nav state (#711 HIG Color): icons stay monochrome and the
+// active item answers in the brand tint; only destructive items turn red.
+const TINT_VARS = {
+  '--accent': 'rgb(var(--tint))',
+  '--accent-soft': 'rgb(var(--tint-soft))',
+  '--accent-ink': 'rgb(var(--tint-ink))',
+} as CSSProperties
 
-// Sidebars that list the modules themselves (each item wears its own module colour).
-const PRIMARY_NAV_MODULES = new Set<SidebarModule>([
-  'home',
-  'home-student',
-  'home-parent',
-  'student-portal',
-  'parent-portal',
-])
+const DANGER_VARS = {
+  '--accent': 'var(--color-danger)',
+  '--accent-soft': 'rgb(var(--state-danger-bg))',
+  '--accent-ink': 'rgb(var(--state-danger-fg))',
+} as CSSProperties
 
-/** The accent trio for a nav item: crayon (glow), soft (active pill), ink (active label + icon). */
-function accentVars(name: IconName | undefined, hue?: AccentHue): CSSProperties {
-  const opts = hue ? { accent: hue } : {}
-  return {
-    '--accent': resolveAccent(name, opts),
-    '--accent-soft': resolveAccentTone(name, 'soft', opts),
-    '--accent-ink': resolveAccentTone(name, 'ink', opts),
-  } as CSSProperties
-}
-
-/**
- * Accent vars for a nav item. Danger items go red. In the primary nav each module
- * keeps its own colour; inside a module every item shares the module's colour, so
- * a whole sub-nav answers in one hue (Finance gold, Academics violet).
- */
-function navAccentVars(item: NavItem, moduleId: SidebarModule): CSSProperties {
-  if (item.variant === 'danger') {
-    return {
-      '--accent': 'var(--color-danger)',
-      '--accent-soft': 'rgb(var(--state-danger-bg))',
-      '--accent-ink': 'rgb(var(--state-danger-fg))',
-    } as CSSProperties
-  }
-  const sig = NAV_SIGNATURE[item.id]
-  if (sig && PRIMARY_NAV_MODULES.has(moduleId)) return accentVars(sig)
-  return accentVars(undefined, MODULE_HUE[moduleId] ?? 'emerald')
+function navAccentVars(item: NavItem): CSSProperties {
+  return item.variant === 'danger' ? DANGER_VARS : TINT_VARS
 }
 
 // ============================================================================
@@ -188,20 +153,18 @@ function NavItemLink({
   collapsed,
   isActive,
   index,
-  moduleId,
 }: {
   item: NavItem
   collapsed: boolean
   isActive: boolean
   index: number
-  moduleId: SidebarModule
 }) {
   const { t: tNav } = useTranslation('nav')
   const [isHovered, setIsHovered] = useState(false)
   const isDanger = item.variant === 'danger'
   const translatedLabel = tNav(`sidebar.${item.id}`, { defaultValue: item.label })
 
-  const accentStyle = navAccentVars(item, moduleId)
+  const accentStyle = navAccentVars(item)
   const sigName = NAV_SIGNATURE[item.id]
   const activeTextColor = 'var(--accent-ink)'
 
@@ -264,9 +227,9 @@ function NavItemLink({
               transition={{ duration: 0.15 }}
               className={cn(
                 'text-sm whitespace-nowrap overflow-hidden relative z-10',
-                isActive && isDanger && 'text-rust-600 dark:text-rust-400 font-semibold',
+                isActive && isDanger && 'text-[rgb(var(--state-danger-fg))] font-semibold',
                 !isActive && !isDanger && 'font-normal',
-                !isActive && isDanger && 'text-rust-500/80 font-normal',
+                !isActive && isDanger && 'text-[rgb(var(--state-danger-fg))] font-normal',
               )}
               // allow-presentation-style: active nav label color is accent-driven
               style={{
@@ -290,7 +253,7 @@ function NavItemLink({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              className="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-golden-400/20 text-golden-600 dark:text-golden-400 relative z-10"
+              className="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] relative z-10"
             >
               {item.badge}
             </motion.span>
@@ -334,13 +297,11 @@ function NavGroup({
   collapsed,
   activeItemId,
   startIndex,
-  moduleId,
 }: {
   group: NavItemGroup
   collapsed: boolean
   activeItemId: string | null
   startIndex: number
-  moduleId: SidebarModule
 }) {
   const { t: tNav } = useTranslation('nav')
 
@@ -365,7 +326,6 @@ function NavGroup({
           collapsed={collapsed}
           isActive={activeItemId === item.id}
           index={startIndex + idx}
-          moduleId={moduleId}
         />
       ))}
     </div>
@@ -405,7 +365,7 @@ function HomeNavButton({
   const sigName: IconName | undefined = showBackMode ? undefined : 'home'
   const label = tNav('home')
 
-  const accentStyle = accentVars('home')
+  const accentStyle = TINT_VARS
   const activeTextColor = 'var(--accent-ink)'
 
   const linkContent = (
@@ -554,7 +514,6 @@ export function Sidebar() {
                 collapsed={collapsed}
                 activeItemId={activeItemId}
                 startIndex={groupStartIndex}
-                moduleId={moduleId}
               />
             )
           })}
