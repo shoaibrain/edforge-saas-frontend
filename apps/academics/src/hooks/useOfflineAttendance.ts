@@ -123,6 +123,10 @@ export function useOfflineAttendance({
   const storageKey = getStorageKey(schoolId, sectionId, date)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  // What is kept on this device and not yet on the server, so a screen can say so after a reload.
+  const [pending, setPending] = useState<AttendanceEntry[] | null>(null)
+  const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [lastAttemptAt, setLastAttemptAt] = useState<number | null>(null)
   const dirtyRef = useRef(false)
   const entriesRef = useRef<AttendanceEntry[]>([])
   const autoSaveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -142,6 +146,7 @@ export function useOfflineAttendance({
     if (records.length === 0) return
 
     setSaveStatus('saving')
+    setLastAttemptAt(Date.now())
     try {
       const result = await onSave(records)
 
@@ -158,17 +163,21 @@ export function useOfflineAttendance({
           dirty: true,
         })
         dirtyRef.current = true
+        setPending(failedEntries)
         setSaveStatus('error')
         return
       }
 
       // All records succeeded
       dirtyRef.current = false
+      const now = Date.now()
       saveToStorage(storageKey, {
         entries: entriesRef.current,
-        lastSavedAt: Date.now(),
+        lastSavedAt: now,
         dirty: false,
       })
+      setPending(null)
+      setSavedAt(now)
       setSaveStatus('saved')
     } catch {
       setSaveStatus(isOnline ? 'error' : 'offline')
@@ -207,8 +216,10 @@ export function useOfflineAttendance({
       entriesRef.current = saved.entries
       dirtyRef.current = saved.dirty
       if (saved.dirty) {
+        setPending(saved.entries)
         setSaveStatus(isOnline ? 'idle' : 'offline')
       } else {
+        setSavedAt(saved.lastSavedAt)
         setSaveStatus('saved')
       }
     }
@@ -238,6 +249,7 @@ export function useOfflineAttendance({
       lastSavedAt: null,
       dirty: true,
     })
+    setPending(entries)
     if (!isOnline) {
       setSaveStatus('offline')
     }
@@ -256,6 +268,7 @@ export function useOfflineAttendance({
   const clearSaved = useCallback(() => {
     clearStorage(storageKey)
     dirtyRef.current = false
+    setPending(null)
     setSaveStatus('idle')
   }, [storageKey])
 
@@ -265,6 +278,10 @@ export function useOfflineAttendance({
     persistLocally,
     save,
     clearSaved,
-    hasPendingChanges: dirtyRef.current,
+    /** Entries kept on this device that the server does not have yet. */
+    pending,
+    savedAt,
+    lastAttemptAt,
+    retryEveryMs: AUTO_SAVE_INTERVAL_MS,
   }
 }

@@ -1240,30 +1240,6 @@ async function withJsonErrorBody(err: unknown): Promise<unknown> {
  */
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | 'half_day' | 'early_departure' | 'remote'
 
-export interface CreateAttendanceParams {
-  studentId: string
-  schoolId: string
-  date: string
-  status: AttendanceStatus
-  notes?: string
-  sectionId?: string
-  academicYearId?: string
-}
-
-export interface BulkAttendanceRecord {
-  studentId: string
-  studentName?: string
-  status: AttendanceStatus
-  notes?: string
-}
-
-export interface BulkAttendanceParams {
-  date: string
-  schoolId: string
-  sectionId?: string
-  records: BulkAttendanceRecord[]
-}
-
 export interface AttendanceRecord {
   studentId: string
   studentName?: string
@@ -1308,45 +1284,6 @@ export interface DailyAttendanceSummary {
 
 /** `attendanceRate` is null when no day in the range has a mark. */
 export type StudentAttendanceSummary = StudentAttendanceSummaryDto
-
-/**
- * Record a single attendance entry
- * POST /academics/attendance
- */
-export async function recordAttendance(
-  data: CreateAttendanceParams
-): Promise<AttendanceRecord> {
-  return apiPost<AttendanceRecord>('/academics/attendance', data)
-}
-
-/**
- * Record bulk attendance for a classroom
- * POST /academics/attendance/bulk
- */
-export async function recordBulkAttendance(
-  data: BulkAttendanceParams
-): Promise<BulkAttendanceResponse> {
-  if (DEBUG) console.debug('[Academics Service] recordBulkAttendance', {
-    batchSize: data.records.length,
-    schoolId: data.schoolId,
-    date: data.date,
-  })
-  return apiPost<BulkAttendanceResponse>('/academics/attendance/bulk', data)
-}
-
-/**
- * Get attendance records for a school on a specific date
- * GET /academics/attendance?schoolId=&date=
- */
-export async function getAttendanceByDate(
-  schoolId: string,
-  date: string
-): Promise<{ items: AttendanceRecord[]; hasMore: boolean }> {
-  return apiGet<{ items: AttendanceRecord[]; hasMore: boolean }>('/academics/attendance', {
-    schoolId,
-    date,
-  })
-}
 
 /**
  * Get daily attendance summary for a school
@@ -1396,22 +1333,6 @@ export async function getStudentAttendanceSummary(
   if (schoolId) params.schoolId = schoolId
   for (const [key, value] of Object.entries(range)) if (value) params[key] = value
   return apiGet<StudentAttendanceSummary>(`/academics/attendance/student/${studentId}/summary`, params)
-}
-
-/**
- * Update/correct an attendance record
- * PATCH /academics/attendance/:date/:studentId
- */
-export async function updateAttendance(
-  date: string,
-  studentId: string,
-  data: { status: AttendanceStatus; notes?: string },
-  schoolId?: string,
-): Promise<AttendanceRecord> {
-  const url = schoolId
-    ? `/academics/attendance/${date}/${studentId}?schoolId=${schoolId}`
-    : `/academics/attendance/${date}/${studentId}`
-  return apiPatch<AttendanceRecord>(url, data)
 }
 
 // ============================================================================
@@ -3130,13 +3051,9 @@ export const academicsService = {
   getClassPeriods,
   getLocations,
   // Attendance
-  recordAttendance,
-  recordBulkAttendance,
-  getAttendanceByDate,
   getAttendanceSummary,
   getStudentAttendance,
   getStudentAttendanceSummary,
-  updateAttendance,
   // Grading Policies
   getGradingPolicies,
   getGradingPolicy,

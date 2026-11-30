@@ -16,11 +16,13 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, MessageSquare } from 'lucide-react'
-import { Button, cn } from '@edforge/ui'
+import { Button, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAcademicYears } from '../../../hooks/useSchool'
+import { schoolToday } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
@@ -34,6 +36,8 @@ import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, type 
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
 import { MonthlyReport } from './MonthlyReport'
+import { PhoneAttendanceBoard } from './PhoneAttendanceBoard'
+import { PhoneMonthlyReport } from './PhoneMonthlyReport'
 import { UserAvatar } from '../../common/UserAvatar'
 import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { DotRows, TrendLine } from '../Charts'
@@ -53,14 +57,37 @@ interface AttendanceSearch {
 const RECENT_DAYS = 18
 const WATCH_SHOWN = 12
 
-function seg(on: boolean): string {
-  return cn('inline-flex h-8 items-center rounded-lg px-2.5 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
-}
-
 const ICON = 'grid h-9 w-9 place-items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const GO = 'rounded text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const GO = 'rounded text-sm font-semibold text-[rgb(var(--tint))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 
 export function AttendanceTab() {
+  // Branch before any read: the desktop board reads every classroom on its own.
+  return useIsPhone() ? <PhoneAttendance /> : <DesktopAttendanceTab />
+}
+
+function PhoneAttendance() {
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as AttendanceSearch
+  const schoolId = useActiveSchoolId() || ''
+  const regional = getSchoolContext().resolvedSettings
+  const years = useAcademicYears(schoolId, search.mode === 'report')
+  const found = (years.data ?? []).find((y) => y.yearId === search.year) ?? (years.data ?? []).find((y) => y.isCurrent)
+  if (search.mode === 'report' && years.isLoading) return null
+  if (search.mode === 'report' && found) {
+    return (
+      <PhoneMonthlyReport
+        schoolId={schoolId}
+        year={{ yearId: found.yearId, name: found.name, isCurrent: !!found.isCurrent, startDate: found.startDate, endDate: found.endDate }}
+        today={schoolToday(regional?.timezone)}
+        calendarSystem={regional?.calendarSystem ?? 'gregorian'}
+        onBack={() => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, mode: undefined, month: undefined })) as never, replace: true })}
+      />
+    )
+  }
+  return <PhoneAttendanceBoard />
+}
+
+function DesktopAttendanceTab() {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
@@ -278,13 +305,12 @@ export function AttendanceTab() {
           <section aria-labelledby="attendance-tiles" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 id="attendance-tiles" className="flex-1 text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.classroomsToday')}</h3>
-              <div role="group" aria-label={t('school.attendance.groupLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-                {(['status', 'grade', 'teacher'] as const).map((g) => (
-                  <button key={g} type="button" aria-pressed={group === g} onClick={() => setSearch({ tgroup: g === 'status' ? undefined : g })} className={seg(group === g)}>
-                    {t(`school.attendance.by.${g}`)}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                aria-label={t('school.attendance.groupLabel')}
+                value={group}
+                onChange={(g) => setSearch({ tgroup: g === 'status' ? undefined : (g as 'grade' | 'teacher') })}
+                tabs={(['status', 'grade', 'teacher'] as const).map((g) => ({ id: g, label: t(`school.attendance.by.${g}`) }))}
+              />
             </div>
             {data.isLoading ? (
               <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
@@ -304,7 +330,7 @@ export function AttendanceTab() {
                           params={{ sectionId: r.id }}
                           search={{ tab: 'progress', mode: 'attendance', date: day === today ? undefined : day } as never}
                           aria-label={t('school.attendance.tileAria', { name: r.title, state: todayText(r.today, t) })}
-                          className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-3.5 py-3 hover:border-[rgb(var(--crayon-violet))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+                          className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-3.5 py-3 hover:border-[rgb(var(--tint))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
                         >
                           <b className="w-14 flex-none text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{r.today.state === 'off' ? '—' : `${r.today.recorded}/${r.today.total}`}</b>
                           <span className="min-w-0 flex-1">
@@ -363,7 +389,7 @@ export function AttendanceTab() {
                         {t('school.attendance.watchLine', { classroom: classroomOf.get(s.studentId) ?? (s.gradeLevel ? gradesLabel([s.gradeLevel], t) : ''), missed: s.absentDays, days: s.recordedDays })}
                       </span>
                     </span>
-                    <b className={cn('tabular-nums', s.attendanceRate < chronicLine ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{Math.round(s.attendanceRate * 10) / 10}%</b>
+                    <b className={cn('tabular-nums', s.attendanceRate < chronicLine ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{Math.round(s.attendanceRate * 10) / 10}%</b>
                   </li>
                 ))}
               </ul>

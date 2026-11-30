@@ -8,21 +8,20 @@
  * template by archetype and nothing here names a reporting body.
  */
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { isCode } from '@edforge/api-client/errors'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Download, Search } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
-import { csvCell } from '@edforge/ui/csv'
+import { Button, Input, SegmentedControl, Select, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { getCalendarDays, getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
+import { NOT_READY_CODES, downloadMonthlyReport } from './report-download'
 import { BS_MONTH_NAMES } from '../../../lib/bikram-sambat'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend } from '../../../lib/progress'
 import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/calendar'
-import { downloadCsv, gradesLabel } from '../../../lib/school/classrooms'
+import { gradesLabel } from '../../../lib/school/classrooms'
 import { groupByGrade, monthDays, rowRate, type ReportRow, type ReportSort } from '../../../lib/school/monthly-report'
 import { YearChip } from '../YearChip'
 import { useYearLabel } from '../../../hooks/useYearLabel'
@@ -32,13 +31,6 @@ interface ReportSearch {
   month?: string
   rview?: 'students'
 }
-
-function seg(on: boolean): string {
-  return cn('inline-flex h-8 items-center rounded-lg px-2.5 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
-}
-
-/** 503s that mean the month can't be counted yet: say so and offer a retry, never show zeros. */
-const NOT_READY_CODES = ['MONTHLY_REPORT_INCOMPLETE', 'SCHOOL_CALENDAR_INCOMPLETE', 'ARCHETYPE_UNAVAILABLE']
 
 const COLS = 'grid grid-cols-[minmax(200px,2fr)_90px_90px_90px_90px_100px] items-center gap-3'
 
@@ -113,20 +105,8 @@ export function MonthlyReport({
   const download = async () => {
     if (!month || !report.data) return
     setDownloading(true)
-    try {
-      const withFile = await getMonthlyAttendanceReport(schoolId, year.yearId, month.key, 'auto')
-      if (withFile.file) {
-        downloadCsv(withFile.file.content, withFile.file.fileName)
-        return
-      }
-      const header = ['studentId', 'studentName', 'grade', 'present', 'absent', 'excused', 'schoolDays'].map((k) => t(`school.report.csv.${k}`))
-      const lines = withFile.rows.map((r) => [r.studentId, r.studentName ?? '', r.gradeLevel ?? '', r.presentDays, r.absentDays, r.excusedDays, r.schoolDays].map(csvCell).join(','))
-      downloadCsv([header.map(csvCell).join(','), ...lines].join('\n'), `attendance-${month.key}.csv`)
-    } catch (error) {
-      toast.error(isCode(error, ...NOT_READY_CODES) ? t('school.report.incomplete') : parseApiError(error).message)
-    } finally {
-      setDownloading(false)
-    }
+    await downloadMonthlyReport(schoolId, year.yearId, month.key, t)
+    setDownloading(false)
   }
 
   const fmt = (n: number) => n.toLocaleString('en-US')
@@ -161,7 +141,7 @@ export function MonthlyReport({
                 onClick={() => setSearch({ month: m.key === fallback?.key ? undefined : m.key })}
                 className={cn(
                   'flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left text-sm disabled:opacity-50',
-                  on ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))]' : 'border-[rgb(var(--border-primary)/0.4)] hover:bg-[rgb(var(--background-tertiary))]',
+                  on ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))]' : 'border-[rgb(var(--border-primary)/0.4)] hover:bg-[rgb(var(--background-tertiary))]',
                 )}
               >
                 <b className="font-semibold text-[rgb(var(--text-primary))]">{monthName(m)}</b>
@@ -189,14 +169,14 @@ export function MonthlyReport({
                     key={d.day}
                     role="gridcell"
                     aria-label={`${longDate(d.day, calendarSystem)}: ${d.school ? t('school.report.schoolDay') : t('school.report.closedDay')}`}
-                    className={cn('grid h-9 place-items-center rounded-lg tabular-nums', d.school ? 'bg-[rgb(var(--crayon-teal-soft))] font-semibold text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}
+                    className={cn('grid h-9 place-items-center rounded-lg tabular-nums', d.school ? 'bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}
                   >
                     {Number(d.day.slice(8, 10))}
                   </span>
                 ))}
               </div>
               <p className="flex flex-wrap gap-4 text-xs text-[rgb(var(--text-secondary))]">
-                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--crayon-teal-soft))]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--tint-soft))]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
                 <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
               </p>
             </section>
@@ -207,10 +187,15 @@ export function MonthlyReport({
                 <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.tableSub', { students: all.students, grades: grades.length })}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <div role="group" aria-label={t('school.report.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-                  <button type="button" aria-pressed={!withStudents} onClick={() => setSearch({ rview: undefined })} className={seg(!withStudents)}>{t('school.report.gradesOnly')}</button>
-                  <button type="button" aria-pressed={withStudents} onClick={() => setSearch({ rview: 'students' })} className={seg(withStudents)}>{t('school.report.withStudents')}</button>
-                </div>
+                <SegmentedControl
+                  aria-label={t('school.report.viewLabel')}
+                  value={withStudents ? 'students' : 'grades'}
+                  onChange={(v) => setSearch({ rview: v === 'students' ? 'students' : undefined })}
+                  tabs={[
+                    { id: 'grades', label: t('school.report.gradesOnly') },
+                    { id: 'students', label: t('school.report.withStudents') },
+                  ]}
+                />
                 <Select
                   value={grade ?? ''}
                   onChange={(v) => setGrade(v || null)}
@@ -247,7 +232,7 @@ export function MonthlyReport({
                   </div>
                   {shownGrades.map((g) => (
                     <div key={g.grade || 'none'} role="rowgroup">
-                      <div role="row" className={cn(COLS, 'min-w-max border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)] px-4 py-2 font-semibold text-[rgb(var(--text-primary))]')}>
+                      <div role="row" className={cn(COLS, 'min-w-max border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] px-4 py-2 font-semibold text-[rgb(var(--text-primary))]')}>
                         <span role="cell">{g.grade ? gradesLabel([g.grade], t) : t('school.report.noGrade')} <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.report.students', { count: g.students })}</span></span>
                         <span role="cell" className="tabular-nums">{fmt(g.days)}</span>
                         <span role="cell" className="tabular-nums">{fmt(g.present)}</span>
@@ -261,7 +246,7 @@ export function MonthlyReport({
                             <span role="cell" className="truncate text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</span>
                             <span role="cell" className="tabular-nums">{r.totalSchoolDays}</span>
                             <span role="cell" className="tabular-nums">{r.presentDays}</span>
-                            <span role="cell" className={cn('tabular-nums', r.absentDays > 0 && 'font-semibold text-[rgb(var(--crayon-red-ink))]')}>{r.absentDays}</span>
+                            <span role="cell" className={cn('tabular-nums', r.absentDays > 0 && 'font-semibold text-[rgb(var(--state-danger-fg))]')}>{r.absentDays}</span>
                             <span role="cell" className="tabular-nums">{r.excusedDays}</span>
                             <span role="cell" className="tabular-nums">{rate(rowRate(r))}</span>
                           </div>

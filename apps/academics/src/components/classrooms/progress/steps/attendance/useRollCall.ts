@@ -1,0 +1,295 @@
+/**
+ * The roll call behind Take attendance, shared by the desktop step and the
+ * phone screen so both follow one set of rules: what the server holds, the
+ * rows another classroom locked (daily presence), the draft, what changed,
+ * who still needs a reason, clearing saved marks, and saving through the
+ * offline queue (one bulk POST per save).
+ *
+ * `defaultPresent` (phone, #717 decision 4): on a day with nothing saved,
+ * every unlocked student reads as present until the teacher marks an
+ * exception. The default is a view, not stored, so a late-loading lock or
+ * holiday never leaves a stale mark behind.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useSectionRoster } from '../../../../../hooks/useSections'
+import { useAttendancePolicy, useCalendarDate, usePresenceLocks } from '../../../../../hooks/useAttendance'
+import { useClearSectionAttendance, useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../../hooks/useSectionAttendance'
+import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
+import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
+import {
+  LOCK_ALLOWED,
+  applyBulk,
+  changedRecords,
+  clearedOnServer,
+  emptyEntry,
+  entryChanged,
+  entryFromServer,
+  needsReason,
+  rollConflicts,
+  rollCounts,
+  setStatus,
+  type RollEntry,
+  type RollServerRecord,
+  type RollStatus,
+  type RollStudent,
+} from '../../../../../lib/progress-steps'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+
+export interface RollLock {
+  status: string
+  where: string
+}
+
+export interface RollCallStudent extends RollStudent {
+  /** The classroom roll number, when the school numbers its rolls. */
+  roll: string | null
+}
+
+export interface UseRollCallOptions {
+  section: SectionResponseDto
+  schoolId: string
+  day: string
+  today: string
+  canTake: boolean
+  closed: boolean
+  defaultPresent?: boolean
+  t: Translate
+}
+
+const PRESENT: RollEntry = { status: 'present', reason: '', note: '' }
+
+export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, t }: UseRollCallOptions) {
+  const sectionId = section.sectionId
+  const roster = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
+  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
+  const calendarDay = useCalendarDate({ schoolId, date: day, enabled: !!schoolId })
+  const policy = useAttendancePolicy(schoolId)
+  const daily = policy.data?.effectiveMode === 'daily_presence'
+  const locksQuery = usePresenceLocks(daily ? schoolId : undefined, daily ? day : undefined)
+  const bulk = useRecordBulkSectionAttendance()
+  const clear = useClearSectionAttendance()
+
+  // Policy, locks and the calendar load after the roll paints; they only hold Save back,
+  // so a defaulted row is never sent for a student another classroom already holds.
+  const rulesReady = !calendarDay.isLoading && !policy.isLoading && (!daily || !locksQuery.isLoading)
+  const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
+  const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
+  const correcting = !holiday && day < today
+  const readOnly = holiday || !canTake || closed
+
+  const students = useMemo<RollCallStudent[]>(
+    () =>
+      (roster.data?.students ?? []).map((s) => ({
+        studentId: s.studentId,
+        name: s.studentName?.trim() || s.studentNumber || s.studentId,
+        number: s.studentNumber ?? '',
+        roll: (s as { rollNumber?: string | null }).rollNumber ?? null,
+      })),
+    [roster.data],
+  )
+  const ids = useMemo(() => students.map((s) => s.studentId), [students])
+  const server = useMemo(() => new Map<string, RollServerRecord>((records.data ?? []).map((r) => [r.studentId, r])), [records.data])
+  const locked = useMemo(() => {
+    const map = new Map<string, RollLock>()
+    for (const l of locksQuery.data?.locks ?? []) {
+      if (l.lockedBySectionId !== sectionId) map.set(l.studentId, { status: l.status, where: l.lockedBySectionName ?? '' })
+    }
+    return map
+  }, [locksQuery.data, sectionId])
+  const lockedIds = useMemo(() => new Set(locked.keys()), [locked])
+
+  const offline = useOfflineAttendance({
+    schoolId,
+    sectionId,
+    date: day,
+    onSave: async (recs) => {
+      await bulk.mutateAsync({ date: day, schoolId, sectionId, records: recs as never })
+    },
+  })
+  const pending = offline.pending ?? null
+
+  const [draft, setDraft] = useState<Record<string, RollEntry>>({})
+  const [loaded, setLoaded] = useState<Map<string, RollServerRecord> | null>(null)
+  useEffect(() => {
+    if (records.data && loaded === null) {
+      const next: Record<string, RollEntry> = {}
+      for (const r of records.data) next[r.studentId] = entryFromServer(r)
+      // A save kept on this device (offline, or a reload before it went out) wins over the server copy.
+      for (const p of pending ?? []) next[p.studentId] = { status: (p.status as RollStatus | null) ?? null, reason: p.excuseReason ?? '', note: p.notes ?? '' }
+      setDraft(next)
+      setLoaded(new Map(records.data.map((r) => [r.studentId, r])))
+    }
+  }, [records.data, loaded, pending])
+
+  const defaulting = defaultPresent && loaded !== null && server.size === 0 && !readOnly
+  const base = useCallback((id: string): RollEntry => (defaulting && !lockedIds.has(id) ? PRESENT : emptyEntry()), [defaulting, lockedIds])
+  const entries = useMemo(() => {
+    const out: Record<string, RollEntry> = {}
+    for (const id of ids) out[id] = draft[id] ?? base(id)
+    return out
+  }, [ids, draft, base])
+
+  const changedIds = useMemo(() => ids.filter((id) => entryChanged(entries[id], server.get(id))), [ids, entries, server])
+  const dirty = changedIds.length > 0
+  useEffect(() => {
+    if (!dirty && loaded !== null && records.data) setLoaded(new Map(records.data.map((r) => [r.studentId, r])))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, records.data])
+  const conflicts = useMemo(() => (loaded ? rollConflicts(loaded, server, changedIds) : []), [loaded, server, changedIds])
+  const counts = useMemo(() => rollCounts(ids, entries), [ids, entries])
+  const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const nameOf = useCallback((id: string) => students.find((s) => s.studentId === id)?.name ?? '', [students])
+
+  const update = useCallback(
+    (id: string, fn: (e: RollEntry) => RollEntry) => setDraft((prev) => ({ ...prev, [id]: fn(prev[id] ?? base(id)) })),
+    [base],
+  )
+  const choose = useCallback(
+    (id: string, status: RollStatus | null) => {
+      if (readOnly) return
+      if (status && lockedIds.has(id) && !LOCK_ALLOWED.includes(status)) return
+      update(id, (e) => setStatus(e, status))
+    },
+    [readOnly, lockedIds, update],
+  )
+  /** Sets (or clears) many rows at once; returns the draft before, for Undo. */
+  const bulkSet = useCallback(
+    (rowIds: readonly string[], status: RollStatus | null) => {
+      const before = draft
+      setDraft(applyBulk(entries, rowIds, status, lockedIds))
+      return before
+    },
+    [draft, entries, lockedIds],
+  )
+  const restore = useCallback((snapshot: Record<string, RollEntry>) => setDraft(snapshot), [])
+
+  const useTheirs = useCallback(
+    () =>
+      setDraft((prev) => {
+        const next = { ...prev }
+        for (const id of conflicts) next[id] = entryFromServer(server.get(id))
+        return next
+      }),
+    [conflicts, server],
+  )
+
+  const toSend = useCallback(
+    () => changedRecords(ids, entries, server).map((r) => ({ studentId: r.studentId, status: r.status, notes: r.notes ?? '', excuseReason: r.excuseReason })),
+    [ids, entries, server],
+  )
+
+  const saveMarks = useCallback(() => {
+    const recs = toSend()
+    if (recs.length === 0) return
+    offline.persistLocally(recs as never)
+    void offline.save()
+  }, [toSend, offline])
+
+  const [clearing, setClearing] = useState<string[] | null>(null)
+  const [clearBusy, setClearBusy] = useState(false)
+
+  /**
+   * Starts a save. Rows still missing a reason stop it (the caller asks for
+   * them); saved rows unmarked here open the clear confirm first.
+   */
+  const requestSave = useCallback((): 'saved' | 'needsReason' | 'confirmClear' | 'nothing' => {
+    if (readOnly || !rulesReady) return 'nothing'
+    if (needReasonIds.length > 0) return 'needsReason'
+    const cleared = clearedOnServer(ids, entries, server)
+    if (cleared.length > 0) {
+      setClearing(cleared)
+      return 'confirmClear'
+    }
+    if (changedIds.length === 0) return 'nothing'
+    saveMarks()
+    return 'saved'
+  }, [readOnly, rulesReady, needReasonIds, ids, entries, server, changedIds, saveMarks])
+
+  /** Clears the confirmed marks one by one, then saves the rest of the roll. */
+  const clearAndSave = useCallback(
+    async (studentIds: string[]) => {
+      setClearBusy(true)
+      const failed: Array<{ name: string; text: string }> = []
+      let cleared = 0
+      for (const studentId of studentIds) {
+        try {
+          await clear.mutateAsync({ date: day, sectionId, studentId, schoolId })
+          cleared += 1
+        } catch (err) {
+          const refused = clearMarkRefusal(err, t)
+          if (refused.gone) cleared += 1
+          else failed.push({ name: nameOf(studentId), text: refused.text })
+        }
+      }
+      setClearBusy(false)
+      setClearing(null)
+      if (cleared > 0) toast.success(t('classrooms.progress.roll.cleared', { count: cleared }))
+      if (failed.length > 0) {
+        toast.error(t('classrooms.progress.roll.clearFailed', { count: failed.length, names: failed.map((f) => f.name).join(', ') }), { description: failed[0].text })
+      }
+      saveMarks()
+    },
+    [clear, day, sectionId, schoolId, t, nameOf, saveMarks],
+  )
+
+  return {
+    loading: roster.isLoading || records.isLoading,
+    failed: (roster.isError && !roster.data) || (records.isError && !records.data),
+    retry: () => {
+      void roster.refetch?.()
+      void records.refetch?.()
+    },
+    students,
+    ids,
+    entries,
+    server,
+    locked,
+    lockedIds,
+    rulesReady,
+    holiday,
+    holidayReason,
+    correcting,
+    readOnly,
+    defaulting,
+    changedIds,
+    dirty,
+    conflicts,
+    counts,
+    needReasonIds,
+    nameOf,
+    update,
+    choose,
+    bulkSet,
+    restore,
+    useTheirs,
+    requestSave,
+    saveMarks,
+    clearing,
+    setClearing,
+    clearBusy,
+    clearAndSave,
+    offline: {
+      saveStatus: offline.saveStatus,
+      isOnline: offline.isOnline,
+      save: offline.save,
+      pending,
+      savedAt: offline.savedAt ?? null,
+      lastAttemptAt: offline.lastAttemptAt ?? null,
+    },
+  }
+}
+
+export type RollCall = ReturnType<typeof useRollCall>

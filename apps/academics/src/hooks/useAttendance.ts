@@ -7,19 +7,12 @@
 
 import {
   useQuery,
-  useMutation,
-  useQueryClient,
   keepPreviousData,
 } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
-  recordAttendance,
-  recordBulkAttendance,
-  getAttendanceByDate,
   getAttendanceSummary,
   getStudentAttendance,
   getStudentAttendanceSummary,
-  updateAttendance,
   getCalendarDate,
   getAttendanceTrend,
   getAttendanceAlerts,
@@ -27,15 +20,10 @@ import {
   getChronicAbsence,
   getAttendancePolicy,
   getPresenceLocks,
-  parseApiError,
-  type CreateAttendanceParams,
-  type BulkAttendanceParams,
   type AttendanceRecord,
-  type BulkAttendanceResponse,
   type DailyAttendanceSummary,
   type StudentAttendanceSummary,
   type AttendanceRange,
-  type AttendanceStatus,
   type CalendarDateInfo,
   type AttendanceAlert,
   type AttendanceOverviewResponse,
@@ -67,8 +55,6 @@ export const attendanceKeys = {
     [...attendanceKeys.all, 'alerts', schoolId] as const,
   studentTrends: (schoolId: string, studentIds: string, startDate: string, endDate: string) =>
     [...attendanceKeys.all, 'student-trends', schoolId, studentIds, startDate, endDate] as const,
-  records: (schoolId: string, date: string) =>
-    [...attendanceKeys.all, 'records', schoolId, date] as const,
   calendarDate: (schoolId: string, date: string) =>
     [...attendanceKeys.all, 'calendar-date', schoolId, date] as const,
   overview: (schoolId: string, academicYearId: string, date: string) =>
@@ -113,31 +99,6 @@ export function useAttendanceSummary({
 // ============================================================================
 // ATTENDANCE RECORDS BY DATE
 // ============================================================================
-
-/**
- * Hook to fetch existing attendance records for a school on a specific date.
- * Used to populate the attendance grid with previously saved records.
- */
-export function useAttendanceRecords({
-  schoolId,
-  date,
-  enabled = true,
-}: {
-  schoolId: string
-  date: string
-  enabled?: boolean
-}) {
-  return useQuery<AttendanceRecord[], Error>({
-    queryKey: attendanceKeys.records(schoolId, date),
-    queryFn: async () => {
-      const result = await getAttendanceByDate(schoolId, date)
-      return result.items
-    },
-    enabled: enabled && !!schoolId && !!date,
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
-  })
-}
 
 // ============================================================================
 // STUDENT ATTENDANCE HISTORY
@@ -195,114 +156,6 @@ export function useStudentAttendanceSummary({
     enabled: enabled && !!studentId,
     staleTime: 2 * 60 * 1000,
     ...(retry !== undefined && { retry }),
-  })
-}
-
-// ============================================================================
-// RECORD SINGLE ATTENDANCE
-// ============================================================================
-
-export function useRecordAttendance() {
-  const queryClient = useQueryClient()
-
-  return useMutation<AttendanceRecord, Error, CreateAttendanceParams>({
-    mutationFn: (data) => recordAttendance(data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.summary(variables.schoolId, variables.date),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentHistories(),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentSummaries(),
-      })
-      toast.success('Attendance recorded')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
-
-// ============================================================================
-// RECORD BULK ATTENDANCE
-// ============================================================================
-
-export function useRecordBulkAttendance() {
-  const queryClient = useQueryClient()
-
-  return useMutation<BulkAttendanceResponse, Error, BulkAttendanceParams>({
-    mutationFn: (data) => recordBulkAttendance(data),
-    onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.summary(variables.schoolId, variables.date),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.records(variables.schoolId, variables.date),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentHistories(),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentSummaries(),
-      })
-      // Task 1.13: Invalidate overview cache on bulk save
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.all,
-        predicate: (query) => query.queryKey.includes('overview'),
-      })
-      if (result.errors.length > 0) {
-        toast.warning(`Attendance saved with ${result.errors.length} error(s)`)
-      } else {
-        toast.success(`Attendance recorded for ${result.totalProcessed} students`)
-      }
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
-
-// ============================================================================
-// UPDATE ATTENDANCE (CORRECTION)
-// ============================================================================
-
-export function useUpdateAttendance() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    AttendanceRecord,
-    Error,
-    { date: string; studentId: string; status: AttendanceStatus; notes?: string; excuseType?: string; schoolId: string; expectedVersion?: number }
-  >({
-    mutationFn: ({ date, studentId, status, notes, excuseType, expectedVersion, schoolId }) =>
-      updateAttendance(date, studentId, { status, notes, excuseType, expectedVersion } as any, schoolId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.summary(variables.schoolId, variables.date),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.records(variables.schoolId, variables.date),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentHistories(),
-      })
-      queryClient.invalidateQueries({
-        queryKey: attendanceKeys.studentSummaries(),
-      })
-      toast.success('Attendance updated')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      if (parsed.statusCode === 409) {
-        toast.error('Someone else updated this record. Refresh to see their changes.')
-      } else {
-        toast.error(parsed.message)
-      }
-    },
   })
 }
 
