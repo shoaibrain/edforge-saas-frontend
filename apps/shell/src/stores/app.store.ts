@@ -49,8 +49,6 @@ interface AppStore {
   // School transition state
   isSchoolTransitioning: boolean
 
-  // Sidebar state
-  sidebarCollapsed: boolean
 
   // Theme (for future use)
   theme: 'light' | 'dark' | 'system'
@@ -60,8 +58,6 @@ interface AppStore {
   setActiveSchoolStatus: (status: string | null) => void
   setSchoolTransitioning: (transitioning: boolean) => void
   clearSchoolContext: () => void
-  toggleSidebar: () => void
-  setSidebarCollapsed: (collapsed: boolean) => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
 }
 
@@ -71,7 +67,6 @@ export const useAppStore = create<AppStore>()(
       activeSchoolId: null,
       activeSchoolStatus: null,
       isSchoolTransitioning: false,
-      sidebarCollapsed: false,
       theme: 'light',
 
       setActiveSchoolId: (schoolId, opts) => {
@@ -110,14 +105,6 @@ export const useAppStore = create<AppStore>()(
         set({ activeSchoolId: null, activeSchoolStatus: null, isSchoolTransitioning: false })
       },
 
-      toggleSidebar: () => {
-        set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }))
-      },
-
-      setSidebarCollapsed: (collapsed) => {
-        set({ sidebarCollapsed: collapsed })
-      },
-
       setTheme: (theme) => {
         set({ theme })
       },
@@ -140,12 +127,11 @@ export const useAppStore = create<AppStore>()(
           document.cookie = `${name}=; path=/; max-age=0`;
         }
       },
-      // Persist exactly the shape the MFE app stores also write to this
-      // shared cookie — transient flags must never round-trip.
+      // Persist only the durable fields (the MFE stores share this cookie);
+      // transient flags must never round-trip.
       partialize: (state) => ({
         activeSchoolId: state.activeSchoolId,
         activeSchoolStatus: state.activeSchoolStatus,
-        sidebarCollapsed: state.sidebarCollapsed,
         theme: state.theme,
       }) as unknown as AppStore,
       // Pre-partialize cookies may carry a stuck isSchoolTransitioning:true;
@@ -163,4 +149,3 @@ export const useAppStore = create<AppStore>()(
 export const useActiveSchoolId = () => useAppStore((s) => s.activeSchoolId)
 export const useActiveSchoolStatus = () => useAppStore((s) => s.activeSchoolStatus)
 export const useIsSchoolTransitioning = () => useAppStore((s) => s.isSchoolTransitioning)
-export const useSidebarCollapsed = () => useAppStore((s) => s.sidebarCollapsed)

@@ -55,7 +55,7 @@ export async function seedAttendanceSession(page: Page): Promise<void> {
       name: 'edforge-app',
       value: encodeURIComponent(
         JSON.stringify({
-          state: { activeSchoolId: SCHOOL_ID, activeSchoolStatus: 'active', sidebarCollapsed: false, theme: 'light' },
+          state: { activeSchoolId: SCHOOL_ID, activeSchoolStatus: 'active', theme: 'light' },
           version: 0,
         }),
       ),

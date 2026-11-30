@@ -11,13 +11,13 @@
  * so it would take one call per row.
  */
 
-import { useState, Fragment } from 'react'
+import { useState, Fragment, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
 import { useQuery } from '@tanstack/react-query'
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { StatusBadge } from '@edforge/ui'
+import { Sheet, StatusBadge } from '@edforge/ui'
 import type { School as SchoolType } from '@edforge/types'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
@@ -42,7 +42,12 @@ function Monogram({ name, className }: { name?: string; className?: string }) {
   )
 }
 
-export function SchoolSwitcher() {
+/**
+ * `menu` (tablet / desktop header) anchors the list under the trigger; `sheet`
+ * (phones) opens it as a swipeable bottom sheet. `compact` shows only the
+ * monogram, for the landscape phone bar.
+ */
+export function SchoolSwitcher({ variant = 'menu', compact = false }: { variant?: 'menu' | 'sheet'; compact?: boolean }) {
   const { t } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
@@ -51,6 +56,7 @@ export function SchoolSwitcher() {
   const { setActiveSchool } = useShell()
   const isTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const [query, setQuery] = useState('')
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   const { data: allSchools = [], isLoading } = useQuery({
     queryKey: ['schools', user?.tenantId],
@@ -134,13 +140,26 @@ export function SchoolSwitcher() {
     )
   }
 
-  return (
-    <Menu as="div" className="relative">
-      <MenuButton
-        aria-label={t('schoolSwitcher.label', { school: activeSchool?.name ?? '' })}
-        className="flex h-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
-      >
-        <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />
+  const asMenu = variant === 'menu'
+  const closeSheet = () => {
+    setSheetOpen(false)
+    setQuery('')
+  }
+  const listLabel = isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')
+  const triggerLabel = t('schoolSwitcher.label', { school: activeSchool?.name ?? '' })
+  const rowWrap = (key: string, node: ReactNode, disabled = false) =>
+    asMenu ? (
+      <MenuItem key={key} disabled={disabled}>
+        {node}
+      </MenuItem>
+    ) : (
+      <Fragment key={key}>{node}</Fragment>
+    )
+
+  const trigger = (
+    <>
+      <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />
+      {!compact && (
         <span className="min-w-0 leading-tight">
           <b className="block max-w-40 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
             {activeSchool?.name || t('schoolSwitcher.choose')}
@@ -149,7 +168,113 @@ export function SchoolSwitcher() {
             {isTransitioning ? t('schoolSwitcher.switching') : triggerSub}
           </span>
         </span>
-        <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
+      )}
+      <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
+    </>
+  )
+  const triggerClass =
+    'flex h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]'
+
+  const list = (
+    <>
+      {visibleSchools.length > SEARCH_ABOVE && (
+        <label className="m-2.5 flex h-11 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-2.5 text-[rgb(var(--text-tertiary))]">
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">{t('schoolSwitcher.find')}</span>
+          <input
+            type="text"
+            placeholder={t('schoolSwitcher.find')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => asMenu && e.key !== 'Escape' && e.stopPropagation()}
+            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))]"
+          />
+        </label>
+      )}
+      {asMenu && (
+        <div className="px-3.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{listLabel}</div>
+      )}
+      <div className={cn('pb-1', asMenu && 'max-h-72 overflow-y-auto')}>
+        {filteredSchools.length === 0 ? (
+          <p className="px-3.5 py-5 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('schoolSwitcher.noneFound')}</p>
+        ) : (
+          filteredSchools.map((school) => {
+            const isSelected = school.id === activeSchoolId
+            return rowWrap(
+              school.id,
+              <button
+                type="button"
+                aria-current={isSelected ? 'true' : undefined}
+                disabled={!asMenu && isTransitioning}
+                onClick={() => {
+                  setActiveSchool(school.id)
+                  if (asMenu) setQuery('')
+                  else closeSheet()
+                }}
+                className="grid min-h-13 w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-1.5 text-left data-[focus]:bg-[rgb(var(--background-primary))] data-[disabled]:opacity-60 disabled:opacity-60"
+              >
+                <Monogram name={school.name} />
+                <span className="min-w-0">
+                  <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
+                  <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {school.status === 'setup' && <StatusBadge tone="info">{t('schoolSwitcher.settingUp')}</StatusBadge>}
+                  {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
+                </span>
+              </button>,
+              isTransitioning,
+            )
+          })
+        )}
+      </div>
+      {isTenantAdmin && (
+        <div className="border-t border-[rgb(var(--border-secondary))] py-1">
+          {rowWrap(
+            'new',
+            <Link
+              to="/settings/organization/schools/new"
+              search={{ leaId: undefined }}
+              onClick={asMenu ? undefined : closeSheet}
+              className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
+            >
+              <Plus className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+              {t('schoolSwitcher.newSchool')}
+            </Link>,
+          )}
+          {rowWrap(
+            'manage',
+            <Link
+              to="/settings/organization"
+              onClick={asMenu ? undefined : closeSheet}
+              className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
+            >
+              <Network className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+              {t('schoolSwitcher.manageSchools')}
+            </Link>,
+          )}
+        </div>
+      )}
+    </>
+  )
+
+  if (!asMenu) {
+    return (
+      <>
+        <button type="button" aria-label={triggerLabel} aria-haspopup="dialog" onClick={() => setSheetOpen(true)} className={triggerClass}>
+          {trigger}
+        </button>
+        <Sheet open={sheetOpen} onClose={closeSheet} title={listLabel} padded={false}>
+          {list}
+        </Sheet>
+      </>
+    )
+  }
+
+  return (
+    <Menu as="div" className="relative">
+      <MenuButton aria-label={triggerLabel} className={triggerClass}>
+        {trigger}
       </MenuButton>
 
       <Transition
@@ -163,81 +288,10 @@ export function SchoolSwitcher() {
       >
         <MenuItems
           anchor="bottom start"
-          aria-label={t('schoolSwitcher.label', { school: activeSchool?.name ?? '' })}
+          aria-label={triggerLabel}
           className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
         >
-          {visibleSchools.length > SEARCH_ABOVE && (
-            <label className="m-2.5 flex h-9.5 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-2.5 text-[rgb(var(--text-tertiary))]">
-              <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">{t('schoolSwitcher.find')}</span>
-              <input
-                type="text"
-                placeholder={t('schoolSwitcher.find')}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key !== 'Escape' && e.stopPropagation()}
-                className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))]"
-              />
-            </label>
-          )}
-          <div className="px-3.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-            {isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')}
-          </div>
-          <div className="max-h-72 overflow-y-auto pb-1">
-            {filteredSchools.length === 0 ? (
-              <p className="px-3.5 py-5 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('schoolSwitcher.noneFound')}</p>
-            ) : (
-              filteredSchools.map((school) => {
-                const isSelected = school.id === activeSchoolId
-                return (
-                  <MenuItem key={school.id} disabled={isTransitioning}>
-                    <button
-                      type="button"
-                      aria-current={isSelected ? 'true' : undefined}
-                      onClick={() => {
-                        setActiveSchool(school.id)
-                        setQuery('')
-                      }}
-                      className="grid min-h-13 w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-1.5 text-left data-[focus]:bg-[rgb(var(--background-primary))] data-[disabled]:opacity-60"
-                    >
-                      <Monogram name={school.name} />
-                      <span className="min-w-0">
-                        <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
-                        <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        {school.status === 'setup' && <StatusBadge tone="info">{t('schoolSwitcher.settingUp')}</StatusBadge>}
-                        {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
-                      </span>
-                    </button>
-                  </MenuItem>
-                )
-              })
-            )}
-          </div>
-          {isTenantAdmin && (
-            <div className="border-t border-[rgb(var(--border-secondary))] py-1">
-              <MenuItem>
-                <Link
-                  to="/settings/organization/schools/new"
-                  search={{ leaId: undefined }}
-                  className="flex min-h-10.5 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
-                >
-                  <Plus className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-                  {t('schoolSwitcher.newSchool')}
-                </Link>
-              </MenuItem>
-              <MenuItem>
-                <Link
-                  to="/settings/organization"
-                  className="flex min-h-10.5 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
-                >
-                  <Network className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-                  {t('schoolSwitcher.manageSchools')}
-                </Link>
-              </MenuItem>
-            </div>
-          )}
+          {list}
         </MenuItems>
       </Transition>
     </Menu>

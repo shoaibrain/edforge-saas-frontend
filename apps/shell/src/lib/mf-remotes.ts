@@ -24,9 +24,40 @@ export function registerAppRemotes(): void {
   registered = true
 }
 
-export function preloadAppRemotes(): void {
+export type AppRemote = (typeof REMOTES)[number]['name']
+
+function preload(names: readonly AppRemote[]): void {
   registerAppRemotes()
-  void preloadRemote(REMOTES.map((r) => ({ nameOrAlias: r.name }))).catch((error: unknown) => {
+  void preloadRemote(names.map((nameOrAlias) => ({ nameOrAlias }))).catch((error: unknown) => {
     console.warn('[MFE] Remote preload failed', error)
   })
+}
+
+export function preloadAppRemotes(): void {
+  preload(REMOTES.map((r) => r.name))
+}
+
+const preloaded = new Set<AppRemote>()
+
+/** One module's remote, fetched when its tab is pressed (once per session). */
+export function preloadAppRemote(name: AppRemote): void {
+  if (preloaded.has(name)) return
+  preloaded.add(name)
+  preload([name])
+}
+
+interface NetworkInformationLike {
+  saveData?: boolean
+  effectiveType?: string
+}
+
+/**
+ * Idle-preloading every remote costs a phone on a slow link bandwidth it may
+ * never use (#711 §9). Skip it on phones, with Data Saver on, or on 3G and
+ * slower; those users fetch a remote when they press its tab instead.
+ */
+export function shouldPreloadOnIdle(isPhone: boolean, connection?: NetworkInformationLike): boolean {
+  if (isPhone) return false
+  if (connection?.saveData) return false
+  return !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
 }

@@ -11,7 +11,7 @@
  *     (PersistedAuth: { isAuthenticated, user: { id, tenantId, globalRole } };
  *     name and assignments come from the mocked /users/me)
  *   - `edforge-app`   cookie → app store ({ activeSchoolId, activeSchoolStatus,
- *     sidebarCollapsed, theme })
+ *     theme })
  *
  * IMPORTANT: the seeded state only satisfies the frontend's UI-state trust.
  * Real API calls carry no Cognito JWT and would 401 (which invalidates the
@@ -99,7 +99,6 @@ export function buildAppCookieValue({ theme = 'light' } = {}) {
       state: {
         activeSchoolId: E2E_TENANT.schoolId,
         activeSchoolStatus: 'active',
-        sidebarCollapsed: false,
         theme,
       },
       version: 0,

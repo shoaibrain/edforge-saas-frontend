@@ -99,4 +99,23 @@ describe('UserMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(state.logout).toHaveBeenCalledTimes(1)
   })
+
+  it('phones: the avatar opens the same panel as a bottom sheet, which closes when you leave', async () => {
+    state.user = PERSONAS.teacher
+    state.activeSchoolId = SCHOOLS.scoggins.id
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <UserMenu variant="sheet" />
+      </QueryClientProvider>,
+    )
+    const avatar = screen.getByRole('button', { name: `Your account, ${PERSONAS.teacher.displayName}` })
+    expect(avatar.getAttribute('aria-haspopup')).toBe('dialog')
+    fireEvent.click(avatar)
+    const sheet = await screen.findByRole('dialog', { name: `Your account, ${PERSONAS.teacher.displayName}` })
+    expect(sheet.querySelector('[data-sheet]')).not.toBeNull()
+    expect(within(sheet).getByText('Appearance')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Your profile' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
 })

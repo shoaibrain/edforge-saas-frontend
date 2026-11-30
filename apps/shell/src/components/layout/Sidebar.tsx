@@ -22,7 +22,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useAppStore } from '../../stores/app.store'
 import { useSidebarStore } from '../../stores/sidebar.store'
 import { SIDEBAR_NAV_ICON_SIZE, SIDEBAR_NAV_ICON_SIZE_COLLAPSED } from '../../config/ui-constants'
 import { useSidebarModule, useActiveNavItem } from '../../hooks/useSidebarModule'
@@ -450,8 +449,9 @@ function HomeNavButton({
 // MAIN SIDEBAR COMPONENT
 // ============================================================================
 
-export function Sidebar() {
-  const collapsed = useAppStore((s) => s.sidebarCollapsed)
+/** Tablet / desktop navigation. `rail` (tablet) is the 68px icon rail; phones use the tab bar. */
+export function Sidebar({ rail = false }: { rail?: boolean }) {
+  const collapsed = rail
   const setModule = useSidebarStore((s) => s.setModule)
 
   // Get current module based on route
