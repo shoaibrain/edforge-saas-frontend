@@ -1,0 +1,86 @@
+# HIG fix and polish backlog (revision 3)
+
+The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2). Base: `origin/main` @ `3c09c3a8`. Each item names the files, the spec section and what "done" means. A coding agent takes one PR row at a time and follows §6.2 file ownership and §7 gates.
+
+**Priority.** **P0**: broken or misleading today. **P1**: breaks a binding rule (§0, P1–P10) on a screen people use daily. **P2**: polish.
+
+**Size.** S < 1 day, M 1–3 days, L > 3 days.
+
+## Shell and Settings
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| SH-01 | P0 | Leaving a module from the account sheet lands on a 404 (`/finance/settings/preferences`) | `packages/ui/src/hooks/useSheetHistory.ts`, `packages/ui/src/components/Sheet.tsx`, `apps/shell/src/components/layout/PhoneAccountSheet.tsx`, the section sheet, `apps/{academics,finance,people,analytics}/src/router.tsx` (one line each), a remote router factory in `packages/config` | §11.1 | M | The two-router vitest passes; the `@phone` e2e passes for 3 remotes × 4 account rows; back returns to the module page; no `[MfeNotFoundBoundary]` warning in the run |
+| SH-02 | P0 | `/settings/organization` renders a 4-column table on phones | `apps/shell/src/pages/settings/organization.tsx`, `components/settings/{LEAForm,SEASetupForm,QuickSchoolReassign}.tsx`, the school page's Municipality row | §11.2 | M | Phone blueprint at 390 × 844, 360 × 740 and 727 × 400 in light, dark and `ne`; no sideways scroll; iPad keeps the table with 44px controls; desktop unchanged |
+| SH-03 | P1 | Cross-root navigation by full reload or plain link (P10) | `apps/finance/src/layouts/FinanceLayout.tsx:298`, `apps/people/src/layouts/PeopleLayout.tsx:67`, `apps/people/src/routes/attendance.tsx:119` | §11.1 part c | S | All three use `navigateApp`; no `window.location.href` to an in-app path left in `apps/**` |
+| SH-04 | P1 | 25 shell overlays without `presentation` | Settings and Users & access dialogs first (list in §11.13) | §0 rule 5, §11.13 | M | `presentation="auto"` or `ConfirmSheet`; the R3-2 baseline drops to 0 for these files |
+| SH-05 | P1 | Raw tables in the shell on phones | `users-access/PeopleViews.tsx`, `year-end/PromoteStep.tsx` | §11.13 | M | `MobileCardRow` list on `/people/access`; year end shows a plain "larger screen" note on phones |
+| SH-06 | P1 | No shell ratchet baseline | `scripts/hig-ratchet/shell.json` | R3-2 | S | `pnpm check:hig` covers `apps/shell/src` with tables 5 and overlays 25 as the starting counts |
+| SH-07 | P1 | Hand-sized controls under 44px on phones | `organization.tsx:146,189`, and others found as files are touched | R3-3 | S | No `h-10` link or label styled as a control renders under 44px on a phone |
+| SH-08 | P2 | Parent invoice line table | `payments/InvoiceDetail.tsx` | §11.13 | S | Line items as label/value rows on phones |
+
+## Today and the Schools hub
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| TD-01 | P1 | "At a glance" shows bare numbers | `apps/shell/src/components/home/phone/SchoolToday.tsx`, `parts.tsx` | §11.4, §11.8 | M | Every tile has a sentence, a number and a comparison, from reads the screen already makes; Open classrooms becomes Enrolled's meta line; sparkline and rings follow §11.8; ≤ 4 blocking reads |
+| TD-02 | P1 | The app bar repeats "Today"; the school name hides in the card eyebrow | `apps/shell/src/components/layout/PhoneHeader.tsx`, `SchoolToday.tsx` | §11.5 | S | BS date caption + school large title (▾ with 2+ schools); `h1` "Today, {school}" for VoiceOver; card eyebrow names the moment |
+| TD-03 | P1 | One fixed brand card for every situation | new `apps/shell/src/lib/today-moments.ts` (`rankMoments`), `SchoolToday.tsx` | §11.6 | M | Unit tests per moment row and per ranking rule; brand card + at most two "Also now" rows; a quiet day says so |
+| TD-04 | P0 | The admin's Schools tab opens a Settings page | `apps/shell/src/lib/phone-persona.ts:63`, new `/schools` route and page in `apps/shell` | §11.7 | M | One-school admins get the principal's tabs; 2+ schools open `/schools` with no back button; Settings → Organization is no longer a tab |
+| TD-05 | P1 | Loading Today card is a blank slab | `TodayCardSkeleton` (`SchoolToday.tsx:41`, `parts.tsx`) | R3-5 | S | The skeleton has the real card's shape; no layout shift when data arrives |
+| TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName`, joined/left counts per term, marks progress in one read if it is missing |
+
+## People (M4)
+
+§5.4 is the blueprint. These are the revision 3 additions.
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| PE-01 | P1 | Person page sections table and six staff dialogs | `routes/staff/detail.tsx`, `components/staff/{AssignToSchoolModal,ArchiveStaffDialog,TrainingModal,CredentialModal,CreateLeaveModal,EditAssignmentModal}.tsx` | §5.4, §11.12 | L | `MobileCardRow` sections; all six are sheets; people ratchet tables → 0 and overlays → 0 |
+| PE-02 | P1 | Settings links by full reload | `layouts/PeopleLayout.tsx:67`, `routes/attendance.tsx:119` | P10 | S | Ships with SH-03 if M4 has not started |
+| PE-03 | P1 | Colour and dialogs baseline | `scripts/hig-ratchet/people.json` counts | §5.4 | — | crayon 97, palette 20, accent props 20, headless dialogs 2 → 0 |
+
+## Finance (M2b)
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| FI-01 | P1 | Payments and Invoices have no phone branch (accountants use them daily): band, pill filters, table, bulk bar and quick-look aside all render as on desktop | `routes/billing/payments/index.tsx`, `routes/billing/invoices/index.tsx`, `components/billing/invoices-month/InvoicesList.tsx`, `payments-month/PaymentsList.tsx` | §11.12 mapping + Payments and Invoices blueprint; checklist L11, L12 | M | Summary header with month `PickerSheet`; `SearchBar` + `FilterSheet`; `MobileCardRow` with faces; repeats as one row; no bulk bar and no aside on phones (tap pushes); desktop unchanged |
+| FI-02 | P1 | Every finance quick look and dialog is a desktop overlay | `components/shared/FinanceDrawerShell.tsx` and the 7 dialogs in §11.12 | §11.12 | M | `presentation="auto"`; finance ratchet overlays → 0 |
+| FI-03 | P2 | Configuration and agreement lists | `AgreementsList`, `CreditNotesList`, `RepeatsList`, `FeesList`, `FeesSheet`, `DiscountRulesList` | §11.12 mapping | L | Lists as row lists on phones |
+| FI-04 | P2 | Tables inside agreement and invoice detail | `AgreementDetailSections`, `AgreementReplaces`, `NewAgreementSections`, `routes/billing/agreements/$agreementId.change.tsx`, `InvoiceLineItemsCard` | §11.12 | M | Row lists on phones; finance ratchet tables → 0 |
+| FI-06 | P1 | Finance Overview has no phone branch | `routes/overview.tsx` (`OverviewBand`, `NeedsYou`, `Latest`, `OverviewSearch`, `YearChip`) | §11.12 Finance overview blueprint; checklist L10 | M | Student search first; §11.4 money tiles; Needs you ≤ 3 rows; Latest with faces; trailing `+` opens the counter; no hued year chip |
+| FI-05 | P1 | Settings link by full reload | `layouts/FinanceLayout.tsx:298` | P10 | S | Ships with SH-03 |
+
+## Academics (M3b, after #725)
+
+Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 does not touch today.
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | P1 | Academics overview is not an insight screen on phones | `apps/academics/src/routes/overview` and its widgets | §11.7, §11.8 | L | Four groups (attendance today, exams, students, needs attention), each a chart with a sentence and a link, ≤ 4 blocking reads |
+| AC-07 | P1 | Students → Families, Guardians and Enrollments keep the desktop page on phones after #725 (tab strip, hued action buttons, tables) | `routes/students/index.tsx`, `components/school/students/{PhoneStudents,FamiliesTab,GuardiansTab,EnrollmentsTab}.tsx` | §11.12 Students sections blueprint; checklist L7–L9 | L | A Records group on the phone Students screen pushes each section; each is a `MobileCardList` with faces and a sheet on tap; no tab strip and no hued buttons on phones; Import stays on larger screens |
+| AC-02 | P1 | `ScheduleTab.tsx` is listed for deletion in M3 (§6.3) but #725 does not touch it | `components/students/profile/ScheduleTab.tsx` | §6.3 | S | Raised on #725, or deleted in M3b |
+| AC-03 | P1 | Student profile overview table | `components/students/profile/OverviewTab.tsx` | §5.3 | M | Row list on phones |
+| AC-04 | P2 | Curriculum tables | `curriculum/course-detail/CourseDetailView.tsx`, `school/curriculum/GradeMapTab.tsx` | §11.12 | M | Row lists on phones, or a "larger screen" note where editing a grid is the task |
+| AC-05 | P2 | Classroom roster editing | `classrooms/people/RosterWorkspace.tsx` | §11.12 | S | Larger screens only, with a plain note on phones |
+| AC-06 | P2 | Print layouts scroll sideways on phones | `routes/grades/report-card.tsx`, `exams/ReportCardPrint.tsx` | §11.12 | S | Phones get Download PDF; no print preview |
+
+## Cross-cutting
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| XC-01 | P1 | All-caps and tracked letters in Nepali (243 hand-written `uppercase`) | `packages/theme/src/components.css` (one rule) | R3-1 | S | In `ne`, no element renders with `text-transform: uppercase` or letter-spacing; checked in a jsdom or e2e assertion |
+| XC-02 | P1 | Live walkthrough of checklist L1–L14 on internal-dev, including the CEO's screenshots IMG_0393 and IMG_0394 (not yet logged) | none (findings go to §11.15) | §11.0, §11.15 | M | Every checklist row walked at 390 × 844, 360 × 740, 727 × 400, 768–1023 and ≥ 1024, in light, dark and `ne`, on internal-dev only; L13 and L14 traced to a route with a backlog ID |
+| XC-03 | P1 | Copy sweep: "click" on touch (16), errors starting with "We…" (101), "oops" (4), "Invalid…" (1) | `packages/i18n/src/locales/{en,ne}/*.json`, one PR per namespace | §11.9 W-1 to W-3 | M | Zero matches for each pattern in `en`; `ne` updated in the same PR |
+| XC-04 | P1 | Dark mode stops following the device once tapped | `PhoneAccountSheet.tsx` (`DarkModeToggle`), `stores/theme.store.ts`, `pages/settings/preferences.tsx` | §11.11 ST-5 (decision 6) | S | Default follows the device; one tap flips; Preferences has "Match this device" |
+| XC-05 | P2 | Task screens: confirm in place and resume | M1 attendance, M2 counter, M3 mark entry | §11.10 F-4, F-5 | S | Saving confirms with a toast and offers the next step; reopening restores draft, scroll and focused row |
+
+## Order
+
+1. **SH-01** alone. It touches one line in each remote router, so it goes after #725 merges or rebases onto it.
+2. Then in parallel, with disjoint files:
+   - SH-02 to SH-08;
+   - TD-01 to TD-05;
+   - XC-01, XC-03, XC-04.
+3. **M4** (PE), **M2b** (FI) and **M3b** (AC) follow their waves.
+4. **XC-02** (the walkthrough checklist, §11.15) can run any time a signed-in internal-dev session is available. Its findings re-rank this list.

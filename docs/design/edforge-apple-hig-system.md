@@ -6,7 +6,7 @@
 | **Base** | `origin/main` @ `a7b7324e`, after #711 PR-1 to PR-6 (#712 to #716, #718). Module counts are from `a54ff53a`; #718 changed only three import lines in `apps/academics`. |
 | **Sources** | The code at that commit, traced from each router to the component it renders, plus the #711 baselines. There was no live browser pass for this spec: the only signed-in session available was on a pilot tenant, which DR-022 rules out. Each wave captures its own screens on the internal-dev tenant (§7.2). |
 | **Applies to** | Every PR that changes what a phone user sees in `apps/academics`, `apps/finance` and `apps/people`, and the `packages/ui` / `packages/theme` primitives they use. `apps/shell` adopts it after #711 PR-7 lands (§6.4). |
-| **Revision** | 2 (30 Nov 2026). Revision 1 was the first spec. Revision 2 adds §10: the clickable prototypes, the independent review and the CEO's design calls. Where §10 conflicts with an earlier section, §10 wins. |
+| **Revision** | 3 (30 Nov 2026). Revision 1 was the first spec. Revision 2 added §10: the prototypes, the independent review and the CEO's design calls. Revision 3 adds §11: the field audit after PR-A, PR-S, M1 and M2, the CEO's live feedback, and the fix and polish backlog. Later sections win over earlier ones. |
 | **Changes to this document** | HQ only. A module agent that needs something this document does not allow asks on #717. It does not invent a local answer. |
 
 **Contents**
@@ -22,6 +22,7 @@
 8. [Constraints and trade-offs](#8-constraints-and-trade-offs)
 9. [Decisions requested from HQ/CEO](#9-decisions-requested-from-hqceo)
 10. [Revision 2: prototype round with the CEO](#10-revision-2-prototype-round-with-the-ceo) (wins wherever it conflicts with §0–§9)
+11. [Revision 3: field audit after PR-A, PR-S, M1 and M2](#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2) (wins wherever it conflicts with §0–§10)
 
 ---
 
@@ -1456,3 +1457,514 @@ Until then every packet says plainly which specs ran.
 4. **Attendance absence reasons:** a sheet on each A tap (revision 1) or one sheet at save (R2c)?
 5. **Testing path** for the `@phone` e2e suites: billing fix, Cloud Build or compute offload.
 6. **#1601 (reminders and approvals):** approve, change or defer. Home stays read-only until then.
+
+---
+
+## 11. Revision 3: field audit after PR-A, PR-S, M1 and M2
+
+Revision 3 records the first audit after PR-A (#721), PR-S (#722), M1 (#723) and M2 (#724) merged, while M3 (#725) was still open. It starts from two defects the CEO found on a real iPhone and from the CEO's feedback on the Today home. **Where §11 conflicts with §0–§10, §11 wins.** The prioritized work is in [`hig-audit/fix-and-polish-backlog.md`](hig-audit/fix-and-polish-backlog.md).
+
+### 11.0 How this audit was done, and what it did not cover
+
+| | |
+| --- | --- |
+| **Base** | `origin/main` @ `3c09c3a8`. |
+| **Code pass** | Each finding is traced from the router to the component it renders (DR-029), with file and line. |
+| **Counts** | Grep of `3c09c3a8`, in the same shape as the `scripts/hig-ratchet` counts. |
+| **Live pass** | Not done. The only signed-in browser session was on the production pilot tenant, which DR-022 rules out, so the session was closed without recording anything. The live pass at 390 × 844, 360 × 740, 727 × 400, 768–1023 and ≥ 1024 (light, dark, `ne`) runs on the internal-dev tenant and adds its findings to §11.15. |
+| **CEO input** | The two iPhone defects (§11.1, §11.2), and live feedback on Today and the Schools tab (§11.4–§11.7). Figures in this section are made up. |
+
+### 11.1 S-1: leaving a module from the account sheet lands on a 404
+
+**What the CEO saw.** On a phone, inside `/finance/...`, avatar → Preferences opened `/finance/settings/preferences`, and Finance's "Page not found" (`MfeNotFoundBoundary`) rendered.
+
+**What the code does.** The shell's links are absolute. `PhoneAccountSheet.tsx:131` navigates to `/settings/preferences` with the shell router. Two code paths can still turn that into `/finance/settings/preferences`. The second one explains the exact URL. This has not been reproduced on internal-dev yet; the fix PR does that first.
+
+1. **Every remote router listens to the shell's navigation.** Each remote calls `createRouter({ basepath: '/<mfe>' })` with the default browser history (for example `apps/finance/src/router.tsx:371`). `@tanstack/history` wraps `window.history.pushState` and `replaceState` for every history it creates (`@tanstack/history` 1.161.6, `dist/esm/index.js:300-309`). So the Finance router is told about the shell's push to `/settings/preferences` while it is still mounted.
+2. **A remote router that mounts on a path outside its basepath rewrites it under its basepath.** On mount, `Transitioner` rebuilds the current location and replaces the URL when the result differs (`@tanstack/react-router` 1.168.23, `Transitioner.js:29-42`). The basepath output rewrite always adds the prefix (`router-core` 1.168.15, `rewrite.js:32-38`). So a Finance router that mounts or remounts while the URL is `/settings/preferences` replaces it with `/finance/settings/preferences`. The shell router then matches `/finance/*`, mounts Finance, and Finance shows its 404.
+3. **The sheet's back entry races the navigation.** The account sheet uses `closeOnBack`. While it is open, `useSheetHistory` keeps one extra entry for the same URL on top of the stack. Tapping a row closes the sheet (cleanup → `history.back()`, which completes later) and navigates in the same tap. TanStack batches its push (`index.js:145-185`). So the late `back()` and the push can land in either order, and both remote and shell routers get notified in between. That gives the remote router a window to see a foreign path, and it can also leave a dead entry in the history.
+
+**Rule P10, one way to leave a module.** Any navigation that can cross a root (shell ↔ remote, or remote ↔ remote) goes through one shell-provided helper. No `window.location.href` for in-app paths, no plain `<a href>` to another root, and no `navigate()` from a remote to a path outside its basepath. Today's offenders: `FinanceLayout.tsx:298`, `PeopleLayout.tsx:67`, `apps/people/src/routes/attendance.tsx:119`.
+
+**Fix spec (PR-S1, one small PR sequenced alone, §11.14).**
+
+| Part | Requirement | Files |
+| --- | --- | --- |
+| a. Sheet then navigate | A sheet row that navigates must not call `history.back()`. It replaces the sheet's entry with the destination (`navigate({ to, replace: true })`) and marks the sheet closed for navigation, so the cleanup skips `back()`. The back gesture then returns to the page the sheet was opened on. | `packages/ui/src/hooks/useSheetHistory.ts`, `Sheet.tsx` (an `onNavigate`-style close path), `PhoneAccountSheet.tsx`, the section sheet |
+| b. Remotes ignore paths they do not own | A remote router never commits, replaces or redirects a location outside `/<basepath>`. Recommended: one shared `createRemoteRouter({ basepath, routeTree })` factory that every remote uses. It must make the `Transitioner` rebuild return the incoming URL unchanged when the URL is outside the basepath (spike: a scoped `rewrite`, or a history that only notifies for owned paths). The coding agent picks the mechanism; the tests below decide. | `apps/{academics,finance,people,analytics}/src/router.tsx` (one line each), new factory in `packages/config` |
+| c. Cross-root helper | `navigateApp(to)`, exposed by the shell through the existing school-context channel, is used by every remote for paths outside its basepath (P10). | `packages/config`, the three call sites above |
+
+**Acceptance.**
+
+- A vitest with a shell router and a remote router on one `window`: push `/settings/preferences` while the remote is mounted, and again while it remounts. After it settles, `location.pathname === '/settings/preferences'`.
+- An `@phone` e2e for every remote (`/academics`, `/finance`, `/people`) × every account sheet row (Profile, Security, Preferences, All settings). Each lands on the exact path, renders the page, and one back gesture returns to the module page it started from.
+- The history never grows from opening and closing a sheet. The MFE 404 warning (`[MfeNotFoundBoundary]`) never fires during the suite.
+
+### 11.2 S-2: Organization (`/settings/organization`) on a phone
+
+**Trace.** `/settings/organization` → `apps/shell/src/router.tsx:73` → `pages/settings/organization.tsx` (`OrganizationSettingsPage`). The school list is a 4-column `<table>` in an `overflow-x-auto` box (`organization.tsx:215-299`). It breaks §0 rule 4 (no tables on phones), P1 and P4.
+
+**What else is wrong on a phone.**
+
+| Finding | Where | Rule |
+| --- | --- | --- |
+| The education authority and groups cards come **after** the whole school list (`SettingsSplit` stacks the rail below the content under 1024px) | `organization.tsx:155-187`, `SettingsShared.tsx:354` | Hierarchy |
+| Two header actions plus a summary line wrap into three rows; "New school" is a hand-sized `h-10` link, 40px | `organization.tsx:131-153` | §0 rule 7, §10.3 (one trailing action) |
+| Hand-made search field `h-10` | `organization.tsx:189-199` | §0 rule 7, §3.4 (`SearchBar`) |
+| Red "Delete" text button inline on every district header row, next to "Edit", about 20px tall | `organization.tsx:229-248` | 44px floor; destructive action without a menu |
+| Delete district, municipality form, authority form and Move school are desktop `Modal`s | `organization.tsx:62`, `LEAForm`, `SEASetupForm`, `QuickSchoolReassign` | §0 rule 5 |
+| Header `uppercase tracking-wide` also in Nepali | `organization.tsx:218` | §10.5 Nepali type rule |
+
+**Phone blueprint (portrait 390 × 844 and 360 × 740).**
+
+```
+┌──────────────────────────────────────┐
+│ ‹ Settings     Organization        + │  + → action sheet: New school / Add municipality
+├──────────────────────────────────────┤
+│ 🔍 Find a school or municipality      │  SearchBar, sticky
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ Education authority  Bagmati Ed… ›│ │  → sheet with the authority form
+│ │ Groups                         3 ›│ │  → pushed list (OrgGroupsList)
+│ └──────────────────────────────────┘ │
+│  12 schools in 3 municipalities      │  footer
+│                                      │
+│ RIVERSIDE MUNICIPALITY · 4        ⋯  │  header + MoreMenu: Edit, Delete
+│ ┌──────────────────────────────────┐ │
+│ │ (HS) Hillside School           › │ │  MobileCardRow
+│ │      School ID 123456789         │ │
+│ │ (LV) Lakeview Academy  Setting up›│ │  trailing badge only when not Active
+│ │      School ID 123456790         │ │
+│ └──────────────────────────────────┘ │
+│ NOT IN A MUNICIPALITY · 1            │  always last
+│ ┌──────────────────────────────────┐ │
+│ │ (GV) Green Valley School       › │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+- `MobilePageFrame` with the title in the app bar and one trailing `+` (§10.3). The `+` opens an action sheet: **New school** (pushes `/settings/organization/schools/new`) and **Add {municipality}** (the `LEAForm` as a sheet).
+- The authority and groups come **first**, as two `ListRow`s with live values. They describe the organization, and the schools sit under them.
+- One `GroupedList` per district. Header: name · count, plus a `MoreMenu` (Edit, Delete). An inactive district shows "Inactive" in the header and has no menu.
+- Rows are `MobileCardRow`s:
+  - **leading:** the school logo if one was uploaded, otherwise the monogram (P9);
+  - **title:** school name;
+  - **meta:** "School ID {code}" (generic words, DR-024), "No school ID yet" when empty;
+  - **trailing:** a `StatusBadge` only when the status is not Active.
+  - Tap pushes `/settings/organization/schools/$schoolId`.
+- **Move to another municipality** leaves the row. It becomes the "Municipality" row on the school's page, which opens a `PickerSheet` and then the `QuickSchoolReassign` confirmation as a sheet. Column mapping for the PR: School → title, Code → meta, Status → trailing (exceptions only), Move → school page.
+- Delete district: `ConfirmSheet` that keeps today's "type the name" check when schools are linked, and says plainly what happens to them.
+- Empty, no-match and loading states: `EmptyState` and skeleton rows (§10.5).
+- Requests: the same two reads as today (hierarchy and the shell's schools). Nothing new.
+
+**Landscape (727 × 400).** The same list. The search bar is not sticky (vertical room is scarce), and meta sits on the same line as the title where it fits.
+
+**iPad (768–1023).** The table stays, because four columns fit in the content pane. Changes: the authority and groups move **above** the table as two cards side by side; every control is 44px tall (touch); district Edit and Delete move into a `MoreMenu`; the dialogs use `presentation="auto"`, which keeps them as dialogs at this width.
+
+**Desktop (≥ 1024).** No layout change (P8). The district menu and the Nepali header fix also apply here.
+
+### 11.3 Cross-cutting rules found in the audit
+
+| # | Rule | Evidence | Fix owner |
+| --- | --- | --- | --- |
+| R3-1 | **Nepali never shows all-caps or tracked letters.** One theme rule, `html[lang='ne'] .uppercase { text-transform: none; letter-spacing: 0 }`, plus the +1px and line-height of `.ef-hig-section-header`. This covers every hand-written `uppercase` at once instead of 243 edits. | `uppercase` outside `.ef-hig-section-header`: shell 56, academics 118, finance 40, people 29 | PR-A follow-up (`packages/theme`) |
+| R3-2 | **The shell joins the ratchet.** `scripts/hig-ratchet/shell.json` with today's counts: raw tables 5, `Modal`/`Drawer` without `presentation` 25. | No shell baseline exists today | Shell/Settings PR |
+| R3-3 | **Hand-sized controls meet the floor too.** The PR-A floor covers `Button`, `Input` and `Select`. A `Link` or `<label>` styled as a button or field with `h-10` does not get it. Use the primitive, or `phone:min-h-11`. | `organization.tsx:146,189`, and more in shell settings | Each owner, as they touch the file |
+| R3-4 | **P10 (§11.1)**: cross-root navigation only through `navigateApp`. | 3 call sites today | PR-S1 |
+| R3-5 | **A loading Today card has the real card's shape.** The CEO's first screen showed a blank teal slab while attendance loaded. The skeleton shows the eyebrow, a title bar and a button bar, so nothing jumps when the data arrives ("No empty slabs", §10.4). | `TodayCardSkeleton` in `SchoolToday.tsx:41` | Today PR (§11.4) |
+
+### 11.4 Today: numbers with meaning (CEO feedback on "At a glance")
+
+**The feedback.** The admin and principal Today (`apps/shell/src/components/home/phone/SchoolToday.tsx`) shows four equal tiles: Collected today, Owed now, Students enrolled, Open classrooms. Each is a bare number. A bare number does not say whether things are good, getting worse or need action. The CEO asked for something more creative and intuitive that uses the data EdForge already has.
+
+**What the screen already downloads but does not show.** This is the main finding: richer tiles need **no new requests**.
+
+| Read (already on this screen) | Fields today's tiles ignore |
+| --- | --- |
+| Finance dashboard summary (`useFinanceSummary`) | `totalInvoiced`, `totalCollected`, `overdue`, `collectionRate`, `byFeeType`, `recentPayments` |
+| Attendance today (`useTodayAttendance`) | the share present among students marked, the classes still to mark |
+| Attendance trend, 30 days (`useHomeAttendanceTrend`, already used for alerts) | the daily rate for a sparkline and a "usual" level |
+| Academics overview (`useAcademicsSnapshot`) | — (used) |
+
+**The pattern.** We follow Apple Health's *Highlights* and Fitness's *rings*: **one plain sentence that says what changed, then the number, then a small picture of the trend.** The picture never stands alone. Figures below are made up.
+
+```
+┌ YOUR SCHOOL THIS MORNING ───────────────┐  brand card, changes with the time of day
+│ ◔  38 of 41 classes marked              │  ring = marked share (tint)
+│    93% present · usually 91%            │  "usually" = median of the 30-day trend
+│    (AB)(CD)(EF) +2 haven't marked       │  faces of the teachers of unmarked classes
+│ [ See the 3 classes ]                   │
+└─────────────────────────────────────────┘
+
+MONEY
+┌─────────────────────────────────────────┐
+│ Collected this year            68%  ◕   │  ring = collectionRate
+│ NPR 14.6 lakh of 21.5 lakh billed       │
+│ ▕██████████████▏▕████▏▕██▏              │  owed bar: not yet due · overdue (warning) ·
+│ NPR 6.9 lakh owed · 2.1 lakh overdue  › │  → accounts filtered to overdue
+├─────────────────────────────────────────┤
+│ Today  NPR 42,000 · 9 payments        › │  → payments, today
+│ (RS)(PK)(AM)  last at 11:40             │  faces from recentPayments
+└─────────────────────────────────────────┘
+
+STUDENTS
+┌──────────────────────┐┌──────────────────────┐
+│ 612 enrolled         ││ Attendance, 30 days  │
+│ in 24 classrooms     ││ ╱╲_╱‾╲_╱‾‾  91% avg  │  sparkline, one tint series
+└──────────────────────┘└──────────────────────┘
+```
+
+**The brand card follows the school day.** §11.6 generalizes this table into a ranked stack of moments. It uses school-local time and the bell schedule where one is set:
+
+| When | Title | Picture | Action |
+| --- | --- | --- | --- |
+| Before the first period | "School starts at 10:00" · "3 staff away today" | faces of staff away | — |
+| Marking window | "38 of 41 classes marked" · "93% present · usually 91%" | ring, faces of teachers yet to mark | See the classes not marked |
+| After marking | "93% present today" · "6 absent 3 days in a row" (when the alert exists) | 30-day sparkline with today's dot | See who is away |
+| Holiday or no school day | "No school today: {holiday}" | — | — |
+
+A morning with nothing marked yet is normal, so the card never reads as a failure ("No attendance marked yet" in large type at 7 am). It turns amber only when the marking window has passed.
+
+**Tile rules.**
+
+- A tile shows a **sentence, a number and a comparison** ("usually", "of billed", "this year"), or it is cut. Open classrooms becomes the meta line of Enrolled ("in 24 classrooms"). On its own it is a count with nothing to act on.
+- Money tiles appear only with `billing` access (as today). The owed bar uses the status colours: neutral for not yet due, warning for overdue. Brand gradients stay on the Today card only (§10.4).
+- Charts: one series in the tint, no axes, no grid lines; the latest point is marked; the sentence carries the number for screen readers (`aria-label` on the tile, not the chart). Under Data Saver or ≤ 3G, the sparkline is replaced by its sentence.
+- Every tile is a link into the filtered screen behind the number (accounts with `chip=overdue`, payments for today, the attendance board).
+- Nepali: numbers through `localDigits`, money through `useShortMoney` (lakh/crore), rings and bars mirror nothing.
+
+**Data honesty (P-003, "only promise what exists").**
+
+| Insight | Source | Status |
+| --- | --- | --- |
+| Marked share, present share, classes not marked | today's attendance read | Exists |
+| "Usually 91%" and the sparkline | 30-day trend read | Exists |
+| Collected of billed, owed, overdue, recent payments | finance summary | Exists |
+| Teachers of unmarked classes (faces) | attendance overview by class plus the classroom teacher | Check that the read the brand card already uses returns the teacher; if it does not, show the count without faces and file a gap |
+| Staff away today | the school leave window that People reads | Exists in People; a Today read needs a budget check (≤ 4 blocking calls, P6). It loads after paint |
+| "6 absent 3 days in a row" | `useHomeAlerts` low-attendance alert | Only when that alert exists; no new logic |
+| Collection pace vs a typical day | no daily money series exists | **Gap**, filed as a backend issue; not shown |
+
+**Organization admin.** The same blocks, one level up: the brand card covers every school ("4 of 5 schools marked · 92% present"). "Your schools" rows carry an attendance bar and a collected-of-billed bar (§10.2). Both come from the per-school reads the admin home already makes. Anything that needs a new fan-out waits for an organization summary endpoint (gap).
+
+### 11.5 The Today header: the school, not the word "Today"
+
+**The feedback.** The app bar reads "Today · Tuesday, 16 Mangsir 2083" (`PhoneHeader.tsx:94-105`), and the brand card underneath opens with "{school name} this morning". Do we need that text?
+
+**Answer: drop the word, keep the date, move the school name up.**
+
+- **"Today" repeats the selected tab.** The tab bar already says Today, in the tint. Apple's own tab roots (Health "Summary", Fitness "Summary") use the large title to say *whose* or *what*, not to repeat the tab.
+- **The school name is in the wrong place.** It sits in the card's eyebrow as a long, truncating sentence ("{a long school name} this morning"), so the card's first line is a name instead of news.
+- **The date matters.** Schools run on Bikram Sambat, so the BS date is useful, but as a caption, not a title.
+
+```
+┌──────────────────────────────────────┐
+│ Tuesday · 16 Mangsir              (A) │  caption, --text-secondary, 13px
+│ Hillside School ▾                    │  large title 28px; ▾ only with 2+ schools
+├──────────────────────────────────────┤
+│ ┌ NOW ───────────────────────────── ┐│  the card's eyebrow names the moment,
+│ │ 38 of 41 classes marked            ││  not the school
+```
+
+- **Caption:** weekday and BS date in the school calendar (`formatSchoolDate`). In `ne`, Devanagari digits and month (`मंगलबार · १६ मंसिर`). Long-press or tap shows the AD date in a small popover, for staff who think in AD.
+- **Large title:** the active school's name, wrapping to two lines at most and never truncated. Schools have no short name today; a `shortName` field (set in Settings → School) is a small backend **gap**, filed. Until it exists the full name wraps. The title collapses into the app bar on scroll (§10.1). With 2+ schools it carries a ▾ and opens the school switcher, the same sheet as the account sheet's row.
+- **Organization admin with several schools:** the title is the organization's name and the caption adds "5 schools".
+- **Accessibility:** the page's `h1` stays "Today, {school}" for VoiceOver, so the screen still announces where you are. The caption is not a heading.
+- **The card eyebrow** becomes the moment's name ("Now", "This week", "Exam week") from §11.6. The school name never appears in the card.
+- **Supersedes** the §10.3 top-bar line "Today · Sun, 15 Mangsir".
+
+### 11.6 What matters most to a principal or admin depends on the school's moment
+
+**The feedback.** For an organization admin and a principal there is no single most important thing. It depends on what is happening in their school right now.
+
+**The model: a ranked "Now" stack, not a fixed card.** Every signal EdForge can already compute is a *moment* with a condition, a priority and a time window. Today ranks the moments that are true right now. The top one fills the brand card; the next two at most sit in a compact **Also now** group under it; everything else stays in its module. Nothing is shown just because data exists.
+
+| Moment | True when (data that exists) | Brand card | Window |
+| --- | --- | --- | --- |
+| **Attendance is open** | today is a school day and classes are still unmarked (`useTodayAttendance`) | "38 of 41 classes marked · 93% present" + ring + faces of the teachers yet to mark | first period → marking deadline; amber after it |
+| **Attendance done** | every class marked | "94% present today · usually 91%" + 30-day sparkline; "6 away 3+ days" when the alert exists | after marking → end of day |
+| **Marks are due** | an exam is In progress and its marks are not all entered (exam status + marks progress; verify the read, §11.7) | "Term 2 marks: 62% entered · 4 days left" + bar per grade | exam In progress |
+| **Results ready to publish** | an exam is Closed and result cards are not published | "Term 2 results are ready · 3 classes to check" | exam Closed |
+| **Fees fall due** | invoices fall due this week, or overdue grew (finance summary) | "NPR 4.2 lakh falls due this week · 120 families" + owed bar | 7 days before a due date |
+| **Staff away** | leave covers today and classes need cover (People leave window) | "3 staff away · 5 classes need cover" + faces | school day morning |
+| **Admissions** | new enrollments this term (academics overview) | "18 new students this month" + faces | admission window, if the school sets one |
+| **Set-up incomplete** | a school year, calendar or fee setup is missing (existing settings checks) | "Finish setting up 2083 · 2 steps left" | until done |
+| **Quiet day** | none of the above | "All classes marked · nothing needs you" + the week's attendance | — |
+
+**Ranking.**
+
+1. Anything *time-boxed and still open today* (attendance open, staff away) beats anything weekly.
+2. Then *blocks other people* (results to publish, set-up incomplete).
+3. Then *money due this week*.
+4. Then good news.
+
+A moment past its window drops. The rule set is a pure function `rankMoments(signals, now) → Moment[]` in the shell with unit tests per row. No server change.
+
+**Layout.**
+
+```
+Tuesday · 16 Mangsir                  (A)
+Hillside School ▾
+
+┌ NOW ────────────────────────────────┐
+│ ◔ 38 of 41 classes marked           │
+│   93% present · usually 91%         │
+│   (AB)(CD)(EF) +2 haven't marked    │
+│ [ See the 3 classes ]               │
+└─────────────────────────────────────┘
+ALSO NOW
+┌─────────────────────────────────────┐
+│ 📝 Term 2 marks · 62% entered      › │  one line each, a small bar
+│ 👥 3 staff away · 5 classes cover  › │
+└─────────────────────────────────────┘
+THIS WEEK            (§11.4 money + students tiles)
+YOUR PEOPLE          (§10.2 block 3)
+```
+
+- **Also now** holds at most two rows, so the screen never turns into a chore list (§10.4).
+- **Principal vs admin.** Same engine. The principal sees one school's moments. The organization admin sees moments summed over schools ("4 of 5 schools marked") and, inside each row, which school is behind.
+- **Live.** The attendance moment refreshes on focus and every 5 minutes while open (the existing query's policy), never faster.
+- **Budget (P6).** The brand card and Also now use reads the Today screen already makes, plus at most one marks-progress read. Total blocking reads stay ≤ 4.
+
+### 11.7 The admin's Schools tab opens Settings: replace it with a Schools hub
+
+**The defect.** The organization admin's second tab, **Schools**, points to `/settings/organization` (`apps/shell/src/lib/phone-persona.ts:63`). So a root tab opens a Settings page:
+
+- it has a "‹ Settings" back button (a tab root never has one);
+- it shows organization structure (districts, authority, groups) instead of what is happening in the schools;
+- with one school, it is a table of one row.
+
+The CEO's words: it "hides the pages and interfaces for what actually is going on in Academics".
+
+**Decision.** Settings → Organization (§11.2) stays as a Settings page, reached from the account sheet and Settings. The Schools tab gets its own screen.
+
+**One school (most tenants today).** An admin with one school gets the **principal's tabs**: Today · Academics · People · Money (`phone-persona.ts`). There is no Schools tab, because there is nothing to choose between.
+
+**Two or more schools: the Schools hub** (new shell route `/schools`, tab root, no back button).
+
+```
+Shree Vidya Network                    (A)
+5 schools · Tuesday · 16 Mangsir
+
+┌──────────────────────────────────────┐
+│ (HS) Hillside School               › │
+│ ◔ 38/41 marked  93% ▁▃▅▇  NPR 68% ◕  │  attendance ring · 7-day spark · collected
+│ Term 2 marks 62% · 2 staff away      │  the school's top moment (§11.6)
+├──────────────────────────────────────┤
+│ (LV) Lakeview Academy   Not marked › │  amber badge only past the deadline
+│ ○ 0/22 marked  —        NPR 54% ◑    │
+└──────────────────────────────────────┘
+ Sorted: needs you first, then by name
+```
+
+- One `MobileCardRow` per school, with two extra lines allowed here only (a hub row, not a table row): the attendance ring and a 7-day sparkline, the collected-of-billed ring (with `billing` access), and the school's top moment from §11.6.
+- Tapping a school makes it the active school and pushes its **Academics overview** (below), with "‹ Schools".
+- Data: the per-school reads the admin home already makes, through `createRequestGate(4)` and `useInView`, so off-screen schools do not load. Above 10 schools this needs an organization summary endpoint: **gap**, filed; until then the hub shows the first 10 by attention and a "Show all" row.
+
+**The Academics overview (principal's Academics tab, and a school opened from the hub).** Route: the academics remote's existing index, `/academics` (`apps/academics/src/router.tsx:76-81` → `routes/overview`). M3b owns its phone layout. On phones it becomes four groups, each a chart with a sentence and a link to the screen behind it:
+
+| Group | Chart (HIG charting, §11.8) | Sentence | Link | Data |
+| --- | --- | --- | --- | --- |
+| **Attendance today** | horizontal bars, one per grade, share present; grades not marked shown as an empty track with "Not marked" | "Grade 4 is lowest today at 81%" | attendance board | `attendance/overview` (one read, already used by M3) |
+| **This term's exams** | one progress bar per exam: marks entered, then results published | "Term 2: 62% of marks entered, 4 days left" | exam | exam list with status; per-exam marks progress (verify it exists in one read; if it needs a read per exam, show status only and file a gap) |
+| **Students** | stacked bar: enrolled by grade; delta this term as text | "612 students · 18 joined and 3 left this term" | students | academics overview; joined/left counts are a **gap** unless the overview returns them |
+| **Needs attention** | none: a list | "6 students away 3+ days" · "2 classes without a teacher" | filtered lists | existing alerts (`useHomeAlerts`) |
+
+### 11.8 Charts (Apple HIG: *Charts* and *Charting data*)
+
+Read from Apple's pages on 30 Nov 2026: [Charts](https://developer.apple.com/design/human-interface-guidelines/charts) and [Charting data](https://developer.apple.com/design/human-interface-guidelines/charting-data). Each rule below names the HIG guidance it applies.
+
+| # | EdForge rule | HIG basis |
+| --- | --- | --- |
+| C-1 | **Chart only what needs analysing.** A trend, the state of something that changes over the day, or a comparison across grades or schools gets a chart. A count that needs no interpretation stays a number in a sentence; a list people search and sort stays a list. | *Charting data*: not every collection of data needs a chart; use a list or table when people only need the data. |
+| C-2 | **Sentence first.** Every chart sits under a one-line summary of what it shows ("Grade 4 is lowest today at 81%"), the way Weather heads its forecast. | *Charting data*: descriptive headline or summary; *Charts*: summarize the main message. |
+| C-3 | **Familiar marks only:** bars to compare grades or schools and to show daily totals; a line or sparkline for change over time, with a point on today; a progress ring only for a share of a known whole (classes marked, money collected of billed). No pies beyond two parts, no gauges, no 3D. The ring is our one novel mark, so the first time it appears it is labelled in words. | *Charts*: bar, line and point marks; combine line and point. *Charting data*: prefer common types; teach novel ones (Activity rings). |
+| C-4 | **Axes by meaning.** Attendance and collection shares use a fixed 0–100% range everywhere. Counts (students, payments) use a dynamic range, with bars starting at zero. Tick labels follow 0, 25, 50, 75, 100. | *Charts*, Axes: fixed vs dynamic range; zero lower bound for bars; familiar tick sequences. |
+| C-5 | **Data is the loudest thing.** Light grid lines (at most three), short labels, units in the title not on the axis, plot area as wide as the card on a phone. Y labels sit on the trailing side so the chart's leading edge lines up with the text above it. | *Charts*: visual hierarchy, compact environments, align with surrounding elements. |
+| C-6 | **Small chart, then big chart, same look.** A Today tile shows a small chart; tapping it opens the full version with the same marks, colours and summary style (Health Trends). Every attendance chart in the app looks like every other attendance chart. | *Charting data*: match size to function; consistency across charts; continuity for the same data. |
+| C-7 | **Never colour alone.** Status is always also a word or a shape: a not-marked grade is an empty track labelled "Not marked"; overdue money carries the word "overdue". Stacked bars have 2px separators. One series uses `--tint`; categories use `useV2ChartColors()`. | *Charts*, Color: don't rely only on colour; separate contiguous areas. |
+| C-8 | **Interaction is a bonus, never a requirement.** Full charts let people touch and drag across the whole plot area (not tiny marks) to read a value, as in Stocks. Nothing important is only visible on touch: the summary and labels already say it. Tiles on Today are not interactive charts; the whole tile is one link. | *Charts*: don't require interaction for critical information; expand the hit target to the plot area. |
+| C-9 | **Accessible like text.** On the web we have no Audio Graphs, so each chart provides: an `aria-label` naming the chart type, what it measures and its range; the summary sentence; and a visually hidden list of its values ("Grade 1, 96 percent present"), grouped sensibly (per grade, not per student). A small chart inside a tile gets one short label. Keyboard focus moves along the X axis in order. | *Charts*, Enhancing accessibility: labels per important element or group, one label for small preview charts, a logical navigation path. |
+| C-10 | **Announce changes.** When a live figure changes (a class gets marked), the number animates, and an `aria-live="polite"` region says it once ("39 of 41 classes marked"). With reduced motion, no animation, the announcement stays. | *Charts*: help people notice important changes, beyond animation. |
+| C-11 | **Nepal and bandwidth.** Devanagari digits, lakh and crore, labels never rotated. Charts are SVG drawn from data the screen already has; no chart library on Today's first paint. Under Data Saver or ≤ 3G, a chart shows as its sentence. | EdForge P5, P6 |
+
+### 11.9 Writing (Apple HIG: *Writing*)
+
+[Writing](https://developer.apple.com/design/human-interface-guidelines/writing), read 30 Nov 2026. EdForge's voice is already plain words (P5). The HIG adds these, checked against `packages/i18n/src/locales/en`:
+
+| # | Rule | HIG basis | What we have today |
+| --- | --- | --- | --- |
+| W-1 | **Tap, not click.** Copy that names a gesture says tap on touch devices; better, it names the action ("Save to apply"). | Write for how people use each device. | 16 strings say "click", for example "click Save to apply" (branding) and "click to undo" |
+| W-2 | **No "we" in errors.** Say what happened and what to do: "Couldn't save the branding. Check your connection and try again." | Avoid "we"; "Unable to load content" is clearer. | 101 strings start with "We couldn't / We can't / We're" |
+| W-3 | **No "oops", no robot words.** Errors sit next to the problem, blame no one and say how to fix it: "Enter the 6-digit code from your app" instead of "Invalid verification code". | Clear error messages; avoid interjections and "Invalid name". | 4 "oops"/"uh-oh"; 1 "Invalid …" |
+| W-4 | **Buttons are verbs.** "Record payment", "Take attendance", "See the 3 classes". Flows start with "Get started", step with "Next" (or the next step's name) and end with "Done", the same across the app. | Be action oriented; consistent multi-step language. | Mostly met; audit as each wave touches its strings |
+| W-5 | **"Your" sparingly and consistently.** Section headers drop it: "This morning", "Your day" → "Today's classes", "Your people" → "People". Keep it only where ownership matters ("Your two-step sign-in is off" vs another person's). | Use possessive pronouns sparingly and consistently. | §10.2 headers use "Your" throughout; §11.5 already drops it from the card eyebrow |
+| W-6 | **Empty states give the next step**, with a button, and never hold information that will vanish. | Provide clear next steps on blank screens. | Required by `EmptyState` (§10.5) |
+| W-7 | **Point to settings with a link**, not directions ("Go to Settings → School → Attendance"). | Direct link instead of describing location. | Met on Today ("Your two-step sign-in is off" links to Security); check Finance/People "no school" screens use the P10 helper |
+| W-8 | **Field hints show the format.** "98XXXXXXXX", "Due date, BS", next to the field, with the fix in the error. | Show hints in text fields. | Wave by wave |
+| W-9 | **Sentence case everywhere** in English (titles, buttons, headers). Nepali has no case; R3-1 removes forced caps. | Pick capitalization rules and apply them consistently. | Mostly met; group headers are uppercased by CSS (allowed in `en` only) |
+
+A string sweep for W-1 to W-3 is one PR per namespace (`common`, `settings`, `nav`, `dashboard`, then each module's own), with `ne` updated in the same PR (P5).
+
+### 11.10 Focused task screens (Apple HIG: *Going full screen*)
+
+[Going full screen](https://developer.apple.com/design/human-interface-guidelines/going-full-screen), read 30 Nov 2026. On the web we cannot hide the browser, but §10.1 already gives task screens (take attendance, mark entry, the fee counter, a classroom step) a focused mode with no tab bar. The HIG's guidance for distraction-free tasks becomes these rules:
+
+| # | Rule | HIG basis |
+| --- | --- | --- |
+| F-1 | **Focus only for an in-depth task.** A screen is a task screen only when it has one job and a save at the end (`isTaskScreen`, `phone-persona.ts`). Lists, overviews and Today keep the tab bar. | Support full-screen when it suits an in-depth task. |
+| F-2 | **Everything needed to finish stays on screen.** The save bar, the counts and the one action never hide while the task is open, including while the keyboard is up (the toolbar above the number pad, §10.4). | Keep essential controls available without leaving full screen. |
+| F-3 | **The way out is always visible.** "‹ {where you came from}" stays in the top bar. Android back and the edge swipe work as normal; we never intercept or delay them, except that back closes an open sheet first (§10.5). Unsaved work is kept as a draft (C7), so leaving never loses it. | Let people choose when to exit; keep the system gesture. |
+| F-4 | **Don't kick people out.** Saving does not jump to another screen. It confirms in place with a `Toast`, and offers the natural next step ("Next class", "Next student"). | People don't expect full screen to end on its own. |
+| F-5 | **Resume where they left off.** Coming back to the app, or reopening the task, restores the draft, the scroll position and the focused row. | Help people resume after switching away. |
+| F-6 | **Same layout, more room.** Hiding the tab bar gives the list more rows; it never changes which controls appear. Landscape keeps the same pieces in one row. | Adjust proportions, not content; avoid jarring transitions. |
+
+### 11.11 Settings (Apple HIG: *Settings*)
+
+[Settings](https://developer.apple.com/design/human-interface-guidelines/settings), read 30 Nov 2026.
+
+| # | Rule | HIG basis | EdForge consequence |
+| --- | --- | --- | --- |
+| ST-1 | **Settings hold general, rarely changed choices.** | Put infrequently changed settings in the settings area. | Organization structure, school setup, fee setup and roles live in Settings, behind the account sheet. **Settings is never a tab** (§10.3), which is why the admin's Schools tab must not open Settings → Organization (§11.7). |
+| ST-2 | **Task options live in the task.** | Prefer task-specific options in the screens they affect. | Filters, sort and grouping are in each list's `FilterSheet`, never a settings page. Attendance per class options (for example the default status) stay on the attendance screen. |
+| ST-3 | **Good defaults, few settings.** | Defaults for most people; minimize settings. | Archetype defaults (DR-002/DR-003) already set currency, calendar, week and language. A new setting needs a reason no default can cover. |
+| ST-4 | **Don't ask what you can detect.** | Avoid asking for setup you can get otherwise. | Dark mode and language start from the device (`prefers-color-scheme`, `navigator.language` → `en`/`ne`). |
+| ST-5 | **Respect device-wide settings.** | Don't add redundant versions of system settings. | **Conflict with §10.3.** The account sheet's dark-mode icon has no "match device" state ("no Auto option"), so once tapped, EdForge stops following the phone. Proposal: the default is "match device"; the icon still flips light/dark in one tap; a long-press, or a "Match this device" row in Preferences, returns to following the phone. Reduced motion, text size and contrast always come from the device and never get an EdForge switch. |
+| ST-6 | **Link straight to the setting.** | Provide a direct link to a setting. | Every "turn this on" message links to the exact page and tab (P10 helper), as the two-step row on Today already does. |
+
+### 11.12 Wave deltas
+
+**People (M4).** §5.4 stays the blueprint. M4 adds:
+
+- P10 at `routes/attendance.tsx:119` and `PeopleLayout.tsx:67`;
+- the people baseline from `scripts/hig-ratchet/people.json` (tables 3, overlays 7, headless dialogs 2, crayon 97, palette 20, accent props 20) → 0;
+- the `staff/detail.tsx` sections table and the six staff dialogs (`AssignToSchoolModal`, `ArchiveStaffDialog`, `TrainingModal`, `CredentialModal`, `CreateLeaveModal`, `EditAssignmentModal`) as sheets.
+
+`StaffList` and `LeaveList` already branch on `useIsPhone()`; M4 replaces those cards with `MobileCardRow` (§5.4).
+
+**Finance (M2b).** M2 shipped the counter, receipt and student account. Thirteen files still render a `<table>` on phones, and eight overlays lack `presentation`. Column mapping for each list:
+
+| Screen (component) | title | meta | trailing | Tap |
+| --- | --- | --- | --- | --- |
+| Invoices (`InvoicesList`) | student, with face | "INV-0412 · Due 20 Mangsir" | amount; badge only for Overdue, Draft, Cancelled | invoice |
+| Payments (`PaymentsList`) | student, with face | "R-1182 · Cash · 11:40" | amount; "Voided" badge | receipt |
+| Agreements (`AgreementsList`) | student or family | plan · "from Baisakh" | badge when not active | agreement |
+| Credit notes (`CreditNotesList`) | student | number · reason | amount | credit note |
+| Repeats (`RepeatsList`) | repeat name | "Every month · next 1 Poush" | copies made | repeat |
+| Fee structures (`FeesList`, `FeesSheet`) | fee | grades · how often | amount | fee |
+| Discount rules (`DiscountRulesList`) | rule | "10% · siblings" | "Off" badge when inactive | rule |
+| Invoice lines (`InvoiceLineItemsCard`) | — | — | — | `ListRow` label / value, total row bold |
+
+Agreement detail, new agreement and change agreement keep their flows. On phones their inner tables become row lists. Overlays to move to `presentation="auto"`: `FinanceDrawerShell` (this one change covers every quick look), `BillDialogs`, `BillNotices`, `BillStudentsPage`, `CancelCopiesDialog`, `AuditExportDialog`, `useInvoiceActions`, `CancelOldDraftsDialog`. Also P10 at `FinanceLayout.tsx:298`.
+**Finance overview on phones (M2b).** `routes/overview.tsx` keeps its data and becomes one grouped screen:
+
+1. A `SearchBar` "Find a student" at the top (counter-first, R2a), replacing `OverviewSearch`.
+2. The money tiles from §11.4 in place of `OverviewBand` (collected of billed with its ring; owed with the overdue bar). The year is the subtitle, with no hued `YearChip`.
+3. **Needs you** (`NeedsYou`) as at most three `ListRow`s, each pushing to the filtered list.
+4. **Latest** (`Latest`) as a `MobileCardList` of recent payments with faces, each pushing to its receipt (`PhoneReceipt`).
+5. The trailing `+` opens Record payment (`PhoneCounter`).
+
+**Payments and Invoices on phones (M2b).**
+
+| Part today | Phone |
+| --- | --- |
+| `PaymentsBand` / `InvoicesBand` | One group header: "Mangsir · NPR 4.2 lakh · 118 payments" or "Mangsir · 312 invoices · 41 overdue". The month opens a `PickerSheet`. |
+| `SearchPill` + `PillSelect`s / `InvoicesToolbar` | `SearchBar` + `FilterSheet` (payments: method, status; invoices: status, grade, fee). |
+| `PaymentsList` / `InvoicesList` | `MobileCardList` with the mapping above, cursor paging ("Show 25 more"). |
+| `RepeatsTray` | One row at the top: "3 repeats scheduled ›", pushing to repeats. |
+| `SelectionContextBar` (bulk) | Larger screens only (§9 phone-scope cuts). |
+| `PaymentQuickLook` / `InvoiceQuickLook` (asides) | Not on phones: tap pushes the receipt or the invoice, the same as `?sel=` on desktop. |
+
+
+**Academics (M3b).** M3b is new: the academics screens left after #725. Re-count with `pnpm check:hig` once #725 merges. Today the screens #725 leaves with desktop layouts on phones are:
+
+- curriculum: `CourseDetailView`, `GradeMapTab`;
+- student profile: `OverviewTab` and `ScheduleTab`. §6.3 already lists `ScheduleTab.tsx` for deletion in M3, but #725 does not touch it, so raise it on #725;
+- classroom roster editing: `RosterWorkspace` (larger screens only, with a plain note on phones);
+- overview widgets: `AttendanceTrendWidget`, `EnrollmentDistributionChart`, which become a chart plus sentence (§11.4);
+- `routes/grades/report-card.tsx` and `ReportCardPrint`: print layouts are exempt from P1. On phones they offer Download PDF instead of a print preview that scrolls sideways.
+- **Students sections:** Families, Guardians and Enrollments still render the desktop page on phones after #725 (blueprint below).
+
+**Students sections on phones (M3b, after #725).** #725 makes the list the phone's Students screen. The other three sections need phone screens too, without bringing back a tab strip (§0 rule 2):
+
+- **Reaching them.** The top of `PhoneStudents` gets one group, **Records**, with three `ListRow`s: Families · 214, Guardians, Enrollments · "3 waiting" (a warning-tone value only when something waits). Each pushes its existing URL (`?tab=families`, `?tab=guardians`, `?tab=enrollments`) as a screen with "‹ Students". No route changes.
+- **Actions.** On phones the three hued action buttons go. Add student is the screen's trailing `+`. Reports moves into a `MoreMenu`. Import (a CSV upload) stays on larger screens; the menu says so in words.
+- **Families:** `MobileCardRow`s. **leading:** an `AvatarStack` of the children; **title:** the family name; **meta:** "3 children · Grades 2, 5 and 7"; no trailing. Tap opens the family as a sheet: guardians (with `tel:` rows) and children (pushing to each student).
+- **Guardians:** **leading:** face; **title:** name; **meta:** "Mother of Asha and Bikash"; **trailing:** a warning badge "No phone" only when there is no contact number. Tap opens a sheet with call and message rows and the children.
+- **Enrollments:** a segmented control Waiting / Recent. **title:** student (face); **meta:** "Grade 5 · applied 12 Mangsir"; **trailing:** a status badge. Tap opens a decision sheet with the existing approve and decline actions (writes as today).
+- Column mapping for the PR lists every current column and where it went (§3.3).
+
+### 11.13 Shell and Settings, beyond S-1 and S-2
+
+| Screen | Finding | Spec |
+| --- | --- | --- |
+| `/people/access` (`users-access/PeopleViews.tsx`) | Raw table | `MobileCardRow`: title name (face), meta the roles in words, trailing "Invite expired" or "No 2-step" badge |
+| Year end (`year-end/PromoteStep.tsx`) | Raw table | Larger screens only; on a phone a plain note and a link to continue later |
+| Today (`home/AttendanceBySectionCard.tsx`) | Raw table | Replaced by §11.4 |
+| Parent invoice (`payments/InvoiceDetail.tsx`) | Raw table | Same line list as Finance's invoice lines (parents are out of scope for the programme; P2) |
+| 25 shell `Modal`/`Drawer` call sites | No `presentation` | Settings and Users & access first: `LEAForm`, `SEASetupForm`, `QuickSchoolReassign`, `ConfirmDeleteModal` (→ `ConfirmSheet`), `TwoStepSetupModal`, `InvitePersonDialog`, `SchoolRoleDialogs`, `UserAccountDialogs`, `BulkAccessDialogs` |
+
+### 11.14 Order
+
+```
+PR-S1 (navigation fix, alone; touches packages/ui, apps/shell, one line per remote router)
+  └─► Shell/Settings phone pass (S-2, §11.13, R3-2)  ┐
+      Today v2 + Schools hub (§11.4–§11.8, R3-5)     ├─ in parallel, disjoint files
+      PR-A follow-up: R3-1 Nepali caps (packages/theme)┘
+M3 (#725) ─► M3b        M2 ─► M2b        M4 (with §11.12 deltas)
+```
+
+PR-S1 goes first because every module wave's e2e walks out of its module through the account sheet. It touches each remote's `router.tsx` by one line, so it waits until #725 merges, or rebases onto it.
+
+### 11.15 Live walkthrough checklist
+
+The next polish wave works through this list to close every remaining desktop-on-phone gap. Each screen is walked on the **internal-dev tenant only** at 390 × 844, 360 × 740, 727 × 400, iPad (768–1023) and desktop (≥ 1024), in light, dark and `ne`. A row is done when every box is ticked and the "Pass when" column holds. New findings get a new row and a backlog ID.
+
+**Every screen, every viewport: the standard checks.**
+
+1. No sideways scroll (P4).
+2. No module tab strip, pill strip or second nav on phones (§0 rule 2).
+3. No `<table>` on phones (§0 rule 4).
+4. Every overlay is a sheet on phones (§0 rule 5).
+5. Every tap target ≥ 44px; every field ≥ 16px (§0 rule 7).
+6. Status colours only for status; no crayons (P2).
+7. Faces on every person row (P9).
+8. Nepali: Devanagari digits, no caps or tracking, nothing truncated that matters (R3-1, C5).
+9. Leaving the screen through the account sheet and the back gesture lands where expected (P10, F-3).
+10. Copy follows W-1 to W-9.
+
+**Screens.** Routes are traced to the component they render (DR-029).
+
+| # | Screen | Route → component | Gap found (code or CEO) | Pass when | Backlog |
+| --- | --- | --- | --- | --- | --- |
+| L1 | Account sheet → Preferences, from inside a module | `PhoneAccountSheet.tsx:131` | 404 at `/finance/settings/preferences` (CEO, iPhone) | §11.1 acceptance | SH-01 |
+| L2 | Settings → Organization | `/settings/organization` → `pages/settings/organization.tsx` | 4-column table, rail below the list, two header buttons, inline red Delete (CEO, iPhone) | §11.2 blueprint | SH-02 |
+| L3 | Today: At a glance | `/home` → `home/phone/SchoolToday.tsx` | Bare numbers with no meaning or trend (CEO) | §11.4 tiles | TD-01 |
+| L4 | Today: app bar | `layout/PhoneHeader.tsx:94-105` | "Today" repeats the tab; the school name hides in the card eyebrow (CEO) | §11.5 header | TD-02 |
+| L5 | Today: brand card | `SchoolToday.tsx` (`SchoolMorningCard`) | One fixed card for every situation; "No attendance marked yet" in large type at the start of the day (CEO) | §11.6 ranked stack | TD-03 |
+| L6 | Admin tab **Schools** | `lib/phone-persona.ts:63` → `/settings/organization` | A tab root opens a Settings page with "‹ Settings" (CEO) | §11.7 Schools hub | TD-04 |
+| L7 | Students → **Families** | `/academics/students?tab=families` → `routes/students/index.tsx:99-101` → `FamiliesTab.tsx` | After #725 only the Students list has a phone screen; this section keeps the desktop page on phones: line `Tabs` strip, three action buttons, desktop layout (`index.tsx` on #725: "the other sections keep their page for now") | §11.12, Students sections blueprint | AC-07 |
+| L8 | Students → **Guardians** | `?tab=guardians` → `index.tsx:103-105` → `GuardiansTab.tsx` | Same, plus a raw `<table>` | Same | AC-07 |
+| L9 | Students → **Enrollments** | `?tab=enrollments` → `index.tsx:95-97` → `EnrollmentsTab.tsx` | Same, plus a raw `<table>` | Same | AC-07 |
+| L10 | Finance **Overview** | `/finance` → `apps/finance/src/routes/overview.tsx` | No phone branch: `OverviewBand`, `NeedsYou`, `Latest`, `OverviewSearch` and a hued `YearChip` render as on desktop | §11.12, Finance overview blueprint | FI-06 |
+| L11 | Finance **Payments** | `/finance/payments` → `routes/billing/payments/index.tsx` | No phone branch: `PaymentsBand`, `SearchPill` and two `PillSelect`s, `PaymentsList` table, `SelectionContextBar`, `PaymentQuickLook` aside | §11.12 mapping + Payments blueprint | FI-01 |
+| L12 | Finance **Invoices** | `/finance/invoices` → `routes/billing/invoices/index.tsx` | No phone branch: `InvoicesBand`, `InvoicesToolbar`, `InvoicesList` table, `RepeatsTray`, `SelectionContextBar`, `InvoiceQuickLook` aside | §11.12 mapping + Invoices blueprint | FI-01 |
+| L13 | CEO screenshot **IMG_0393** | to trace | Not yet logged: the image was not shared with the audit session. Paste it (crop out tenant data) or describe it, and this row gets its route, gap and backlog ID | — | XC-02 |
+| L14 | CEO screenshot **IMG_0394** | to trace | Same as L13 | — | XC-02 |
+
+**Walk record.** Fill one line per screen as it is walked. No screenshots with tenant data in the repo (DR-022).
+
+| # | 390 | 360 | 727 | iPad | Desktop | Dark | `ne` | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L1–L14 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | |
+
+### 11.16 Decisions requested (revision 3)
+
+1. **Approve P10** and PR-S1 as a small PR that runs alone and touches one line in each remote `router.tsx` (§6.2 reserves those files).
+2. **Approve the Organization phone blueprint (§11.2)**, including moving "Move to another municipality" from the row to the school's page.
+3. **Approve Today v2 (§11.4–§11.6):** sentence + number + comparison tiles, dropping Open classrooms as a tile, the header with the school as title and the BS date as caption, the ranked "Now" stack, and no money-pace insight until the backend gap is filled.
+4. **Approve the Schools hub (§11.7):** admins with one school get the principal's tabs; admins with 2+ schools get `/schools`; Settings → Organization leaves the tab bar.
+5. **Approve the HIG rule sets (§11.8–§11.11):** charts C-1 to C-11, writing W-1 to W-9 with a string sweep per namespace, focused task screens F-1 to F-6, settings ST-1 to ST-6.
+6. **Dark mode follows the device by default (ST-5)**, reversing §10.3's "no Auto option".
+7. **Approve R3-1:** one theme rule for Nepali caps instead of per-file fixes.
+8. **Approve M3b** as a named follow-up to M3, scoped once #725 merges.
