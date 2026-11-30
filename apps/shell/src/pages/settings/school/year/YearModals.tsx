@@ -45,10 +45,10 @@ export function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
+      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-2xl shadow-xl p-5">
         <h2 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-3">{t('academicSetup.yearModal.createTitle')}</h2>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
             <div>
               <DateInput
                 label={t('academicSetup.fields.startDate')}
@@ -96,7 +96,7 @@ export function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, 
             />
           </Field>
 
-          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)]">
+          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)]">
             <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--text-tertiary))] mt-0.5 flex-shrink-0" />
             <p className="text-xs text-[rgb(var(--text-tertiary))] leading-relaxed">
               {t('academicSetup.yearModal.planningNoticePrefix')}{' '}
@@ -106,13 +106,13 @@ export function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, 
           </div>
 
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+            <button type="button" onClick={onClose} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
               {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoading || !name || !startDate || !endDate}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
+              className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
             >
               {isLoading ? t('academicSetup.actions.creating') : t('academicSetup.actions.createAcademicYear')}
             </button>
@@ -159,7 +159,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
+      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-2xl shadow-xl p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-[rgb(var(--text-primary))]">
             {canEdit ? t('academicSetup.yearModal.editTitle') : t('academicSetup.yearModal.viewTitle')}
@@ -167,7 +167,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
             year.status === 'planning' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
               : year.status === 'active' ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]'
-              : 'bg-[rgba(255,255,255,0.06)] text-[rgb(var(--text-tertiary))]'
+              : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
           }`}>
             {t(`academicSetup.status.${year.status}`, { defaultValue: year.status?.charAt(0).toUpperCase() + year.status?.slice(1) })}
           </span>
@@ -183,7 +183,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
             <div>
               <DateInput
                 label={t('academicSetup.fields.startDate')}
@@ -207,7 +207,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
           </div>
 
           {!canEdit && (
-            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)]">
+            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)]">
               <Lock className="w-3.5 h-3.5 text-[rgb(var(--text-tertiary))] mt-0.5 flex-shrink-0" />
               <p className="text-xs text-[rgb(var(--text-tertiary))]">
                 {t('academicSetup.yearModal.lockedNotice', { status: t(`academicSetup.status.${year.status}`, { defaultValue: year.status }) })}
@@ -216,7 +216,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
           )}
 
           {canEdit && (
-            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)]">
+            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)]">
               <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--text-tertiary))] mt-0.5 flex-shrink-0" />
               <p className="text-xs text-[rgb(var(--text-tertiary))]">
                 {t('academicSetup.yearModal.activationLocksNotice')}
@@ -225,14 +225,14 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
           )}
 
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+            <button type="button" onClick={onClose} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
               {canEdit ? t('common.cancel') : t('common.close')}
             </button>
             {canEdit && (
               <button
                 type="submit"
                 disabled={isLoading || !name || !startDate || !endDate}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
+                className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
               >
                 {isLoading ? t('academicSetup.actions.saving') : t('common.saveChanges')}
               </button>
@@ -262,7 +262,7 @@ export function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoadi
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
+      <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-2xl shadow-xl p-5">
         <h2 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-2">{t('academicSetup.activate.title')}</h2>
         <p className="text-xs text-[rgb(var(--text-secondary))] mb-3">
           {t('academicSetup.activate.intro')} <strong>{yearName(year, calendarSystem)}</strong>. {t('academicSetup.activate.actionLeadIn')}
@@ -288,13 +288,13 @@ export function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoadi
         </div>
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+          <button onClick={onClose} className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
             {t('common.cancel')}
           </button>
           <button
             onClick={onConfirm}
             disabled={isLoading}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
+            className="phone:min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
           >
             {isLoading ? t('academicSetup.actions.activating') : t('academicSetup.actions.activateYear')}
           </button>

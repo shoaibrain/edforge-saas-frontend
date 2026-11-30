@@ -75,8 +75,8 @@ export function HolidaysPanel({ schoolId, yearId, yearStart, yearEnd, calendarSy
   }
 
   return (
-    <div className="mt-3 bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-      <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between gap-3">
+    <div className="mt-3 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-[rgb(var(--border-primary)/0.2)] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('academicSetup.holidays.title')}</h3>
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('academicSetup.holidays.description')}</p>
@@ -201,7 +201,7 @@ function AddHolidayModal({ schoolId, yearId, yearStart, yearEnd, calendarSystem,
         <Field label={t('academicSetup.holidays.name')} required>
           <Input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={100} />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
           <DateInput label={t('academicSetup.holidays.date')} value={date} onChange={setDate} calendarSystem={calendarSystem} error={dateError} className="w-full" />
           <DateInput label={t('academicSetup.holidays.endDate')} value={endDate} onChange={setEndDate} calendarSystem={calendarSystem} error={endError} className="w-full" />
         </div>

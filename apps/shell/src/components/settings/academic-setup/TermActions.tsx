@@ -161,7 +161,7 @@ function TermEditModal({ session, gradingPeriod, calendarSystem, isPending, onCl
           onChange={v => { if (v) setDescriptor(v as TermDescriptor) }}
           options={TERM_DESCRIPTORS.map(value => ({ value, label: t(`academicSetup.termDescriptors.${value}`) }))}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
           <DateInput label={t('academicSetup.fields.beginDate')} value={beginDate} onChange={setBeginDate} calendarSystem={calendarSystem} className="w-full" />
           <DateInput
             label={t('academicSetup.fields.endDate')}

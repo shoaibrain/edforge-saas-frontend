@@ -29,10 +29,11 @@ const buttonVariants = cva(
         link: 'text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
       },
       size: {
-        sm: 'h-8 px-3 text-sm rounded-lg gap-1.5',
-        md: 'h-10 px-4 text-sm rounded-lg gap-2',
+        // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
+        sm: 'h-8 phone:h-11 px-3 text-sm rounded-lg gap-1.5',
+        md: 'h-10 phone:h-11 px-4 text-sm rounded-lg gap-2',
         lg: 'h-12 px-6 text-base rounded-xl gap-2',
-        icon: 'h-10 w-10 rounded-lg',
+        icon: 'h-10 w-10 phone:h-11 phone:w-11 rounded-lg',
       },
     },
     defaultVariants: {

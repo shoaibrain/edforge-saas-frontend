@@ -90,8 +90,8 @@ export function ClassPeriodsPanel({ schoolId, canCreate, canEdit, canDelete }: C
   }
 
   return (
-    <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl mt-3 overflow-hidden">
-      <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between">
+    <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl mt-3 overflow-hidden">
+      <div className="px-4 py-3 border-b border-[rgb(var(--border-primary)/0.2)] flex items-center justify-between">
         <div>
           <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('academicSetup.classPeriods.title')}</h3>
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('academicSetup.classPeriods.description')}</p>

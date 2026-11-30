@@ -76,7 +76,7 @@ export function AddressArraySection({ name = 'addresses' }: AddressArraySectionP
           </button>
 
           {/* Row 1: Type + Street */}
-          <div className="grid grid-cols-3 gap-3 pr-8">
+          <div className="grid grid-cols-3 phone:grid-cols-1 gap-3 pr-8">
             <SelectField
               name={`${name}.${index}.addressTypeDescriptor`}
               label={t('organization.form.type')}
@@ -91,7 +91,7 @@ export function AddressArraySection({ name = 'addresses' }: AddressArraySectionP
           </div>
 
           {/* Row 2: Apt + City */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 phone:grid-cols-1 gap-3">
             <TextField
               name={`${name}.${index}.apartmentRoomSuiteNumber`}
               label={t('organization.form.aptSuite')}
@@ -106,7 +106,7 @@ export function AddressArraySection({ name = 'addresses' }: AddressArraySectionP
           </div>
 
           {/* Row 3: State + Zip */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
             <SelectField
               name={`${name}.${index}.stateAbbreviationDescriptor`}
               label={t('organization.form.state')}

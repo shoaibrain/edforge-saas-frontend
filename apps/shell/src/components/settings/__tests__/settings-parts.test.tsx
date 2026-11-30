@@ -36,6 +36,19 @@ afterEach(() => {
 })
 
 describe('Settings parts', () => {
+  it('phones: a row stacks its control under the label', () => {
+    render(<SettingsRow title="Clock" action={<button type="button">24-hour</button>} />)
+    const row = screen.getByRole('group', { name: 'Clock' })
+    expect(row.className).toContain('phone:grid-cols-1')
+  })
+
+  it('phones: the save bar clears the home indicator and gives each action half the width', () => {
+    render(<UnsavedChangesBar isDirty onReset={() => {}} onSave={() => {}} />)
+    const bar = screen.getByRole('region')
+    expect(bar.className).toContain('var(--safe-bottom)')
+    for (const button of within(bar).getAllByRole('button')) expect(button.className).toContain('phone:flex-1')
+  })
+
   it('frame: a heading for screen readers and one lead line', () => {
     render(
       <SettingsFrame title="Preferences" lead="How EdForge looks and reads for you.">

@@ -51,3 +51,24 @@ test.describe('Settings on phones — teacher', () => {
     await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(3)
   })
 })
+
+test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  for (const path of ['/settings/account', '/settings/preferences', '/settings/security', '/settings/workspace']) {
+    test(`${path}: no sideways scroll, 16px fields, 44px buttons @phone`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.getByRole('link', { name: 'Back to Settings' })).toBeVisible()
+      await expectNoHorizontalOverflow(page)
+      const main = page.getByRole('main')
+      const sizes = await main
+        .locator('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea')
+        .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => parseFloat(getComputedStyle(e).fontSize)))
+      for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16)
+      const heights = await main
+        .getByRole('button')
+        .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => e.getBoundingClientRect().height))
+      for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
+    })
+  }
+})

@@ -36,8 +36,8 @@ export function UnpairedGradingPeriods({ schoolId, yearId, periods, calendarSyst
   }
 
   return (
-    <div className="mt-3 bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-      <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)]">
+    <div className="mt-3 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-[rgb(var(--border-primary)/0.2)]">
         <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('academicSetup.gradingPeriods.unpairedTitle')}</h3>
         <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('academicSetup.gradingPeriods.unpairedDescription')}</p>
       </div>
