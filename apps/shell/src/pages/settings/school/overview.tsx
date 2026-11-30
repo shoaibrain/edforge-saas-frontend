@@ -292,13 +292,13 @@ function Areas({ school, schoolId, isAdmin, language }: { school: SchoolRecord; 
         chip={aboutComplete ? { text: t('schoolPages.overview.chip.complete'), tone: 'done' } : { text: t('schoolPages.overview.chip.missing'), tone: 'todo' }}
       />
       <AreaCard
-        to="/settings/school/grades"
+        to="/academics/setup/grades"
         icon={BookOpen}
         title={t('schoolPages.overview.areas.grades')}
         summary={t('schoolPages.overview.areas.gradesSub')}
         chip={grades ? { text: t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
       />
-      <AreaCard to="/settings/school/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} />
+      <AreaCard to="/academics/setup/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} />
       <AreaCard
         to="/settings/school/attendance"
         icon={ClipboardCheck}

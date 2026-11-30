@@ -132,7 +132,7 @@ export function useGettingStarted(): GettingStartedState {
         id: 'academic-calendar',
         title: 'Configure academic calendar',
         description: 'Set up your academic year, terms, and school schedule',
-        href: '/settings/organization/academic-years',
+        href: '/settings/school/year',
         icon: CalendarDays,
         completed: !!academicYear,
         blocked: needsSchool,
@@ -142,7 +142,7 @@ export function useGettingStarted(): GettingStartedState {
         id: 'invite-team',
         title: 'Invite team members',
         description: 'Add teachers, administrators, and other staff',
-        href: '/settings/access',
+        href: '/people/access',
         icon: Users,
         completed: false, // Conservative: always show until dismissed
         blocked: false,

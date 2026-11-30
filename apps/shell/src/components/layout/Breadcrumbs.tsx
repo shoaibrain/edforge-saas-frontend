@@ -163,7 +163,7 @@ function isDynamicSegment(segment: string): boolean {
 /**
  * Segments that are route parameters (not standalone routes).
  */
-const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
+const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc', 'setup'])
 
 /** The rest of the URL under a module's splat route, not a route parameter of its own. */
 const SPLAT_PARAMS = new Set(['*', '_splat'])
@@ -326,6 +326,12 @@ export function Breadcrumbs() {
         schoolCrumb,
         ...(pageCrumb ? [{ ...pageCrumb, isCurrentPage: true }] : []),
       ]
+    }
+
+    // Academics › Setup pages (moved from Settings, #711 PR-5) name the page, not the bare segment.
+    if (/^\/academics\/setup\/[^/]+$/.test(pathname) && items.length > 0) {
+      const last = items[items.length - 1]
+      items[items.length - 1] = { ...last, label: tNav(`breadcrumb.schoolPage.${segments[2]}`, { defaultValue: last.label }) }
     }
 
     if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {

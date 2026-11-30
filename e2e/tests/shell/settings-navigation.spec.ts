@@ -65,3 +65,17 @@ test.describe('Settings gating — Teacher', () => {
     await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
   })
 })
+
+test.describe('Moved out of Settings (#711 PR-5) — one-release redirects', () => {
+  test('old Settings URLs land on their new homes, keeping the query @smoke', async ({ page }) => {
+    for (const [from, to] of [
+      ['/settings/access?account=expired', /\/people\/access\?account=expired/],
+      ['/settings/roles', /\/people\/roles$/],
+      ['/settings/school/grades', /\/academics\/setup\/grades$/],
+      ['/settings/school/rooms', /\/academics\/setup\/rooms$/],
+    ] as const) {
+      await page.goto(from, { waitUntil: 'domcontentloaded' })
+      await expect(page, `redirect from ${from}`).toHaveURL(to)
+    }
+  })
+})

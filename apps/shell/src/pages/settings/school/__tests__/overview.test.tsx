@@ -112,7 +112,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     const areas = await screen.findByRole('region', { name: "This school's settings" })
     const links = within(areas).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/settings/school/about', '/settings/school/grades', '/settings/school/rooms', '/settings/school/attendance', '/settings/branding', '/settings/audit'])
+    expect(links).toEqual(['/settings/school/about', '/academics/setup/grades', '/academics/setup/rooms', '/settings/school/attendance', '/settings/branding', '/settings/audit'])
     expect(await within(areas).findByText('Once a day')).toBeInTheDocument()
   })
 

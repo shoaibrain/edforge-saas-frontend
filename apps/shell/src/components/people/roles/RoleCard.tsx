@@ -82,7 +82,7 @@ export function HeldBy({ role, held }: { role: string; held: HeldCount | null })
   const count = held.holders?.get(role) ?? 0
   return (
     <Link
-      to="/settings/access"
+      to="/people/access"
       search={{ schoolRole: role as AbacSchoolRole }}
       className={goLink}
       title={held.holders ? undefined : t(held.kind === 'capped' ? 'rolesPage.heldCappedHint' : 'rolesPage.heldUnavailableHint')}

@@ -133,7 +133,9 @@
     "you": "तपाईं",
     "this-school": "यो विद्यालय",
     "organization": "संस्था",
-    "activity": "गतिविधि"
+    "activity": "गतिविधि",
+    "setup": "सेटअप",
+    "access": "पहुँच"
   },
 
   "module": {
@@ -150,6 +152,7 @@
   },
 
   "breadcrumb": {
+    "setup": "सेटअप",
     "details": "विवरण",
     "agreements": "सम्झौताहरू",
     "credit-notes": "क्रेडिट नोटहरू",
@@ -214,11 +217,11 @@
     "roles": "भूमिका र अनुमति",
     "schoolPage": {
       "about": "विद्यालयको बारेमा",
-      "year": "शैक्षिक वर्ष",
+      "year": "पात्रो र सत्र",
       "grades": "कक्षा र तह",
       "rooms": "कोठा र विभाग",
-      "attendance": "हाजिरीका नियम",
-      "overview": "विद्यालयको सारांश"
+      "attendance": "हाजिरी नीति",
+      "overview": "विद्यालय प्रोफाइल"
     }
   },
   "userMenu": {

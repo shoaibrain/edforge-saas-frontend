@@ -1,5 +1,5 @@
 /**
- * Users & Access (/settings/access): a pulse band of account totals, the
+ * Users & Access (/people/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
  * list or as cards, with Resend or New invite on rows still waiting
  * to sign in, and "More actions" (Change role, Disable or Enable, Delete for
@@ -77,7 +77,7 @@ export default function PeopleSettingsPage() {
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
-      void navigate({ to: '/settings/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
+      void navigate({ to: '/people/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
   )
 

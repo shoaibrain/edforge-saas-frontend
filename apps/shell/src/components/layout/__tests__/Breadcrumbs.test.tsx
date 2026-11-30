@@ -75,4 +75,20 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Students')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByText('*')).toBeNull()
   })
+
+  it('names the Academics › Setup pages moved from Settings, with Setup as a plain crumb', () => {
+    pathname = '/academics/setup/grades'
+    render(<Breadcrumbs />)
+
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics'])
+    expect(screen.getByText('Setup')).toBeInTheDocument()
+    expect(screen.getByText('Grades and classes')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('names People › Users & access', () => {
+    pathname = '/people/access'
+    render(<Breadcrumbs />)
+
+    expect(screen.getByText('Users & access')).toHaveAttribute('aria-current', 'page')
+  })
 })

@@ -43,6 +43,10 @@ import {
   Network,
   CalendarDays,
   ClipboardCheck,
+  Layers,
+  Building2,
+  UserCheck,
+  ShieldUser,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
@@ -479,6 +483,29 @@ const academicsModule: ModuleConfig = {
         },
       ],
     },
+    {
+      // The header school's structure, moved here from Settings (#711 PR-5).
+      id: 'setup',
+      label: 'Setup',
+      items: [
+        {
+          id: 'school-grades',
+          label: 'Grades and classes',
+          icon: Layers,
+          href: '/academics/setup/grades',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'school-rooms',
+          label: 'Rooms and departments',
+          icon: Building2,
+          href: '/academics/setup/rooms',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+      ],
+    },
   ],
 }
 
@@ -568,6 +595,27 @@ const peopleModule: ModuleConfig = {
         // HR Admin nav intentionally omitted — HR administration (payroll,
         // reviews, contracts) is out of scope for V1 and ships in a later
         // release. Don't surface a non-shippable placeholder in the nav.
+      ],
+    },
+    {
+      // Who can sign in, and what each school role can do — moved here from Settings (#711 PR-5).
+      id: 'access',
+      label: 'Access',
+      items: [
+        {
+          id: 'users-access',
+          label: 'Users & access',
+          icon: UserCheck,
+          href: '/people/access',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'rbac-security',
+          label: 'Roles & permissions',
+          icon: ShieldUser,
+          href: '/people/roles',
+          tenantRoles: ['TenantAdmin'],
+        },
       ],
     },
   ],

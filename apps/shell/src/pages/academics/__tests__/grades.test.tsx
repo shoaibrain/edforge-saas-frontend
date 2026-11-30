@@ -1,5 +1,5 @@
 /**
- * Grade levels page (/settings/school/grades), mocked at the apiGet/apiPatch
+ * Grade levels page (/academics/setup/grades), mocked at the apiGet/apiPatch
  * boundary: it shows the header school's grades by their own names, keeps the
  * reporting names behind a disclosure, saves the list in catalog order, and
  * reads only for a role without `gradelevels:edit`.
@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { UserIdentity } from '@edforge/types'
 import { ABACContext, type ABACContextValue } from '@edforge/abac'
 import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
-import { initSchoolPagesI18n } from './school-pages-i18n'
+import { initSchoolPagesI18n } from '@/pages/settings/school/__tests__/school-pages-i18n'
 import { i18n } from '@edforge/i18n'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 

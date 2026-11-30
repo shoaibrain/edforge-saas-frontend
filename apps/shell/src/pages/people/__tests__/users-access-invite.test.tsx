@@ -1,5 +1,5 @@
 /**
- * Invite a person on Users & Access (/settings/access), mocked at the
+ * Invite a person on Users & Access (/people/access), mocked at the
  * apiGet/apiPost boundary with the real wire envelope: the dialog and its
  * checks, POST /users with an Idempotency-Key and then the school role, the
  * EMAIL_IN_USE and idempotency refusals, a retry after a lost answer, and a
@@ -38,7 +38,7 @@ vi.mock('../../../lib/shell-context', () => ({
 import { toast } from 'sonner'
 import { apiGet, apiPost } from '../../../lib/api'
 import { validateAccessSearch } from '../../../lib/users-access'
-import PeopleSettingsPage from '../people'
+import UsersAccessPage from '../access'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 const quiet = { meta: { gracefulDegradation: true } }
@@ -97,7 +97,7 @@ function serve() {
 
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
-  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/access', component: PeopleSettingsPage, validateSearch: validateAccessSearch })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/people/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
   const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -138,7 +138,7 @@ afterEach(() => resetSchoolContext())
 describe('Invite a person', () => {
   it('opens from the header with the intro, both kinds of access explained and no password', async () => {
     const user = userEvent.setup()
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     expect(within(dialog).getByText('They get an email to set their own password. The link lasts 7 days, and you can send a new one from their row.')).toBeInTheDocument()
     const access = within(dialog).getByRole('radiogroup', { name: 'Access' })
@@ -155,7 +155,7 @@ describe('Invite a person', () => {
 
   it('checks the email and names before sending anything', async () => {
     const user = userEvent.setup()
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'not-an-email')
     await user.type(within(dialog).getByRole('textbox', { name: 'First name' }), 'R')
@@ -167,7 +167,7 @@ describe('Invite a person', () => {
 
   it('sends POST /users with an Idempotency-Key, toasts the invite end date and opens the new person', async () => {
     const user = userEvent.setup()
-    const router = renderAt('/settings/access')
+    const router = renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
@@ -185,7 +185,7 @@ describe('Invite a person', () => {
 
   it('invites an organization admin and gives the school role after the account exists', async () => {
     const user = userEvent.setup()
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await user.click(within(dialog).getByRole('radio', { name: /Organization admin/ }))
@@ -202,7 +202,7 @@ describe('Invite a person', () => {
 
   it('asks for the school role once a school is chosen', async () => {
     const user = userEvent.setup()
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: /^School\b(?! role)/ }))
@@ -218,7 +218,7 @@ describe('Invite a person', () => {
       if (url === '/users') return CREATED
       throw refused(403, 'DELEGATION_DENIED', { reason: 'OVERRIDES_ADMIN_ONLY', path: '/users/user-new/roles' })
     })
-    const router = renderAt('/settings/access')
+    const router = renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: /^School\b(?! role)/ }))
@@ -239,7 +239,7 @@ describe('Invite a person', () => {
   it('shows EMAIL_IN_USE under the email and filters the list to it', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(409, 'EMAIL_IN_USE'))
-    const router = renderAt('/settings/access?account=active')
+    const router = renderAt('/people/access?account=active')
     await screen.findByText('Avery Example')
     await user.click(screen.getByRole('button', { name: 'Invite a person' }))
     const dialog = await screen.findByRole('dialog', { name: 'Invite a person' })
@@ -258,7 +258,7 @@ describe('Invite a person', () => {
   it('stops offering the list once the email is changed', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(409, 'EMAIL_IN_USE'))
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
@@ -270,7 +270,7 @@ describe('Invite a person', () => {
   it('maps INVALID_IDEMPOTENCY_KEY to plain words', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(400, 'INVALID_IDEMPOTENCY_KEY'))
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
@@ -280,7 +280,7 @@ describe('Invite a person', () => {
   it('maps IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY to plain words and sends a fresh key next time', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValueOnce(refused(409, 'IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY'))
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
@@ -294,7 +294,7 @@ describe('Invite a person', () => {
   it('retries a lost answer with the same key, even from a reopened dialog', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
-    renderAt('/settings/access')
+    renderAt('/people/access')
     let dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
@@ -314,7 +314,7 @@ describe('Invite a person', () => {
   it('puts a validation refusal beside its field', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(400, undefined, { message: 'Validation failed', errors: [{ path: ['lastName'], message: 'String must contain at least 2 character(s)', code: 'too_small' }] }))
-    renderAt('/settings/access')
+    renderAt('/people/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)

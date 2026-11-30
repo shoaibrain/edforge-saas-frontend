@@ -31,7 +31,7 @@ export const humanize = (key: string): string => {
 }
 
 // ============================================================================
-// ROLES PAGE (/settings/roles): one card per school role, in words
+// ROLES PAGE (/people/roles): one card per school role, in words
 // ============================================================================
 
 /** The order the school roles are offered in; a role the server adds goes last. */

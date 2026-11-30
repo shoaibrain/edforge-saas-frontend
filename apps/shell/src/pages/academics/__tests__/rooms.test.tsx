@@ -1,5 +1,5 @@
 /**
- * Rooms and departments page (/settings/school/rooms), mocked at the
+ * Rooms and departments page (/academics/setup/rooms), mocked at the
  * apiGet/apiPatch/apiDelete boundary: it lists the header school's rooms and
  * departments, an edit sends only what changed, deletes confirm first,
  * refusals read as role messages, server text is never shown, and a role
@@ -10,7 +10,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { UserIdentity } from '@edforge/types'
 import { ABACContext, type ABACContextValue } from '@edforge/abac'
-import { initSchoolPagesI18n } from './school-pages-i18n'
+import { initSchoolPagesI18n } from '@/pages/settings/school/__tests__/school-pages-i18n'
 
 vi.mock('@/lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))

@@ -64,15 +64,15 @@ const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/schoo
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
 const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
 const SchoolYearPage = lazyRouteComponent(() => import('./pages/settings/school/year'))
-const SchoolGradesPage = lazyRouteComponent(() => import('./pages/settings/school/grades'))
-const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/settings/school/rooms'))
+const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
+const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
 const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
-const RolesPage = lazyRouteComponent(() => import('./pages/settings/roles'))
+const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
 const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
-const PeopleSettingsPage = lazyRouteComponent(() => import('./pages/settings/people'))
+const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
 const StudentGradesPage = lazyRouteComponent(() => import('./pages/student-portal/StudentGradesPage'))
@@ -537,11 +537,11 @@ const SETTINGS_TAB_PAGES: Record<string, string> = {
   workspace: '/settings/workspace',
   organization: '/settings/organization',
   branding: '/settings/branding',
-  access: '/settings/access',
-  users: '/settings/access',
-  people: '/settings/access',
-  roles: '/settings/roles',
-  rbac: '/settings/roles',
+  access: '/people/access',
+  users: '/people/access',
+  people: '/people/access',
+  roles: '/people/roles',
+  rbac: '/people/roles',
   audit: '/settings/audit',
   activity: '/settings/audit',
 }
@@ -605,12 +605,25 @@ const settingsWorkspaceRoute = createRoute({
   component: WorkspaceSettingsPage,
 })
 
-const settingsAccessRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/access',
-  component: PeopleSettingsPage,
-  validateSearch: validateAccessSearch,
-})
+// Pages that moved out of Settings into their modules (#711 PR-5). The old
+// URLs redirect for one release, keeping the query (a filter, an open person);
+// remove these after the next release.
+const MOVED_FROM_SETTINGS = {
+  '/access': '/people/access',
+  '/roles': '/people/roles',
+  '/school/grades': '/academics/setup/grades',
+  '/school/rooms': '/academics/setup/rooms',
+} as const
+
+const settingsMovedRoutes = Object.entries(MOVED_FROM_SETTINGS).map(([path, to]) =>
+  createRoute({
+    getParentRoute: () => settingsRoute,
+    path,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: to as never, search: search as never, replace: true })
+    },
+  }),
+)
 
 const settingsAuditRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -619,19 +632,13 @@ const settingsAuditRoute = createRoute({
   validateSearch: validateAuditSearch,
 })
 
-const settingsRolesRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/roles',
-  component: RolesPage,
-})
-
 // The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
 const settingsSecurityPoliciesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/security-policies',
   beforeLoad: ({ search }) => {
-    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/settings/access', replace: true })
-    throw redirect({ to: '/settings/roles', replace: true })
+    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/people/access', replace: true })
+    throw redirect({ to: '/people/roles', replace: true })
   },
 })
 
@@ -687,8 +694,6 @@ const settingsSchoolYearRoute = createRoute({
     step: typeof search.step === 'string' ? search.step : undefined,
   }),
 })
-const settingsSchoolGradesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/grades', component: SchoolGradesPage })
-const settingsSchoolRoomsRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/rooms', component: SchoolRoomsPage })
 const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
 
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
@@ -778,6 +783,19 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 // ============================================================================
 // ACADEMICS ROUTES
 // ============================================================================
+
+// Shell pages inside the module areas (#711 PR-5). Static paths outrank the
+// remotes' splats (as /people/new already does); each page gates itself
+// (settings:school for Setup, organization admins for Access).
+const academicsGradesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/grades', component: SchoolGradesPage })
+const academicsRoomsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/rooms', component: SchoolRoomsPage })
+const peopleAccessRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/people/access',
+  component: UsersAccessPage,
+  validateSearch: validateAccessSearch,
+})
+const peopleRolesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/people/roles', component: RolesPage })
 
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
@@ -1031,21 +1049,22 @@ const routeTree = rootRoute.addChildren([
       settingsSchoolRoute,
       settingsSchoolAboutRoute,
       settingsSchoolYearRoute,
-      settingsSchoolGradesRoute,
-      settingsSchoolRoomsRoute,
       settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
-      settingsAccessRoute,
       settingsAuditRoute,
-      settingsRolesRoute,
+      ...settingsMovedRoutes,
       settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,
     ]),
+    academicsGradesRoute,
+    academicsRoomsRoute,
     academicsRoute,
     financeRoute,
     peopleNewRoute,
+    peopleAccessRoute,
+    peopleRolesRoute,
     peopleRoute,
     analyticsRoute,
     paymentCallbackRoute,
