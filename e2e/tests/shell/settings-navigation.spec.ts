@@ -16,20 +16,15 @@ const SETTINGS_ROUTES = [
 ]
 
 test.describe('Settings navigation', () => {
-  test('Settings overview renders with the settings sidebar @smoke', async ({ page }) => {
+  test('/settings opens Your profile, with the sidebar as the Settings list @smoke', async ({ page }) => {
     await page.goto('/settings')
+    await expect(page).toHaveURL(/\/settings\/account/)
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    for (const item of [
-      'My Account',
-      'Preferences',
-      'Security',
-      'Workspace Settings',
-      'Organization',
-      'RBAC Security',
-    ]) {
-      // exact: name matching is substring by default ('Security' would also
-      // match 'RBAC Security' and trip strict mode)
+    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Activity log']) {
       await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible()
+    }
+    for (const gone of ['Overview', 'Users & access', 'Roles & permissions']) {
+      await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0)
     }
   })
 
@@ -66,7 +61,7 @@ test.describe('Settings gating — Teacher', () => {
   test('Auth Debug is hidden for Teacher', async ({ page }) => {
     await page.goto('/settings')
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    await expect(nav.getByRole('link', { name: 'My Account' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Your profile' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
   })
 })

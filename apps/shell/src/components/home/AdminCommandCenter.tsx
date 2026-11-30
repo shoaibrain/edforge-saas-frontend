@@ -23,6 +23,7 @@ import {
   WidgetGrid,
   WidgetCard,
 } from '@edforge/ui'
+import { useAccessSignals } from '../../hooks/useAccessSignals'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
@@ -209,7 +210,8 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   // mounts as its own slim row: pill left, shade in flow below. Signals map
   // straight from useHomeAlerts and auto-resolve when the data heals.
   const { acked, ack, unack } = useSignalAcks()
-  const signals: Signal[] = alerts.filter((a: HomeAlert) => canViewBilling || a.module !== 'finance').map((a: HomeAlert) => ({
+  const accessSignals = useAccessSignals((href) => void navigate({ href }))
+  const homeSignals: Signal[] = alerts.filter((a: HomeAlert) => canViewBilling || a.module !== 'finance').map((a: HomeAlert) => ({
     id: a.id,
     severity: a.severity === 'critical' ? 'critical' : 'warn',
     domain:
@@ -223,6 +225,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       onAction: () => void navigate({ href: a.href }),
     },
   }))
+  const signals: Signal[] = [...homeSignals, ...accessSignals]
 
   // ── Guard ───────────────────────────────────────────────────────────────
   if (!schoolId) {

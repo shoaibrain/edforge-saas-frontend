@@ -2799,96 +2799,36 @@
     "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
     "failed": "Something went wrong. Try again."
   },
-  "home": {
-    "pulse": {
-      "label": "Your organization today",
-      "invite": "Invite person",
-      "people": {
-        "label": "People who can sign in",
-        "unit_one": "across {{count}} school",
-        "unit_other": "across {{count}} schools",
-        "loading": "Counting…",
-        "capped": "Too many to count here yet",
-        "unavailable": "Couldn't count right now",
-        "caption": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
-        "bar": "{{active}} active, {{invited}} invited, {{expired}} invitations expired, {{disabled}} disabled",
-        "link": "Users & access →"
-      },
-      "schools": {
-        "label": "Schools",
-        "unit_one": "school",
-        "unit_other": "schools",
-        "capped": "More than one page; open Organization for the list",
-        "caption": "{{active}} active · {{setup}} setting up",
-        "bar": "{{active}} active, {{setup}} setting up",
-        "link": "Organization →",
-        "unavailable": "Couldn't load the schools right now"
-      },
-      "check": {
-        "label": "To check",
-        "expired_one": "invitation expired",
-        "expired_other": "invitations expired",
-        "twoStepOff": "Your two-step sign-in is off",
-        "caption": "Pick one to fix it",
-        "none": "Nothing to check"
-      },
-      "notCounted": "Not counted"
-    },
-    "twoStep": {
-      "title": "Two-step sign-in is off.",
-      "body": "Add a code from your phone so a stolen password isn't enough to sign in.",
-      "action": "Turn on"
-    },
+  "root": {
+    "title": "Settings",
+    "back": "Settings",
+    "backLabel": "Back to Settings",
     "theme": {
       "light": "Light",
       "dark": "Dark",
       "system": "This device"
     },
-    "you": {
-      "title": "You",
-      "sub": "You and your organization's admins can see this",
-      "profile": "Your profile",
-      "profileSub": "Name, phone and address",
-      "preferences": "Preferences",
-      "preferencesSub": "Theme, language, dates and the school you start in",
-      "security": "Sign-in & security",
-      "securitySub": "Password, two-step sign-in and devices"
+    "footer": {
+      "you": "You and your organization's admins can see these. They set how EdForge looks for you and how you sign in.",
+      "thisSchool": "Applies to {{school}}, the school picked at the top. Changes reach everyone who works there.",
+      "organization": "Applies to every school in your organization.",
+      "activityAdmin": "Who changed what, and when, in every school.",
+      "activityPrincipal": "Who changed what, and when, at {{school}}."
     },
-    "school": {
-      "sub": "The school picked in the header",
-      "profile": "School overview",
-      "profileSub": "The year, the school day, grades, rooms and attendance",
-      "branding": "Branding",
-      "brandingSub": "Logo and colour on report cards and receipts",
-      "activity": "Activity",
-      "activitySub": "Who changed whose access at this school",
-      "fees": "Fee structures",
-      "feesSub": "What each grade pays",
-      "gateways": "Payment gateways",
-      "gatewaysSub": "Online payments and bank accounts",
-      "opensInFinance": "Opens in Finance"
+    "preview": {
+      "twoStepOn": "Two-step on",
+      "twoStepOff": "Two-step off",
+      "schools_one": "{{count}} school",
+      "schools_other": "{{count}} schools",
+      "yearTerm": "{{year}} · Term {{term}}",
+      "calendarBS": "BS",
+      "calendarAD": "AD"
     },
-    "yourSchools": {
-      "title": "Your schools",
-      "sub": "Your roles at each school. Ask the school to change one.",
-      "unknown": "A school"
+    "orgPeople": {
+      "title": "People and roles",
+      "lead": "Who can sign in to EdForge, and what each school role can do."
     },
-    "org": {
-      "title": "Organization",
-      "sub": "Applies to every school",
-      "workspace": "Workspace",
-      "workspaceSub": "Currency, calendar, time zone and display formats",
-      "organization": "Organization",
-      "organizationSub": "Schools and how they are grouped",
-      "access": "Users & access",
-      "accessSub": "People, invitations and roles at each school",
-      "people_one": "{{count}} person",
-      "people_other": "{{count}} people",
-      "roles": "Roles & permissions",
-      "rolesSub": "What each of the 9 school roles can do",
-      "activity": "Activity",
-      "activitySub": "Who changed whose access, where and when"
-    },
+    "unknownSchool": "A school you no longer see",
     "privacy": "You and your organization's admins can see your personal settings.",
     "privacyLink": "How EdForge keeps your data"
   },

@@ -124,7 +124,14 @@
       "lowAttendanceAtLeast_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",
       "lowAttendanceAtLeast_other": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",
       "todayRate": "आज {{rate}}% उपस्थित",
-      "averageRate": "{{days}} दिनको औसत {{rate}}%"
+      "averageRate": "{{days}} दिनको औसत {{rate}}%",
+      "invitesExpired_one": "{{count}} निमन्त्रणाको म्याद सकियो",
+      "invitesExpired_other": "{{count}} निमन्त्रणाको म्याद सकियो",
+      "invitesExpiredSub": "यी मानिसहरूले साइन इन गर्न सकून् भनेर फेरि पठाउनुहोस्।",
+      "reviewInvites": "निमन्त्रणाहरू हेर्नुहोस्",
+      "twoStepOff": "तपाईंको दुई-चरण साइन इन बन्द छ",
+      "twoStepOffSub": "खाता सुरक्षित राख्न यसलाई चालु गर्नुहोस्।",
+      "turnOnTwoStep": "चालु गर्नुहोस्"
     },
     "attendance": {
       "classroomAttendance": "कक्षा उपस्थिति",
@@ -226,7 +233,9 @@
       "emptyTitle": "तपाईं पूर्ण रूपमा अद्यावधिक हुनुहुन्छ।",
       "domains": {
         "finance": "वित्त",
-        "attendance": "उपस्थिति"
+        "attendance": "उपस्थिति",
+        "access": "पहुँच",
+        "security": "साइन इन"
       }
     },
     "money": {

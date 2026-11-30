@@ -12,10 +12,11 @@ export const mfaKeys = {
   setup: (accountName: string) => ['mfa', 'totp-setup', accountName] as const,
 }
 
-export function useMfaPreference() {
+export function useMfaPreference(enabled = true) {
   return useQuery({
     queryKey: mfaKeys.preference,
     queryFn: getMfaPreference,
+    enabled,
     staleTime: 60 * 1000,
     retry: false,
   })

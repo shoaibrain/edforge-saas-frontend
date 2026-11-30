@@ -18,11 +18,9 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-import { User } from 'lucide-react'
 import {
   SettingsCard,
   SettingsFrame,
-  SettingsLinkRow,
   SettingsRow,
   SettingsSplit,
   UnsavedChangesBar,
@@ -76,11 +74,6 @@ describe('Settings parts', () => {
     render(<SettingsSplit rail={<aside aria-label="How others see you">rail</aside>}>main</SettingsSplit>)
     expect(screen.getByRole('complementary', { name: 'How others see you' })).toBeInTheDocument()
     expect(screen.getByText('main')).toBeInTheDocument()
-  })
-
-  it('link row: opens its page', () => {
-    render(<SettingsLinkRow to="/settings/preferences" icon={User} title="Preferences" description="Theme and language" extra="English" />)
-    expect(screen.getByRole('link', { name: /Preferences/ })).toHaveAttribute('href', '/settings/preferences')
   })
 
   it('save bar: hidden while clean; says what saving does; Discard and Save', () => {

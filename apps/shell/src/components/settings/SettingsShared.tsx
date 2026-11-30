@@ -5,20 +5,9 @@
  * and consistent styling across all settings pages.
  */
 
-import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  ChevronDown,
-  ChevronRight,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Hourglass,
-  Info,
-  X,
-  type LucideIcon
-} from 'lucide-react'
+import { useId, type ReactNode } from 'react'
+import { motion } from 'framer-motion'
+import { Hourglass, type LucideIcon } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
@@ -85,87 +74,6 @@ export function SettingsPageHeader({
         </div>
       </div>
       {action}
-    </motion.div>
-  )
-}
-
-// ============================================================================
-// SETTINGS SECTION (Collapsible)
-// ============================================================================
-
-export interface SettingsSectionProps {
-  title: string
-  description?: string
-  icon?: LucideIcon
-  children: ReactNode
-  defaultOpen?: boolean
-  collapsible?: boolean
-  className?: string
-}
-
-export function SettingsSection({
-  title,
-  description,
-  icon: Icon,
-  children,
-  defaultOpen = true,
-  collapsible = false,
-  className,
-}: SettingsSectionProps) {
-  const [isOpen, setIsOpen] = useState(defaultOpen)
-
-  return (
-    <motion.div
-      variants={fadeInUp}
-      className={cn(
-        'rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] overflow-hidden',
-        className
-      )}
-    >
-      {/* Section Header */}
-      <div
-        className={cn(
-          'flex items-center gap-3 p-4',
-          collapsible && 'cursor-pointer hover:bg-[rgb(var(--background-tertiary))] transition-colors'
-        )}
-        onClick={() => collapsible && setIsOpen(!isOpen)}
-      >
-        {Icon && (
-          <div className="p-2 rounded-lg bg-[rgb(var(--background-tertiary))]">
-            <Icon className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] " />
-          </div>
-        )}
-        <div className="flex-1">
-          <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
-          {description && (
-            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{description}</p>
-          )}
-        </div>
-        {collapsible && (
-          <motion.div
-            animate={{ rotate: isOpen ? 180 : 0 }}
-            transition={springTransition}
-          >
-            <ChevronDown className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-          </motion.div>
-        )}
-      </div>
-
-      {/* Section Content */}
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div className="p-4 pt-0 space-y-4">
-              {children}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.div>
   )
 }
@@ -277,183 +185,6 @@ export function SettingsRow({ icon: Icon, title, description, action, stacked, c
         <span className={cn('flex flex-wrap items-center gap-2.5 text-sm font-semibold', !stacked && 'justify-end')}>{action}</span>
       )}
     </div>
-  )
-}
-
-// ============================================================================
-// SETTINGS TOGGLE ROW
-// ============================================================================
-
-export interface SettingsToggleRowProps {
-  icon?: LucideIcon
-  title: string
-  description?: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  disabled?: boolean
-  loading?: boolean
-  className?: string
-}
-
-export function SettingsToggleRow({
-  icon: Icon,
-  title,
-  description,
-  checked,
-  onChange,
-  disabled = false,
-  loading = false,
-  className,
-}: SettingsToggleRowProps) {
-  const handleToggle = useCallback(() => {
-    if (!disabled && !loading) {
-      onChange(!checked)
-    }
-  }, [disabled, loading, checked, onChange])
-
-  return (
-    <div 
-      className={cn(
-        'flex items-center justify-between py-3 px-1',
-        'border-b border-[rgb(var(--border-primary))] last:border-0',
-        disabled && 'opacity-50',
-        className
-      )}
-    >
-      <div className="flex items-center gap-3">
-        {Icon && (
-          <div className="p-1.5 rounded-lg bg-[rgb(var(--background-tertiary))]">
-            <Icon className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-          </div>
-        )}
-        <div>
-          <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{title}</p>
-          {description && (
-            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{description}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Toggle Switch */}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled || loading}
-        onClick={handleToggle}
-        className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent',
-          'transition-colors duration-200 ease-in-out',
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          checked ? 'bg-[rgb(var(--action-primary-bg))]' : 'bg-[rgb(var(--background-tertiary))]'
-        )}
-      >
-        <motion.span
-          animate={{ x: checked ? 20 : 2 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          className={cn(
-            'pointer-events-none inline-block h-5 w-5 rounded-full shadow-lg ring-0',
-            'bg-[rgb(var(--background-secondary))]'
-          )}
-        >
-          {loading && (
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              <div className="w-3 h-3 border-2 border-[rgb(var(--border-focus)/0.35)] border-t-teal-500 rounded-full" />
-            </motion.div>
-          )}
-        </motion.span>
-      </button>
-    </div>
-  )
-}
-
-// ============================================================================
-// SETTINGS ALERT
-// ============================================================================
-
-export type AlertType = 'success' | 'error' | 'warning' | 'info'
-
-export interface SettingsAlertProps {
-  type: AlertType
-  message: string
-  onDismiss?: () => void
-  autoDismiss?: boolean
-  autoDismissDelay?: number
-  className?: string
-}
-
-const alertConfig: Record<AlertType, { icon: LucideIcon; bg: string; border: string; text: string }> = {
-  success: {
-    icon: CheckCircle2,
-    bg: 'bg-[rgb(var(--state-success-bg)/0.18)]',
-    border: 'border-[rgb(var(--state-success-border)/0.35)]',
-    text: 'text-[rgb(var(--state-success-fg))] ',
-  },
-  error: {
-    icon: XCircle,
-    bg: 'bg-[rgb(var(--state-danger-bg))]',
-    border: 'border-[rgb(var(--state-danger-border)/0.35)]',
-    text: 'text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]',
-  },
-  warning: {
-    icon: AlertCircle,
-    bg: 'bg-[rgb(var(--state-warning-bg))]',
-    border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    text: 'text-[rgb(var(--state-warning-fg))]',
-  },
-  info: {
-    icon: Info,
-    bg: 'bg-[rgb(var(--state-info-bg))]',
-    border: 'border-[rgb(var(--state-info-border)/0.35)]',
-    text: 'text-[rgb(var(--state-info-fg))] dark:text-[rgb(var(--state-info-fg))]',
-  },
-}
-
-export function SettingsAlert({
-  type,
-  message,
-  onDismiss,
-  autoDismiss = false,
-  autoDismissDelay = 5000,
-  className,
-}: SettingsAlertProps) {
-  const { icon: Icon, bg, border, text } = alertConfig[type]
-
-  useEffect(() => {
-    if (autoDismiss && onDismiss) {
-      const timer = setTimeout(onDismiss, autoDismissDelay)
-      return () => clearTimeout(timer)
-    }
-  }, [autoDismiss, autoDismissDelay, onDismiss])
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -10, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.95 }}
-      transition={springTransition}
-      className={cn(
-        'flex items-center gap-3 p-3 rounded-lg border',
-        bg, border, text,
-        className
-      )}
-    >
-      <Icon className="w-4 h-4 shrink-0" />
-      <span className="text-sm flex-1">{message}</span>
-      {onDismiss && (
-        <button
-          onClick={onDismiss}
-          className="p-0.5 rounded hover:bg-[rgb(var(--background-overlay)/0.05)] dark:hover:bg-[rgb(var(--background-primary)/0.05)] transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      )}
-    </motion.div>
   )
 }
 
@@ -583,38 +314,6 @@ export function UnsavedChangesBar({ isDirty, onReset, onSave, isSaving = false, 
 }
 
 // ============================================================================
-// SETTINGS FIELD ROW
-// ============================================================================
-
-export interface SettingsFieldRowProps {
-  label: ReactNode
-  description?: string
-  children: ReactNode
-  inline?: boolean
-  className?: string
-}
-
-export function SettingsFieldRow({ label, description, children, inline, className }: SettingsFieldRowProps) {
-  return (
-    <div className={cn(
-      'py-4 border-b border-[rgb(var(--border-tertiary))] last:border-b-0',
-      inline && 'flex items-center justify-between gap-4',
-      className
-    )}>
-      <div className={inline ? 'flex-1' : 'mb-2'}>
-        <label className="text-sm font-medium text-[rgb(var(--text-primary))]">{label}</label>
-        {description && (
-          <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{description}</p>
-        )}
-      </div>
-      <div className={inline ? '' : 'mt-2'}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
 // PAGE FRAME — the breadcrumb names the page, so the heading is for screen
 // readers; one lead line says what the page is for.
 // ============================================================================
@@ -670,39 +369,6 @@ export function SettingsLine({ label, children }: { label: ReactNode; children: 
       <span className="text-[rgb(var(--text-secondary))]">{label}</span>
       <span className="text-right text-[rgb(var(--text-primary))]">{children}</span>
     </div>
-  )
-}
-
-// ============================================================================
-// LINK ROW — a page to open from Settings home: glyph, name, one line, a
-// quiet extra on the right.
-// ============================================================================
-
-export interface SettingsLinkRowProps {
-  to: string
-  icon: LucideIcon
-  title: string
-  description: string
-  extra?: ReactNode
-}
-
-export function SettingsLinkRow({ to, icon: Icon, title, description, extra }: SettingsLinkRowProps) {
-  return (
-    <Link
-      to={to}
-      className="group grid min-h-14 grid-cols-[20px_minmax(0,1fr)_auto_16px] items-center gap-3.5 border-t border-[rgb(var(--border-secondary))] px-5.5 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--border-focus))]"
-    >
-      <Icon className="h-5 w-5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-      <span className="min-w-0">
-        <b className="block text-sm font-semibold">{title}</b>
-        <span className="block text-sm text-[rgb(var(--text-secondary))]">{description}</span>
-      </span>
-      <span className="text-xs text-[rgb(var(--text-tertiary))]">{extra}</span>
-      <ChevronRight
-        className="h-4 w-4 text-[rgb(var(--text-tertiary))] transition-transform group-hover:translate-x-0.5 group-hover:text-[rgb(var(--text-primary))]"
-        aria-hidden="true"
-      />
-    </Link>
   )
 }
 

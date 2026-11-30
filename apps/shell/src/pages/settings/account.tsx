@@ -47,7 +47,7 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
   const settings = useSchoolSettings()
   const { format } = useSchoolDate()
   const mfa = useMfaPreference()
-  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name ?? t('home.yourSchools.unknown')
+  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name ?? t('root.unknownSchool')
 
   const lastSignIn = profile.lastLoginAt
     ? `${format(profile.lastLoginAt, 'medium')}, ${formatSchoolTime(profile.lastLoginAt, { timeZone: settings?.timezone, language: i18n.language })}`

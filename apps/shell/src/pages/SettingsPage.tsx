@@ -1,296 +1,147 @@
 /**
- * Settings layout and home (/settings).
+ * Settings layout (/settings) — Apple HIG Settings (#711).
  *
- * Home: organization admins get a pulse band (people, schools, what to check);
- * everyone gets link rows for the pages they can open, grouped You, This
- * school and Organization (D2). Anyone else whose two-step sign-in is off
- * gets one strip about it.
+ * One list, the settings module config, drives both layouts, so no link
+ * appears twice:
+ * - Phones: a grouped inset list is the root — section headers, rows with a
+ *   live value preview and a chevron, and a footer saying what each group
+ *   controls and who it affects. A row pushes its page full screen; the app
+ *   bar shows "‹ Settings" to come back.
+ * - Tablet / desktop: the sidebar is the master list and the content pane the
+ *   detail, so /settings opens on Your profile (as System Settings opens on
+ *   the account pane).
  */
-
-import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import {
-  Activity,
-  CircleUser,
-  CreditCard,
-  Globe,
-  KeyRound,
-  Network,
-  Paintbrush,
-  ReceiptText,
-  School,
-  ShieldUser,
-  SlidersHorizontal,
-  UserCheck,
-  UserPlus,
-} from 'lucide-react'
-import { usePermission } from '@edforge/abac'
-import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { InlineAlert, PulseBand, PulseSection } from '@edforge/ui'
-import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { Link, Navigate, Outlet, useLocation } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
+import { Avatar } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../stores/auth.store'
-import { useAppStore } from '../stores/app.store'
-import { useThemeStore } from '../stores/theme.store'
-import { useShell, useSettings } from '../lib/shell-context'
-import { useAccountCensus } from '../hooks/useUsers'
-import type { AccountCensus } from '../lib/users-access'
-import { isTotpOn, useMfaPreference } from '../hooks/useMfa'
-import { rolesAt, isPortalRole } from '../lib/shell-people'
-import { SettingsCard, SettingsFrame, SettingsLinkRow } from '../components/settings/SettingsShared'
-import { CheckFlag, GoLink, ShareBar } from '../components/settings/PulseParts'
-
-/** `GET /schools` returns at most this many, with no cursor (BA15): a full page may not be all of them. */
-export { SCHOOL_PAGE_SIZE } from '@/lib/settings/school-count'
-import { SCHOOL_PAGE_SIZE } from '@/lib/settings/school-count'
+import { useShell } from '../lib/shell-context'
+import { cn } from '../lib/utils'
+import { getModuleConfig, type NavItem, type NavItemGroup } from '../config/sidebar-modules'
+import { useSecureNavGroups } from '../hooks/useSecureNavItems'
+import { useShellLayout } from '../hooks/useShellLayout'
+import { useCurrentUserAvatar } from '../hooks/useCurrentUserAvatar'
+import { useSettingsPreviews, type SettingsPreview } from '../hooks/useSettingsPreviews'
 
 export default function SettingsPage() {
   const location = useLocation()
-  if (location.pathname === '/settings') return <SettingsHome />
-  return <Outlet />
+  const layout = useShellLayout()
+  if (location.pathname.replace(/\/$/, '') !== '/settings') return <Outlet />
+  if (layout === 'phone-portrait' || layout === 'phone-landscape') return <SettingsRoot />
+  return <Navigate to="/settings/account" replace />
 }
 
-function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census: AccountCensus }) {
-  const { t, i18n } = useTranslation('settings')
-  const { tenantName, availableSchools, schoolsLoadFailed } = useShell()
-  const settings = useSettings()
-
-  const today = formatSchoolDate(schoolToday(settings.timezone), 'weekday', {
-    calendar: settings.calendarSystem,
-    language: i18n.language,
-  })
-  const schoolsCounted = !schoolsLoadFailed && availableSchools.length < SCHOOL_PAGE_SIZE
-  const notCounted = <span aria-label={t('home.pulse.notCounted')}>—</span>
-  const active = availableSchools.filter((s) => s.status === 'active').length
-  const setup = availableSchools.filter((s) => s.status === 'setup').length
-  const counts = census.kind === 'counted' ? census.counts : null
-
+function PreviewText({ preview }: { preview?: SettingsPreview }) {
+  if (!preview) return null
   return (
-    <PulseBand
-      label={t('home.pulse.label')}
-      head={
-        <>
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
-          <span>· {today}</span>
-          <span className="flex-1" />
-          <Link
-            to="/settings/access"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[rgb(var(--action-primary-bg))] py-0 pl-1.5 pr-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
-          >
-            <span className="grid h-7.5 w-7.5 place-items-center rounded-lg bg-[rgb(var(--action-primary-fg)/0.2)]">
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-            </span>
-            {t('home.pulse.invite')}
-          </Link>
-        </>
-      }
+    <span
+      className={cn(
+        'min-w-0 max-w-1/2 truncate text-sm',
+        preview.tone === 'warning' ? 'font-medium text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]',
+      )}
     >
-      <PulseSection
-        tone="teal"
-        label={t('home.pulse.people.label')}
-        value={counts ? counts.people : notCounted}
-        unit={
-          counts
-            ? schoolsCounted
-              ? t('home.pulse.people.unit', { count: availableSchools.length })
-              : undefined
-            : t(`home.pulse.people.${census.kind}`)
-        }
-        caption={
-          counts
-            ? t('home.pulse.people.caption', { active: counts.active, invited: counts.invited, expired: counts.expired, disabled: counts.disabled })
-            : undefined
-        }
-        action={<GoLink to="/settings/access">{t('home.pulse.people.link')}</GoLink>}
-      >
-        {counts && (
-          <ShareBar
-            label={t('home.pulse.people.bar', { active: counts.active, invited: counts.invited, expired: counts.expired, disabled: counts.disabled })}
-            parts={[
-              { value: counts.active, className: 'bg-[rgb(var(--state-success-border))]' },
-              { value: counts.invited, className: 'bg-[rgb(var(--tint))]' },
-              { value: counts.expired, className: 'bg-[rgb(var(--state-warning-border))]' },
-              { value: counts.disabled, className: 'bg-[rgb(var(--border-primary))]' },
-            ]}
-          />
-        )}
-      </PulseSection>
-      <PulseSection
-        tone="teal"
-        label={t('home.pulse.schools.label')}
-        value={schoolsCounted ? availableSchools.length : notCounted}
-        unit={
-          schoolsCounted
-            ? t('home.pulse.schools.unit', { count: availableSchools.length })
-            : t(schoolsLoadFailed ? 'home.pulse.schools.unavailable' : 'home.pulse.schools.capped')
-        }
-        caption={schoolsCounted ? t('home.pulse.schools.caption', { active, setup }) : undefined}
-        action={<GoLink to="/settings/organization">{t('home.pulse.schools.link')}</GoLink>}
-      >
-        {schoolsCounted && (
-          <ShareBar
-            label={t('home.pulse.schools.bar', { active, setup })}
-            parts={[
-              { value: active, className: 'bg-[rgb(var(--state-success-border))]' },
-              { value: setup, className: 'bg-[rgb(var(--tint))]' },
-            ]}
-          />
-        )}
-      </PulseSection>
-      <PulseSection
-        tone="orange"
-        label={t('home.pulse.check.label')}
-        caption={counts?.expired || twoStepOff ? t('home.pulse.check.caption') : t('home.pulse.check.none')}
-      >
-        {(!!counts?.expired || twoStepOff) && (
-          <span className="flex flex-wrap gap-2">
-            {!!counts?.expired && (
-              <CheckFlag to="/settings/access" search={{ account: 'expired' }} tone="gold">
-                <b className="text-base font-bold tabular-nums">{counts.expired}</b>
-                {t('home.pulse.check.expired', { count: counts.expired })}
-              </CheckFlag>
-            )}
-            {twoStepOff && (
-              <CheckFlag to="/settings/security" tone="red">
-                {t('home.pulse.check.twoStepOff')}
-              </CheckFlag>
-            )}
-          </span>
-        )}
-      </PulseSection>
-    </PulseBand>
+      {preview.text}
+    </span>
   )
 }
 
-function SettingsHome() {
-  const { t, i18n } = useTranslation('settings')
+function SettingsRow({ item, preview }: { item: NavItem; preview?: SettingsPreview }) {
+  const { t } = useTranslation('nav')
+  const Icon = item.icon
+  return (
+    <Link
+      to={item.href ?? '/settings'}
+      className="flex min-h-12 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline active:bg-[rgb(var(--background-tertiary))]"
+    >
+      <span aria-hidden="true" className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
+        <Icon className="h-4.5 w-4.5" />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-base">{t(`sidebar.${item.id}`, { defaultValue: item.label })}</span>
+      <PreviewText preview={preview} />
+      <ChevronRight className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+    </Link>
+  )
+}
+
+/** "You" opens with the person: avatar, name and role — the Profile row. */
+function ProfileRow({ item, preview }: { item: NavItem; preview?: SettingsPreview }) {
   const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId) ?? undefined
-  const theme = useThemeStore((s) => s.theme)
-  const { activeSchool, availableSchools, workspaceSettings } = useShell()
-  const mfa = useMfaPreference()
-  const census = useAccountCensus(user?.globalRole === 'TenantAdmin')
+  const avatarSrc = useCurrentUserAvatar()
+  if (!user) return null
+  return (
+    <Link
+      to={item.href ?? '/settings/account'}
+      className="flex min-h-16 items-center gap-3 px-4 py-3 text-[rgb(var(--text-primary))] no-underline active:bg-[rgb(var(--background-tertiary))]"
+    >
+      <Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-base font-semibold">{user.displayName || user.name}</b>
+        {preview && <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{preview.text}</span>}
+      </span>
+      <ChevronRight className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+    </Link>
+  )
+}
 
-  const isAdmin = user?.globalRole === 'TenantAdmin'
-  const canViewSchool = usePermission('view', 'settings:school', schoolId)
-  const canViewBranding = usePermission('view', 'branding', schoolId)
-  const canViewBilling = usePermission('view', 'billing', schoolId)
-  const canManageGateways = usePermission('manage', 'billing', schoolId)
-  const isPrincipal = !!schoolId && !!user && rolesAt(user, schoolId).includes('Principal')
+function useGroupFooter(): (group: NavItemGroup) => string | null {
+  const { t } = useTranslation('settings')
+  const user = useAuthStore((s) => s.user)
+  const { activeSchool } = useShell()
+  const school = activeSchool?.name ?? ''
+  return (group) => {
+    switch (group.id) {
+      case 'you':
+        return t('root.footer.you')
+      case 'this-school':
+        return t('root.footer.thisSchool', { school })
+      case 'organization':
+        return t('root.footer.organization')
+      case 'activity':
+        return user?.globalRole === 'TenantAdmin' ? t('root.footer.activityAdmin') : t('root.footer.activityPrincipal', { school })
+      default:
+        return null
+    }
+  }
+}
 
-  // Only a known "off" counts: an unread Cognito state shows nothing.
-  const twoStepOff = mfa.isSuccess && !isTotpOn(mfa.data)
-  const language = LANGUAGE_LABELS[normalizePlatformLanguage(i18n.language)]
-  const schoolLinks = canViewSchool || canViewBranding || canViewBilling || (isPrincipal && !isAdmin)
-  const yourSchools = user && !isAdmin ? Object.keys(user.assignments ?? {}) : []
-  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name
+function SettingsRoot() {
+  const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
+  const groups = useSecureNavGroups(getModuleConfig('settings').groups)
+  const previews = useSettingsPreviews(new Set(groups.flatMap((g) => g.items.map((i) => i.id))))
+  const footerOf = useGroupFooter()
 
   return (
-    <SettingsFrame title={t('title')}>
-      {isAdmin && <OrganizationPulse twoStepOff={twoStepOff} census={census} />}
-      {!isAdmin && twoStepOff && (
-        <InlineAlert variant="warning" title={t('home.twoStep.title')}>
-          <span className="flex flex-wrap items-center justify-between gap-3">
-            {t('home.twoStep.body')}
-            <Link to="/settings/security" className="font-semibold text-[rgb(var(--tint-ink))]">
-              {t('home.twoStep.action')}
-            </Link>
-          </span>
-        </InlineAlert>
-      )}
-
-      <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-2">
-        <div className="flex flex-col gap-4.5">
-          <SettingsCard title={t('home.you.title')} description={t('home.you.sub')} bodyClassName="p-0 pt-3.5 gap-0">
-            <SettingsLinkRow to="/settings/account" icon={CircleUser} title={t('home.you.profile')} description={t('home.you.profileSub')} />
-            <SettingsLinkRow
-              to="/settings/preferences"
-              icon={SlidersHorizontal}
-              title={t('home.you.preferences')}
-              description={t('home.you.preferencesSub')}
-              extra={`${language} · ${t(`home.theme.${theme}`)}`}
-            />
-            <SettingsLinkRow to="/settings/security" icon={KeyRound} title={t('home.you.security')} description={t('home.you.securitySub')} />
-          </SettingsCard>
-
-          {schoolLinks && activeSchool && (
-            <SettingsCard title={activeSchool.name} description={t('home.school.sub')} bodyClassName="p-0 pt-3.5 gap-0">
-              {canViewSchool && (
-                <SettingsLinkRow to="/settings/school" icon={School} title={t('home.school.profile')} description={t('home.school.profileSub')} />
-              )}
-              {canViewBranding && (
-                <SettingsLinkRow to="/settings/branding" icon={Paintbrush} title={t('home.school.branding')} description={t('home.school.brandingSub')} />
-              )}
-              {isPrincipal && !isAdmin && (
-                <SettingsLinkRow to="/settings/audit" icon={Activity} title={t('home.school.activity')} description={t('home.school.activitySub')} />
-              )}
-              {canViewBilling && (
-                <SettingsLinkRow
-                  to="/finance/configuration/fee-structures"
-                  icon={ReceiptText}
-                  title={t('home.school.fees')}
-                  description={t('home.school.feesSub')}
-                  extra={t('home.school.opensInFinance')}
-                />
-              )}
-              {canManageGateways && (
-                <SettingsLinkRow
-                  to="/finance/configuration/payment-gateways"
-                  icon={CreditCard}
-                  title={t('home.school.gateways')}
-                  description={t('home.school.gatewaysSub')}
-                  extra={t('home.school.opensInFinance')}
-                />
-              )}
-            </SettingsCard>
-          )}
-
-          {!schoolLinks && yourSchools.length > 0 && user && (
-            <SettingsCard title={t('home.yourSchools.title')} description={t('home.yourSchools.sub')}>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-                {yourSchools.map((id) => (
-                  <li key={id} className="flex flex-wrap items-baseline justify-between gap-2">
-                    <b className="font-semibold">{schoolName(id) ?? t('home.yourSchools.unknown')}</b>
-                    <span className="text-[rgb(var(--text-secondary))]">
-                      {rolesAt(user, id)
-                        .sort((a, b) => Number(isPortalRole(a)) - Number(isPortalRole(b)))
-                        .map((role) => t(`usersAccess.schoolRole.${role}`))
-                        .join(', ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </SettingsCard>
-          )}
-        </div>
-
-        {isAdmin && (
-          <SettingsCard title={t('home.org.title')} description={t('home.org.sub')} bodyClassName="p-0 pt-3.5 gap-0">
-            <SettingsLinkRow
-              to="/settings/workspace"
-              icon={Globe}
-              title={t('home.org.workspace')}
-              description={t('home.org.workspaceSub')}
-              extra={workspaceSettings?.defaultCurrency}
-            />
-            <SettingsLinkRow to="/settings/organization" icon={Network} title={t('home.org.organization')} description={t('home.org.organizationSub')} />
-            <SettingsLinkRow
-              to="/settings/access"
-              icon={UserCheck}
-              title={t('home.org.access')}
-              description={t('home.org.accessSub')}
-              extra={census.kind === 'counted' ? t('home.org.people', { count: census.counts.people }) : undefined}
-            />
-            <SettingsLinkRow to="/settings/roles" icon={ShieldUser} title={t('home.org.roles')} description={t('home.org.rolesSub')} />
-            <SettingsLinkRow to="/settings/audit" icon={Activity} title={t('home.org.activity')} description={t('home.org.activitySub')} />
-          </SettingsCard>
-        )}
-      </div>
-
-      <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">
-        {t('home.privacy')}{' '}
+    <div className="min-h-full bg-[rgb(var(--background-primary))] px-4 pb-8">
+      <h1 className="pb-1 pt-3 text-3xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{t('root.title')}</h1>
+      {groups.map((group) => {
+        const footer = footerOf(group)
+        const headingId = `settings-group-${group.id}`
+        return (
+          <section key={group.id} aria-labelledby={group.label ? headingId : undefined} className="pt-5">
+            {group.label && (
+              <h2 id={headingId} className="px-4 pb-1.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                {tNav(`group.${group.id}`, { defaultValue: group.label })}
+              </h2>
+            )}
+            <ul className="m-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))] p-0">
+              {group.items.map((item) => (
+                <li key={item.id}>
+                  {item.id === 'my-account' ? <ProfileRow item={item} preview={previews[item.id]} /> : <SettingsRow item={item} preview={previews[item.id]} />}
+                </li>
+              ))}
+            </ul>
+            {footer && <p className="m-0 px-4 pt-1.5 text-xs leading-snug text-[rgb(var(--text-tertiary))]">{footer}</p>}
+          </section>
+        )
+      })}
+      <p className="m-0 px-4 pt-6 text-xs text-[rgb(var(--text-tertiary))]">
+        {t('root.privacy')}{' '}
         <a href="/privacy" className="text-[rgb(var(--tint-ink))]">
-          {t('home.privacyLink')}
+          {t('root.privacyLink')}
         </a>
       </p>
-    </SettingsFrame>
+    </div>
   )
 }
