@@ -27,17 +27,6 @@ import {
   type MonthView,
 } from '../../../lib/finance'
 
-/** The status pill's colours, by invoice status. */
-export const STATUS_TONE: Record<string, string> = {
-  draft: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  issued: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  overdue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  partially_paid: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  paid: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  written_off: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
-}
-
 /** Grade on a list row: the server sends it with list items, though the shared type omits it. */
 export function gradeOf(inv: Invoice): string | undefined {
   return (inv as Invoice & { gradeLevel?: string }).gradeLevel || undefined

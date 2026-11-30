@@ -19,6 +19,7 @@
  * every invoice on the page links to it. Search params: `invoiceId` (opened
  * from that invoice — the back link returns there) and `recorded` (opened
  * straight after Record Payment — shows the "Payment recorded" banner).
+ * Phones get PhoneReceipt, with the share sheet in its bottom bar.
  */
 
 import { useState } from 'react'
@@ -27,7 +28,7 @@ import { toast } from 'sonner'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
-import { Skeleton } from '@edforge/ui'
+import { Skeleton, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { readPaymentTargets } from '@edforge/types'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
@@ -49,9 +50,11 @@ import {
   ReceiptSummaryBand,
   receiptShape,
 } from '../../../components/billing/receipt-detail'
+import { PhoneReceipt } from '../../../components/billing/receipt-detail/PhoneReceipt'
 
 export default function FinanceReceiptPage() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const isPhone = useIsPhone()
   const navigate = useNavigate()
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
   const { invoiceId: fromInvoiceId, recorded } = useSearch({ strict: false }) as {
@@ -60,7 +63,7 @@ export default function FinanceReceiptPage() {
   }
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
   const [voidOpen, setVoidOpen] = useState(false)
 
   const { data: receipt, isLoading, isPending, error, refetch } = usePaymentReceipt(
@@ -194,6 +197,23 @@ export default function FinanceReceiptPage() {
   }
 
   const status = payment?.status ?? receipt.status ?? 'completed'
+
+  if (isPhone) {
+    return (
+      <PhoneReceipt
+        receipt={receipt}
+        shape={shape}
+        status={status}
+        schoolId={activeSchoolId ?? ''}
+        format={format}
+        back={
+          fromInvoiceId
+            ? { label: t('receiptDetail.phone.backInvoice'), onPress: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: fromInvoiceId } }) }
+            : { label: t('receiptDetail.phone.backPayments'), onPress: () => void navigate({ to: '/payments' }) }
+        }
+      />
+    )
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">

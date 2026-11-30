@@ -82,7 +82,7 @@ export function OwedItemLine({
         {chip}
       </span>
       {repeat && (
-        <span className="inline-flex h-5.5 items-center whitespace-nowrap rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+        <span className="inline-flex h-5.5 items-center whitespace-nowrap rounded-full bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">
           {t('accountPage.repeat')}
         </span>
       )}

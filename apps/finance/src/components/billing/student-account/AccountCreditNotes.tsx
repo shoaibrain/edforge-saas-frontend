@@ -40,7 +40,7 @@ export function AccountCreditNotes({ schoolId, studentId, name, settings, format
     <section aria-label={k('student.title')} className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <h2 className="flex-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{k('student.title')}</h2>
-        {live.length > 0 && <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{k('student.left', { amount: format(left) })}</span>}
+        {live.length > 0 && <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{k('student.left', { amount: format(left) })}</span>}
       </div>
       {query.isLoading ? (
         <p role="status" className="px-4 py-3 text-sm text-[rgb(var(--text-tertiary))]">{k('student.loading')}</p>
@@ -81,7 +81,7 @@ export function AccountCreditNotes({ schoolId, studentId, name, settings, format
         <Link
           to="/credit-notes/new"
           search={{ studentId, studentName: name }}
-          className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:bg-[rgb(var(--background-tertiary))]"
+          className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary))]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           {k('new')}

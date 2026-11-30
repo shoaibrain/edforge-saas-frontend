@@ -30,7 +30,7 @@ export function PaidPanel({ result, money, onOpen, onPrint, onSend, onAnother }:
               to="/payments/$paymentId/receipt"
               params={{ paymentId: p.id }}
               search={{ recorded: true } as never}
-              className="font-mono font-semibold text-[rgb(var(--crayon-teal-ink))] underline underline-offset-4 hover:no-underline"
+              className="font-mono font-semibold text-[rgb(var(--tint-ink))] underline underline-offset-4 hover:no-underline"
             >
               {p.receiptNumber ?? p.id}
             </Link>

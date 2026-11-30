@@ -79,7 +79,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
             return (
               <li key={inv.id} className="flex justify-between gap-3">
                 <span className="min-w-0">
-                  <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.id }} className="block truncate font-mono text-xs font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{inv.invoiceNumber}</Link>
+                  <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.id }} className="block truncate font-mono text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline">{inv.invoiceNumber}</Link>
                   <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
                     {[inv.billingPeriod, late > 0 ? k('table.daysLate', { count: late }) : k('quick.due', { date: dayLabel(inv.dueDate, calendar, lang) })].filter(Boolean).join(' · ')}
                   </span>
@@ -98,7 +98,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
             {siblings.length === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.onlyChild')}</li>}
             {siblings.map((s) => (
               <li key={s.studentId}>
-                <Link to="/accounts/$studentId" params={{ studentId: s.studentId }} className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{s.studentName}</Link>
+                <Link to="/accounts/$studentId" params={{ studentId: s.studentId }} className="text-[rgb(var(--tint-ink))] hover:underline">{s.studentName}</Link>
                 {s.gradeLevel && <span className="text-xs text-[rgb(var(--text-tertiary))]"> · {gradeLabel(s.gradeLevel)}</span>}
               </li>
             ))}

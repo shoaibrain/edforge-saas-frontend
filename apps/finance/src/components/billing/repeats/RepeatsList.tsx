@@ -8,7 +8,7 @@ import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
-import { STATUS_TONE } from '../invoices-month/invoice-view'
+import { statusPillClass } from '../../shared/finance-status'
 import { cancellableOf, type RepeatCopy, type RepeatPair } from './repeats-view'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
@@ -128,7 +128,7 @@ export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: Repeat
                       </td>
                       <td className={cn(TD, 'text-[rgb(var(--text-secondary))]')}>{c.invoice.billingPeriod || k('noPeriod')}</td>
                       <td className={TD}>
-                        <span className={cn(PILL, STATUS_TONE[c.invoice.status])}>{t(`invoicesMonth.status.${c.invoice.status}`)}</span>
+                        <span className={cn(PILL, statusPillClass(c.invoice.status))}>{t(`invoicesMonth.status.${c.invoice.status}`)}</span>
                       </td>
                       <td className={cn(TD, 'tabular-nums text-[rgb(var(--text-secondary))]')}>{paidText(c)}</td>
                       <td className={TD}>

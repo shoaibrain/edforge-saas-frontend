@@ -6,40 +6,13 @@
  * for call-site compatibility (the badge renders at a single compact size).
  */
 
-import { StatusBadge, type StatusTone } from '@edforge/ui'
+import { StatusBadge } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { financeStatusTone, normalizeFinanceStatus } from './finance-status'
 
 export interface FinanceStatusChipProps {
   status: string
   size?: 'xs' | 'sm'
-}
-
-const STATUS_TONE: Record<string, StatusTone> = {
-  // Invoice statuses
-  paid: 'success',
-  issued: 'info',
-  overdue: 'danger',
-  draft: 'neutral',
-  partially_paid: 'warning',
-  cancelled: 'neutral',
-  written_off: 'neutral',
-
-  // Payment statuses
-  completed: 'success',
-  failed: 'danger',
-  refunded: 'warning',
-  partially_refunded: 'warning',
-  pending: 'warning',
-  processing: 'info',
-
-  // Ledger entry types
-  debit: 'danger',
-  credit: 'success',
-
-  // Agreement statuses (draft/cancelled already covered above)
-  active: 'success',
-  expired: 'neutral',
-  superseded: 'neutral',
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -48,18 +21,14 @@ const STATUS_LABELS: Record<string, string> = {
   written_off: 'Written off',
 }
 
-function normalizeStatus(status: string): string {
-  return status.toLowerCase().replace(/ /g, '_')
-}
-
 function getStatusLabel(normalized: string, original: string): string {
   return STATUS_LABELS[normalized] ?? original.replace(/_/g, ' ')
 }
 
 export function FinanceStatusChip({ status }: FinanceStatusChipProps) {
   const { t } = useTranslation('payments')
-  const normalized = normalizeStatus(status)
-  const tone = STATUS_TONE[normalized] ?? 'neutral'
+  const normalized = normalizeFinanceStatus(status)
+  const tone = financeStatusTone(status)
   const label = t(`status.${normalized}`, {
     defaultValue: getStatusLabel(normalized, status),
   })

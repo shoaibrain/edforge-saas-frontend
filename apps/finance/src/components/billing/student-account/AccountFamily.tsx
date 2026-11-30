@@ -21,14 +21,14 @@ export function AccountFamily({ summary, studentId, money }: { summary: FamilySu
             {m.studentId === studentId ? (
               <span className="font-semibold text-[rgb(var(--text-primary))]">{m.studentName} <span className="font-normal text-[rgb(var(--text-tertiary))]">{k('this')}</span></span>
             ) : (
-              <Link to="/accounts/$studentId" params={{ studentId: m.studentId }} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{m.studentName}</Link>
+              <Link to="/accounts/$studentId" params={{ studentId: m.studentId }} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">{m.studentName}</Link>
             )}
             <span className="tabular-nums text-[rgb(var(--text-secondary))]">{m.balance > 0 ? money(m.balance) : k('nothing')}</span>
           </li>
         ))}
       </ul>
       {summary.agreement && (
-        <Link to="/agreements/$agreementId" params={{ agreementId: summary.agreement.id }} className="block border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--crayon-gold-ink))] hover:bg-[rgb(var(--background-tertiary))]">
+        <Link to="/agreements/$agreementId" params={{ agreementId: summary.agreement.id }} className="block border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary))]">
           {k('agreement', { title: summary.agreement.title })}
         </Link>
       )}

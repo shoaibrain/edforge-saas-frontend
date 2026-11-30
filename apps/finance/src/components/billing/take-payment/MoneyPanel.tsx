@@ -43,7 +43,8 @@ export interface MoneyPanelProps {
   currency: string
 }
 
-const SPLIT = ['bg-[rgb(var(--crayon-orange))]', 'bg-[rgb(var(--crayon-violet))]', 'bg-[rgb(var(--crayon-gold))]', 'bg-[rgb(var(--crayon-blue))]', 'bg-[rgb(var(--crayon-teal))]']
+// Shades of the one brand tint: the legend under the bar names each child.
+const SPLIT = ['bg-[rgb(var(--tint))]', 'bg-[rgb(var(--tint)/0.65)]', 'bg-[rgb(var(--tint)/0.4)]', 'bg-[rgb(var(--text-tertiary))]', 'bg-[rgb(var(--tint)/0.2)]']
 const METHOD_ICON = { cash: Banknote, bank_transfer: Building2, cheque: Landmark }
 
 export function MoneyPanel(p: MoneyPanelProps) {
@@ -70,13 +71,13 @@ export function MoneyPanel(p: MoneyPanelProps) {
 
   return (
     <section aria-label={k('label')} className="flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] shadow-md">
-      <header className="flex items-center justify-between bg-[rgb(var(--crayon-gold-soft))] px-5 py-3 text-sm">
-        <b className="text-[rgb(var(--crayon-gold-ink))]">{k('title')}</b>
+      <header className="flex items-center justify-between bg-[rgb(var(--background-secondary))] px-5 py-3 text-sm">
+        <b className="text-[rgb(var(--text-primary))]">{k('title')}</b>
         <span className="text-[rgb(var(--text-secondary))]">{k('today', { date: dayLabel(p.today, p.calendar, p.lang) })}</span>
       </header>
       <div className="flex flex-col gap-4 px-5 py-4">
         {p.paidToday && (
-          <p role="note" className="flex gap-2 rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-3 py-2.5 text-sm text-[rgb(var(--crayon-blue-ink))]">
+          <p role="note" className="flex gap-2 rounded-xl bg-[rgb(var(--state-info-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-info-fg))]">
             <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
             <span>
               <b className="block">{k('paidToday', { amount: p.money(p.paidToday.amount), time: p.paidToday.time, receipt: p.paidToday.receipt })}</b>
@@ -106,7 +107,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
                   key={preset.id}
                   type="button"
                   onClick={() => p.onPreset(preset)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--crayon-teal-soft)/0.4)] px-3 py-1 text-xs text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--crayon-teal))]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--tint-soft)/0.4)] px-3 py-1 text-xs text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--tint))]"
                 >
                   {preset.studentId ? k('preset.child', { name: nameOf(preset.studentId).split(' ')[0] }) : k(`preset.${preset.id}`)}
                   <b className="tabular-nums text-[rgb(var(--text-primary))]">{p.money(preset.amount)}</b>
@@ -114,7 +115,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
               ))}
             </div>
           )}
-          <p role="status" className={cn('rounded-xl px-3 py-2 text-sm', a.overpaid ? 'bg-[rgb(var(--state-danger-bg)/0.2)] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
+          <p role="status" className={cn('rounded-xl px-3 py-2 text-sm', a.overpaid ? 'bg-[rgb(var(--state-danger-bg)/0.2)] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]')}>
             {p.amount <= 0
               ? k('nothing')
               : a.overpaid
@@ -125,7 +126,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
 
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{k('how')}</span>
-          <div role="radiogroup" aria-label={k('how')} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--crayon-teal-soft)/0.45)] p-1">
+          <div role="radiogroup" aria-label={k('how')} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tint-soft)/0.45)] p-1">
             {(['cash', 'bank_transfer', 'cheque'] as const).map((m) => {
               const Icon = METHOD_ICON[m]
               return (
@@ -135,7 +136,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
                   role="radio"
                   aria-checked={p.method === m}
                   onClick={() => p.onMethod(m)}
-                  className={cn('flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-2 text-sm', p.method === m ? 'bg-[rgb(var(--crayon-orange-soft))] font-semibold text-[rgb(var(--crayon-orange-ink))]' : 'text-[rgb(var(--text-secondary))]')}
+                  className={cn('flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-2 text-sm', p.method === m ? 'bg-[rgb(var(--background-primary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'text-[rgb(var(--text-secondary))]')}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {t(`paymentsMonth.methods.${m}`)}
@@ -172,8 +173,8 @@ export function MoneyPanel(p: MoneyPanelProps) {
           </div>
         )}
 
-        <p className="flex items-center gap-3 rounded-xl bg-[rgb(var(--crayon-teal-soft)/0.45)] px-3 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
-          <ReceiptText className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+        <p className="flex items-center gap-3 rounded-xl bg-[rgb(var(--tint-soft)/0.45)] px-3 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
+          <ReceiptText className="h-4 w-4 flex-none text-[rgb(var(--tint-ink))]" aria-hidden="true" />
           {planText}
         </p>
 

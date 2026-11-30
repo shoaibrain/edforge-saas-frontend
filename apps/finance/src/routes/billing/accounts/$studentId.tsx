@@ -16,12 +16,14 @@
  * Wave 2 (G7): the band ages what is owed and sets this year's billed against
  * collected; fees billed twice are said before anyone takes money; the family
  * shows with each child's balance; Set previous dues lives in the menu.
+ * Phones get PhoneAccount: the balance, what is owed, optional fees and
+ * Take a payment (#717 spec §5.2).
  */
 
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
-import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants } from '@edforge/ui'
+import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -57,6 +59,7 @@ import { AccountRepeats } from '../../../components/billing/student-account/Acco
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
 import { avatarUrl } from '@edforge/ui/avatar'
+import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -94,13 +97,22 @@ function PageSkeleton() {
 }
 
 export default function StudentAccountPage() {
+  const isPhone = useIsPhone()
+  const { studentId } = useParams({ strict: false }) as { studentId: string }
+  const search = useSearch({ strict: false }) as { studentName?: string }
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  if (isPhone && schoolId) return <PhoneAccount key={`${schoolId}:${studentId}`} schoolId={schoolId} studentId={studentId} studentName={search.studentName} />
+  return <DesktopStudentAccount />
+}
+
+function DesktopStudentAccount() {
   const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
   const { studentId } = useParams({ strict: false }) as { studentId: string }
   const search = useSearch({ strict: false }) as { tab?: AccountTab; studentName?: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
-  const { format, formatCompact } = useCurrency(settings)
+  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   // Paisa only where there are any.
   const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })

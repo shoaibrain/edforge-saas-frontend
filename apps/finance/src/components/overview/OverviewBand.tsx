@@ -12,11 +12,12 @@ import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
+// Shades of the one brand tint: the legend names each method.
 const METHOD_TONE: Record<PaymentMethod, string> = {
-  cash: 'bg-[rgb(var(--crayon-gold))]',
-  bank_transfer: 'bg-[rgb(var(--crayon-blue))]',
-  cheque: 'bg-[rgb(var(--crayon-orange))]',
-  online: 'bg-[rgb(var(--crayon-violet))]',
+  cash: 'bg-[rgb(var(--tint))]',
+  bank_transfer: 'bg-[rgb(var(--tint)/0.6)]',
+  cheque: 'bg-[rgb(var(--tint)/0.35)]',
+  online: 'bg-[rgb(var(--text-tertiary))]',
 }
 
 export function OverviewBand(p: {

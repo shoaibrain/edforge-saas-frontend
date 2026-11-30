@@ -7,7 +7,7 @@
 
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, List } from 'lucide-react'
-import { cn } from '@edforge/ui'
+import { Table, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Receipt } from '@edforge/types'
 
@@ -52,35 +52,33 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-max">
-          <thead>
-            <tr>
-              <th className={HEAD}>{t('lineItems.description')}</th>
-              <th className={cn(HEAD, 'text-right')}>{t('lineItems.amount')}</th>
-              <th className={cn(HEAD, 'text-right')}>{t('lineItems.tax')}</th>
-              <th className={cn(HEAD, 'text-right')}>{t('lineItems.total')}</th>
+      <Table className="w-full min-w-max">
+        <thead>
+          <tr>
+            <th className={HEAD}>{t('lineItems.description')}</th>
+            <th className={cn(HEAD, 'text-right')}>{t('lineItems.amount')}</th>
+            <th className={cn(HEAD, 'text-right')}>{t('lineItems.tax')}</th>
+            <th className={cn(HEAD, 'text-right')}>{t('lineItems.total')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[rgb(var(--border-primary))]">
+          {receipt.lineItems.map((item, idx) => (
+            <tr key={idx}>
+              <td className="px-4 py-3 text-sm font-medium text-[rgb(var(--text-primary))]">
+                {item.description}
+                {(item.discount ?? 0) > 0 && (
+                  <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{t('receiptDetail.covers.lineDiscount', { amount: format(item.discount ?? 0) })}</span>
+                )}
+              </td>
+              <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.amount)}</td>
+              <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.taxAmount)}</td>
+              <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
+                <span className="font-mono text-xs tabular-nums">{format(item.total)}</span>
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-[rgb(var(--border-primary))]">
-            {receipt.lineItems.map((item, idx) => (
-              <tr key={idx}>
-                <td className="px-4 py-3 text-sm font-medium text-[rgb(var(--text-primary))]">
-                  {item.description}
-                  {(item.discount ?? 0) > 0 && (
-                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{t('receiptDetail.covers.lineDiscount', { amount: format(item.discount ?? 0) })}</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.amount)}</td>
-                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.taxAmount)}</td>
-                <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
-                  <span className="font-mono text-xs tabular-nums">{format(item.total)}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Table>
 
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[rgb(var(--border-primary))] px-4 pb-4 pt-3.5">
         <p className="max-w-xs text-xs leading-relaxed text-[rgb(var(--text-tertiary))]">

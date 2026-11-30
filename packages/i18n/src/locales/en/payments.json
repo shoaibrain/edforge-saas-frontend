@@ -812,48 +812,6 @@
       "title": "Coming soon",
       "body": "{{feature}} isn’t available yet — we’ll let you know the moment it ships."
     },
-    "progress": {
-      "queued": "Queued - waiting for a worker to pick up the job.",
-      "processed": "{{done}} / {{total}} processed",
-      "done": "Done",
-      "summary": "{{succeeded}} succeeded · {{skipped}} skipped · {{failed}} failed",
-      "failed": "Job failed",
-      "failureFallback": "The job ended with an unrecoverable error."
-    },
-    "toast": {
-      "skipped": "{{count}} skipped",
-      "failed": "{{count}} failed",
-      "statements": {
-        "success": "Sent {{count}} statement",
-        "success_other": "Sent {{count}} statements",
-        "none": "No statements sent - {{failed}} failed; {{skipped}} skipped"
-      },
-      "receipts": {
-        "success": "Sent {{count}} receipt",
-        "success_other": "Sent {{count}} receipts",
-        "none": "No receipts sent - {{failed}} failed; {{skipped}} skipped"
-      },
-      "reminders": {
-        "success": "Sent {{count}} reminder",
-        "success_other": "Sent {{count}} reminders",
-        "none": "No reminders sent - {{failed}} failed; {{skipped}} skipped"
-      },
-      "adjustments": {
-        "success": "Adjusted {{count}} account",
-        "success_other": "Adjusted {{count}} accounts",
-        "none": "No adjustments applied - {{failed}} failed; {{skipped}} skipped"
-      },
-      "voidPayments": {
-        "success": "Voided {{count}} payment",
-        "success_other": "Voided {{count}} payments",
-        "none": "No payments voided - {{failed}} failed; {{skipped}} skipped"
-      }
-    },
-    "skip": {
-      "noReceiptNumber": "no receipt number",
-      "notCompleted": "not completed ({{status}})",
-      "notOutstanding": "not outstanding ({{status}})"
-    },
     "statements": {
       "title": "Send statements",
       "progress": "Sending statements",
@@ -1082,6 +1040,45 @@
     "notForRole": "Payment gateways are set up by staff who manage billing. Your role can't change them."
   },
   "studentAccount": {
+    "phone": {
+      "back": "Accounts",
+      "loading": "Account",
+      "balance": "Balance",
+      "owed": "{{amount}} owed",
+      "late_one": "{{amount}} is late · {{count}} day",
+      "late_other": "{{amount}} is late · {{count}} days",
+      "inCredit": "In credit · {{amount}}",
+      "paidUp": "Paid up",
+      "whatIsOwed": "What is owed",
+      "owedFailed": "What is owed didn't load.",
+      "previousDues": "Previous dues",
+      "due": "Due {{date}}",
+      "daysLate_one": "{{count}} day late",
+      "daysLate_other": "{{count}} days late",
+      "takePayment": "Take a payment",
+      "fees": {
+        "footer": "A change starts today and shows on the next bill.",
+        "add": "Add an optional fee",
+        "per": {
+          "monthly": " a month",
+          "quarterly": " a term",
+          "annual": " a year",
+          "one_time": " once"
+        },
+        "change": "Change to another",
+        "stop": "Stop this fee",
+        "changeTitle": "Change {{fee}}",
+        "noneToAdd": "There is no other optional fee to choose. Fees are set up in Fee structures.",
+        "addTitle": "Add {{fee}} from today?",
+        "addBody": "{{price}} goes on the next bill.",
+        "changeConfirm": "Change {{from}} to {{to}} from today?",
+        "endTitle": "Stop {{fee}} from today?",
+        "endBody": "Bills from tomorrow leave it out. What is already billed stays owed.",
+        "addYes": "Add",
+        "changeYes": "Change",
+        "endYes": "Stop"
+      }
+    },
     "title": "Student Account",
     "pageTitle": "Student Accounts",
     "description": "View student billing accounts, invoices, payments, and ledger history.",
@@ -1363,6 +1360,21 @@
     }
   },
   "receiptDetail": {
+    "phone": {
+      "title": "Receipt {{number}}",
+      "backInvoice": "Invoice",
+      "backPayments": "Payments",
+      "download": "Download",
+      "share": "Share receipt",
+      "shareTitle": "Receipt {{number}} · {{name}}",
+      "downloaded": "This phone can't share files, so the receipt PDF was downloaded.",
+      "paid": "Paid",
+      "number": "No. {{number}}",
+      "appliedTo": "Applied to",
+      "discount": "{{amount}} discount",
+      "previousDues": "Previous dues",
+      "invoice": "Invoice"
+    },
     "backToPayments": "Back to Payments",
     "backToInvoice": "Back to invoice",
     "paymentFor": "Payment for",
@@ -2268,6 +2280,66 @@
     }
   },
   "takePayment": {
+    "phone": {
+      "title": "Take a payment",
+      "cancel": "Cancel",
+      "search": "Find a student by name or number",
+      "searchHint": "Type two letters of the name, or the student number.",
+      "results": "Students",
+      "noMatch": "No student matches “{{query}}”",
+      "searchFailed": "The search didn't work. Check the connection and try again.",
+      "number": "No. {{number}}",
+      "payer": "Who is paying",
+      "someoneElse": "Someone else",
+      "paidUp": "Nothing owed",
+      "late_one": "{{amount}} late · {{count}} day",
+      "late_other": "{{amount}} late · {{count}} days",
+      "paidToday": "A payment was already recorded for {{name}} today. Check this is new money, not the same payment again.",
+      "payingFor": "Paying for",
+      "childOwes": "Owes {{amount}}",
+      "include": "Include {{name}}",
+      "covers": "This payment covers",
+      "previousDues": "Previous dues",
+      "due": "Due {{date}}",
+      "daysLate_one": "{{count}} day late",
+      "daysLate_other": "{{count}} days late",
+      "billedTwice": "Billed twice, so left out. Tick it to pay it anyway.",
+      "paysPart": "Pays {{amount}} of it",
+      "nothingOwed": "Nothing to pay right now",
+      "nothingOwedBody": "This student has no open bills or previous dues.",
+      "tick": "Pay {{item}}",
+      "payment": "Payment",
+      "words_one": "{{words}} · pays {{count}} bill",
+      "words_other": "{{words}} · pays {{count}} bills",
+      "method": "How it was paid",
+      "note": "Note",
+      "giveBack": "Give back {{amount}} in change",
+      "stillOwed": "Still owed after this: {{amount}}",
+      "recordIdle": "Record payment",
+      "record_cash": "Record {{amount}} in cash",
+      "record_bank_transfer": "Record {{amount}} by bank transfer",
+      "record_cheque": "Record {{amount}} by cheque",
+      "recording": "Recording…",
+      "done": {
+        "title": "Payment recorded",
+        "close": "Done",
+        "received_cash": "received in cash from {{name}}",
+        "received_bank_transfer": "received by bank transfer from {{name}}",
+        "received_cheque": "received by cheque from {{name}}",
+        "receipt_one": "Receipt {{number}}",
+        "receipt_other": "Receipts {{number}}",
+        "paid": "What this paid",
+        "stillOwed": "Still owed",
+        "give": "Give the receipt",
+        "giveOne": "Receipt {{number}}",
+        "share": "Share on Viber or WhatsApp",
+        "download": "Download PDF to print",
+        "open": "Open receipt",
+        "next": "Next student",
+        "shareTitle": "Receipt {{number}} · {{name}}",
+        "downloaded": "This phone can't share files, so the receipt PDF was downloaded."
+      }
+    },
     "title": "Take a payment",
     "subtitle": "Find the child or the guardian; brothers and sisters come along. The money goes to the oldest due first.",
     "selectSchool": "Pick a school to take a payment.",
@@ -2948,6 +3020,22 @@
     }
   },
   "accountsList": {
+    "phone": {
+      "search": "Search by name or student number",
+      "inCredit": "In credit {{amount}}",
+      "paidUp": "Paid up",
+      "owedBy_one": "{{amount}} owed by {{count}} student",
+      "owedBy_other": "{{amount}} owed by {{count}} students",
+      "everyone": "Every student",
+      "noMatch": "No student matches “{{query}}”",
+      "nobodyOwes": "Nobody owes money",
+      "nobodyOwesBody": "Every account is paid up. Search to find any student.",
+      "noAccounts": "No student accounts yet",
+      "loadFailed": "The accounts didn't load. Check the connection and try again.",
+      "who": "Show",
+      "owes": "Students who owe",
+      "all": "Every student"
+    },
     "title": "Student accounts",
     "band": "Student accounts at a glance",
     "today": "every child's account · today, {{date}}",

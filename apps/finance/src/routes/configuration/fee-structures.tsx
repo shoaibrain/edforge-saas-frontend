@@ -35,7 +35,7 @@ import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/conf
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))] font-semibold'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 
 
 export default function FeeStructuresPage() {

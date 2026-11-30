@@ -209,45 +209,6 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
   }
 }
 
-export interface BillSearch {
-  /** Who tokens, comma separated: `s:<studentId>`, `f:<familyId>`, `g:<grade>`. */
-  who?: string
-  /** `m:2083-08[,2083-09]`, `t:<termId>` or `y`. */
-  period?: string
-  /** Existing links from a student or invoice page. */
-  studentId?: string
-  studentName?: string
-}
-
-export function validateBillSearch(raw: Raw): BillSearch {
-  const period = str(raw.period)
-  return {
-    who: str(raw.who),
-    period: period && /^(m:\d{4}-\d{2}(,\d{4}-\d{2})*|t:[\w-]+|y)$/.test(period) ? period : undefined,
-    studentId: str(raw.studentId),
-    studentName: str(raw.studentName),
-  }
-}
-
-export interface PaySearch {
-  studentId?: string
-  studentName?: string
-  familyId?: string
-  invoiceId?: string
-  amount?: number
-}
-
-export function validatePaySearch(raw: Raw): PaySearch {
-  const amount = Number(str(raw.amount))
-  return {
-    studentId: str(raw.studentId),
-    studentName: str(raw.studentName),
-    familyId: str(raw.familyId),
-    invoiceId: str(raw.invoiceId),
-    amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
-  }
-}
-
 export interface OverviewSearch {
   /** Academic year id; absent = the current year. */
   year?: string
