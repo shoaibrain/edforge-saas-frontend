@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react'
  */
 export type Breakpoint = 'phone' | 'tablet' | 'desktop'
 
-export const PHONE_QUERY = '(max-width: 767px), (max-height: 500px) and (max-width: 1023px)'
+export const PHONE_QUERY = '(max-width: 767px), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape)'
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
 function subscribe(callback: () => void): () => void {

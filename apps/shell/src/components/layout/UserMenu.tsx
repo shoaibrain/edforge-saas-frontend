@@ -2,7 +2,7 @@ import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { Link } from '@tanstack/react-router'
 import { CircleUser, KeyRound, Languages, LayoutGrid, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Avatar, SegmentedControl, Sheet } from '@edforge/ui'
+import { Avatar, SegmentedControl } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
@@ -13,6 +13,7 @@ import { useActiveSchool } from '../../lib/shell-context'
 import { LanguagePicker } from '../settings/LanguagePicker'
 import { cn } from '../../lib/utils'
 import { roleLineOf } from '../../lib/shell-people'
+import { PhoneAccountSheet } from './PhoneAccountSheet'
 
 function MenuLink({ to, icon, children, onClick }: { to: string; icon: ReactNode; children: ReactNode; onClick: () => void }) {
   return (
@@ -110,8 +111,8 @@ function AccountPanel({ close }: { close: () => void }) {
 }
 
 /**
- * The avatar button. `popover` (tablet / desktop) anchors the panel under the
- * avatar; `sheet` (phones) opens the same panel as a swipeable bottom sheet.
+ * The avatar button. `popover` (tablet / desktop) anchors the account panel
+ * under the avatar; `sheet` (phones) opens the phone account sheet.
  */
 export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet' }) {
   const user = useAuthStore((s) => s.user)
@@ -139,9 +140,7 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
         >
           {avatar}
         </button>
-        <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} ariaLabel={label} padded={false}>
-          <AccountPanel close={() => setSheetOpen(false)} />
-        </Sheet>
+        <PhoneAccountSheet open={sheetOpen} onClose={() => setSheetOpen(false)} label={label} />
       </>
     )
   }

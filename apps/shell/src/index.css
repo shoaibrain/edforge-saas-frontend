@@ -67,7 +67,7 @@ body {
   }
   /* Phones: iOS Safari zooms the page when a focused field is under 16px.
      @edforge/ui fields get the same floor via the `phone:` variant. */
-  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
+  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
     input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
     select,
     textarea {

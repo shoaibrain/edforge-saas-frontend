@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import type { SchoolRole, UserIdentity } from '@edforge/types'
+import { isTaskScreen, personaTabGroup, phonePersona, type PhonePersona } from '../phone-persona'
+
+const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
+  globalRole,
+  assignments: role ? { 'school-1': role } : {},
+})
+
+describe('phonePersona', () => {
+  it.each([
+    ['Teacher', 'teacher'],
+    ['Counselor', 'teacher'],
+    ['Nurse', 'teacher'],
+    ['Principal', 'principal'],
+    ['VicePrincipal', 'principal'],
+    ['Staff', 'principal'],
+    ['Accountant', 'accountant'],
+    ['Student', null],
+    ['Parent', null],
+  ] as const)('%s → %s', (role, persona) => {
+    expect(phonePersona(at(role), 'school-1')).toBe(persona)
+  })
+
+  it('an organization admin is the admin persona at any school, even without a school role', () => {
+    expect(phonePersona(at(undefined, 'TenantAdmin'), 'school-1')).toBe('admin')
+    expect(phonePersona(at('Principal', 'TenantAdmin'), null)).toBe('admin')
+  })
+
+  it('no user or no school role: no persona', () => {
+    expect(phonePersona(null, 'school-1')).toBeNull()
+    expect(phonePersona(at('Teacher'), null)).toBeNull()
+    expect(phonePersona(at('Teacher'), 'school-2')).toBeNull()
+  })
+})
+
+describe('personaTabGroup', () => {
+  const tabs = (persona: PhonePersona) => personaTabGroup(persona).items.map((item) => item.href)
+
+  it('gives each role 3–4 tabs, Today first, and never a Settings tab', () => {
+    expect(tabs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
+    expect(tabs('principal')).toEqual(['/home', '/academics', '/people', '/finance'])
+    expect(tabs('admin')).toEqual(['/home', '/settings/organization', '/people', '/finance'])
+    expect(tabs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
+    for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
+      expect(tabs(persona)).not.toContain('/settings')
+    }
+  })
+
+  it('gates module tabs with the sidebar permissions', () => {
+    const money = personaTabGroup('principal').items.find((item) => item.id === 'money')
+    expect(money?.permission).toEqual({ action: 'view', resource: 'billing' })
+  })
+})
+
+describe('isTaskScreen', () => {
+  it.each([
+    ['/academics/classrooms/sec-1', { mode: 'attendance' }, true],
+    ['/academics/classrooms/sec-1', { mode: 'marks' }, true],
+    ['/academics/classrooms/sec-1', {}, false],
+    ['/academics/classrooms', { mode: 'attendance' }, false],
+    ['/academics/exams/ex-1', { tab: 'marks' }, true],
+    ['/academics/exams/ex-1', { tab: 'overview' }, false],
+    ['/finance/payments/record', {}, true],
+    ['/finance/payments/record/', {}, true],
+    ['/people/attendance', {}, true],
+    ['/academics/students/new', {}, true],
+    ['/academics/classrooms/create', {}, true],
+    ['/academics/classrooms/sec-1/edit', {}, true],
+    ['/home', {}, false],
+    ['/finance/payments', {}, false],
+  ] as const)('%s %j → %s', (path, search, expected) => {
+    expect(isTaskScreen(path, search)).toBe(expected)
+  })
+})

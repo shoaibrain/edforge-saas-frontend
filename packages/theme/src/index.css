@@ -13,14 +13,14 @@
 /* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
    phone), the same query as useBreakpoint() in @edforge/ui. */
 @custom-variant phone {
-  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
+  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
     @slot;
   }
 }
 
 /* `phone-landscape:` — a phone on its side (useShellLayout's 'phone-landscape'). */
 @custom-variant phone-landscape {
-  @media (max-height: 500px) and (max-width: 1023px) {
+  @media (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
     @slot;
   }
 }

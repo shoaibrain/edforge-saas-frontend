@@ -49,7 +49,7 @@ Every module wave builds on these. Read the files named here before writing a li
 | Layout | Query | Chrome (one navigation system only) | Source |
 | --- | --- | --- | --- |
 | Phone portrait | `(max-width: 767px)` and height > 500px | 52px app bar + 52px bottom tab bar above `--safe-bottom` | `AppShell.tsx`, `PhoneHeader.tsx`, `TabBar.tsx` |
-| Phone landscape | `(max-height: 500px) and (max-width: 1023px)` | One 44px top bar with the tabs inline; no bottom bar | same |
+| Phone landscape | `(max-height: 500px) and (max-width: 1023px) and (orientation: landscape)` | One 44px top bar with the tabs inline; no bottom bar | same |
 | Tablet | 768–1023px | 68px icon rail | `Sidebar.tsx` (`rail`) |
 | Desktop | ≥ 1024px | 240px sidebar | `Sidebar.tsx` |
 

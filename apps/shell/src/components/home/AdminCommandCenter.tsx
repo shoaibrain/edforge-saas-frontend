@@ -22,6 +22,8 @@ import {
   type Signal,
   WidgetGrid,
   WidgetCard,
+  useInView,
+  useOnlineStatus,
 } from '@edforge/ui'
 import { useAccessSignals } from '../../hooks/useAccessSignals'
 import { useNavigate } from '@tanstack/react-router'
@@ -48,14 +50,12 @@ import {
   useSectionAttendanceItems,
   useTodayAttendance,
   useRecentActivityItems,
-  useOnlineStatus,
   useDayChangeDetection,
   formatRate,
   useShortMoney,
   type HomeAlert,
 } from '../../hooks/useHomeData'
 import { useHomeStore } from '../../stores/home.store'
-import { useInView } from '../../hooks/useInView'
 
 // Recharts (~100 KB gzip) loads with the trend card, not with Home (#711 PR-6).
 const AttendanceTrendCard = lazy(() => import('./AttendanceTrendCard').then((m) => ({ default: m.AttendanceTrendCard })))
