@@ -63,7 +63,7 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
     renderStep()
     await user.click(await savedPresent('Aafrin Khatun'))
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Clear 1 saved mark?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Clear 1 saved mark?' })
     expect(dialog).toHaveTextContent('Aafrin Khatun will show as not marked on')
     expect(del).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: 'Clear and save' }))

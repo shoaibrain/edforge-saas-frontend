@@ -1,0 +1,185 @@
+/// <reference types="@testing-library/jest-dom" />
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { initI18n } from '@edforge/i18n'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useAcademicsI18n } from '../../../../../../lib/i18n'
+import { TakeAttendanceStep } from '../../TakeAttendanceStep'
+
+const SCHOOL = '11111111-1111-1111-1111-111111111111'
+const persistLocally = vi.fn()
+const save = vi.fn(() => Promise.resolve())
+let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string }> = []
+let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
+let offlineState: Record<string, unknown> = {}
+let locksLoading = false
+
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
+vi.mock('../../../../../../hooks/useSections', () => ({
+  useSectionRoster: () => ({
+    isLoading: false,
+    data: {
+      students: [
+        { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
+        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
+        { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
+        { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+      ],
+    },
+  }),
+}))
+vi.mock('../../../../../../hooks/useSectionAttendance', () => ({
+  useSectionAttendanceRecords: () => ({ isLoading: false, data: records }),
+  useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
+  useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
+}))
+vi.mock('../../../../../../hooks/useAttendance', () => ({
+  useCalendarDate: () => ({ data: { isInstructionalDay: true } }),
+  useAttendancePolicy: () => ({ data: { effectiveMode: 'daily_presence' } }),
+  usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
+}))
+vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
+}))
+
+function setPhone(phone: boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: phone ? query.includes('max-width: 767px') : query.includes('min-width: 1024px'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+const section = { sectionId: 'sec-1', schoolId: SCHOOL, sectionName: 'Class 5 A' } as SectionResponseDto
+
+function Harness({ day = '2026-11-18' }: { day?: string }) {
+  const { t } = useAcademicsI18n()
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake onBack={vi.fn()} onDay={vi.fn()} t={t} />
+}
+
+const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
+const saveBar = () => screen.getAllByRole('button', { name: 'Save attendance' })[0]
+
+describe('Take attendance on a phone', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setPhone(true)
+    records = []
+    locks = []
+    offlineState = {}
+    locksLoading = false
+  })
+  afterEach(async () => {
+    const i18n = initI18n()
+    if (i18n.language !== 'en') await i18n.changeLanguage('en')
+  })
+
+  it('starts everyone present, in roll order, with no desktop toolbar', () => {
+    render(<Harness />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A' })).toBeInTheDocument()
+    expect(screen.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeInTheDocument()
+    const names = screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))
+    expect(names).toEqual(['Attendance for Aafrin Khatun', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
+    for (const g of screen.getAllByRole('radiogroup')) expect(within(g).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
+    expect(screen.getByText('Not saved yet')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('asks every absence reason once at save, then sends one bulk save', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' }))
+    await user.click(within(row('Dipa Rai')).getByRole('radio', { name: 'Absent' }))
+    await user.click(within(row('Chandan Gurung')).getByRole('radio', { name: 'Late' }))
+    expect(screen.getByText('1 present · 2 absent · 1 late')).toBeInTheDocument()
+
+    await user.click(saveBar())
+    expect(persistLocally).not.toHaveBeenCalled()
+    const sheet = await screen.findByRole('dialog', { name: 'Reason for absence' })
+    expect(within(sheet).getByText('Choose a reason for 2 students before saving.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: '2 still need a reason' })).toBeDisabled()
+
+    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Bikash Gurung' })).getByRole('radio', { name: 'Medical' }))
+    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Rai' })).getByRole('radio', { name: 'Other' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save attendance' }))
+
+    expect(persistLocally).toHaveBeenCalledTimes(1)
+    expect(persistLocally).toHaveBeenCalledWith([
+      { studentId: 's3', status: 'late', notes: '', excuseReason: undefined },
+      { studentId: 's1', status: 'present', notes: '', excuseReason: undefined },
+      { studentId: 's2', status: 'absent', notes: '', excuseReason: 'medical' },
+      { studentId: 's4', status: 'absent', notes: '', excuseReason: 'other' },
+    ])
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds Save until it knows which students another classroom already marked', () => {
+    locksLoading = true
+    render(<Harness />)
+    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(saveBar()).toBeDisabled()
+  })
+
+  it('never clears a mark when the chosen segment is tapped again', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }))
+    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('leaves a row another classroom marked alone, and says where', () => {
+    locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
+    render(<Harness />)
+    expect(screen.getByText('Roll 2 · Marked in Science 7A: Present')).toBeInTheDocument()
+    const present = within(row('Bikash Gurung')).getByRole('radio', { name: /Present/ })
+    expect(present).toHaveAttribute('aria-checked', 'false')
+    expect(present).toHaveAttribute('aria-disabled', 'true')
+    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' })).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('loads a saved day exactly as saved, with nothing to send', () => {
+    records = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent', excuseReason: 'medical' },
+      { studentId: 's3', status: 'present' },
+      { studentId: 's4', status: 'present' },
+    ]
+    render(<Harness />)
+    expect(screen.getByText('Roll 2 · Absent · Medical')).toBeInTheDocument()
+    expect(screen.getByText('This day is saved. Change a mark, then save again.')).toBeInTheDocument()
+    expect(saveBar()).toBeDisabled()
+  })
+
+  it('says plainly when the save is kept on this phone', () => {
+    offlineState = {
+      isOnline: false,
+      saveStatus: 'offline',
+      pending: [
+        { studentId: 's1', status: 'present', notes: '' },
+        { studentId: 's2', status: 'absent', notes: '', excuseReason: 'medical' },
+        { studentId: 's3', status: 'present', notes: '' },
+        { studentId: 's4', status: 'present', notes: '' },
+      ],
+    }
+    render(<Harness />)
+    expect(screen.getByRole('heading', { name: 'Attendance not sent yet' })).toBeInTheDocument()
+    expect(screen.getByText('Bikash Gurung')).toBeInTheDocument()
+    expect(screen.getByText('Absent · Medical')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try sending now' })).toBeEnabled()
+  })
+
+  it('reads in Nepali with Devanagari letters', async () => {
+    await initI18n().changeLanguage('ne')
+    render(<Harness />)
+    const g = screen.getByRole('radiogroup', { name: 'Aafrin Khatun को हाजिरी' })
+    expect(within(g).getAllByRole('radio').map((r) => r.textContent)).toEqual(['उ', 'अ', 'ढि'])
+  })
+})

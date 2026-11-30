@@ -437,15 +437,92 @@
     "continueSearching": "Continue searching"
   },
   "attendance": {
-    "title": "Attendance",
-    "subtitle": "Record and review attendance by class section · {{year}}",
-    "academicYearFallback": "Academic Year",
-    "lastUpdated": "Last updated: {{time}}",
-    "tabs": {
-      "overview": "Overview",
-      "dailyEntry": "Daily Entry",
-      "iemisExport": "IEMiS Export",
-      "aria": "Attendance tabs"
+    "phone": {
+      "back": "Progress",
+      "roll": "Roll {{roll}}",
+      "listLabel": "Students",
+      "search": "Search by name or roll number",
+      "day": {
+        "today": "{{date}} · Today",
+        "change": "Change the day. Now showing {{date}}",
+        "title": "Choose a day",
+        "yesterday": "Yesterday",
+        "other": "Another day"
+      },
+      "hint": {
+        "default": "Everyone starts present. Tap A for absent, L for late.",
+        "saved": "This day is saved. Change a mark, then save again.",
+        "mark": "Tap P, A or L for each student."
+      },
+      "count": {
+        "present": "{{value}} present",
+        "absent": "{{value}} absent",
+        "late": "{{value}} late",
+        "other": "{{value}} other",
+        "unmarked": "{{value}} not marked"
+      },
+      "state": {
+        "notSaved": "Not saved yet",
+        "saving": "Saving…",
+        "savedAt": "Saved at {{time}}",
+        "saved": "Saved",
+        "failed": "Not saved. Try again.",
+        "offline": "No internet. Saving keeps it on this phone.",
+        "kept": "Kept on this phone"
+      },
+      "pending": {
+        "title": "Attendance not sent yet",
+        "body": "{{summary}}. This is kept on this phone and goes to the school as soon as the internet is back. You can close the app.",
+        "retry": "Trying again every 30 seconds",
+        "retryAt": "Trying again every 30 seconds · last try {{time}}",
+        "notHere": "Not present",
+        "sendNow": "Try sending now",
+        "change": "Change marks"
+      },
+      "reasons": {
+        "title": "Reason for absence",
+        "body": "Choose a reason for {{count}} student before saving.",
+        "body_other": "Choose a reason for {{count}} students before saving.",
+        "remaining": "{{count}} still needs a reason",
+        "remaining_other": "{{count}} still need a reason"
+      },
+      "student": {
+        "status": "Attendance",
+        "reason": "Reason",
+        "note": "Note",
+        "done": "Done",
+        "clear": "Clear this mark"
+      },
+      "lockedMeta": "Marked in {{where}}: {{status}}",
+      "lockedReason": "Already marked in {{where}}",
+      "more": {
+        "label": "More actions",
+        "allPresent": "Mark everyone present",
+        "clearAll": "Clear all marks",
+        "allPresentDone": "Everyone is marked present",
+        "clearedAll": "All marks cleared"
+      },
+      "leaveBody": "Attendance for {{date}} is not saved yet.",
+      "savedToast": "Attendance saved",
+      "board": {
+        "back": "Attendance",
+        "listLabel": "Classrooms",
+        "summary": "{{taken}} of {{total}} classrooms taken",
+        "marked": "{{recorded}} of {{total}} marked",
+        "notTaken": "Not taken",
+        "noSchool": "The school calendar marks this day off.",
+        "noGrade": "No grade",
+        "monthly": "Monthly report"
+      },
+      "report": {
+        "change": "Change the month. Now showing {{month}}",
+        "pick": "Choose a month",
+        "rate": "{{rate}}%",
+        "noDays": "No school days",
+        "noMonth": "No month of this year has started yet.",
+        "header": "{{days}} school days · through {{through}}",
+        "footer": "All grades: {{students}} students · {{rate}}"
+      }
     },
     "status": {
       "present": {
@@ -457,8 +534,8 @@
         "short": "A"
       },
       "late": {
-        "label": "Tardy",
-        "short": "T"
+        "label": "Late",
+        "short": "L"
       },
       "excused": {
         "label": "Excused",
@@ -476,193 +553,6 @@
         "label": "Early Dep.",
         "short": "ED"
       }
-    },
-    "dateSelector": {
-      "previousDay": "Previous day",
-      "nextDay": "Next day",
-      "selectDate": "Select date",
-      "today": "Today",
-      "bsSuffix": "BS"
-    },
-    "sectionSelector": {
-      "empty": "No sections assigned. Contact your administrator.",
-      "placeholder": "Select a section...",
-      "fallback": "Section",
-      "completedPrefix": "Recorded"
-    },
-    "calendar": {
-      "nonInstructionalTitle": "Non-Instructional Day",
-      "nonInstructionalFallback": "This is a {{eventType}} day.",
-      "cannotSubmit": "{{description}} Attendance cannot be submitted for this date."
-    },
-    "policy": {
-      "modeLabel": "Attendance mode:",
-      "perSectionDescription": "Each section is recorded independently.",
-      "dismiss": "Got it",
-      "dismissAria": "Got it, dismiss attendance mode notice"
-    },
-    "notRecorded": {
-      "past": "Attendance was not recorded for this day. Use Edit on a student to backfill a record.",
-      "current": "Attendance has not been recorded for this day yet. Use All Present, then mark exceptions, or mark students individually and save."
-    },
-    "empty": {
-      "selectSectionTitle": "Select a Class Section",
-      "selectSectionDescription": "Choose a section from the dropdown above to record attendance. Use quick actions to mark all present, then adjust individual students.",
-      "noStudentsTitle": "No students in this section",
-      "noStudentsDescription": "Enroll students in this section to start taking attendance.",
-      "noStudentsEnrolledTitle": "No Students Enrolled",
-      "noStudentsEnrolledDescription": "This section has no students enrolled yet. Add students from the People tab.",
-      "noSearchMatches": "No students match your search.",
-      "noDataForDate": "No attendance data for this date",
-      "notRecordedForDate": "Attendance not recorded for this date"
-    },
-    "grid": {
-      "ariaLabel": "Attendance entry grid",
-      "rowAria": "Attendance for {{studentName}}",
-      "statusAria": "Attendance status",
-      "keyboardShortcuts": "Keyboard shortcuts:",
-      "navigate": "Navigate",
-      "name": "Name",
-      "status": "Status",
-      "allMarked": "All {{total}} marked — nicely done",
-      "markedCount": "{{marked}} / {{total}} marked",
-      "coverageTitle": "Coverage = students recorded ÷ enrolled (how much of the roll-call is done). This is different from the attendance rate.",
-      "rateTitle": "Attendance rate = attending students ÷ enrolled.",
-      "coverage": "coverage",
-      "rate": "rate",
-      "ofTotal": "{{recorded}} of {{total}}"
-    },
-    "toolbar": {
-      "search": "Search students...",
-      "searchAria": "Search students by name or number",
-      "clearSearch": "Clear search",
-      "filterAria": "Filter students",
-      "filters": {
-        "all": "All",
-        "unmarked": "Unmarked",
-        "absent": "Absent",
-        "flagged": "Flagged",
-        "locked": "Locked"
-      },
-      "allPresent": "All Present",
-      "allAbsent": "All Absent",
-      "markPresent": "Mark {{value}} Present",
-      "markAbsent": "Mark {{value}} Absent",
-      "clear": "Clear"
-    },
-    "actions": {
-      "saveAttendance": "Save Attendance",
-      "save": "Save",
-      "edit": "Edit",
-      "editFor": "Edit attendance for {{studentName}}",
-      "cancelEdit": "Cancel edit",
-      "markStatus": "Mark {{status}}",
-      "mark": "Mark",
-      "addNoteReason": "Add note or reason",
-      "editNoteReason": "Edit note or reason",
-      "addNoteReasonTitle": "Add note / reason",
-      "editNoteReasonTitle": "Edit note / reason"
-    },
-    "announcements": {
-      "allPresent": "All students marked present",
-      "allAbsent": "All students marked absent",
-      "allCleared": "All entries cleared",
-      "saved": "Attendance saved for {{count}} student",
-      "saved_other": "Attendance saved for {{count}} students"
-    },
-    "saveStatus": {
-      "saved": "Saved",
-      "saving": "Saving...",
-      "savingEllipsis": "Saving…",
-      "offline": "Offline",
-      "offlineLocal": "Offline — changes saved locally",
-      "error": "Save failed",
-      "errorRetry": "Save failed — will retry"
-    },
-    "row": {
-      "lockedFallback": "Day-presence already recorded",
-      "reason": "Reason",
-      "reasonAria": "Absence reason",
-      "selectReason": "Select reason…",
-      "note": "Note",
-      "noteAria": "Attendance note",
-      "notePlaceholder": "Add a note…"
-    },
-    "summary": {
-      "recorded": "{{recorded}} of {{total}} recorded",
-      "notTakenYet": "Not taken yet",
-      "schoolAverage": "School Average",
-      "sevenDay": "7-day: {{value}}%",
-      "thirtyDay": "30-day: {{value}}%",
-      "coverage": "Coverage"
-    },
-    "dashboard": {
-      "ofTotalRecorded": "{{recorded}} of {{total}} recorded",
-      "ofTotal": "{{count}} of {{total}}",
-      "schoolAverage": "School Average",
-      "sevenDayAvg": "7-day avg:",
-      "thirtyDayAvg": "30-day avg:",
-      "coverage": "Coverage",
-      "coverageTitle": "Coverage = students recorded ÷ enrolled (how much of today's roll-call is done). This is different from the attendance rate, which is how many of the recorded students were present.",
-      "absenceBreakdownTitle": "Today's Absence Breakdown",
-      "noAbsencesYet": "no absences recorded yet",
-      "absences": "{{count}} absence",
-      "absences_other": "{{count}} absences",
-      "absenceCategories": {
-        "unexcused": "Unexcused",
-        "excused": "Excused",
-        "late": "Late / Tardy",
-        "halfDay": "Half Day",
-        "remote": "Remote"
-      },
-      "dowInsight": "{{minDay}} has the lowest avg attendance ({{minRate}}%). {{maxDay}} is highest.",
-      "daysShort": {
-        "Sunday": "Sun",
-        "Monday": "Mon",
-        "Tuesday": "Tue",
-        "Wednesday": "Wed",
-        "Thursday": "Thu",
-        "Friday": "Fri",
-        "Saturday": "Sat"
-      },
-      "trendEmptySubtitle": "No trend data available",
-      "trendSubtitle": "Daily recorded attendance rate trend — {{start}} to {{end}}",
-      "sectionCompletionTitle": "Section Completion",
-      "sectionCompletionSubtitle": "Today's recording status per section",
-      "section": "Section",
-      "enrolledAbbr": "Enr.",
-      "recordedAbbr": "Rec.",
-      "completionStatus": "Status",
-      "completion": {
-        "complete": "Complete",
-        "partial": "Partial",
-        "notStarted": "Not Started"
-      },
-      "periodAveragesTitle": "Period Averages",
-      "periodAveragesSubtitle": "Attendance rates across different time windows",
-      "periods": {
-        "sevenDay": "7-Day",
-        "thirtyDay": "30-Day",
-        "yearly": "Yearly"
-      },
-      "trendDirection": "Attendance is trending {{direction}} over the last 7 days vs. 30-day baseline.",
-      "directions": {
-        "upward": "upward",
-        "downward": "downward"
-      },
-      "alertsTitle": "Attendance Alerts",
-      "alertsSubtitle": "Students below {{threshold}}% attendance rate · sorted by severity",
-      "below": "Below",
-      "thresholdAria": "Low-attendance alert threshold",
-      "showingAtRisk": "Showing {{shown}} of {{total}} at-risk student",
-      "showingAtRisk_other": "Showing {{shown}} of {{total}} at-risk students",
-      "noBelowThreshold": "No students below the attendance threshold",
-      "trends": {
-        "improving": "↑ Improving",
-        "declining": "↓ Declining",
-        "stable": "— Stable"
-      },
-      "scopeSections": "Showing data for your sections ({{value}} students)"
     }
   },
   "common": {
@@ -3485,8 +3375,8 @@
         "holidayTitle": "Not a school day.",
         "holidayBody": "The school calendar marks this day off, so attendance reads only.",
         "readOnly": "You can see this day's attendance. Taking it needs the attendance permission.",
-        "lockOne": "{{name}} is already marked attending in {{where}} today. Only Tardy or Excused can change here.",
-        "lockMany": "{{count}} students are already marked attending in another classroom today. Only Tardy or Excused can change for them here.",
+        "lockOne": "{{name}} is already marked attending in {{where}} today. Only Late or Excused can change here.",
+        "lockMany": "{{count}} students are already marked attending in another classroom today. Only Late or Excused can change for them here.",
         "anotherClassroom": "another classroom",
         "lockTitle": "Already attending in {{where}}",
         "locked": "Locked",
@@ -3496,7 +3386,7 @@
         "chip": {
           "all": "All",
           "unmarked": "Not marked",
-          "absentTardy": "Absent or tardy",
+          "absentTardy": "Absent or late",
           "note": "With a note"
         },
         "sortLabel": "Sort students",
@@ -3509,7 +3399,7 @@
         "bulkPresent": "Present",
         "bulkAbsent": "Absent",
         "bulkClear": "Clear",
-        "keys": "P, A, T, E, R mark the student · ↑↓ next student · ←→ change status",
+        "keys": "P, A, L, E, R mark the student · ↑↓ next student · ←→ change status",
         "rowLabel": "Attendance for {{name}}",
         "changed": "Changed",
         "needsReason": "Needs a reason",
@@ -3527,7 +3417,7 @@
         "addNote": "Add a note",
         "notePlaceholder": "Note",
         "noteFor": "Note for {{name}}",
-        "counts": "{{present}} present · {{absent}} absent · {{tardy}} tardy · {{excused}} excused · {{unmarked}} not marked",
+        "counts": "{{present}} present · {{absent}} absent · {{tardy}} late · {{excused}} excused · {{unmarked}} not marked",
         "needReasonCount": "{{count}} needs a reason",
         "needReasonCount_other": "{{count}} need a reason",
         "save": "Save attendance",

@@ -1,0 +1,79 @@
+// Wave M1 (#717 spec §5.1): a class teacher takes the roll on a phone with
+// one thumb. Runs in the phone-portrait and phone-landscape projects (@phone).
+// Remote route — requires served remotes (see overview.spec.ts header).
+
+import type { Page } from '@playwright/test'
+import { test, expect } from '../../fixtures/test'
+import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
+import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+
+const SECTION_ID = 'sec-grade9-math'
+const URL = `/academics/classrooms/${SECTION_ID}?tab=progress&mode=attendance`
+
+async function mockRollCall(page: Page): Promise<{ bulkSaves: Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }> {
+  const captured = { bulkSaves: [] as Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }
+  const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route('**/api/academics/section-attendance/bulk**', async (route) => {
+    captured.bulkSaves.push(route.request().postDataJSON())
+    await route.fulfill(json({ success: true, totalProcessed: ACADEMICS_ROSTER.length, recordsCreated: ACADEMICS_ROSTER.length, recordsUpdated: 0, errors: [] }))
+  })
+  await page.route('**/api/academics/sections/*/students**', (r) =>
+    r.fulfill(json({ sectionId: SECTION_ID, students: ACADEMICS_ROSTER.map((s, i) => ({ studentId: s.studentId, studentName: s.fullName, studentNumber: s.studentNumber, rollNumber: String(i + 1) })) })),
+  )
+  await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
+  await page.route('**/api/academics/attendance/presence-locks**', (r) => r.fulfill(json({ locks: [] })))
+  await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
+  return captured
+}
+
+test.describe('Take attendance on a phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAcademicsApi(page)
+  })
+
+  test('three exceptions, one reasons sheet, one bulk save @phone', async ({ page }) => {
+    const captured = await mockRollCall(page)
+    await page.goto(URL)
+
+    const row = (name: string) => page.getByRole('radiogroup', { name: `Attendance for ${name}` })
+    await expect(row('Aarav Sharma').getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeVisible()
+
+    await row('Bhavna Poudel').getByRole('radio', { name: 'Absent' }).click()
+    await row('Chandra Thapa').getByRole('radio', { name: 'Late' }).click()
+    await expect(page.getByText('1 present · 1 absent · 1 late')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Save attendance' }).first().click()
+    const sheet = page.getByRole('dialog', { name: 'Reason for absence' })
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('radiogroup', { name: 'Reason for Bhavna Poudel' }).getByRole('radio', { name: 'Medical' }).click()
+    await sheet.getByRole('button', { name: 'Save attendance' }).click()
+
+    await expect.poll(() => captured.bulkSaves.length).toBe(1)
+    const records = captured.bulkSaves[0].records
+    expect(records).toHaveLength(3)
+    expect(records.find((r) => r.studentId === 'stu-bhavna')).toMatchObject({ status: 'absent', excuseReason: 'medical' })
+    expect(records.find((r) => r.studentId === 'stu-chandra')).toMatchObject({ status: 'late' })
+  })
+
+  test('meets the phone rules: no table, no sideways scroll, 16px fields, 44px bar @phone', async ({ page }) => {
+    await mockRollCall(page)
+    await page.goto(URL)
+    await expect(page.getByRole('radiogroup', { name: 'Attendance for Aarav Sharma' })).toBeVisible()
+    await expectNoTable(page)
+    await expectNoHorizontalOverflow(page)
+    await expectFieldFontSize(page)
+    await expectTapTargets(page.getByRole('button', { name: 'Save attendance' }).first())
+  })
+
+  test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('edforge-language', 'ne'))
+    await mockRollCall(page)
+    await page.goto(URL)
+    const row = page.getByRole('radiogroup', { name: 'Aarav Sharma को हाजिरी' })
+    await expect(row.getByRole('radio')).toHaveText(['उ', 'अ', 'ढि'])
+    await expect(page.getByRole('button', { name: 'हाजिरी सुरक्षित गर्नुहोस्' }).first()).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+})
