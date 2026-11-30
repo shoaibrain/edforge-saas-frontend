@@ -1478,7 +1478,17 @@ Revision 3 records the first audit after PR-A (#721), PR-S (#722), M1 (#723) and
 
 **What the CEO saw.** On a phone, inside `/finance/...`, avatar → Preferences opened `/finance/settings/preferences`, and Finance's "Page not found" (`MfeNotFoundBoundary`) rendered.
 
-**What the code does.** The shell's links are absolute. `PhoneAccountSheet.tsx:131` navigates to `/settings/preferences` with the shell router. Two code paths can still turn that into `/finance/settings/preferences`. The second one explains the exact URL. This has not been reproduced on internal-dev yet; the fix PR does that first.
+**What the code does.** The shell's links are absolute. `PhoneAccountSheet.tsx:131` navigates to `/settings/preferences` with the shell router. Two code paths still turn that into `/finance/settings/preferences`.
+
+**Reproduced on internal-dev** (390 × 844, 30 Nov). The history calls recorded during the tap:
+
+1. `pushState` (same URL): the sheet's entry.
+2. `back()`: the sheet closes.
+3. `pushState /settings/preferences`: the shell navigates.
+4. `replaceState /finance/settings/preferences`: the Finance router rewrites the path.
+5. `popstate`, which lands on the wrong URL.
+
+An earlier manual tap lost the navigation altogether: the same race with other timing ([walkthrough §2.1](hig-audit/platform-walkthrough.md#21-leave-a-module-from-the-account-sheet-l1)).
 
 1. **Every remote router listens to the shell's navigation.** Each remote calls `createRouter({ basepath: '/<mfe>' })` with the default browser history (for example `apps/finance/src/router.tsx:371`). `@tanstack/history` wraps `window.history.pushState` and `replaceState` for every history it creates (`@tanstack/history` 1.161.6, `dist/esm/index.js:300-309`). So the Finance router is told about the shell's push to `/settings/preferences` while it is still mounted.
 2. **A remote router that mounts on a path outside its basepath rewrites it under its basepath.** On mount, `Transitioner` rebuilds the current location and replaces the URL when the result differs (`@tanstack/react-router` 1.168.23, `Transitioner.js:29-42`). The basepath output rewrite always adds the prefix (`router-core` 1.168.15, `rewrite.js:32-38`). So a Finance router that mounts or remounts while the URL is `/settings/preferences` replaces it with `/finance/settings/preferences`. The shell router then matches `/finance/*`, mounts Finance, and Finance shows its 404.
@@ -1956,7 +1966,14 @@ The next polish wave works through this list to close every remaining desktop-on
 
 | # | 390 | 360 | 727 | iPad | Desktop | Dark | `ne` | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| L1–L14 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| L1 | ✔ repro | – | ☐ | ☐ | ☐ | ✔ | ☐ | Reproduced with the history calls (§11.1) |
+| L2, L6 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Page scrolls sideways; 37 of 49 controls under 44px; tenant name missing; empty districts first |
+| L3–L5 | ✔ | ✔ | ☐ | ☐ | ☐ | ✔ | ☐ | Blank slab while loading; "Your other schools" lists every school with only its code |
+| L7–L9 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | All three scroll sideways; Enrollments is a 6-column table with the active tab off screen |
+| L10–L12 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Invoices and Payments tables crushed into 340px with overflow hidden (unreadable); 18–21 API calls |
+| L13, L14 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Waiting for the screenshots |
+
+Full results, the flows run and how each screen works: [platform walkthrough](hig-audit/platform-walkthrough.md). The redesigned screens: [round 3 prototypes](mobile-prototypes/round3/README.md).
 
 ### 11.16 Decisions requested (revision 3)
 

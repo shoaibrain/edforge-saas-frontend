@@ -1,0 +1,64 @@
+# EdForge mobile prototypes: round 3
+
+The phone screens behind [§11 of the HIG system](../../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2) and the [fix and polish backlog](../../hig-audit/fix-and-polish-backlog.md).
+
+- **Interactive canvas:** *EdForge Mobile — Round 3 screens* (private; the owner shares the link). Tabs, rows and back buttons link between artboards. The Today artboard has a **moment** tweak (attendance open, attendance done, marks due, quiet day).
+- **`screens/`:** PNG renders at 2×, 390 × 844, light. Today shows its default moment (attendance open).
+- **`src/`:** the artboard sources (`.dc.html`) and `canvas.json`. They need the canvas runtime to be interactive; read them as annotated markup.
+
+Everything is built from the §1.5 tokens:
+
+- one tint `#2B6F7A`;
+- neutral surfaces `#F2F4F3`, `#FFFFFF` and `#EAEDEC`;
+- red, amber and green only for status;
+- initials on neutral tones (P9);
+- Inter.
+
+Every name, school and number is made up. These are design references, not production code: build the real screens from the `packages/ui` HIG primitives (`MobilePageFrame`, `GroupedList`/`ListRow`, `MobileCardList`/`MobileCardRow`, `SearchBar`, `FilterSheet`, `PickerSheet`, `Sheet`, `ConfirmSheet`, `TodayCard`, `AvatarStack`, `StatusChoice`, `StickySaveBar`).
+
+## Screens
+
+| ID | Screen | Route it renders at | PNG | Spec | Backlog |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Principal Today: header with the school as title, ranked "Now" card, Also now, this year's tiles | `/home` | `screens/Main.png` | §11.4, §11.5, §11.6, §11.8 | TD-01, TD-02, TD-03, TD-05 |
+| T2 | Admin Schools hub (2+ schools) | new `/schools` (shell) | `screens/SchoolsHub.png` | §11.7 | TD-04 |
+| T3 | Academics overview: attendance by grade, exams, needs attention | `/academics` | `screens/AcademicsOverview.png` | §11.7, §11.8 | AC-01 |
+| S1 | Settings › Organization | `/settings/organization` | `screens/Organization.png` | §11.2 | SH-02, SH-09 |
+| S2 | Students with a Records group (no tab strip) | `/academics/students` | `screens/StudentsRoot.png` | §11.12 | AC-07 |
+| S3 | Families | `/academics/students?tab=families` | `screens/Families.png` | §11.12 | AC-07 |
+| S4 | Guardians | `/academics/students?tab=guardians` | `screens/Guardians.png` | §11.12 | AC-07 |
+| S5 | Enrollments: waiting, with the admit sheet open | `/academics/students?tab=enrollments` | `screens/Enrollments.png` | §11.12 | AC-07 |
+| M1 | Money overview | `/finance` | `screens/FinanceOverview.png` | §11.4, §11.12 | FI-06 |
+| M2 | Payments list | `/finance/payments` | `screens/Payments.png` | §11.12 | FI-01 |
+| M3 | Invoices list (Late filter) | `/finance/invoices` | `screens/Invoices.png` | §11.12 | FI-01 |
+| F1 | Take attendance: one top bar, back names the class, locked rows | `/academics/classrooms/$id?tab=progress&mode=attendance` | `screens/AttendanceFix.png` | §11.10 | AC-08 |
+
+## Notes for the implementing agents
+
+- **Route first (DR-029).** Each screen renders at the route in the table. No route changes, except `/schools` (shell, TD-04). Branch with `useIsPhone()` inside the page; desktop stays as it is (P8).
+- **Lists.** Every list is a `MobileCardList` of `MobileCardRow`s: title, meta and at most one trailing value or status. A status badge appears only for an exception: Left, Setting up, No phone, Voided. Late invoices carry "N days late" in the status colour instead of a badge.
+- **Group headers** are uppercase in `en` only; in `ne` R3-1 removes the caps.
+- **Summary groups** take the place of today's bands:
+  - Families: "Can the school reach them?";
+  - Guardians: the sign-in note;
+  - Enrollments: the four-cell row;
+  - Payments and Invoices: the month line.
+
+  They use reads the screen already makes. The Enrollments counts load with the list, never as "•••" placeholders.
+- **Charts** follow C-1 to C-11 (§11.8):
+  - a sentence first;
+  - one series in the tint, the named value highlighted;
+  - empty tracks labelled "Not marked";
+  - an `aria-label` and a hidden value list;
+  - SVG only, no chart library on first paint.
+- **Sheets.** The admit sheet (S5) is a `Sheet height="auto"`. Its buttons are equal width, and the primary one names the action and the place ("Admit to 5 A"). It writes through the existing enrollment action; nothing new on the server.
+- **Attendance (F1).** One 52px top bar, with no shell app bar above it. The back button names the class it came from. Rows marked in another class show "present in Maths" and a lock in place of the P/A/L control, and the bar counts them as "7 marked elsewhere", not "not marked". The save button says how many it saves.
+- **Data gaps.** Insights that need data the backend doesn't send yet are listed in §11.4 (data honesty) and TD-06. Build the rest, and show a gap as plain absence, never as a fake number.
+
+## Feedback rounds
+
+Comment on the canvas, or in the session. Each round updates the canvas, re-exports `screens/`, and lists what changed here and on PR #726.
+
+| Round | Date | What changed |
+| --- | --- | --- |
+| 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |

@@ -1,6 +1,6 @@
 # HIG fix and polish backlog (revision 3)
 
-The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2). Base: `origin/main` @ `3c09c3a8`. Each item names the files, the spec section and what "done" means. A coding agent takes one PR row at a time and follows §6.2 file ownership and §7 gates.
+The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2). Base: `origin/main` @ `3c09c3a8`. Each item names the files, the spec section and what "done" means. Round 3 screens for these items: [mobile-prototypes/round3](../mobile-prototypes/round3/README.md). Live evidence: [platform walkthrough](platform-walkthrough.md). A coding agent takes one PR row at a time and follows §6.2 file ownership and §7 gates.
 
 **Priority.** **P0**: broken or misleading today. **P1**: breaks a binding rule (§0, P1–P10) on a screen people use daily. **P2**: polish.
 
@@ -17,6 +17,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | SH-05 | P1 | Raw tables in the shell on phones | `users-access/PeopleViews.tsx`, `year-end/PromoteStep.tsx` | §11.13 | M | `MobileCardRow` list on `/people/access`; year end shows a plain "larger screen" note on phones |
 | SH-06 | P1 | No shell ratchet baseline | `scripts/hig-ratchet/shell.json` | R3-2 | S | `pnpm check:hig` covers `apps/shell/src` with tables 5 and overlays 25 as the starting counts |
 | SH-07 | P1 | Hand-sized controls under 44px on phones | `organization.tsx:146,189`, and others found as files are touched | R3-3 | S | No `h-10` link or label styled as a control renders under 44px on a phone |
+| SH-09 | P1 | Organization live: the summary starts " · 16 schools" because the tenant name is empty; empty districts list before the group that holds every school | `pages/settings/organization.tsx:133-141`, `lib/settings/organization.ts` (`groupSchools` order) | §11.2 | S | The tenant name shows (or the line starts with the count); empty districts go last |
 | SH-08 | P2 | Parent invoice line table | `payments/InvoiceDetail.tsx` | §11.13 | S | Line items as label/value rows on phones |
 
 ## Today and the Schools hub
@@ -28,6 +29,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | TD-03 | P1 | One fixed brand card for every situation | new `apps/shell/src/lib/today-moments.ts` (`rankMoments`), `SchoolToday.tsx` | §11.6 | M | Unit tests per moment row and per ranking rule; brand card + at most two "Also now" rows; a quiet day says so |
 | TD-04 | P0 | The admin's Schools tab opens a Settings page | `apps/shell/src/lib/phone-persona.ts:63`, new `/schools` route and page in `apps/shell` | §11.7 | M | One-school admins get the principal's tabs; 2+ schools open `/schools` with no back button; Settings → Organization is no longer a tab |
 | TD-05 | P1 | Loading Today card is a blank slab | `TodayCardSkeleton` (`SchoolToday.tsx:41`, `parts.tsx`) | R3-5 | S | The skeleton has the real card's shape; no layout shift when data arrives |
+| TD-07 | P1 | Admin Today's "Your other schools" lists every school with only its code and a "Setting up" badge (15 rows on internal-dev), pushing "To check" off the screen | `home/phone/SchoolToday.tsx` (admin block) | §11.7 | S | At most 3 schools that need attention, then "All 16 schools ›" to the hub; setting-up schools fold into one row |
 | TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName`, joined/left counts per term, marks progress in one read if it is missing |
 
 ## People (M4)
@@ -44,11 +46,13 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
-| FI-01 | P1 | Payments and Invoices have no phone branch (accountants use them daily): band, pill filters, table, bulk bar and quick-look aside all render as on desktop | `routes/billing/payments/index.tsx`, `routes/billing/invoices/index.tsx`, `components/billing/invoices-month/InvoicesList.tsx`, `payments-month/PaymentsList.tsx` | §11.12 mapping + Payments and Invoices blueprint; checklist L11, L12 | M | Summary header with month `PickerSheet`; `SearchBar` + `FilterSheet`; `MobileCardRow` with faces; repeats as one row; no bulk bar and no aside on phones (tap pushes); desktop unchanged |
+| FI-01 | P0 | Payments and Invoices have no phone branch; live, both tables are crushed into 340px with overflow hidden, so invoice numbers, names, amounts and status are unreadable (walkthrough §3) | `routes/billing/payments/index.tsx`, `routes/billing/invoices/index.tsx`, `components/billing/invoices-month/InvoicesList.tsx`, `payments-month/PaymentsList.tsx` | §11.12 mapping + Payments and Invoices blueprint; checklist L11, L12 | M | Summary header with month `PickerSheet`; `SearchBar` + `FilterSheet`; `MobileCardRow` with faces; repeats as one row; no bulk bar and no aside on phones (tap pushes); desktop unchanged |
 | FI-02 | P1 | Every finance quick look and dialog is a desktop overlay | `components/shared/FinanceDrawerShell.tsx` and the 7 dialogs in §11.12 | §11.12 | M | `presentation="auto"`; finance ratchet overlays → 0 |
 | FI-03 | P2 | Configuration and agreement lists | `AgreementsList`, `CreditNotesList`, `RepeatsList`, `FeesList`, `FeesSheet`, `DiscountRulesList` | §11.12 mapping | L | Lists as row lists on phones |
 | FI-04 | P2 | Tables inside agreement and invoice detail | `AgreementDetailSections`, `AgreementReplaces`, `NewAgreementSections`, `routes/billing/agreements/$agreementId.change.tsx`, `InvoiceLineItemsCard` | §11.12 | M | Row lists on phones; finance ratchet tables → 0 |
 | FI-06 | P1 | Finance Overview has no phone branch | `routes/overview.tsx` (`OverviewBand`, `NeedsYou`, `Latest`, `OverviewSearch`, `YearChip`) | §11.12 Finance overview blueprint; checklist L10 | M | Student search first; §11.4 money tiles; Needs you ≤ 3 rows; Latest with faces; trailing `+` opens the counter; no hued year chip |
+| FI-08 | P1 | Finance bands: the 12-month chart's month letters and amounts overlap at 390; figures show "Counting…" for seconds; 18–21 API calls per list screen | `components/billing/*-month/*Band*`, the overview band | §11.8 C-5, P6 | M | Bands replaced on phones by the summary line (round 3 M1–M3); within the P6 budget |
+| FI-09 | P2 | Counter is blank below the search until you type | `billing/take-payment/PhoneCounter.tsx` | §10.4 CashierToday | S | "Just now" payments and the drawer total fill the space |
 | FI-05 | P1 | Settings link by full reload | `layouts/FinanceLayout.tsx:298` | P10 | S | Ships with SH-03 |
 
 ## Academics (M3b, after #725)
@@ -59,6 +63,8 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | P1 | Academics overview is not an insight screen on phones | `apps/academics/src/routes/overview` and its widgets | §11.7, §11.8 | L | Four groups (attendance today, exams, students, needs attention), each a chart with a sentence and a link, ≤ 4 blocking reads |
 | AC-07 | P1 | Students → Families, Guardians and Enrollments keep the desktop page on phones after #725 (tab strip, hued action buttons, tables) | `routes/students/index.tsx`, `components/school/students/{PhoneStudents,FamiliesTab,GuardiansTab,EnrollmentsTab}.tsx` | §11.12 Students sections blueprint; checklist L7–L9 | L | A Records group on the phone Students screen pushes each section; each is a `MobileCardList` with faces and a sheet on tap; no tab strip and no hued buttons on phones; Import stays on larger screens |
+| AC-08 | P1 | Take attendance: back reads "‹ Progress" instead of the class; rows marked in another class count as "not marked"; app bar plus back row | `classrooms/progress/steps/attendance/PhoneRollCall.tsx`, `TakeAttendanceStep.tsx` | §11.10, round 3 F1 | S | Back names the class; locked rows show where they were marked and the bar says "N marked elsewhere"; one top bar (with the PR-S nav-bar slot) |
+| AC-09 | P2 | Classroom root leaves the lower half empty | `classrooms/classroom-page/PhoneClassroom.tsx` | §10.4 "No empty slabs" | S | The space shows the class's week of attendance and classwork due, from reads the page already makes |
 | AC-02 | P1 | `ScheduleTab.tsx` is listed for deletion in M3 (§6.3) but #725 does not touch it | `components/students/profile/ScheduleTab.tsx` | §6.3 | S | Raised on #725, or deleted in M3b |
 | AC-03 | P1 | Student profile overview table | `components/students/profile/OverviewTab.tsx` | §5.3 | M | Row list on phones |
 | AC-04 | P2 | Curriculum tables | `curriculum/course-detail/CourseDetailView.tsx`, `school/curriculum/GradeMapTab.tsx` | §11.12 | M | Row lists on phones, or a "larger screen" note where editing a grid is the task |
@@ -73,6 +79,7 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | XC-02 | P1 | Live walkthrough of checklist L1–L14 on internal-dev, including the CEO's screenshots IMG_0393 and IMG_0394 (not yet logged) | none (findings go to §11.15) | §11.0, §11.15 | M | Every checklist row walked at 390 × 844, 360 × 740, 727 × 400, 768–1023 and ≥ 1024, in light, dark and `ne`, on internal-dev only; L13 and L14 traced to a route with a backlog ID |
 | XC-03 | P1 | Copy sweep: "click" on touch (16), errors starting with "We…" (101), "oops" (4), "Invalid…" (1) | `packages/i18n/src/locales/{en,ne}/*.json`, one PR per namespace | §11.9 W-1 to W-3 | M | Zero matches for each pattern in `en`; `ne` updated in the same PR |
 | XC-04 | P1 | Dark mode stops following the device once tapped | `PhoneAccountSheet.tsx` (`DarkModeToggle`), `stores/theme.store.ts`, `pages/settings/preferences.tsx` | §11.11 ST-5 (decision 6) | S | Default follows the device; one tap flips; Preferences has "Match this device" |
+| XC-06 | P1 | Every cold load fetches `/users/:id/security/sessions` before first paint | shell start-up queries | P6 | S | Fetched only on the Security page |
 | XC-05 | P2 | Task screens: confirm in place and resume | M1 attendance, M2 counter, M3 mark entry | §11.10 F-4, F-5 | S | Saving confirms with a toast and offers the next step; reopening restores draft, scroll and focused row |
 
 ## Order

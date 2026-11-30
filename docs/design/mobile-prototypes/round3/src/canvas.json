@@ -1,0 +1,30 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-30T23:40:00Z"},
+  "title": "EdForge Mobile — Round 3 screens",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "T1 · Principal Today: the school's moment (tweak: moment)", "is_interactive": true},
+    "SchoolsHub.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "T2 · Admin Schools tab: Schools hub (2+ schools)", "is_interactive": true},
+    "AcademicsOverview.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "T3 · Academics overview: what is going on in classes"},
+    "Organization.dc.html": {"x": 0, "y": 1264, "w": 390, "h": 844, "title": "S1 · Settings › Organization on a phone"},
+    "StudentsRoot.dc.html": {"x": 470, "y": 1264, "w": 390, "h": 844, "title": "S2 · Students with Records (no tab strip)", "is_interactive": true},
+    "Families.dc.html": {"x": 940, "y": 1264, "w": 390, "h": 844, "title": "S3 · Families"},
+    "Guardians.dc.html": {"x": 1410, "y": 1264, "w": 390, "h": 844, "title": "S4 · Guardians"},
+    "Enrollments.dc.html": {"x": 1880, "y": 1264, "w": 390, "h": 844, "title": "S5 · Enrollments: waiting"},
+    "FinanceOverview.dc.html": {"x": 0, "y": 2528, "w": 390, "h": 844, "title": "M1 · Money overview", "is_interactive": true},
+    "Payments.dc.html": {"x": 470, "y": 2528, "w": 390, "h": 844, "title": "M2 · Payments list"},
+    "Invoices.dc.html": {"x": 940, "y": 2528, "w": 390, "h": 844, "title": "M3 · Invoices list"},
+    "AttendanceFix.dc.html": {"x": 0, "y": 3792, "w": 390, "h": 844, "title": "F1 · Take attendance: back label and locked rows"}
+  },
+  "order": ["Main.dc.html", "SchoolsHub.dc.html", "AcademicsOverview.dc.html", "Organization.dc.html", "StudentsRoot.dc.html", "Families.dc.html", "Guardians.dc.html", "Enrollments.dc.html", "FinanceOverview.dc.html", "Payments.dc.html", "Invoices.dc.html", "AttendanceFix.dc.html"],
+  "notes": {
+    "row1": {"x": 0, "y": -300, "text": "Today and Schools (§11.4–§11.7)", "kind": "title1", "maxW": 1330},
+    "row2": {"x": 0, "y": 964, "text": "Settings and Students (§11.2, §11.12)", "kind": "title1", "maxW": 2270},
+    "row3": {"x": 0, "y": 2228, "text": "Money (§11.12, M2b)", "kind": "title1", "maxW": 1330},
+    "row4": {"x": 0, "y": 3492, "text": "Task screens (§11.10)", "kind": "title1", "maxW": 1330},
+    "legend": {"x": 1420, "y": -300, "text": "Round 3. Built from the HIG tokens in §1.5: one teal tint, neutral surfaces, red/amber/green only for status, initials on neutral tones. Every name and number is made up. Comment on any artboard; each round's changes are listed on PR #726.", "w": 420, "fill": "teal"}
+  },
+  "designSystems": []
+}
