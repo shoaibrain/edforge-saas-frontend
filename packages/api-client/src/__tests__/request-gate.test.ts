@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createRequestGate } from './request-gate'
+import { createRequestGate } from '../request-gate'
 
 const tick = () => new Promise((r) => setTimeout(r, 1))
 

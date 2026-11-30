@@ -139,6 +139,9 @@ export async function getAttendanceTrend(
  * Ticket 1.6: Only catch 404 (no academic year configured) → return null.
  * Re-throw all other errors so React Query can properly show loading/error states.
  */
+/** One cache entry for the current year, shared by the shell context and Home (#711 PR-6). */
+export const currentAcademicYearKey = (schoolId: string) => ['currentAcademicYear', schoolId] as const
+
 export async function getCurrentAcademicYear(
   schoolId: string,
 ): Promise<AcademicYearResponse | null> {

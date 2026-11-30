@@ -6,12 +6,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  I18N_RESOURCES,
-  NAMESPACES,
-  SUPPORTED_LANGUAGES,
-  type Namespace,
-} from "./config";
+import { NAMESPACES, SUPPORTED_LANGUAGES, type Namespace } from "./config";
+import { I18N_RESOURCES } from "./resources";
 
 type LocaleObject = Record<string, unknown>;
 

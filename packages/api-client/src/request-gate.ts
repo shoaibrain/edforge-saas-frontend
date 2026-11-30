@@ -37,5 +37,5 @@ export function createRequestGate(max: number): RequestGate {
   }
 }
 
-/** Shared by every per-classroom read on the school tabs. */
+/** Shared by every per-classroom read (school tabs, the teacher's Home roster count). */
 export const perClassroomGate = createRequestGate(4)

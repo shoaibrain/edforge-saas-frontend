@@ -4,7 +4,8 @@
  * count. Plurals are `key_one` / `key_other`.
  */
 import { describe, it, expect } from 'vitest'
-import { I18N_RESOURCES, NAMESPACES, SUPPORTED_LANGUAGES } from './config'
+import { NAMESPACES, SUPPORTED_LANGUAGES } from './config'
+import { I18N_RESOURCES } from './resources'
 
 function legacyPluralKeys(node: unknown, prefix = ''): string[] {
   if (node == null || typeof node !== 'object') return []

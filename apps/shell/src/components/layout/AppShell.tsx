@@ -12,7 +12,6 @@ import { useAppStore } from '../../stores/app.store'
 import { useHomeStore } from '../../stores/home.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useShellLayout } from '../../hooks/useShellLayout'
-import { useFontStylesheets } from '../../lib/font-stylesheets'
 import { preloadAppRemotes, shouldPreloadOnIdle } from '../../lib/mf-remotes'
 import { cn } from '../../lib/utils'
 
@@ -43,7 +42,6 @@ export function AppShell({ children }: AppShellProps) {
   // Accessibility: Focus management on route changes
   useRouteFocus()
   useRouteAnnouncement()
-  useFontStylesheets('fraunces')
 
   // On a fast, unmetered desktop link, fetch the module remotes once the shell
   // is idle so the first module visit does not wait on remoteEntry.js. Phones

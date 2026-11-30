@@ -6,7 +6,6 @@
  */
 
 import { useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
 import {
   ResponsiveContainer,
   AreaChart,
@@ -17,12 +16,12 @@ import {
   Tooltip,
   ReferenceLine,
 } from 'recharts'
-import { ArrowRight } from 'lucide-react'
 import { ATTENDANCE_TARGET, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
 import { localDigits, schoolDateParts } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useV2ChartColors } from '@edforge/ui'
 import { formatRate, type TrendPoint } from '../../hooks/useHomeData'
+import { AttendanceTrendFooter } from './AttendanceTrendFooter'
 
 // ============================================================================
 // SKELETON
@@ -78,21 +77,6 @@ interface AttendanceTrendCardProps {
   /** When true, render only the legend + chart (no card chrome / title / footer)
    *  so a WidgetCard can frame it. */
   bare?: boolean
-}
-
-/** Reusable footer link → the attendance view (also usable as a WidgetCard footer). */
-export function AttendanceTrendFooter() {
-  const { t } = useTranslation('dashboard')
-  return (
-    <Link
-      to="/academics/$"
-      params={{ _splat: 'classrooms?tab=attendance' }}
-      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
-    >
-      {t('homeV2.trend.viewAttendance')}
-      <ArrowRight className="w-3 h-3" />
-    </Link>
-  )
 }
 
 export function AttendanceTrendCard({

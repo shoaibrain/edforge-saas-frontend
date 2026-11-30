@@ -18,6 +18,13 @@
   }
 }
 
+/* `phone-landscape:` — a phone on its side (useShellLayout's 'phone-landscape'). */
+@custom-variant phone-landscape {
+  @media (max-height: 500px) and (max-width: 1023px) {
+    @slot;
+  }
+}
+
 /* Import all theme layers */
 @import './base.css';
 @import './components.css';

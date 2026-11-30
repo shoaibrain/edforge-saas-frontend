@@ -200,7 +200,7 @@ export function AttentionCornerPill({ className, byDomain = false, formatCount =
     : SEVERITY_ORDER.filter((sev) => counts[sev] > 0).map((sev) => ({ key: sev, severity: sev, text: formatCount(counts[sev]) }))
 
   const base = cn(
-    'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+    'inline-flex h-9 phone:h-11 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors',
     focusRing,
     className,
   )

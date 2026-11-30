@@ -17,7 +17,8 @@ import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSet
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
-import { tenantService } from '../services/tenant.service'
+import { mapApiAcademicYear, tenantService } from '../services/tenant.service'
+import { currentAcademicYearKey, getCurrentAcademicYear } from '../services/home.service'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
 import { queryMatchesSchool } from './school-queries'
@@ -242,11 +243,13 @@ export function ShellProvider({ children }: ShellProviderProps) {
   })
 
   // Fetch current academic year for the active school
+  // Same cache entry as Home's current year (one request, not two — #711 PR-6).
   const { data: schoolYear } = useQuery({
-    queryKey: ['currentAcademicYear', activeSchoolId],
-    queryFn: async () => {
-      const year = await tenantService.getCurrentAcademicYear(activeSchoolId!)
-      if (!year) return null
+    queryKey: currentAcademicYearKey(activeSchoolId!),
+    queryFn: () => getCurrentAcademicYear(activeSchoolId!),
+    select: (raw): SchoolYear | null => {
+      if (!raw) return null
+      const year = mapApiAcademicYear(raw, activeSchoolId!)
       return {
         id: year.id,
         name: year.name,
@@ -254,7 +257,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
         endDate: year.endDate,
         isCurrent: year.status === 'active',
         terms: year.terms,
-      } satisfies SchoolYear
+      }
     },
     enabled: isAuthenticated && !!activeSchoolId,
     retry: false,

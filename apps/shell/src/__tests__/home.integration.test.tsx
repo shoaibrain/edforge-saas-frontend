@@ -415,14 +415,12 @@ describe('AdminCommandCenter integration', () => {
         const pill = screen.getByTestId('attention-pill')
         if (pill.getAttribute('aria-expanded') === 'false') fireEvent.click(pill)
         expect(screen.getByRole('region')).toBeInTheDocument()
-        // Finance overdue signal
+        // Finance overdue signal, with its amount (overdue > 0)
         expect(screen.getByText(/Overdue invoices/i)).toBeInTheDocument()
+        expect(screen.getAllByText(/Rs\. 50,000/).length).toBeGreaterThan(0)
       },
       { timeout: 5000 },
     )
-
-    // Finance overdue alert should appear since overdue > 0
-    expect(screen.getAllByText(/Rs\. 50,000/).length).toBeGreaterThan(0)
 
     // Attendance alert — the server's count below the 90% threshold (re-open
     // if a late query remounted the corner collapsed)
@@ -447,7 +445,8 @@ describe('AdminCommandCenter integration', () => {
     )
 
     expect(screen.getByText('Financial overview')).toBeInTheDocument()
-    expect(screen.getByText('Collected')).toBeInTheDocument()
+    // The finance summary loads after the KPI band (#711 PR-6), so wait for its bars.
+    expect(await screen.findByText('Collected', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText('Outstanding')).toBeInTheDocument()
     expect(screen.getByText('Overdue')).toBeInTheDocument()
   })
@@ -475,8 +474,8 @@ describe('AdminCommandCenter integration', () => {
       { timeout: 5000 },
     )
 
-    // Payment from mock data
-    expect(screen.getByText(/Payment received/)).toBeInTheDocument()
+    // Payment from mock data (the feed follows the finance summary, which loads after the KPIs)
+    expect(await screen.findByText(/Payment received/, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('shows error state when unified endpoint fails', async () => {
@@ -602,7 +601,7 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
 
     await waitFor(() => expect(screen.getByText('Financial overview')).toBeInTheDocument(), { timeout: 5000 })
     expect(screen.getByText('Owed now')).toBeInTheDocument()
-    expect(dashboardSummaryCalls).toContain(SCHOOL_ID)
+    await waitFor(() => expect(dashboardSummaryCalls).toContain(SCHOOL_ID), { timeout: 5000 })
     expect(accountSummaryCalls).toContain(SCHOOL_ID)
   })
 })

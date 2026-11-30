@@ -41,7 +41,7 @@ export function useParentPortal() {
 // ============================================================================
 
 export default function ParentPortalLayout() {
-  useFontStylesheets('geist')
+  useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
   const [activeChildId, setActiveChildId] = useState<string | null>(null)

@@ -39,6 +39,10 @@ export type StatBandPillTone = 'good' | 'warn' | 'critical' | 'info' | 'neutral'
 interface StatMetricBase {
   /** Uppercase metric label (e.g. "Total Enrolled"). */
   label: string
+  /** Phones show this instead of `label`, so two tiles a row never truncate; `label` stays the accessible name. */
+  shortLabel?: string
+  /** Colours the sub line for a status it states, e.g. an overdue amount under a balance. */
+  subTone?: 'danger' | 'warning'
   /** Big metric value (formatted string, e.g. "255", "0%"). */
   value: string
   /** Optional leading icon (a sized lucide element, e.g. <Users className="w-4 h-4" />). */
@@ -246,9 +250,9 @@ function Segment({ metric }: { metric: StatMetric }) {
     // `ef-motion` lets the AnimatedIcon signature hover-replay (CSS-driven, reduced-motion safe).
     'ef-motion group relative flex min-w-0 flex-col px-5 py-4 text-left',
     metric.primary ? 'flex-[1.28]' : 'flex-1',
-    // Below 980px the band scrolls sideways; a floor width stops tiles squeezing into each other.
-    'max-[980px]:min-w-44 max-[980px]:shrink-0',
-    'border-l border-[rgb(var(--border-primary)/0.15)] first:border-l-0',
+    // Tablets below 980px scroll sideways with a floor width; phones get a grid instead (no sideways scroll).
+    'max-[980px]:min-w-44 max-[980px]:shrink-0 phone:min-w-0 phone:px-4 phone:py-3.5',
+    'border-l border-[rgb(var(--border-primary)/0.15)] first:border-l-0 phone:border-l-0 phone:bg-[rgb(var(--background-secondary))]',
     'transition-colors hover:bg-[rgb(var(--background-tertiary)/0.4)]',
     clickable && focusRing,
     clickable && metric.active && 'bg-[rgb(var(--tint-soft))] hover:bg-[rgb(var(--tint-soft))]',
@@ -279,7 +283,14 @@ function Segment({ metric }: { metric: StatMetric }) {
           </span>
         ) : null}
         <span className="truncate text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-          {metric.label}
+          {metric.shortLabel ? (
+            <>
+              <span className="phone:hidden">{metric.label}</span>
+              <span className="hidden phone:inline">{metric.shortLabel}</span>
+            </>
+          ) : (
+            metric.label
+          )}
         </span>
       </div>
 
@@ -289,6 +300,7 @@ function Segment({ metric }: { metric: StatMetric }) {
           className={cn(
             'font-semibold leading-none tabular-nums tracking-tight',
             metric.primary ? 'text-4xl' : 'text-3xl',
+            'phone:text-2xl',
             metric.emphasizeValue && state === 'good'
               ? 'text-[rgb(var(--state-success-fg))]'
               : VALUE[state],
@@ -305,7 +317,14 @@ function Segment({ metric }: { metric: StatMetric }) {
       {/* sub / detail */}
       {metric.sub != null || hasDetail ? (
         <div className="relative mt-3 min-h-4 text-xs text-[rgb(var(--text-tertiary))]">
-          <span className={cn('block', hasDetail && 'transition-opacity group-hover:opacity-0')}>
+          <span
+            className={cn(
+              'block',
+              hasDetail && 'transition-opacity group-hover:opacity-0',
+              metric.subTone === 'danger' && 'font-medium text-[rgb(var(--state-danger-fg))]',
+              metric.subTone === 'warning' && 'font-medium text-[rgb(var(--state-warning-fg))]',
+            )}
+          >
             {metric.sub}
           </span>
           {hasDetail ? (
@@ -351,6 +370,8 @@ export const StatBand = forwardRef<HTMLDivElement, StatBandProps>(
           'flex items-stretch overflow-hidden rounded-xl border',
           'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))]',
           'max-[980px]:overflow-x-auto',
+          // Phones: a 2×2 grid in portrait, one row of four on its side; hairlines from the gap.
+          'phone:grid phone:grid-cols-2 phone:gap-px phone:overflow-visible phone:bg-[rgb(var(--border-primary)/0.15)] phone-landscape:grid-cols-4',
           className,
         )}
         {...props}

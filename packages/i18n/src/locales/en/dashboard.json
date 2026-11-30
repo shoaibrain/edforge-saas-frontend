@@ -110,7 +110,15 @@
       "belowThreshold": "Below threshold",
       "critical": "Critical",
       "region": "Key metrics",
-      "notForRole": "Not shown for your role"
+      "notForRole": "Not shown for your role",
+      "enrolledThisYearShort": "Students",
+      "activeClassroomsShort": "Classrooms",
+      "todaysAttendanceShort": "Attendance",
+      "owedNowShort": "Owed",
+      "notMarkedYet": "Not marked yet",
+      "notMarkedSub_one": "No roll taken in {{total}} classroom today",
+      "notMarkedSub_other": "No roll taken in {{total}} classrooms today",
+      "overdueLine": "{{amount}} overdue"
     },
     "alerts": {
       "unableToLoad": "Unable to load alerts",

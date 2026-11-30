@@ -1,5 +1,11 @@
 import '@testing-library/jest-dom'
+import { bundleAllNamespaces } from '@edforge/i18n'
+import { I18N_RESOURCES } from '@edforge/i18n/resources'
 import { server } from './mocks/server'
+
+// The app fetches module namespaces on demand; tests keep every namespace
+// bundled so initI18n() stays synchronous and complete.
+bundleAllNamespaces(I18N_RESOURCES)
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {

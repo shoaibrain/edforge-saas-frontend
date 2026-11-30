@@ -8,7 +8,7 @@
  * singleton config, so language changes propagate globally.
  */
 
-import i18n from "i18next";
+import i18n, { type BackendModule, type ResourceLanguage } from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 
@@ -19,9 +19,6 @@ import enNav from "./locales/en/nav.json";
 import enSettings from "./locales/en/settings.json";
 import enDashboard from "./locales/en/dashboard.json";
 import enErrors from "./locales/en/errors.json";
-import enAcademics from "./locales/en/academics.json";
-import enPeople from "./locales/en/people.json";
-import enPayments from "./locales/en/payments.json";
 import enPortal from "./locales/en/portal.json";
 import enBranding from "./locales/en/branding.json";
 import enIdentifiers from "./locales/en/identifiers.json";
@@ -33,9 +30,6 @@ import neNav from "./locales/ne/nav.json";
 import neSettings from "./locales/ne/settings.json";
 import neDashboard from "./locales/ne/dashboard.json";
 import neErrors from "./locales/ne/errors.json";
-import neAcademics from "./locales/ne/academics.json";
-import nePeople from "./locales/ne/people.json";
-import nePayments from "./locales/ne/payments.json";
 import nePortal from "./locales/ne/portal.json";
 import neBranding from "./locales/ne/branding.json";
 import neIdentifiers from "./locales/ne/identifiers.json";
@@ -64,7 +58,8 @@ export const NAMESPACES = [
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
-export const I18N_RESOURCES = {
+/** Namespaces every screen can need: bundled, so the shell never shows a raw key. */
+const CORE_RESOURCES = {
   en: {
     common: enCommon,
     auth: enAuth,
@@ -72,9 +67,6 @@ export const I18N_RESOURCES = {
     settings: enSettings,
     dashboard: enDashboard,
     errors: enErrors,
-    academics: enAcademics,
-    people: enPeople,
-    payments: enPayments,
     portal: enPortal,
     branding: enBranding,
     identifiers: enIdentifiers,
@@ -86,16 +78,61 @@ export const I18N_RESOURCES = {
     settings: neSettings,
     dashboard: neDashboard,
     errors: neErrors,
-    academics: neAcademics,
-    people: nePeople,
-    payments: nePayments,
     portal: nePortal,
     branding: neBranding,
     identifiers: neIdentifiers,
   },
-} as const;
+};
 
-const resources = I18N_RESOURCES;
+/**
+ * Module namespaces (#711 PR-6): about 890 KB raw of strings only Academics,
+ * People and Finance pages use. Fetched on demand in the active language —
+ * the shell preloads one with its module (loadNamespaces) so no key flashes.
+ */
+export const LAZY_NAMESPACES = ["academics", "people", "payments"] as const;
+type LazyNamespace = (typeof LAZY_NAMESPACES)[number];
+type Loader = () => Promise<{ default: ResourceLanguage }>;
+
+const LAZY_LOADERS: Record<SupportedLanguage, Record<LazyNamespace, Loader>> = {
+  en: {
+    academics: () => import("./locales/en/academics.json"),
+    people: () => import("./locales/en/people.json"),
+    payments: () => import("./locales/en/payments.json"),
+  },
+  ne: {
+    academics: () => import("./locales/ne/academics.json"),
+    people: () => import("./locales/ne/people.json"),
+    payments: () => import("./locales/ne/payments.json"),
+  },
+};
+
+const lazyNamespaceBackend: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, namespace, callback) {
+    const load = LAZY_LOADERS[language as SupportedLanguage]?.[namespace as LazyNamespace];
+    if (!load) return callback(null, {});
+    load().then(
+      (module) => callback(null, module.default),
+      (error: unknown) => callback(error instanceof Error ? error : new Error(String(error)), false),
+    );
+  },
+};
+
+let bundledResources: Record<string, Record<string, ResourceLanguage>> = CORE_RESOURCES;
+
+/**
+ * Tests only: bundle every namespace (from `@edforge/i18n/resources`) so a
+ * later initI18n() is synchronous and complete, exactly as before the split.
+ */
+export function bundleAllNamespaces(resources: Record<string, Record<string, ResourceLanguage>>) {
+  bundledResources = resources;
+}
+
+/** Fetch module namespaces (no-op once loaded); await it before rendering their pages. */
+export function loadNamespaces(...namespaces: LazyNamespace[]): Promise<void> {
+  return i18n.loadNamespaces(namespaces);
+}
 
 /**
  * Initialize the i18next instance.
@@ -106,13 +143,15 @@ export function initI18n() {
 
   i18n
     .use(LanguageDetector)
+    .use(lazyNamespaceBackend)
     .use(initReactI18next)
     .init({
-      resources,
+      resources: bundledResources,
+      partialBundledLanguages: true,
       fallbackLng: "en",
       supportedLngs: SUPPORTED_LANGUAGES as unknown as string[],
       defaultNS: "common",
-      ns: NAMESPACES as unknown as string[],
+      ns: Object.keys(bundledResources.en),
       interpolation: {
         escapeValue: false, // React already handles XSS
       },

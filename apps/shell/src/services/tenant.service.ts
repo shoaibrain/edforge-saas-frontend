@@ -415,7 +415,7 @@ function mapApiDepartment(apiDept: any, tenantId?: string): Department {
 // to isLocked" comment claimed it mapped to a different concept, but didn't).
 // `isLocked` and `isCurrent` are independent: lock follows the lifecycle
 // stage, current designates which AY anchors `/academic-years/current`.
-function mapApiAcademicYear(apiYear: any, schoolId?: string, tenantId?: string): AcademicYear {
+export function mapApiAcademicYear(apiYear: any, schoolId?: string, tenantId?: string): AcademicYear {
   return {
     // API returns 'yearId', fallback to 'academicYearId' or 'id' for compatibility
     id: apiYear.yearId || apiYear.academicYearId || apiYear.id,
@@ -540,20 +540,6 @@ export async function getAcademicYear(
 ): Promise<AcademicYear> {
   const data = await apiGet<any>(`/schools/${schoolId}/academic-years/${academicYearId}`)
   return mapApiAcademicYear(data, schoolId)
-}
-
-/**
- * Get the current/active academic year for a school
- * GET /schools/{schoolId}/academic-years/current
- */
-export async function getCurrentAcademicYear(schoolId: string): Promise<AcademicYear | null> {
-  try {
-    const data = await apiGet<any>(`/schools/${schoolId}/academic-years/current`)
-    return mapApiAcademicYear(data, schoolId)
-  } catch {
-    // No active academic year
-    return null
-  }
 }
 
 /**
@@ -973,7 +959,6 @@ export const tenantService = {
   // Academic Years
   getAcademicYears,
   getAcademicYear,
-  getCurrentAcademicYear,
   createAcademicYear,
   updateAcademicYear,
   updateAcademicYearStatus,

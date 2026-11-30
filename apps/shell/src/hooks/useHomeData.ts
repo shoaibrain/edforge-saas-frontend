@@ -18,6 +18,7 @@ import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/c
 import { addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
+import { perClassroomGate } from '@edforge/api-client/request-gate'
 import {
   getAcademicsOverview,
   getEnrollmentSummary,
@@ -25,6 +26,7 @@ import {
   getAttendanceTrend,
   getAttendanceOverview,
   getCurrentAcademicYear,
+  currentAcademicYearKey,
   getSectionRoster,
   getTeacherSections,
   getYearClassrooms,
@@ -101,8 +103,6 @@ export function formatRate(rate: number, language: string): string {
 
 export const homeKeys = {
   all: ['home'] as const,
-  academicYear: (schoolId: string) =>
-    [...homeKeys.all, 'academic-year', schoolId] as const,
   overview: (schoolId: string, yearId: string, date: string) =>
     [...homeKeys.all, 'overview', schoolId, yearId, date] as const,
   enrollmentFallback: (schoolId: string, yearId: string) =>
@@ -130,7 +130,7 @@ export function useHomeAcademicYear(schoolId: string | null) {
   // The current AY changes once per year. Background polling here is pure noise —
   // the value React Query already has is correct for the entire session.
   return useQuery({
-    queryKey: homeKeys.academicYear(schoolId!),
+    queryKey: currentAcademicYearKey(schoolId!),
     queryFn: () => getCurrentAcademicYear(schoolId!),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
@@ -449,7 +449,8 @@ export function useDistinctStudentCount(schoolId: string | null, sectionIds: str
   return useQueries({
     queries: sectionIds.map((sectionId) => ({
       queryKey: homeKeys.roster(schoolId!, sectionId),
-      queryFn: () => getSectionRoster(sectionId, schoolId!),
+      // One roster read per classroom: at most four at a time (shared gate, #711 PR-6).
+      queryFn: ({ signal }) => perClassroomGate(() => getSectionRoster(sectionId, schoolId!), signal),
       enabled: !!schoolId,
       staleTime: 5 * 60 * 1000,
       refetchOnWindowFocus: false,
