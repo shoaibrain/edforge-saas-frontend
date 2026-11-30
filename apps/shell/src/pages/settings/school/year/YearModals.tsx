@@ -165,8 +165,8 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
             {canEdit ? t('academicSetup.yearModal.editTitle') : t('academicSetup.yearModal.viewTitle')}
           </h2>
           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-            year.status === 'planning' ? 'bg-[rgba(239,159,39,0.1)] text-[rgb(var(--crayon-gold-ink))]'
-              : year.status === 'active' ? 'bg-[rgba(29,158,117,0.1)] text-[rgb(var(--crayon-teal-ink))]'
+            year.status === 'planning' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
+              : year.status === 'active' ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]'
               : 'bg-[rgba(255,255,255,0.06)] text-[rgb(var(--text-tertiary))]'
           }`}>
             {t(`academicSetup.status.${year.status}`, { defaultValue: year.status?.charAt(0).toUpperCase() + year.status?.slice(1) })}
@@ -270,11 +270,11 @@ export function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoadi
 
         <ul className="space-y-2 text-xs text-[rgb(var(--text-secondary))] mb-4">
           <li className="flex items-start gap-2">
-            <Lock className="w-3.5 h-3.5 text-[rgb(var(--crayon-gold-ink))] mt-0.5 flex-shrink-0" />
+            <Lock className="w-3.5 h-3.5 text-[rgb(var(--state-warning-fg))] mt-0.5 flex-shrink-0" />
             <span>{t('academicSetup.activate.lockDates')}</span>
           </li>
           <li className="flex items-start gap-2">
-            <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--crayon-gold-ink))] mt-0.5 flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--state-warning-fg))] mt-0.5 flex-shrink-0" />
             <span>{t('academicSetup.activate.deactivateCurrent')}</span>
           </li>
           <li className="flex items-start gap-2">

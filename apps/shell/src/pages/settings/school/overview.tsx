@@ -41,19 +41,11 @@ const REQUIREMENT_STEP: Record<string, string> = {
 }
 const KNOWN_REQUIREMENTS = new Set(Object.keys(REQUIREMENT_STEP))
 
-type Crayon = 'teal' | 'blue' | 'violet' | 'orange' | 'gold' | 'red'
-const TILE: Record<Crayon, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-}
+const TILE = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
 
-function IconTile({ icon: Icon, crayon, size = 'md' }: { icon: LucideIcon; crayon: Crayon; size?: 'md' | 'lg' }) {
+function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'md' | 'lg' }) {
   return (
-    <span aria-hidden="true" className={cn('grid flex-none place-items-center rounded-xl', size === 'lg' ? 'h-14 w-14' : 'h-10 w-10', TILE[crayon])}>
+    <span aria-hidden="true" className={cn('grid flex-none place-items-center rounded-xl', size === 'lg' ? 'h-14 w-14' : 'h-10 w-10', TILE)}>
       <Icon className={size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'} />
     </span>
   )
@@ -86,7 +78,7 @@ function Identity({ school, isAdmin, language }: { school: SchoolRecord; isAdmin
   return (
     <SettingsCard>
       <div className="flex flex-wrap items-center gap-4">
-        <span aria-hidden="true" className="grid h-16 w-16 flex-none place-items-center rounded-2xl bg-[rgb(var(--crayon-teal-soft))] text-xl font-bold text-[rgb(var(--crayon-teal-ink))]">
+        <span aria-hidden="true" className="grid h-16 w-16 flex-none place-items-center rounded-2xl bg-[rgb(var(--tint-soft))] text-xl font-bold text-[rgb(var(--tint-ink))]">
           {monogramOf(school.name)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -148,7 +140,7 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
   if (!year.year?.startDate || !year.year?.endDate) {
     return (
       <SettingsCard title={t('schoolPages.overview.year.title')} description={t('schoolPages.overview.year.none')}>
-        <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]">
+        <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
           {t('schoolPages.overview.year.open')}
         </Link>
       </SettingsCard>
@@ -167,7 +159,7 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
             {t('schoolPages.overview.year.term', { n: localDigits(String(termNo), language), of: localDigits(String(year.terms.length), language), name: term.name })}
           </span>
         )}
-        <span className="rounded-full bg-[rgb(var(--crayon-teal-soft))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">
+        <span className="rounded-full bg-[rgb(var(--tint-soft))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--tint-ink))]">
           {t('schoolPages.overview.year.today', { date: formatSchoolDate(today, 'medium', { calendar, language }) })}
         </span>
         {typeof year.stats?.instructionalDaysRemaining === 'number' && (
@@ -193,7 +185,7 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
         <Fact label={t('schoolPages.overview.facts.examWeeks')} value={n(year.terms.length ? examWeeks(year.terms) : undefined)} />
         <Fact label={t('schoolPages.overview.facts.hours')} value={c.startTime && c.endTime ? `${clock(c.startTime)} – ${clock(c.endTime)}` : n(undefined)} />
       </div>
-      <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]">
+      <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
         {t('schoolPages.overview.year.open')}
       </Link>
     </SettingsCard>
@@ -222,7 +214,7 @@ function GetItReady({ schoolId, isAdmin, language }: { schoolId: string; isAdmin
         {steps.map((s, i) => (
           <li key={s.key} className={cn('flex items-center gap-2.5', s.done && 'text-[rgb(var(--text-secondary))]')}>
             {s.done ? (
-              <CheckCircle2 className="h-5 w-5 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" />
             ) : (
               <Circle className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
             )}
@@ -252,14 +244,14 @@ function GetItReady({ schoolId, isAdmin, language }: { schoolId: string; isAdmin
   )
 }
 
-function AreaCard({ to, search, icon, crayon, title, summary, chip }: { to: string; search?: Record<string, string>; icon: LucideIcon; crayon: Crayon; title: string; summary: string; chip?: { text: string; tone: 'done' | 'todo' } }) {
+function AreaCard({ to, search, icon, title, summary, chip }: { to: string; search?: Record<string, string>; icon: LucideIcon; title: string; summary: string; chip?: { text: string; tone: 'done' | 'todo' } }) {
   return (
     <Link
       to={to as never}
       search={search as never}
-      className="flex items-center gap-3.5 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] p-4 no-underline hover:border-[rgb(var(--crayon-teal))]"
+      className="flex items-center gap-3.5 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] p-4 no-underline hover:border-[rgb(var(--tint))]"
     >
-      <IconTile icon={icon} crayon={crayon} />
+      <IconTile icon={icon} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-semibold text-[rgb(var(--text-primary))]">{title}</span>
         <span className="text-sm text-[rgb(var(--text-secondary))]">{summary}</span>
@@ -268,7 +260,7 @@ function AreaCard({ to, search, icon, crayon, title, summary, chip }: { to: stri
         <span
           className={cn(
             'flex-none rounded-full px-2.5 py-1 text-xs font-semibold',
-            chip.tone === 'done' ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+            chip.tone === 'done' ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
           )}
         >
           {chip.text}
@@ -295,7 +287,6 @@ function Areas({ school, schoolId, isAdmin, language }: { school: SchoolRecord; 
       <AreaCard
         to="/settings/school/about"
         icon={Info}
-        crayon="teal"
         title={t('schoolPages.overview.areas.about')}
         summary={t('schoolPages.overview.areas.aboutSub')}
         chip={aboutComplete ? { text: t('schoolPages.overview.chip.complete'), tone: 'done' } : { text: t('schoolPages.overview.chip.missing'), tone: 'todo' }}
@@ -303,27 +294,24 @@ function Areas({ school, schoolId, isAdmin, language }: { school: SchoolRecord; 
       <AreaCard
         to="/settings/school/grades"
         icon={BookOpen}
-        crayon="blue"
         title={t('schoolPages.overview.areas.grades')}
         summary={t('schoolPages.overview.areas.gradesSub')}
         chip={grades ? { text: t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
       />
-      <AreaCard to="/settings/school/rooms" icon={Building2} crayon="violet" title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} />
+      <AreaCard to="/settings/school/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} />
       <AreaCard
         to="/settings/school/attendance"
         icon={ClipboardCheck}
-        crayon="orange"
         title={t('schoolPages.overview.areas.attendance')}
         summary={t('schoolPages.overview.areas.attendanceSub')}
         chip={policy ? { text: t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
       />
-      {canSeeBranding && <AreaCard to="/settings/branding" icon={Palette} crayon="gold" title={t('schoolPages.overview.areas.branding')} summary={t('schoolPages.overview.areas.brandingSub')} />}
+      {canSeeBranding && <AreaCard to="/settings/branding" icon={Palette} title={t('schoolPages.overview.areas.branding')} summary={t('schoolPages.overview.areas.brandingSub')} />}
       {isAdmin && (
         <AreaCard
           to="/settings/audit"
           search={{ school: schoolId }}
           icon={History}
-          crayon="red"
           title={t('schoolPages.overview.areas.history')}
           summary={t('schoolPages.overview.areas.historySub')}
         />

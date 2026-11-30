@@ -98,7 +98,7 @@ export function PersonAccess({
                   <Link
                     to="/people/$"
                     params={{ _splat: staffRecordOf(a)!.sourceId ? `staff/${staffRecordOf(a)!.sourceId}` : 'staff' }}
-                    className="inline-flex h-8 items-center text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                    className="inline-flex h-8 items-center text-sm font-semibold text-[rgb(var(--tint-ink))]"
                     aria-label={t('usersAccess.drawer.roles.inStaffRecordAt', { school })}
                   >
                     {t('usersAccess.drawer.roles.inStaffRecord')}

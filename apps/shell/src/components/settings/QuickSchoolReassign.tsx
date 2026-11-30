@@ -124,12 +124,12 @@ export function QuickSchoolReassign({
         )}
 
         {!currentLeaName && (
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
-            <div className="p-2 rounded-lg bg-amber-500/10">
-              <School className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border)/0.35)]">
+            <div className="p-2 rounded-lg bg-[rgb(var(--state-warning-bg))]">
+              <School className="w-4 h-4 text-[rgb(var(--state-warning-fg))]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+              <p className="text-sm font-medium text-[rgb(var(--state-warning-fg))]">
                 {t('organization.quickReassign.notAssigned')}
               </p>
             </div>

@@ -58,7 +58,7 @@ export function LanguagePicker({ value, onChange, label, disabled, size = 'md', 
                   <b className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{LANGUAGE_LABELS[code]}</b>
                   {code !== 'en' && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t(`parts.languages.${code}`)}</span>}
                 </span>
-                {selected && <Check className="h-4 w-4 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />}
+                {selected && <Check className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />}
               </>
             )}
           </ListboxOption>

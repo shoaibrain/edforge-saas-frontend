@@ -172,9 +172,9 @@ describe('School year page', () => {
     // A year exists, no terms yet: the page opens on terms, the first step not done.
     expect(within(nav).getByRole('button', { current: 'step' })).toHaveAttribute('data-step', 'terms')
     expect(screen.getByTestId('step-state-dates')).toHaveTextContent('schoolYearPage.state.done')
-    expect(screen.getByTestId('step-state-dates').className).toContain('--crayon-teal-soft')
+    expect(screen.getByTestId('step-state-dates').className).toContain('--state-success-bg')
     expect(screen.getByTestId('step-state-terms')).toHaveTextContent('schoolYearPage.state.todo')
-    expect(screen.getByTestId('step-state-terms').className).toContain('--crayon-gold-soft')
+    expect(screen.getByTestId('step-state-terms').className).toContain('--state-warning-bg')
 
     fireEvent.click(steps[2])
     expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/settings/school/year', search: { step: 'holidays' } }))

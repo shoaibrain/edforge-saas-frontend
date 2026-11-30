@@ -241,7 +241,7 @@ export default function OrganizationSettingsPage() {
                         <span className="inline-flex gap-3 text-sm">
                           <button
                             type="button"
-                            className="font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            className="font-semibold text-[rgb(var(--tint-ink))]"
                             aria-label={t('organization.page.editNamed', { name: g.name })}
                             onClick={() => setLea({ mode: 'edit', id: g.id! })}
                           >
@@ -280,7 +280,7 @@ export default function OrganizationSettingsPage() {
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-right">
                           <button
                             type="button"
-                            className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                            className="text-sm font-semibold text-[rgb(var(--tint-ink))]"
                             aria-label={t(g.id ? 'organization.page.moveNamed' : 'organization.page.addToNamed', { name: s.name, local: t(labels.local).toLowerCase() })}
                             onClick={() => setMoving({ schoolId: s.id, schoolName: s.name, leaId: g.id, leaName: g.id ? g.name : null })}
                           >

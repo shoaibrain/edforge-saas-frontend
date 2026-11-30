@@ -188,7 +188,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
         <div>
           <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('schoolYearPage.steps.terms')}</h2>
           <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-            {t('academicSetup.sessions.descriptionPrefix')} <strong className="text-[rgb(var(--crayon-blue-ink))]">{yearLabel}</strong>
+            {t('academicSetup.sessions.descriptionPrefix')} <strong className="text-[rgb(var(--tint-ink))]">{yearLabel}</strong>
           </p>
         </div>
         {canCreate && (
@@ -209,7 +209,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
           tedium of manually creating + naming each of the 4 standard
           PABSON quarters. */}
       {showPabsonTemplate && (
-        <div className="bg-[rgba(29,158,117,0.04)] border border-[rgba(29,158,117,0.18)] rounded-xl p-3.5 mb-3">
+        <div className="bg-[rgb(var(--tint-soft)/0.5)] border border-[rgb(var(--tint)/0.25)] rounded-xl p-3.5 mb-3">
           <div className="flex items-start justify-between gap-3 mb-2.5">
             <div>
               <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))] mb-0.5 flex items-center gap-1.5">
@@ -303,7 +303,7 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
               </div>
             </div>
             {formError && (
-              <div className="text-xs text-[rgb(var(--state-danger-fg))] bg-[rgb(var(--state-danger-bg)/0.18)]0/10 border border-[rgb(var(--state-danger-border)/0.35)] rounded-lg px-3 py-2 mb-1">
+              <div className="text-xs text-[rgb(var(--state-danger-fg))] bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border)/0.35)] rounded-lg px-3 py-2 mb-1">
                 {formError}
               </div>
             )}
@@ -502,7 +502,7 @@ function SessionRowWithExamForm({
       {/* Session summary row */}
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="w-2 h-2 rounded-full bg-[rgb(var(--crayon-blue))]" />
+          <span className="w-2 h-2 rounded-full bg-[rgb(var(--tint))]" />
           <span className="text-xs font-medium text-[rgb(var(--text-primary))]">
             {session.sessionName || session.name}
           </span>
@@ -511,7 +511,7 @@ function SessionRowWithExamForm({
           </span>
           {hasExamDates && (
             <span
-              className="text-xs font-medium px-1.5 py-0.5 rounded border bg-[rgba(249,115,22,0.08)] text-[rgb(var(--crayon-orange-ink))] border-[rgba(249,115,22,0.2)]"
+              className="text-xs font-medium px-1.5 py-0.5 rounded border bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] border-[rgba(249,115,22,0.2)]"
               title={t('academicSetup.examWindow.tooltip')}
             >
               {t('academicSetup.examWindow.summary', { range: formatRange(associatedGp.examStartDate, associatedGp.examEndDate) })}
@@ -542,7 +542,7 @@ function SessionRowWithExamForm({
                 setIsEditing(p => !p)
                 setErrorMessage(null)
               }}
-              className="text-xs font-medium text-[rgb(var(--crayon-blue-ink))] hover:underline"
+              className="text-xs font-medium text-[rgb(var(--tint-ink))] hover:underline"
             >
               {isEditing ? t('common.close') : hasExamDates ? t('academicSetup.examWindow.edit') : t('academicSetup.examWindow.set')}
             </button>
@@ -585,7 +585,7 @@ function SessionRowWithExamForm({
             </div>
           </div>
           {errorMessage && (
-            <div className="text-xs text-[rgb(var(--state-danger-fg))] bg-[rgb(var(--state-danger-bg)/0.18)]0/10 border border-[rgb(var(--state-danger-border)/0.35)] rounded-lg px-3 py-2 mb-2">
+            <div className="text-xs text-[rgb(var(--state-danger-fg))] bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border)/0.35)] rounded-lg px-3 py-2 mb-2">
               {errorMessage}
             </div>
           )}
@@ -616,8 +616,8 @@ function SessionRowWithExamForm({
 
       {/* Holiday-overlap warnings (S2.1 consumer) */}
       {warnings.length > 0 && !isEditing && (
-        <div className="px-3 py-2.5 border-t border-[rgba(239,159,39,0.18)] bg-[rgba(239,159,39,0.05)]">
-          <p className="text-xs font-medium text-[rgb(var(--crayon-gold-ink))] mb-1 flex items-center gap-1.5">
+        <div className="px-3 py-2.5 border-t border-[rgb(var(--state-warning-border)/0.35)] bg-[rgb(var(--state-warning-bg))]">
+          <p className="text-xs font-medium text-[rgb(var(--state-warning-fg))] mb-1 flex items-center gap-1.5">
             <span aria-hidden>⚠</span>
             {t('academicSetup.examWindow.warningTitle', { count: warnings.length })}
           </p>

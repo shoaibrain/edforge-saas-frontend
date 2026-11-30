@@ -1,21 +1,14 @@
 /**
- * A soft square of colour behind an icon. Decorative only: the words beside
- * it carry the meaning, so it is always aria-hidden.
- *
- * One colour per meaning on Sign-in & security: password blue, two-step
- * violet, devices orange, recent sign-ins gold. Status uses the state
- * tokens (success / warning / neutral). Teal stays for buttons.
+ * A soft square behind an icon. Decorative only: the words beside it carry the
+ * meaning, so it is always aria-hidden. Neutral by default (#711 HIG Color);
+ * colour appears only for status (success / warning).
  */
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type IconTileTone = 'blue' | 'violet' | 'orange' | 'gold' | 'success' | 'warning' | 'neutral'
+export type IconTileTone = 'success' | 'warning' | 'neutral'
 
 const TONE: Record<IconTileTone, string> = {
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
   success: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
   warning: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',

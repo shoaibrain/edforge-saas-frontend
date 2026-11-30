@@ -214,7 +214,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('schoolCalendar.stats.instructionalDays')}
             </p>
-            <p className="text-xl font-semibold text-[rgb(var(--crayon-blue-ink))]">{instructionalDays}</p>
+            <p className="text-xl font-semibold text-[rgb(var(--tint-ink))]">{instructionalDays}</p>
             <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
               {t('schoolCalendar.stats.instructionalProgress', { completed: 0, remaining: instructionalDays })}
             </p>
@@ -223,7 +223,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
               {t('schoolCalendar.stats.holidays')}
             </p>
-            <p className="text-xl font-semibold text-[rgb(var(--crayon-gold-ink))]">{holidays}</p>
+            <p className="text-xl font-semibold text-[rgb(var(--state-warning-fg))]">{holidays}</p>
             <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
               {holidays === 0
                 ? t('schoolCalendar.stats.noHolidays')
@@ -237,7 +237,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
       {generationWarnings.length > 0 && (
         <div className="mb-3 space-y-1.5">
           {generationWarnings.map((w, i) => (
-            <div key={i} className="flex items-start gap-2 bg-[rgba(217,119,6,0.06)] border border-[rgba(217,119,6,0.15)] rounded-lg p-2.5 text-xs text-[rgb(var(--crayon-gold-ink))] leading-relaxed">
+            <div key={i} className="flex items-start gap-2 bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border)/0.35)] rounded-lg p-2.5 text-xs text-[rgb(var(--state-warning-fg))] leading-relaxed">
               <span className="shrink-0 mt-0.5">&#9888;</span>
               <span>{w}</span>
             </div>
@@ -366,7 +366,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
           </p>
 
           {/* Locale chip — accurate description, no false BS claim */}
-          <div className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--crayon-blue-ink))] bg-[rgba(55,138,221,0.08)] border border-[rgba(55,138,221,0.15)] rounded-md px-2 py-1 mb-3">
+          <div className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--tint-ink))] bg-[rgba(55,138,221,0.08)] border border-[rgba(55,138,221,0.15)] rounded-md px-2 py-1 mb-3">
             {localeDefaults.isNepal
               ? t('academicSetup.calendar.detectedNepal', { count: localeHolidays.length })
               : t('academicSetup.calendar.detectedInternational')}
@@ -428,7 +428,7 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
                     onClick={() => toggleCalDay(dayIndex)}
                     className={`w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all ${
                       isActive
-                        ? 'bg-[rgba(55,138,221,0.15)] border-[rgba(55,138,221,0.3)] text-[rgb(var(--crayon-blue-ink))]'
+                        ? 'bg-[rgba(55,138,221,0.15)] border-[rgba(55,138,221,0.3)] text-[rgb(var(--tint-ink))]'
                         : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))]'
                     }`}
                   >
@@ -445,9 +445,9 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <div className="bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.07)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-tertiary))] leading-relaxed">
               <strong className="text-[rgb(var(--text-primary))]">{t('academicSetup.calendar.previewLabel')}</strong>{' '}
               {t('academicSetup.calendar.previewRangePrefix')}{' '}
-              <strong className="text-[rgb(var(--crayon-blue-ink))]">{activeYear.startDate ? new Date(activeYear.startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>{' '}
+              <strong className="text-[rgb(var(--tint-ink))]">{activeYear.startDate ? new Date(activeYear.startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>{' '}
               {t('schoolCalendar.generate.dateRangeMiddle')}{' '}
-              <strong className="text-[rgb(var(--crayon-blue-ink))]">{activeYear.endDate ? new Date(activeYear.endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>
+              <strong className="text-[rgb(var(--tint-ink))]">{activeYear.endDate ? new Date(activeYear.endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>
               <br />
               {t('academicSetup.calendar.previewInstructional')}<br />
               {t('academicSetup.calendar.previewWeekends')}<br />
@@ -492,10 +492,10 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             </h3>
             <p className="text-xs text-[rgb(var(--text-secondary))] mb-3 leading-relaxed">
               {t('academicSetup.calendar.confirmIntro', { year: yearLabel })}{' '}
-              <strong className="text-[rgb(var(--crayon-blue-ink))]">
+              <strong className="text-[rgb(var(--tint-ink))]">
                 {startDate ? new Date(startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}
               </strong>{' '}{t('schoolCalendar.generate.dateRangeMiddle')}{' '}
-              <strong className="text-[rgb(var(--crayon-blue-ink))]">
+              <strong className="text-[rgb(var(--tint-ink))]">
                 {endDate ? new Date(endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}
               </strong>.
             </p>

@@ -99,7 +99,7 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
             isTotpOn(mfa.data) ? (
               t('account.page.twoStepOn')
             ) : (
-              <Link to="/settings/security" className="font-semibold text-[rgb(var(--crayon-teal-ink))]">
+              <Link to="/settings/security" className="font-semibold text-[rgb(var(--tint-ink))]">
                 {t('account.page.twoStepOff')}
               </Link>
             )

@@ -93,7 +93,7 @@ export function PaymentForm({
           <PaymentSummary invoice={invoice} />
         </div>
 
-        <div className="p-4 rounded-xl border-2 border-[rgb(var(--state-info-border)/0.35)]  bg-[rgb(var(--state-info-bg)/0.18)]/50 dark:bg-[rgb(var(--state-info-bg)/0.18)]0/5">
+        <div className="p-4 rounded-xl border-2 border-[rgb(var(--state-info-border)/0.35)]  bg-[rgb(var(--state-info-bg)/0.18)]/50">
           <p className="text-sm text-[rgb(var(--text-primary))]">
             {t('flow.confirmDescription', {
               amount: format(invoice.amountDue),
@@ -148,7 +148,7 @@ export function PaymentForm({
     if (verifyResult && verifyResult.status !== 'completed') {
       return (
         <div className="text-center py-16">
-          <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 inline-flex mb-4">
+          <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] inline-flex mb-4">
             <XCircle className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
           </div>
           <p className="text-lg font-semibold text-[rgb(var(--text-primary))]">
@@ -234,7 +234,7 @@ export function PaymentForm({
   if (state.status === 'failed') {
     return (
       <div className="text-center py-16">
-        <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 inline-flex mb-4">
+        <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] inline-flex mb-4">
           <XCircle className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
         </div>
         <p className="text-lg font-semibold text-[rgb(var(--text-primary))]">

@@ -29,10 +29,7 @@ interface DepartmentForm {
 
 const EMPTY_DEPARTMENT_FORM: DepartmentForm = { name: '', code: '', description: '' }
 
-const SCOPE_CHIP: Record<'school' | 'organization', string> = {
-  school: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  organization: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-}
+const SCOPE_CHIP = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
 
 export function DepartmentsCard({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
@@ -174,7 +171,7 @@ export function DepartmentsCard({ schoolId }: { schoolId: string }) {
                   description={
                     <span className="flex flex-wrap items-center gap-2">
                       {dept.code && <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{dept.code}</span>}
-                      <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium', SCOPE_CHIP[isSchool ? 'school' : 'organization'])}>
+                      <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium', SCOPE_CHIP)}>
                         {isSchool ? t('schoolDepartments.scope.school') : t('schoolDepartments.scope.organization')}
                       </span>
                     </span>

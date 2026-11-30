@@ -55,8 +55,8 @@ export function YearDatesStep({
           to 404 and breaking downstream tabs (attendance, grades, etc.).
           One-click recovery via the inline Set as Current button. */}
       {!currentYear && driftedActiveYear && (
-        <div className="flex items-start gap-2.5 bg-[rgba(239,159,39,0.08)] border border-[rgba(239,159,39,0.25)] rounded-xl p-3 mb-3">
-          <AlertCircle className="w-4 h-4 text-[rgb(var(--crayon-gold-ink))] flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border)/0.35)] rounded-xl p-3 mb-3">
+          <AlertCircle className="w-4 h-4 text-[rgb(var(--state-warning-fg))] flex-shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-xs font-semibold text-[rgb(var(--text-primary))]">
               {t('academicSetup.years.driftTitle', { year: yearName(driftedActiveYear, calendarSystem) })}
@@ -96,8 +96,8 @@ export function YearDatesStep({
         <div className="space-y-2.5">
           {years.map((year: any) => {
             const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
-              planning: { bg: 'bg-[rgba(239,159,39,0.1)]', text: 'text-[rgb(var(--crayon-gold-ink))]', label: t('academicSetup.status.planning') },
-              active: { bg: 'bg-[rgba(29,158,117,0.1)]', text: 'text-[rgb(var(--crayon-teal-ink))]', label: t('academicSetup.status.active') },
+              planning: { bg: 'bg-[rgb(var(--state-warning-bg))]', text: 'text-[rgb(var(--state-warning-fg))]', label: t('academicSetup.status.planning') },
+              active: { bg: 'bg-[rgb(var(--state-success-bg))]', text: 'text-[rgb(var(--state-success-fg))]', label: t('academicSetup.status.active') },
               completed: { bg: 'bg-[rgba(255,255,255,0.06)]', text: 'text-[rgb(var(--text-tertiary))]', label: t('academicSetup.status.completed') },
             }
             const status = statusConfig[year.status] || statusConfig.planning
@@ -131,7 +131,7 @@ export function YearDatesStep({
                     {/* `Current` pill — designation for downstream reads. */}
                     {year.isCurrent === true && (
                       <span
-                        className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[rgba(55,138,221,0.12)] text-[rgb(var(--crayon-blue-ink))]"
+                        className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[rgba(55,138,221,0.12)] text-[rgb(var(--tint-ink))]"
                         title={t('academicSetup.years.currentTooltip')}
                       >
                         <Star className="w-2.5 h-2.5" />
@@ -141,7 +141,7 @@ export function YearDatesStep({
                     {/* Drift pill — active but not designated current. */}
                     {year.status === 'active' && year.isCurrent !== true && (
                       <span
-                        className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[rgba(239,159,39,0.12)] text-[rgb(var(--crayon-gold-ink))]"
+                        className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]"
                         title={t('academicSetup.years.notCurrentTooltip')}
                       >
                         <AlertCircle className="w-2.5 h-2.5" />
@@ -158,7 +158,7 @@ export function YearDatesStep({
                       <button
                         onClick={() => onSetCurrentYear(year)}
                         disabled={setCurrentPending}
-                        className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(55,138,221,0.25)] text-[rgb(var(--crayon-blue-ink))] hover:bg-[rgba(55,138,221,0.06)] transition-all disabled:opacity-50 inline-flex items-center gap-1"
+                        className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(55,138,221,0.25)] text-[rgb(var(--tint-ink))] hover:bg-[rgba(55,138,221,0.06)] transition-all disabled:opacity-50 inline-flex items-center gap-1"
                         title={t('academicSetup.years.setCurrentTooltip')}
                       >
                         <Star className="w-3 h-3" />
@@ -176,7 +176,7 @@ export function YearDatesStep({
                   </div>
                 </div>
                 <div className="px-4 py-2.5">
-                  <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2 text-xs text-[rgb(var(--crayon-blue-ink))]">
+                  <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2 text-xs text-[rgb(var(--tint-ink))]">
                     <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('academicSetup.years.nextStep')}</span>
                   </div>
@@ -186,7 +186,7 @@ export function YearDatesStep({
           })}
 
           {/* Info banner */}
-          <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2.5 text-xs text-[rgb(var(--crayon-blue-ink))]">
+          <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2.5 text-xs text-[rgb(var(--tint-ink))]">
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('academicSetup.years.integrityNote')}</span>
           </div>

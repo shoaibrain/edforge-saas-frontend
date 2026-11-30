@@ -61,8 +61,8 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
       <div className="max-w-lg w-full">
         {/* Error Icon */}
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-rust-500/15 dark:bg-rust-500/20 flex items-center justify-center">
-            <AlertTriangle className="w-8 h-8 text-rust-500" />
+          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-danger-bg))] flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
           </div>
         </div>
 
@@ -122,7 +122,7 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
             <div className="space-y-3">
               {/* Error Name & Message */}
               <div>
-                <p className="text-xs font-medium text-rust-500 mb-1">
+                <p className="text-xs font-medium text-[rgb(var(--state-danger-fg))] mb-1">
                   {error.name}
                 </p>
                 <p className="text-sm text-[rgb(var(--text-primary))] font-mono">

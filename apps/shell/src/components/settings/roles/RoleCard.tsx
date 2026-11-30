@@ -29,29 +29,23 @@ import { cn } from '@/lib/utils'
 import type { AccessLevel, AreaAccess, ResourceAccess, RoleSummary } from '@/lib/role-matrix'
 import { useMatrixNames } from './matrix-names'
 
-export const goLink = 'whitespace-nowrap text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] no-underline hover:underline'
+export const goLink = 'whitespace-nowrap text-sm font-semibold text-[rgb(var(--tint-ink))] no-underline hover:underline'
 
 /** Each role's tile. The colour only marks the card; the role is always named beside it. */
-const TILE = {
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-} as const
+const TILE = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
 
-const ROLE_LOOK: Record<string, { tile: keyof typeof TILE; icon: LucideIcon }> = {
-  Principal: { tile: 'violet', icon: School },
-  VicePrincipal: { tile: 'blue', icon: ShieldCheck },
-  Teacher: { tile: 'gold', icon: BookOpen },
-  Accountant: { tile: 'orange', icon: Wallet },
-  Counselor: { tile: 'blue', icon: HeartHandshake },
-  Nurse: { tile: 'red', icon: Stethoscope },
-  Staff: { tile: 'gold', icon: Briefcase },
-  Student: { tile: 'violet', icon: GraduationCap },
-  Parent: { tile: 'orange', icon: Users },
+const ROLE_ICON: Record<string, LucideIcon> = {
+  Principal: School,
+  VicePrincipal: ShieldCheck,
+  Teacher: BookOpen,
+  Accountant: Wallet,
+  Counselor: HeartHandshake,
+  Nurse: Stethoscope,
+  Staff: Briefcase,
+  Student: GraduationCap,
+  Parent: Users,
 }
-const FALLBACK_LOOK = { tile: 'blue', icon: UserRound } as const
+const FALLBACK_ICON = UserRound
 
 const LEVEL_ICON: Record<AccessLevel, LucideIcon> = { change: Check, view: Eye, none: Minus }
 const LEVEL_CLASS: Record<AccessLevel, string> = {
@@ -156,8 +150,7 @@ export function RoleCard({
   const id = useId()
   const headingId = `${id}-heading`
   const panelId = `${id}-panel`
-  const look = ROLE_LOOK[role] ?? FALLBACK_LOOK
-  const Icon = look.icon
+  const Icon = ROLE_ICON[role] ?? FALLBACK_ICON
   const name = t(`usersAccess.schoolRole.${role}`, { defaultValue: role })
   const about = t(`rolesPage.about.${role}`, { defaultValue: '' })
 
@@ -168,7 +161,7 @@ export function RoleCard({
         className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] p-4.5"
       >
         <div className="flex items-start gap-3">
-          <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', TILE[look.tile])} aria-hidden="true">
+          <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', TILE)} aria-hidden="true">
             <Icon className="h-5.5 w-5.5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -189,7 +182,7 @@ export function RoleCard({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-md text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-1 rounded-md text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2"
           >
             <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
             {t(open ? 'rolesPage.hideDetail' : 'rolesPage.showDetail', { role: name })}

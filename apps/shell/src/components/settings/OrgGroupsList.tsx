@@ -52,7 +52,7 @@ export function OrgGroupsList({ labels, enabled }: { labels: Record<OrgLabelKey,
                   </button>
                   <button
                     type="button"
-                    className="font-semibold text-[rgb(var(--crayon-teal-ink))]"
+                    className="font-semibold text-[rgb(var(--tint-ink))]"
                     aria-label={t('organization.page.editNamed', { name: g.nameOfInstitution })}
                     onClick={() => setForm({ mode: 'edit', id: g.id })}
                   >

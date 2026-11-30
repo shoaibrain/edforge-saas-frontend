@@ -88,7 +88,7 @@ export function GettingStartedGuide({
               className="flex items-center justify-center rounded-lg bg-[rgb(var(--accent-enrollment)/0.12)]"
               style={{ width: 28, height: 28 }}
             >
-              <Sparkles className="w-4 h-4 text-[rgb(var(--crayon-teal-ink))]" />
+              <Sparkles className="w-4 h-4 text-[rgb(var(--tint-ink))]" />
             </div>
             <div>
               <h3 className="text-sm font-semibold leading-tight text-[rgb(var(--text-primary))]">
@@ -116,7 +116,7 @@ export function GettingStartedGuide({
               // allow-presentation-style: decorative brand progress gradient
               className="h-full rounded-full"
               style={{
-                background: 'linear-gradient(90deg, rgb(var(--crayon-teal)), rgb(var(--crayon-green)))',
+                background: 'rgb(var(--tint))',
               }}
               initial={{ scaleX: 0 }}
               animate={{ scaleX: progress }}
@@ -162,11 +162,11 @@ export function GettingStartedGuide({
                   {/* Status indicator */}
                   <div className="shrink-0">
                     {item.completed ? (
-                      <CheckCircle2 className="w-5 h-5 text-[rgb(var(--crayon-teal-ink))]" />
+                      <CheckCircle2 className="w-5 h-5 text-[rgb(var(--state-success-fg))]" />
                     ) : item.blocked ? (
                       <Lock className="w-4 h-4 ml-[1.5px] text-[rgb(var(--text-disabled))]" />
                     ) : (
-                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-disabled))]'}`} />
+                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-disabled))]'}`} />
                     )}
                   </div>
 
@@ -175,7 +175,7 @@ export function GettingStartedGuide({
                     className={`shrink-0 flex items-center justify-center rounded-md ${item.completed ? 'bg-[rgb(var(--accent-enrollment)/0.08)]' : 'bg-[rgb(var(--background-tertiary)/0.5)]'}`}
                     style={{ width: 28, height: 28 }}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${item.completed ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-secondary))]'}`} />
+                    <Icon className={`w-3.5 h-3.5 ${item.completed ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-secondary))]'}`} />
                   </div>
 
                   {/* Text */}

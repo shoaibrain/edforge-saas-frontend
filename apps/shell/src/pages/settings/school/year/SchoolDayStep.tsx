@@ -148,7 +148,7 @@ export function SchoolDayStep({ schoolId, bellSchedules, activeYear, calendarSys
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl mb-3 overflow-hidden">
         <div className="px-4 py-3 flex items-center justify-between border-b border-[rgba(255,255,255,0.05)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-lg bg-[rgba(239,159,39,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
+            <div className="w-6 h-6 rounded-lg bg-[rgb(var(--state-warning-bg))] flex items-center justify-center text-[rgb(var(--text-secondary))]">
               <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
             <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('schoolBellSchedule.howItWorks.title')}</h3>
@@ -261,7 +261,7 @@ export function SchoolDayStep({ schoolId, bellSchedules, activeYear, calendarSys
           {!hasRealDefaultBell && (
             <div
               data-testid="bell-schedule-no-default-banner"
-              className="bg-[rgba(239,159,39,0.06)] border border-[rgba(239,159,39,0.35)] text-[rgb(var(--crayon-gold-ink))] rounded-lg px-3 py-2.5 flex items-start gap-2 text-xs leading-relaxed"
+              className="bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border)/0.35)] text-[rgb(var(--state-warning-fg))] rounded-lg px-3 py-2.5 flex items-start gap-2 text-xs leading-relaxed"
             >
               <span aria-hidden className="text-sm leading-none mt-px">⚠</span>
               <div className="flex-1">

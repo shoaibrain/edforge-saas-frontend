@@ -60,7 +60,7 @@ export function PeopleList({ users, t, language, schoolName, actions, openId, on
               <tr
                 key={u.userId}
                 onClick={(e) => openUnlessControl(e, () => onOpen(u))}
-                className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] align-top hover:bg-[rgb(var(--background-primary))]', (selected || open) && 'bg-[rgb(var(--crayon-teal-soft)/0.4)]')}
+                className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] align-top hover:bg-[rgb(var(--background-primary))]', (selected || open) && 'bg-[rgb(var(--tint-soft)/0.4)]')}
               >
                 <td className="w-10 py-3 pl-4">
                   <Checkbox size="sm" checked={selected} onChange={() => selection.onToggle(u.userId)} aria-label={t('usersAccess.list.select', { name: personName(u) })} />
@@ -94,7 +94,7 @@ export function PeopleCards({ users, t, language, schoolName, actions, openId, o
           onClick={(e) => openUnlessControl(e, () => onOpen(u))}
           className={cn(
             'flex cursor-pointer flex-col gap-3 rounded-2xl border bg-[rgb(var(--background-secondary))] p-4',
-            openId === u.userId ? 'border-[rgb(var(--crayon-teal))]' : 'border-[rgb(var(--border-primary)/0.3)]',
+            openId === u.userId ? 'border-[rgb(var(--tint))]' : 'border-[rgb(var(--border-primary)/0.3)]',
           )}
         >
           <div className="flex items-start justify-between gap-2">

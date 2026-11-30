@@ -158,7 +158,7 @@ export function AttendanceBySectionCard({
           </p>
           <a
             href="/settings/organization"
-            className="text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
+            className="text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
           >
             {t('homeV2.attendance.setupAcademicYear')}
           </a>

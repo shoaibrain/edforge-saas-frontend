@@ -11,14 +11,19 @@ import { PeriodDrawer } from './PeriodDrawer'
 import { ScheduleEditModal } from './ScheduleEditModal'
 import { blankPeriod, nextSchedulePeriods, periodToForm, type PeriodFormValues } from './period-form'
 
+const crayon = (hue: 'blue' | 'violet' | 'gold' | 'teal') => ({
+  bg: `rgb(var(--crayon-${hue}-soft))`,
+  text: `rgb(var(--crayon-${hue}-ink))`,
+})
+
 const PERIOD_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  instructional: { bg: 'rgba(55,138,221,0.1)', text: '#378ADD' },
-  homeroom: { bg: 'rgba(127,119,221,0.1)', text: '#7F77DD' },
-  assembly: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-  lunch: { bg: 'rgba(29,158,117,0.08)', text: '#1D9E75' },
-  recess: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-  break: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-  advisory: { bg: 'rgba(127,119,221,0.1)', text: '#7F77DD' },
+  instructional: crayon('blue'),
+  homeroom: crayon('violet'),
+  assembly: crayon('gold'),
+  lunch: crayon('teal'),
+  recess: crayon('gold'),
+  break: crayon('gold'),
+  advisory: crayon('violet'),
 }
 
 function periodCount(schedule: BellScheduleResponseDto): number {
@@ -95,12 +100,12 @@ export function BellScheduleCard({ schoolId, schedule, calendarSystem, canEdit, 
   }
 
   return (
-    <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg overflow-hidden">
-      <div className="px-3 py-2.5 flex items-center justify-between border-b border-[rgba(255,255,255,0.04)]">
+    <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg overflow-hidden">
+      <div className="px-3 py-2.5 flex items-center justify-between border-b border-[rgb(var(--border-primary)/0.15)]">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-[rgb(var(--text-primary))]">{schedule.bellScheduleName}</span>
           {schedule.isDefault && (
-            <span className="text-xs font-medium px-1.5 py-px rounded bg-[rgba(29,158,117,0.08)] text-[#1D9E75] border border-[rgba(29,158,117,0.2)]">
+            <span className="text-xs font-medium px-1.5 py-px rounded bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] border border-[rgb(var(--tint)/0.25)]">
               {t('schoolBellSchedule.badges.default')}
             </span>
           )}
@@ -108,7 +113,7 @@ export function BellScheduleCard({ schoolId, schedule, calendarSystem, canEdit, 
             <span
               data-testid="bell-schedule-placeholder-chip"
               title={t('academicSetup.bellSchedule.placeholderTooltip')}
-              className="text-xs font-medium px-1.5 py-px rounded bg-[rgba(239,159,39,0.12)] text-[#EF9F27] border border-[rgba(239,159,39,0.35)]"
+              className="text-xs font-medium px-1.5 py-px rounded bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border border-[rgb(var(--state-warning-border)/0.35)]"
             >
               {t('academicSetup.bellSchedule.placeholderChip')}
             </span>
@@ -122,7 +127,7 @@ export function BellScheduleCard({ schoolId, schedule, calendarSystem, canEdit, 
               type="button"
               onClick={() => setDefault.mutate(schedule.bellScheduleId)}
               disabled={setDefault.isPending}
-              className="text-xs font-medium px-2 py-0.5 rounded bg-[rgba(29,158,117,0.08)] text-[#1D9E75] border border-[rgba(29,158,117,0.25)] hover:bg-[rgba(29,158,117,0.14)] disabled:opacity-50 transition-colors"
+              className="text-xs font-medium px-2 py-0.5 rounded bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] border border-[rgb(var(--tint)/0.3)] hover:bg-[rgb(var(--tint)/0.18)] disabled:opacity-50 transition-colors"
             >
               {t('schoolBellSchedule.actions.setAsDefault')}
             </button>

@@ -67,7 +67,7 @@ export function TwoStepSetupModal({ accountName, onClose }: { accountName: strin
             <li key={key} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5">
               <span
                 aria-hidden="true"
-                className="grid h-5.5 w-5.5 place-items-center rounded-full bg-[rgb(var(--crayon-teal-soft))] text-xs font-bold text-[rgb(var(--crayon-teal-ink))]"
+                className="grid h-5.5 w-5.5 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-xs font-bold text-[rgb(var(--tint-ink))]"
               >
                 {i + 1}
               </span>

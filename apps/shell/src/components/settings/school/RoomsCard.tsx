@@ -21,13 +21,6 @@ import { useSchoolWriteError } from './useSchoolWriteError'
 const LOCATION_TYPES: LocationType[] = ['classroom', 'lab', 'gym', 'auditorium', 'library', 'office', 'cafeteria', 'other']
 
 const NEUTRAL_CHIP = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
-const ROOM_TYPE_CHIP: Partial<Record<LocationType, string>> = {
-  classroom: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  lab: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  gym: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  auditorium: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  library: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-}
 
 interface RoomFormState {
   roomNumber: string
@@ -206,7 +199,7 @@ export function RoomsCard({ schoolId }: { schoolId: string }) {
                   title={<span className="break-words">{room.roomNumber}</span>}
                   description={
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium', ROOM_TYPE_CHIP[room.locationType] ?? NEUTRAL_CHIP)}>
+                      <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium', NEUTRAL_CHIP)}>
                         {t(`schoolRooms.types.${room.locationType}`, { defaultValue: room.locationType })}
                       </span>
                       {details.length > 0 && <span className="text-[rgb(var(--text-tertiary))]">{details.join(' · ')}</span>}

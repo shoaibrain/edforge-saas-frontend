@@ -25,9 +25,9 @@ import {
 import type { UserListItem } from '@/services/users.service'
 
 const BADGE: Record<AccountStatus, { pill: string; dot: string }> = {
-  active: { pill: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', dot: 'bg-[rgb(var(--crayon-teal))]' },
-  invited: { pill: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', dot: 'bg-[rgb(var(--crayon-blue))]' },
-  expired: { pill: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', dot: 'bg-[rgb(var(--crayon-gold))]' },
+  active: { pill: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]', dot: 'bg-[rgb(var(--state-success-border))]' },
+  invited: { pill: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', dot: 'bg-[rgb(var(--tint))]' },
+  expired: { pill: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', dot: 'bg-[rgb(var(--state-warning-border))]' },
   disabled: { pill: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', dot: 'bg-[rgb(var(--text-tertiary))]' },
 }
 
@@ -55,9 +55,9 @@ export function PersonCell({ user, open, onOpen }: { user: UserListItem; open: b
 }
 
 const CHIP_TONE: Record<RoleChip['kind'], string> = {
-  role: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  everySchool: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  none: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  role: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  everySchool: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  none: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
 }
 
 export function SchoolRoleChips({ user, t, schoolName }: { user: UserListItem; t: Translate; schoolName: SchoolNameOf }) {

@@ -76,7 +76,7 @@ describe('Attendance rules page', () => {
     expect(await screen.findByText('Now: Once a day')).toBeInTheDocument()
     expect(screen.getByText("The usual setting for your organization's schools")).toBeInTheDocument()
     const tile = screen.getByTestId('attendance-mode-tile')
-    expect(tile.className).toContain('--crayon-teal-soft')
+    expect(tile.className).toContain('--tint-soft')
     expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(tile.parentElement).toHaveTextContent('Now: Once a day')
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
@@ -107,7 +107,7 @@ describe('Attendance rules page', () => {
     renderPage(ADMIN)
 
     expect(await screen.findByText('Chosen for this school')).toBeInTheDocument()
-    expect(screen.getByTestId('attendance-mode-tile').className).toContain('--crayon-blue-soft')
+    expect(screen.getByTestId('attendance-mode-tile').className).toContain('--tint-soft')
     fireEvent.click(screen.getByRole('radio', { name: /Once a day/ }))
     fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Discard' }))
     expect(screen.getByRole('radio', { name: /Class by class/ })).toBeChecked()

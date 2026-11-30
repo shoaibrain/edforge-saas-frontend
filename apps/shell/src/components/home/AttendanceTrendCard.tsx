@@ -87,7 +87,7 @@ export function AttendanceTrendFooter() {
     <Link
       to="/academics/$"
       params={{ _splat: 'classrooms?tab=attendance' }}
-      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
     >
       {t('homeV2.trend.viewAttendance')}
       <ArrowRight className="w-3 h-3" />
@@ -125,7 +125,7 @@ export function AttendanceTrendCard({
     <div className="flex items-center gap-4">
       {/* Actual swatch */}
       <div className="flex items-center gap-1.5">
-        <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--crayon-teal))]" />
+        <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--tint))]" />
         <span className="text-xs text-[rgb(var(--text-disabled))]">
           {t('homeV2.trend.actual')}
         </span>
@@ -145,7 +145,7 @@ export function AttendanceTrendCard({
       </div>
       {/* Average */}
       {summary && (
-        <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">
+        <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">
           {t('homeV2.trend.avg', { avg: formatRate(summary.avg, language) })}
         </span>
       )}

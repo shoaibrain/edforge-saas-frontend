@@ -70,7 +70,7 @@ export function AddressArraySection({ name = 'addresses' }: AddressArraySectionP
           <button
             type="button"
             onClick={() => remove(index)}
-            className="absolute top-3 right-3 p-1 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 transition-colors"
+            className="absolute top-3 right-3 p-1 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

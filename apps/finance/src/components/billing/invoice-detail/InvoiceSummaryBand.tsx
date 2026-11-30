@@ -45,7 +45,6 @@ export function InvoiceSummaryBand({
       label: t('summary.grandTotal'),
       value: format(invoice.grandTotal),
       icon: <CreditCard className="h-4 w-4" />,
-      hue: 'gold',
       sub:
         amountCredited > 0
           ? t('invoiceDetail.band.chargeReduced', { amount: format(amountCredited) })
@@ -55,7 +54,6 @@ export function InvoiceSummaryBand({
       label: t('summary.amountPaid'),
       value: format(amountPaid),
       icon: <Wallet className="h-4 w-4" />,
-      hue: 'teal',
       state: amountPaid > 0 ? 'good' : 'normal',
       emphasizeValue: true,
       sub:
@@ -89,7 +87,6 @@ export function InvoiceSummaryBand({
           label: t('invoiceDetail.band.dueDate'),
           value: invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—',
           icon: <Calendar className="h-4 w-4" />,
-          hue: 'blue',
           state: 'normal',
           sub: dueBs ? `BS ${dueBs}` : undefined,
         },

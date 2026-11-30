@@ -30,8 +30,8 @@ import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
 const MODES: readonly AttendancePolicy[] = ['daily_presence', 'per_section_granular']
 
 const MODE_TILE: Record<AttendancePolicy, { icon: LucideIcon; tone: string }> = {
-  daily_presence: { icon: CalendarCheck, tone: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' },
-  per_section_granular: { icon: LayoutGrid, tone: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' },
+  daily_presence: { icon: CalendarCheck, tone: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
+  per_section_granular: { icon: LayoutGrid, tone: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
 }
 
 export default function SchoolAttendancePage() {

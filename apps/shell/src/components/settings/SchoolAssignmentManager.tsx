@@ -353,7 +353,7 @@ export function SchoolAssignmentManager({
                       <td className="p-3">
                         <span className="text-sm text-[rgb(var(--text-secondary))]">
                           {currentLea?.nameOfInstitution || (
-                            <span className="text-amber-600 dark:text-amber-400">{t('organization.assignmentManager.unassigned')}</span>
+                            <span className="text-[rgb(var(--state-warning-fg))]">{t('organization.assignmentManager.unassigned')}</span>
                           )}
                         </span>
                       </td>

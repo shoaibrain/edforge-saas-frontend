@@ -143,14 +143,14 @@ export function SchoolYearSetup({ schoolId, school, isAdmin = false, step, onSte
                       'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm',
                       'focus-visible:outline-2 focus-visible:outline-[rgb(var(--border-focus))]',
                       selected
-                        ? 'bg-[rgb(var(--crayon-teal-soft))] font-semibold text-[rgb(var(--text-primary))]'
+                        ? 'bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--text-primary))]'
                         : 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]',
                     )}
                   >
                     {s.completed ? (
-                      <CheckCircle2 className="h-5 w-5 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+                      <CheckCircle2 className="h-5 w-5 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" />
                     ) : (
-                      <Circle className="h-5 w-5 flex-none text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
+                      <Circle className="h-5 w-5 flex-none text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="sr-only">{t('schoolYearPage.stepNumber', { n: localDigits(String(i + 1), language) })} </span>
@@ -161,8 +161,8 @@ export function SchoolYearSetup({ schoolId, school, isAdmin = false, step, onSte
                       className={cn(
                         'flex-none rounded-full px-2 py-0.5 text-xs font-semibold',
                         s.completed
-                          ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
-                          : 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+                          ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]'
+                          : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
                       )}
                     >
                       {s.completed ? t('schoolYearPage.state.done') : t('schoolYearPage.state.todo')}

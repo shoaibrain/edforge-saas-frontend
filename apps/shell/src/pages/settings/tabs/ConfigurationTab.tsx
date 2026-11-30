@@ -220,7 +220,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
                 {canEdit && (
                   <>
                     {' · '}
-                    <Link to="/settings/organization" className="font-semibold text-[rgb(var(--crayon-teal-ink))]">
+                    <Link to="/settings/organization" className="font-semibold text-[rgb(var(--tint-ink))]">
                       {t('schoolProfile.changeInOrganization')}
                     </Link>
                   </>
@@ -285,7 +285,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
                       className={cn(
                         'h-8 rounded-full border px-3 text-sm disabled:opacity-60',
                         on
-                          ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] font-semibold text-[rgb(var(--crayon-teal-ink))]'
+                          ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
                           : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
                       )}
                     >

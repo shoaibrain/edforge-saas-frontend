@@ -114,15 +114,15 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
 
   // Info card border color
   const infoBorderColor = isWeekendWithHoliday || isWeekend
-    ? 'rgba(148,163,184,0.2)'
+    ? 'rgb(var(--border-primary) / 0.2)'
     : currentEventType === 'holiday'
-      ? 'rgba(226,75,74,0.2)'
+      ? 'rgb(var(--state-danger-border) / 0.3)'
       : currentEventType === 'instructional_day'
-        ? 'rgba(29,158,117,0.2)'
-        : 'rgba(55,138,221,0.15)'
+        ? 'rgb(var(--state-success-border) / 0.3)'
+        : 'rgb(var(--tint) / 0.2)'
 
   return (
-    <div className="bg-[rgb(var(--background-primary))] border border-[rgba(55,138,221,0.15)] rounded-xl mb-3 p-3.5">
+    <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--tint)/0.2)] rounded-xl mb-3 p-3.5">
       {/* Header with close button */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
       <div
         // allow-presentation-style: info-card bg/border are data-driven (colorCfg.bg / infoBorderColor)
         className="rounded-lg px-3 py-2 mb-2.5 border"
-        style={{ background: isWeekendWithHoliday || isWeekend ? 'rgba(148,163,184,0.06)' : colorCfg.bg, borderColor: infoBorderColor }}
+        style={{ background: isWeekendWithHoliday || isWeekend ? 'rgb(var(--background-tertiary))' : colorCfg.bg, borderColor: infoBorderColor }}
       >
         {/* Date display */}
         <div className="flex items-center gap-2 mb-1">

@@ -44,14 +44,12 @@ export function ReceiptSummaryBand({ receipt, shape, invoice, settings, format }
             label: t('receiptDetail.band.invoiceTotal'),
             value: format(receipt.grandTotal),
             icon: <FileText className="h-4 w-4" />,
-            hue: 'gold',
             sub: invoiceNumber,
           }
       : {
           label: t('receiptDetail.band.appliedTo'),
           value: t('receiptDetail.shareCount', { count: shape.rows.length }),
           icon: <FileText className="h-4 w-4" />,
-          hue: 'blue',
           sub: shape.rows.some((r) => r.kind === 'previous')
             ? t('receiptDetail.band.withPrevious')
             : t('receiptDetail.band.invoicesOnly'),
@@ -70,14 +68,12 @@ export function ReceiptSummaryBand({ receipt, shape, invoice, settings, format }
       label: t('receiptDetail.band.datePaid'),
       value: formatDate(receipt.paidDate, settings),
       icon: <Calendar className="h-4 w-4" />,
-      hue: 'blue',
       sub: paidBs ? `BS ${paidBs}` : undefined,
     },
     {
       label: t('receiptDetail.band.method'),
       value: formatPaymentGateway(receipt.gateway, t),
       icon: <Banknote className="h-4 w-4" />,
-      hue: 'violet',
       sub: receipt.paidBy ? t('receiptDetail.band.recordedBy', { name: receipt.paidBy }) : undefined,
     },
     appliedTo,

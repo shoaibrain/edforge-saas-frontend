@@ -7,6 +7,9 @@
 
 @import 'tailwindcss';
 
+/* `dark:` follows the in-app theme (.dark on <html>), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
    phone), the same query as useBreakpoint() in @edforge/ui. */
 @custom-variant phone {

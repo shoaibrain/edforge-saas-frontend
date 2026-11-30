@@ -93,7 +93,7 @@ function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void
                   onClick={() => toggleTopic(topic)}
                   className={
                     categories[topic]
-                      ? 'h-8 rounded-full border border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] px-3 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]'
+                      ? 'h-8 rounded-full border border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] px-3 text-sm font-semibold text-[rgb(var(--tint-ink))]'
                       : 'h-8 rounded-full border border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] px-3 text-sm font-medium text-[rgb(var(--text-secondary))]'
                   }
                 >

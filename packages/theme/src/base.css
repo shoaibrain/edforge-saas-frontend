@@ -194,10 +194,19 @@
   /* Font */
   --font-sans: 'Inter', system-ui, sans-serif;
 
-  /* Background */
-  --background-primary: 243 250 239; /* paper inside the white content pane; the outer frame (--shell-page-bg) takes the deeper #e6f0e0 */
+  /* Brand tint (#711 HIG Color) — the ONE accent: primary actions, links,
+     selected states, focus. Status colors below never reuse it. */
+  --tint: 43 111 122;
+  --tint-hover: 36 92 101;
+  --tint-pressed: 29 76 84;
+  --tint-soft: 220 237 238;
+  --tint-ink: 31 79 86;
+  --on-tint: 255 255 255;
+
+  /* Background — calm neutrals: page, grouped cell, raised */
+  --background-primary: 242 244 243;
   --background-secondary: 255 255 255;
-  --background-tertiary: 236 245 236;
+  --background-tertiary: 234 237 236;
   --background-elevated: 255 255 255;
   --background-overlay: 29 53 51;
   --background-inverse: 29 53 51;
@@ -220,27 +229,27 @@
   --border-subtle: var(--border-secondary);
   --border-default: var(--border-primary);
   --border-strong: var(--border-tertiary);
-  --border-focus: 65 143 149;
-  --action-primary-bg: 43 111 122;
-  --action-primary-bg-hover: 36 90 110;
-  --action-primary-bg-active: 29 76 92;
-  --action-primary-fg: var(--text-on-accent);
+  --border-focus: var(--tint);
+  --action-primary-bg: var(--tint);
+  --action-primary-bg-hover: var(--tint-hover);
+  --action-primary-bg-active: var(--tint-pressed);
+  --action-primary-fg: var(--on-tint);
   --action-secondary-bg: var(--background-tertiary);
   --action-secondary-fg: var(--text-secondary);
   --action-danger-bg: 194 81 76;
   --action-danger-fg: var(--text-on-accent);
-  --state-success-bg: 217 236 230;
-  --state-success-fg: 33 73 70;
-  --state-success-border: 47 125 132;
-  --state-warning-bg: 251 234 176;
-  --state-warning-fg: 116 84 32;
-  --state-warning-border: 206 145 51;
+  --state-success-bg: 221 243 227;
+  --state-success-fg: 26 110 55;
+  --state-success-border: 47 140 80;
+  --state-warning-bg: 253 240 213;
+  --state-warning-fg: 138 83 0;
+  --state-warning-border: 199 132 30;
   --state-danger-bg: 251 227 225;
   --state-danger-fg: 141 42 37;
   --state-danger-border: 199 88 80;
-  --state-info-bg: 219 229 253;
-  --state-info-fg: 36 57 118;
-  --state-info-border: 72 106 217;
+  --state-info-bg: var(--tint-soft);
+  --state-info-fg: var(--tint-ink);
+  --state-info-border: var(--tint);
 
   /* File marks (PdfAction) */
   --file-tile: var(--background-tertiary);
@@ -341,9 +350,9 @@
 
   /* Prototype semantic aliases — Edforge DataTable & future Design imports
      read these names. They map onto the primitives above; no new colors. */
-  --mint: rgb(var(--crayon-teal));
-  --mint-soft: rgb(var(--crayon-teal-soft));
-  --mint-border: rgb(var(--border-focus));
+  --mint: rgb(var(--tint));
+  --mint-soft: rgb(var(--tint-soft));
+  --mint-border: rgb(var(--tint));
   --dt-easing: cubic-bezier(.32, .72, 0, 1);
   --dt-duration: 200ms;
   --dt-row-h-comfortable: 60px;
@@ -353,11 +362,18 @@
 }
 
 .dark {
+  --tint: 95 176 181;
+  --tint-hover: 120 192 196;
+  --tint-pressed: 80 158 163;
+  --tint-soft: 28 53 55;
+  --tint-ink: 169 218 221;
+  --on-tint: 15 23 21;
+
   /* Background */
-  --background-primary: 20 29 27;
-  --background-secondary: 26 37 34;
-  --background-tertiary: 34 48 44;
-  --background-elevated: 39 53 49;
+  --background-primary: 14 19 18;
+  --background-secondary: 26 33 32;
+  --background-tertiary: 31 39 38;
+  --background-elevated: 35 43 42;
   --background-overlay: 5 9 8;
   --background-inverse: 228 237 232;
 
@@ -378,26 +394,27 @@
   --border-subtle: var(--border-secondary);
   --border-default: var(--border-primary);
   --border-strong: var(--border-tertiary);
-  --border-focus: 95 176 181;
-  --action-primary-bg-hover: 51 122 133;
-  --action-primary-bg-active: 36 90 110;
-  --action-primary-fg: var(--text-on-accent);
+  --border-focus: var(--tint);
+  --action-primary-bg: var(--tint);
+  --action-primary-bg-hover: var(--tint-hover);
+  --action-primary-bg-active: var(--tint-pressed);
+  --action-primary-fg: var(--on-tint);
   --action-secondary-bg: var(--background-tertiary);
   --action-secondary-fg: var(--text-secondary);
   --action-danger-bg: 179 76 71;
   --action-danger-fg: var(--text-on-accent);
-  --state-success-bg: 29 57 54;
-  --state-success-fg: 166 216 208;
-  --state-success-border: 63 142 148;
-  --state-warning-bg: 58 49 32;
-  --state-warning-fg: 236 202 130;
+  --state-success-bg: 23 48 31;
+  --state-success-fg: 127 214 155;
+  --state-success-border: 63 150 95;
+  --state-warning-bg: 58 46 20;
+  --state-warning-fg: 242 196 107;
   --state-warning-border: 184 135 58;
   --state-danger-bg: 63 34 32;
   --state-danger-fg: 241 172 166;
   --state-danger-border: 185 84 77;
-  --state-info-bg: 34 44 71;
-  --state-info-fg: 180 195 244;
-  --state-info-border: 88 115 208;
+  --state-info-bg: var(--tint-soft);
+  --state-info-fg: var(--tint-ink);
+  --state-info-border: var(--tint);
 
   /* File marks (PdfAction) */
   --file-tile: var(--background-tertiary);
@@ -495,13 +512,6 @@
   --motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
-
-  /* Prototype semantic aliases (dark) — aqua tints carry over but use a
-     darker, lower-opacity soft fill so selected rows / active facets sit
-     within the dark surface without flashing. */
-  --mint: rgb(var(--crayon-teal));
-  --mint-soft: rgb(var(--crayon-teal-soft));
-  --mint-border: rgb(var(--border-focus));
 }
 
 /* Element defaults live in the base layer, after Tailwind's preflight, so
