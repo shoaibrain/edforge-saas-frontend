@@ -55,6 +55,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      grepInvert: /@phone/,
     },
     // PR gate: critical-path tests only (tagged @smoke, mocked API, fast).
     {
@@ -79,7 +80,7 @@ export default defineConfig({
     {
       name: 'full',
       use: { ...devices['Desktop Chrome'] },
-      grepInvert: /@seed/,
+      grepInvert: /@seed|@phone/,
     },
   ],
   webServer: shouldStartServer
