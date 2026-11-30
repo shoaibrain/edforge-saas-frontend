@@ -45,7 +45,7 @@ describe('useAccessSignals — the old Settings "to check", on Home', () => {
     await waitFor(() => expect(result.current).toHaveLength(1))
     expect(result.current[0]).toMatchObject({ id: 'access.invites-expired', severity: 'warn', title: '24 invitations have expired' })
     result.current[0].fix!.onAction()
-    expect(navigate).toHaveBeenCalledWith('/settings/access?account=expired')
+    expect(navigate).toHaveBeenCalledWith('/people/access?account=expired')
   })
 
   it('flags the viewer’s own two-step sign-in when it is off', async () => {

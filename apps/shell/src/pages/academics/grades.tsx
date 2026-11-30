@@ -1,5 +1,5 @@
 /**
- * Grade levels (`/settings/school/grades`): the grades the header's school
+ * Grade levels (`/academics/setup/grades`): the grades the header's school
  * teaches, read from and written to `School.enabledGradeLevels` through
  * `PATCH /schools/{id}/grade-levels`.
  *
@@ -31,7 +31,7 @@ import { tenantService } from '@/services/tenant.service'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { cn } from '@/lib/utils'
 import { SettingsCard, SettingsEyebrow, SettingsLine, SettingsRow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
-import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
+import { SchoolPageFrame, useSchoolPage } from '@/pages/settings/school/useSchoolPage'
 
 // ============================================================================
 // CATALOG GROUPING (display only — code identity is what's persisted)

@@ -45,3 +45,21 @@ describe('Settings IA (#711 HIG Settings)', () => {
     }
   })
 })
+
+describe('Relocations (#711 PR-5)', () => {
+  const setup = SIDEBAR_MODULES.academics.groups.find((g) => g.id === 'setup')!
+  const access = SIDEBAR_MODULES.people.groups.find((g) => g.id === 'access')!
+
+  it('Grades and Rooms live in Academics › Setup, on the header school', () => {
+    expect(setup.items.map((i) => i.href)).toEqual(['/academics/setup/grades', '/academics/setup/rooms'])
+    for (const item of setup.items) {
+      expect(item.permission).toEqual({ action: 'view', resource: 'settings:school' })
+      expect(item.requiresActiveSchool).toBe(true)
+    }
+  })
+
+  it('Users & access and Roles live in People › Access, for organization admins', () => {
+    expect(access.items.map((i) => i.href)).toEqual(['/people/access', '/people/roles'])
+    for (const item of access.items) expect(item.tenantRoles).toEqual(['TenantAdmin'])
+  })
+})

@@ -2824,10 +2824,6 @@
       "calendarBS": "BS",
       "calendarAD": "AD"
     },
-    "orgPeople": {
-      "title": "People and roles",
-      "lead": "Who can sign in to EdForge, and what each school role can do."
-    },
     "unknownSchool": "A school you no longer see",
     "privacy": "You and your organization's admins can see your personal settings.",
     "privacyLink": "How EdForge keeps your data"

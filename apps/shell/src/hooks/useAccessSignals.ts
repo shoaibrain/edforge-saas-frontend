@@ -40,7 +40,7 @@ export function useAccessSignals(navigate: (href: string) => void): Signal[] {
       domain: t('homeV2.headerZone.domains.access'),
       title: t('homeV2.alerts.invitesExpired', { count: expired }),
       description: t('homeV2.alerts.invitesExpiredSub'),
-      fix: { label: t('homeV2.alerts.reviewInvites'), onAction: () => navigate('/settings/access?account=expired') },
+      fix: { label: t('homeV2.alerts.reviewInvites'), onAction: () => navigate('/people/access?account=expired') },
     })
   }
   // Only a known "off" counts: an unread sign-in state shows nothing.

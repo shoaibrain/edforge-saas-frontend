@@ -17,8 +17,8 @@ export const TAB_PAGES: Record<string, string> = {
   config: '/settings/school/about',
   'academic-setup': '/settings/school/year',
   attendance: '/settings/school/attendance',
-  structure: '/settings/school/rooms',
-  'grade-levels': '/settings/school/grades',
+  structure: '/academics/setup/rooms',
+  'grade-levels': '/academics/setup/grades',
 }
 
 export function schoolPageFor(tab: string | undefined): string {

@@ -133,7 +133,9 @@
     "you": "YOU",
     "this-school": "THIS SCHOOL",
     "organization": "ORGANIZATION",
-    "activity": "ACTIVITY"
+    "activity": "ACTIVITY",
+    "setup": "SETUP",
+    "access": "ACCESS"
   },
 
   "module": {
@@ -150,6 +152,7 @@
   },
 
   "breadcrumb": {
+    "setup": "Setup",
     "details": "Details",
     "agreements": "Agreements",
     "credit-notes": "Credit notes",
@@ -213,12 +216,12 @@
     "schools": "School profile",
     "roles": "Roles & permissions",
     "schoolPage": {
-      "overview": "School overview",
+      "overview": "School profile",
       "about": "About the school",
-      "year": "School year",
+      "year": "Calendar & terms",
       "grades": "Grades and classes",
       "rooms": "Rooms and departments",
-      "attendance": "Attendance rules"
+      "attendance": "Attendance policy"
     }
   },
   "userMenu": {

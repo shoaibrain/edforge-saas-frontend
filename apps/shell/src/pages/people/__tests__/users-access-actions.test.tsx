@@ -1,5 +1,5 @@
 /**
- * Users & Access account actions (/settings/access), mocked at the
+ * Users & Access account actions (/people/access), mocked at the
  * apiGet/apiPatch/apiDelete boundary with the real wire envelope: each row's
  * "More actions" for its account state, the global-role dialog (its copy, the
  * sign-out notice and the toast from `sessionsRevoked`), Disable, Enable and
@@ -38,7 +38,7 @@ vi.mock('../../../lib/shell-context', () => ({
 import { toast } from 'sonner'
 import { apiDelete, apiGet, apiPatch } from '../../../lib/api'
 import { validateAccessSearch } from '../../../lib/users-access'
-import PeopleSettingsPage from '../people'
+import UsersAccessPage from '../access'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 
@@ -79,8 +79,8 @@ function refused(status: number, code: string, path: string) {
 
 function renderPage() {
   const rootRoute = createRootRoute({ component: Outlet })
-  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/access', component: PeopleSettingsPage, validateSearch: validateAccessSearch })
-  const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: ['/settings/access'] }) })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/people/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
+  const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: ['/people/access'] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>

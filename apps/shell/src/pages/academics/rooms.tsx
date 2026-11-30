@@ -1,11 +1,11 @@
 /**
- * Rooms and departments (`/settings/school/rooms`): the header's school's
+ * Rooms and departments (`/academics/setup/rooms`): the header's school's
  * departments and rooms. Moved from the school page's Structure tab (SS18).
  */
 import { useTranslation } from '@edforge/i18n'
 import { DepartmentsCard } from '@/components/settings/school/DepartmentsCard'
 import { RoomsCard } from '@/components/settings/school/RoomsCard'
-import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
+import { SchoolPageFrame, useSchoolPage } from '@/pages/settings/school/useSchoolPage'
 
 export default function SchoolRoomsPage() {
   const { t } = useTranslation('settings')

@@ -1,5 +1,5 @@
 /**
- * Roles & permissions (/settings/roles): what each school role can do by
+ * Roles & permissions (/people/roles): what each school role can do by
  * default, one coloured card per role. The server is the source: each role's
  * defaults (`GET /roles/defaults`) read against the permission catalog. It only
  * explains roles; who holds one is chosen in Users & access.
@@ -22,7 +22,7 @@ import { useIsPabson } from '@/lib/settings/archetype'
 import { COUNT_PARAMS } from '@/lib/users-access'
 import { catalogFor, holdersByRole, roleAccess, sortRoles, summarizeRole } from '@/lib/role-matrix'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
-import { RoleCard, goLink, type HeldCount } from '@/components/settings/roles/RoleCard'
+import { RoleCard, goLink, type HeldCount } from '@/components/people/roles/RoleCard'
 
 /** Who holds each role, counted once for every card; null for anyone but an organization admin. */
 function useHeldCount(isAdmin: boolean): HeldCount | null {
@@ -41,8 +41,8 @@ function Lead({ isAdmin }: { isAdmin: boolean }) {
       components={
         isAdmin
           ? {
-              access: <Link to="/settings/access" className={goLink} />,
-              admins: <Link to="/settings/access" search={{ role: 'TenantAdmin' }} className={goLink} />,
+              access: <Link to="/people/access" className={goLink} />,
+              admins: <Link to="/people/access" search={{ role: 'TenantAdmin' }} className={goLink} />,
             }
           : { access: <b className="font-semibold text-[rgb(var(--text-primary))]" />, admins: <span /> }
       }
