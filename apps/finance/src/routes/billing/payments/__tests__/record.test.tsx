@@ -7,7 +7,8 @@
  * keeps the form; bank transfers can't over-pay; cheques need their number.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type * as FinanceServices from '@edforge/finance-services'
 import en from '@edforge/i18n/locales/en/payments.json'
@@ -73,6 +74,8 @@ vi.mock('@edforge/i18n', () => {
 })
 
 import RecordPaymentPage from '../record'
+
+const render = (ui: ReactNode) => rtlRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>)
 import { paymentsSummaryOf } from '../../../../lib/finance/__tests__/summary-fixture'
 
 const amount = () => screen.getByLabelText('Amount received') as HTMLInputElement
@@ -228,7 +231,7 @@ describe('today, in the header', () => {
   it("shows what came in today after refunds and how many payments, from the server's school day", () => {
     h.today = { data: paymentsSummaryOf({ netCollected: 6500, completed: { count: 2, amount: 4500 }, partiallyRefunded: { count: 1, amount: 3000, refundedAmount: 1000, netAmount: 2000 } }), isError: false, refetch: vi.fn() }
     render(<RecordPaymentPage />)
-    expect(h.todayArgs[0]).toEqual(['school-1', { from: '2026-11-20', to: '2026-11-20' }])
+    expect(h.todayArgs[0]).toEqual(['school-1', { from: '2026-11-20', to: '2026-11-20' }, { enabled: true }])
     const header = screen.getAllByRole('banner')[0]!
     expect(within(header).getByText('NPR 6,500')).toBeTruthy()
     expect(within(header).getByText('3 payments today, after refunds')).toBeTruthy()

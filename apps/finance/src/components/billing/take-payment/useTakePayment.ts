@@ -5,8 +5,13 @@
  * receipt plan needs, each with its own idempotency key kept on retry.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
+import { schoolDayOf } from '@edforge/date-utils'
+import { useCurrency } from '@edforge/types/use-currency'
 import {
+  getStudentAccounts,
+  paymentKeys,
   useFamiliesMembers,
   useFeeStructures,
   useInvoice,
@@ -19,6 +24,7 @@ import {
 } from '@edforge/finance-services'
 import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { isReceived, paymentDay, receivedOf, type PaymentMethod, type WhoToken } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
@@ -44,9 +50,15 @@ export interface PayResult {
   failed?: { message: string; left: number }
 }
 
-export function useTakePayment(schoolId: string, search: PaySearch) {
+/**
+ * `phone` keeps the counter inside the phone budget (spec §5.2, P6): no
+ * school-wide family or payment drains and no day summary; "already paid
+ * today" reads the payer's account instead.
+ */
+export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
   const { t, i18n } = useTranslation('payments')
-  const money = (n: number) => n.toLocaleString(i18n.language?.startsWith('ne') ? 'ne-NP' : 'en-IN', { maximumFractionDigits: 2 })
+  const { formatWhole } = useCurrency(useFinanceSettings(), { platformLanguage: i18n.language })
+  const money = (n: number) => formatWhole(n)
   const today = useSchoolToday()
   const timeZone = useSchoolTimeZone()
 
@@ -64,7 +76,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     if (fromInvoice.current && linked.data && tokens.length === 0) setTokens([{ kind: 'student', studentId: linked.data.studentId, name: linked.data.studentName ?? '' }])
   }, [linked.data, tokens.length])
 
-  const families = useSchoolFamilies(schoolId)
+  const families = useSchoolFamilies(phone ? '' : schoolId)
   const payer = tokens[0]
   const firstStudent = payer?.kind === 'student' ? payer.studentId : null
   const family = useStudentFamily(schoolId, firstStudent)
@@ -143,13 +155,22 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
   const allocation = allocate(lines, included, amount, method)
   const plan = receiptPlan(lines, allocation.paying)
 
-  const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today })
+  const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: !phone })
   // The payment list has no student or date filter, so "already paid today" still reads every payment, once someone is picked.
-  const history = useSchoolPaymentHistory(schoolId, { enabled: people.length > 0 })
+  const history = useSchoolPaymentHistory(schoolId, { enabled: !phone && people.length > 0 })
   const ids = new Set(people.map((p) => p.studentId))
   const paidToday = (history.data ?? []).find(
     (p) => isReceived(p) && paymentDay(p, timeZone) === today && (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)),
   )
+  // On a phone: one key lookup of the payer's account, which carries the day of its last payment.
+  const account = useQuery({
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'counter', firstStudent],
+    queryFn: () => getStudentAccounts(schoolId, { studentId: firstStudent!, limit: 1 }),
+    enabled: phone && !!firstStudent,
+    staleTime: 30_000,
+  })
+  const payerAccount = account.data?.items.find((a) => a.studentId === firstStudent)
+  const paidTodayOnAccount = !!payerAccount?.lastPaymentDate && schoolDayOf(payerAccount.lastPaymentDate, timeZone) === today
 
   const record = useRecordManualPayment(schoolId)
   const keys = useRef(new Map<string, string>())
@@ -281,6 +302,8 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
       retry: () => void todaySummary.refetch(),
     },
     paidToday,
+    paidTodayOnAccount,
+    payerAccount,
     blocked,
     busy,
     submit,

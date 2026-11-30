@@ -111,14 +111,14 @@ export function PaymentsBand(p: PaymentsBandProps) {
           </span>
           <span className="flex-1" />
           <span className="flex items-center gap-2">
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
                 <Download className="h-4 w-4" aria-hidden="true" />
               </span>
               {k('actions.export')}
             </button>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')} onClick={p.onBill}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--crayon-gold-soft))]')}>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={p.onBill}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
                 <FilePlus2 className="h-4 w-4" aria-hidden="true" />
               </span>
               {k('actions.bill')}
@@ -173,10 +173,10 @@ export function PaymentsBand(p: PaymentsBandProps) {
         <MethodBar
           label={k('collected.bar')}
           parts={[
-            { value: totals.cash, cls: 'bg-[rgb(var(--crayon-orange))]' },
-            { value: totals.bank_transfer, cls: 'bg-[rgb(var(--crayon-blue))]' },
-            { value: totals.cheque, cls: 'bg-[rgb(var(--crayon-violet))]' },
-            { value: totals.online, cls: 'bg-[rgb(var(--crayon-teal))]' },
+            { value: totals.cash, cls: 'bg-[rgb(var(--tint))]' },
+            { value: totals.bank_transfer, cls: 'bg-[rgb(var(--tint)/0.6)]' },
+            { value: totals.cheque, cls: 'bg-[rgb(var(--tint)/0.35)]' },
+            { value: totals.online, cls: 'bg-[rgb(var(--text-tertiary))]' },
           ]}
         />
       </PulseSection>

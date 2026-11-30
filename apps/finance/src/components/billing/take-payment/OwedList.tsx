@@ -9,7 +9,7 @@ import { Fragment, useState } from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
-import { Avatar, Button, Checkbox, cn } from '@edforge/ui'
+import { Avatar, Button, Checkbox, Table, cn } from '@edforge/ui'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { Allocation, Child, OwedLine } from './pay-model'
 import { discountTotal, type Discounts, type InvoiceDiscount } from './counter-discount'
@@ -55,7 +55,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
     const after = on ? l.owed - paying : l.owed
     return (
       <Fragment key={l.key}>
-      <tr className={cn('border-t border-[rgb(var(--border-primary)/0.3)]', on && paying > 0 && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
+      <tr className={cn('border-t border-[rgb(var(--border-primary)/0.3)]', on && paying > 0 && 'bg-[rgb(var(--tint-soft)/0.45)]')}>
         <td className="w-10 px-3 py-2.5">
           <Checkbox size="sm" checked={on} onChange={() => toggle(l.key)} aria-label={k('include', { what: l.kind === 'opening' ? k('opening') : `${l.fee} ${l.invoiceNumber}` })} />
         </td>
@@ -72,7 +72,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
               onClick={() => setEditing(open ? null : l.key)}
               className={cn(
                 'mt-0.5 text-xs font-semibold hover:underline',
-                off > 0 ? 'text-[rgb(var(--crayon-violet-ink))]' : 'text-[rgb(var(--text-secondary))]',
+                off > 0 ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-secondary))]',
               )}
             >
               {off > 0 ? k('discounted', { amount: money(off) }) : k('discount')}
@@ -101,7 +101,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
               {k('cleared')}
             </span>
           ) : (
-            <span className={on && paying > 0 ? 'font-semibold text-[rgb(var(--crayon-orange-ink))]' : ''}>{money(after)}</span>
+            <span className={on && paying > 0 ? 'font-semibold text-[rgb(var(--tint-ink))]' : ''}>{money(after)}</span>
           )}
         </td>
         <td className="px-3 py-2.5 text-right">
@@ -124,7 +124,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
 
   return (
     <div className="flex flex-col gap-0 overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))]">
-      <table className="w-full table-fixed text-sm">
+      <Table className="w-full table-fixed text-sm">
         <colgroup>
           <col className="w-10" />
           <col />
@@ -173,7 +173,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
                 <tr className="border-t border-[rgb(var(--border-primary)/0.3)]">
                   <td />
                   <td colSpan={6} className="px-3 py-2 text-xs">
-                    <span className="font-semibold text-[rgb(var(--crayon-orange-ink))]">{k('dupsLeft', { count: dups.length, amount: money(dups.reduce((n, l) => n + l.owed, 0)) })}</span>{' '}
+                    <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{k('dupsLeft', { count: dups.length, amount: money(dups.reduce((n, l) => n + l.owed, 0)) })}</span>{' '}
                     <button type="button" onClick={() => setShown((s) => new Set([...s, c.studentId]))} className="ml-2 font-semibold text-[rgb(var(--text-primary))] hover:underline">
                       {k('showThem')}
                     </button>
@@ -183,13 +183,13 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
             </tbody>
           )
         })}
-      </table>
-      <div className="flex flex-col gap-3 bg-[rgb(var(--crayon-teal-soft)/0.35)] px-4 py-4">
+      </Table>
+      <div className="flex flex-col gap-3 bg-[rgb(var(--tint-soft)/0.35)] px-4 py-4">
         <dl className="grid grid-cols-3 gap-4">
           {[
-            { tone: 'bg-[rgb(var(--crayon-teal))]', label: k('toCollect'), value: allocation.toCollect, sub: given > 0 ? k('toCollectAfter', { amount: money(given) }) : k('toCollectSub', { count: included.size, children: k('children', { count: children.length }) }) },
-            { tone: 'bg-[rgb(var(--crayon-blue))]', label: k('payingNow'), value: allocation.applied, sub: allocation.applied > 0 ? (allocation.partPaid > 0 ? k('clears', { cleared: allocation.cleared, total: included.size, part: allocation.partPaid }) : k('clearsOnly', { cleared: allocation.cleared, total: included.size })) : k('nothingYet') },
-            { tone: 'bg-[rgb(var(--crayon-orange))]', label: k('leftAfter'), value: allocation.leftAfter, sub: k('staysOnAccount') },
+            { tone: 'bg-[rgb(var(--text-tertiary))]', label: k('toCollect'), value: allocation.toCollect, sub: given > 0 ? k('toCollectAfter', { amount: money(given) }) : k('toCollectSub', { count: included.size, children: k('children', { count: children.length }) }) },
+            { tone: 'bg-[rgb(var(--tint))]', label: k('payingNow'), value: allocation.applied, sub: allocation.applied > 0 ? (allocation.partPaid > 0 ? k('clears', { cleared: allocation.cleared, total: included.size, part: allocation.partPaid }) : k('clearsOnly', { cleared: allocation.cleared, total: included.size })) : k('nothingYet') },
+            { tone: 'bg-[rgb(var(--state-warning-fg))]', label: k('leftAfter'), value: allocation.leftAfter, sub: k('staysOnAccount') },
           ].map((f) => (
             <div key={f.label}>
               <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
@@ -201,8 +201,8 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
             </div>
           ))}
         </dl>
-        <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--crayon-orange-soft))]" role="img" aria-label={k('progress', { paying: money(allocation.applied), total: money(allocation.toCollect) })}>
-          <div className="h-full rounded-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${allocation.toCollect > 0 ? Math.min(100, (allocation.applied / allocation.toCollect) * 100) : 0}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" role="img" aria-label={k('progress', { paying: money(allocation.applied), total: money(allocation.toCollect) })}>
+          <div className="h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${allocation.toCollect > 0 ? Math.min(100, (allocation.applied / allocation.toCollect) * 100) : 0}%` }} />
         </div>
         {dupCount > 0 && (
           <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm text-[rgb(var(--state-warning-fg))]">

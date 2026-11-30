@@ -8,7 +8,8 @@ import { useTranslation } from '@edforge/i18n'
 import { Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Payment } from '@edforge/types'
-import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethod, paymentMoment, type CalendarKind, type DayGroup, type PaymentMethod } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethod, paymentMoment, type CalendarKind, type DayGroup } from '../../../lib/finance'
+import { METHOD_CHIP, statusPillClass } from '../../shared/finance-status'
 
 export interface PaymentsListProps {
   days: readonly DayGroup<Payment>[]
@@ -35,20 +36,6 @@ export interface PaymentsListProps {
   onSize: (size: number) => void
 }
 
-export const METHOD_CHIP: Record<PaymentMethod, string> = {
-  cash: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  bank_transfer: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  cheque: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  online: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-}
-
-const STATUS_TONE: Record<string, string> = {
-  completed: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  partially_refunded: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  refunded: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-}
-
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
@@ -69,7 +56,7 @@ export function PaymentsList(p: PaymentsListProps) {
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
         {p.onClear && (
-          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={p.onClear}>
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>
             {k('empty.clear')}
           </button>
         )}
@@ -152,8 +139,8 @@ export function PaymentsList(p: PaymentsListProps) {
                     onKeyDown={(e) => onKey(e, pay)}
                     className={cn(
                       'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                      p.selected.has(pay.id) && 'bg-[rgb(var(--crayon-teal-soft)/0.3)]',
-                      p.selectedId === pay.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+                      p.selected.has(pay.id) && 'bg-[rgb(var(--tint-soft)/0.3)]',
+                      p.selectedId === pay.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
                       isVoided(pay) && 'opacity-70',
                     )}
                   >
@@ -174,11 +161,11 @@ export function PaymentsList(p: PaymentsListProps) {
                     )}
                     <td className={cn(TD, 'text-right')}>
                       <span className="block whitespace-nowrap font-bold tabular-nums text-[rgb(var(--text-primary))]">{p.money(pay.amount)}</span>
-                      <span className={cn('mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold', METHOD_CHIP[method])}>{k(`methods.${method}`)}</span>
-                      {refunded > 0 && <span className="block text-xs text-[rgb(var(--crayon-blue-ink))]">{k('table.refunded', { amount: p.money(refunded) })}</span>}
+                      <span className={cn('mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold', METHOD_CHIP)}>{k(`methods.${method}`)}</span>
+                      {refunded > 0 && <span className="block text-xs text-[rgb(var(--state-info-fg))]">{k('table.refunded', { amount: p.money(refunded) })}</span>}
                     </td>
                     <td className={TD}>
-                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_TONE[pay.status] ?? STATUS_TONE.cancelled)}>{status}</span>
+                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', statusPillClass(pay.status))}>{status}</span>
                       {twin && <span className="block text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{k('table.twice', { receipt: twin })}</span>}
                     </td>
                   </tr>

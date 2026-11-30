@@ -7,13 +7,14 @@
  * child and a quick look. Every account, every open invoice and this year's
  * invoices are loaded and read here until the server filters, sorts and ages accounts
  * (edforge#1494, edforge#1495); the family view waits on edforge#1496.
- * The URL holds the state (validateAccountsSearch).
+ * The URL holds the state (validateAccountsSearch). Phones get PhoneAccounts:
+ * server search and the students who owe, server-paged (#717 spec §5.2).
  */
 import { useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
@@ -29,13 +30,21 @@ import { AccountsBand } from '../../../components/billing/accounts-list/Accounts
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { buildAccountRows, buildAccountsView, type AccountChip, type AccountFlag, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))] font-semibold'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 const ONCE = new Set(['one_time', 'annual'])
 
 export default function StudentAccountsPage() {
+  const isPhone = useIsPhone()
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const search = useSearch({ strict: false }) as AccountsSearch
+  return isPhone ? <PhoneAccounts key={schoolId} schoolId={schoolId} search={search} /> : <DesktopStudentAccounts />
+}
+
+function DesktopStudentAccounts() {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'

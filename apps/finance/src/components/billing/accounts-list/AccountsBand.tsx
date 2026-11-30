@@ -90,13 +90,13 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
                   onClick={() => onGrade(g.grade)}
                   className={cn(
                     'grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-0.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-                    on ? 'bg-[rgb(var(--crayon-blue-soft))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]',
+                    on ? 'bg-[rgb(var(--tint-soft))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]',
                   )}
                 >
                   <span className="truncate font-medium text-[rgb(var(--text-primary))]">{gradeLabel(g.grade)}</span>
                   <span className="flex h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-                    <span className="block h-full bg-[rgb(var(--crayon-red))]" style={{ width: `${(g.late / top) * 100}%` }} />
-                    <span className="block h-full bg-[rgb(var(--crayon-blue))]" style={{ width: `${((g.owed - g.late) / top) * 100}%` }} />
+                    <span className="block h-full bg-[rgb(var(--state-danger-fg))]" style={{ width: `${(g.late / top) * 100}%` }} />
+                    <span className="block h-full bg-[rgb(var(--tint)/0.45)]" style={{ width: `${((g.owed - g.late) / top) * 100}%` }} />
                   </span>
                   <span className="tabular-nums text-[rgb(var(--text-secondary))]">{short(g.late > 0 ? g.late : g.owed)}</span>
                 </button>

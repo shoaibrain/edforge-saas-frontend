@@ -58,7 +58,7 @@ export function Payer(p: PayerProps) {
         {p.children.map((c) => {
           const on = !p.left.has(c.studentId)
           return (
-            <label key={c.studentId} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm', on ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)/0.6)]' : 'border-[rgb(var(--border-primary)/0.5)] opacity-70')}>
+            <label key={c.studentId} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm', on ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.6)]' : 'border-[rgb(var(--border-primary)/0.5)] opacity-70')}>
               <Avatar name={c.name} src={avatarUrl('student', c.studentId)} size="sm" />
               <span>
                 <b className="block text-[rgb(var(--text-primary))]">{c.name}</b>
@@ -86,7 +86,7 @@ export function Payer(p: PayerProps) {
             />
           </div>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-2 rounded-xl border border-dashed border-[rgb(var(--border-primary))] px-3 py-3 text-sm text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--crayon-teal))]">
+          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-2 rounded-xl border border-dashed border-[rgb(var(--border-primary))] px-3 py-3 text-sm text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--tint))]">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {p.family ? k('addStudent') : k('addSibling')}
           </button>

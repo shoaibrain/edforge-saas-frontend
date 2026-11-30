@@ -47,8 +47,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.55)] px-5 py-4">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--background-primary))]">
+      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4">
+        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]">
           <Wallet className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
         </div>
         <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
-          <ReceiptText className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
+          <ReceiptText className="h-4 w-4 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
           <span>
             <b className="block text-[rgb(var(--text-primary))]">{today.received ? money(today.received.net) : '—'}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">

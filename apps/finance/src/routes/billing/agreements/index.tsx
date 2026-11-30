@@ -24,7 +24,7 @@ import { buildAgreementsView, type AgreementChip, type AgreementFlag, type Agree
 const CHIPS: AgreementChip[] = ['in_force', 'draft', 'ended', 'all']
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))] font-semibold'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 
 export default function AgreementsListPage() {
   const { t, i18n } = useTranslation('payments')

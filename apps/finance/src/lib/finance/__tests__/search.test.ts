@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pageOf, validateAccountsSearch, validateAgreementsSearch, validateBillSearch, validateInvoicesSearch, validatePaySearch, validatePaymentsSearch, withPageReset } from '../search'
+import { pageOf, validateAccountsSearch, validateAgreementsSearch, validateInvoicesSearch, validatePaymentsSearch, withPageReset } from '../search'
 
 describe('invoices search', () => {
   it('keeps known values, drops the rest, accepts strings for flags', () => {
@@ -19,24 +19,6 @@ describe('payments search', () => {
   it('validates method and flags', () => {
     expect(validatePaymentsSearch({ method: 'cheque', flag: 'twice', month: '2083-08' })).toMatchObject({ method: 'cheque', flag: 'twice', month: '2083-08' })
     expect(validatePaymentsSearch({ method: 'card' }).method).toBeUndefined()
-  })
-})
-
-describe('bill search', () => {
-  it('accepts month, term and year periods only', () => {
-    expect(validateBillSearch({ period: 'm:2083-08,2083-09' }).period).toBe('m:2083-08,2083-09')
-    expect(validateBillSearch({ period: 't:term-2' }).period).toBe('t:term-2')
-    expect(validateBillSearch({ period: 'y' }).period).toBe('y')
-    expect(validateBillSearch({ period: 'Second Term' }).period).toBeUndefined()
-    expect(validateBillSearch({ studentId: 's-1', studentName: 'Aashik' })).toMatchObject({ studentId: 's-1', studentName: 'Aashik' })
-  })
-})
-
-describe('pay search', () => {
-  it('keeps a positive amount and the existing prefill links', () => {
-    expect(validatePaySearch({ studentId: 's-1', invoiceId: 'i-1', amount: '900' })).toMatchObject({ studentId: 's-1', invoiceId: 'i-1', amount: 900 })
-    expect(validatePaySearch({ amount: '-5' }).amount).toBeUndefined()
-    expect(validatePaySearch({ amount: 'lots' }).amount).toBeUndefined()
   })
 })
 

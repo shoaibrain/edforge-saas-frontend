@@ -105,7 +105,7 @@ export function AccountHeader({
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-[rgb(var(--text-secondary))]">
             <span>{t('accountPage.family.with', { name: family.familyName })}</span>
             {siblings.map((m) => (
-              <Link key={m.studentId} to="/accounts/$studentId" params={{ studentId: m.studentId }} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+              <Link key={m.studentId} to="/accounts/$studentId" params={{ studentId: m.studentId }} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                 {m.studentName.split(' ')[0]} {money && m.balance > 0 ? money(m.balance) : ''}
               </Link>
             ))}

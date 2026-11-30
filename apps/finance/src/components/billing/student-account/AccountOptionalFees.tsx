@@ -82,7 +82,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <h2 className="flex-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h2>
         {canEdit && optIn.length > assigned.length && !pending && (
-          <button type="button" className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => setPending({ kind: 'add' })}>
+          <button type="button" className="text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => setPending({ kind: 'add' })}>
             {k('add')}
           </button>
         )}
@@ -107,7 +107,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
                 {canEdit && !pending && (
                   <span className="flex gap-3">
                     {others.length > 0 && (
-                      <button type="button" className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => setPending({ kind: 'change', feeId: a.feeStructureId })}>
+                      <button type="button" className="text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => setPending({ kind: 'change', feeId: a.feeStructureId })}>
                         {k('change')}
                       </button>
                     )}

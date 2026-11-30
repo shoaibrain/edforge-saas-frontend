@@ -11,7 +11,8 @@ import { Avatar, Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
-import { STATUS_TONE, gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
+import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
+import { statusPillClass } from '../../shared/finance-status'
 
 export interface InvoicesListProps {
   rows: readonly Invoice[]
@@ -131,7 +132,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           ) : null}
         </td>
         <td className={TD}>
-          <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_TONE[inv.status])}>{status}</span>
+          <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', statusPillClass(inv.status))}>{status}</span>
         </td>
       </tr>
     )
