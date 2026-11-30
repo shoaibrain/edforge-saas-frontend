@@ -53,7 +53,7 @@ export function DuplicateReview({ pairs, loading, failed, onRetry, canPreview, t
               </span>
               <span className="flex flex-col items-start gap-0.5 text-xs text-[rgb(var(--text-secondary))]">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--text-primary))]">
-                  <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', pair.confidence === 'high' ? 'bg-[rgb(var(--crayon-red))]' : 'bg-[rgb(var(--crayon-gold))]')} />
+                  <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', pair.confidence === 'high' ? 'bg-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-fg))]')} />
                   {t(`school.students.dupes.confidence.${pair.confidence}`)}
                 </span>
                 {pair.reasons.map((r) => t(`school.students.dupes.reason.${r}`)).join(' · ')}

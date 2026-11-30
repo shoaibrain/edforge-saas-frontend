@@ -8,8 +8,7 @@ import { useState } from 'react'
 import { Camera, Download, FileText, FolderOpen, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, InlineAlert, cn } from '@edforge/ui'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
+import { Button, EmptyState, ErrorState, InlineAlert, cn, ConfirmSheet } from '@edforge/ui'
 import { useRemoveStudentDocument, useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { contentRefusal } from '../../../lib/content-refusals'
@@ -25,9 +24,9 @@ export interface DocumentsTabProps {
 
 const ICON: Record<StudentDocumentType, typeof FileText> = { photo: Camera, birth_certificate: FileText, transfer_certificate: ShieldCheck, other: FolderOpen }
 const TONE: Record<StudentDocumentType, string> = {
-  photo: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  birth_certificate: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  transfer_certificate: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  photo: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  birth_certificate: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  transfer_certificate: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
@@ -86,9 +85,9 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
       )}
 
       {adding && schoolId && <AddDocumentDialog studentId={studentId} schoolId={schoolId} t={t} onClose={() => setAdding(false)} />}
-      <ConfirmationDialog
+      <ConfirmSheet
         open={!!removing}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return
           remove.mutate(removing.documentId, {
@@ -100,11 +99,11 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
           })
         }}
         title={t('school.students.documents.removeTitle', { name: removing?.fileName ?? '' })}
-        description={t('school.students.documents.removeBody')}
-        confirmText={t('school.students.documents.remove')}
-        cancelText={t('school.students.documents.keep')}
-        variant="destructive"
-        isLoading={remove.isPending}
+        body={t('school.students.documents.removeBody')}
+        confirmLabel={t('school.students.documents.remove')}
+        cancelLabel={t('school.students.documents.keep')}
+        tone="danger"
+        busy={remove.isPending}
       />
     </section>
   )

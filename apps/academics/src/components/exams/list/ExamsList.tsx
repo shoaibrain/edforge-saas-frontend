@@ -80,8 +80,8 @@ export function ExamsList(p: ExamsListProps) {
         onKeyDown={(ev) => onKey(ev, e)}
         className={cn(
           'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-          sel && 'bg-[rgb(var(--crayon-violet-soft)/0.3)]',
-          p.selectedId === e.examId && 'bg-[rgb(var(--crayon-violet-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-violet))]',
+          sel && 'bg-[rgb(var(--tint-soft)/0.3)]',
+          p.selectedId === e.examId && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
         )}
       >
         {p.selectable && (
@@ -115,7 +115,7 @@ export function ExamsList(p: ExamsListProps) {
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dates.primary}</span>
           {dates.secondary && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{dates.secondary}</span>}
           {when && (
-            <span className={cn('block text-xs font-bold', when.kind === 'endsToday' || when.kind === 'ended' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--crayon-blue-ink))]')}>
+            <span className={cn('block text-xs font-bold', when.kind === 'endsToday' || when.kind === 'ended' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--tint-ink))]')}>
               {when.kind === 'endsToday' ? k('table.endsToday') : when.kind === 'ended' ? k('table.ended', { count: when.days }) : when.kind === 'startsToday' ? k('table.startsToday') : k('table.inDays', { count: when.days, value: formatNumber(when.days) })}
             </span>
           )}
@@ -132,7 +132,7 @@ export function ExamsList(p: ExamsListProps) {
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
         {p.onClear && (
-          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={p.onClear}>
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>
             {k('empty.clear')}
           </button>
         )}

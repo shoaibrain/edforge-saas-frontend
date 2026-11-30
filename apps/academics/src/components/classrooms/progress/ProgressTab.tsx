@@ -45,11 +45,11 @@ const FOCUS: ProgressFocus[] = ['today', 'blank', 'marks', 'attendance']
 type Tone = 'blue' | 'teal' | 'gold' | 'red' | 'orange'
 
 const TONE: Record<Tone, { tile: string; act: string }> = {
-  blue: { tile: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', act: 'text-[rgb(var(--crayon-blue-ink))]' },
-  teal: { tile: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', act: 'text-[rgb(var(--crayon-teal-ink))]' },
-  gold: { tile: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', act: 'text-[rgb(var(--crayon-gold-ink))]' },
-  red: { tile: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', act: 'text-[rgb(var(--crayon-red-ink))]' },
-  orange: { tile: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', act: 'text-[rgb(var(--crayon-orange-ink))]' },
+  blue: { tile: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', act: 'text-[rgb(var(--tint-ink))]' },
+  teal: { tile: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', act: 'text-[rgb(var(--tint-ink))]' },
+  gold: { tile: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', act: 'text-[rgb(var(--state-warning-fg))]' },
+  red: { tile: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]', act: 'text-[rgb(var(--state-danger-fg))]' },
+  orange: { tile: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', act: 'text-[rgb(var(--state-warning-fg))]' },
 }
 
 export function ProgressTab({ section, closed = false }: { section: SectionResponseDto; closed?: boolean }) {

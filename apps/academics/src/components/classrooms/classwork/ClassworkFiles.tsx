@@ -7,8 +7,7 @@
 import { useCallback, useId, useState } from 'react'
 import { Download, ExternalLink, FileText, Link2, Paperclip, Trash2 } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
-import { Button, InlineAlert } from '@edforge/ui'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
+import { Button, InlineAlert, ConfirmSheet } from '@edforge/ui'
 import { FilePickButton, UploadList } from '../../common/UploadList'
 import { useClassworkAttachments, useRefreshClassworkFiles, useRemoveClassworkAttachment } from '../../../hooks/useClassworkAttachments'
 import { useUploadQueue, type QueuedUpload, type UploadOne } from '../../../hooks/useUploadQueue'
@@ -74,9 +73,9 @@ export function ClassworkFiles({ itemId, schoolId, sectionId, canEdit, t }: { it
       <UploadList items={uploads} label={t('content.files.uploads')} t={t} onRetry={(i) => void send([i])} onRemove={(i) => queue.remove(i.id)} />
       {writable && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('content.files.limits', { max: CLASSWORK_MAX_ATTACHMENTS, size: 20 })}</p>}
       {refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
-      <ConfirmationDialog
+      <ConfirmSheet
         open={!!removing}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return
           remove.mutate(removing.attachmentId, {
@@ -88,11 +87,11 @@ export function ClassworkFiles({ itemId, schoolId, sectionId, canEdit, t }: { it
           })
         }}
         title={t('content.files.removeTitle', { name: removing?.fileName ?? '' })}
-        description={t('content.files.removeBody')}
-        confirmText={t('content.files.remove')}
-        cancelText={t('content.files.keep')}
-        variant="destructive"
-        isLoading={remove.isPending}
+        body={t('content.files.removeBody')}
+        confirmLabel={t('content.files.remove')}
+        cancelLabel={t('content.files.keep')}
+        tone="danger"
+        busy={remove.isPending}
       />
     </section>
   )

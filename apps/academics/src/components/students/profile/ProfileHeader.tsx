@@ -41,9 +41,9 @@ export interface ProfileHeaderProps {
 // ============================================================================
 
 const STATUS_DOT: Record<StatusGroup, string> = {
-  active: 'bg-[rgb(var(--crayon-teal))]',
-  pending: 'bg-[rgb(var(--crayon-blue))]',
-  suspended: 'bg-[rgb(var(--crayon-orange))]',
+  active: 'bg-[rgb(var(--tint))]',
+  pending: 'bg-[rgb(var(--tint))]',
+  suspended: 'bg-[rgb(var(--state-warning-fg))]',
   left: 'bg-[rgb(var(--text-tertiary))]',
 }
 
@@ -148,7 +148,7 @@ export function LoginState({ hasLogin, label }: { hasLogin: boolean | undefined;
   if (hasLogin === undefined) return null
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
-      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', hasLogin ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--text-tertiary))]')} />
+      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', hasLogin ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--text-tertiary))]')} />
       {label(hasLogin ? 'has' : 'none')}
     </span>
   )

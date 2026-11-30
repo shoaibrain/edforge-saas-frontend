@@ -26,7 +26,7 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const LINK_STATUSES: readonly GuardianLinkStatus[] = ['linked', 'invited', 'missing', 'failed']
 const TH = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
-const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--crayon-violet-ink))]'
+const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]'
 
 export function GuardiansTab() {
   const { t } = useAcademicsI18n()
@@ -104,7 +104,7 @@ export function GuardiansTab() {
           label={t('school.students.guardians.portal')}
           value={linkStatus ?? ''}
           active={!!linkStatus}
-          hue="teal"
+         
           options={[{ value: '', label: t('school.students.guardians.all') }, ...LINK_STATUSES.map((s) => ({ value: s, label: t(`guardian.link.${s}`) }))]}
           onChange={(v) => setLinkStatus((v || null) as GuardianLinkStatus | null)}
         />

@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, Input, Select, cn, ConfirmSheet } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -29,7 +29,6 @@ import { sortGradeCodes } from '../../../schemas/course.form'
 import type { EnrollmentResponseDto } from '../../../services/academics.service'
 import type { EnrollmentTransferCertificate } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
-import { ConfirmationDialog } from '../../common'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
@@ -37,10 +36,10 @@ import { useStudentsData } from './useStudentsData'
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const DOT: Record<Stage, string> = {
-  pending: 'bg-[rgb(var(--crayon-gold))]',
-  enrolled: 'bg-[rgb(var(--crayon-teal))]',
-  left: 'bg-[rgb(var(--crayon-orange))]',
-  finished: 'bg-[rgb(var(--crayon-violet))]',
+  pending: 'bg-[rgb(var(--state-warning-fg))]',
+  enrolled: 'bg-[rgb(var(--tint))]',
+  left: 'bg-[rgb(var(--state-warning-fg))]',
+  finished: 'bg-[rgb(var(--tint))]',
   noshow: 'bg-[rgb(var(--text-tertiary))]',
 }
 
@@ -181,7 +180,7 @@ export function EnrollmentsTab() {
             onClick={() => setSearch({ stage: s })}
             className={cn(
               'flex flex-col gap-1.5 border-l border-[rgb(var(--border-secondary))] px-5 py-4 text-left first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-              stage === s && 'bg-[rgb(var(--background-secondary))] shadow-[inset_0_-3px_0_rgb(var(--crayon-violet))]',
+              stage === s && 'bg-[rgb(var(--background-secondary))] shadow-[inset_0_-3px_0_rgb(var(--tint))]',
             )}
           >
             <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
@@ -195,7 +194,7 @@ export function EnrollmentsTab() {
       </div>
 
       {stage === 'pending' && counts.pending > 0 && (
-        <p role="note" className="rounded-xl bg-[rgb(var(--crayon-orange-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-orange-ink))]">
+        <p role="note" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
           <b>{t('school.students.enrollments.pendingTitle')}</b> {t('school.students.enrollments.pendingBody')}
         </p>
       )}
@@ -240,7 +239,7 @@ export function EnrollmentsTab() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
-                    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(r.grade, t)}</span>
+                    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(r.grade, t)}</span>
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[rgb(var(--text-primary))]">
@@ -279,15 +278,15 @@ export function EnrollmentsTab() {
       )}
 
       {removing && (
-        <ConfirmationDialog
+        <ConfirmSheet
           open
-          variant="destructive"
+          tone="danger"
           title={t('school.students.enrollments.removeTitle', { name: removing.name })}
-          description={t('school.students.enrollments.removeBody')}
-          confirmText={t('school.students.enrollments.remove')}
-          cancelText={t('school.students.leave.cancel')}
-          isLoading={remove.isPending}
-          onClose={() => setRemoving(null)}
+          body={t('school.students.enrollments.removeBody')}
+          confirmLabel={t('school.students.enrollments.remove')}
+          cancelLabel={t('school.students.leave.cancel')}
+          busy={remove.isPending}
+          onCancel={() => setRemoving(null)}
           onConfirm={async () => {
             await remove.mutateAsync(removing.studentId)
             setRemoving(null)
@@ -308,7 +307,7 @@ function NextStep({ row, t, canEdit, canRemove, onRemove }: { row: Row; t: Trans
           <Button variant="ghost" size="sm" onClick={onRemove}>{t('school.students.enrollments.remove')}</Button>
         )}
         {canEdit && (
-          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]')}>
+          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
             {t('school.students.enrollments.finish')}
           </Link>
         )}

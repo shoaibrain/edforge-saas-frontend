@@ -84,7 +84,7 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
           onChange={(key) => onTerm(key ?? 'all')}
           label={k('strip.label')}
           nowLabel={k('strip.now')}
-          accent="violet"
+         
           marks="ticks"
           all={{ label: k('strip.allYear'), value: k('strip.count', { count: exams.length }), sub: ctx.yearLabel, ariaLabel: k('strip.allAria', { count: exams.length }) }}
           legend={
@@ -127,7 +127,7 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
             parts={[{ value: 1, tone: 'orange' }]}
             ariaLabel={k('marks.liveAria', { name: e.examName })}
             value={
-              <button type="button" className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => onOpenMarks(e)}>
+              <button type="button" className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => onOpenMarks(e)}>
                 {k('marks.open')} →
               </button>
             }

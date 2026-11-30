@@ -61,7 +61,7 @@ export function ReEnrollDialog({ studentId, name, schoolId, year, grades, grade:
   }
 
   return (
-    <Modal open onClose={() => !reEnroll.isPending && onClose()} title={t('school.students.reEnroll.title', { name })} description={t('school.students.reEnroll.body', { year: yearName })} size="md">
+    <Modal presentation="auto" open onClose={() => !reEnroll.isPending && onClose()} title={t('school.students.reEnroll.title', { name })} description={t('school.students.reEnroll.body', { year: yearName })} size="md">
       <div className="flex flex-col gap-4">
         <Select
           label={t('school.students.csv.grade')}

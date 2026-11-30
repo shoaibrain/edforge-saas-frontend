@@ -12,27 +12,27 @@ import type { Teacher } from './usePeopleData'
 export type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const RING: Record<TodayStatus, string> = {
-  present: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-teal))]',
-  absent: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-red-ink))]',
-  late: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-gold-ink))]',
-  partial: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-gold-ink))]',
-  excused: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-blue-ink))]',
+  present: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--tint))]',
+  absent: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--state-danger-fg))]',
+  late: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--state-warning-fg))]',
+  partial: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--state-warning-fg))]',
+  excused: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--tint-ink))]',
   none: '',
 }
 
 const DOT: Partial<Record<TodayStatus, { letter: string; cls: string }>> = {
-  absent: { letter: 'A', cls: 'bg-[rgb(var(--crayon-red-ink))] text-[rgb(var(--text-on-accent))]' },
-  late: { letter: 'L', cls: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' },
-  partial: { letter: 'P', cls: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' },
-  excused: { letter: 'E', cls: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' },
+  absent: { letter: 'A', cls: 'bg-[rgb(var(--state-danger-fg))] text-[rgb(var(--background-secondary))]' },
+  late: { letter: 'L', cls: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
+  partial: { letter: 'P', cls: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
+  excused: { letter: 'E', cls: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
 }
 
 export const TODAY_BADGE: Record<TodayStatus, string> = {
-  present: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  present: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   absent: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
   late: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   partial: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
-  excused: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  excused: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   none: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
@@ -68,7 +68,7 @@ function Spark({ row, width }: { row: PeopleRow; width: number }) {
       <polyline
         points={sparkPoints(row.attendance.series)}
         fill="none"
-        stroke={row.lowAttendance ? 'rgb(var(--crayon-gold-ink))' : 'rgb(var(--crayon-teal))'}
+        stroke={row.lowAttendance ? 'rgb(var(--state-warning-fg))' : 'rgb(var(--tint))'}
         strokeWidth={2.5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -100,7 +100,7 @@ export function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
         !row.mark
           ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-tertiary))]'
           : row.belowPass
-            ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'
+            ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]'
             : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
       )}
     >
@@ -111,7 +111,7 @@ export function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
 
 export function GradeChip({ grade, t }: { grade: string; t: Translate }) {
   return (
-    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">
       {gradeLabel(grade, t)}
     </span>
   )
@@ -163,9 +163,9 @@ export function StudentTile({
       aria-controls={!selectMode && open ? 'student-panel' : undefined}
       className={cn(
         'relative flex flex-col gap-3 rounded-2xl border bg-[rgb(var(--background-secondary))] p-4 text-left transition-[border-color,box-shadow]',
-        'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--crayon-violet))] hover:shadow-md',
+        'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--tint))] hover:shadow-md',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2',
-        ((selectMode && selected) || (!selectMode && open)) && 'border-[rgb(var(--crayon-violet))] shadow-[inset_0_0_0_1px_rgb(var(--crayon-violet))]',
+        ((selectMode && selected) || (!selectMode && open)) && 'border-[rgb(var(--tint))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]',
       )}
     >
       {selectMode && (
@@ -174,7 +174,7 @@ export function StudentTile({
           className={cn(
             'absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-md border-2',
             selected
-              ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet))] text-[rgb(var(--text-on-accent))]'
+              ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]'
               : 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]',
           )}
         >
@@ -221,7 +221,7 @@ export function StudentRow({
       className={cn(
         LIST_COLUMNS,
         'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
-        open && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
+        open && 'bg-[rgb(var(--tint-soft)/0.5)]',
       )}
     >
       <span role="gridcell">
@@ -289,8 +289,8 @@ export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teach
               className={cn(
                 'inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold',
                 x.role === 'lead'
-                  ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
-                  : 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+                  ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                  : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
               )}
             >
               {x.role === 'lead' ? t('classrooms.people.teacherOfRecord') : t('classrooms.people.coTeacher')}
@@ -301,7 +301,7 @@ export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teach
           <button
             type="button"
             onClick={onAddCoTeacher}
-            className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('classrooms.people.addCoTeacher')}

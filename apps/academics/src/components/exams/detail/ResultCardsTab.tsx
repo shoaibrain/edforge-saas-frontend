@@ -169,7 +169,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
                       aria-selected={search.card === c.cardId || undefined}
                       onClick={() => set({ card: search.card === c.cardId ? undefined : c.cardId })}
                       onKeyDown={(e) => { if (e.key === 'Enter') set({ card: c.cardId }) }}
-                      className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', search.card === c.cardId && 'bg-[rgb(var(--crayon-violet-soft)/0.45)]')}
+                      className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', search.card === c.cardId && 'bg-[rgb(var(--tint-soft)/0.45)]')}
                     >
                       <td className="px-3 py-2.5">
                         <span className="flex items-center gap-2.5">
@@ -188,7 +188,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{c.classRank ?? '—'}</td>
                       <td className="px-3 py-2.5">
-                        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', c.status === 'published' ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+                        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', c.status === 'published' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
                           {k(`cardStatus.${c.status}`)}
                         </span>
                       </td>
@@ -295,7 +295,7 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
             value={
               <span className="flex items-center gap-2 text-xs">
                 <span className="tabular-nums">{formatNumber(l.marks)} / {formatNumber(l.max)}</span>
-                <span className={cn('rounded px-1.5 py-0.5 font-semibold', l.ng ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{l.grade}</span>
+                <span className={cn('rounded px-1.5 py-0.5 font-semibold', l.ng ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{l.grade}</span>
               </span>
             }
           />

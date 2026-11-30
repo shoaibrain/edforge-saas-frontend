@@ -29,23 +29,7 @@ import {
   zodResolver,
   type UseFormReturn,
 } from '@edforge/forms'
-import {
-  Button,
-  ChangeDiff,
-  CheckList,
-  DateInput,
-  ErrorSummary,
-  FormStep,
-  GuidedFormLayout,
-  InlineAlert,
-  LockedValue,
-  SummaryRail,
-  WeekGrid,
-  type ErrorSummaryItem,
-  type FormStepState,
-  type WeekBusyCell,
-  type WeekGridPeriod,
-} from '@edforge/ui'
+import { Button, ChangeDiff, CheckList, DateInput, ErrorSummary, FormStep, GuidedFormLayout, InlineAlert, LockedValue, SummaryRail, WeekGrid, type ErrorSummaryItem, type FormStepState, type WeekBusyCell, type WeekGridPeriod, ConfirmSheet } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { ArrowLeft, DoorOpen, Lightbulb, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
 import {
@@ -84,7 +68,6 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { schoolToday } from '@edforge/date-utils'
 import { isWithinSchoolHours } from '@aibrains/shared-types'
 
@@ -578,7 +561,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-lg font-bold text-[rgb(var(--crayon-violet-ink))]"
+                        className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-lg font-bold text-[rgb(var(--tint-ink))]"
                       >
                         {shortIdentifier ?? <School className="h-5 w-5" />}
                       </span>
@@ -612,7 +595,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                             clashDays.has(d)
                               ? 'grid h-5 place-items-center rounded bg-[rgb(var(--state-danger-bg))] text-xs font-semibold text-[rgb(var(--state-danger-fg))]'
                               : meetingDays.has(d)
-                                ? 'grid h-5 place-items-center rounded bg-[rgb(var(--crayon-violet-soft))] text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]'
+                                ? 'grid h-5 place-items-center rounded bg-[rgb(var(--tint-soft))] text-xs font-semibold text-[rgb(var(--tint-ink))]'
                                 : 'grid h-5 place-items-center rounded bg-[rgb(var(--background-tertiary))] text-xs text-[rgb(var(--text-tertiary))]'
                           }
                         >
@@ -674,7 +657,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
             <FormStep
               number={1}
-              accent="violet"
+             
               title={tp('steps.course.title')}
               description={tp('steps.course.description')}
               state={stepState(STEP_FIELDS.course)}
@@ -776,7 +759,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
             <FormStep
               number={2}
-              accent="violet"
+             
               title={tp('steps.name.title')}
               description={tp('steps.name.description')}
               state={stepState(STEP_FIELDS.name)}
@@ -800,7 +783,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                     className={
                       identifier && isVagueIdentifier(identifier)
                         ? 'mt-2 flex items-start gap-1.5 rounded-md bg-[rgb(var(--state-warning-bg))] px-2.5 py-1.5 text-xs text-[rgb(var(--state-warning-fg))]'
-                        : 'mt-2 flex items-start gap-1.5 rounded-md bg-[rgb(var(--crayon-violet-soft)/0.6)] px-2.5 py-1.5 text-xs text-[rgb(var(--text-secondary))]'
+                        : 'mt-2 flex items-start gap-1.5 rounded-md bg-[rgb(var(--tint-soft)/0.6)] px-2.5 py-1.5 text-xs text-[rgb(var(--text-secondary))]'
                     }
                   >
                     <Lightbulb className="mt-px h-3.5 w-3.5 flex-none" aria-hidden="true" />
@@ -818,7 +801,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                       <button
                         type="button"
                         onClick={() => setValue('sectionNumber', identifierTaken.values?.suggestion ?? '', { shouldDirty: true, shouldValidate: submitted })}
-                        className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                        className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--tint-ink))] hover:underline"
                       >
                         <RotateCw className="h-3 w-3" aria-hidden="true" />
                         {tp('fields.useIdentifier', { identifier: identifierTaken.values?.suggestion })}
@@ -860,7 +843,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
             <FormStep
               number={3}
-              accent="violet"
+             
               title={tp('steps.teachers.title')}
               description={tp('steps.teachers.description')}
               state={stepState(STEP_FIELDS.teachers)}
@@ -933,7 +916,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
             <FormStep
               number={4}
-              accent="violet"
+             
               title={tp('steps.week.title')}
               description={tp('steps.week.description')}
               state={stepState(STEP_FIELDS.week)}
@@ -985,7 +968,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   target={target}
                   placedTitle={shortIdentifier}
                   previous={isEdit ? initialMeetings : undefined}
-                  accent="violet"
+                 
                   labels={{
                     thisClassroom: tp('week.thisClassroom'),
                     free: tp('week.free'),
@@ -998,7 +981,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   }}
                   actions={
                     <Button type="button" variant="outline" size="sm" onClick={suggestTimes}>
-                      <Sparkles className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
+                      <Sparkles className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />
                       {tp('week.suggest')}
                     </Button>
                   }
@@ -1032,32 +1015,32 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
         </form>
       </FormProvider>
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={leaveTo !== null}
-        onClose={() => setLeaveTo(null)}
+        onCancel={() => setLeaveTo(null)}
         onConfirm={() => {
           const go = leaveTo
           setLeaveTo(null)
           go?.()
         }}
         title={isEdit ? tp('discard.editTitle') : tp('discard.title')}
-        description={tp('discard.body')}
-        confirmText={tp('discard.confirm')}
-        cancelText={tp('discard.keep')}
-        variant="destructive"
+        body={tp('discard.body')}
+        confirmLabel={tp('discard.confirm')}
+        cancelLabel={tp('discard.keep')}
+        tone="danger"
       />
-      <ConfirmationDialog
+      <ConfirmSheet
         open={pendingSave !== null}
-        onClose={() => setPendingSave(null)}
+        onCancel={() => setPendingSave(null)}
         onConfirm={async () => {
           const data = pendingSave
           setPendingSave(null)
           if (data) await save(data)
         }}
         title={isEdit ? tp('warnings.editTitle', { count: warnings.length }) : tp('warnings.title', { count: warnings.length })}
-        description={warnings.map((w) => String(w.label)).join(' ')}
-        confirmText={isEdit ? tp('warnings.editConfirm') : tp('warnings.confirm')}
-        cancelText={tp('warnings.review')}
+        body={warnings.map((w) => String(w.label)).join(' ')}
+        confirmLabel={isEdit ? tp('warnings.editConfirm') : tp('warnings.confirm')}
+        cancelLabel={tp('warnings.review')}
       />
     </div>
   )

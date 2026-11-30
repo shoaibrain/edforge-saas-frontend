@@ -60,7 +60,7 @@ export function ClassroomsList({
       {groups.map((g) => (
         <div key={g.key} role="rowgroup">
           {g.label && (
-            <div role="row" className="flex min-w-max items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
+            <div role="row" className="flex min-w-max items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
               <span role="columnheader" className="flex items-center gap-2">
                 {g.staffId && <UserAvatar userId={g.staffId} userName={g.label} role="staff" size="sm" />}
                 <span>{t('school.classrooms.groupHead', { name: g.label, count: g.rows.length })}</span>
@@ -105,7 +105,7 @@ function Row({
       className={cn(
         columns,
         'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
-        (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
+        (open || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]',
       )}
     >
       <span role="gridcell">
@@ -125,7 +125,7 @@ function Row({
       </span>
       {!compact && (
         <span role="gridcell">
-          <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradesLabel(row.grades, t)}</span>
+          <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradesLabel(row.grades, t)}</span>
         </span>
       )}
       <span role="gridcell"><SeatMeter enrolled={row.enrolled} max={row.max} /></span>

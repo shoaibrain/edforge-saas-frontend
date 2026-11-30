@@ -90,7 +90,7 @@ export function MergePreviewDialog({ students, keep: initialKeep, schoolId, t, o
   }
 
   return (
-    <Modal open onClose={() => !merge.isPending && onClose()} title={t('school.students.merge.title')} description={t('school.students.merge.body')} size="lg">
+    <Modal presentation="auto" open onClose={() => !merge.isPending && onClose()} title={t('school.students.merge.title')} description={t('school.students.merge.body')} size="lg">
       {step === 'choose' ? (
         <>
           <div className="flex flex-col gap-4">

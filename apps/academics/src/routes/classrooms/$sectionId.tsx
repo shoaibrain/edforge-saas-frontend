@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Tabs, type TabItem } from '@edforge/ui'
+import { Tabs, type TabItem, ConfirmSheet } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useDeleteSection, useSection } from '../../hooks/useSections'
 import { useCourse } from '../../hooks/useCourses'
@@ -31,7 +31,6 @@ import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
-import { ConfirmationDialog } from '../../components/common/ConfirmationDialog'
 import { classroomTitle } from '../../lib/add-students'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
@@ -340,20 +339,20 @@ export function ClassroomDetailPage() {
         </div>
       )}
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteMutation.mutateAsync({ sectionId, schoolId })
           setConfirmDelete(false)
           navigate({ to: '/classrooms', search: { tab: undefined } })
         }}
         title={t('classrooms.deleteDialog.title', { name: classroomTitle(section) })}
-        description={t('classrooms.deleteDialog.body')}
-        confirmText={t('classrooms.deleteDialog.confirm')}
-        cancelText={t('classrooms.deleteDialog.cancel')}
-        variant="destructive"
-        isLoading={deleteMutation.isPending}
+        body={t('classrooms.deleteDialog.body')}
+        confirmLabel={t('classrooms.deleteDialog.confirm')}
+        cancelLabel={t('classrooms.deleteDialog.cancel')}
+        tone="danger"
+        busy={deleteMutation.isPending}
       />
     </div>
   )

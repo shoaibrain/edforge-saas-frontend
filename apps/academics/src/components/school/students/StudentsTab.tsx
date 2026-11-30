@@ -67,9 +67,9 @@ import { ICON_BUTTON } from '../classrooms/styles'
 const CHECK_TONE: Record<StudentCheck, Tone> = { low_attendance: 'red', no_classroom: 'orange', duplicate: 'gold', no_phone: 'gold', test: 'violet' }
 
 const BAND_FILL = {
-  good: 'bg-[rgb(var(--crayon-teal))]',
-  low: 'bg-[rgb(var(--crayon-gold))]',
-  bad: 'bg-[rgb(var(--crayon-red))]',
+  good: 'bg-[rgb(var(--tint))]',
+  low: 'bg-[rgb(var(--state-warning-fg))]',
+  bad: 'bg-[rgb(var(--state-danger-fg))]',
   none: 'bg-transparent',
 } as const
 
@@ -77,7 +77,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }
@@ -89,7 +89,7 @@ function seg(on: boolean): string {
   )
 }
 
-const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
+const GO = 'text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function StudentsTab() {
   const { t } = useAcademicsI18n()
@@ -368,7 +368,7 @@ export function StudentsTab() {
       {students.length > 0 && <ColourKey t={t} />}
 
       {selected.size > 0 && (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+        <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--tint-ink))]">
           <span>{t('school.students.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={() => backendPending(t('school.students.messageGuardians'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}>
@@ -419,7 +419,7 @@ export function StudentsTab() {
         <div className="h-96 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
       ) : students.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true">
             <Users className="h-6 w-6" />
           </span>
           <p className="font-semibold text-[rgb(var(--text-primary))]">{t(perms.create ? 'school.students.emptyTitle' : 'school.students.emptyTitleOwn')}</p>
@@ -447,7 +447,7 @@ export function StudentsTab() {
             </thead>
             {groups.map((g) => (
               <tbody key={g.key}>
-                <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)]">
+                <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)]">
                   <th scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
                     <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.students.length })}</span>
@@ -581,7 +581,7 @@ function Row({
   const flag = checks.includes('duplicate') ? (readmitted ? 'readmitted' : 'duplicate') : checks.includes('test') ? 'test' : null
   const name = s.fullName || `${s.firstName} ${s.lastName}`
   return (
-    <tr className={cn('border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]', (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+    <tr className={cn('border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]', (open || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]')}>
       <td className="w-10 py-2.5 pl-4">
         <Checkbox size="sm" checked={selected} onChange={onToggle} aria-label={t('school.students.select', { name })} />
       </td>
@@ -616,7 +616,7 @@ function Row({
       <td className="px-3 py-2.5"><GuardianCell guardians={s.guardians} /></td>
       {!compact && <td className="px-3 py-2.5">
         {siblings > 0 && (
-          <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-blue-ink))]">
+          <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint-soft))] px-2.5 text-xs font-bold text-[rgb(var(--tint-ink))]">
             {t('school.students.siblingCount', { count: siblings })}
           </span>
         )}

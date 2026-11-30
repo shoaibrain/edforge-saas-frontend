@@ -92,7 +92,7 @@ export function StudentActionDialog({
   }
 
   return (
-    <Modal open onClose={onClose} title={t(`school.students.leave.title.${action}`, { name })} description={leaving ? t('school.students.leave.body') : t('school.students.leave.gradeBody')} size="md">
+    <Modal presentation="auto" open onClose={onClose} title={t(`school.students.leave.title.${action}`, { name })} description={leaving ? t('school.students.leave.body') : t('school.students.leave.gradeBody')} size="md">
       <div className="flex flex-col gap-4">
         {action === 'change_grade' ? (
           <Select label={t('school.students.leave.grade')} value={grade} onChange={(v) => v && setGrade(v)} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />

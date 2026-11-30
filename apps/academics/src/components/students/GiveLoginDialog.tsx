@@ -56,7 +56,7 @@ export function GiveLoginDialog({ studentId, name, email, schoolId, t, onClose }
   }
 
   return (
-    <Modal open onClose={() => !give.isPending && onClose()} title={t('school.students.login.title', { name })} description={t('school.students.login.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !give.isPending && onClose()} title={t('school.students.login.title', { name })} description={t('school.students.login.body')} size="md">
       <div className="flex flex-col gap-3">
         <Field
           label={t('school.students.login.email')}

@@ -138,7 +138,7 @@ export function EnrollmentTab({ student, onEnroll, onAddToSection }: EnrollmentT
         </>
       )}
       {!currentEnrollment && (
-        <div className="mb-6 p-4 rounded-lg bg-[rgb(var(--state-warning-fg))]/5 border border-amber-500/15 flex items-center justify-between">
+        <div className="mb-6 p-4 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border))] flex items-center justify-between">
           <p className="text-sm text-[rgb(var(--state-warning-fg))]">
             {t('enrollment.noActiveEnrollment')}
           </p>

@@ -10,10 +10,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ClipboardPaste, Search } from 'lucide-react'
-import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
+import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn, ConfirmSheet } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
-import { ConfirmationDialog } from '../../../common/ConfirmationDialog'
 import { gradeKeys } from '../../../../hooks/useGrades'
 import { recordBulkGrades } from '../../../../services/academics.service'
 import { gradeRefusal } from '../../../../lib/grade-refusals'
@@ -332,8 +331,8 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
                     </span>
                     {err && <span id={`mark-err-${s.studentId}`} className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{err === 'over' ? t('classrooms.progress.lens.over', { max }) : t('classrooms.progress.lens.notNumber')}</span>}
                   </span>
-                  <span className={cn('text-sm tabular-nums', below ? 'font-semibold text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-secondary))]')}>{pct === null ? '—' : `${pct}%`}</span>
-                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null || unjudged ? '—' : letterFor(pct, policy)?.letter ?? '—'}</span>
+                  <span className={cn('text-sm tabular-nums', below ? 'font-semibold text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>{pct === null ? '—' : `${pct}%`}</span>
+                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null || unjudged ? '—' : letterFor(pct, policy)?.letter ?? '—'}</span>
                   <Select
                     value={d.status}
                     onChange={(v) => v && setDraft(s.studentId, v === 'marked' ? { value: d.value, status: 'marked' } : { value: '', status: v as MarkStatus })}
@@ -451,18 +450,18 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
         <Button onClick={() => void save()} isLoading={saving} disabled={saving}>{t('classrooms.progress.marksStep.save')}</Button>
       </div>
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={leaving}
-        onClose={() => setLeaving(false)}
+        onCancel={() => setLeaving(false)}
         onConfirm={() => {
           setLeaving(false)
           onDone()
         }}
         title={t('classrooms.progress.roll.leaveTitle')}
-        description={t('classrooms.progress.marksStep.leaveBody')}
-        confirmText={t('classrooms.progress.roll.leave')}
-        cancelText={t('classrooms.progress.roll.stay')}
-        variant="destructive"
+        body={t('classrooms.progress.marksStep.leaveBody')}
+        confirmLabel={t('classrooms.progress.roll.leave')}
+        cancelLabel={t('classrooms.progress.roll.stay')}
+        tone="danger"
       />
     </div>
   )

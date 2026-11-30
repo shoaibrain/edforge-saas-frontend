@@ -84,7 +84,7 @@ describe('FamilyTab — portal link status and repair', () => {
     render(<FamilyTab student={makeStudent([makeGuardian({ hasPortalAccess: true, linkStatus: 'missing' })])} onRepairLink={onRepairLink} canEdit />)
     expect(screen.getByText('guardian.link.missing')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'guardian.repair.repair' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'guardian.repair.repair' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'guardian.repair.repair' }))
     expect(onRepairLink).toHaveBeenCalledWith(expect.objectContaining({ guardianId: 'g-1' }))
   })
 
@@ -92,7 +92,7 @@ describe('FamilyTab — portal link status and repair', () => {
     const onRepairLink = vi.fn()
     render(<FamilyTab student={makeStudent([makeGuardian()])} onRepairLink={onRepairLink} canEdit />)
     fireEvent.click(screen.getByRole('button', { name: 'guardian.repair.give' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     expect(within(dialog).getByText('guardian.repair.confirmTitle')).toBeInTheDocument()
     expect(within(dialog).getByText('guardian.repair.confirmBody')).toBeInTheDocument()
     expect(onRepairLink).not.toHaveBeenCalled()

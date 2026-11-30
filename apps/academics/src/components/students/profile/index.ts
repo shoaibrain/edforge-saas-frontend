@@ -10,7 +10,6 @@
  * - EnrollmentTab: Enrollment history
  * - FamilyTab: Guardians & emergency contacts
  * - DocumentsTab: Photo, certificates and other documents
- * - ScheduleTab: (deprecated) Class schedule & attendance summary
  */
 
 export {
@@ -47,12 +46,6 @@ export {
   FamilyGroupPanel,
   type FamilyGroupPanelProps,
 } from './FamilyGroupPanel'
-
-export {
-  ScheduleTab,
-  ScheduleTabSkeleton,
-  type ScheduleTabProps,
-} from './ScheduleTab'
 
 export {
   DemographicsTab,

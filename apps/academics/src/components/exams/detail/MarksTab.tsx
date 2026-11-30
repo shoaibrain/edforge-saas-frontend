@@ -295,7 +295,7 @@ export function MarksTab({ ctx, exam, data, abilities, mine, search, set }: Mark
                         <span
                           className={cn(
                             'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold',
-                            row?.state === 'passed' ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : row?.state === 'belowPart' ? 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' : row?.state === 'invalid' || row?.state === 'incomplete' ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+                            row?.state === 'passed' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : row?.state === 'belowPart' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : row?.state === 'invalid' || row?.state === 'incomplete' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
                           )}
                         >
                           {k(`state.${parts && row?.state === 'passed' ? 'passedParts' : row?.state ?? 'notMarked'}`)}

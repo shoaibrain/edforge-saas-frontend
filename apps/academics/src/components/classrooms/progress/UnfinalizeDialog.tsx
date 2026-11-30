@@ -56,7 +56,7 @@ export function UnfinalizeDialog({ sectionId, schoolId, termId, termName, classr
   }
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open
       onClose={() => !unfinalize.isPending && onClose()}
       title={t('classrooms.progress.unfinalize.title', { term: termName })}

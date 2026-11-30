@@ -73,15 +73,15 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
         <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
         {perms.create && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
               {t('school.students.importStudents')}
             </Link>
-            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
               {t('school.students.reports')}
             </Link>
-            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]')}>
+            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
               <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
               {t('school.students.addStudent')}
             </Link>
