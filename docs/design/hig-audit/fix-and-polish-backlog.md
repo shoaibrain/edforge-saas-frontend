@@ -30,6 +30,8 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | TD-04 | P0 | The admin's Schools tab opens a Settings page | `apps/shell/src/lib/phone-persona.ts:63`, new `/schools` route and page in `apps/shell` | §11.7 | M | One-school admins get the principal's tabs; 2+ schools open `/schools` with no back button; Settings → Organization is no longer a tab |
 | TD-05 | P1 | Loading Today card is a blank slab | `TodayCardSkeleton` (`SchoolToday.tsx:41`, `parts.tsx`) | R3-5 | S | The skeleton has the real card's shape; no layout shift when data arrives |
 | TD-07 | P1 | Admin Today's "Your other schools" lists every school with only its code and a "Setting up" badge (15 rows on internal-dev), pushing "To check" off the screen | `home/phone/SchoolToday.tsx` (admin block) | §11.7 | S | At most 3 schools that need attention, then "All 16 schools ›" to the hub; setting-up schools fold into one row |
+| TD-08 | P1 | Academics overview is one fixed layout all year | `apps/academics/src/routes/overview` (M3b), preferences via `/api/users/:id/preferences` | §11.16, round 3 T3, T3b | M | School-year strip; phase card first (new session, teaching, exam window, year end); "Also this time of year"; Edit with pinned, shown and hidden, plus Reset; per person |
+| TD-09 | P1 | One-school admin has no school view; the Schools tab is meaningless with one school | `phone-persona.ts`, new Your school screen (shell) | §11.16, round 3 T2b | M | Principal's tabs; tapping the school name opens Your school (last year, set-up, family reach, add a branch); benchmark hidden until IN-01b |
 | TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName` (optional display name for phones, §11.5), joined/left counts per term, marks progress in one read if it is missing |
 
 ## People (M4)
@@ -70,6 +72,17 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | AC-04 | P2 | Curriculum tables | `curriculum/course-detail/CourseDetailView.tsx`, `school/curriculum/GradeMapTab.tsx` | §11.12 | M | Row lists on phones, or a "larger screen" note where editing a grid is the task |
 | AC-05 | P2 | Classroom roster editing | `classrooms/people/RosterWorkspace.tsx` | §11.12 | S | Larger screens only, with a plain note on phones |
 | AC-06 | P2 | Print layouts scroll sideways on phones | `routes/grades/report-card.tsx`, `exams/ReportCardPrint.tsx` | §11.12 | S | Phones get Download PDF; no print preview |
+
+## Insight and signals (SABER, §11.17–§11.18)
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| IN-01 | P1 | School health: SABER-aligned areas with four-step levels | backend: nightly analytics job and a school-health read (gap); frontend: new School health screen (shell) | §11.17, round 3 I1 | L | Six areas with level word, progression bar, evidence line and drill-down; level = weakest core indicator; thresholds from the HQ-approved table; no level shown until the job exists |
+| IN-01b | P2 | Schools like yours: anonymous, opt-in network benchmark | backend: opt-in flag and group aggregate with at least 5 schools (gap) | §11.16, §11.17 | L | Range strip with the middle band and "You"; no school named; off unless the school opts in |
+| IN-02 | P1 | Live strip for the attendance window and the open cash drawer | shell Today header; finance counter | §11.18 G-1 to G-4, round 3 I2 | M | Compact pill and expanded card; counts only until touch and hold; ends by itself; never on task screens |
+| IN-03 | P2 | Notification policy, and web push later | in-app first; PWA push after consent | §11.18 G-5 to G-7 | M | Consent asked in context; one per event; no names or amounts in previews; no badges except unread |
+| IN-04 | P1 | Alerts audit | every `ConfirmSheet`, `window.confirm` and dialog that confirms | §11.18 G-8 to G-10, round 3 I3 | M | Alerts only for uncommon actions that can't be undone; verb buttons, Cancel leading, no "OK"; saves confirm with a toast and Undo |
+| IN-05 | P2 | PWA shortcuts per role | `apps/shell` web manifest | §11.18 G-11 | S | Take Attendance, Take a Payment, Find a Student, Today's Attendance deep-link to their task screens |
 
 ## Cross-cutting
 

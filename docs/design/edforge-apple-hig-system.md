@@ -1982,7 +1982,93 @@ The next polish wave works through this list to close every remaining desktop-on
 
 Full results, the flows run and how each screen works: [platform walkthrough](hig-audit/platform-walkthrough.md). The redesigned screens: [round 3 prototypes](mobile-prototypes/round3/README.md).
 
-### 11.16 Decisions requested (revision 3)
+### 11.16 The school year and the one-school admin (round 3.2)
+
+**Screens follow the school year (T3, T3b).** An overview is never one fixed widget.
+
+- **Phases** come from the school's own academic year and calendar: terms, exam windows, holidays.
+  - **New session:** the first four weeks of the year.
+  - **Teaching:** the default.
+  - **Exam window:** from an exam's start until its results are published.
+  - **Year end:** from the final exam until promotion.
+- **A school-year strip** tops the Academics overview: 12 BS months, past months in grey, the current one in the tint. It shows the phase name ("Term 2 · week 6 of 12") and the next milestone ("Unit test 3 in 5 days").
+- **The first card is the phase's card:**
+  - new session: admissions, students not yet in a class, roll numbers set;
+  - teaching: attendance by grade;
+  - exam window: marks entered by grade, naming the grade furthest behind;
+  - year end: a three-step close (marks, publish results, promote).
+- **"Also this time of year"** holds at most two rows for the phase. Needs attention and the section links follow.
+- **The person's control (T3b, Edit):**
+  - "Follow the school year" is on by default.
+  - **Pinned** cards stay on top and can be reordered.
+  - **Shown** cards follow school-year order.
+  - **Hidden** cards say when they come back by themselves ("Comes back in Baisakh").
+  - The layout is per person, has Reset, and is stored in the existing user preferences (`/api/users/:id/preferences`).
+
+**The one-school admin (T2b).**
+
+- An admin with one school gets the principal's tabs (§11.7). Tapping the school name on Today opens **Your school**, in place of a switcher.
+- It holds:
+  - **this time last year:** attendance, fees collected by now and students, against the same week of last year;
+  - **schools like yours:** an anonymous, opt-in network benchmark (§11.17);
+  - set-up progress;
+  - family reach;
+  - **"Running a second branch?"**, which adds a school and turns the screen into the Schools hub.
+- Last-year comparisons need one summary per year: check that the academics and finance summaries accept a past academic year, else file a gap. The benchmark is a gap.
+
+### 11.17 EdForge as a continuous SABER assessment
+
+**Why.** The World Bank's SABER programme (2011–2020) assessed education systems against evidence-based "what matters" rubrics. It scored each policy area on four levels: **Latent, Emerging, Established, Advanced**. SABER 2.0 moved towards measuring service delivery and the drivers of learning. EdForge already records, every school day, the operations those drivers come from: attendance, teacher presence, exams and marks, fees, records and family contact. So EdForge can run the assessment **continuously at the school level**, as a living part of the product instead of a survey every few years. Insight for decisions is the core of the product, not an add-on.
+
+**School health (I1).** One screen for principals and admins, reached from Your school, Today ("School records moved to Established") and the Schools hub (sorted by health). It shows:
+
+- one sentence first ("Strong on teaching time and exams. School records and reaching families need work.");
+- then one row per area, each with:
+  - a four-step progression bar (Latent → Advanced);
+  - the level as a word, in the status colour of its level;
+  - one line of evidence;
+  - a link to the numbers behind it.
+
+| SABER domain | EdForge area | Evidence from data EdForge records | Data |
+| --- | --- | --- | --- |
+| Student Assessment | Learning and assessment | exams scheduled each term; share of marks entered by the deadline; days from exam close to results published | exists (academics exams) |
+| Teachers | Teachers | teacher attendance; classes with an assigned teacher; leave cover found; training records | exists (people; staff attendance is behind its flag) |
+| Equity and Inclusion, Early Childhood Development | Attendance and inclusion | share of students often absent; attendance gaps by grade and gender; students with no guardian; ECD enrollment | exists; gender gaps need a read (check) |
+| School Finance | School finance | collection rate; overdue by age; waivers and discounts given; fee structures set before the session | exists (finance) |
+| Education Management Information Systems | School records | completeness of student records (guardian phone, date of birth, government IDs); share of class-days with attendance marked; government school ID set | completeness needs a summary read (gap) |
+| School Autonomy and Accountability | Families and reporting | results shared with families; parent app adoption; government report generated on time; calendar published | partial: results and adoption exist, report timing is a gap |
+| Education Resilience | Continuity (later) | work saved offline and sent; days lost to closures; attendance recovery after a break | later |
+| Engaging the Private Sector | context, not a score | the archetype (PABSON private schools) sets the benchmarks group | – |
+
+**Rules.**
+
+1. **Level = the weakest core indicator** in the area, SABER-style, so one strong number can't hide a weak one. The evidence line names that weakest indicator.
+2. **Thresholds are policy.** EdForge proposes defaults per archetype and HQ approves them (decision 9). Every threshold is visible behind the area's numbers.
+3. **Recomputed nightly** by an analytics job (the analytics stack already runs nightly jobs). This is a backend **gap**: until it exists, no level is shown, only the evidence numbers the screen can read today.
+4. **Change is the signal.** A move up or down a level is what Today mentions, once. A level that stays put is never repeated.
+5. **Own school only.** Network benchmarks ("Schools like yours") are opt-in and anonymous: at least 5 schools in a group, no school named. Never a ranking of teachers or students.
+6. **Progression, not rings.** Rubric levels use the four-step bar. Rings are only for a share of a known whole on a task today: classes marked, fees collected of billed. A closed ring means done.
+
+### 11.18 Signals: live strip, notifications, alerts, shortcuts
+
+Read from Apple's [Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities), [Notifications](https://developer.apple.com/design/human-interface-guidelines/notifications), [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Controls](https://developer.apple.com/design/human-interface-guidelines/controls) and [Top Shelf](https://developer.apple.com/design/human-interface-guidelines/top-shelf), 30 Nov 2026. EdForge is a web app, so each page maps to its nearest web pattern.
+
+| # | EdForge rule | HIG basis |
+| --- | --- | --- |
+| G-1 | **Live strip (I2)** only for a time-boxed job with a clear start and end, under 8 hours: the attendance marking window (principal), and an open cash drawer at the counter (accountant: "Drawer open · NPR 34,500 · 9 payments"). Never for marks entry, which runs for days. | Live Activities: defined beginning and end, at most eight hours |
+| G-2 | **Compact and expanded.** Compact is a 44px pill under the header: progress ring, title, value, end time. Touch and hold (or tap) opens the expanded card: 76px ring, what's left, one action. It never shows on task screens. | Live Activities: compact, minimal and expanded presentations |
+| G-3 | **Counts, not names, at a glance.** The compact strip shows counts only. Names appear after touch and hold, inside the app. | Live Activities and Notifications: avoid sensitive information |
+| G-4 | **Ends by itself**, when every class is marked or at the window's end. Height follows the content. Large medium-or-heavier text. Concentric corners. The same look in light and dark (dark surface, tint ring). No promotions. | Live Activities: best practices, layouts, colour |
+| G-5 | **Notifications** (in-app now, web push later through the PWA): ask consent in context, after a related action ("Get a note when all classes are marked?"), never at sign-in. One notification per event, never repeated. Never "go and do X" (reminders wait for edforge#1601). | Notifications: consent, no repeats, avoid telling people to do tasks |
+| G-6 | **Notification copy:** short title in title case ("Attendance Complete"), body in a full sentence ("All 41 classes are marked; 94% present."). No student names or amounts in a preview. Up to 4 non-destructive actions named for their result ("View Classes"), never "Open App". | Notifications: content, actions |
+| G-7 | **Badges count unread notifications only.** No tab or icon badges for "41 late" or "3 waiting"; those live in the screens. | Notifications: badging |
+| G-8 | **Alerts (I3) only for an uncommon action that can't be undone:** void a receipt, cancel an issued invoice, delete a municipality with schools, close the school year, remove a student's enrollment. Never for saving attendance or marks (a `Toast` with Undo), never just to inform, never at launch (offline shows a banner). | Alerts: use sparingly, not for undoable actions, not at start-up |
+| G-9 | **Alert copy:** the title states the situation in two lines at most ("Void receipt R-1182?"); a short consequence ("NPR 8,000 goes back on Rohan Shrestha's account as owed. This can't be undone."). Buttons are verbs in title case ("Void Receipt"), Cancel on the leading side, never "OK". A text field only when needed (the void reason). | Alerts: content, buttons |
+| G-10 | **Destructive style only when not chosen on purpose.** Void was chosen, so its button is not red, and neither button is the default, so the alert gets read. Red is for an action the person didn't pick (for example "Discard 12 unsaved marks" on leaving). | Alerts: destructive style, default buttons |
+| G-11 | **Shortcuts:** the PWA manifest's `shortcuts` (long-press the home-screen icon on Android) give each role's one-step jobs, each a verb with a symbol, deep-linking to the task screen: Take Attendance (teacher), Take a Payment and Find a Student (accountant), Today's Attendance (principal). | Controls: quick access, descriptive symbol, verb hints |
+| G-12 | **The Today card is EdForge's top shelf:** it features what is new and right for this person now, personal, never promotional. A static card never looks tappable: the whole card is a link, or nothing is. | Top Shelf: feature new content, personalize, no ads, don't imply interactivity |
+
+### 11.19 Decisions requested (revision 3)
 
 1. **Approve P10** and PR-S1 as a small PR that runs alone and touches one line in each remote `router.tsx` (§6.2 reserves those files).
 2. **Approve the Organization phone blueprint (§11.2)**, including moving "Move to another municipality" from the row to the school's page.
@@ -1992,3 +2078,11 @@ Full results, the flows run and how each screen works: [platform walkthrough](hi
 6. **Dark mode follows the device by default (ST-5)**, reversing §10.3's "no Auto option".
 7. **Approve R3-1:** one theme rule for Nepali caps instead of per-file fixes.
 8. **Approve M3b** as a named follow-up to M3, scoped once #725 merges.
+9. **Approve School health (§11.17)** as a core feature: the SABER-aligned areas, "level = the weakest core indicator", and an HQ-approved threshold table per archetype. It needs the nightly analytics job.
+10. **Approve the signals rules (§11.18):**
+    - the live strip, for the attendance window and an open drawer only;
+    - notification consent asked in context;
+    - no badges except unread notifications;
+    - alerts only for uncommon actions that can't be undone;
+    - PWA shortcuts per role.
+11. **Approve phase-aware screens (§11.16)** with per-person pin and hide, and "Your school" for one-school admins.
