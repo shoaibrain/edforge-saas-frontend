@@ -25,12 +25,12 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
 | TD-01 | P1 | "At a glance" shows bare numbers | `apps/shell/src/components/home/phone/SchoolToday.tsx`, `parts.tsx` | §11.4, §11.8 | M | Every tile has a sentence, a number and a comparison, from reads the screen already makes; Open classrooms becomes Enrolled's meta line; sparkline and rings follow §11.8; ≤ 4 blocking reads |
-| TD-02 | P1 | The app bar repeats "Today"; the school name hides in the card eyebrow | `apps/shell/src/components/layout/PhoneHeader.tsx`, `SchoolToday.tsx` | §11.5 | S | BS date caption + school large title (▾ with 2+ schools); `h1` "Today, {school}" for VoiceOver; card eyebrow names the moment |
+| TD-02 | P1 | The app bar repeats "Today"; the school name hides in the card eyebrow; long school names are not handled | `apps/shell/src/components/layout/PhoneHeader.tsx`, `SchoolToday.tsx`, Settings › School (short name row) | §11.5 long-name rule | S | BS date caption + school large title (▾ with 2+ schools); short name when set, else 26/22/20px stepping and up to 3 balanced lines, never "…"; collapsed bar one line; `h1` "Today, {full name}"; card eyebrow names the moment |
 | TD-03 | P1 | One fixed brand card for every situation | new `apps/shell/src/lib/today-moments.ts` (`rankMoments`), `SchoolToday.tsx` | §11.6 | M | Unit tests per moment row and per ranking rule; brand card + at most two "Also now" rows; a quiet day says so |
 | TD-04 | P0 | The admin's Schools tab opens a Settings page | `apps/shell/src/lib/phone-persona.ts:63`, new `/schools` route and page in `apps/shell` | §11.7 | M | One-school admins get the principal's tabs; 2+ schools open `/schools` with no back button; Settings → Organization is no longer a tab |
 | TD-05 | P1 | Loading Today card is a blank slab | `TodayCardSkeleton` (`SchoolToday.tsx:41`, `parts.tsx`) | R3-5 | S | The skeleton has the real card's shape; no layout shift when data arrives |
 | TD-07 | P1 | Admin Today's "Your other schools" lists every school with only its code and a "Setting up" badge (15 rows on internal-dev), pushing "To check" off the screen | `home/phone/SchoolToday.tsx` (admin block) | §11.7 | S | At most 3 schools that need attention, then "All 16 schools ›" to the hub; setting-up schools fold into one row |
-| TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName`, joined/left counts per term, marks progress in one read if it is missing |
+| TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName` (optional display name for phones, §11.5), joined/left counts per term, marks progress in one read if it is missing |
 
 ## People (M4)
 

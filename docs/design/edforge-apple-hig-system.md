@@ -1677,7 +1677,14 @@ A morning with nothing marked yet is normal, so the card never reads as a failur
 ```
 
 - **Caption:** weekday and BS date in the school calendar (`formatSchoolDate`). In `ne`, Devanagari digits and month (`मंगलबार · १६ मंसिर`). Long-press or tap shows the AD date in a small popover, for staff who think in AD.
-- **Large title:** the active school's name, wrapping to two lines at most and never truncated. Schools have no short name today; a `shortName` field (set in Settings → School) is a small backend **gap**, filed. Until it exists the full name wraps. The title collapses into the app bar on scroll (§10.1). With 2+ schools it carries a ▾ and opens the school switcher, the same sheet as the account sheet's row.
+- **Large title:** the active school's name. Nepal school names often run past 50 characters ("Shree … Secondary English Boarding School"), so the title follows a long-name rule (round 3 `Main`, `Main-LongName`, `Main-ShortName`):
+  1. **A short name wins.** Each school gets an optional **short name** in Settings › School ("Annapurna Valley School"), used wherever space is tight: the Today title, the collapsed app bar, the Schools hub and switcher rows' first line, and the tab-bar-era chips. The full legal name stays on everything official: receipts, report cards, government exports, the school page. The `shortName` field is a backend **gap** (TD-06); until it exists, rule 2 applies.
+  2. **No short name: never cut the name.** The title steps down in size by length: 26px up to 22 characters, 22px up to 36, 20px beyond. It wraps to up to three lines with balanced line breaks. It is never truncated mid-name with "…", because the end of the name ("Boarding School", "Higher Secondary") is often what tells two schools apart.
+  3. **Collapsed app bar on scroll:** one line, 17px. It uses the short name, else the full name tail-truncated. Then the accessible name and a long-press show the full name.
+  4. **Admins see a nudge, once:** a school with a name over 36 characters and no short name gets a single row in Settings › School, "Add a short name for phones". It is not shown on Today.
+  5. **Accessibility:** the `h1` accessible name is always "Today, {full name}", whatever is shown.
+
+  With 2+ schools the title carries a ▾ and opens the school switcher, the same sheet as the account sheet's row. The switcher lists full names, wrapping, never truncated.
 - **Organization admin with several schools:** the title is the organization's name and the caption adds "5 schools".
 - **Accessibility:** the page's `h1` stays "Today, {school}" for VoiceOver, so the screen still announces where you are. The caption is not a heading.
 - **The card eyebrow** becomes the moment's name ("Now", "This week", "Exam week") from §11.6. The school name never appears in the card.

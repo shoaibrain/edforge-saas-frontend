@@ -2,7 +2,7 @@
 
 The phone screens behind [§11 of the HIG system](../../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2) and the [fix and polish backlog](../../hig-audit/fix-and-polish-backlog.md).
 
-- **Interactive canvas:** *EdForge Mobile — Round 3 screens* (private; the owner shares the link). Tabs, rows and back buttons link between artboards. The Today artboard has a **moment** tweak (attendance open, attendance done, marks due, quiet day).
+- **Interactive canvas:** *EdForge Mobile — Round 3 screens* (private; the owner shares the link). Tabs, rows and back buttons link between artboards. The Today artboard has two tweaks: **moment** (attendance open, attendance done, marks due, quiet day) and **schoolName** (short name, long name, long name with a short name set).
 - **`screens/`:** PNG renders at 2×, 390 × 844, light. Today shows its default moment (attendance open).
 - **`src/`:** the artboard sources (`.dc.html`) and `canvas.json`. They need the canvas runtime to be interactive; read them as annotated markup.
 
@@ -20,7 +20,7 @@ Every name, school and number is made up. These are design references, not produ
 
 | ID | Screen | Route it renders at | PNG | Spec | Backlog |
 | --- | --- | --- | --- | --- | --- |
-| T1 | Principal Today: header with the school as title, ranked "Now" card, Also now, this year's tiles | `/home` | `screens/Main.png` | §11.4, §11.5, §11.6, §11.8 | TD-01, TD-02, TD-03, TD-05 |
+| T1 | Principal Today: header with the school as title, ranked "Now" card, Also now, this year's tiles. Long-name variants: no short name (3 balanced lines at 20px) and short name set | `/home` | `screens/Main.png`, `screens/Main-LongName.png`, `screens/Main-ShortName.png` | §11.4, §11.5, §11.6, §11.8 | TD-01, TD-02, TD-03, TD-05 |
 | T2 | Admin Schools hub (2+ schools) | new `/schools` (shell) | `screens/SchoolsHub.png` | §11.7 | TD-04 |
 | T3 | Academics overview: attendance by grade, exams, needs attention | `/academics` | `screens/AcademicsOverview.png` | §11.7, §11.8 | AC-01 |
 | S1 | Settings › Organization | `/settings/organization` | `screens/Organization.png` | §11.2 | SH-02, SH-09 |
@@ -62,3 +62,4 @@ Comment on the canvas, or in the session. Each round updates the canvas, re-expo
 | Round | Date | What changed |
 | --- | --- | --- |
 | 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |
+| 3.1 | 30 Nov 2026 | Long school names (CEO comment on T1). Optional short name for phones; without one the title steps 26/22/20px and wraps to 3 balanced lines, never "…"; the collapsed bar uses one line. Rule in §11.5. |

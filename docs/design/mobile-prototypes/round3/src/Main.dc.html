@@ -19,7 +19,7 @@ a{color:#2B6F7A;text-decoration:none}a:hover{color:#1F4F56}
   <header style="display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 8px 6px 20px; flex: none;">
     <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
       <span style="font-size: 13px; font-weight: 500; color: #4E6663;">Tuesday · 16 Mangsir</span>
-      <h1 style="margin: 0; font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;">Hillside School</h1>
+      <h1 aria-label="Today, {{fullName}}" style="margin: 0; font-size: {{titleSize}}; line-height: 1.18; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{{titleText}}</h1>
     </div>
     <button aria-label="Account and settings" style="width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; padding: 0;">
       <span style="width: 34px; height: 34px; border-radius: 50%; background: #DCEDEE; color: #1F4F56; font: 600 13px Inter, sans-serif; display: grid; place-items: center;">SP</span>
@@ -140,12 +140,21 @@ a{color:#2B6F7A;text-decoration:none}a:hover{color:#1F4F56}
   </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"moment":{"editor":"enum","options":["attendance-open","attendance-done","marks-due","quiet-day"],"default":"attendance-open","section":"Today"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"moment":{"editor":"enum","options":["attendance-open","attendance-done","marks-due","quiet-day"],"default":"attendance-open","section":"Today"},"schoolName":{"editor":"enum","options":["short-name","long-name","long-name-with-short-name"],"default":"short-name","section":"Today"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const m = this.props.moment ?? 'attendance-open';
+    const n = this.props.schoolName ?? 'short-name';
+    const longName = 'Shree Annapurna Valley Secondary English Boarding School';
+    const fullName = n === 'short-name' ? 'Hillside School' : longName;
+    const titleText = n === 'long-name' ? longName : n === 'long-name-with-short-name' ? 'Annapurna Valley School' : 'Hillside School';
+    const len = titleText.length;
+    const titleSize = len <= 22 ? '26px' : len <= 36 ? '22px' : '20px';
     const eyebrow = { 'attendance-open': 'Now · attendance', 'attendance-done': 'Today', 'marks-due': 'This week · exams', 'quiet-day': 'Today' }[m] || 'Now';
     return {
+      fullName,
+      titleText,
+      titleSize,
       eyebrow,
       isOpen: m === 'attendance-open',
       isDone: m === 'attendance-done',
