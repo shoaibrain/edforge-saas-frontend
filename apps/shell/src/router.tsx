@@ -562,7 +562,7 @@ const settingsRoute = createRoute({
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
-  component: () => null, // SettingsPage handles overview
+  component: () => null, // SettingsPage renders the phone list or opens Your profile
 })
 
 const settingsAccountRoute = createRoute({

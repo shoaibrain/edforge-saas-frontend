@@ -4,10 +4,38 @@
  * longer than the census reads (or the read failed), each total shows "—"
  * with the reason, never a partial number.
  */
+import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { PulseBand, PulseSection } from '@edforge/ui'
-import { CheckFlag, ShareBar } from '@/components/settings/PulseParts'
+import { cn } from '@/lib/utils'
 import { COUNT_PAGE_CAP, LIST_PAGE_LIMIT, RECENT_DAYS, type AccountCensus, type Translate } from '@/lib/users-access'
+
+/** A share bar with its parts named for screen readers. */
+function ShareBar({ parts, label }: { parts: { value: number; className: string }[]; label: string }) {
+  const total = parts.reduce((n, p) => n + p.value, 0)
+  return (
+    <span role="img" aria-label={label} className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+      {total > 0 &&
+        parts
+          .filter((p) => p.value > 0)
+          .map((p, i) => <span key={i} className={cn('block h-full grow basis-0', p.className)} style={{ flexGrow: p.value }} />)}
+    </span>
+  )
+}
+
+/** A "to check" chip that filters the list to what needs a look. */
+function CheckFlag({ search, children }: { search: (prev: Record<string, unknown>) => Record<string, unknown>; children: ReactNode }) {
+  return (
+    <Link
+      to="/settings/access"
+      search={search as never}
+      className="inline-flex h-9 items-center gap-2 rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 text-sm font-semibold text-[rgb(var(--state-warning-fg))] no-underline hover:shadow-[inset_0_0_0_1px_currentColor]"
+    >
+      {children}
+    </Link>
+  )
+}
 
 export function AccessPulse({ census, t, language, tenantName }: { census: AccountCensus; t: Translate; language: string; tenantName: string | null }) {
   const counted = census.kind === 'counted' ? census : null
@@ -69,13 +97,13 @@ export function AccessPulse({ census, t, language, tenantName }: { census: Accou
         {toCheck && (
           <span className="flex flex-wrap gap-2">
             {counts.expired > 0 && (
-              <CheckFlag to="/settings/access" search={(prev) => ({ ...prev, account: 'expired', person: undefined })} tone="gold">
+              <CheckFlag search={(prev) => ({ ...prev, account: 'expired', person: undefined })}>
                 <b className="text-base font-bold tabular-nums">{counts.expired}</b>
                 {t('usersAccess.pulse.expiredFlag', { count: counts.expired })}
               </CheckFlag>
             )}
             {counts.invited > 0 && (
-              <CheckFlag to="/settings/access" search={(prev) => ({ ...prev, account: 'invited', person: undefined })} tone="gold">
+              <CheckFlag search={(prev) => ({ ...prev, account: 'invited', person: undefined })}>
                 <b className="text-base font-bold tabular-nums">{counts.invited}</b>
                 {t('usersAccess.pulse.invitedFlag', { count: counts.invited })}
               </CheckFlag>

@@ -10,10 +10,10 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
 import { Sheet } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useSidebarModule, useActiveNavItem } from '../../hooks/useSidebarModule'
+import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { cn } from '../../lib/utils'
 import { SchoolSwitcher } from './SchoolSwitcher'
@@ -29,7 +29,8 @@ function SectionMenu({ compact }: { compact: boolean }) {
   const groups = useSecureNavGroups(config.groups)
   const [open, setOpen] = useState(false)
 
-  if (!isSubModule || groups.length === 0) return null
+  // Settings navigates by its own root list (#711 HIG Settings), not a title menu.
+  if (!isSubModule || moduleId === 'settings' || groups.length === 0) return null
   const moduleTitle = t(`module.${moduleId}`, { defaultValue: config.title })
   const active = groups.flatMap((g) => g.items).find((i) => i.id === activeId)
   const section = active ? t(`sidebar.${active.id}`, { defaultValue: active.label }) : moduleTitle
@@ -115,8 +116,26 @@ export function HomeLargeTitle({ onHiddenChange }: { onHiddenChange: (hidden: bo
   )
 }
 
+/** "‹ Settings" on a Settings page: the way back to the Settings list. */
+function BackToSettings() {
+  const { t } = useTranslation('settings')
+  return (
+    <Link
+      to="/settings"
+      aria-label={t('root.backLabel')}
+      className="flex h-11 min-w-11 flex-none items-center gap-0.5 rounded-lg pl-1 pr-2 text-base font-medium text-[rgb(var(--tint))] no-underline hover:bg-[var(--shell-ni-hover)]"
+    >
+      <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+      {t('root.back')}
+    </Link>
+  )
+}
+
 export function PhoneHeader({ landscape, smallTitle }: { landscape: boolean; smallTitle?: string }) {
   const { t } = useTranslation('nav')
+  const { moduleId } = useSidebarModule()
+  const pathname = usePathname()
+  const onSettingsPage = moduleId === 'settings' && pathname.replace(/\/$/, '') !== '/settings'
 
   return (
     <header
@@ -126,7 +145,7 @@ export function PhoneHeader({ landscape, smallTitle }: { landscape: boolean; sma
         landscape ? 'h-[calc(44px+var(--safe-top))]' : 'h-[calc(52px+var(--safe-top))]',
       )}
     >
-      <SchoolSwitcher variant="sheet" compact={landscape} />
+      {onSettingsPage ? <BackToSettings /> : <SchoolSwitcher variant="sheet" compact={landscape} />}
       <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1 justify-center')}>
         <SectionMenu compact={landscape} />
         {smallTitle && <span className="truncate px-2 text-base font-semibold text-[rgb(var(--text-primary))]">{smallTitle}</span>}

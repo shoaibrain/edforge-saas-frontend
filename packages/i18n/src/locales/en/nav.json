@@ -75,7 +75,7 @@
     "workspace-settings": "Workspace",
     "organization": "Organization",
     "users-access": "Users & access",
-    "audit-trail": "Activity",
+    "audit-trail": "Activity log",
     "branding": "Branding",
     "rbac-security": "Roles & permissions",
     "auth-debug": "Auth Debug",
@@ -112,11 +112,11 @@
     "view-grades": "Grades",
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
-    "school-overview": "School overview",
-    "school-year": "School year",
+    "school-overview": "School profile",
+    "school-year": "Calendar & terms",
     "school-grades": "Grades and classes",
     "school-rooms": "Rooms and departments",
-    "school-attendance": "Attendance rules"
+    "school-attendance": "Attendance policy"
   },
 
   "group": {
@@ -132,7 +132,8 @@
     "school": "SCHOOL",
     "you": "YOU",
     "this-school": "THIS SCHOOL",
-    "organization": "ORGANIZATION"
+    "organization": "ORGANIZATION",
+    "activity": "ACTIVITY"
   },
 
   "module": {

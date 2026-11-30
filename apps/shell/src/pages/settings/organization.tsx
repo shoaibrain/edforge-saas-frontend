@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Search } from 'lucide-react'
+import { ChevronRight, Plus, Search, ShieldUser, UserCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Input, InlineAlert, Modal, ModalFooter, StatusBadge } from '@edforge/ui'
 import type { School } from '@edforge/types'
@@ -90,6 +90,7 @@ function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null;
 
 export default function OrganizationSettingsPage() {
   const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
   const isAdmin = user?.globalRole === 'TenantAdmin'
   const isPabson = useIsPabson()
@@ -161,6 +162,22 @@ export default function OrganizationSettingsPage() {
       <SettingsSplit
         rail={
           <>
+            <SettingsCard as="aside" title={t('root.orgPeople.title')} description={t('root.orgPeople.lead')} bodyClassName="p-0 gap-0">
+              {[
+                { to: '/settings/access', icon: UserCheck, label: tNav('sidebar.users-access') },
+                { to: '/settings/roles', icon: ShieldUser, label: tNav('sidebar.rbac-security') },
+              ].map(({ to, icon: Icon, label }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="flex min-h-11 items-center gap-3 border-t border-[rgb(var(--border-primary)/0.15)] px-4 text-sm text-[rgb(var(--text-primary))] no-underline first:border-t-0 hover:bg-[rgb(var(--background-primary))]"
+                >
+                  <Icon className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
+                  <span className="flex-1">{label}</span>
+                  <ChevronRight className="h-4 w-4 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+                </Link>
+              ))}
+            </SettingsCard>
             <SettingsCard
               as="aside"
               title={t(labels.authority)}

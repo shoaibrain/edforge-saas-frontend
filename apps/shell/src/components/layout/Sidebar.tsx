@@ -51,7 +51,6 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   'people-home': 'overview',
   'analytics-overview': 'overview',
   'analytics-dashboard': 'overview',
-  'settings-home': 'overview',
   // people-shaped sub-items (UsersRound)
   students: 'people',
   'staff-directory': 'people',
@@ -70,7 +69,6 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   security: 'security',
   'workspace-settings': 'workspace',
   organization: 'organization',
-  'rbac-security': 'rbac',
   'audit-trail': 'auditlog',
   'auth-debug': 'authdebug',
 }

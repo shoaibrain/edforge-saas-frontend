@@ -124,7 +124,14 @@
       "lowAttendanceAtLeast_one": "At least {{students}} student below {{threshold}}% attendance over the last {{days}} days",
       "lowAttendanceAtLeast_other": "At least {{students}} students below {{threshold}}% attendance over the last {{days}} days",
       "todayRate": "Today {{rate}}% present",
-      "averageRate": "{{days}}-day average {{rate}}%"
+      "averageRate": "{{days}}-day average {{rate}}%",
+      "invitesExpired_one": "{{count}} invitation has expired",
+      "invitesExpired_other": "{{count}} invitations have expired",
+      "invitesExpiredSub": "Send them again so these people can sign in.",
+      "reviewInvites": "Review invitations",
+      "twoStepOff": "Your two-step sign-in is off",
+      "twoStepOffSub": "Turn it on to keep your account safe.",
+      "turnOnTwoStep": "Turn it on"
     },
     "attendance": {
       "classroomAttendance": "Classroom attendance",
@@ -226,7 +233,9 @@
       "emptyTitle": "You’re all caught up.",
       "domains": {
         "finance": "Finance",
-        "attendance": "Attendance"
+        "attendance": "Attendance",
+        "access": "Access",
+        "security": "Sign-in"
       }
     },
     "money": {

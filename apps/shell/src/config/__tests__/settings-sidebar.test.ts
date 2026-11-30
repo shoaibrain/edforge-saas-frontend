@@ -4,36 +4,44 @@ import { PERSONAS, SCHOOLS } from '@/test/personas'
 
 const groups = SIDEBAR_MODULES.settings.groups
 const group = (id: string) => groups.find((g) => g.id === id)!
+const rows = groups.flatMap((g) => g.items).filter((i) => i.id !== 'auth-debug')
 
-describe('Settings sidebar (D2)', () => {
-  it('has Overview, then You, This school and Organization', () => {
-    expect(groups.map((g) => g.id)).toEqual(['main', 'you', 'this-school', 'organization'])
+describe('Settings IA (#711 HIG Settings)', () => {
+  it('is You, This school, Organization, then one Activity log row — ten rows', () => {
+    expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization', 'activity'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
-    expect(group('this-school').items.map((i) => i.id)).toEqual(['school-overview', 'school-year', 'school-grades', 'school-rooms', 'school-attendance', 'branding', 'audit-trail'])
+    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/year', '/settings/school/attendance', '/settings/branding'])
+    expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization'])
+    expect(group('activity').items.map((i) => i.href)).toEqual(['/settings/audit'])
+    expect(rows).toHaveLength(10)
   })
 
-  it('shows the Organization group to organization admins only (N2)', () => {
+  it('lists every page once — no overview, no module pages, no duplicate Activity', () => {
+    const hrefs = rows.map((i) => i.href)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+    expect(new Set(rows.map((i) => i.id)).size).toBe(rows.length)
+    for (const gone of ['/settings', '/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms']) {
+      expect(hrefs).not.toContain(gone)
+    }
+  })
+
+  it('shows the Organization group to organization admins only', () => {
     for (const item of group('organization').items) expect(item.tenantRoles).toEqual(['TenantAdmin'])
   })
 
-  it("puts a principal's people activity under This school, and an admin's under Organization", () => {
-    const schoolActivity = group('this-school').items.find((i) => i.id === 'audit-trail')!
-    expect(schoolActivity.visibleTo?.(PERSONAS.principal, SCHOOLS.scoggins.id)).toBe(true)
-    expect(schoolActivity.visibleTo?.(PERSONAS.principalOfTwo, SCHOOLS.himalayan.id)).toBe(true)
-    expect(schoolActivity.visibleTo?.(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)).toBe(false)
-    expect(schoolActivity.visibleTo?.(PERSONAS.teacherAndParent, SCHOOLS.scoggins.id)).toBe(false)
+  it('scopes the one Activity log row by role: every school for admins, the header school for a principal', () => {
+    const activity = group('activity').items[0]
+    expect(activity.visibleTo?.(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)).toBe(true)
+    expect(activity.visibleTo?.(PERSONAS.principal, SCHOOLS.scoggins.id)).toBe(true)
+    expect(activity.visibleTo?.(PERSONAS.principal, SCHOOLS.goldenGate.id)).toBe(false)
+    expect(activity.visibleTo?.(PERSONAS.principal, null)).toBe(false)
+    expect(activity.visibleTo?.(PERSONAS.teacherAndParent, SCHOOLS.scoggins.id)).toBe(false)
   })
 
-  it('follows the header’s school: a principal elsewhere sees no This school › Activity', () => {
-    const schoolActivity = group('this-school').items.find((i) => i.id === 'audit-trail')!
-    expect(schoolActivity.visibleTo?.(PERSONAS.principal, SCHOOLS.goldenGate.id)).toBe(false)
-    expect(schoolActivity.visibleTo?.(PERSONAS.principal, null)).toBe(false)
-  })
-
-  it('gives each school page its own row on the header’s school, with no tabs (SS14)', () => {
-    const pages = group('this-school').items.filter((i) => i.id.startsWith('school-'))
-    expect(pages.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/year', '/settings/school/grades', '/settings/school/rooms', '/settings/school/attendance'])
-    for (const item of pages) expect(item.requiresActiveSchool).toBe(true)
-    for (const item of pages) expect(item.href).not.toContain('?tab=')
+  it('keeps every school page on the header school, with no tabs', () => {
+    for (const item of group('this-school').items) {
+      expect(item.requiresActiveSchool).toBe(true)
+      expect(item.href).not.toContain('?tab=')
+    }
   })
 })
