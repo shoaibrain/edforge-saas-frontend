@@ -7,7 +7,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, cn, useMediaQuery } from '@edforge/ui'
+import { Avatar, cn, useIsPhone } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { isHalfDay, leaveHue, leaveTypeKey, type LeaveRow } from '../../lib/people'
 import { Chip } from '../people-ui/parts'
@@ -35,7 +35,7 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
   onClear?: () => void
 }) {
   const { t, i18n } = useTranslation('people')
-  const phone = useMediaQuery('(max-width: 767px)')
+  const phone = useIsPhone()
   const { formatRange, format, calendar } = useSchoolDate()
   const bs = calendar === 'bikram_sambat'
   const range = (a: string, b: string, o?: { calendar: 'gregorian' }) => (a === b ? format(a, 'monthDay', o) : formatRange(a, b, 'monthDay', o))

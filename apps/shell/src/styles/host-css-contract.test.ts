@@ -101,6 +101,21 @@ describe('host CSS contract (production Tailwind pipeline)', () => {
     ).toEqual([])
     expect(inBaseLayer.some((selector) => selector.startsWith('input:where('))).toBe(true)
   }, 30_000)
+
+  it('raises @edforge/ui fields to 16px on phones via the `phone:` variant (no iOS focus zoom)', async () => {
+    const rules: { media: string; decl: string }[] = []
+    postcss.parse(await compileHostCss()).walkRules((rule) => {
+      if (rule.selector.replace(/\\/g, '') !== '.phone:text-base') return
+      // Tailwind v4 nests the variant's @media inside the rule.
+      rule.walkDecls('font-size', (d) => {
+        const media = d.parent?.type === 'atrule' ? (d.parent as AtRule).params : ''
+        rules.push({ media, decl: d.value })
+      })
+    })
+    expect(rules.length, '`phone:text-base` is missing from the host CSS — check the @custom-variant phone in @edforge/theme.').toBeGreaterThan(0)
+    expect(rules[0].media).toContain('max-width: 767px')
+    expect(rules[0].media).toContain('max-height: 500px')
+  }, 30_000)
 })
 
 describe('animated-icon reduced-motion gate (a11y contract)', () => {

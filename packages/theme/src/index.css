@@ -7,6 +7,14 @@
 
 @import 'tailwindcss';
 
+/* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
+   phone), the same query as useBreakpoint() in @edforge/ui. */
+@custom-variant phone {
+  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
+    @slot;
+  }
+}
+
 /* Import all theme layers */
 @import './base.css';
 @import './components.css';

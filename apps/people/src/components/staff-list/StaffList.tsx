@@ -8,7 +8,7 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { cn, useMediaQuery } from '@edforge/ui'
+import { cn, useIsPhone } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { PersonRow } from '../../lib/people'
 import { Chip, LoginChip, PersonCell, ReadyDots, TodayChip } from '../people-ui/parts'
@@ -91,7 +91,7 @@ export function StaffList(p: {
   cards?: boolean
 }) {
   const { t, i18n } = useTranslation('people')
-  const phone = useMediaQuery('(max-width: 767px)')
+  const phone = useIsPhone()
   const n = (v: number) => localDigits(v, i18n.language)
   const visible = p.rows.slice(0, p.shown)
   const more = p.rows.length - visible.length

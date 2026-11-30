@@ -55,6 +55,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      grepInvert: /@phone/,
     },
     // PR gate: critical-path tests only (tagged @smoke, mocked API, fast).
     {
@@ -63,11 +64,23 @@ export default defineConfig({
       grep: /@smoke/,
       grepInvert: /@seed/,
     },
+    // Phone gate (#711): @phone specs on a touch phone in portrait and in
+    // landscape — the two viewports every mobile PR is measured at.
+    {
+      name: 'phone-portrait',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+      grep: /@phone/,
+    },
+    {
+      name: 'phone-landscape',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 727, height: 400 }, isMobile: true, hasTouch: true },
+      grep: /@phone/,
+    },
     // Nightly / on-demand: everything except the agent seed harness.
     {
       name: 'full',
       use: { ...devices['Desktop Chrome'] },
-      grepInvert: /@seed/,
+      grepInvert: /@seed|@phone/,
     },
   ],
   webServer: shouldStartServer

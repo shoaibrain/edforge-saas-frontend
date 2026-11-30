@@ -45,8 +45,8 @@ const comboboxInputVariants = cva(
   {
     variants: {
       size: {
-        sm: 'px-2 py-1.5 text-sm',
-        md: 'px-2 py-2.5 text-sm',
+        sm: 'px-2 py-1.5 text-sm phone:text-base',
+        md: 'px-2 py-2.5 text-sm phone:text-base',
         lg: 'px-3 py-3 text-base',
       },
     },
