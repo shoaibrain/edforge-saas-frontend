@@ -124,6 +124,9 @@ importers:
       '@edforge/date-utils':
         specifier: workspace:*
         version: link:../../packages/date-utils
+      '@edforge/finance-services':
+        specifier: workspace:*
+        version: link:../../packages/finance-services
       '@edforge/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

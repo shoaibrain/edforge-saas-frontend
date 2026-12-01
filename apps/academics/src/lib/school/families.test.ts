@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { familiesToCsv, familySearchViews, familyStats, familyViews, linkPlan, matchesSize, sharedGuardian } from './families'
+import { childGrades, familiesToCsv, familySearchViews, familyStats, familyViews, householdGuardians, lateInvoices, linkPlan, matchesSize, sharedGuardian } from './families'
 import type { StudentLike } from './students'
 
 function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
@@ -86,5 +86,42 @@ describe('csv', () => {
   it('writes one row per child with the contact', () => {
     const csv = familiesToCsv(familyViews(entries, students), { headers: ['Family', 'Contact', 'Phone', 'Student', 'Grade'], grade: (g) => `Grade ${g}` })
     expect(csv.split('\n')).toEqual(['Family,Contact,Phone,Student,Grade', 'Ansari family,Ojir Ansari,,Abdul Ansari,Grade UKG', 'Gupta family,Anil Gupta,9841000001,Aman Gupta,Grade 5', 'Gupta family,Anil Gupta,9841000001,Aastha Gupta,Grade 7'])
+  })
+})
+
+const child = (id: string, grade: string, guardians: Array<Record<string, unknown>>) =>
+  ({ studentId: id, firstName: 'A', lastName: 'B', currentGradeLevel: grade, status: 'active', guardians }) as never
+
+describe('householdGuardians', () => {
+  it('lists each guardian once across the children, the billed contact first', () => {
+    const mother = { guardianId: 'g2', firstName: 'Maya', lastName: 'Tamang', relationship: 'mother' }
+    const father = { guardianId: 'g1', firstName: 'Prakash', lastName: 'Tamang', relationship: 'father', phone: '9800000001', hasPortalAccess: true }
+    const out = householdGuardians([child('s1', '5', [mother, father]), child('s2', '1', [{ ...mother, phone: '9811111111' }, father])], { name: 'Prakash  Tamang' })
+    expect(out.map((g) => [g.name, g.billed, g.phone, g.studentId])).toEqual([
+      ['Prakash Tamang', true, '9800000001', 's1'],
+      ['Maya Tamang', false, '9811111111', 's1'],
+    ])
+  })
+
+  it('matches guardians without an id by name and phone, and keeps a masked contact masked', () => {
+    const g = { firstName: 'Hari', lastName: 'Rai', relationship: 'guardian', contactMasked: true }
+    const out = householdGuardians([child('s1', '3', [g]), child('s2', '4', [g])], null)
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ masked: true, billed: false, phone: null })
+  })
+})
+
+describe('lateInvoices', () => {
+  it('counts invoices past due and the oldest one in days', () => {
+    expect(lateInvoices([{ dueDate: '2026-11-19' }, { dueDate: '2026-11-30' }, { dueDate: '2026-12-05' }], '2026-12-01')).toEqual({ count: 2, days: 12 })
+  })
+  it('is null when nothing is late', () => {
+    expect(lateInvoices([{ dueDate: '2026-12-01' }], '2026-12-01')).toBeNull()
+  })
+})
+
+describe('childGrades', () => {
+  it('gives each grade once in school order', () => {
+    expect(childGrades([{ currentGradeLevel: '8' }, { currentGradeLevel: '1' }, { currentGradeLevel: '8' }, { currentGradeLevel: '' }])).toEqual(['1', '8'])
   })
 })

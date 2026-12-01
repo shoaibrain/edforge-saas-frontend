@@ -365,12 +365,12 @@ export function studentPayload({ draft: d, schoolId, address }: StudentPayloadIn
 
 const ENROLLMENT_TYPE: Record<Joined, string> = { new: 'new', returning: 'returning', transfer_in: 'transfer' }
 
-export function enrollmentPayload(d: AdmissionDraft, studentId: string, schoolId: string, academicYearId: string, gradeDescriptor?: string): Record<string, unknown> {
+export function enrollmentPayload(d: Parameters<typeof enrollmentFields>[0], studentId: string, schoolId: string, academicYearId: string, gradeDescriptor?: string): Record<string, unknown> {
   return { studentId, schoolId, academicYearId, ...enrollmentFields(d, gradeDescriptor) }
 }
 
 /** The year's enrollment without the ids the admission path and the student supply. */
-export function enrollmentFields(d: AdmissionDraft, gradeDescriptor?: string): Record<string, unknown> {
+export function enrollmentFields(d: Pick<AdmissionDraft, 'gradeLevel' | 'joinedAs' | 'startDate' | 'previousSchool' | 'lastGradePassed'>, gradeDescriptor?: string): Record<string, unknown> {
   const body: Record<string, unknown> = {
     gradeLevel: d.gradeLevel,
     enrollmentType: ENROLLMENT_TYPE[d.joinedAs],

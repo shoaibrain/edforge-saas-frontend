@@ -164,3 +164,61 @@ export function familiesToCsv(views: readonly FamilyView<StudentLike>[], labels:
   }
   return rows.join('\n')
 }
+
+export interface HouseholdGuardian {
+  key: string
+  name: string
+  relationship: string
+  phone: string | null
+  /** The reader may not see this guardian's contact. */
+  masked: boolean
+  hasPortalAccess: boolean
+  /** The family's primary contact, whom the school bills. */
+  billed: boolean
+  /** A child whose record holds this guardian. */
+  studentId: string
+}
+
+/** Each guardian of a family's children once, primary contact first. */
+export function householdGuardians(
+  children: readonly (StudentLike & { guardians?: readonly (GuardianLike & { contactMasked?: boolean })[] })[],
+  primaryContact: { name: string; phone?: string } | null,
+): HouseholdGuardian[] {
+  const contact = primaryContact ? normalizeName(primaryContact.name) : ''
+  const out = new Map<string, HouseholdGuardian>()
+  for (const child of children) {
+    for (const g of child.guardians ?? []) {
+      const name = `${g.firstName} ${g.lastName}`.trim()
+      const key = g.guardianId ?? `${normalizeName(name)}|${digits(g.phone)}`
+      const seen = out.get(key)
+      if (seen) {
+        if (!seen.phone && g.phone) seen.phone = g.phone
+        seen.hasPortalAccess ||= !!g.hasPortalAccess
+        continue
+      }
+      out.set(key, {
+        key,
+        name,
+        relationship: g.relationship,
+        phone: g.phone || null,
+        masked: !!g.contactMasked,
+        hasPortalAccess: !!g.hasPortalAccess,
+        billed: !!contact && normalizeName(name) === contact,
+        studentId: child.studentId,
+      })
+    }
+  }
+  return [...out.values()].sort((a, b) => Number(b.billed) - Number(a.billed))
+}
+
+/** Open invoices past their due date: how many, and how late the oldest is in days; null when none is late. */
+export function lateInvoices(invoices: readonly { dueDate: string }[], today: string): { count: number; days: number } | null {
+  const day = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000
+  const late = invoices.map((i) => day(today) - day(i.dueDate)).filter((d) => d > 0)
+  return late.length ? { count: late.length, days: Math.max(...late) } : null
+}
+
+/** The children's grades once each, in school order. */
+export function childGrades(children: readonly { currentGradeLevel: string }[]): string[] {
+  return sortGradeCodes([...new Set(children.map((c) => c.currentGradeLevel).filter(Boolean))])
+}

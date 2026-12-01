@@ -15,6 +15,9 @@ import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
 import { PhoneStudents } from '../../components/school/students/PhoneStudents'
+import { PhoneFamilies } from '../../components/school/students/phone/PhoneFamilies'
+import { PhoneFamily } from '../../components/school/students/phone/PhoneFamily'
+import { PhoneEnrollments } from '../../components/school/students/phone/PhoneEnrollments'
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
 import { GuardiansTab } from '../../components/school/students/GuardiansTab'
@@ -48,8 +51,12 @@ export function StudentsModule() {
   const isPhone = useIsPhone()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   if (!schoolId) return <NoSchoolGuard />
-  // The list is the phone's student screen; the other sections keep their page for now.
-  if (isPhone && (search.tab ?? 'students') === 'students') return <PhoneStudents />
+  if (isPhone) {
+    // Guardians live inside a family on a phone, so the guardian directory opens Families.
+    if (search.tab === 'families' || search.tab === 'guardians') return search.family ? <PhoneFamily familyId={search.family} /> : <PhoneFamilies />
+    if (search.tab === 'enrollments') return <PhoneEnrollments />
+    return <PhoneStudents />
+  }
   return <StudentsPage schoolId={schoolId} />
 }
 
