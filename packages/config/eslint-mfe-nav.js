@@ -51,10 +51,10 @@
  *     false-positive risk; the M0.5 404 boundary surfaces these at
  *     runtime
  *
- * If you genuinely need to navigate to a shell-owned `/settings/` or
- * `/home/` route from an MFE (rare — usually a sign of architectural
- * confusion), use `window.location.href = '/settings/...'` and document
- * the reason in a comment so the next reader knows it was intentional.
+ * To reach a shell-owned `/settings/` or `/home/` route from an MFE, call
+ * `navigateApp('/settings/...')` from `@edforge/config/school-context-channel`
+ * (#717 rule P10): the shell's router takes it, with no basepath prefix and no
+ * full reload.
  */
 
 const SETTINGS_PATTERN = '\\/settings(?:\\/.*)?'
@@ -70,9 +70,7 @@ const MFE_NAV_MESSAGE = [
   'so a route like `/settings/branding` becomes `/finance/settings/branding`',
   'and 404s into MfeNotFoundBoundary.',
   '',
-  'If you genuinely need a shell-owned route from MFE code (rare —',
-  'usually a sign of architectural confusion), use',
-  '`window.location.href = "/settings/..."` and document the reason.',
+  'Use `navigateApp("/settings/...")` from @edforge/config/school-context-channel.',
 ].join(' ')
 
 /**

@@ -46,12 +46,14 @@
 /* Keyboard focus ring — applies platform-wide to interactive elements that
    lack their own focus styling. Brand-green outline; only shows on keyboard
    navigation (:focus-visible). Relies on browser-native outline-follows-
-   border-radius (Chrome 94+, Safari 16.2+, Firefox 88+). */
+   border-radius (Chrome 94+, Safari 16.2+, Firefox 88+). tabindex="-1" is a
+   programmatic focus target (#main-content after a route change), not a
+   control, so it draws nothing (SH-13). */
 button:focus-visible,
 a:focus-visible,
 [role="tab"]:focus-visible,
 [role="gridcell"]:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:not([tabindex="-1"]):focus-visible {
   outline: 2px solid rgb(var(--border-focus));
   outline-offset: 2px;
 }

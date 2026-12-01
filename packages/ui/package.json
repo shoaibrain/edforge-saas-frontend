@@ -56,6 +56,7 @@
   },
   "dependencies": {
     "@aibrains/shared-types": "^0.108.0",
+    "@edforge/config": "workspace:*",
     "@headlessui/react": "^2.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -63,7 +64,6 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
-    "@edforge/config": "workspace:*",
     "@edforge/types": "workspace:*",
     "@tanstack/react-table": "^8.20.0",
     "@types/react": "^19.0.0",

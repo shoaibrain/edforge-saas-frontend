@@ -52,7 +52,7 @@ export function MfeNotFoundBoundary({ mfe }: MfeNotFoundBoundaryProps) {
     if (typeof console !== 'undefined' && typeof console.warn === 'function') {
       console.warn(
         `[MfeNotFoundBoundary] No route matched in MFE "${mfe}" for path "${attemptedPath}". ` +
-          `This usually means a cross-MFE navigation used the local router's basepath when it should have used window.location.href.`,
+          `This usually means a cross-MFE navigation used the local router's basepath when it should have used navigateApp().`,
       )
     }
   }, [mfe, attemptedPath])

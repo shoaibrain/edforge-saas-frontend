@@ -170,6 +170,39 @@ describe('QuickLookPanel', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('opens as a full-height sheet on a phone, with a 44px close, and Esc closes it once (XC-07)', async () => {
+    const desktop = window.matchMedia
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      const onClose = vi.fn()
+      render(
+        <QuickLookPanel label="Staff quick look" title="S-1" onClose={onClose} closeLabel="Close quick look">
+          <QuickLookBlock title="Work">
+            <QuickLookLine label="Class 5 A" value="Maths" />
+          </QuickLookBlock>
+        </QuickLookPanel>,
+      )
+      const sheet = await screen.findByRole('dialog', { name: 'Staff quick look' })
+      expect(document.querySelector('[data-sheet]')).toHaveAttribute('data-height', 'full')
+      expect(screen.queryByRole('complementary')).toBeNull()
+      expect(within(sheet).getByRole('heading', { name: 'Work' })).toBeTruthy()
+      expect(within(sheet).getByRole('button', { name: 'Close quick look' })).toHaveClass('h-11', 'w-11')
+      fireEvent.keyDown(sheet, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      window.matchMedia = desktop
+    }
+  })
+
   it('puts a block action beside its title', () => {
     render(
       <QuickLookBlock title="Devices" aside={<button type="button">Sign out everywhere…</button>}>

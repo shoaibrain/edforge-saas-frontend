@@ -26,6 +26,7 @@ import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
 import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   useCurrentAcademicYear,
   useFamilySummary,
@@ -220,6 +221,7 @@ function DesktopStudentAccount() {
           <div className="mt-4 flex flex-wrap gap-2">
             <a
               href={`/academics/students/${studentId}`}
+              onClick={appLinkClick(`/academics/students/${studentId}`)}
               className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
             >
               {t('studentAccount.page.studentProfile')}

@@ -18,7 +18,7 @@ import { Link } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { StatusBadge } from '@edforge/ui'
+import { StatusBadge, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
@@ -47,6 +47,8 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
   const { t } = useTranslation('nav')
   const { schools, activeSchoolId, isTenantAdmin, isTransitioning, roleLabel, choose } = useSchoolChoices()
   const [query, setQuery] = useState('')
+  const sheetNav = useSheetNavigation()
+  const leave = sheetNav.replace ? sheetNav.closeForNavigation : onDone
 
   const needle = query.trim().toLowerCase()
   const filtered = needle ? schools.filter((s) => s.name.toLowerCase().includes(needle) || s.code?.toLowerCase().includes(needle)) : schools
@@ -122,7 +124,8 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
             <Link
               to="/settings/organization/schools/new"
               search={{ leaId: undefined }}
-              onClick={onDone}
+              replace={sheetNav.replace}
+              onClick={leave}
               className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
             >
               <Plus className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
@@ -133,7 +136,8 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
             'manage',
             <Link
               to="/settings/organization"
-              onClick={onDone}
+              replace={sheetNav.replace}
+              onClick={leave}
               className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
             >
               <Network className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
