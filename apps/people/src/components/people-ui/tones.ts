@@ -20,15 +20,15 @@ export const SOFT: Record<Tone, string> = {
 /** Dots and bar fills. */
 export const FILL: Record<Tone, string> = {
   action: 'bg-[rgb(var(--tint))]',
-  people: 'bg-[rgb(var(--area-people))]',
-  success: 'bg-[rgb(var(--state-success-border))]',
-  warning: 'bg-[rgb(var(--state-warning-border))]',
-  danger: 'bg-[rgb(var(--state-danger-border))]',
-  neutral: 'bg-[rgb(var(--border-tertiary))]',
+  people: 'bg-[rgb(var(--area-people-mark))]',
+  success: 'bg-[rgb(var(--state-success-mark))]',
+  warning: 'bg-[rgb(var(--state-warning-mark))]',
+  danger: 'bg-[rgb(var(--state-danger-mark))]',
+  neutral: 'bg-[rgb(var(--state-neutral-mark))]',
 }
 
 /** A hollow dot: a step still to do. */
-export const HOLLOW = 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]'
+export const HOLLOW = 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
 

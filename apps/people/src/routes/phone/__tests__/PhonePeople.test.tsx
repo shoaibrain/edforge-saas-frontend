@@ -1,10 +1,11 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Overview } from '../../overview'
-import { TODAY, leave, roster, staff, stubPhone } from './phone'
+import { TODAY, leave, roster, staff } from './phone'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -19,6 +20,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => ({})))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => h.admin }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-1', 'Hillside School']]) }) }))
 vi.mock('../../../hooks/usePeopleData', () => ({
   usePeopleRoster: () => h.roster(),
   useSchoolConfig: () => h.config(),
@@ -37,11 +39,12 @@ describe('People on a phone (P1)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
+  afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
     h.lead = true
     h.admin = true
-    stubPhone()
+    setPhone()
     h.roster.mockReturnValue(roster(people, [leave({ leaveId: 'l1', staffId: 'anita', staffName: 'Anita Gurung' }), leave({ leaveId: 'l2', staffId: 'bimala', status: 'pending', startDate: '2026-12-05', endDate: '2026-12-05' })]))
     h.config.mockReturnValue({ data: { schoolId: 'school-1', features: {} }, isSuccess: true })
     h.attendance.mockReturnValue({ data: undefined, isSuccess: false })

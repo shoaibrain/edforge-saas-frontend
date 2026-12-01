@@ -17,6 +17,7 @@ import { useStaffAssignments, useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
 import { useActiveSchoolId } from '../../stores/app.store'
+import { navigateApp } from '@edforge/config/school-context-channel'
 import { isHalfDay, isTaken, isWaiting, jobKey, leaveTypeKey, workingDaysOff, type LeaveState, type ProfileTab, type SectionLite } from '../../lib/people'
 import { AssignToSchoolModal, CredentialsSection, EditAssignmentModal, EmploymentHistory, TrainingsSection } from '../../components/staff'
 import { LeaveDecisionSheet, type LeaveDecision } from './LeaveDecisionSheet'
@@ -34,10 +35,10 @@ export function PhonePersonRecord({ staffId, tab }: { staffId: string; tab: Excl
   const back = { label: name || t('staffList.title'), ...push({ to: '/staff/$staffId', params: { staffId }, search: {} }) }
   const title = t(`profile.phone.tab.${tab}`)
   if (loading || error || !staff || !row) {
-    return <MobilePageFrame title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
+    return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
   }
   return (
-    <MobilePageFrame title={title} back={back}>
+    <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}>
       {tab === 'work' && <PersonWork staffId={staffId} name={name} rooms={row.teaching.classrooms} periods={row.teaching.periods} />}
       {tab === 'leave' && <PersonLeave staffId={staffId} />}
       {tab === 'records' && (
@@ -93,6 +94,7 @@ function PersonWork({ staffId, name, rooms, periods }: { staffId: string; name: 
               meta={c.courseName ?? c.courseCode}
               trailing={c.meetings?.length ? <span className="text-sm font-normal text-[rgb(var(--text-secondary))]">{t('profile.phone.perWeek', { count: c.meetings.length, n: n(c.meetings.length) })}</span> : undefined}
               href={`/academics/classrooms/${c.sectionId}`}
+              onPress={() => navigateApp(`/academics/classrooms/${c.sectionId}`)}
             />
           ))}
         </GroupedList>

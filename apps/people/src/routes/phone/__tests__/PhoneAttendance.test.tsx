@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
 import AttendancePage from '../../attendance'
-import { TODAY, leave, roster, staff, stubPhone } from './phone'
+import { TODAY, leave, roster, staff } from './phone'
 
 const h = vi.hoisted(() => ({ navigate: vi.fn(), config: vi.fn(), mark: vi.fn(), attendance: vi.fn(), leave: { isPending: false, isError: false, data: { items: [] as unknown[], truncated: false }, refetch: () => undefined } }))
 
@@ -32,9 +33,10 @@ describe('Staff attendance on a phone (P7)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
+  afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
-    stubPhone()
+    setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster(people, [sick])
     h.leave = { isPending: false, isError: false, data: { items: [sick], truncated: false }, refetch: () => undefined }
     h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: { staffAttendance: true } } })

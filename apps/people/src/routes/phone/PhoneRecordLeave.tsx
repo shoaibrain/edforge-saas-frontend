@@ -90,7 +90,7 @@ export function PhoneRecordLeave() {
   }
 
   const frame = (children: React.ReactNode, bottomBar?: React.ReactNode) => (
-    <MobilePageFrame title={t('leaveBoard.title')} titleDisplay="hidden" back={{ label: t('actions.cancel'), onPress: () => close() }} bottomBar={bottomBar}>
+    <MobilePageFrame title={t('leaveBoard.title')} titleDisplay="hidden" chrome="pushed" hideTabBar back={{ label: t('actions.cancel'), onPress: () => close(), chevron: false }} bottomBar={bottomBar}>
       {children}
     </MobilePageFrame>
   )

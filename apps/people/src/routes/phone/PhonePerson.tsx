@@ -11,7 +11,8 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
+import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { calendarKindOf, isTaken, jobKey, monthLabel, schoolMonthOf, workingDaysOff, type PersonRow, type ProfileTab, type Readiness } from '../../lib/people'
@@ -43,7 +44,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
   const back = { label: t('staffList.title'), ...push({ to: '/staff', search: {} }) }
   if (loading || error || !staff || !row) {
     return (
-      <MobilePageFrame title={t('profile.phone.person')} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch} errorTitle={t('detail.notFound.title')}>
+      <MobilePageFrame title={t('profile.phone.person')} chrome="pushed" back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch} errorTitle={t('detail.notFound.title')}>
         {null}
       </MobilePageFrame>
     )
@@ -101,6 +102,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
   return (
     <MobilePageFrame
       title={row.name}
+      chrome="pushed"
+      leading={<Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" className="ring-0" />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>

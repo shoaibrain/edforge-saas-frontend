@@ -40,7 +40,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const back = { label: row?.name || t('staffList.title'), ...push({ to: '/staff/$staffId', params: { staffId }, search: {} }) }
   const title = t('profile.phone.tab.access')
   if (loading || error || !staff || !row) {
-    return <MobilePageFrame title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
+    return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
   }
 
   const here = schoolId ?? staff.primarySchoolId
@@ -79,7 +79,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const canAddRole = isAdmin && row.onStaff && !!userId && roles.isSuccess && addableRoles(held.map((h) => h.role)).length > 0
 
   return (
-    <MobilePageFrame title={title} back={back}>
+    <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}>
       <GroupedList header={t('profile.phone.signIn.header')}>
         <ListRow
           title={signIn.title}

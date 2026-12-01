@@ -10,10 +10,11 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, Ring } from '@edforge/ui'
+import { AvatarStack, Button, EmptyState, GroupedList, ListRow, Meter, MobilePageFrame, Ring } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
+import { useSchools } from '../../hooks/useSchools'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../../hooks/usePeopleData'
 import { awayToday, byUrgency, calendarKindOf, leaveTypeKey, monthLabel, needTone, needsYou, periodLoad, schoolMonthOf, type Need } from '../../lib/people'
 import { usePush } from './push'
@@ -28,7 +29,8 @@ export function PhonePeople() {
   const isLead = useIsSchoolLead(schoolId)
   const isAdmin = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
-  const { calendar } = useSchoolDate()
+  const { calendar, format } = useSchoolDate()
+  const { schoolMap } = useSchools()
   const { rows, counts, leaves, today, ready, error, refetch } = usePeopleRoster(schoolId)
   const config = useSchoolConfig(schoolId)
   const attendanceOn = isLead && config.data?.features?.staffAttendance === true
@@ -67,7 +69,8 @@ export function PhonePeople() {
   return (
     <MobilePageFrame
       title={t('peopleOverview.title')}
-      titleDisplay="hidden"
+      chrome="root"
+      caption={[schoolMap.get(schoolId), format(today, 'weekday')].filter(Boolean).join(' · ')}
       state={state}
       onRetry={refetch}
       errorTitle={t('staffList.error')}
@@ -95,7 +98,7 @@ export function PhonePeople() {
                   percentage={staffToday ? (inToday / staffToday) * 100 : 0}
                   size={56}
                   strokeWidth={7}
-                  color="rgb(var(--area-people))"
+                  tone="people"
                   label={t('peopleOverview.phone.ringLabel', { n: inToday, of: staffToday })}
                 />
               }
@@ -132,9 +135,15 @@ export function PhonePeople() {
           {load && (
             <GroupedList header={t('peopleOverview.phone.load')}>
               <ListRow title={<span className="font-semibold">{t('peopleOverview.phone.loadSentence', { count: load.high, n: n(load.high) })}</span>} />
-              {(['high', 'mid', 'low'] as const).map((b) => (
-                <ListRow key={b} title={t(`peopleOverview.phone.loadBand.${b}`)} value={n(load[b])} />
-              ))}
+              <li className="flex flex-col gap-2.5 px-4 pb-3.5 pt-1">
+                {(['high', 'mid', 'low'] as const).map((b) => (
+                  <span key={b} className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-base">
+                    <span className="text-[rgb(var(--text-secondary))]">{t(`peopleOverview.phone.loadBand.${b}`)}</span>
+                    <Meter value={load[b]} max={load.high + load.mid + load.low} tone="people" label={`${t(`peopleOverview.phone.loadBand.${b}`)}: ${load[b]}`} />
+                    <b className="text-end tabular-nums">{n(load[b])}</b>
+                  </span>
+                ))}
+              </li>
             </GroupedList>
           )}
 

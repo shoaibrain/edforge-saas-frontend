@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
 import LeavePage from '../../leave'
-import { leave, roster, staff, stubPhone } from './phone'
+import { leave, roster, staff } from './phone'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -48,11 +49,12 @@ describe('Leave on a phone (P5, P6)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
+  afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
     h.search = {}
     h.admin = true
-    stubPhone()
+    setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster(people, [waiting, away])
     h.leave.mockReturnValue({ isSuccess: true, isError: false, data: { items: [waiting, away], truncated: false }, refetch: vi.fn() })
     h.approve.mockResolvedValue({})
@@ -86,7 +88,7 @@ describe('Leave on a phone (P5, P6)', () => {
     render(<LeavePage />)
     const sheet = await screen.findByRole('dialog', { name: 'Dipesh Maharjan' })
     await user.click(within(sheet).getByRole('button', { name: 'Turn down' }))
-    const confirm = await screen.findByRole('alertdialog', { name: "Turn down Dipesh's leave?" })
+    const confirm = await screen.findByRole('dialog', { name: "Turn down Dipesh's leave?" })
     expect(within(confirm).getByRole('button', { name: 'Turn down' })).toBeDisabled()
     await user.type(within(confirm).getByLabelText(/Why it's turned down/), 'Exam week')
     await user.click(within(confirm).getByRole('button', { name: 'Turn down' }))

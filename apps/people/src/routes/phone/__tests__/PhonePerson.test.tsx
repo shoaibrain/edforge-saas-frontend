@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import StaffDetailPage from '../../staff/detail'
-import { leave, roster, staff, stubPhone } from './phone'
+import { leave, roster, staff } from './phone'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -48,11 +49,12 @@ describe('One person on a phone (P3, P4)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
+  afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
     h.search = {}
     h.admin = true
-    stubPhone()
+    setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster([anita], [leave({ leaveId: 'l1', staffId: 'anita', endDate: '2026-12-03' })])
     h.detail.mockReturnValue({ data: anita, isLoading: false, isError: false, refetch: vi.fn() })
     h.roles.mockReturnValue({ isSuccess: true, data: { userId: 'user-anita', globalRole: 'TenantUser', schoolRoles: [{ schoolId: 'school-1', role: 'Teacher', roles: ['Teacher', 'Parent'], grants: [{ role: 'Teacher', source: 'staff' }, { role: 'Parent', source: 'guardian' }] }] } })

@@ -1,24 +1,10 @@
 /**
- * Test helpers for the People phone screens: a phone-width matchMedia stub
- * (replaced by `setPhone()` from test-utils once F0b lands) and a roster built
- * the way the app builds it.
+ * Test helpers for the People phone screens: a roster built the way the app
+ * builds it, and the router hooks the screens read.
  */
 import { vi } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { buildRoster, rosterCounts, type SectionLite } from '../../../lib/people'
-
-export function stubPhone(phone = true) {
-  window.matchMedia = vi.fn((query: string) => ({
-    matches: phone && query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-}
 
 export const TODAY = '2026-12-01'
 

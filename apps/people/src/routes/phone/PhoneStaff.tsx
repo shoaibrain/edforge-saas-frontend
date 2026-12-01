@@ -52,6 +52,7 @@ export function PhoneStaff() {
   return (
     <MobilePageFrame
       title={t('staffList.title')}
+      chrome="pushed"
       subtitle={ready ? t('staffList.phone.summary', { n: n(counts.onStaff), working: n(counts.working) }) : undefined}
       back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
       trailing={

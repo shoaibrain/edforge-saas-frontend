@@ -74,7 +74,7 @@ export function PhoneLeave() {
   const back = { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
   if (!isLead) {
     return (
-      <MobilePageFrame title={t('leaveBoard.title')} back={back}>
+      <MobilePageFrame chrome="pushed" hideTabBar title={t('leaveBoard.title')} back={back}>
         <EmptyState size="card" title={t('leaveBoard.leadsOnly')} />
       </MobilePageFrame>
     )
@@ -86,7 +86,7 @@ export function PhoneLeave() {
   const range = (a: string, b: string) => (a.slice(0, 10) === b.slice(0, 10) ? format(a, 'monthDay') : formatRange(a, b, 'monthDay'))
 
   return (
-    <MobilePageFrame
+    <MobilePageFrame chrome="pushed" hideTabBar
       title={t('leaveBoard.title')}
       subtitle={
         <button type="button" onClick={() => setMonthsOpen(true)} className="inline-flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-base font-medium text-[rgb(var(--tint))]">

@@ -49,6 +49,7 @@ export function useConfirm() {
 
   const sheet = (
     <ConfirmSheet
+      presentation="sheet"
       open={pending !== null}
       title={pending?.title ?? ''}
       body={

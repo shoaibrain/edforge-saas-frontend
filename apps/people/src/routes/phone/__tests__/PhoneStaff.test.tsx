@@ -1,10 +1,11 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import StaffPage from '../../staff'
-import { leave, roster, staff, stubPhone } from './phone'
+import { leave, roster, staff } from './phone'
 
 const h = vi.hoisted(() => ({ navigate: vi.fn(), roster: vi.fn(), search: {} as Record<string, unknown> }))
 
@@ -23,10 +24,11 @@ describe('Staff on a phone (P2)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
+  afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
     h.search = {}
-    stubPhone()
+    setPhone()
     h.roster.mockReturnValue(roster(people, [leave({ leaveId: 'l1', staffId: 'anita' })]))
   })
 
