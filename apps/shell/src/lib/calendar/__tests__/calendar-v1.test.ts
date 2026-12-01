@@ -70,7 +70,7 @@ describe('URL state', () => {
       layers: 'events,terms',
       event: 'block:1',
     })
-    expect(validateCalendarSearch({ view: 'week', date: '2083-08-31', layers: 'fees' })).toEqual({
+    expect(validateCalendarSearch({ view: 'quarter', date: '2083-08-31', layers: 'fees' })).toEqual({
       school: undefined,
       view: undefined,
       date: undefined,
@@ -206,6 +206,15 @@ describe('v1 adapter', () => {
 
     apiGet.mockRejectedValueOnce({ response: { status: 404, data: { errorCode: 'NO_CURRENT_AY' } } })
     await expect(all[2].fetch()).resolves.toEqual({ terms: [], events: [] })
+  })
+
+  it('gives the year ledger alone under the same key Year reads it with (one ledger read per year)', () => {
+    const source = createV1Source(words, 'en')
+    const year = { start: '2026-04-14', end: '2027-04-14' }
+    const ledger = source.ledger(SCHOOL, year)
+    expect(ledger.key).toEqual(source.reads(SCHOOL, year, ['closures', 'events'])[0].key)
+    expect(ledger.key).toContain(`${SCHOOL}|2026-04-14..2027-04-14`)
+    expect(source.reads(SCHOOL, year, ['closures', 'events', 'terms', 'staff']).filter((r) => r.key[2] === 'ledger')).toHaveLength(1)
   })
 
   it('moves across the BS year end', () => {

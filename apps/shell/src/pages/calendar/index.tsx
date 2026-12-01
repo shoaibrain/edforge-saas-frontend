@@ -1,15 +1,19 @@
 /**
- * `/calendar` (#717 CA-01, CA-02, CA-05, CA-06): the school calendar, read
- * only, on today's data (CalendarSource v1).
+ * `/calendar` (#717 CA-01–CA-06, CA-10): the school calendar, read only, on
+ * today's data (CalendarSource v1).
  *
- * Desktop and iPad: `CalendarShell` with the mini month and the Calendars list
- * in the sidebar, the toolbar, then Month (N1) or Schedule. Phone: a pushed
- * screen with the tab bar, Schedule (N6) by default or Month, and the
- * Calendars sheet (N7). Everything the person chose lives in the URL
- * (`school`, `view`, `date`, `layers`, `event`), so Back restores it; layer
- * choices are also kept per person and school.
+ * Width decides the layout (§10.4): ≥ 1024 `CalendarShell` with the mini
+ * month and the Calendars list in the sidebar; 768–1023 the sidebar behind a
+ * toolbar button and the compact Week (N12); < 768 a pushed screen with the
+ * tab bar, Schedule | Day | Month, Year from the month title, and the
+ * Calendars sheet (N7). Views: Day, Week, Month, Year, Schedule; each its own
+ * chunk. Everything the person chose lives in the URL (`school`, `view`,
+ * `date`, `layers`, `event`), so Back and a resize keep it; layer choices are
+ * also kept per person and school. Keyboard: `useCalendarKeyboard` (§4.4),
+ * changes announced in a live region, focus moved to the view on a keyed
+ * view change.
  */
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Layers } from 'lucide-react'
 import {
@@ -17,21 +21,24 @@ import {
   CalendarToolbar,
   EmptyState,
   IconButton,
+  KeyboardHelp,
   LayerList,
   MiniMonth,
   MobilePageFrame,
   SegmentedControl,
   Sheet,
-  useIsPhone,
+  useBreakpoint,
+  useCalendarKeyboard,
   type CalendarEvent,
   type CalendarLayer,
 } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
-import { bsOf, bsToAD, getDaysInBSMonth, useSchoolToday, type CalendarCell } from '@edforge/date-utils'
+import { addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
+import { phonePersona } from '../../lib/phone-persona'
 import {
   LAYER_ROLE,
   permittedLayers,
@@ -42,12 +49,14 @@ import {
 import { formatBsDay, formatLayers, parseBsDay, parseLayers, type CalendarPageView, type CalendarSearch, type LayerId } from '../../lib/calendar/search'
 import { termFor, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
-import { shiftMonth, useCalendarMonths, type BsMonth } from '../../lib/calendar/useCalendarRanges'
+import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
 import { dayMarks } from './marks'
 
 const MonthPane = lazy(() => import('./MonthPane'))
 const SchedulePane = lazy(() => import('./SchedulePane'))
+const AgendaPane = lazy(() => import('./AgendaPane'))
+const YearPane = lazy(() => import('./YearPane'))
 
 const SCHEDULE_MONTHS = 3
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -84,20 +93,31 @@ export default function CalendarPage() {
   const text = usePageText()
   const { t } = useTranslation('calendar')
   const { t: tNav } = useTranslation('nav')
-  const isPhone = useIsPhone()
+  const breakpoint = useBreakpoint()
+  const isPhone = breakpoint === 'phone'
   const today = useSchoolToday()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const check = usePermissionCheck()
   const [query, setQuery] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [help, setHelp] = useState({ open: false, peek: false })
+  const [live, setLive] = useState('')
+  const viewRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const pending = useRef<'view' | 'search' | null>(null)
 
   const schoolId = search.school && canOpenSchool(user, search.school) ? search.school : activeSchoolId
-  const view: CalendarPageView = search.view ?? (isPhone ? 'schedule' : 'month')
+  // The default is chosen once, so a resize keeps the view on screen (§10.4).
+  const defaultView = useRef<CalendarPageView>(isPhone ? 'schedule' : phonePersona(user, schoolId) === 'teacher' ? 'week' : 'month')
+  const view: CalendarPageView = search.view ?? defaultView.current
   const todayBs = bsOf(today) ?? { year: 2083, month: 1, day: 1 }
   const date = parseBsDay(search.date) ?? todayBs
   const selectedAd = adOf(date)
   const month: BsMonth = { year: date.year, month: date.month }
+  const week = useMemo(() => weekDays(selectedAd), [selectedAd])
+  const weekFirst = bsOf(week[0])
+  const weekLast = bsOf(week[6])
 
   const permitted = useMemo(
     () => (schoolId ? permittedLayers((action, resource) => check({ action, resource, schoolId }), isPortalOnly(user, schoolId)) : []),
@@ -107,15 +127,29 @@ export default function CalendarPage() {
   const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, permitted), [search.layers, stored, permitted])
 
   const source = useMemo(() => createV1Source(text.words, text.lang), [text])
+  const weekKey = `${weekFirst?.year}-${weekFirst?.month}|${weekLast?.year}-${weekLast?.month}`
   const months = useMemo(
-    () => (view === 'schedule' ? Array.from({ length: SCHEDULE_MONTHS }, (_, i) => shiftMonth(month, i)) : [month]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the month's numbers are its identity
-    [view, month.year, month.month],
+    () => {
+      if (view === 'year') return []
+      if (view === 'schedule') return Array.from({ length: SCHEDULE_MONTHS }, (_, i) => shiftMonth(month, i))
+      if (view === 'week' && weekFirst && weekLast) {
+        const a = { year: weekFirst.year, month: weekFirst.month }
+        return a.year === weekLast.year && a.month === weekLast.month ? [a] : [a, { year: weekLast.year, month: weekLast.month }]
+      }
+      return [month]
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
+    [view, month.year, month.month, weekKey],
   )
   const calendar = useCalendarMonths(source, schoolId, months, shown, text.words)
-  const first = calendar.data[0]
+  const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
+  const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
+  const first = view === 'year' ? yearRead.data : calendar.data[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
-  const term = first ? termFor(first.terms, today, first.range) : undefined
+  const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
+  const term = first && span ? termFor(first.terms, view === 'month' || view === 'schedule' ? today : span.start, span) : undefined
+  const loading = calendar.isLoading || yearRead.isLoading
+  const failed = calendar.isError || yearRead.isError
 
   const go = (patch: Partial<CalendarSearch>, replace = false) =>
     void navigate({ to: '/calendar', search: { ...search, ...patch }, replace })
@@ -125,13 +159,24 @@ export default function CalendarPage() {
     const bs = bsOf(iso)
     if (bs) go({ date: formatBsDay(bs) })
   }
+  const step = (by: 1 | -1) => {
+    if (view === 'day') return goDay(addIsoDays(selectedAd, by))
+    if (view === 'week') return goDay(addIsoDays(selectedAd, 7 * by))
+    if (view === 'year') {
+      const year = date.year + by
+      if (!bsRange(year, date.month)) return
+      return go({ date: formatBsDay({ year, month: date.month, day: Math.min(date.day, getDaysInBSMonth(year, date.month)) }) })
+    }
+    goMonth(shiftMonth(month, by))
+  }
   const selectEvent = (event: CalendarEvent) => go({ event: event.id })
   const toggleLayer = (id: string, on: boolean) => {
     const next = on ? [...shown, id as LayerId] : shown.filter((l) => l !== id)
     if (user && schoolId) writeStoredLayers(user.id, schoolId, next)
     go({ layers: formatLayers(next) }, true)
   }
-  const openEvent = search.event ? (calendar.data.flatMap((d) => d.events).find((e) => e.id === search.event) ?? null) : null
+  const loaded = view === 'year' ? (yearRead.data?.events ?? []) : calendar.data.flatMap((d) => d.events)
+  const openEvent = search.event ? (loaded.find((e) => e.id === search.event) ?? null) : null
 
   const layers: CalendarLayer[] = permitted.map((id) => ({
     id,
@@ -145,10 +190,74 @@ export default function CalendarPage() {
     .filter(Boolean)
     .join(' · ')
 
-  const errorBanner = calendar.isError && (
+  const yearRange = bsRange(date.year)
+  const heading =
+    view === 'week'
+      ? text.weekTitle(week[0], week[6])
+      : view === 'day'
+        ? text.bsDay(selectedAd)
+        : view === 'year'
+          ? t('year.title', { year: text.n(date.year) })
+          : text.monthYear(month.year, month.month)
+  const headingLine =
+    view === 'week'
+      ? [text.adSpan(week[0], week[6]), term?.name].filter(Boolean).join(' · ')
+      : view === 'day'
+        ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), term?.name].filter(Boolean).join(' · ')
+        : view === 'year' && yearRange
+          ? text.adSpan(yearRange.start, yearRange.end)
+          : undefined
+  const announcement = t('announce', { view: t(`views.${view}`), title: heading })
+  const announced = useRef(announcement)
+  useEffect(() => {
+    if (announced.current === announcement) return
+    announced.current = announcement
+    setLive(announcement)
+  }, [announcement])
+  useEffect(() => {
+    if (pending.current === 'view') viewRef.current?.focus()
+    if (pending.current === 'search') {
+      const field = viewRef.current?.querySelector<HTMLInputElement>('input[type="search"]')
+      if (!field) return
+      field.focus()
+    }
+    pending.current = null
+  })
+
+  useCalendarKeyboard({
+    onToday: () => go({ date: formatBsDay(todayBs) }),
+    onView: (v) => {
+      if (v === view) return
+      pending.current = 'view'
+      go({ view: v })
+    },
+    onNext: () => step(1),
+    onPrevious: () => step(-1),
+    onSearch: () => {
+      const field = searchRef.current ?? viewRef.current?.querySelector<HTMLInputElement>('input[type="search"]')
+      if (field) return field.focus()
+      // The phone's search field lives in Schedule: show it, then focus it.
+      pending.current = 'search'
+      go({ view: 'schedule' })
+    },
+    onHelp: () => setHelp({ open: true, peek: false }),
+    onEscape: () => {
+      if (help.open) setHelp({ open: false, peek: false })
+      else if (search.event) go({ event: undefined }, true)
+    },
+    onPeek: (showing) => setHelp((h) => (showing ? (h.open ? h : { open: true, peek: true }) : h.peek ? { open: false, peek: false } : h)),
+  })
+
+  const errorBanner = failed && (
     <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
-      <button type="button" onClick={calendar.retry} className="min-h-11 rounded-lg px-2 font-semibold">
+      <button
+        type="button"
+        onClick={() => {
+          calendar.retry()
+          yearRead.retry()
+        }}
+        className="min-h-11 rounded-lg px-2 font-semibold">
         {t('error.retry')}
       </button>
     </div>
@@ -163,15 +272,37 @@ export default function CalendarPage() {
       {view === 'month' ? (
         <MonthPane
           month={month}
-          data={first}
+          data={calendar.data[0]}
           today={today}
           selected={selectedAd}
           daysOff={daysOff}
           phone={isPhone}
-          loading={calendar.isLoading}
+          loading={loading}
           onSelectDay={goDay}
           onSelectEvent={selectEvent}
           onMonthChange={goMonth}
+          onOpenYear={isPhone ? () => go({ view: 'year' }) : undefined}
+        />
+      ) : view === 'week' || view === 'day' ? (
+        <AgendaPane
+          mode={view}
+          day={selectedAd}
+          week={week}
+          months={calendar.data}
+          yearDays={yearLedger?.days}
+          today={today}
+          daysOff={daysOff}
+          compact={breakpoint !== 'desktop'}
+          onSelectDay={goDay}
+          onSelectEvent={selectEvent}
+        />
+      ) : view === 'year' ? (
+        <YearPane
+          year={date.year}
+          data={yearRead.data}
+          today={today}
+          loading={loading}
+          onSelectMonth={(m) => go({ view: 'month', date: formatBsDay({ year: date.year, month: m, day: Math.min(date.day, getDaysInBSMonth(date.year, m)) }) })}
         />
       ) : (
         <SchedulePane
@@ -180,11 +311,25 @@ export default function CalendarPage() {
           query={query}
           onQuery={setQuery}
           phone={isPhone}
-          loading={calendar.isLoading}
+          loading={loading}
           onSelectEvent={selectEvent}
         />
       )}
     </Suspense>
+  )
+
+  const viewBox = (
+    <div ref={viewRef} tabIndex={-1} aria-label={heading} data-calendar-view={view} className="outline-none">
+      {pane}
+    </div>
+  )
+  const overlays = (
+    <>
+      <div aria-live="polite" data-calendar-live="" className="sr-only">
+        {live}
+      </div>
+      <KeyboardHelp open={help.open} peek={help.peek} onClose={() => setHelp({ open: false, peek: false })} />
+    </>
   )
 
   const eventSheet = <EventSheet event={openEvent} onClose={() => go({ event: undefined }, true)} />
@@ -207,6 +352,7 @@ export default function CalendarPage() {
             className="w-full [&>button]:flex-1"
             tabs={[
               { id: 'schedule', label: t('views.schedule') },
+              { id: 'day', label: t('views.day') },
               { id: 'month', label: t('views.month') },
             ]}
             value={view}
@@ -215,7 +361,8 @@ export default function CalendarPage() {
         }
       >
         {errorBanner}
-        {pane}
+        {viewBox}
+        {overlays}
         <Sheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
@@ -236,6 +383,7 @@ export default function CalendarPage() {
 
   const searchField = (
     <input
+      ref={searchRef}
       type="search"
       value={query}
       aria-label={t('search.label')}
@@ -272,22 +420,23 @@ export default function CalendarPage() {
         toolbar={
           <CalendarToolbar
             month={view === 'month' ? month : undefined}
-            title={view === 'schedule' ? text.monthYear(month.year, month.month) : undefined}
+            title={view === 'month' ? undefined : heading}
+            subtitle={headingLine}
             term={term?.name}
             schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
             onToday={() => go({ date: formatBsDay(todayBs) })}
-            onPrevious={() => goMonth(shiftMonth(month, -1))}
-            onNext={() => goMonth(shiftMonth(month, 1))}
+            onPrevious={() => step(-1)}
+            onNext={() => step(1)}
             view={view}
-            views={['month', 'schedule']}
             onViewChange={(v) => go({ view: v as CalendarPageView })}
             search={searchField}
           />
         }
       >
         {errorBanner}
-        {pane}
+        {viewBox}
       </CalendarShell>
+      {overlays}
       {eventSheet}
     </div>
   )

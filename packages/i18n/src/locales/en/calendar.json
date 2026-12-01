@@ -51,7 +51,8 @@
     "moreLabel_one": "{{n}} more item on {{day}}",
     "moreLabel_other": "{{n}} more items on {{day}}",
     "continues": "continues",
-    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
+    "showYear": "{{month}}, show the year"
   },
   "year": {
     "title": "School year",
@@ -212,7 +213,9 @@
     "schoolDay": "School day",
     "schoolDayNothing": "School day · nothing else today",
     "nothing": "Nothing on this day",
-    "outsideYear": "Outside the school year"
+    "outsideYear": "Outside the school year",
+    "schoolDayOf": "School day {{n}} of {{total}}",
+    "closedNamed": "Closed: {{name}}"
   },
   "schedule": {
     "empty": "Nothing on these months yet",
@@ -233,5 +236,44 @@
   },
   "loading": "Loading…",
   "noSchool": "Choose a school to see its calendar.",
-  "noLayers": "Your role has no calendars to show at this school."
+  "noLayers": "Your role has no calendars to show at this school.",
+  "monthLength_one": "{{n}} day",
+  "monthLength_other": "{{n}} days",
+  "provisional": "Provisional",
+  "announce": "{{view}} · {{title}}",
+  "weekTitle": {
+    "sameMonth": "{{from}} – {{to}} {{month}} {{year}}",
+    "twoMonths": "{{from}} – {{to}} {{year}}",
+    "twoYears": "{{from}} – {{to}}"
+  },
+  "week": {
+    "allDay": "All day",
+    "noAllDay": "Nothing all day this week"
+  },
+  "year": {
+    "title": "School year {{year}}",
+    "closed": "Closed",
+    "examDays": "Exam days",
+    "lengthStarts": "{{length}} · starts {{weekday}}",
+    "closedCount_one": "{{n}} day closed",
+    "closedCount_other": "{{n}} days closed",
+    "examCount_one": "{{n}} exam day",
+    "examCount_other": "{{n}} exam days",
+    "toGo": "{{n}} to go",
+    "terms_one": "{{n}} term",
+    "terms_other": "{{n}} terms"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "calendar": "Calendar",
+    "today": "Today",
+    "dayWeekMonth": "Day · Week · Month",
+    "yearSchedule": "Year · Schedule",
+    "nextPrevious": "Next · previous",
+    "search": "Search",
+    "help": "Shortcuts",
+    "close": "Close",
+    "closePanel": "Close shortcuts",
+    "footer": "Hold ⌘ to see this. Letter keys do nothing while you type in a field."
+  }
 }

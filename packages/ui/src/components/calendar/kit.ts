@@ -19,7 +19,13 @@ export interface CalendarEvent {
   end?: string
   /** Start time, HH:mm; an event without one is all-day. */
   time?: string
+  /** A seeded date that may still move (§10.3, SEED-01): drawn outlined and hatched, with the word. */
+  provisional?: boolean
 }
+
+/** The provisional mark: an outline and a light hatch, never colour alone (§10.3). */
+export const PROVISIONAL_CLASSES =
+  'outline outline-1 -outline-offset-1 outline-[rgb(var(--text-secondary))] bg-[repeating-linear-gradient(135deg,rgb(var(--cal-separator))_0_2px,transparent_2px_7px)]'
 
 /** Fill, ink and mark classes per role: exams academics, staff days and leave people, fees finance, events neutral. */
 export const ROLE_CLASSES: Record<CalendarRole, { band: string; mark: string; ink: string }> = {
@@ -77,7 +83,7 @@ export function useCalendarKitText() {
     ne: isNe(lang),
     n,
     month: (month: number) => bsMonthName(month, lang),
-    weekday: (weekday: number, form: 'long' | 'short' = 'short') => weekdayName(weekday, lang, form),
+    weekday: (weekday: number, form: 'long' | 'short' | 'narrow' = 'short') => weekdayName(weekday, lang, form),
     adDay,
     monthYear: (year: number, month: number) => tc('monthYear', '{{month}} {{year}}', { month: bsMonthName(month, lang), year: n(year) }),
     /** "Nov 16 – Dec 15, 2026", or with both years when the month crosses the AD new year. */
@@ -87,6 +93,9 @@ export function useCalendarKitText() {
       const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4)
       return tc('adRange', '{{from}} – {{to}}', { from: adDay(range.start, !sameYear), to: adDay(range.end, true) })
     },
+    /** "29 days"; months run 29 to 32 days. */
+    monthLength: (count: number) => tc('monthLength', '{{n}} days', { count, n: n(count) }),
+    provisional: () => tc('provisional', 'Provisional'),
     schoolDays: (count: number) => tc('schoolDays', '{{n}} school days', { count, n: n(count) }),
     view: (view: CalendarView) =>
       tc(`views.${view}`, { day: 'Day', week: 'Week', month: 'Month', year: 'Year', schedule: 'Schedule' }[view]),

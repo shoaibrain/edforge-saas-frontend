@@ -2,13 +2,14 @@
  * The calendar's reads for one or more BS months (#717 CK-05, plan §4.5): one
  * query per read, at most four in flight through one gate, keys built with
  * `rangeKey`, and the months either side prefetched so a month switch draws
- * from the cache.
+ * from the cache. The Year view reads its whole BS year at once (one ledger
+ * read, plan §4.5); Day reads that same year ledger for "School day 170 of 274".
  */
 import { useEffect, useMemo } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createRequestGate } from '@edforge/api-client/request-gate'
 import { bsRange, type IsoRange } from '@edforge/date-utils'
-import { mergeRange, type CalendarSource, type RangeView, type SourceRead, type SourceWords } from './source'
+import { mergeRange, type CalendarSource, type RangeView, type SourceChunk, type SourceRead, type SourceWords } from './source'
 import type { LayerId } from './search'
 
 export const calendarGate = createRequestGate(4)
@@ -49,6 +50,61 @@ function queryOptions(read: SourceRead) {
   }
 }
 
+function useRangeViews(
+  source: CalendarSource,
+  schoolId: string | null,
+  ranges: readonly IsoRange[],
+  layers: readonly LayerId[],
+  words: Pick<SourceWords, 'closed'>,
+) {
+  const plan = useMemo(
+    () => (schoolId ? readsFor(source, schoolId, ranges, layers) : { reads: [], ids: [], perRange: [] as string[][] }),
+    [source, schoolId, ranges, layers],
+  )
+  const results = useQueries({ queries: plan.reads.map(queryOptions) })
+  const views: RangeView[] = ranges.map((range, i) => {
+    const chunks = (plan.perRange[i] ?? []).map((id) => results[plan.ids.indexOf(id)]?.data).filter((c) => c !== undefined)
+    return mergeRange(chunks, range, layers, words)
+  })
+  return {
+    views,
+    isLoading: results.some((r) => r.isPending),
+    isError: results.some((r) => r.isError),
+    retry: () => results.forEach((r) => r.isError && void r.refetch()),
+  }
+}
+
+export interface YearData extends RangeView {
+  year: number
+  range: IsoRange
+}
+
+/** One BS year's reads, each over the whole year (Year view, plan §4.5). */
+export function useCalendarYear(
+  source: CalendarSource,
+  schoolId: string | null,
+  year: number | null,
+  layers: readonly LayerId[],
+  words: Pick<SourceWords, 'closed'>,
+) {
+  const range = useMemo(() => (year == null ? null : bsRange(year)), [year])
+  const ranges = useMemo(() => (range ? [range] : []), [range])
+  const { views, ...state } = useRangeViews(source, schoolId, ranges, layers, words)
+  const data: YearData | undefined = range && views[0] && year != null ? { year, range, ...views[0] } : undefined
+  return { data, ...state }
+}
+
+/** The year's days ledger alone, shared with the Year view's cache; off without the closures layer. */
+export function useYearLedger(source: CalendarSource, schoolId: string | null, year: number | null, enabled: boolean) {
+  const range = year == null ? null : bsRange(year)
+  const read = schoolId && range ? source.ledger(schoolId, range) : null
+  const query = useQuery({
+    ...(read ? queryOptions(read) : { queryKey: ['calendar', 'ledger', 'none'], queryFn: async () => ({}) as SourceChunk }),
+    enabled: enabled && !!read,
+  })
+  return enabled && read ? query.data : undefined
+}
+
 export function useCalendarMonths(
   source: CalendarSource,
   schoolId: string | null,
@@ -61,11 +117,8 @@ export function useCalendarMonths(
     () => months.map((m) => ({ month: m, range: bsRange(m.year, m.month) })).filter((r): r is { month: BsMonth; range: IsoRange } => !!r.range),
     [months],
   )
-  const plan = useMemo(
-    () => (schoolId ? readsFor(source, schoolId, ranges.map((r) => r.range), layers) : { reads: [], ids: [], perRange: [] as string[][] }),
-    [source, schoolId, ranges, layers],
-  )
-  const results = useQueries({ queries: plan.reads.map(queryOptions) })
+  const isoRanges = useMemo(() => ranges.map((r) => r.range), [ranges])
+  const { views, ...state } = useRangeViews(source, schoolId, isoRanges, layers, words)
 
   useEffect(() => {
     if (!schoolId || ranges.length === 0) return
@@ -78,15 +131,7 @@ export function useCalendarMonths(
     }
   }, [queryClient, source, schoolId, ranges, layers])
 
-  const data: MonthData[] = ranges.map(({ month, range }, i) => {
-    const chunks = (plan.perRange[i] ?? []).map((id) => results[plan.ids.indexOf(id)]?.data).filter((c) => c !== undefined)
-    return { month, range, ...mergeRange(chunks, range, layers, words) }
-  })
+  const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 
-  return {
-    data,
-    isLoading: results.some((r) => r.isPending),
-    isError: results.some((r) => r.isError),
-    retry: () => results.forEach((r) => r.isError && void r.refetch()),
-  }
+  return { data, ...state }
 }

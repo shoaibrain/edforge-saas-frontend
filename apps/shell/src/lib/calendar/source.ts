@@ -54,6 +54,8 @@ export interface SourceRead {
 export interface CalendarSource {
   version: 'v1' | 'v2'
   reads(schoolId: string, range: IsoRange, layers: readonly LayerId[]): SourceRead[]
+  /** The days ledger alone for a range: the same read `reads` makes for closures, so both share its cache. */
+  ledger(schoolId: string, range: IsoRange): SourceRead
 }
 
 /** The words a source needs for items that have no name of their own. */
