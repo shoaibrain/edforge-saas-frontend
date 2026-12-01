@@ -28,18 +28,10 @@ export {
   toBSShort,
   isValidBSDate,
   getDaysInBSMonth,
-  BS_MONTH_NAMES_EN,
 } from './converter'
 
 // Constants
-export {
-  BS_EPOCH_YEAR,
-  AD_EPOCH_MS,
-  BS_MONTH_NAMES_NE,
-  BS_MONTH_NAMES_EN as BS_MONTHS_EN,
-  DAY_NAMES_NE,
-  DAY_NAMES_EN,
-} from './constants'
+export { BS_EPOCH_YEAR, AD_EPOCH_MS } from './constants'
 
 // Authoritative BS API re-exported from @aibrains/shared-types, so any
 // consumer that wants the canonical names + ISO-string API can pick
@@ -80,3 +72,34 @@ export type { SchoolDateOptions, SchoolDateParts, SchoolDateStyle } from './scho
 export { academicYearLabel, isAcademicYearSlug } from './academic-year-label'
 export type { AcademicYearForLabel } from './academic-year-label'
 
+// Calendar core (#717 CAL-0): the one month and weekday name table, the BS
+// month grid, the school week and the timetable day
+export {
+  BS_MONTH_NAMES_EN,
+  BS_MONTH_NAMES_NE,
+  DAY_NAMES_EN,
+  DAY_NAMES_NE,
+  adMonthShort,
+  bsMonthName,
+  weekdayName,
+  bsMonthMatrix,
+  schoolWeek,
+  periodDay,
+  periodClock,
+  minutesOf,
+  nowPeriod,
+} from './calendar'
+export type {
+  NameForm,
+  CalendarCell,
+  SchoolWeekDay,
+  PeriodDayOptions,
+  PeriodRow,
+  PeriodRowBase,
+  ClassPeriodRow,
+  BreakRow,
+  TimetableMeeting,
+  TimetablePeriod,
+  TimetableSection,
+  NowPeriod,
+} from './calendar'

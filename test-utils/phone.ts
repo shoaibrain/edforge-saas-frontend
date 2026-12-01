@@ -84,9 +84,9 @@ export function setLandscapePhone(): void {
   install(LANDSCAPE_PHONE)
 }
 
-/** A 1024 px desktop, the size desktop tests assume. */
-export function setDesktop(): void {
-  install(DESKTOP)
+/** A 1024 px desktop, the size desktop tests assume (or a wider one). */
+export function setDesktop(size: Partial<Viewport> = {}): void {
+  install({ ...DESKTOP, ...size })
 }
 
 /** Back to the setup file's `matchMedia`; listeners are dropped. */

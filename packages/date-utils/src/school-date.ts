@@ -21,7 +21,7 @@ import {
   MIN_BS_YEAR,
 } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { DAY_NAMES_EN, DAY_NAMES_NE } from './constants'
+import { DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
 
 export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'weekday' | 'numeric'
 

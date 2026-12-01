@@ -29,6 +29,7 @@ import {
   getBsMonthDays,
 } from '@aibrains/shared-types'
 
+import { BS_MONTH_NAMES_EN } from './calendar/names'
 import type { BSDate } from './types'
 
 // ============================================================================
@@ -145,7 +146,7 @@ export function formatBSShort(bs: BSDate): string {
 /**
  * Format BS date with month name: "DD Magh 2082"
  */
-export function formatBSLong(bs: BSDate, monthNames?: string[]): string {
+export function formatBSLong(bs: BSDate, monthNames?: readonly string[]): string {
   const names = monthNames || BS_MONTH_NAMES_EN
   const monthName = names[bs.month - 1] || `Month ${bs.month}`
   return `${bs.day} ${monthName} ${bs.year}`
@@ -243,12 +244,3 @@ export function isValidBSDate(bs: BSDate): boolean {
 export function getDaysInBSMonth(year: number, month: number): number {
   return safeGetBsMonthDays(year, month)
 }
-
-// Month names (English transliteration) - for non-i18n contexts
-const BS_MONTH_NAMES_EN = [
-  'Baisakh', 'Jestha', 'Ashadh', 'Shrawan',
-  'Bhadra', 'Ashwin', 'Kartik', 'Mangsir',
-  'Poush', 'Magh', 'Falgun', 'Chaitra',
-]
-
-export { BS_MONTH_NAMES_EN }

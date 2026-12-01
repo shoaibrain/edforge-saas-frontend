@@ -295,3 +295,41 @@ html[lang='ne'] .ef-hig-section-header {
 .ef-hig-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* ============================================================================
+ * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
+ * colours, never new ones. Values are RGB channels: rgb(var(--cal-today)).
+ * Declared on .dark too so they follow the theme where it is set.
+ * ============================================================================ */
+
+:root,
+.dark {
+  /* Today and Now: a position, so the inverted text colour, not teal. */
+  --cal-today: var(--text-primary);
+  --cal-on-today: var(--background-secondary);
+  --cal-now: var(--text-primary);
+  --cal-on-now: var(--background-secondary);
+  /* Selected day or cell: a control state. */
+  --cal-selected-ring: var(--tint);
+  --cal-selected-fill: var(--tint-soft);
+  /* Marks by role. */
+  --cal-exam: var(--area-academics-mark);
+  --cal-exam-soft: var(--area-academics-soft);
+  --cal-exam-ink: var(--area-academics-ink);
+  --cal-staff: var(--area-people-mark);
+  --cal-staff-soft: var(--area-people-soft);
+  --cal-staff-ink: var(--area-people-ink);
+  --cal-event: var(--state-neutral-mark);
+  /* Absence: closed days are filled and named; Saturday is only quieter. */
+  --cal-closed-fill: var(--background-tertiary);
+  --cal-closed-text: var(--text-tertiary);
+  --cal-day-off-text: var(--text-tertiary);
+  --cal-outside-text: var(--text-disabled);
+  /* Structure. */
+  --cal-term-band: var(--level-2);
+  --cal-track: var(--track);
+  --cal-separator: var(--separator);
+  --cal-surface: var(--background-secondary);
+  --cal-break: var(--background-tertiary);
+  --cal-clash: var(--state-danger-mark);
+}
