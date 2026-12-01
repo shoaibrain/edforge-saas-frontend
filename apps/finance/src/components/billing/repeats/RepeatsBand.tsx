@@ -42,7 +42,6 @@ export function RepeatsBand({ review: r, years, yearId, yearName, onYear, money,
               years={years}
               value={yearId}
               onChange={onYear}
-              hue="gold"
               labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
             />
           )}

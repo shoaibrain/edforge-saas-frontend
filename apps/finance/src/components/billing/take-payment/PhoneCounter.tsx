@@ -30,6 +30,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { gradeLabelOf } from '../generate-invoice/labels'
+import { lateText } from '../../shared/late-tone'
 import { PaymentDone, type PaidSnapshot } from './PaymentDone'
 import { useTakePayment, type ManualMethod, type PaySearch } from './useTakePayment'
 
@@ -126,7 +127,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
               p.loading ? undefined : (
                 <span className="block text-end">
                   <b className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{owedAll > 0 ? money(owedAll) : k('paidUp')}</b>
-                  {lateAmount > 0 && <span className="block text-sm text-[rgb(var(--state-danger-fg))]">{k('late', { amount: money(lateAmount), count: lateDays })}</span>}
+                  {lateAmount > 0 && <span className={`block text-sm ${lateText(lateDays)}`}>{k('late', { amount: money(lateAmount), count: lateDays })}</span>}
                 </span>
               )
             }
@@ -167,7 +168,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
               : on && paying > 0 && paying < l.owed
                 ? k('paysPart', { amount: money(paying) })
                 : l.daysLate > 0
-                  ? <span className="text-[rgb(var(--state-danger-fg))]">{k('daysLate', { count: l.daysLate })}</span>
+                  ? <span className={lateText(l.daysLate)}>{k('daysLate', { count: l.daysLate })}</span>
                   : l.dueDate
                     ? k('due', { date: dayLabel(l.dueDate, calendar, lang) })
                     : undefined

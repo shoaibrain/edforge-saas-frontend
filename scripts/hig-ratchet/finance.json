@@ -5,10 +5,10 @@
     "apps/finance/src"
   ],
   "counts": {
-    "crayon": 289,
+    "crayon": 284,
     "palette": 0,
     "hex": 0,
-    "accentProps": 9,
+    "accentProps": 0,
     "tableFiles": 14,
     "overlays": 9,
     "headlessDialog": 0

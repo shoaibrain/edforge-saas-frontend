@@ -32,10 +32,8 @@ import { FeeAssignmentsDrawer } from '../../components/configuration/fee-assignm
 import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
+import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../components/shared/chip-styles'
 
-const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 
 
 export default function FeeStructuresPage() {
@@ -128,7 +126,6 @@ export default function FeeStructuresPage() {
           years={yearOptions(years)}
           value={year?.yearId ?? ''}
           onChange={(yearId) => set({ year: yearId, sel: undefined, grade: undefined })}
-          hue="gold"
           labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
         />
       )}
@@ -196,7 +193,7 @@ export default function FeeStructuresPage() {
           {FEE_CHIPS.map((c) => {
             const on = !searching && !search.flag && chip === c
             return (
-              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
+              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
                 {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
               </button>
             )

@@ -6,12 +6,13 @@
  * chips, the drafts tray while drafts are shown, and the list. Every number
  * but the tray's draft count comes from the year's invoices through
  * `lib/finance`; the URL holds the view. Route: /finance/invoices.
+ * Phones get PhoneInvoices (#717 A3, M3).
  */
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, SelectionContextBar, cn, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
   useAcademicYears,
   useExportInvoicesCsv,
@@ -40,10 +41,18 @@ import { useInvoiceActions } from '../../../components/billing/invoices-month/us
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
+import { PhoneInvoices } from './phone/PhoneInvoices'
 
 const ONCE = new Set(['one_time', 'annual'])
 
 export default function InvoicesPage() {
+  const isPhone = useIsPhone()
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const search = useSearch({ strict: false }) as InvoicesSearch
+  return isPhone ? <PhoneInvoices key={schoolId} schoolId={schoolId} search={search} /> : <DesktopInvoices />
+}
+
+function DesktopInvoices() {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'

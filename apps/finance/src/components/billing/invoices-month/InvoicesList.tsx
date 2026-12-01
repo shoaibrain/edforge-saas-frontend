@@ -13,6 +13,7 @@ import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
 import { statusPillClass } from '../../shared/finance-status'
+import { lateText } from '../../shared/late-tone'
 
 export interface InvoicesListProps {
   rows: readonly Invoice[]
@@ -126,7 +127,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
           {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}
           {late ? (
-            <span className="block text-xs font-bold text-[rgb(var(--state-danger-fg))]">{k('table.daysLate', { count: days })}</span>
+            <span className={cn('block text-xs font-bold', lateText(days))}>{k('table.daysLate', { count: days })}</span>
           ) : !draft && inv.amountDue > 0 && days <= 0 ? (
             <span className="block text-xs font-semibold text-[rgb(var(--crayon-blue-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
           ) : null}

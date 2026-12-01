@@ -102,7 +102,6 @@ export function PaymentsBand(p: PaymentsBandProps) {
             years={p.years}
             value={p.yearId}
             onChange={p.onYear}
-            hue="gold"
             labels={{ label: t('invoicesMonth.year.label'), current: t('invoicesMonth.year.current'), closed: t('invoicesMonth.year.closed'), change: (year, s) => t('invoicesMonth.year.change', { year, state: s }) }}
           />
           <span>
@@ -139,7 +138,6 @@ export function PaymentsBand(p: PaymentsBandProps) {
           onChange={p.onMonth}
           label={k('strip.label')}
           nowLabel={k('strip.now')}
-          accent="gold"
           all={{
             label: k('strip.allYear'),
             value: year ? p.short(year.net) : '—',

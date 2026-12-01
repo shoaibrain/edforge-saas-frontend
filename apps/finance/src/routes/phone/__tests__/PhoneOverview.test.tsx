@@ -1,0 +1,156 @@
+/**
+ * Finance on a phone (#717 A3, M1): three server summaries and none of the
+ * whole-school lists; collected is an amount of billed, never a percentage;
+ * Needs you counts only what the server counts.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  dashboard: { data: undefined as unknown, isError: false, refetch: vi.fn() },
+  dashboardArgs: [] as unknown[][],
+  today: { data: undefined as unknown, isError: false, refetch: vi.fn() },
+  todayArgs: [] as unknown[][],
+  drains: vi.fn(),
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
+  useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), h.dashboard),
+  usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
+  useStudentAccountSummary: () => ({ data: { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false } }),
+  useYearInvoices: h.drains,
+  useSchoolPaymentHistory: h.drains,
+  useSchoolStudentAccounts: h.drains,
+  useSchoolOpenInvoices: h.drains,
+  useSchoolAgreements: h.drains,
+  useFeeStructures: h.drains,
+}))
+vi.mock('../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
+vi.mock('../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
+vi.mock('../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US', timezone: 'Asia/Kathmandu' }),
+  useFinanceSettingsReady: () => true,
+}))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => h.navigate,
+  useSearch: () => ({}),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
+    const text = (plural ?? parent[leaf]) as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+
+import Overview from '../../overview'
+
+const SUMMARY = {
+  totalInvoiced: 2150000,
+  totalCollected: 1460000,
+  outstanding: 690000,
+  overdue: 210000,
+  collectionRate: 68,
+  invoicesByStatus: { issued: 200, paid: 100, partially_paid: 12, overdue: 0 },
+  pastDuePartiallyPaid: { count: 0, amount: 0 },
+  draftTotals: { count: 7, amount: 42000 },
+  paymentsByGateway: {},
+  byFeeType: [],
+  agingReport: [
+    { label: 'Current', minDays: 0, maxDays: 0, count: 120, amount: 480000 },
+    { label: '1-30 days', minDays: 1, maxDays: 30, count: 30, amount: 90000 },
+    { label: '31-60 days', minDays: 31, maxDays: 60, count: 10, amount: 40000 },
+    { label: '61-90 days', minDays: 61, maxDays: 90, count: 25, amount: 50000 },
+    { label: '90+ days', minDays: 91, maxDays: null, count: 16, amount: 30000 },
+  ],
+  monthlyCollections: [],
+  byGradeLevel: [],
+  recentPayments: [],
+  recentInvoices: [],
+  agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
+}
+const TODAY = { completed: { count: 8, amount: 38000 }, partiallyRefunded: { count: 1, amount: 5000, refundedAmount: 1000, netAmount: 4000 }, refunded: { count: 0, amount: 0 }, voided: { count: 0, amount: 0 }, pending: { count: 0, amount: 0 }, failed: { count: 0, amount: 0 }, netCollected: 42000, totalRefunded: 1000, totalCount: 9 }
+
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
+beforeEach(() => {
+  cleanup()
+  h.navigate.mockReset()
+  h.drains.mockReset()
+  h.dashboard = { data: SUMMARY, isError: false, refetch: vi.fn() }
+  h.today = { data: TODAY, isError: false, refetch: vi.fn() }
+  h.dashboardArgs = []
+  h.todayArgs = []
+})
+
+describe('PhoneOverview', () => {
+  it('renders the phone screen with three summary reads and none of the desktop drains', () => {
+    render(<Overview />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Finance' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: en.overviewPage.band })).toBeNull()
+    expect(h.dashboardArgs.at(-1)).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
+    expect(h.todayArgs.at(-1)).toEqual(['s', { from: '2026-11-22', to: '2026-11-22' }])
+    expect(h.drains).not.toHaveBeenCalled()
+    expect(document.querySelector('table')).toBeNull()
+  })
+
+  it('shows collected as an amount of billed, with not due and overdue from the server, and no percentage', () => {
+    render(<Overview />)
+    const year = screen.getByRole('region', { name: 'Collected this year' })
+    expect(year.textContent).toMatch(/14\.6/)
+    expect(year.textContent).toMatch(/of .*21\.5.* billed/)
+    expect(year.textContent).toMatch(/4\.8.* not due yet/)
+    expect(year.textContent).toMatch(/2\.1.* overdue/)
+    expect(document.body.textContent).not.toMatch(/%/)
+    expect(screen.queryByRole('meter')).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it("shows today's total and count only", () => {
+    render(<Overview />)
+    expect(screen.getByRole('link', { name: /Today.*42,000 · 9 payments/ })).toBeTruthy()
+  })
+
+  it('counts only what the server counts under Needs you, and opens the late invoices', () => {
+    render(<Overview />)
+    const late = screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })
+    expect(screen.getByRole('link', { name: /Drafts not issued yet\s*7/ })).toBeTruthy()
+    expect(screen.queryByText(/Families/)).toBeNull()
+    fireEvent.click(late)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices', search: { late: true, month: 'all' } })
+  })
+
+  it('opens Payments, Invoices and Student accounts from the section rows', () => {
+    render(<Overview />)
+    expect(screen.getByRole('link', { name: /Student accounts\s*132 owe/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'Payments' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/payments', search: {} })
+  })
+
+  it('a search opens the student accounts with the query', async () => {
+    render(<Overview />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'asha' } })
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { q: 'asha' } }))
+  })
+
+  it('a failed year read says so with a retry, and an empty day says nothing came in', () => {
+    h.dashboard = { data: undefined, isError: true, refetch: vi.fn() }
+    h.today = { data: { ...TODAY, netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 } }, isError: false, refetch: vi.fn() }
+    render(<Overview />)
+    expect(screen.getByRole('alert').textContent).toContain("This year's figures could not be loaded.")
+    fireEvent.click(screen.getByRole('button', { name: en.overviewPage.retry }))
+    expect(h.dashboard.refetch).toHaveBeenCalled()
+    expect(screen.getByText('Nothing received yet')).toBeTruthy()
+    expect(screen.queryByText(en.overviewPage.phone.needs)).toBeNull()
+  })
+})

@@ -14,6 +14,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
+import { lateText } from '../../shared/late-tone'
 import { openInvoicesOf, owedItems, previousBalanceOf, type OwedItem } from './account-figures'
 import { PhoneOptionalFees } from './PhoneOptionalFees'
 
@@ -60,7 +61,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
   const statusLine =
     account.balance > 0
       ? lateAmount > 0
-        ? <span className="text-[rgb(var(--state-danger-fg))]">{k('late', { amount: formatWhole(lateAmount), count: lateDays })}</span>
+        ? <span className={lateText(lateDays)}>{k('late', { amount: formatWhole(lateAmount), count: lateDays })}</span>
         : null
       : account.balance < 0
         ? <span className="text-[rgb(var(--state-success-fg))]">{k('inCredit', { amount: formatWhole(-account.balance) })}</span>
@@ -68,7 +69,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
 
   const metaOf = (item: OwedItem) => {
     const due = item.dueDate ? k('due', { date: dayLabel(item.dueDate, calendar, lang) }) : ''
-    if (item.state === 'late') return <span className="text-[rgb(var(--state-danger-fg))]">{[due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ')}</span>
+    if (item.state === 'late') return <span className={lateText(item.daysLate)}>{[due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ')}</span>
     return due || undefined
   }
 

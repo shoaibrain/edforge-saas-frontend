@@ -2,12 +2,12 @@
  * A receipt on a phone (#717 spec §5.2): the amount and the amount in words,
  * how and when it was paid, what it was applied to, and the receipt into the
  * parent's hand from the bottom bar (share sheet first, the PDF second).
- * Void stays on the larger screens.
+ * The bar's More menu voids a completed receipt through the shared alert.
  */
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { GroupedList, ListRow, MobileCardRow, MobileCardList, MobilePageFrame, StatusBadge, StickySaveBar, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, ListRow, MobileCardRow, MobileCardList, MobilePageFrame, MoreMenu, StatusBadge, StickySaveBar, type MobilePageBack } from '@edforge/ui'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import type { Receipt } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -24,6 +24,7 @@ export function PhoneReceipt({
   schoolId,
   back,
   format,
+  onVoid,
 }: {
   receipt: Receipt
   shape: ReceiptShape
@@ -31,6 +32,8 @@ export function PhoneReceipt({
   schoolId: string
   back: MobilePageBack
   format: (n: number) => string
+  /** Set while the payment can still be voided. */
+  onVoid?: () => void
 }) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`receiptDetail.phone.${key}`, o)
@@ -45,7 +48,7 @@ export function PhoneReceipt({
 
   const stateLine =
     status === 'cancelled'
-      ? { tone: 'danger' as const, label: t('receiptDetail.state.voided') }
+      ? { tone: 'neutral' as const, label: t('receiptDetail.state.voided') }
       : status === 'refunded' || status === 'partially_refunded'
         ? { tone: 'warning' as const, label: t('receiptDetail.state.refunded') }
         : null
@@ -54,6 +57,7 @@ export function PhoneReceipt({
     <MobilePageFrame
       title={k('title', { number: receipt.receiptNumber })}
       back={back}
+      trailing={onVoid ? <MoreMenu label={t('receiptDetail.moreActions')} items={[{ label: k('void.action'), onSelect: onVoid }]} /> : undefined}
       bottomBar={
         <StickySaveBar
           secondary={{ label: k('download'), onPress: () => download.mutate({ schoolId, paymentId: receipt.paymentId, receiptNumber: receipt.receiptNumber }) }}

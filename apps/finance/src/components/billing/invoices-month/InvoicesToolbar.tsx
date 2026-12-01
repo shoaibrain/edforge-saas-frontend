@@ -3,6 +3,8 @@ import { useTranslation } from '@edforge/i18n'
 import { PillSelect, SearchPill, Tabs, cn, type PillSelectOption } from '@edforge/ui'
 import type { InvoicesSearch, StatusChip } from '../../../lib/finance'
 import type { InvoicesView } from './invoice-view'
+import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../shared/chip-styles'
+import { lateText } from '../../shared/late-tone'
 
 export interface InvoicesToolbarProps {
   search: InvoicesSearch
@@ -15,9 +17,6 @@ export interface InvoicesToolbarProps {
   bsDates: boolean
 }
 
-const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 
 export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions, termOptions, showing, bsDates }: InvoicesToolbarProps) {
   const { t } = useTranslation('payments')
@@ -69,7 +68,7 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
                 key={c.id}
                 type="button"
                 aria-pressed={on}
-                className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
+                className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)}
                 onClick={() => set({ chip: c.id === 'all' ? undefined : c.id, status: undefined, sel: undefined })}
               >
                 {c.label} <b className="font-semibold tabular-nums opacity-80">{view.chips[c.id]}</b>
@@ -84,12 +83,12 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
           className={cn(
             CHIP,
             search.late
-              ? 'border-transparent bg-[rgb(var(--crayon-red-soft))] font-semibold text-[rgb(var(--crayon-red-ink))]'
-              : 'border-[rgb(var(--crayon-red)/0.6)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--crayon-red-ink))]',
+              ? 'border-transparent bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]'
+              : 'border-[rgb(var(--state-warning-mark)/0.6)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--state-warning-fg))]',
           )}
           onClick={() => set({ late: search.late ? undefined : true, sel: undefined })}
         >
-          <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--crayon-red))]" />
+          <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-warning-mark))]" />
           {k('chips.late')} <b className="font-semibold tabular-nums">{view.lateCount}</b>
         </button>
         <span className="flex-1" />
@@ -105,7 +104,7 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
         </span>
         <span className="inline-flex items-center gap-2">
           <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
-          <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('table.daysLate', { count: 12 })}</b>
+          <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
           {k('key.lateText')}
         </span>
         {bsDates && <span className="ml-auto">{k('key.datesBs')}</span>}

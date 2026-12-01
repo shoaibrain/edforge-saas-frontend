@@ -671,9 +671,6 @@
     "gateway": "Gateway",
     "date": "Date",
     "voidPayment": "Void Payment",
-    "voidDescription": "This will reverse the ledger entry and restore the amount due on the invoice. This action cannot be undone.",
-    "voidReason": "Reason for voiding *",
-    "voidReasonPlaceholder": "e.g. Duplicate payment, data entry error",
     "refundPayment": "Refund Payment",
     "refundPartial": "Refund (Partial)",
     "originalAmount": "Original amount",
@@ -1373,7 +1370,18 @@
       "appliedTo": "Applied to",
       "discount": "{{amount}} discount",
       "previousDues": "Previous dues",
-      "invoice": "Invoice"
+      "invoice": "Invoice",
+      "void": {
+        "action": "Void receipt",
+        "title": "Void receipt {{number}}?",
+        "titleNoNumber": "Void this receipt?",
+        "body": "{{amount}} goes back on {{name}}'s account as owed. This can't be undone.",
+        "bodyMany": "{{amount}} goes back on the accounts of {{names}} as owed. This can't be undone.",
+        "bodyNoName": "{{amount}} goes back on the student's account as owed. This can't be undone.",
+        "reason": "Reason",
+        "reasonPlaceholder": "Reason, for example: wrong student",
+        "confirm": "Void Receipt"
+      }
     },
     "backToPayments": "Back to Payments",
     "backToInvoice": "Back to invoice",
@@ -1646,6 +1654,18 @@
     "outsideBsRange": "BS: outside the supported calendar range"
   },
   "invoicesMonth": {
+    "phone": {
+      "back": "Finance",
+      "dueIn": "Due in {{month}}",
+      "allYear": "All of {{year}}",
+      "changeMonth": "Change month, now {{month}}",
+      "summary_one": "{{count}} invoice · {{amount}} still owed",
+      "summary_other": "{{count}} invoices · {{amount}} still owed",
+      "late": "Late · {{count}}",
+      "search": "Student or invoice number",
+      "due": "due {{date}}",
+      "yearsFailed": "The academic years could not be loaded."
+    },
     "quick": {
       "label": "Invoice quick look",
       "close": "Close quick look",
@@ -1863,6 +1883,24 @@
     }
   },
   "paymentsMonth": {
+    "phone": {
+      "back": "Finance",
+      "allYear": "All of {{year}}",
+      "changeMonth": "Change month, now {{month}}",
+      "summary_one": "{{amount}} from {{count}} payment",
+      "summary_other": "{{amount}} from {{count}} payments",
+      "search": "Student or receipt number",
+      "refunded": "refunded",
+      "twice": "maybe recorded twice",
+      "yearsFailed": "The academic years could not be loaded.",
+      "flags": {
+        "label": "Show",
+        "all": "Every payment",
+        "twice": "Maybe recorded twice",
+        "refunded": "Part refunded",
+        "voided": "Voided"
+      }
+    },
     "band": "Payments by month",
     "period": {
       "allYear": "All of {{year}}",
@@ -3603,6 +3641,28 @@
     "counting": "Counting this year's bills for this fee…"
   },
   "overviewPage": {
+    "phone": {
+      "title": "Finance",
+      "caption": "year {{year}}",
+      "search": "Find a student to take a payment",
+      "collected": "Collected this year",
+      "ofBilled": "of {{amount}} billed",
+      "notDue": "{{amount}} not due yet",
+      "overdue": "{{amount}} overdue",
+      "yearFailed": "This year's figures could not be loaded.",
+      "yearsFailed": "The academic years could not be loaded.",
+      "today": "Today",
+      "todayLine_one": "{{amount}} · {{count}} payment",
+      "todayLine_other": "{{amount}} · {{count}} payments",
+      "todayNone": "Nothing received yet",
+      "todayFailed": "Today's payments could not be loaded.",
+      "needs": "Needs you",
+      "over60": "Invoices more than 60 days late",
+      "drafts": "Drafts not issued yet",
+      "pages": "Finance pages",
+      "owing_one": "{{count}} owes",
+      "owing_other": "{{count}} owe"
+    },
     "title": "Finance overview",
     "band": "Money in, billing, and what is owed",
     "error": "The overview couldn't be loaded.",
@@ -3638,8 +3698,7 @@
       "label": "Money in · {{period}}",
       "unit_one": "1 payment",
       "unit_other": "{{count}} payments",
-      "cheques": "Counts cheques before they clear",
-      "none": "Nothing received"
+      "cheques": "Counts cheques before they clear"
     },
     "methods": {
       "cash": "Cash",
