@@ -89,7 +89,7 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
-| BE-01 | P1 | Spike: one family model (children, guardians, payer) across academics and finance | backend `academics/src/families`, `students/*guardian*`, `shared-contacts.ts`; `finance/src/agreements`, `family-billing`, `discount-rules/sibling-count.resolver.ts` | R3-7, [family-guardian-spike.md](family-guardian-spike.md) | M | An ADR and a sized plan for the six spike questions; dry-run counts on internal-dev; no production change |
+| BE-01 | P1 | Spike: one family model (children, guardians, payer) across academics and finance (shoaibrain/edforge#1602) | backend `academics/src/families`, `students/*guardian*`, `shared-contacts.ts`; `finance/src/agreements`, `family-billing`, `discount-rules/sibling-count.resolver.ts` | R3-7, [family-guardian-spike.md](family-guardian-spike.md) | M | An ADR and a sized plan for the six spike questions; dry-run counts on internal-dev; no production change |
 
 ## Cross-cutting
 

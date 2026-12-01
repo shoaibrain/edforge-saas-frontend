@@ -6,7 +6,7 @@ The CEO's comments on round 3 (S3 Families, S4 Guardians):
 - Siblings and finance agreements also hang off the family and guardian.
 - The backend needs a thorough audit and a spike before the screens settle.
 
-This note records what the code does today (backend `origin/main` @ `36fc2b7c`) and the questions the spike has to answer. The **draft issue** at the end is ready to file on `shoaibrain/edforge`.
+This note records what the code does today (backend `origin/main` @ `36fc2b7c`) and the questions the spike has to answer. The spike is filed as **shoaibrain/edforge#1602**; the draft text is kept at the end for reference.
 
 ## What the backend has today
 
