@@ -24,7 +24,7 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   disabled?: boolean
 }) {
   const cls = cn(
-    'inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl py-1 pl-1 pr-3.5 text-sm font-semibold transition-shadow disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4',
+    'inline-flex h-10 shrink-0 items-center gap-2 max-lg:h-11 whitespace-nowrap rounded-xl py-1 pl-1 pr-3.5 text-sm font-semibold transition-shadow disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4',
     solid ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]' : cn(SOFT.action, 'hover:shadow-[inset_0_0_0_1.5px_currentColor]'),
     FOCUS,
   )
@@ -62,13 +62,18 @@ export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: numb
 
 type LegendItem = { label: ReactNode; count?: ReactNode } & ({ tone: StackPart['tone']; fill?: never } | { fill: string; tone?: never })
 
-/** The key under a bar: the dot (a StackBar tone, drawn by the bar itself so the two match, or a SeriesBar fill), the words, the count in bold. */
+/**
+ * The key under a bar: the dot (a StackBar tone, drawn by the bar itself so
+ * the two match, or a SeriesBar fill), the words, the count in bold. Under
+ * 1024 px it reads as one line, the dots dropped for " · " (live audit L-06).
+ */
 export function Legend({ items }: { items: ReadonlyArray<LegendItem> }) {
   return (
-    <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
+    <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))] max-lg:gap-x-1.5">
       {items.map((it, i) => (
         <span key={i} className="inline-flex items-center gap-1.5">
-          {it.tone ? <span className="block w-2 [&>span]:h-2" aria-hidden="true"><StackBar parts={[{ value: 1, tone: it.tone }]} label="" /></span> : <i className={cn('block h-2 w-2 rounded-full', it.fill)} aria-hidden="true" />}
+          {i > 0 && <span className="hidden max-lg:inline" aria-hidden="true">·</span>}
+          {it.tone ? <span className="block w-2 max-lg:hidden [&>span]:h-2" aria-hidden="true"><StackBar parts={[{ value: 1, tone: it.tone }]} label="" /></span> : <i className={cn('block h-2 w-2 rounded-full max-lg:hidden', it.fill)} aria-hidden="true" />}
           {it.label}
           {it.count !== undefined && <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{it.count}</b>}
         </span>
@@ -106,7 +111,7 @@ export function PCard({ title, caption, aside, tint, children, className, bodyCl
 
 /** A quiet link in a card head or a band caption. */
 export function HeadLink({ children, onClick, href }: { children: ReactNode; onClick?: () => void; href?: string }) {
-  const cls = cn('font-semibold text-[rgb(var(--text-primary))] hover:underline', FOCUS)
+  const cls = cn('font-semibold text-[rgb(var(--text-primary))] hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center', FOCUS)
   return href ? <a className={cls} href={href}>{children}</a> : <button type="button" className={cls} onClick={onClick}>{children}</button>
 }
 

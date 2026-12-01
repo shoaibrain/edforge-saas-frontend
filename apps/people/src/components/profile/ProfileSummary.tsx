@@ -143,7 +143,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                           <span className="block text-xs text-[rgb(var(--text-secondary))]">{id ? t(/section|सेक्सन/i.test(id) ? 'profile.rooms.lineNamed' : 'profile.rooms.line', { id, n: n(students ?? 0) }) : t('profile.rooms.lineNoId', { n: n(students ?? 0) })}</span>
                         </span>
                         {students !== undefined && c.maxEnrollment ? (
-                          <span className="hidden items-center gap-2.5 sm:flex" role="img" aria-label={t('profile.rooms.fill', { n: students, max: c.maxEnrollment })}>
+                          <span className="hidden items-center gap-2.5 sm:flex" role="img" aria-label={t('profile.rooms.fill', { n: n(students), max: c.maxEnrollment == null ? c.maxEnrollment : n(c.maxEnrollment) })}>
                             <span className="block h-1.5 w-20 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
                               <span className="block h-full rounded-full bg-[rgb(var(--area-people))]" style={{ width: `${Math.min(100, (students / c.maxEnrollment) * 100)}%` }} />
                             </span>

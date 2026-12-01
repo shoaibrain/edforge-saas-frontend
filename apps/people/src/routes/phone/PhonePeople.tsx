@@ -48,6 +48,7 @@ export function PhonePeople() {
   const away = awayToday(rows)
   const needs = isLead ? byUrgency(needsYou(rows, leaves)) : []
   const load = periodLoad(rows)
+  const bands = load?.bands ?? null
   const month = monthLabel(schoolMonthOf(today, calendarKindOf(calendar)), ne ? 'ne' : 'en').split(' ')[0]
 
   const dayLine = day
@@ -91,26 +92,38 @@ export function PhonePeople() {
         />
       ) : (
         <>
-          <GroupedList aria-label={t('peopleOverview.phone.inToday')}>
-            <ListRow
-              leading={
-                <Ring
-                  percentage={staffToday ? (inToday / staffToday) * 100 : 0}
-                  size={56}
-                  strokeWidth={7}
-                  tone="people"
-                  label={t('peopleOverview.phone.ringLabel', { n: inToday, of: staffToday })}
-                />
-              }
-              title={
-                <span className="flex flex-col">
-                  <span className="text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.phone.inToday')}</span>
-                  <span className="text-xl font-bold">{t('peopleOverview.phone.ofStaff', { n: n(inToday), of: n(staffToday) })}</span>
-                  {dayLine.some(Boolean) && <span className="text-sm text-[rgb(var(--text-secondary))]">{dayLine.filter(Boolean).join(' · ')}</span>}
-                </span>
-              }
-              {...(attendanceOn ? push({ to: '/attendance', search: {} }) : push({ to: '/staff', search: { chip: 'leave' } }))}
-            />
+          <GroupedList aria-label={attendanceOn ? t('peopleOverview.phone.inToday') : t('staffList.title')}>
+            {attendanceOn ? (
+              <ListRow
+                leading={
+                  <Ring
+                    percentage={staffToday ? (inToday / staffToday) * 100 : 0}
+                    size={56}
+                    strokeWidth={7}
+                    tone="people"
+                    label={t('peopleOverview.phone.ringLabel', { n: n(inToday), of: n(staffToday) })}
+                  />
+                }
+                title={
+                  <span className="flex flex-col">
+                    <span className="text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.phone.inToday')}</span>
+                    <span className="text-xl font-bold">{t('peopleOverview.phone.ofStaff', { n: n(inToday), of: n(staffToday) })}</span>
+                    {dayLine.some(Boolean) && <span className="text-sm text-[rgb(var(--text-secondary))]">{dayLine.filter(Boolean).join(' · ')}</span>}
+                  </span>
+                }
+                {...push({ to: '/attendance', search: {} })}
+              />
+            ) : (
+              <ListRow
+                title={
+                  <span className="flex flex-col">
+                    <span className="text-xl font-bold">{t('peopleOverview.phone.staffCount', { n: n(counts.onStaff) })}</span>
+                    {dayLine.some(Boolean) && <span className="text-sm text-[rgb(var(--text-secondary))]">{dayLine.filter(Boolean).join(' · ')}</span>}
+                  </span>
+                }
+                {...push({ to: '/staff', search: {} })}
+              />
+            )}
             {away.length > 0 && (
               <ListRow
                 leading={<AvatarStack people={away.map((r) => ({ name: r.name, src: avatarUrl('staff', r.id) }))} max={3} label={t('peopleOverview.phone.awayLabel', { count: away.length, n: n(away.length) })} />}
@@ -134,21 +147,30 @@ export function PhonePeople() {
 
           {load && (
             <GroupedList header={t('peopleOverview.phone.load')}>
-              <ListRow title={<span className="font-semibold">{t('peopleOverview.phone.loadSentence', { count: load.high, n: n(load.high) })}</span>} />
-              <li className="flex flex-col gap-2.5 px-4 pb-3.5 pt-1">
-                {(['high', 'mid', 'low'] as const).map((b) => (
-                  <span key={b} className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-base">
-                    <span className="text-[rgb(var(--text-secondary))]">{t(`peopleOverview.phone.loadBand.${b}`)}</span>
-                    <Meter value={load[b]} max={load.high + load.mid + load.low} tone="people" label={`${t(`peopleOverview.phone.loadBand.${b}`)}: ${load[b]}`} />
-                    <b className="text-end tabular-nums">{n(load[b])}</b>
-                  </span>
-                ))}
-              </li>
+              {bands ? (
+                <>
+                  <ListRow title={<span className="font-semibold">{t('peopleOverview.phone.loadSentence', { count: bands.high, n: n(bands.high) })}</span>} />
+                  <li className="flex flex-col gap-2.5 px-4 pb-3.5 pt-1">
+                    {(['high', 'mid', 'low'] as const).map((b) => (
+                      <span key={b} className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-base">
+                        <span className="text-[rgb(var(--text-secondary))]">{t(`peopleOverview.phone.loadBand.${b}`)}</span>
+                        <Meter value={bands[b]} max={load.timetabled} tone="people" label={`${t(`peopleOverview.phone.loadBand.${b}`)}: ${n(bands[b])}`} />
+                        <b className="text-end tabular-nums">{n(bands[b])}</b>
+                      </span>
+                    ))}
+                  </li>
+                </>
+              ) : (
+                <ListRow
+                  title={<span className="font-semibold">{t('peopleOverview.phone.timetabled', { count: load.timetabled, n: n(load.timetabled), of: n(load.teachers) })}</span>}
+                  subtitle={t('peopleOverview.phone.timetabledSub')}
+                />
+              )}
             </GroupedList>
           )}
 
           <GroupedList aria-label={t('peopleOverview.phone.sections')}>
-            <ListRow title={t('staffList.title')} value={n(counts.onStaff)} {...push({ to: '/staff', search: {} })} />
+            {attendanceOn && <ListRow title={t('staffList.title')} value={n(counts.onStaff)} {...push({ to: '/staff', search: {} })} />}
             {isLead && <ListRow title={t('leaveBoard.title')} value={month} {...push({ to: '/leave', search: {} })} />}
             {attendanceOn && (
               <ListRow

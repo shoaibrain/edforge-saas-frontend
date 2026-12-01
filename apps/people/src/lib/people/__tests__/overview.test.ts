@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
-import { awayToday, buildRoster, comingUp, needsYou } from '..'
+import { awayToday, buildRoster, comingUp, needsYou, periodLoad } from '..'
 
 const TODAY = '2026-11-27'
 const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
@@ -54,5 +54,21 @@ describe('overview lists', () => {
 
   it('lists who is away today, soonest back first', () => {
     expect(awayToday(rows).map((r) => r.id)).toEqual(['anita', 'manisha'])
+  })
+})
+
+describe('periodLoad', () => {
+  const t = (id: string) => s(id, { role: 'teacher' })
+  const room = (id: string, periods: number) => ({ sectionId: `s-${id}`, primaryTeacherId: id, meetings: Array.from({ length: periods }, () => ({})) }) as never
+
+  it('is null with no teachers on staff', () => {
+    expect(periodLoad(buildRoster({ staff: [s('x')], schoolId: 'sch', today: TODAY }))).toBeNull()
+  })
+
+  it('holds the bands back until at least half the teachers have a timetable', () => {
+    const rows = buildRoster({ staff: [t('a'), t('b'), t('c')], schoolId: 'sch', sections: [room('a', 22)], today: TODAY })
+    expect(periodLoad(rows)).toEqual({ teachers: 3, timetabled: 1, bands: null })
+    const most = buildRoster({ staff: [t('a'), t('b'), t('c')], schoolId: 'sch', sections: [room('a', 22), room('b', 12)], today: TODAY })
+    expect(periodLoad(most)).toEqual({ teachers: 3, timetabled: 2, bands: { high: 1, mid: 1, low: 0 } })
   })
 })

@@ -34,7 +34,7 @@ describe('leave board', () => {
   it('counts approved leave only as away, hatches waiting, skips days off', () => {
     const fri = board.strip.find((d) => d.day === TODAY)!
     expect([fri.away, fri.waiting, fri.today]).toEqual([1, 1, true])
-    expect(fri.marks.find((m) => m.leaveId === 'c')).toEqual({ hue: 'orange', waiting: true, half: true, leaveId: 'c' })
+    expect(fri.marks.find((m) => m.leaveId === 'c')).toEqual({ series: 'sick', waiting: true, half: true, leaveId: 'c' })
     const sat = board.strip.find((d) => d.day === '2026-11-28')!
     expect([sat.off, sat.away, sat.marks.length]).toEqual([true, 0, 0])
     expect(board.awayToday).toBe(1)

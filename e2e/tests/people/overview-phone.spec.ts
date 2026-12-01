@@ -6,11 +6,12 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('People on a phone (P1)', () => {
-  test('who is in today, what needs you, and the sections @phone', async ({ page }) => {
+  test('the staff count (attendance off), what needs you, and the sections @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people')
-    await expect(page.getByRole('region', { name: 'In today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Staff', exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Needs you' }).getByRole('link').first()).toContainText('Left, but can still sign in')
+    await expect(page.getByText('In today')).toHaveCount(0)
     await expect(page.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
@@ -24,7 +25,7 @@ test.describe('People on a phone (P1)', () => {
     })
     await mockPeopleApi(page)
     await page.goto('/people')
-    await expect(page.getByRole('region', { name: 'In today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Staff', exact: true })).toBeVisible()
     expect(asked).toHaveLength(0)
   })
 })

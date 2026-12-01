@@ -44,6 +44,9 @@ const COMING_ICON: Record<ComingUp['kind'], ReactNode> = {
 const LOAD_KEYS = ['none', 'oneTwo', 'threeFour', 'fiveSix', 'sevenPlus'] as const
 const INVITE_DAYS = 7
 const ROW = 'flex items-center gap-3.5 px-4 py-3'
+/** 768–1023 px (iPad portrait) keeps this layout but reads at 16 px with 44 px targets (live audit L-06). */
+const TABLET = 'max-lg:[&_.text-xs]:text-base max-lg:[&_.text-xs]:leading-6 max-lg:[&_.text-sm]:text-base max-lg:[&_.text-sm]:leading-6'
+const TARGET = 'max-lg:h-11 max-lg:px-4'
 
 /** A card row: an icon tile, a sentence and the detail under it, then whatever sits on the right. */
 function TileRow({ tone, icon, title, sub, children }: { tone: Tone; icon: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
@@ -175,7 +178,7 @@ function DesktopOverview() {
   const missing = counts.onStaff - counts.setUp
   const coverRooms = away.reduce((sum, r) => sum + r.teaching.classrooms.length, 0)
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div className={cn('flex flex-col gap-5 p-6', TABLET)}>
       <h1 className="sr-only">{t('peopleOverview.title')}</h1>
       {leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       <PulseBand
@@ -215,8 +218,8 @@ function DesktopOverview() {
             unit={t('peopleOverview.setUpUnit', { n: n(counts.onStaff) })}
             caption={missing > 0 ? (counts.cantSignIn * 2 >= missing ? t('peopleOverview.loginGap', { n: n(counts.cantSignIn) }) : t('peopleOverview.stepGap', { n: n(missing) })) : undefined}
           >
-            <StackBar label={t('staffList.band.setUpBar', { ready: counts.setUp, missing })} parts={[{ value: counts.setUp, tone: 'done' }, { value: missing, tone: 'part' }]} />
-            <Legend items={[{ tone: 'done', label: t('peopleOverview.fully'), count: n(counts.setUp) }, { tone: 'part', label: t('peopleOverview.missing'), count: n(missing) }]} />
+            <StackBar label={t('staffList.band.setUpBar', { ready: n(counts.setUp), missing: n(missing) })} parts={[{ value: counts.setUp, tone: 'done' }, { value: missing, tone: 'rest' }]} />
+            <Legend items={[{ tone: 'done', label: t('peopleOverview.fully'), count: n(counts.setUp) }, { tone: 'rest', label: t('peopleOverview.missing'), count: n(missing) }]} />
           </PulseSection>
         )}
         {isLead && (
@@ -228,7 +231,7 @@ function DesktopOverview() {
             caption={counts.mfaOn === null ? undefined : t('peopleOverview.mfa', { on: n(counts.mfaOn), n: n(counts.login.active) })}
           >
             <StackBar
-              label={t('peopleOverview.loginBar', { active: counts.login.active, invited: counts.login.invited, none: counts.login.none, disabled: counts.login.disabled })}
+              label={t('peopleOverview.loginBar', { active: n(counts.login.active), invited: n(counts.login.invited), none: n(counts.login.none), disabled: n(counts.login.disabled) })}
               parts={[{ value: counts.login.active, tone: 'done' }, { value: counts.login.invited, tone: 'blue' }, { value: counts.login.none, tone: 'rest' }, { value: counts.login.disabled, tone: 'red' }]}
             />
             <Legend
@@ -257,7 +260,7 @@ function DesktopOverview() {
                     const text = needText(need)
                     return (
                       <TileRow key={need.kind} tone={needTone(need.kind)} icon={NEED_ICON[need.kind]} title={text.title} sub={text.sub}>
-                        <Link {...needLink(need)} className={tonal(need.kind === 'leftlogin' ? 'danger' : 'action')}>{needDo(need)}</Link>
+                        <Link {...needLink(need)} className={cn(tonal(need.kind === 'leftlogin' ? 'danger' : 'action'), TARGET)}>{needDo(need)}</Link>
                       </TileRow>
                     )
                   })}
@@ -309,7 +312,7 @@ function DesktopOverview() {
                   return (
                     <TileRow key={`${c.kind}-${c.staffId}-${c.date}`} tone="neutral" icon={COMING_ICON[c.kind]} title={text.title} sub={text.sub}>
                       <span className="hidden shrink-0 text-sm text-[rgb(var(--text-secondary))] sm:inline">{format(c.date, 'monthDay')}</span>
-                      <Link {...comingLink(c)} className={tonal('action')}>{t(`peopleOverview.coming.do.${c.kind}`)}</Link>
+                      <Link {...comingLink(c)} className={cn(tonal('action'), TARGET)}>{t(`peopleOverview.coming.do.${c.kind}`)}</Link>
                     </TileRow>
                   )
                 })}
