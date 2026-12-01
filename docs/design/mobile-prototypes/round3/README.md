@@ -36,6 +36,13 @@ Every name, school and number is made up. These are design references, not produ
 | I1 | School health: continuous SABER self-assessment | new screen (shell) | `screens/SchoolHealth.png` | §11.17 | IN-01 |
 | I2 | Live attendance strip, compact and expanded | `/home` header | `screens/LiveAttendance.png` | §11.18 | IN-02 |
 | I3 | Alert: void a receipt | `/finance/payments/$id/receipt` | `screens/VoidReceipt.png` | §11.18 | IN-04 |
+| P1 | People: who is in today (People ring), Needs you (most urgent first), teaching load, sections | `/people` | `screens/PeopleOverview.png` | §5.4, §11.19 | PE-04 |
+| P2 | Staff list: search and filters, Needs attention, rows grouped by job with exception badges only | `/people/staff` | `screens/StaffList.png` | §5.4 | PE-04, XC-07 |
+| P3 | One person: header with status, Call / Message / Record leave, Set up 3 of 4, Records | `/people/staff/$staffId` | `screens/Person.png` | §5.4 | PE-05 |
+| P4 | Sign-in and roles: sign-in state, what they do at school vs what they can open in EdForge | `/people/staff/$staffId?tab=access` | `screens/PersonRoles.png` | §5.4 | PE-05 |
+| P5 | Leave board with the decision sheet open: request, reason, classes needing cover, this year, Approve / Turn down | `/people/leave` | `screens/LeaveBoard.png` | §5.4 | PE-06 |
+| P6 | Record or request leave: who, type, full or half day, BS dates with school days counted, reason | `/people/leave?rec=true` | `screens/RecordLeave.png` | §5.4 | PE-06 |
+| P7 | Staff attendance: P / L / ½ / A at 44px each, leave locked in, save bar with counts | `/people/attendance` | `screens/StaffAttendance.png` | §5.4 | PE-01 |
 | F1 | Take attendance: one top bar, back names the class, locked rows | `/academics/classrooms/$id?tab=progress&mode=attendance` | `screens/AttendanceFix.png` | §11.10 | AC-08 |
 
 ## Notes for the implementing agents
@@ -67,6 +74,7 @@ Comment on the canvas, or in the session. Each round updates the canvas, re-expo
 | Round | Date | What changed |
 | --- | --- | --- |
 | 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |
+| 4.0 | 1 Dec 2026 | People module (round 4): overview, staff list, person, sign-in and roles, leave board with the decision sheet, record leave, staff attendance. Built to §5.4 and the approved colour system (People plum only on its own data; teal only for actions; neutral faces). |
 | 3.4 | 1 Dec 2026 | Colour revision after an independent colour and chart review (`hig-audit/color-review.md`): teal for actions only; area colours on tiles, charts and the light Today moment card; late under 60 days is amber; neutral avatars and info chips; status marks that pass 3:1; SABER levels on a slate ramp. §11.19. |
 | 3.3 | 30 Nov 2026 | CEO comments: "Finance", not "Money" (R3-6); one family concept, with Guardians folded into a family screen (R3-7, backend spike BE-01); organization-admin callout on the Schools hub (add schools now; one curriculum and shared fee structures marked Coming). |
 | 3.2 | 30 Nov 2026 | CEO comments and references: Your school for one-school admins (T2b); the Academics overview follows the school year with per-person arrange (T3, T3b); School health as a continuous SABER assessment (I1); live strip (I2) and alert (I3) from the Live Activities, Notifications, Alerts, Controls and Top Shelf guidelines. §11.16–§11.18. |

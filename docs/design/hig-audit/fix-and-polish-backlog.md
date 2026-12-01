@@ -45,7 +45,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 
 ## People (M4)
 
-§5.4 is the blueprint. These are the revision 3 additions.
+§5.4 is the blueprint, drawn in round 4 (screens P1 to P7 in `mobile-prototypes/round3`). These are the revision 3 additions.
 
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
