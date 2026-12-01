@@ -181,6 +181,7 @@ A segmented control switches views of the same content (Month | Agenda). Day pil
 | Exam days and papers | `--area-academics-*` (violet band, tag) | Academics' own data |
 | Staff days | `--area-people-*` (plum dot, chip) | People's own data |
 | School events | `--state-neutral-mark` dot | Neutral information |
+| How events sit in a month cell (C11) | A multi-day block (an exam week) is one continuous soft band in its area colour, rounded only at its two ends and labelled once per week row. A single-day event is a dot, its time and its title, with no fill. A staff day is a soft plum pill. A closed day fills the whole cell. **No coloured stripe down one edge of a chip, card or cell, anywhere** (the same rule as the Now state) | Reads like a calendar, not a list of cards. The band shows the span at a glance; dots keep busy days quiet |
 | Holidays and closed days | `--background-tertiary` fill, `--text-tertiary` number, the word "Closed" | Absence, said in words |
 | Saturday (weekly day off) | `--text-tertiary` number, no fill | Different from a holiday |
 | Clash | `--state-danger-*` with the reason in words | An error that blocks saving (server `SECTION_TEACHER_CLASH`) |

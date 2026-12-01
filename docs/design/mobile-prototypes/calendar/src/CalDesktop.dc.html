@@ -37,10 +37,14 @@ a{color:var(--tint);text-decoration:none}
 .d.today .n{background:var(--today);color:var(--ontoday)}
 .d.sel{box-shadow:inset 0 0 0 2px var(--tint)}
 .chip{font-size:12px;font-weight:600;padding:4px 7px;border-radius:6px;line-height:1.25}
-.c-ex{background:var(--acs);color:var(--aci);box-shadow:inset 3px 0 0 var(--ac)}
-.c-exc{background:var(--acs);color:transparent;margin:0 -9px;border-radius:0}
+.c-ex{background:var(--acs);color:var(--aci);min-height:24px;white-space:nowrap}
+.exs{border-radius:6px 0 0 6px;margin-right:-9px}
+.exm{border-radius:0;margin:0 -9px}
+.exe{border-radius:0 6px 6px 0;margin-left:-9px}
+.ex1{border-radius:6px}
 .c-st{background:var(--pes);color:var(--pei)}
-.c-ev{background:var(--track);color:var(--l1);box-shadow:inset 3px 0 0 var(--nm)}
+.c-ev{position:relative;background:transparent;color:var(--l1);font-weight:500;padding:2px 0 2px 14px}
+.c-ev::before{content:'';position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--nm)}
 .c-cl{background:transparent;color:var(--l2);padding-left:0}
 .c-off{background:transparent;color:var(--l3);font-weight:500;padding-left:0}
 .side{flex:none;width:300px;display:flex;flex-direction:column;gap:14px}
@@ -103,8 +107,8 @@ a{color:var(--tint);text-decoration:none}
 class Component extends DCLogic {
   renderVals() {
     const ev = {
-      2: ['c-ex', 'Unit test 3'], 3: ['c-exc', '·'], 4: ['c-exc', '·'], 5: ['c-exc', '·'], 7: ['c-ex', 'Unit test 3'],
-      19: ['c-ev', 'Parent–teacher meeting'], 24: ['c-st', 'Staff training · students off'], 28: ['c-cl', 'Bibah Panchami · closed'],
+      2: ['c-ex exs', 'Unit test 3'], 3: ['c-ex exm', ''], 4: ['c-ex exm', ''], 5: ['c-ex exe', ''], 7: ['c-ex ex1', 'Unit test 3 ends'],
+      19: ['c-ev', '1:15 Parent–teacher meeting'], 24: ['c-st', 'Staff training · students off'], 28: ['c-cl', 'Bibah Panchami · closed'],
     };
     const wd = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const cells = [{ cls: 'out', n: '30', ad: 'Nov 15', chip: 'c-off', text: '', chip2: 'c-off', text2: '', aria: '30 Kartik' }];
