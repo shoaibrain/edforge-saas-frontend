@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exam routine · desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--tsoft:#DCEDEE;--tink:#1F4F56;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--sbg:#DDF3E3;--sfg:#1A6E37;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.rail{flex:none;width:208px;background:var(--cell);border-right:1px solid var(--sep);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.nav{height:40px;border-radius:9px;display:flex;align-items:center;padding:0 12px;font-size:15px;color:var(--l1)}
+.nav.on{background:var(--tsoft);color:var(--tink);font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--sep)}
+.tabs a{height:42px;display:flex;align-items:center;padding:0 14px;font-size:15px;color:var(--l2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--l1);font-weight:600;border-color:var(--l1)}
+.m{display:grid;grid-template-columns:120px 1.1fr repeat(5,1fr) repeat(2,1fr);gap:4px}
+.hd{height:40px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--l2);padding-left:10px}
+.dt{height:96px;display:flex;flex-direction:column;justify-content:center;padding-left:6px;line-height:1.2}
+.dt b{font-size:22px}
+.dt span{font-size:12px;color:var(--l2)}
+.p{height:96px;border-radius:10px;background:var(--cell);padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--l2);box-shadow:inset 3px 0 0 var(--ac);overflow:hidden}
+.p b{font-size:15px;color:var(--l1)}
+.p.unset{background:transparent;box-shadow:inset 0 0 0 1.5px #B9C6C2;color:var(--l3);justify-content:center}
+.p.unset b{color:var(--l2);font-weight:600}
+.s5{grid-column:span 5}.s2{grid-column:span 2}
+</style>
+</helmet>
+<div class="r" style="width:1440px;height:900px;">
+  <nav class="rail" aria-label="Academics">
+    <div style="padding:2px 12px 14px;"><div style="font-size:17px;font-weight:700;">EdForge</div><div style="font-size:13px;color:var(--l2);">Hillside School</div></div>
+    <a class="nav" href="#">Overview</a><a class="nav" href="#">Students</a><a class="nav" href="#">Classrooms</a><a class="nav" href="#">Timetable</a><a class="nav on" href="#" aria-current="page">Exams</a><a class="nav" href="#">Calendar</a>
+  </nav>
+  <div style="flex:1;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:14px;">
+    <a href="#" style="font-size:15px;">‹ Exams</a>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;">
+      <div><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">Third term exam</h1><p style="margin:2px 0 0;font-size:14px;color:var(--l2);">Scheduled · 24 to 29 Magh (Feb 7 to 12, 2027) · Grades 1 to 10 · 56 of 57 papers have a date</p></div>
+      <button style="height:40px;border:0;border-radius:10px;background:var(--tint);padding:0 16px;font:600 14px Inter,sans-serif;color:#FFFFFF;">Edit routine</button>
+    </div>
+    <nav class="tabs" aria-label="Exam sections"><a href="#">Overview</a><a href="#" aria-current="page">Routine</a><a href="#">Subjects</a><a href="#">Marks</a><a href="#">Result cards</a></nav>
+    <div role="grid" aria-label="Exam routine, days by grade" class="m">
+      <span class="hd">Day</span><span class="hd">Grades 1 to 3</span><span class="hd">Grade 4</span><span class="hd">Grade 5</span><span class="hd">Grade 6</span><span class="hd">Grade 7</span><span class="hd">Grade 8</span><span class="hd">Grade 9</span><span class="hd">Grade 10</span>
+
+      <span class="dt"><b>24</b><span>Sunday · Feb 7</span></span>
+      <span class="p"><b>English</b>10:00 to 11:30<br>Rooms 1 to 3</span><span class="p s5"><b>English</b>10:00 to 1:00 · full marks 75<br>Hall, Room 12, Room 14</span><span class="p s2"><b>English</b>10:00 to 1:15 · full marks 100<br>Hall</span>
+
+      <span class="dt"><b>25</b><span>Monday · Feb 8</span></span>
+      <span class="p"><b>Nepali</b>10:00 to 11:30<br>Rooms 1 to 3</span><span class="p s5"><b>Nepali</b>10:00 to 1:00 · full marks 75<br>Hall, Room 12, Room 14</span><span class="p s2"><b>Nepali</b>10:00 to 1:15 · full marks 100<br>Hall</span>
+
+      <span class="dt"><b>26</b><span>Tuesday · Feb 9</span></span>
+      <span class="p"><b>Maths</b>10:00 to 11:30<br>Rooms 1 to 3</span><span class="p s5"><b>Maths</b>10:00 to 1:00 · full marks 100<br>Hall, Room 12, Room 14</span><span class="p s2"><b>Maths</b>10:00 to 1:15 · full marks 100<br>Hall</span>
+
+      <span class="dt"><b>27</b><span>Wednesday · Feb 10</span></span>
+      <span class="p"><b>Our surroundings</b>10:00 to 11:30<br>Rooms 1 to 3</span><span class="p s5"><b>Science</b>10:00 to 12:30 theory · 1:30 to 2:30 practical<br>Hall, Room 12, Room 14 · Lab 1 and Lab 2</span><span class="p s2"><b>Science</b>10:00 to 1:15 · practical on 1 Falgun<br>Hall · Lab 2</span>
+
+      <span class="dt"><b>28</b><span>Thursday · Feb 11</span></span>
+      <span class="p"><b>Creative arts</b>10:00 to 11:00<br>Rooms 1 to 3</span><span class="p s5"><b>Social Studies</b>10:00 to 1:00 · full marks 75<br>Hall, Room 12, Room 14</span><span class="p s2"><b>Social Studies</b>10:00 to 1:15 · full marks 100<br>Hall</span>
+
+      <span class="dt"><b>29</b><span>Friday · Feb 12</span></span>
+      <span class="p" style="box-shadow:none;background:transparent;color:var(--l3);justify-content:center;">No paper</span><span class="p s5"><b>Computer</b>10:00 to 11:30 · practical · full marks 50<br>Computer lab, two sittings</span><span class="p"><b>Computer</b>10:00 to 11:30<br>Computer lab</span><span class="p unset"><b>Optional Maths</b>Needs a date</span>
+    </div>
+    <p style="margin:0;font-size:13px;color:var(--l3);">Papers on the same day and time across grades show as one block. Classes stop for the grades sitting a paper; Grades 1 to 3 go home at 11:30.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
