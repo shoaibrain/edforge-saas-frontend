@@ -91,6 +91,17 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | --- | --- | --- | --- | --- | --- | --- |
 | BE-01 | P1 | Spike: one family model (children, guardians, payer) across academics and finance (shoaibrain/edforge#1602) | backend `academics/src/families`, `students/*guardian*`, `shared-contacts.ts`; `finance/src/agreements`, `family-billing`, `discount-rules/sibling-count.resolver.ts` | R3-7, [family-guardian-spike.md](family-guardian-spike.md) | M | An ADR and a sized plan for the six spike questions; dry-run counts on internal-dev; no production change |
 
+## Colour (§11.19)
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-01 | P1 | New token values and additions (`-mark`, `--area-*`, `--track`, `--separator`, `--chart-*`, `--level-*`), with light, dark and increased-contrast values | `packages/theme/src/base.css`, `components.css`; `__tests__/contrast.test.ts` extended to marks, area pairs and contrast modes; a colour-blind ΔE check | K-1 to K-10, [color-tokens.json](color-tokens.json) | M | All pairs in the review pass in CI; a pair under ΔE 0.08 fails |
+| CL-02 | P1 | `AreaTile` primitive and a chart hook replacing `useV2ChartColors()` | `packages/ui/src/components/hig/`, `packages/ui/src/hooks/useV2ChartColors.ts` | K-2, K-9 | S | Area colour enters only through these two; `check:hig` allows nothing else |
+| CL-03 | P1 | Severity sweep: late under 60 days is amber everywhere; red only for absent, 60+ days, failed and unchosen destructive actions | each module's tone maps (finance invoices, families, attendance, leave) | K-4 | M | No red for fees under 60 days or for missing data |
+| CL-04 | P1 | Info chips and avatars become neutral | `StatusBadge` `info` tone, avatar fills | K-6, K-7 | S | No teal on any status chip or avatar |
+| CL-05 | P2 | Increased-contrast mode with a Settings › Display switch | theme and preferences | K-10 | S | The switch and `prefers-contrast: more` both apply the increased-contrast values |
+| CL-06 | P2 | Delete `--crayon-*`, `--accent-*`, `--sky-*` and `--today-*`; re-point `GUIDED_ACCENT` and `courseHue()` | PR-Z | K-2 | M | Ratchet: crayon references → 0 |
+
 ## Cross-cutting
 
 | ID | P | Item | Files | Spec | Size | Done when |

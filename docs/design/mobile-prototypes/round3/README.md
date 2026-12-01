@@ -6,7 +6,7 @@ The phone screens behind [§11 of the HIG system](../../edforge-apple-hig-system
 - **`screens/`:** PNG renders at 2×, 390 × 844, light. Today shows its default moment (attendance open).
 - **`src/`:** the artboard sources (`.dc.html`) and `canvas.json`. They need the canvas runtime to be interactive; read them as annotated markup.
 
-Everything is built from the §1.5 tokens:
+Colour follows the round 3.4 revision (§11.19): teal for actions only, Academics violet, Finance blue and People plum for area tiles and each area's own data, one severity rule, neutral faces and info. Before 3.4, everything was built from the §1.5 tokens:
 
 - one tint `#2B6F7A`;
 - neutral surfaces `#F2F4F3`, `#FFFFFF` and `#EAEDEC`;
@@ -67,6 +67,7 @@ Comment on the canvas, or in the session. Each round updates the canvas, re-expo
 | Round | Date | What changed |
 | --- | --- | --- |
 | 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |
+| 3.4 | 1 Dec 2026 | Colour revision after an independent colour and chart review (`hig-audit/color-review.md`): teal for actions only; area colours on tiles, charts and the light Today moment card; late under 60 days is amber; neutral avatars and info chips; status marks that pass 3:1; SABER levels on a slate ramp. §11.19. |
 | 3.3 | 30 Nov 2026 | CEO comments: "Finance", not "Money" (R3-6); one family concept, with Guardians folded into a family screen (R3-7, backend spike BE-01); organization-admin callout on the Schools hub (add schools now; one curriculum and shared fee structures marked Coming). |
 | 3.2 | 30 Nov 2026 | CEO comments and references: Your school for one-school admins (T2b); the Academics overview follows the school year with per-person arrange (T3, T3b); School health as a continuous SABER assessment (I1); live strip (I2) and alert (I3) from the Live Activities, Notifications, Alerts, Controls and Top Shelf guidelines. §11.16–§11.18. |
 | 3.1 | 30 Nov 2026 | Long school names (CEO comment on T1). Optional short name for phones; without one the title steps 26/22/20px and wraps to 3 balanced lines, never "…"; the collapsed bar uses one line. Rule in §11.5. |

@@ -2070,7 +2070,38 @@ Read from Apple's [Live Activities](https://developer.apple.com/design/human-int
 | G-11 | **Shortcuts:** the PWA manifest's `shortcuts` (long-press the home-screen icon on Android) give each role's one-step jobs, each a verb with a symbol, deep-linking to the task screen: Take Attendance (teacher), Take a Payment and Find a Student (accountant), Today's Attendance (principal). | Controls: quick access, descriptive symbol, verb hints |
 | G-12 | **The Today card is EdForge's top shelf:** it features what is new and right for this person now, personal, never promotional. A static card never looks tappable: the whole card is a link, or nothing is. | Top Shelf: feature new content, personalize, no ads, don't imply interactivity |
 
-### 11.19 Decisions requested (revision 3)
+### 11.19 Colour revision (round 3.4)
+
+An independent review of colour, charts and information design, against Apple's [Color](https://developer.apple.com/design/human-interface-guidelines/color) guidance and the CEO's brief ("light, playful, intuitive"), is in [hig-audit/color-review.md](hig-audit/color-review.md). Its tokens, with light, dark and both increased-contrast values and every ratio computed, are in [hig-audit/color-tokens.json](hig-audit/color-tokens.json). The round 3 screens now follow it.
+
+**Verdict.**
+
+- The one-tint system was right in principle, but teal did every job: buttons, links, rings, bars, sparklines, level bars, avatars and info chips. So colour no longer told people what they can tap or which part of the school a number belongs to.
+- The crayon palette from the marketing site can't be the app palette: three of its six hues sit on top of the status colours, and its teal is the action colour.
+
+**The rule in one line.**
+
+- Teal means you can tap it.
+- Red, amber and green mean status, always with a word.
+- Violet, blue and plum say which part of the school something belongs to.
+- Everything else is neutral.
+
+| # | Rule |
+| --- | --- |
+| K-1 | **Teal is for actions only:** filled primary buttons (the background, not the text), links, text buttons, toggles, the selected tab and focus. Never on data marks, avatars, status or info chips, or non-interactive text. |
+| K-2 | **Three area colours:** Academics violet `#5C39A9`, Finance blue `#3F80D8`, People plum `#AB4B90`. They are chosen away from status and from teal, and the reviewer checked them for colour-blind separation. Settings and Organization stay neutral. They appear in exactly four places: solid icon tiles on cross-area screens (Today, Schools hub, School health, account sheet); each area's own single-series charts, rings, bars and sparklines; the Today moment card; and empty-state art. Never on actions, status, the tab or nav bar, avatars or page backgrounds. **This reverses P2's "no per-category hues" for these four places only**: inline hues, Tailwind palette classes and `accent=`/`hue=` props stay forbidden, and area colour enters only through an `AreaTile` primitive and the chart hook. |
+| K-3 | **The Today card is a light moment card:** the area's soft surface, the headline in the area's ink, an area tile beside the eyebrow, the ring or sparkline in the area colour, and the action as a filled teal button. The dark teal gradient stays only on the splash, the icon and sign-in (G-12 still applies). |
+| K-4 | **One severity rule across modules** (replacing the mixed rules in §10.4, §11.4 and the prototypes): **success** = done or better; **warning** = late (attendance late, fees 1–59 days late), due soon, pending, missing data, a level down; **danger** = absent, 60+ days late, failed, a destructive action not chosen on purpose; **neutral** = not due yet, not marked before the deadline, draft, setting up, voided, left. On the round 3 screens red drops from 7 screens to 2. |
+| K-5 | **Status marks are their own tokens** (`--state-*-mark`), on a lightness ladder (warning lightest, then success, then danger), so a stacked present/late/absent bar still separates for colour-blind readers. A selected status segment gets a 1.5px stroke in its text colour. |
+| K-6 | **Info is neutral**, not teal: "Setting up", "Draft" and "Voided" are grey chips with a glyph, so they never look like a tappable capsule. |
+| K-7 | **Faces are neutral** (`--background-tertiary` with secondary initials); the photo wins. Teal-soft avatars read as "selected". |
+| K-8 | **SABER levels use one slate ramp:** a higher level is longer and darker; the level word is plain text; the only colour is a change this term (▲ green, ▼ amber). Supersedes §11.17's "level word in the status colour of its level". |
+| K-9 | **Charts:** six categorical colours (the three area colours, then olive, brown and petrol), a five-step ramp per area for ordered data, the status marks for status, and a direct label on every series. `useV2ChartColors()` is replaced and stops reading `--crayon-*`. |
+| K-10 | **Increased contrast** is supplied for every token under `prefers-contrast: more` and an in-app Settings switch, since Android's setting may not reach Chrome. |
+| K-11 | **Red in Nepal is festive as well as a warning.** Danger stays red but rare, always with a word, never decorative, never for levels or missing data. Festivals get illustration, not UI colour. A trend gets a direction colour only when up is clearly good or bad. |
+| K-12 | **Sunlight:** outdoors only primary-weight text and saturated marks survive. Every key number is `--text-primary`, semibold. Identity lives in tiles and marks, never in pastels alone. |
+
+### 11.20 Decisions requested (revision 3)
 
 1. **Approve P10** and PR-S1 as a small PR that runs alone and touches one line in each remote `router.tsx` (§6.2 reserves those files).
 2. **Approve the Organization phone blueprint (§11.2)**, including moving "Move to another municipality" from the row to the school's page.
@@ -2088,3 +2119,12 @@ Read from Apple's [Live Activities](https://developer.apple.com/design/human-int
     - alerts only for uncommon actions that can't be undone;
     - PWA shortcuts per role.
 11. **Approve phase-aware screens (§11.16)** with per-person pin and hide, and "Your school" for one-school admins.
+12. **Approve the colour revision (§11.19):**
+    - teal for actions only;
+    - three area colours in four defined places, which reverses P2 for those places only;
+    - the light Today moment card;
+    - the single severity rule;
+    - neutral info chips and avatars;
+    - the new chart and level palettes.
+
+    Then PR-A updates `packages/theme` and `check:hig` to match.
