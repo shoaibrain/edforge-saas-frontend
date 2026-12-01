@@ -14,6 +14,12 @@ import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 const getPreferences = vi.hoisted(() => vi.fn())
 const updatePreferences = vi.hoisted(() => vi.fn())
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
+// The language save never finishes here, as if its strings were still loading.
+const saveLanguage = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/useLanguagePreference', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSaveLanguage: () => saveLanguage,
+}))
 vi.mock('@/services/users.service', () => ({ usersService: { getPreferences, updatePreferences } }))
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => nav.navigate, useSearch: () => nav.search }))
@@ -112,6 +118,16 @@ describe('Preferences — phone', () => {
         notifications: { channels: PREFS.notifications.channels, categories: { ...PREFS.notifications.categories, messages: true, security: true } },
       }),
     )
+  })
+
+  it('moves the language selection at once, before the strings have loaded (L-15)', async () => {
+    renderPage()
+    const group = await screen.findByRole('group', { name: 'Language' })
+    fireEvent.click(within(group).getByRole('button', { name: 'नेपाली' }))
+    expect(within(group).getByRole('button', { name: 'नेपाली' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'false')
+    expect(saveLanguage).toHaveBeenCalledWith('ne', expect.any(Function))
+    expect(i18n.language).toBe('en')
   })
 
   it('a failed read shows the error with a retry', async () => {

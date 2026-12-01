@@ -16,7 +16,7 @@ import en from '@edforge/i18n/locales/en/payments.json'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
-  dashboard: { data: undefined as unknown, isError: false, refetch: vi.fn() },
+  dashboard: { data: undefined as unknown, isError: false, isPending: false, refetch: vi.fn() } as { data: unknown; isError: boolean; isPending?: boolean; refetch: () => void },
   dashboardArgs: [] as unknown[][],
   today: { data: undefined as unknown, isError: false, refetch: vi.fn() },
   todayArgs: [] as unknown[][],
@@ -183,5 +183,16 @@ describe('PhoneOverview', () => {
     expect(h.dashboard.refetch).toHaveBeenCalled()
     expect(screen.getByText('Nothing received yet')).toBeTruthy()
     expect(screen.queryByText(en.overviewPage.phone.needs)).toBeNull()
+  })
+
+  it('holds Needs you on its skeleton while the year summary loads, then renders it once (L-10)', () => {
+    h.dashboard = { data: undefined, isError: false, isPending: true, refetch: vi.fn() }
+    const { rerender } = render(<Overview />)
+    expect(screen.getByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Invoices more than 60 days late/ })).toBeNull()
+    h.dashboard = { data: SUMMARY, isError: false, isPending: false, refetch: vi.fn() }
+    rerender(<Overview />)
+    expect(screen.queryByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeNull()
+    expect(screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })).toBeTruthy()
   })
 })

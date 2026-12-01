@@ -3658,6 +3658,7 @@
       "todayNone": "Nothing received yet",
       "todayFailed": "Today's payments could not be loaded.",
       "needs": "Needs you",
+      "needsLoading": "Checking what needs you",
       "over60": "Invoices more than 60 days late",
       "drafts": "Drafts not issued yet",
       "pages": "Finance pages",

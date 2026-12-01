@@ -274,15 +274,15 @@
     "switch": "Switch",
     "workAt_one": "You work at {{n}} school",
     "workAt_other": "You work at {{n}} schools",
-    "orgSchools_one": "{{n}} school in your organization",
-    "orgSchools_other": "{{n}} schools in your organization",
+    "orgSchools_one": "{{n}} school",
+    "orgSchools_other": "{{n}} schools",
     "display": "Language and dark mode",
     "darkMode": "Dark mode",
     "security": "Sign-in and security",
     "footer": "Dark mode applies to this phone only. Your language is saved to your account, so your other devices use it too.",
     "back": "Account"
   },
-  "themeSystem": "Match this device",
+  "themeSystem": "This device",
   "routeError": {
     "updating": "EdForge was updated. Loading the new version…",
     "newVersion": "A new version of EdForge is ready",

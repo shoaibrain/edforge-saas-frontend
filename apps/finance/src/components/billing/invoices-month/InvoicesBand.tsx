@@ -18,7 +18,7 @@ import {
   type MonthStripMonth,
   type YearOption,
 } from '@edforge/ui'
-import { monthName, type CalendarKind, type InvoicesSearch, type MonthView } from '../../../lib/finance'
+import { monthName, monthShort, type CalendarKind, type InvoicesSearch, type MonthView } from '../../../lib/finance'
 import type { InvoicesView } from './invoice-view'
 
 export interface InvoicesBandProps {
@@ -66,7 +66,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
     const billed = m.figures.billed
     return {
       key: m.key,
-      label: name,
+      label: monthShort(m.month, calendar, lang),
       series: [
         { tone: 'gold', value: billed },
         { tone: 'teal', value: m.figures.collected },

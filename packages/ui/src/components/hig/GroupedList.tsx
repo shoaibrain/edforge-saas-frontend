@@ -66,6 +66,36 @@ export function GroupedList({
   )
 }
 
+export interface GroupedListSkeletonProps {
+  header?: ReactNode
+  /** Announced while the rows are on the way. */
+  label: string
+  /** @default 2 */
+  rows?: number
+  className?: string
+}
+
+/** The group's shape while every source it lists from is still answering, so it renders once (L-10). */
+export function GroupedListSkeleton({ header, label, rows = 2, className }: GroupedListSkeletonProps) {
+  return (
+    <div role="status" aria-label={label} className={cn('flex flex-col', className)}>
+      {header && (
+        <p aria-hidden="true" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+          {header}
+        </p>
+      )}
+      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
+            <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
+            <span className="h-4 w-10 rounded-md bg-[rgb(var(--track))]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Shared row shell: a link when `href` is set (onPress intercepts for client
 // routing), a button with only `onPress`, plain otherwise.

@@ -68,9 +68,9 @@ function AccountPanel({ close }: { close: () => void }) {
           value={theme}
           onChange={(next) => setTheme(next as Theme)}
           tabs={[
-            { id: 'light', label: <Sun className="h-4 w-4" aria-label={t('themeLight')} /> },
-            { id: 'dark', label: <Moon className="h-4 w-4" aria-label={t('themeDark')} /> },
-            { id: 'system', label: <Monitor className="h-4 w-4" aria-label={t('themeSystem')} /> },
+            { id: 'light', label: <Sun className="h-4 w-4" aria-hidden="true" />, ariaLabel: t('themeLight') },
+            { id: 'dark', label: <Moon className="h-4 w-4" aria-hidden="true" />, ariaLabel: t('themeDark') },
+            { id: 'system', label: <Monitor className="h-4 w-4" aria-hidden="true" />, ariaLabel: t('themeSystem') },
           ]}
         />
       </div>

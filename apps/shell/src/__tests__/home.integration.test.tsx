@@ -209,7 +209,7 @@ vi.mock('@edforge/finance-services', async () => ({
 // Mock getting started (hide it)
 // Account signals (expired invitations, two-step) read Cognito and the users
 // census; they have their own tests, so the dashboard test keeps to its APIs.
-vi.mock('../hooks/useAccessSignals', () => ({ useAccessSignals: () => [] }))
+vi.mock('../hooks/useAccessSignals', () => ({ useAccessSignals: () => [], useAccessChecks: () => ({ signals: [], settled: true }) }))
 
 vi.mock('../hooks/useGettingStarted', () => ({
   useGettingStarted: () => ({

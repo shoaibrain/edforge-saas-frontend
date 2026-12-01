@@ -10,7 +10,7 @@
  */
 import { AlertTriangle, ClipboardCheck, GraduationCap, ShieldAlert, Wallet } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
-import { AreaTile, GroupedList, ListRow, Pressable, Ring, Sparkline, TodayCard, useConstrainedNetwork, useInView } from '@edforge/ui'
+import { AreaTile, GroupedList, GroupedListSkeleton, ListRow, Pressable, Ring, Sparkline, TodayCard, useConstrainedNetwork, useInView } from '@edforge/ui'
 import type { Signal } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
@@ -27,9 +27,10 @@ import {
   type HomeAlert,
   type TodayAttendanceSummary,
 } from '../../../hooks/useHomeData'
-import { useAccessSignals } from '../../../hooks/useAccessSignals'
+import { useAccessChecks } from '../../../hooks/useAccessSignals'
 import type { AcademicYearResponse } from '../../../services/home.service'
 import { ATTENDANCE_BOARD_HREF, topMoment, usualRate, type Moment } from '../../../lib/today-moments'
+import { setTodayHero } from '../../../lib/today-hero'
 import { TodayCardSkeleton, TodayPage } from './parts'
 import { useGo, useNum } from './hooks'
 
@@ -115,9 +116,11 @@ function RowText({ title, description }: { title: string; description?: string }
   )
 }
 
-function AlsoNow({ alerts, signals = [] }: { alerts: HomeAlert[]; signals?: Signal[] }) {
+/** Held on its skeleton until every source has answered, then drawn once in a fixed order (L-10). */
+function AlsoNow({ alerts, signals = [], ready }: { alerts: HomeAlert[]; signals?: Signal[]; ready: boolean }) {
   const { t } = useTranslation('dashboard')
   const go = useGo()
+  if (!ready) return <GroupedListSkeleton header={t('phone.today.alsoNow')} label={t('phone.today.alsoNowLoading')} />
   const rows: ReactNode[] = [
     ...alerts.map((a) => (
       <ListRow
@@ -138,10 +141,10 @@ function AlsoNow({ alerts, signals = [] }: { alerts: HomeAlert[]; signals?: Sign
 }
 
 /** The admin's Also now adds the access checks (expired invitations, two-step sign-in). */
-function AdminAlsoNow({ alerts }: { alerts: HomeAlert[] }) {
+function AdminAlsoNow({ alerts, ready }: { alerts: HomeAlert[]; ready: boolean }) {
   const go = useGo()
-  const signals = useAccessSignals((href) => go(href)())
-  return <AlsoNow alerts={alerts} signals={signals} />
+  const access = useAccessChecks((href) => go(href)())
+  return <AlsoNow alerts={alerts} signals={access.signals} ready={ready && access.settled} />
 }
 
 /** AreaTile's own label is 12px, under the 13px floor for Devanagari (XC-10), so the tiles carry theirs. */
@@ -229,7 +232,7 @@ function YearSoFar({ schoolId, year, canSeeMoney, trend, sectionRef }: {
 
 export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 'principal' | 'admin' }) {
   const canSeeMoney = useCanAccess('billing', schoolId)
-  const { data: year } = useHomeAcademicYear(schoolId)
+  const { data: year, isLoading: yearLoading } = useHomeAcademicYear(schoolId)
   const yearId = year?.yearId
   const today = useTodayAttendanceSummary(schoolId, yearId)
   const finance = useFinanceSummary(canSeeMoney ? schoolId : null, year?.name)
@@ -239,7 +242,7 @@ export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 
   const trend = useHomeAttendanceTrend(schoolId, yearInView || moment.kind === 'attendance_done')
   const rates = trend.chartData.map((p) => p.rate)
   const usual = usualRate(rates)
-  const { alerts } = useHomeAlerts(
+  const { alerts, isLoading: alertsLoading } = useHomeAlerts(
     schoolId,
     yearId,
     finance.data ? { overdue: finance.data.overdue, collectionRate: finance.data.collectionRate } : undefined,
@@ -247,11 +250,14 @@ export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 
     trend.summary?.avg ?? null,
     today.status !== 'loading',
   )
+  const alsoNowReady = !yearLoading && today.status !== 'loading' && !finance.isLoading && !alertsLoading
 
   return (
     <TodayPage>
-      <MomentCard today={today} moment={moment} usual={usual} trend={rates} />
-      {persona === 'admin' ? <AdminAlsoNow alerts={alerts} /> : <AlsoNow alerts={alerts} />}
+      <div ref={setTodayHero}>
+        <MomentCard today={today} moment={moment} usual={usual} trend={rates} />
+      </div>
+      {persona === 'admin' ? <AdminAlsoNow alerts={alerts} ready={alsoNowReady} /> : <AlsoNow alerts={alerts} ready={alsoNowReady} />}
       <YearSoFar
         schoolId={schoolId}
         year={year}

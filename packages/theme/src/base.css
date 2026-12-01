@@ -289,6 +289,9 @@
      rings and lines; tiles carry an area icon; level and chart scales. */
   --separator: 220 226 224;
   --track: 236 239 238;
+  /* Segmented control: the selected segment is lighter than its track in both themes (L-13). */
+  --segment-track: var(--background-tertiary);
+  --segment-selected: 255 255 255;
   --state-success-mark: 24 122 59;
   --state-warning-mark: 199 134 10;
   --state-danger-mark: 134 18 19;
@@ -489,6 +492,7 @@
      rings and lines; tiles carry an area icon; level and chart scales. */
   --separator: 46 56 55;
   --track: 44 53 52;
+  --segment-selected: 72 85 83;
   --state-success-mark: 95 184 117;
   --state-warning-mark: 254 208 121;
   --state-danger-mark: 191 84 75;

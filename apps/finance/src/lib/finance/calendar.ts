@@ -7,7 +7,7 @@
  * the archetype. BS conversion is the shared converter; there is no second one.
  */
 import { getBsMonthNames } from '@aibrains/shared-types'
-import { bsOf, localDigits } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, bsOf, localDigits } from '@edforge/date-utils'
 
 export type CalendarKind = 'bs' | 'ad'
 
@@ -49,6 +49,11 @@ export function monthName(m: CalendarMonth, kind: CalendarKind, locale: 'en' | '
   if (kind === 'bs') return getBsMonthNames(locale)[m.month - 1] ?? String(m.month)
   if (locale === 'ne') return new Intl.DateTimeFormat('ne-NP', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
   return AD_MONTHS_EN[m.month - 1] ?? String(m.month)
+}
+
+/** A month's short label for a month strip ("Bai", "Jes"), from the one names table (CK-02, L-19). */
+export function monthShort(m: CalendarMonth, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
+  return kind === 'bs' ? bsMonthName(m.month, locale, 'short') : adMonthShort(m.month, locale)
 }
 
 export function nextMonth(m: CalendarMonth): CalendarMonth {

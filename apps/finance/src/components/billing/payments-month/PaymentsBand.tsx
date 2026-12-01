@@ -8,7 +8,7 @@
 import { Download, FilePlus2, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Flag, MonthStrip, MonthStripKey, PulseBand, PulseSection, YearChip, cn, type MonthStripMonth, type YearOption } from '@edforge/ui'
-import { monthName, type CalendarKind, type PaymentsSearch } from '../../../lib/finance'
+import { monthName, monthShort, type CalendarKind, type PaymentsSearch } from '../../../lib/finance'
 import type { PaymentsView } from './payment-view'
 
 export interface ServerReceived {
@@ -78,7 +78,7 @@ export function PaymentsBand(p: PaymentsBandProps) {
     const label = monthName(m.month, calendar, lang)
     return {
       key: m.key,
-      label,
+      label: monthShort(m.month, calendar, lang),
       series: [
         { tone: 'orange', value: m.totals.cash },
         { tone: 'blue', value: m.totals.bank_transfer },

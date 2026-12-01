@@ -63,7 +63,7 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(sheet.getByRole('link', { name: 'All settings' })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
 
-    await sheet.getByRole('button', { name: /in your organization/ }).click()
+    await sheet.getByRole('button', { name: /\d+ schools\b/ }).click()
     await expect(sheet.getByRole('heading', { name: 'Choose a school' })).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Manage schools' })).toBeVisible()
     await page.keyboard.press('Escape')
