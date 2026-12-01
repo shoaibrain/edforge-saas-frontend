@@ -116,6 +116,7 @@ export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupForm
       title={title ?? (isEdit ? t('organization.forms.sea.editTitle') : t('organization.forms.sea.createTitle'))}
       description={t('organization.forms.sea.description')}
       size="2xl"
+      presentation="auto"
     >
       <FormProvider {...methods}>
         <form onSubmit={onSubmit} className="space-y-6 max-h-[60vh] overflow-y-auto px-1 py-2">

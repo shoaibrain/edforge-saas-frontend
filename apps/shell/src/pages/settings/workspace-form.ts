@@ -1,0 +1,121 @@
+/**
+ * The Workspace form on every layout: the fixed choice lists, the patch of
+ * what changed, and the read, edit and save of GET/PATCH
+ * /tenants/:tenantId/settings (desktop `workspace.tsx`, phone
+ * `phone/PhoneWorkspace.tsx`).
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { useTranslation, type SupportedLanguage } from '@edforge/i18n'
+import { academicYearLabel } from '@edforge/date-utils'
+import { readApiError } from '@edforge/api-client/errors'
+import type { FieldLockViolation, WorkspaceLockHolder, WorkspaceSettings } from '@edforge/types'
+import { useAuthStore } from '@/stores/auth.store'
+import { serverErrorMessage } from '@/lib/settings/server-errors'
+import { tenantService } from '@/services/tenant.service'
+
+export type Regional = WorkspaceSettings['regional']
+
+export const TIMEZONES = [
+  { value: 'Asia/Kathmandu', offset: 'UTC+05:45' },
+  { value: 'Asia/Kolkata', offset: 'UTC+05:30' },
+  { value: 'UTC', offset: 'UTC+00:00' },
+  { value: 'Europe/London', offset: 'UTC+00:00/+01:00' },
+  { value: 'Europe/Paris', offset: 'UTC+01:00/+02:00' },
+  { value: 'Asia/Tokyo', offset: 'UTC+09:00' },
+  { value: 'Australia/Sydney', offset: 'UTC+10:00/+11:00' },
+  { value: 'America/New_York', offset: 'UTC−05:00/−04:00' },
+  { value: 'America/Chicago', offset: 'UTC−06:00/−05:00' },
+  { value: 'America/Denver', offset: 'UTC−07:00/−06:00' },
+  { value: 'America/Los_Angeles', offset: 'UTC−08:00/−07:00' },
+  { value: 'America/Anchorage', offset: 'UTC−09:00/−08:00' },
+  { value: 'Pacific/Honolulu', offset: 'UTC−10:00' },
+] as const
+export const CURRENCIES = ['NPR', 'INR', 'USD', 'EUR', 'GBP'] as const
+export const CALENDARS = ['bikram_sambat', 'gregorian'] as const
+export const WEEK_STARTS = ['sunday', 'monday'] as const
+export const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
+/** Two languages ship; each is stored as the workspace locale. */
+export const LOCALE_OF: Record<SupportedLanguage, string> = { en: 'en-US', ne: 'ne-NP' }
+
+/** A holder named only by an ID is left out until the lock record names it (BA3). */
+export const looksLikeId = (name: string) => /^[0-9a-f-]{16,}$/i.test(name.trim()) || name.trim() === ''
+/** A year code ("S2-092344") or id instead of a name: the year is left out, the school stays (owner walk). */
+const looksLikeYearCode = (name: string) => looksLikeId(name) || /^[a-z]{0,3}\d*[-_]\d{5,}$/i.test(name.trim())
+export const holderText = (h: WorkspaceLockHolder) => {
+  const year = looksLikeYearCode(h.yearName) ? '' : academicYearLabel({ name: h.yearName })
+  return year ? `${h.schoolName} · ${year}` : h.schoolName
+}
+
+/** Only what changed: the server checks a locked key whenever it is present. */
+export function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
+  const regional: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(after.regional)) {
+    if (value !== (before.regional as Record<string, unknown>)[key]) regional[key] = value
+  }
+  return Object.keys(regional).length ? { regional: regional as Regional } : {}
+}
+
+
+/** The saved settings, the form being edited, and its save. */
+export function useWorkspaceForm() {
+  const { t } = useTranslation('settings')
+  const user = useAuthStore((s) => s.user)
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState<WorkspaceSettings | null>(null)
+  // What the server holds. State, so a save clears the bar at once; the ref
+  // lets the refetch effect see it without re-running.
+  const [saved, setSavedState] = useState<WorkspaceSettings | null>(null)
+  const savedRef = useRef<WorkspaceSettings | null>(null)
+  const setSaved = (next: WorkspaceSettings | null) => {
+    savedRef.current = next
+    setSavedState(next)
+  }
+  const isAdmin = user?.globalRole === 'TenantAdmin'
+
+  const query = useQuery<WorkspaceSettings>({
+    queryKey: ['workspaceSettings', user?.tenantId],
+    queryFn: () => tenantService.getWorkspaceSettings(user!.tenantId),
+    enabled: !!user?.tenantId && isAdmin,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  useEffect(() => {
+    if (!query.data) return
+    const fresh = query.data
+    // Take the server's values unless the person has edits in progress.
+    setForm((prev) => {
+      const before = savedRef.current
+      const editing = !!prev && !!before && Object.keys(workspacePatch(before, prev).regional ?? {}).length > 0
+      return editing ? prev : fresh
+    })
+    setSaved(fresh)
+  }, [query.data])
+
+  const save = useMutation({
+    mutationFn: (patch: Partial<WorkspaceSettings>) => tenantService.updateWorkspaceSettings(user!.tenantId, patch),
+    onSuccess: (_data, sent) => {
+      const before = savedRef.current
+      if (before) setSaved({ ...before, regional: { ...before.regional, ...(sent.regional ?? {}) } })
+      void queryClient.invalidateQueries({ queryKey: ['workspaceSettings', user?.tenantId] })
+      toast.success(t('workspace.page.saved'))
+    },
+    onError: (err: unknown) => {
+      // A lock refusal names each field ({details: {violations}}); say which, in words, never the server's.
+      const details = readApiError(err).payload.details as { violations?: FieldLockViolation[] } | undefined
+      if (details?.violations?.length) {
+        for (const v of details.violations) {
+          const key = v.field.replace(/^regional\./, '')
+          toast.error(t('workspace.page.lockToast', { field: t(`workspace.page.fields.${key}`, { defaultValue: key }), reason: t(`workspace.page.lockReason.${v.class}`) }))
+        }
+        return
+      }
+      toast.error(serverErrorMessage(err, t))
+    },
+  })
+
+  const patch = useMemo(() => (form && saved ? workspacePatch(saved, form) : {}), [form, saved])
+  const changes = Object.keys(patch.regional ?? {}).length
+  return { query, form, setForm, saved, save, patch, changes }
+}

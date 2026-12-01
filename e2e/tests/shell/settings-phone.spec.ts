@@ -1,12 +1,14 @@
-// spec: #711 PR-4 (Apple HIG Settings on phones)
+// spec: #711 PR-4 (Apple HIG Settings on phones), #717 A1 (G1, G2, G3, G4, G6)
 // seed: e2e/tests/seed.spec.ts
 //
-// Phones: /settings is a grouped inset list (headers, value previews,
-// footers); a row pushes its page and "‹ Settings" comes back. Runs on the
-// phone-portrait and phone-landscape projects.
+// Phones: /settings is a pushed screen ("‹ Today") with a grouped inset list
+// (headers, value previews, footers); a row pushes its page, which draws its
+// own "‹ Settings" bar. Runs on the phone-portrait and phone-landscape
+// projects. Written for #717 A1; not run yet (GitHub Actions is refused).
 
 import { test, expect } from '../../fixtures/test'
 import { expectNoHorizontalOverflow } from '../../fixtures/sheet'
+import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
@@ -25,6 +27,8 @@ test.describe('Settings on phones — organization admin', () => {
       expect(box).toBeGreaterThanOrEqual(44)
     }
     await expect(page.getByText('Applies to every school in your organization.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Today' })).toBeVisible()
+    await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
@@ -33,7 +37,7 @@ test.describe('Settings on phones — organization admin', () => {
     await page.goto('/settings')
     await page.getByRole('link', { name: /^Preferences/ }).click()
     await expect(page).toHaveURL(/\/settings\/preferences/)
-    const back = page.getByRole('link', { name: 'Back to Settings' })
+    const back = page.getByRole('link', { name: 'Settings', exact: true })
     await expect(back).toBeVisible()
     await back.click()
     await expect(page).toHaveURL(/\/settings$/)
@@ -55,10 +59,20 @@ test.describe('Settings on phones — teacher', () => {
 test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
   test.use({ role: 'TenantAdmin' })
 
-  for (const path of ['/settings/account', '/settings/preferences', '/settings/security', '/settings/workspace']) {
+  // Pages that draw their own bar (A1) name the parent; the rest keep the shell's "Back to Settings".
+  const pages: [string, string][] = [
+    ['/settings/account', 'Back to Settings'],
+    ['/settings/preferences', 'Settings'],
+    ['/settings/security', 'Back to Settings'],
+    ['/settings/workspace', 'Settings'],
+    ['/settings/school', 'Settings'],
+    ['/settings/school/about', 'School'],
+  ]
+  for (const [path, backName] of pages) {
     test(`${path}: no sideways scroll, 16px fields, 44px buttons @phone`, async ({ page }) => {
       await page.goto(path)
-      await expect(page.getByRole('link', { name: 'Back to Settings' })).toBeVisible()
+      await expect(page.getByRole('link', { name: backName, exact: true })).toBeVisible()
+      await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
       const main = page.getByRole('main')
       const sizes = await main
@@ -71,4 +85,44 @@ test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
       for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
     })
   }
+})
+
+test.describe('Settings A1 screens on phones (#717)', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test('Preferences: segmented controls are 44px and Tell me about pushes the topics @phone', async ({ page }) => {
+    await page.goto('/settings/preferences')
+    await expectTapTargets(page.getByRole('group', { name: 'Appearance' }))
+    const topics = page.getByRole('link', { name: /Tell me about/ })
+    if (await topics.count()) {
+      await topics.click()
+      await expect(page).toHaveURL(/view=topics/)
+      await expect(page.getByRole('switch').first()).toBeVisible()
+    }
+  })
+
+  test('the school page shows the full name, never cut @phone', async ({ page }) => {
+    await page.goto('/settings/school')
+    const title = page.getByRole('heading', { level: 1 })
+    await expect(title).toBeVisible()
+    expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe('ellipsis')
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('the school name sheet opens from About with Cancel and Save @phone', async ({ page }) => {
+    await page.goto('/settings/school/about')
+    await page.getByRole('main').getByRole('listitem').getByRole('button').first().click()
+    const sheet = page.getByRole('dialog', { name: 'School name' })
+    await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Save' })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await expect(sheet).toHaveCount(0)
+  })
+
+  test('Workspace shows the time zone in plain words and no save bar until a change @phone', async ({ page }) => {
+    await page.goto('/settings/workspace')
+    await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Save for/ })).toHaveCount(0)
+    await expectNoHorizontalOverflow(page)
+  })
 })

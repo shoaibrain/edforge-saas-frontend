@@ -104,11 +104,11 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
               >
                 <Monogram name={school.name} />
                 <span className="min-w-0">
-                  <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
-                  <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
+                  <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
+                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  {school.status === 'setup' && <StatusBadge tone="info">{t('schoolSwitcher.settingUp')}</StatusBadge>}
+                  {school.status === 'setup' && <StatusBadge tone="neutral">{t('schoolSwitcher.settingUp')}</StatusBadge>}
                   {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
                 </span>
               </button>,
@@ -185,10 +185,10 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
 
   if (isStudentOrParent && activeSchool) {
     return (
-      <div className="flex h-10 items-center gap-2 px-2">
+      <div className="flex min-h-10 items-center gap-2 px-2">
         <Monogram name={activeSchool.name} />
         <span className="min-w-0 leading-tight">
-          <b className="block max-w-40 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">{activeSchool.name}</b>
+          <b className="block max-w-40 break-words text-sm font-semibold text-[color:var(--shell-school-name)]">{activeSchool.name}</b>
           <span className="block truncate text-2xs text-[color:var(--shell-school-code)]">{activeSchool.code}</span>
         </span>
       </div>
@@ -215,12 +215,12 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
     <Menu as="div" className="relative">
       <MenuButton
         aria-label={triggerLabel}
-        className="flex h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
+        className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
         <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />
         {!compact && (
           <span className="min-w-0 leading-tight">
-            <b className="block max-w-40 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
+            <b className="block max-w-40 break-words text-sm font-semibold text-[color:var(--shell-school-name)]">
               {activeSchool?.name || t('schoolSwitcher.choose')}
             </b>
             <span className="block max-w-40 truncate text-xs text-[color:var(--shell-school-code)]">

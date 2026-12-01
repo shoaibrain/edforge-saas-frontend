@@ -5,7 +5,7 @@
  * entry are what SH-01 got wrong.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider, type AnyRouter } from '@tanstack/react-router'
 import { i18n, initI18n } from '@edforge/i18n'
@@ -158,6 +158,24 @@ describe('PhoneAccountSheet', () => {
     expect(dark).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(dark)
     expect(useThemeStore.getState().theme).toBe('light')
+  })
+
+  it('says when it follows this device, and press and hold returns there (XC-04)', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    const dark = within(sheet).getByRole('button', { name: 'Dark mode' })
+    fireEvent.click(dark)
+    expect(dark).toHaveAccessibleDescription(/^Dark\./)
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerDown(dark)
+      act(() => vi.advanceTimersByTime(600))
+      fireEvent.pointerUp(dark)
+      fireEvent.click(dark)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(useThemeStore.getState().theme).toBe('system')
+    expect(dark).toHaveAccessibleDescription(/^Matches this device\./)
   })
 
   it.each([

@@ -31,7 +31,8 @@ const RETIRED = new Set(['Inactive', 'Closed'])
  * returned goes under "No district" and is counted for a note. Schools the
  * hierarchy lists but the school list doesn't (a list capped at one page) are
  * kept too. A deleted district (Inactive) is dropped when nothing is linked to
- * it, and kept, marked inactive, while schools still are.
+ * it, and kept, marked inactive, while schools still are. Districts with
+ * schools come first, then "No district", then empty districts.
  */
 export function groupSchools(
   hierarchy: Hierarchy | undefined,
@@ -71,13 +72,17 @@ export function groupSchools(
     }
   }
 
-  const byName = (a: OrgSchool, b: OrgSchool) => a.name.localeCompare(b.name)
-  const groups: SchoolGroup[] = []
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
+  const held: SchoolGroup[] = []
+  const empty: SchoolGroup[] = []
   for (const [id, d] of districts) {
     const list = (byDistrict.get(id) ?? []).sort(byName)
-    if (d.active || list.length > 0) groups.push({ id, name: d.name, schools: list, active: d.active })
+    if (list.length > 0) held.push({ id, name: d.name, schools: list, active: d.active })
+    else if (d.active) empty.push({ id, name: d.name, schools: list, active: d.active })
   }
-  groups.sort((a, b) => a.name.localeCompare(b.name))
+  // Districts with schools, then the schools with none, then empty districts last (SH-09).
+  const groups = held.sort(byName)
   if (none.length > 0) groups.push({ id: null, name: '', schools: none.sort(byName), active: true })
+  groups.push(...empty.sort(byName))
   return { groups, districtNotReturned }
 }

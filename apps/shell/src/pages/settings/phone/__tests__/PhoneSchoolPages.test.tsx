@@ -1,0 +1,173 @@
+/**
+ * The school's page (G3) and About the school (G4) on a phone: focused
+ * screens with their own back bar; counts only when known; the year as a
+ * meter with Term N of M linking to today's year page; "Get it ready" while
+ * setting up; About as grouped rows with the School name sheet (full and
+ * short name, PATCH with only what changed).
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { UserIdentity } from '@edforge/types'
+import type * as DateUtils from '@edforge/date-utils'
+import { initI18n } from '@edforge/i18n'
+import { PERSONAS } from '@/test/personas'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, navigate: vi.fn(), hierarchy: undefined as unknown }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof DateUtils>()), schoolToday: () => '2026-11-30' }))
+vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-sm' }), useTenant: () => ({ archetype: 'PABSON' }) }))
+vi.mock('@/hooks/useEducationOrgs', () => ({
+  edOrgKeys: { hierarchy: () => ['h'], leas: () => ['l'] },
+  useOrganizationHierarchy: () => ({ data: state.hierarchy }),
+  useLocalEducationAgencies: () => ({ data: [] }),
+}))
+vi.mock('@/hooks/useCalendar', () => ({ calendarKeys: { dates: (id: string) => ['calendar', 'dates', id] }, useCalendarStats: () => ({ data: { instructionalDaysRemaining: 103 } }) }))
+vi.mock('@/services/calendar.service', () => ({ getCalendarDates: vi.fn().mockResolvedValue({ items: [] }) }))
+
+const svc = vi.hoisted(() => ({
+  getSchool: vi.fn(),
+  getAcademicYears: vi.fn(),
+  getGradingPeriods: vi.fn(),
+  getActivationRequirements: vi.fn(),
+  getSchoolConfiguration: vi.fn(),
+  updateSchool: vi.fn(),
+  transitionSchoolStatus: vi.fn(),
+  deleteSchool: vi.fn(),
+}))
+vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
+
+import SchoolOverviewPage from '../../school/overview'
+import SchoolAboutPage from '../../school/about'
+
+const SCHOOL = {
+  id: 'school-sm',
+  name: 'Hillside Secondary English Boarding School',
+  shortName: 'Hillside School',
+  code: '305101',
+  status: 'active',
+  calendarSystem: 'bikram_sambat',
+  email: 'office@hillside.example',
+  address: { municipality: 'Lalitpur', district: 'Lalitpur', street1: 'Jawalakhel' },
+  enabledGradeLevels: ['1', '2', '3'],
+}
+
+function renderPage(page: 'overview' | 'about', user: UserIdentity = PERSONAS.orgAdmin) {
+  state.user = user
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  render(<QueryClientProvider client={qc}>{page === 'overview' ? <SchoolOverviewPage /> : <SchoolAboutPage />}</QueryClientProvider>)
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  state.hierarchy = undefined
+  svc.getSchool.mockResolvedValue(SCHOOL)
+  svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2083', status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }])
+  svc.getGradingPeriods.mockResolvedValue([
+    { id: 'p1', name: 'First term', sequence: 1, startDate: '2026-04-14', endDate: '2026-07-15' },
+    { id: 'p2', name: 'Second term', sequence: 2, startDate: '2026-07-16', endDate: '2026-10-15' },
+    { id: 'p3', name: 'Third term', sequence: 3, startDate: '2026-10-16', endDate: '2027-01-13' },
+    { id: 'p4', name: 'Fourth term', sequence: 4, startDate: '2027-01-14', endDate: '2027-04-13' },
+  ])
+  svc.getSchoolConfiguration.mockResolvedValue({ schoolDays: [0, 1, 2, 3, 4, 5], startTime: '10:00', endTime: '16:00', periodDuration: 45, attendancePolicy: 'daily_presence' })
+  svc.getActivationRequirements.mockResolvedValue({ canActivate: false, requirements: [{ key: 'current_academic_year', met: true }, { key: 'grading_periods', met: false }] })
+  svc.updateSchool.mockResolvedValue({})
+  setPhone()
+})
+
+afterEach(() => resetViewport())
+
+describe('School page — phone (G3)', () => {
+  it('shows the full name beside the monogram, the status in words, and no counts it does not know', async () => {
+    renderPage('overview')
+    expect(await screen.findByRole('heading', { level: 1, name: SCHOOL.name })).toBeInTheDocument()
+    expect(screen.getByText('Open')).toBeInTheDocument()
+    expect(screen.getByText(/Code 305101/)).toBeInTheDocument()
+    expect(screen.queryByText('Students')).not.toBeInTheDocument()
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  })
+
+  it('shows the counts the hierarchy returned, and leaves Classes out', async () => {
+    state.hierarchy = { sea: null, educationServiceCenters: [], unassigned: [{ id: 'school-sm', name: SCHOOL.name, type: 'school', status: 'Active', studentCount: 412, staffCount: 38, children: [] }] }
+    renderPage('overview')
+    expect(await screen.findByText('412')).toBeInTheDocument()
+    expect(screen.getByText('38')).toBeInTheDocument()
+    expect(screen.queryByText('Classes')).not.toBeInTheDocument()
+  })
+
+  it('shows the year as Term N of M with a meter, days to go, and links to the year page', async () => {
+    renderPage('overview')
+    const year = await screen.findByRole('link', { name: /Term 3 of 4/ })
+    expect(year).toHaveAttribute('href', '/settings/school/year')
+    expect(within(year).getByRole('img', { name: /Term 3 of 4/ })).toBeInTheDocument()
+    expect(year).toHaveTextContent('103 school days to go')
+    fireEvent.click(year)
+    expect(state.navigate).toHaveBeenCalledWith({ to: '/settings/school/year' })
+  })
+
+  it('flags a missing phone on About the school', async () => {
+    renderPage('overview')
+    expect(await screen.findByRole('link', { name: /About the school/ })).toHaveTextContent('Phone missing')
+  })
+
+  it('a school setting up shows "Get it ready" in place of the year', async () => {
+    svc.getSchool.mockResolvedValue({ ...SCHOOL, status: 'setup' })
+    renderPage('overview')
+    expect(await screen.findByRole('heading', { name: 'Get it ready' })).toBeInTheDocument()
+    expect(screen.queryByText(/Term 3 of 4/)).not.toBeInTheDocument()
+  })
+
+  it('Pause or close lists the allowed moves for an organization admin only', async () => {
+    renderPage('overview')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause or close this school' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getAllByRole('button').length).toBeGreaterThan(1)
+  })
+
+  it('a principal gets no Pause or close row', async () => {
+    renderPage('overview', PERSONAS.principal)
+    await screen.findByRole('heading', { level: 1, name: SCHOOL.name })
+    expect(screen.queryByRole('button', { name: 'Pause or close this school' })).not.toBeInTheDocument()
+  })
+
+  it('a school that cannot be read says so', async () => {
+    svc.getSchool.mockRejectedValue(new Error('nope'))
+    renderPage('overview')
+    expect(await screen.findByText(/couldn't be found/)).toBeInTheDocument()
+  })
+})
+
+describe('About the school — phone (G4)', () => {
+  it('lists the details as grouped rows with ‹ School', async () => {
+    renderPage('about')
+    expect(await screen.findByRole('heading', { level: 1, name: 'About the school' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'School' })).toHaveAttribute('href', '/settings/school')
+    expect(await screen.findByText('Short name: Hillside School')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('the name opens the School name sheet and saves only the changed short name', async () => {
+    renderPage('about')
+    fireEvent.click(await screen.findByRole('button', { name: /Hillside Secondary English Boarding School/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'School name' })
+    expect(within(sheet).getByText('15 of 22')).toBeInTheDocument()
+    fireEvent.change(within(sheet).getByLabelText(/Short name/), { target: { value: 'Hillside' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { shortName: 'Hillside' }))
+  })
+
+  it('a principal reads the name but cannot open the sheet', async () => {
+    renderPage('about', PERSONAS.principal)
+    await screen.findByText('Short name: Hillside School')
+    expect(screen.queryByRole('button', { name: /Hillside Secondary/ })).not.toBeInTheDocument()
+  })
+})

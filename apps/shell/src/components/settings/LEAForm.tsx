@@ -180,6 +180,7 @@ export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscI
       title={title ?? (isEdit ? t('organization.forms.lea.editTitle') : t('organization.forms.lea.createTitle'))}
       description={t('organization.forms.lea.description')}
       size="2xl"
+      presentation="auto"
     >
       <FormProvider {...methods}>
         <form onSubmit={onSubmit} className="space-y-6 max-h-[60vh] overflow-y-auto px-1 py-2">

@@ -18,10 +18,10 @@ import { tenantService } from '@/services/tenant.service'
 import { edOrgKeys } from '@/hooks/useEducationOrgs'
 import { SettingsCard, SettingsRow } from '@/components/settings/SettingsShared'
 
-function StatusDialog({ move, onClose, onConfirm, busy, name }: { move: SchoolStatus; onClose: () => void; onConfirm: () => void; busy: boolean; name: string }) {
+export function StatusDialog({ move, onClose, onConfirm, busy, name }: { move: SchoolStatus; onClose: () => void; onConfirm: () => void; busy: boolean; name: string }) {
   const { t } = useTranslation('settings')
   return (
-    <Modal open onClose={onClose} title={t(`schoolProfile.moves.${move}.title`, { name })} description={t(`schoolProfile.moves.${move}.body`)} size="sm">
+    <Modal open onClose={onClose} title={t(`schoolProfile.moves.${move}.title`, { name })} description={t(`schoolProfile.moves.${move}.body`)} size="sm" presentation="auto">
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>
           {t('common.cancel')}
@@ -34,11 +34,11 @@ function StatusDialog({ move, onClose, onConfirm, busy, name }: { move: SchoolSt
   )
 }
 
-function DeleteDialog({ effect, name, onClose, onConfirm, busy }: { effect: DeleteEffect; name: string; onClose: () => void; onConfirm: () => void; busy: boolean }) {
+export function DeleteDialog({ effect, name, onClose, onConfirm, busy }: { effect: DeleteEffect; name: string; onClose: () => void; onConfirm: () => void; busy: boolean }) {
   const { t } = useTranslation('settings')
   const [typed, setTyped] = useState('')
   return (
-    <Modal open onClose={onClose} title={t('schoolProfile.delete.title', { name })} description={t(`schoolProfile.delete.${effect}`)} size="sm">
+    <Modal open onClose={onClose} title={t('schoolProfile.delete.title', { name })} description={t(`schoolProfile.delete.${effect}`)} size="sm" presentation="auto">
       <label className="flex flex-col gap-1.5 text-sm">
         <span>{t('schoolProfile.delete.type', { name })}</span>
         <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
@@ -71,14 +71,18 @@ export function useSchoolStatusMove(schoolId: string) {
   })
 }
 
-export function SchoolStatusActions({ schoolId, name, status }: { schoolId: string; name: string; status: SchoolStatus }) {
+/** The deletes and moves offered for a status: pausing and closing; opening a school in setup is the checklist's job. */
+export function statusChoices(status: SchoolStatus) {
+  const moves = allowedStatusMoves(status).filter((m) => !(status === 'setup' && m === 'active'))
+  const canDelete = status === 'setup' && deleteEffectOf(status) === 'removed'
+  return { moves, canDelete }
+}
+
+export function useDeleteSchool(schoolId: string) {
   const { t } = useTranslation('settings')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [move, setMove] = useState<SchoolStatus | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const moveMutation = useSchoolStatusMove(schoolId)
-  const deleteMutation = useMutation({
+  return useMutation({
     mutationFn: () => tenantService.deleteSchool(schoolId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['schools'] })
@@ -89,10 +93,15 @@ export function SchoolStatusActions({ schoolId, name, status }: { schoolId: stri
     },
     onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
   })
-  // Pausing and closing; opening a school in setup is the checklist's job.
-  const moves = allowedStatusMoves(status).filter((m) => !(status === 'setup' && m === 'active'))
-  const effect = deleteEffectOf(status)
-  const canDelete = status === 'setup' && effect === 'removed'
+}
+
+export function SchoolStatusActions({ schoolId, name, status }: { schoolId: string; name: string; status: SchoolStatus }) {
+  const { t } = useTranslation('settings')
+  const [move, setMove] = useState<SchoolStatus | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const moveMutation = useSchoolStatusMove(schoolId)
+  const deleteMutation = useDeleteSchool(schoolId)
+  const { moves, canDelete } = statusChoices(status)
   if (moves.length === 0 && !canDelete) return null
 
   return (
