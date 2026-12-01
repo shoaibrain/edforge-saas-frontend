@@ -180,7 +180,8 @@ export function Sheet({
       <Dialog
         onClose={handleClose}
         aria-label={title ? undefined : ariaLabel}
-        className="fixed inset-0 z-50"
+        // While it slides away, the closing sheet must not take taps meant for the page under it.
+        className={cn('fixed inset-0 z-50', !open && 'pointer-events-none')}
       >
         <TransitionChild
           as={Fragment}
