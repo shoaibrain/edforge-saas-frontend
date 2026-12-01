@@ -1848,7 +1848,7 @@ A string sweep for W-1 to W-3 is one PR per namespace (`common`, `settings`, `na
 | ST-2 | **Task options live in the task.** | Prefer task-specific options in the screens they affect. | Filters, sort and grouping are in each list's `FilterSheet`, never a settings page. Attendance per class options (for example the default status) stay on the attendance screen. |
 | ST-3 | **Good defaults, few settings.** | Defaults for most people; minimize settings. | Archetype defaults (DR-002/DR-003) already set currency, calendar, week and language. A new setting needs a reason no default can cover. |
 | ST-4 | **Don't ask what you can detect.** | Avoid asking for setup you can get otherwise. | Dark mode and language start from the device (`prefers-color-scheme`, `navigator.language` → `en`/`ne`). |
-| ST-5 | **Respect device-wide settings.** | Don't add redundant versions of system settings. | **Conflict with §10.3.** The account sheet's dark-mode icon has no "match device" state ("no Auto option"), so once tapped, EdForge stops following the phone. Proposal: the default is "match device"; the icon still flips light/dark in one tap; a long-press, or a "Match this device" row in Preferences, returns to following the phone. Reduced motion, text size and contrast always come from the device and never get an EdForge switch. |
+| ST-5 | **Respect device-wide settings.** | Don't add redundant versions of system settings. | Preferences already offers **Light / Dark / This device** (walkthrough §5.1), and "This device" is the stored default. Only the account sheet's dark-mode icon lacks it: one tap leaves "This device" with no visible way back there. Fix: the icon shows the current state and long-press returns to "This device"; Preferences stays the full control. Reduced motion, text size and contrast always come from the device and never get an EdForge switch. |
 | ST-6 | **Link straight to the setting.** | Provide a direct link to a setting. | Every "turn this on" message links to the exact page and tab (P10 helper), as the two-step row on Today already does. |
 
 ### 11.12 Wave deltas
@@ -1968,6 +1968,12 @@ The next polish wave works through this list to close every remaining desktop-on
 | L10 | Finance **Overview** | `/finance` → `apps/finance/src/routes/overview.tsx` | No phone branch: `OverviewBand`, `NeedsYou`, `Latest`, `OverviewSearch` and a hued `YearChip` render as on desktop | §11.12, Finance overview blueprint | FI-06 |
 | L11 | Finance **Payments** | `/finance/payments` → `routes/billing/payments/index.tsx` | No phone branch: `PaymentsBand`, `SearchPill` and two `PillSelect`s, `PaymentsList` table, `SelectionContextBar`, `PaymentQuickLook` aside | §11.12 mapping + Payments blueprint | FI-01 |
 | L12 | Finance **Invoices** | `/finance/invoices` → `routes/billing/invoices/index.tsx` | No phone branch: `InvoicesBand`, `InvoicesToolbar`, `InvoicesList` table, `RepeatsTray`, `SelectionContextBar`, `InvoiceQuickLook` aside | §11.12 mapping + Invoices blueprint | FI-01 |
+| L15 | People: overview, staff, person, leave | `/people`, `/people/staff`, `/people/staff/:id`, `/people/leave` | Panels before lists; staff tap opens the quick look off screen; person tab strip overflows with no back; leave strip clipped | §5.4 | PE-04 to PE-06, XC-07 |
+| L16 | Exams list and mark entry | `/academics/exams`, `/academics/exams/:id?tab=marks` | List is a 534px table in a sideways box and its quick look opens off screen; mark entry passes | §11.12 | AC-10, AC-11, XC-07 |
+| L17 | Student profile | `/academics/students/:id` | No back; 6-tab strip; 4-column table; chart with axes | §5.3 | AC-12 |
+| L18 | Settings, Preferences, school overview, Security | `/settings…` | Settings, Preferences and Security pass; school overview is a squeezed desktop page | §11.2 | SH-11 |
+| L19 | Section sheet and school switcher | app bar title, account sheet | Families and Enrollments missing from the sheet (unreachable); switcher truncates names | §11.5, §11.12 | AC-13, SH-12 |
+| L20 | Landscape, iPad, light | 727 × 400, 820 × 1180, light | Landscape shell right but Today card too tall; iPad keeps desktop layouts; light-mode Today headline 2.27:1 | §11.19 | TD-10 to TD-12, FI-10 |
 | L13 | CEO screenshot **IMG_0393** | to trace | Not yet logged: the image was not shared with the audit session. Paste it (crop out tenant data) or describe it, and this row gets its route, gap and backlog ID | — | XC-02 |
 | L14 | CEO screenshot **IMG_0394** | to trace | Same as L13 | — | XC-02 |
 
@@ -1980,6 +1986,8 @@ The next polish wave works through this list to close every remaining desktop-on
 | L3–L5 | ✔ | ✔ | ☐ | ☐ | ☐ | ✔ | ☐ | Blank slab while loading; "Your other schools" lists every school with only its code |
 | L7–L9 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | All three scroll sideways; Enrollments is a 6-column table with the active tab off screen |
 | L10–L12 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Invoices and Payments tables crushed into 340px with overflow hidden (unreadable); 18–21 API calls |
+| L15–L19 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Walked 1 Dec; see walkthrough §5 |
+| L20 | – | – | ✔ | ✔ | ☐ | ✔ light | ☐ | Nepali blocked: needs a separate test account (XC-08) |
 | L13, L14 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Waiting for the screenshots |
 
 Full results, the flows run and how each screen works: [platform walkthrough](hig-audit/platform-walkthrough.md). The redesigned screens: [round 3 prototypes](mobile-prototypes/round3/README.md).

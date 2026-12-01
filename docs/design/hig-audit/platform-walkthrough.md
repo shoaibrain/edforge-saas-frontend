@@ -116,3 +116,39 @@ These are the structural changes the screens above argue for. The round 3 artboa
 3. **Bands become a sentence and one number.** The finance and students bands stack five to seven stat tiles and a 12-month chart above the list. On a phone, each becomes one summary line or a single card with a ring or bar, and the list starts in the first screen (M1–M3, S3–S5).
 4. **Money is read, then acted on.** Overview leads with student search (the counter), then collected of billed, today, "needs you", then the sections (M1).
 5. **Task screens have one bar.** A step drops the shell app bar, names the place it came from, and keeps the save visible (F1, §11.10).
+
+## 5. Second pass, 1 Dec 2026: the rest of the app
+
+The same internal-dev tenant, 390 × 844 unless stated. Nothing was saved: the theme was changed in this browser only and restored.
+
+### 5.1 Screens
+
+| Screen | Sideways | Tables | Under 44 / controls | What happens on a phone |
+| --- | --- | --- | --- | --- |
+| People overview (`/people`) | no | 0 | 11 / 12 | Three stacked summary panels with category-coloured bars and hued action buttons. "Needs you" starts below the fold on a 2,356px page. Calls: staff, school leave, people audit, sections. |
+| Staff (`/people/staff`) | no | 0 | 21 / 36 | Three panels and five colour-coded "to do" chips come before the list (3,117px page). Rows are 102px buttons, not links. **Tapping a person sets `?sel=` and opens the quick look 3,089px down the page, out of sight: nothing visible happens.** |
+| Person (`/people/staff/:id`) | **yes** | 0 | 14 / 20 | The readiness rows read well. A 6-tab strip runs off the edge, and there is no back button (the bar only says "Staff ▾"). |
+| Leave (`/people/leave`) | no (clipped) | 0 | 13 / 39 | The day strip is clipped (48 elements past the edge). Weekday labels are all caps. AD dates sit beside the BS month. 33 uppercase elements. |
+| Staff attendance | no | 0 | – | Off for this school; a clear empty state with a link to turn it on in the school's settings. |
+| Exams (`/academics/exams`) | box scrolls | 1 | 31 / 36 | The term strip truncates to "Ter…". Four filter pills and seven chips come before a 534px table in a sideways box (the dates column alone is 255px). **Tapping an exam opens its quick look 3,146px down.** |
+| Mark entry (`?tab=marks`) | no | 0 | 3 / 13 | **Passes:** To do / Done / Check segments, a subject picker, number fields at 16px, a "locked because Closed" note, no tab bar. Every row repeats "Grade 12", which the title already says. |
+| Students (`/academics/students`) | no | 0 | 0 / 29 | **Passes:** grouped by grade, 25 rows as links. There is no way from here to Families or Enrollments. |
+| Student profile | no (clipped) | 1 | 1 / 11 | No back button. A 6-tab strip with icons runs off the edge. Four stat tiles, a full-size chart with axes, and a 4-column "current classes" table. |
+| Settings (`/settings`) | no | 0 | 1 / 11 | **Passes:** the grouped list with live values (the reference screen). |
+| Preferences | no | 0 | 4 / 5 | Passes. Appearance already offers **Light / Dark / This device**. The segmented control is under 44px. |
+| School overview (`/settings/school`) | no (clipped) | 0 | 1 / 22 | A desktop header squeezed into a phone: the name wraps to three lines and the address to five. Students, Staff and Classes show only dashes. The month-card strip is clipped (58 elements); "School day 10:00 AM –" is cut off. |
+| Sign-in & security | no | 0 | 0 / 7 | Passes. |
+| Section sheet | – | – | – | Works and sizes to its content. It lists Overview, Students, Classrooms, Curriculum and Exams, plus Setup. **Families and Enrollments are not listed**, so on a phone they can't be reached at all. |
+| School switcher | – | – | – | Search, monograms, a check on the current school. It **truncates long school names** with "…", and its "Setting up" chips are still teal. |
+
+### 5.2 Other sizes and themes
+
+- **Landscape 727 × 400:** the shell is right: one 44px bar, tabs inline, no bottom bar. But the Today card fills about 70% of the 356px of visible height. Invoices' first screen is all band chart, with month names cut to "Ba…", "Je…".
+- **iPad 820 × 1180:** desktop layouts throughout. Today shows the desktop dashboard with a "Good evening" greeting (removed for phones in §10.2) and a cramped Finance column. Invoices is a 678px table with **138 truncated cells**, and 75 of 88 controls are under 44px on a touch screen.
+- **Light theme:** the Today card's headline ("90.5% present") renders in the dark text colour on the teal gradient: **2.27:1 and 1.44:1**, against 4.5:1 needed. It is barely readable for every light-mode user.
+- **Nepali:** not walked. The language is a saved account preference, and the server overrides a local switch. Changing it changes the account's setting, which needs the owner's OK; a separate test account would avoid that.
+- **Focus ring:** after every navigation the content area shows a teal focus outline on touch and mouse, not only for the keyboard.
+
+### 5.3 The pattern behind the worst bugs
+
+The desktop "quick look" pattern (`?sel=` opening an aside beside the list) survives on phones. With no room beside the list, the aside renders at the end of the page, thousands of pixels down, so tapping a row appears to do nothing. Seen on Staff and Exams; the same code path exists for Students and the Finance lists. §5.4 already says "on phones `?sel=` is ignored and nothing renders inline": that rule must reach every module, not only People.

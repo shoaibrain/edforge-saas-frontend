@@ -19,6 +19,9 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | SH-07 | P1 | Hand-sized controls under 44px on phones | `organization.tsx:146,189`, and others found as files are touched | R3-3 | S | No `h-10` link or label styled as a control renders under 44px on a phone |
 | SH-09 | P1 | Organization live: the summary starts " · 16 schools" because the tenant name is empty; empty districts list before the group that holds every school | `pages/settings/organization.tsx:133-141`, `lib/settings/organization.ts` (`groupSchools` order) | §11.2 | S | The tenant name shows (or the line starts with the count); empty districts go last |
 | SH-10 | P1 | The phone tab says "Money" ("पैसा"), not the industry term | `apps/shell/src/lib/phone-persona.ts` (`labelKey: 'money'`), `packages/i18n/src/locales/{en,ne}/nav.json:255` | R3-6 | S | Tab, screens and copy say **Finance** in `en` and its Nepali term in `ne`; no "Money" left in phone UI |
+| SH-11 | P1 | School overview (`/settings/school`): desktop header squeezed; counts show dashes; month strip clipped; "School day" cut off | `pages/settings/school/overview.tsx` | §11.2 pattern | M | Grouped school screen; real counts or no tile; months as a vertical list |
+| SH-12 | P1 | School switcher truncates long school names; teal "Setting up" chips | `layout/SchoolSwitcher.tsx` | §11.5 rule 2, §11.19 K-6 | S | Full names wrap; neutral chips |
+| SH-13 | P2 | A teal focus outline shows on the content area after every navigation, on touch too | `layout/AppShell.tsx` (`#main-content` focus) | HIG focus | S | Outline only for keyboard focus (`:focus-visible`) |
 | SH-08 | P2 | Parent invoice line table | `payments/InvoiceDetail.tsx` | §11.13 | S | Line items as label/value rows on phones |
 
 ## Today and the Schools hub
@@ -33,6 +36,9 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | TD-07 | P1 | Admin Today's "Your other schools" lists every school with only its code and a "Setting up" badge (15 rows on internal-dev), pushing "To check" off the screen | `home/phone/SchoolToday.tsx` (admin block) | §11.7 | S | At most 3 schools that need attention, then "All 16 schools ›" to the hub; setting-up schools fold into one row |
 | TD-08 | P1 | Academics overview is one fixed layout all year | `apps/academics/src/routes/overview` (M3b), preferences via `/api/users/:id/preferences` | §11.16, round 3 T3, T3b | M | School-year strip; phase card first (new session, teaching, exam window, year end); "Also this time of year"; Edit with pinned, shown and hidden, plus Reset; per person |
 | TD-09 | P1 | One-school admin has no school view; the Schools tab is meaningless with one school | `phone-persona.ts`, new Your school screen (shell) | §11.16, round 3 T2b | M | Principal's tabs; tapping the school name opens Your school (last year, set-up, family reach, add a branch); benchmark hidden until IN-01b |
+| TD-10 | P0 | Light mode: the Today card headline is the dark text colour on the teal gradient (2.27:1 and 1.44:1) | `home/phone/SchoolToday.tsx`, `TodayCard` | §11.19 K-3 (the card is replaced; fix the colour now) | S | The headline passes 4.5:1 in light and dark until the moment card ships |
+| TD-11 | P1 | iPad (768–1023) keeps the desktop Today: greeting, dense widgets, a cramped Finance column | shell home at tablet width | §10.2, §11.4 | M | Tablet uses the phone Today in two columns, with no greeting |
+| TD-12 | P2 | Landscape: the Today card fills about 70% of the visible height | `TodayCard` | §11.10 F-6 | S | A compact one-row card in landscape |
 | TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName` (optional display name for phones, §11.5), joined/left counts per term, marks progress in one read if it is missing |
 
 ## People (M4)
@@ -42,6 +48,9 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
 | PE-01 | P1 | Person page sections table and six staff dialogs | `routes/staff/detail.tsx`, `components/staff/{AssignToSchoolModal,ArchiveStaffDialog,TrainingModal,CredentialModal,CreateLeaveModal,EditAssignmentModal}.tsx` | §5.4, §11.12 | L | `MobileCardRow` sections; all six are sheets; people ratchet tables → 0 and overlays → 0 |
+| PE-04 | P1 | Staff list and People overview: summary panels push the list below the fold (3,117px page); five colour-coded chips | `routes/staff.tsx`, `routes/overview` (people) | §5.4, §11.19 | M | The list starts on the first screen; summaries are one line or one card; chips are neutral with words |
+| PE-05 | P1 | Person page: 6-tab strip runs off screen; no back button | `routes/staff/detail.tsx` | §5.4 | M | Grouped person screen (§5.4) with "‹ Staff" |
+| PE-06 | P1 | Leave board: day strip clipped (48 elements), all-caps weekdays, AD dates beside the BS month | `components/leave/*` (DayStrip) | §5.4, R3-1 | S | "Away today" group in place of the strip on phones; BS only, AD beneath where needed |
 | PE-02 | P1 | Settings links by full reload | `layouts/PeopleLayout.tsx:67`, `routes/attendance.tsx:119` | P10 | S | Ships with SH-03 if M4 has not started |
 | PE-03 | P1 | Colour and dialogs baseline | `scripts/hig-ratchet/people.json` counts | §5.4 | — | crayon 97, palette 20, accent props 20, headless dialogs 2 → 0 |
 
@@ -56,6 +65,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | FI-06 | P1 | Finance Overview has no phone branch | `routes/overview.tsx` (`OverviewBand`, `NeedsYou`, `Latest`, `OverviewSearch`, `YearChip`) | §11.12 Finance overview blueprint; checklist L10 | M | Student search first; §11.4 money tiles; Needs you ≤ 3 rows; Latest with faces; trailing `+` opens the counter; no hued year chip |
 | FI-08 | P1 | Finance bands: the 12-month chart's month letters and amounts overlap at 390; figures show "Counting…" for seconds; 18–21 API calls per list screen | `components/billing/*-month/*Band*`, the overview band | §11.8 C-5, P6 | M | Bands replaced on phones by the summary line (round 3 M1–M3); within the P6 budget |
 | FI-09 | P2 | Counter is blank below the search until you type | `billing/take-payment/PhoneCounter.tsx` | §10.4 CashierToday | S | "Just now" payments and the drawer total fill the space |
+| FI-10 | P1 | iPad Invoices: 678px table with 138 truncated cells; 75 of 88 controls under 44px on touch | finance list pages at tablet width | §3.3, P8 | M | Tablet gets the phone list in two columns, or a table with fewer columns and 44px rows |
 | FI-05 | P1 | Settings link by full reload | `layouts/FinanceLayout.tsx:298` | P10 | S | Ships with SH-03 |
 
 ## Academics (M3b, after #725)
@@ -68,6 +78,10 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | AC-07 | P1 | Students → Families, Guardians and Enrollments keep the desktop page on phones after #725 (tab strip, hued action buttons, tables); Families and Guardians are two lists of one concept (R3-7) | `routes/students/index.tsx`, `components/school/students/{PhoneStudents,FamiliesTab,GuardiansTab,EnrollmentsTab}.tsx` | §11.12 Students sections blueprint; checklist L7–L9 | L | A Records group with Families and Enrollments; guardians live inside a family (S4: children, guardians, fee agreement, balance); no Guardians list; no tab strip and no hued buttons on phones; Import stays on larger screens |
 | AC-08 | P1 | Take attendance: back reads "‹ Progress" instead of the class; rows marked in another class count as "not marked"; app bar plus back row | `classrooms/progress/steps/attendance/PhoneRollCall.tsx`, `TakeAttendanceStep.tsx` | §11.10, round 3 F1 | S | Back names the class; locked rows show where they were marked and the bar says "N marked elsewhere"; one top bar (with the PR-S nav-bar slot) |
 | AC-09 | P2 | Classroom root leaves the lower half empty | `classrooms/classroom-page/PhoneClassroom.tsx` | §10.4 "No empty slabs" | S | The space shows the class's week of attendance and classwork due, from reads the page already makes |
+| AC-10 | P1 | Exams list: term strip truncates to "Ter…"; 534px table in a sideways box; filter pills and chips first | `components/exams/list/*` | §11.12, §3.3 | M | Term segmented control, `MobileCardList` of exams, `FilterSheet` |
+| AC-11 | P2 | Mark entry rows repeat the grade the title already shows | `exams/detail/marks/PhoneMarkEntry.tsx` | §3.3 | S | Meta is the roll number |
+| AC-12 | P1 | Student profile: no back button, 6-tab strip off screen, a 4-column table, a full-size chart with axes | `components/students/profile/*` | §5.3, §11.8 | M | Grouped profile screen with "‹ Students", pushed sections, row lists, a sparkline with a sentence |
+| AC-13 | P0 | Families and Enrollments can't be reached on a phone: not in the section sheet, not on the phone Students screen | `PhoneStudents.tsx`, `sidebar-modules.ts` (section sheet) | §11.12, round 3 S2 | S | The Records group on Students (S2) and both entries in the section sheet |
 | AC-02 | P1 | `ScheduleTab.tsx` is listed for deletion in M3 (§6.3) but #725 does not touch it | `components/students/profile/ScheduleTab.tsx` | §6.3 | S | Raised on #725, or deleted in M3b |
 | AC-03 | P1 | Student profile overview table | `components/students/profile/OverviewTab.tsx` | §5.3 | M | Row list on phones |
 | AC-04 | P2 | Curriculum tables | `curriculum/course-detail/CourseDetailView.tsx`, `school/curriculum/GradeMapTab.tsx` | §11.12 | M | Row lists on phones, or a "larger screen" note where editing a grid is the task |
@@ -111,6 +125,8 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | XC-03 | P1 | Copy sweep: "click" on touch (16), errors starting with "We…" (101), "oops" (4), "Invalid…" (1) | `packages/i18n/src/locales/{en,ne}/*.json`, one PR per namespace | §11.9 W-1 to W-3 | M | Zero matches for each pattern in `en`; `ne` updated in the same PR |
 | XC-04 | P1 | Dark mode stops following the device once tapped | `PhoneAccountSheet.tsx` (`DarkModeToggle`), `stores/theme.store.ts`, `pages/settings/preferences.tsx` | §11.11 ST-5 (decision 6) | S | Default follows the device; one tap flips; Preferences has "Match this device" |
 | XC-06 | P1 | Every cold load fetches `/users/:id/security/sessions` before first paint | shell start-up queries | P6 | S | Fetched only on the Security page |
+| XC-07 | P0 | Quick looks (`?sel=`) render at the bottom of the page on phones, so tapping a row seems to do nothing (Staff at 3,089px, Exams at 3,146px; same path in Students and Finance) | every module's list page with `?sel=` | §5.4 rule, §11.12 | M | On phones `?sel=` is ignored; a tap pushes the detail screen or opens a sheet |
+| XC-08 | P2 | Nepali pass needs a test account whose language can be switched without changing the owner's account | internal-dev setup | XC-02 | S | A second internal-dev user set to `ne`; checklist walked in Nepali |
 | XC-05 | P2 | Task screens: confirm in place and resume | M1 attendance, M2 counter, M3 mark entry | §11.10 F-4, F-5 | S | Saving confirms with a toast and offers the next step; reopening restores draft, scroll and focused row |
 
 ## Order
