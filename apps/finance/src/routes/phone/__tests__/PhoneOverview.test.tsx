@@ -187,11 +187,15 @@ describe('PhoneOverview', () => {
 
   it('holds Needs you on its skeleton while the year summary loads, then renders it once (L-10)', () => {
     h.dashboard = { data: undefined, isError: false, isPending: true, refetch: vi.fn() }
-    const { rerender } = render(<Overview />)
+    const { rerender } = show()
     expect(screen.getByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Invoices more than 60 days late/ })).toBeNull()
     h.dashboard = { data: SUMMARY, isError: false, isPending: false, refetch: vi.fn() }
-    rerender(<Overview />)
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <Overview />
+      </QueryClientProvider>,
+    )
     expect(screen.queryByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeNull()
     expect(screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })).toBeTruthy()
   })
