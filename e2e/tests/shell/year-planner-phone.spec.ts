@@ -5,8 +5,8 @@
 // e2e dev server turns it on through VITE_CALENDAR_UI_FLAG_OVERRIDES). Phones:
 // months grouped by term with a Today pill, exam weeks as rows, no sideways
 // scroll at 390 and 360. Desktop: the old Settings links land on the right
-// panel, and ?step=day stays on the old planner. Written, not run (GitHub
-// Actions is refused).
+// panel, and ?step=day lands on Periods and bells (PD-01). Written, not run
+// (GitHub Actions is refused).
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -126,10 +126,12 @@ test.describe('Old school year links (QA-01)', () => {
     })
   }
 
-  test('?step=day stays on the old planner until Periods and bells', async ({ page }) => {
+  test('?step=day lands on Periods and bells', async ({ page }) => {
     await mockYear(page)
+    await page.route('**/api/schools/*/class-periods', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
+    await page.route('**/api/schools/*/bell-schedules', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.goto('/settings/school/year?step=day')
-    await expect(page).toHaveURL(/\/settings\/school\/year\?step=day$/)
+    await expect(page).toHaveURL(/\/academics\/setup\/periods$/)
   })
 
   test('Academics › Setup lists School year first', async ({ page }) => {

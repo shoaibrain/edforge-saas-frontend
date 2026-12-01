@@ -137,5 +137,54 @@
     "noAccess": "You can't change this school's year. Ask a principal or an organization admin.",
     "noYears": "This school has no school year yet.",
     "loadFailed": "The school year couldn't be loaded."
+  },
+  "periods": {
+    "title": "Periods and bells",
+    "back": "Academics",
+    "lead": "School hours {{range}}, taken from the sets",
+    "hoursShort": "School hours {{range}}",
+    "setCount_one": "{{n}} period set",
+    "setCount_other": "{{n}} period sets",
+    "listLabel": "Period sets",
+    "noSet": "No set",
+    "bellSchedule": "bell schedule",
+    "default": "Default",
+    "classes_one": "{{n}} period",
+    "classes_other": "{{n}} periods",
+    "range": "{{from}} to {{to}}",
+    "name": "{{set}} P{{n}}",
+    "nameNoSet": "Period {{n}}",
+    "recess": "Recess",
+    "lunch": "Lunch",
+    "minutes_one": "{{n}} min",
+    "minutes_other": "{{n}} min",
+    "theDay": "The day",
+    "dayLabel": "{{set}}: {{range}}. Periods solid, breaks hatched.",
+    "tableLabel": "{{set}} periods",
+    "table": {
+      "period": "Period",
+      "starts": "Starts",
+      "ends": "Ends",
+      "length": "Length",
+      "kind": "Kind"
+    },
+    "kind": {
+      "class": "Class",
+      "break": "Break",
+      "other": "Other"
+    },
+    "overlaps": {
+      "title": "Possible overlaps",
+      "foot": "Worked out from the period times. A teacher in both periods would clash; the timetable will check this properly.",
+      "label": "Possible overlap",
+      "line": "{{a}} ({{aRange}}) and {{b}} ({{bRange}}) share time"
+    },
+    "oldPlanner": "Edit in the old planner",
+    "oldPlannerFoot": "Periods and bell schedules are still changed there.",
+    "noSchool": "Pick a school in the header to see its periods.",
+    "noAccess": "You can't change this school's periods. Ask a principal or an organization admin.",
+    "empty": "This school has no periods or bell schedules yet.",
+    "loadFailed": "The periods couldn't be loaded.",
+    "partFailed": "Some periods couldn't be loaded. What shows here may be incomplete."
   }
 }

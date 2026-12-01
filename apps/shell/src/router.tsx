@@ -39,6 +39,7 @@ import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
 import { validateAuditSearch } from './lib/audit-trail'
 import { validateYearSearch } from './pages/academics-setup/year/search'
+import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -69,6 +70,7 @@ const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school
 // Behind calendarHomes the old year URLs land on the planner (FL-01); off, this is the old planner.
 const SchoolYearPage = lazyRouteComponent(() => import('./pages/academics-setup/year/legacy-redirect'))
 const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
+const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
 const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
 const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
@@ -810,6 +812,12 @@ const academicsYearRoute = createRoute({
   component: SchoolYearPlannerPage,
   validateSearch: validateYearSearch,
 })
+const academicsPeriodsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/periods',
+  component: PeriodsAndBellsPage,
+  validateSearch: validatePeriodsSearch,
+})
 const peopleAccessRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/access',
@@ -1083,6 +1091,7 @@ const routeTree = rootRoute.addChildren([
     academicsGradesRoute,
     academicsRoomsRoute,
     academicsYearRoute,
+    academicsPeriodsRoute,
     academicsRoute,
     financeRoute,
     peopleNewRoute,

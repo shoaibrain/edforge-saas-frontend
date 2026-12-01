@@ -27,7 +27,7 @@ export function validateYearSearch(search: Record<string, unknown>): YearSearch 
 
 /**
  * Where an old `/settings/school/year?step=…` link lands while `calendarHomes`
- * is on, or null to stay on the old planner. `day` waits for Periods and bells
+ * is on, or null when it isn't the year's: `day` belongs to Periods and bells
  * (PD-01).
  */
 export function legacyYearTarget(step: string | undefined): YearSearch | null {
@@ -36,8 +36,9 @@ export function legacyYearTarget(step: string | undefined): YearSearch | null {
   return {}
 }
 
-// "Open in the old planner" lets a person reach the old planner for the rest of
-// this page load, while the new planner can't write yet (plan §0.6).
+// "Open in the old planner" (School year, Periods and bells) lets a person reach
+// the old planner for the rest of this page load, while the new pages can't
+// write yet (plan §0.6).
 let legacyPlannerAllowed = false
 
 export function allowLegacyPlanner(): void {
