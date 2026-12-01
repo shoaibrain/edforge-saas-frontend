@@ -1,0 +1,218 @@
+/**
+ * Periods and bells (/academics/setup/periods, PD-01/PD-02), mocked at the
+ * service boundary with a PABSON school's sets: grouped by set with "Upper P3"
+ * naming, clock order, school hours from the sets, possible overlaps in words,
+ * days only where a bell schedule names them and never grades, phones at 390
+ * and 360, Nepali labels, the old planner for writes, and only
+ * `scheduling:edit` opens it (flag on); flag off sends the route back to the
+ * old planner's school day step.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
+import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS } from './fixtures'
+
+const flags = vi.hoisted(() => ({ homes: true }))
+const perms = vi.hoisted(() => ({ edit: true, settings: true }))
+const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), redirected: null as null | { to: string; search: unknown } }))
+
+vi.mock('@edforge/abac', () => ({
+  useCalendarFlag: () => flags.homes,
+  usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : false),
+}))
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => nav.search,
+  useNavigate: () => nav.navigate,
+  Navigate: ({ to, search }: { to: string; search: unknown }) => {
+    nav.redirected = { to, search }
+    return null
+  },
+}))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
+
+const svc = vi.hoisted(() => ({ getClassPeriods: vi.fn(), getBellSchedules: vi.fn() }))
+vi.mock('@/services/class-period.service', () => ({ getClassPeriods: svc.getClassPeriods }))
+vi.mock('@/services/bell-schedule.service', () => ({ getBellSchedules: svc.getBellSchedules }))
+
+import PeriodsAndBellsPage from '../index'
+import { isLegacyPlannerAllowed } from '../../year/search'
+
+function serve({ periods = CLASS_PERIODS as unknown[], bells = [BELL_EXAM, BELL_ACADEMIC] as unknown[], periodsFail = false } = {}) {
+  svc.getClassPeriods.mockImplementation(() => (periodsFail ? Promise.reject(new Error('down')) : Promise.resolve({ items: periods, hasMore: false })))
+  svc.getBellSchedules.mockResolvedValue({ items: bells, hasMore: false })
+}
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <PeriodsAndBellsPage />
+    </QueryClientProvider>,
+  )
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  flags.homes = true
+  perms.edit = true
+  perms.settings = true
+  nav.search = {}
+  nav.redirected = null
+  serve()
+  setDesktop({ width: 1440, height: 900 })
+})
+
+afterEach(async () => {
+  resetViewport()
+  await initI18n().changeLanguage('en')
+})
+
+const setButton = (name: string) => within(screen.getByRole('list', { name: 'Period sets' })).getByRole('button', { name: new RegExp(`^${name}`) })
+
+describe('flag and permission', () => {
+  it('sends the route to the old planner school day step while calendarHomes is off, reading nothing', () => {
+    flags.homes = false
+    renderPage()
+    expect(nav.redirected).toEqual({ to: '/settings/school/year', search: { step: 'day' } })
+    expect(svc.getClassPeriods).not.toHaveBeenCalled()
+  })
+
+  it('refuses people who cannot change the schedule, and reads nothing', () => {
+    perms.edit = false
+    renderPage()
+    expect(screen.getByText(/can't change this school's periods/)).toBeInTheDocument()
+    expect(svc.getClassPeriods).not.toHaveBeenCalled()
+    expect(svc.getBellSchedules).not.toHaveBeenCalled()
+  })
+})
+
+describe('desktop (N5)', () => {
+  it('derives school hours from the sets and counts them', async () => {
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Periods and bells' })).toBeInTheDocument()
+    expect(screen.getByText('School hours 9:45 to 4:00, taken from the sets · 6 period sets')).toBeInTheDocument()
+  })
+
+  it('lists the sets in order, with a group for periods with no set', async () => {
+    renderPage()
+    const list = await screen.findByRole('list', { name: 'Period sets' })
+    const names = within(list).getAllByRole('button').map((b) => b.textContent)
+    const order = ['Lower', 'Upper', 'Fri', 'No set', 'Regular daybell schedule', 'Exam daybell schedule']
+    expect(names).toHaveLength(order.length)
+    names.forEach((name, i) => expect(name!.startsWith(order[i])).toBe(true))
+    expect(setButton('Lower')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the chosen set as a table in clock order, classes named with their set', async () => {
+    nav.search = { set: 'set:Upper' }
+    renderPage()
+    const table = await screen.findByRole('table', { name: 'Upper periods' })
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    expect(rows.map((r) => r[0])).toEqual(['Upper P1', 'Upper P2', 'Recess', 'Upper P3', 'Upper P4', 'Lunch', 'Upper P5', 'Upper P6', 'Upper P7'])
+    expect(rows[3]).toEqual(['Upper P3', '11:45', '12:30', '45 min', 'Class'])
+    expect(rows[2]).toEqual(['Recess', '11:30', '11:45', '15 min', 'Break'])
+    expect(screen.getByRole('img', { name: 'Upper: 10:00 to 4:00. Periods solid, breaks hatched.' })).toBeInTheDocument()
+  })
+
+  it('names the no-set group\'s classes without a set', async () => {
+    nav.search = { set: 'set:' }
+    renderPage()
+    const table = await screen.findByRole('table', { name: 'No set periods' })
+    expect(within(table).getByText('Period 1')).toBeInTheDocument()
+    expect(within(table).getByText('Assembly')).toBeInTheDocument()
+  })
+
+  it('picks a set through the URL', async () => {
+    renderPage()
+    await screen.findByRole('list', { name: 'Period sets' })
+    fireEvent.click(setButton('Upper'))
+    expect(nav.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/academics/setup/periods', search: { set: 'set:Upper' }, replace: true }))
+  })
+
+  it('shows days only where a bell schedule names them, and never grades', async () => {
+    renderPage()
+    await screen.findByRole('list', { name: 'Period sets' })
+    expect(setButton('Upper').textContent).toBe('Upper7 periods · 10:00 to 4:00')
+    expect(setButton('Regular day').textContent).toContain('Sun to Thu · 2 periods · 10:00 to 11:45 · Default')
+    expect(setButton('Exam day').textContent).not.toMatch(/Sun|Mon|Fri/)
+    expect(screen.queryByText(/Grades?\b/)).not.toBeInTheDocument()
+  })
+
+  it('lists possible overlaps between sets in words, labelled as possible', async () => {
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'Possible overlaps' })).toBeInTheDocument()
+    expect(screen.getByText('Lower P3 (11:35 to 12:15) and Upper P3 (11:45 to 12:30) share time')).toBeInTheDocument()
+    expect(screen.getAllByText('Possible overlap')).toHaveLength(3)
+  })
+
+  it('says nothing about overlaps when there are none', async () => {
+    serve({ periods: CLASS_PERIODS.filter((p) => p.periodSet === 'Upper') })
+    renderPage()
+    await screen.findByRole('list', { name: 'Period sets' })
+    expect(screen.queryByText('Possible overlaps')).not.toBeInTheDocument()
+  })
+
+  it('says which part failed to load and still shows the rest', async () => {
+    serve({ periodsFail: true })
+    renderPage()
+    expect(await screen.findByText(/Some periods couldn't be loaded/)).toBeInTheDocument()
+    expect(setButton('Regular day')).toBeInTheDocument()
+  })
+
+  it('says so when the school has no periods, offering the old planner', async () => {
+    serve({ periods: [], bells: [] })
+    renderPage()
+    expect(await screen.findByText('This school has no periods or bell schedules yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit in the old planner' })).toBeInTheDocument()
+  })
+
+  it('hides the old planner from people without school settings', async () => {
+    perms.settings = false
+    renderPage()
+    await screen.findByRole('list', { name: 'Period sets' })
+    expect(screen.queryByRole('button', { name: 'Edit in the old planner' })).not.toBeInTheDocument()
+  })
+
+  it('opens the old planner on its school day step, past the redirect', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit in the old planner' }))
+    expect(isLegacyPlannerAllowed()).toBe(true)
+    expect(nav.navigate).toHaveBeenCalledWith({ to: '/settings/school/year', search: { step: 'day' } })
+  })
+})
+
+describe('phones', () => {
+  it.each([390, 360])('lists each set with its periods and no table at %ipx', async (width) => {
+    setPhone({ width })
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Upper' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const upper = screen.getByRole('region', { name: 'Upper' })
+    const titles = within(upper).getAllByRole('listitem').map((li) => li.textContent)
+    expect(titles[3]).toBe('Upper P311:45 to 12:3045 min')
+    expect(titles[2]).toBe('Recess11:30 to 11:4515 min')
+    expect(screen.getByRole('region', { name: 'No set' })).toBeInTheDocument()
+    expect(screen.getByText('Lower P3 (11:35 to 12:15) and Upper P3 (11:45 to 12:30) share time')).toBeInTheDocument()
+  })
+})
+
+describe('Nepali', () => {
+  it('uses घण्टी, टिफिन and खाजा with Devanagari digits', async () => {
+    await initI18n().changeLanguage('ne')
+    nav.search = { set: 'set:Upper' }
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'घण्टी र बेल' })).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Upper घण्टी ३')).toBeInTheDocument()
+    expect(within(table).getByText('टिफिन')).toBeInTheDocument()
+    expect(within(table).getByText('खाजा')).toBeInTheDocument()
+    expect(within(table).getAllByText('११:४५').length).toBeGreaterThan(0)
+    expect(screen.getByText(/सम्भावित टकराव$/, { selector: 'h2' })).toBeInTheDocument()
+  })
+})

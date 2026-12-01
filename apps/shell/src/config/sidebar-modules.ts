@@ -42,6 +42,7 @@ import {
   Globe,
   Network,
   CalendarDays,
+  BellRing,
   ClipboardCheck,
   Layers,
   Building2,
@@ -512,6 +513,26 @@ const academicsModule: ModuleConfig = {
       id: 'setup',
       label: 'Setup',
       items: [
+        {
+          // The school year planner (#717 SY-01), for those who can change it.
+          id: 'academics-year',
+          label: 'School year',
+          icon: CalendarDays,
+          href: '/academics/setup/year',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          requiresCalendarFlag: 'calendarHomes',
+        },
+        {
+          // Periods and bells (#717 PD-01): the period sets, read only for now.
+          id: 'academics-periods',
+          label: 'Periods and bells',
+          icon: BellRing,
+          href: '/academics/setup/periods',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          requiresCalendarFlag: 'calendarHomes',
+        },
         {
           id: 'school-grades',
           label: 'Grades and classes',
