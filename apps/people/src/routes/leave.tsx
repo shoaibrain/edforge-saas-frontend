@@ -19,7 +19,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, StackBar, cn, type StackPart } from '@edforge/ui'
+import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
@@ -30,11 +30,11 @@ import {
   buildLeaveBoard,
   calendarKindOf,
   JOB_FAMILIES,
+  LEAVE_SERIES,
   isTaken,
   jobKey,
-  leaveHue,
+  leaveSeries,
   offeredLeaveTypes,
-  type LeaveHue,
   leaveTypeKey,
   monthLabel,
   schoolMonthOf,
@@ -47,10 +47,8 @@ import { DayStrip } from '../components/leave/DayStrip'
 import { LeaveList } from '../components/leave/LeaveList'
 import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
-import { FILL } from '../components/people-ui/tones'
-import { Pending, TileButton } from '../components/people-ui/kit'
-
-const BAR: Record<LeaveHue, StackPart['tone']> = { orange: 'orange', blue: 'blue', gold: 'part', violet: 'violet', teal: 'done', muted: 'rest' }
+import { SERIES_FILL } from '../components/people-ui/tones'
+import { Pending, SeriesBar, TileButton } from '../components/people-ui/kit'
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
@@ -216,7 +214,7 @@ export default function LeavePage() {
             )}
             {isAdmin && (
               <span className="ml-auto">
-                <TileButton hue="orange" icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>
+                <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>
               </span>
             )}
           </>
@@ -230,8 +228,8 @@ export default function LeavePage() {
             total={<><b className="text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{ready ? n(board.monthDays) : '—'}</b><span className="text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.daysOff')}</span></>}
             legend={
               <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]" aria-hidden="true">
-                {(['orange', 'blue', 'gold', 'violet', 'teal'] as const).map((h) => (
-                  <span key={h} className="inline-flex items-center gap-1.5"><i className={cn('block h-2 w-2 rounded-full', FILL[h])} />{t(`leaveBoard.key.${h}`)}</span>
+                {LEAVE_SERIES.map((k) => (
+                  <span key={k} className="inline-flex items-center gap-1.5"><i className={cn('block h-2 w-2 rounded-full', SERIES_FILL[k])} />{t(`leaveBoard.key.${k}`)}</span>
                 ))}
                 <span>{t('leaveBoard.key.hatched')}</span>
                 {offDays.length > 0 && <span>{t('leaveBoard.dayOffKey', { days: offDays.join(', ') })}</span>}
@@ -262,9 +260,9 @@ export default function LeavePage() {
           unit={t('leaveBoard.monthUnit', { count: board.monthPeople, n: n(board.monthPeople) })}
           caption={board.mostly ? t('leaveBoard.mostly', { name: board.mostly.name, type: t(leaveTypeKey(board.mostly.type, archetype)).toLowerCase() }) : undefined}
         >
-          <StackBar
+          <SeriesBar
             label={board.monthByType.map((x) => `${t(leaveTypeKey(x.type, archetype))} ${x.days}`).join(', ')}
-            parts={board.monthByType.map((x) => ({ value: x.days, tone: BAR[leaveHue(x.type)] }))}
+            parts={board.monthByType.map((x) => ({ value: x.days, fill: SERIES_FILL[leaveSeries(x.type)] }))}
           />
         </PulseSection>
         <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} value={leaveQuery.isError ? '—' : undefined} caption={leaveQuery.isError ? t('staffList.leaveUnknown') : board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>

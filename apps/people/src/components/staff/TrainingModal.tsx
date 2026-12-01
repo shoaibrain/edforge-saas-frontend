@@ -16,7 +16,8 @@ import {
   type StaffTrainingResponseDto,
 } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, TextareaField } from '@edforge/forms'
-import { Modal, ModalFooter, Button } from '../ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { useDiscardConfirm } from '../people-ui/confirm'
 import { useCreateStaffTraining, useUpdateStaffTraining } from '../../hooks'
 import { parseApiError } from '../../services/people.service'
 import { friendlyZodResolver } from '../../lib/form-validation'
@@ -133,15 +134,7 @@ export function TrainingModal({
     }
   }, [open])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to close?',
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -174,7 +167,8 @@ export function TrainingModal({
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => void handleClose()}
+      presentation="auto"
       title={isEditing ? 'Edit Training' : 'Add Training'}
       description={
         isEditing
@@ -304,6 +298,7 @@ export function TrainingModal({
           </ModalFooter>
         </form>
       </FormProvider>
+      {discardSheet}
     </Modal>
   )
 }

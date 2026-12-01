@@ -18,12 +18,12 @@ import { toast } from 'sonner'
 import { assignStaffToSchoolSchema, type AssignStaffToSchoolDto } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, CheckboxField } from '@edforge/forms'
 import { useTranslation } from '@edforge/i18n'
-import { Modal, ModalFooter, Button } from '../ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { useDiscardConfirm } from '../people-ui/confirm'
 import { useCreateAssignment } from '../../hooks'
 import { useSchools } from '../../hooks/useSchools'
-import { STAFF_ROLE_OPTIONS } from '../../lib/people'
+import { STAFF_ROLE_OPTIONS, jobKey } from '../../lib/people'
 import { useDepartments } from '../../hooks/useDepartments'
-import { getRoleI18nKey } from './StaffRoleBadge'
 import { parseApiError } from '../../services/people.service'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -106,15 +106,7 @@ export function AssignToSchoolModal({
     }
   }, [open, loadingSchools])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        t('common.unsavedCloseConfirm')
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -140,13 +132,14 @@ export function AssignToSchoolModal({
   }))
   const roleOptions = STAFF_ROLE_OPTIONS.map((option) => ({
     value: option.value,
-    label: t(`roles.${getRoleI18nKey(option.value)}`, { defaultValue: option.label }),
+    label: t(jobKey(option.value), { defaultValue: option.label }),
   }))
 
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => void handleClose()}
+      presentation="auto"
       title={t('assignments.assignTitle')}
       description={t('assignments.assignDescription', { name: staffName })}
       size="lg"
@@ -221,7 +214,7 @@ export function AssignToSchoolModal({
                 step={0.05}
                 value={fteValue ?? 1}
                 onChange={(e) => setValue('fullTimeEquivalency', parseFloat(e.target.value), { shouldDirty: true })}
-                className="flex-1 h-2 rounded-full appearance-none bg-[rgb(var(--border-primary))] accent-teal-500"
+                className="flex-1 h-2 rounded-full appearance-none bg-[rgb(var(--border-primary))] accent-[rgb(var(--tint))]"
                 disabled={isSubmitting}
               />
               <span className="text-sm font-mono font-medium text-[rgb(var(--text-primary))] w-12 text-right">
@@ -257,6 +250,7 @@ export function AssignToSchoolModal({
           </ModalFooter>
         </form>
       </FormProvider>
+      {discardSheet}
     </Modal>
   )
 }

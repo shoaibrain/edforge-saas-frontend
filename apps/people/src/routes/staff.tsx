@@ -171,7 +171,7 @@ export default function StaffPage() {
           onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
           actions={
             <>
-              <TileButton hue="blue" icon={<Download />} onClick={() => toCsv(rows)} disabled={!ready}>{t('staffList.export')}</TileButton>
+              <TileButton icon={<Download />} onClick={() => toCsv(rows)} disabled={!ready}>{t('staffList.export')}</TileButton>
               {addStaff}
             </>
           }
@@ -242,19 +242,19 @@ export default function StaffPage() {
           <span className="inline-flex items-center gap-2">
             <b className={KEY}>{t('staffList.key.setUp')}</b>
             <span className="flex gap-1">
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--crayon-teal))]" />
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--crayon-teal))]" />
-              <i className="block h-2.5 w-2.5 rounded-full shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]" />
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--crayon-teal))]" />
+              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
+              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
+              <i className="block h-2.5 w-2.5 rounded-full shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]" />
+              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
             </span>
             {t('staffList.key.facts')}
           </span>
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <b className={cn(KEY, 'mr-1')}>{t('staffList.key.today')}</b>
-            <Chip hue="blue" className="h-5 px-1.5">{t('chips.leave')}</Chip>
-            <Chip hue="violet" className="h-5 px-1.5">{t('today.longLeave')}</Chip>
-            <Chip hue="red" className="h-5 px-1.5">{t('chips.suspended')}</Chip>
-            <Chip hue="muted" className="h-5 px-1.5">{t('chips.left')}</Chip>
+            <Chip tone="neutral" className="h-5 px-1.5">{t('chips.leave')}</Chip>
+            <Chip tone="neutral" className="h-5 px-1.5">{t('today.longLeave')}</Chip>
+            <Chip tone="danger" className="h-5 px-1.5">{t('chips.suspended')}</Chip>
+            <Chip tone="neutral" className="h-5 px-1.5">{t('chips.left')}</Chip>
           </span>
           {calendar === 'bikram_sambat' && <span className="ml-auto text-[rgb(var(--text-tertiary))]">{t('staffList.key.dates')}</span>}
         </div>
@@ -308,8 +308,8 @@ export default function StaffPage() {
           what={shared ? `· ${t(`flags.${shared}`, { count: checkedRows.length })}` : undefined}
           actions={
             <>
-              {emails.length > 0 && <a className={tonal('muted')} href={mailto(emails)}>{t('staffList.bulk.message')}</a>}
-              <button type="button" className={tonal('muted')} onClick={() => toCsv(checkedRows)}>{t('staffList.bulk.export')}</button>
+              {emails.length > 0 && <a className={tonal('neutral')} href={mailto(emails)}>{t('staffList.bulk.message')}</a>}
+              <button type="button" className={tonal('neutral')} onClick={() => toCsv(checkedRows)}>{t('staffList.bulk.export')}</button>
               {loginable.length > 0 && (
                 <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-60')} onClick={() => void giveLogins()}>
                   <Send className="h-4 w-4" aria-hidden="true" />

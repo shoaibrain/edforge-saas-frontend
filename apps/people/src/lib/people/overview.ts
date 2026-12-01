@@ -17,6 +17,16 @@ export interface Need {
 
 const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
 
+/** Someone who left but can still sign in is a danger; everything else waits for an answer. */
+export function needTone(kind: NeedKind): 'danger' | 'warning' {
+  return kind === 'leftlogin' ? 'danger' : 'warning'
+}
+
+/** Most urgent first: dangers ahead of the rest, otherwise in the usual order. */
+export function byUrgency(needs: readonly Need[]): Need[] {
+  return needs.slice().sort((a, b) => Number(needTone(b.kind) === 'danger') - Number(needTone(a.kind) === 'danger'))
+}
+
 export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
   const byFlag = (f: StaffFlag) => rows.filter((r) => hasFlag(r, f))
   const waiting = leaves.filter((l) => isWaiting(l.status))

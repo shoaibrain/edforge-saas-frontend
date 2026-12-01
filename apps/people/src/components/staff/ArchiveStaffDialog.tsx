@@ -19,7 +19,7 @@ import { Archive } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import { jobKey } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
-import { PeopleDialog, WhatHappens } from '../people-ui/kit'
+import { WhatHappens } from '../people-ui/kit'
 import { SOFT } from '../people-ui/tones'
 
 const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -77,19 +77,21 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
   if (!employed) {
     const lastSeen = lastLoginAt ? daysAgo(t, lastLoginAt, today, i18n.language) : undefined
     return (
-      <PeopleDialog
+      <Modal
+        open
+        presentation="auto"
+        size="xl"
+        sheetHeight="auto"
         onClose={close}
-        closeLabel={t('actions.cancel')}
         title={t('archive.titleQ', { name })}
-        sub={[staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : '', staff.terminationDate ? t('statusChange.sinceLeft', { status: statusLabel(t, staff.employmentStatus).toLowerCase(), date: format(staff.terminationDate, 'medium') }) : statusLabel(t, staff.employmentStatus)].filter(Boolean).join(' · ')}
-        tile={<span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-xl', SOFT.muted)} aria-hidden="true"><Archive className="h-6 w-6" /></span>}
-        actions={
-          <>
+        description={[staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : '', staff.terminationDate ? t('statusChange.sinceLeft', { status: statusLabel(t, staff.employmentStatus).toLowerCase(), date: format(staff.terminationDate, 'medium') }) : statusLabel(t, staff.employmentStatus)].filter(Boolean).join(' · ')}
+        icon={<span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-xl', SOFT.neutral)} aria-hidden="true"><Archive className="h-6 w-6" /></span>}
+        footer={<>
             <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={close} disabled={archive.isPending}>{t('actions.cancel')}</button>
             <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95')} onClick={() => submit(false)} disabled={archive.isPending}>{t('archive.submit')}</button>
-          </>
-        }
+          </>}
       >
+        <div className="flex flex-col gap-3.5">
         {alert}
         <WhatHappens
           title={t('archive.whatNow')}
@@ -99,12 +101,13 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
             { id: 'stays', kind: 'keep' as const, text: t('archive.stays') },
           ]}
         />
-      </PeopleDialog>
+        </div>
+      </Modal>
     )
   }
 
   return (
-    <Modal open onClose={close} title={t('archive.title', { name })} description={t('archive.body')} size="lg">
+    <Modal open onClose={close} title={t('archive.title', { name })} description={t('archive.body')} size="lg" presentation="auto">
       {employed ? (
         <PreviewApply
           title={t('archive.plan.title', { name: staff.firstName })}

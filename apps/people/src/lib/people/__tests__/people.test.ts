@@ -4,7 +4,7 @@ import {
   buildRoster,
   defaultSchoolDays,
   filterRoster,
-  leaveHue,
+  leaveSeries,
   leaveTypeKey,
   offeredLeaveTypes,
   rosterCounts,
@@ -66,12 +66,12 @@ function leave(over: Partial<LeaveRequestResponseDto>): LeaveRequestResponseDto 
 }
 
 describe('leave helpers', () => {
-  it('colours sick orange and never red', () => {
-    expect(leaveHue('sick')).toBe('orange')
-    expect(leaveHue('personal')).toBe('blue')
-    expect(leaveHue('maternity')).toBe('violet')
-    expect(leaveHue('professional_development')).toBe('teal')
-    expect(leaveHue('jury_duty')).toBe('muted')
+  it('puts each leave type on a chart series, never a status colour', () => {
+    expect(leaveSeries('sick')).toBe('sick')
+    expect(leaveSeries('personal')).toBe('casual')
+    expect(leaveSeries('maternity')).toBe('long')
+    expect(leaveSeries('professional_development')).toBe('training')
+    expect(leaveSeries('jury_duty')).toBe('other')
   })
 
   it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {

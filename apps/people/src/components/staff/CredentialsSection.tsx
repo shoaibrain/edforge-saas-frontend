@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { useConfirm } from '../people-ui/confirm'
 import {
   Award,
   Plus,
@@ -133,6 +134,7 @@ const asList = (value: unknown): string[] =>
 
 export function CredentialsSection({ staffId }: { staffId: string }) {
   const { t } = useTranslation('people')
+  const { ask, sheet: confirmSheet } = useConfirm()
   const { data: credentials, isLoading } = useStaffCredentials(staffId)
   const deleteCredential = useDeleteCredential()
   const [modalOpen, setModalOpen] = useState(false)
@@ -150,10 +152,7 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
   }
 
   const handleDelete = async (credentialId: string) => {
-    const confirmed = window.confirm(
-      t('credentials.deleteConfirm')
-    )
-    if (!confirmed) return
+    if (!(await ask({ title: t('common.phone.deleteCredential'), body: t('credentials.deleteConfirm'), confirmLabel: t('credentials.delete'), tone: 'danger' }))) return
 
     setDeletingId(credentialId)
     try {
@@ -351,6 +350,7 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
         staffId={staffId}
         credential={editingCredential}
       />
+      {confirmSheet}
     </motion.div>
   )
 }

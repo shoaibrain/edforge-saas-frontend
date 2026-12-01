@@ -44,7 +44,7 @@ function Classrooms({ row }: { row: PersonRow }) {
       </span>
     )
   }
-  if (row.readiness.classrooms === false) return <Chip hue="violet">{t('staffList.row.noClassroom')}</Chip>
+  if (row.readiness.classrooms === false) return <Chip tone="warning">{t('staffList.row.noClassroom')}</Chip>
   return <span className="text-[rgb(var(--text-tertiary))]">—</span>
 }
 
@@ -139,7 +139,7 @@ export function StaffList(p: {
                 aria-current={p.selectedId === r.id || undefined}
                 className={cn(
                   'flex h-full min-h-11 w-full flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-left hover:border-[rgb(var(--border-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-                  p.selectedId === r.id && 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)/0.45)]',
+                  p.selectedId === r.id && 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.45)]',
                 )}
               >
                 <span className="flex flex-col">
@@ -198,7 +198,7 @@ export function StaffList(p: {
                   onKeyDown={(e) => onKey(e, r)}
                   className={cn(
                     'cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    on && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))] hover:bg-[rgb(var(--crayon-teal-soft)/0.55)]',
+                    on && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft)/0.55)]',
                   )}
                 >
                   {p.checked && (

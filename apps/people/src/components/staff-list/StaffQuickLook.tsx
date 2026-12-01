@@ -13,7 +13,7 @@ import { isTaken, jobKey, workingDaysOff, type PersonRow, type Readiness } from 
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
-import { ACTION_HUE, daysAgo, nextAction, type QuickAction } from './quick-action'
+import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
 import { Pending } from '../people-ui/kit'
 import { SOFT, tonal } from '../people-ui/tones'
@@ -59,7 +59,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
     todos.push({
       id: action,
       text: invited ? t('staffLook.invitedAgo', { when: daysAgo(t, row.account?.lastInvitedAt, today, i18n.language) }) : t(`staffLook.todo.${action}`, { name: row.staff.firstName }),
-      act: <button type="button" className={tonal(ACTION_HUE[action])} onClick={() => onAction(action)}>{t(`staffLook.do.${action}`)}</button>,
+      act: <button type="button" className={tonal(ACTION_TONE[action])} onClick={() => onAction(action)}>{t(`staffLook.do.${action}`)}</button>,
     })
   }
   if ((row.today.kind === 'leave' || row.today.kind === 'long') && row.teaching.classrooms.length > 0) {
@@ -76,12 +76,12 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       status={
         <span className="flex items-center gap-1.5">
           {row.staff.phone && (
-            <a href={`tel:${row.staff.phone.replace(/\s+/g, '')}`} className={cn(ICON, SOFT.blue)} aria-label={t('staffLook.call', { name: row.name })}>
+            <a href={`tel:${row.staff.phone.replace(/\s+/g, '')}`} className={cn(ICON, SOFT.neutral)} aria-label={t('staffLook.call', { name: row.name })}>
               <Phone aria-hidden="true" />
             </a>
           )}
           {row.staff.email && (
-            <a href={`mailto:${row.staff.email}`} className={cn(ICON, SOFT.blue)} aria-label={t('staffLook.email', { name: row.name })}>
+            <a href={`mailto:${row.staff.email}`} className={cn(ICON, SOFT.neutral)} aria-label={t('staffLook.email', { name: row.name })}>
               <Mail aria-hidden="true" />
             </a>
           )}
@@ -108,12 +108,12 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
               {t('staffLook.message')}
             </a>
           )}
-          <button type="button" className={cn(tonal('teal'), 'h-9')} onClick={onOpen}>
+          <button type="button" className={cn(tonal('action'), 'h-9')} onClick={onOpen}>
             <User className="h-4 w-4" aria-hidden="true" />
             {t('staffLook.openProfile')}
           </button>
           {canManage && onChangeStatus && (
-            <button type="button" className={cn(ICON, SOFT.red, 'ml-auto')} onClick={onChangeStatus} aria-label={t('staffLook.statusIcon')} title={t('staffLook.statusIcon')}>
+            <button type="button" className={cn(ICON, SOFT.danger, 'ml-auto')} onClick={onChangeStatus} aria-label={t('staffLook.statusIcon')} title={t('staffLook.statusIcon')}>
               <RefreshCw aria-hidden="true" />
             </button>
           )}
@@ -132,8 +132,8 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
             const done = row.readiness[k]
             return (
               <li key={k} className="flex flex-col gap-1.5">
-                <i className={cn('block h-1.5 rounded-full', done ? 'bg-[rgb(var(--crayon-teal))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} aria-hidden="true" />
-                <span className={cn('text-center text-xs', done ? 'text-[rgb(var(--text-secondary))]' : 'font-bold text-[rgb(var(--crayon-gold-ink))]')}>
+                <i className={cn('block h-1.5 rounded-full', done ? 'bg-[rgb(var(--state-success-border))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} aria-hidden="true" />
+                <span className={cn('text-center text-xs', done ? 'text-[rgb(var(--text-secondary))]' : 'font-bold text-[rgb(var(--state-warning-fg))]')}>
                   {t(`ready.fact.${k}`)}
                   <span className="sr-only"> {done ? t('ready.done') : t('ready.missing')}</span>
                 </span>
@@ -144,7 +144,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       )}
 
       {todos.map((d) => (
-        <div key={d.id} className="flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--crayon-gold-soft)/0.7)] py-2.5 pl-3 pr-2 text-sm leading-5 text-[rgb(var(--text-primary))]">
+        <div key={d.id} className="flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-warning-bg)/0.7)] py-2.5 pl-3 pr-2 text-sm leading-5 text-[rgb(var(--text-primary))]">
           <span className="min-w-0">{d.text}</span>
           {d.act}
         </div>

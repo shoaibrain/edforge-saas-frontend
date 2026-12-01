@@ -1,12 +1,12 @@
 /**
  * Choice controls for People forms: a segmented radio group for two to five
- * short options, and pill ChoiceChips with a crayon icon for longer lists
- * (jobs, statuses). Never a grid of equal option cards.
+ * short options, and pill ChoiceChips with an icon for longer lists (jobs,
+ * statuses). Never a grid of equal option cards.
  */
 import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { cn } from '@edforge/ui'
-import { SOFT, type Hue } from './tones'
+import { SOFT, type Tone } from './tones'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
 
@@ -42,11 +42,11 @@ export function Segmented<T extends string>({ label, value, options, onChange, l
   )
 }
 
-/** A pill with a crayon icon; on = teal ring and soft fill, with a tick. */
-export function ChoiceChip({ on, hue, icon, children, onClick, role = 'radio', ink = false, disabled = false }: {
+/** A pill with an icon; on = the tint ring and soft fill, with a tick. */
+export function ChoiceChip({ on, tone, icon, children, onClick, role = 'radio', ink = false, disabled = false }: {
   on: boolean
-  hue: Hue | 'muted'
-  /** Picked in the neutral ink tone instead of teal: for Left statuses, which aren't a "go" choice. */
+  tone: Tone
+  /** Picked in the neutral ink tone instead of the tint: for Left statuses, which aren't a "go" choice. */
   ink?: boolean
   icon: ReactNode
   children: ReactNode
@@ -69,12 +69,12 @@ export function ChoiceChip({ on, hue, icon, children, onClick, role = 'radio', i
         on && ink
           ? 'border-transparent bg-[rgb(var(--background-tertiary))] font-semibold text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_1.5px_rgb(var(--text-primary))]'
           : on
-          ? 'border-transparent bg-[rgb(var(--crayon-teal-soft))] font-semibold text-[rgb(var(--crayon-teal-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-teal))]'
+          ? 'border-transparent bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]'
           : 'border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
         FOCUS,
       )}
     >
-      <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', !disabled && 'group-hover:-rotate-6 group-hover:scale-105', on ? (ink ? 'bg-[rgb(var(--text-primary))]' : 'bg-[rgb(var(--crayon-teal-ink))]') + ' text-[rgb(var(--background-secondary))]' : SOFT[hue])} aria-hidden="true">
+      <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', !disabled && 'group-hover:-rotate-6 group-hover:scale-105', on ? (ink ? 'bg-[rgb(var(--text-primary))]' : 'bg-[rgb(var(--tint-ink))]') + ' text-[rgb(var(--background-secondary))]' : SOFT[tone])} aria-hidden="true">
         {icon}
       </span>
       {children}

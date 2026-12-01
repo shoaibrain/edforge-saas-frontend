@@ -447,6 +447,21 @@
     "addCredential": "Add Credential"
   },
   "common": {
+    "phone": {
+      "discardTitle": "Discard your changes?",
+      "discardBody": "What you entered here isn't saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "deleteCredential": "Delete this credential?",
+      "deleteTraining": "Delete this training record?",
+      "cantUndo": "This can't be undone.",
+      "delete": "Delete",
+      "removeAssignment": "Remove this assignment?",
+      "remove": "Remove",
+      "turnDownTitle": "Turn down {{name}}'s leave?",
+      "turnDownBody": "{{name}} sees the reason you give.",
+      "cancelBody": "{{name}} is told the leave is cancelled, with your reason."
+    },
     "unknown": "Unknown",
     "unassigned": "Unassigned",
     "loading": "Loading...",
@@ -1943,11 +1958,11 @@
     "search": "Search a name",
     "clearDay": "Show every day",
     "key": {
-      "orange": "Sick",
-      "blue": "Casual",
-      "gold": "Annual",
-      "violet": "Long leave",
-      "teal": "Training",
+      "sick": "Sick",
+      "casual": "Casual",
+      "annual": "Annual",
+      "long": "Long leave",
+      "training": "Training",
       "hatched": "Hatched: asked, not answered"
     },
     "weekday": {

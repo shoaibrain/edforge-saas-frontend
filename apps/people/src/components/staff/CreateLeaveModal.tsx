@@ -12,7 +12,8 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { createLeaveRequestSchema, type CreateLeaveRequestDto } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, TextareaField } from '@edforge/forms'
-import { Modal, ModalFooter, Button } from '../ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { useDiscardConfirm } from '../people-ui/confirm'
 import { useCreateLeaveRequest } from '../../hooks'
 import { parseApiError } from '../../services/people.service'
 
@@ -117,13 +118,7 @@ export function CreateLeaveModal({
     }
   }, [open])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(t('common.unsavedCloseConfirm'))
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -139,7 +134,8 @@ export function CreateLeaveModal({
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => void handleClose()}
+      presentation="auto"
       title={t('leave.actions.request')}
       description={t('leave.modal.description', { name: staffName })}
       size="lg"
@@ -251,6 +247,7 @@ export function CreateLeaveModal({
           </ModalFooter>
         </form>
       </FormProvider>
+      {discardSheet}
     </Modal>
   )
 }

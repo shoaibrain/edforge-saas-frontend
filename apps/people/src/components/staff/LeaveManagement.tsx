@@ -11,6 +11,7 @@ import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { useConfirm } from '../people-ui/confirm'
 import {
   CalendarDays,
   Plus,
@@ -138,6 +139,7 @@ export function LeaveManagement({
   staffName: string
 }) {
   const { t } = useTranslation('people')
+  const { askReason, sheet: reasonSheet } = useConfirm()
   const { data: requests, isLoading } = useStaffLeaveRequests(staffId)
   const approveLeave = useApproveLeave()
   const rejectLeave = useRejectLeave()
@@ -170,7 +172,7 @@ export function LeaveManagement({
   }
 
   const handleReject = async (leaveId: string) => {
-    const reason = window.prompt(t('leave.prompts.rejectionReason'))
+    const reason = await askReason({ title: t('common.phone.turnDownTitle', { name: staffName }), body: t('common.phone.turnDownBody'), reasonLabel: t('leaveBoard.look.reason'), confirmLabel: t('leaveBoard.do.turnDown'), tone: 'danger' })
     if (!reason) return
 
     setActionLoading(leaveId)
@@ -185,7 +187,7 @@ export function LeaveManagement({
   }
 
   const handleCancel = async (leaveId: string) => {
-    const reason = window.prompt(t('leave.prompts.cancellationReason'))
+    const reason = await askReason({ title: t('leaveBoard.do.cancelConfirm'), body: t('common.phone.cancelBody', { name: staffName }), reasonLabel: t('leaveBoard.look.cancelReason'), confirmLabel: t('leaveBoard.do.cancel'), cancelLabel: t('leaveBoard.do.back'), tone: 'danger' })
     if (!reason) return
 
     setActionLoading(leaveId)
@@ -460,6 +462,7 @@ export function LeaveManagement({
         staffId={staffId}
         staffName={staffName}
       />
+      {reasonSheet}
     </motion.div>
   )
 }

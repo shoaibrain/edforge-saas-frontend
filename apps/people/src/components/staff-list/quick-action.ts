@@ -1,17 +1,17 @@
 import { localDigits } from '@edforge/date-utils'
 import type { PersonRow } from '../../lib/people'
-import type { Hue } from '../people-ui/tones'
+import type { Tone } from '../people-ui/tones'
 
 export type QuickAction = 'giveLogin' | 'resendLogin' | 'turnOffLogin' | 'assignClassroom' | 'addPhone' | 'backToWorking' | 'completeRecord'
 
-export const ACTION_HUE: Record<QuickAction, Hue> = {
-  giveLogin: 'teal',
-  resendLogin: 'blue',
-  turnOffLogin: 'red',
-  assignClassroom: 'teal',
-  addPhone: 'teal',
-  backToWorking: 'teal',
-  completeRecord: 'teal',
+export const ACTION_TONE: Record<QuickAction, Tone> = {
+  giveLogin: 'action',
+  resendLogin: 'action',
+  turnOffLogin: 'danger',
+  assignClassroom: 'action',
+  addPhone: 'action',
+  backToWorking: 'action',
+  completeRecord: 'action',
 }
 
 /** The one thing to do for this person, or none. */

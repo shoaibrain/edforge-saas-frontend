@@ -90,12 +90,12 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {row.today.kind !== 'working' && <TodayChip today={row.today} joined />}
-            {s.employmentType && <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`profile.works.${s.employmentType}`, { defaultValue: s.employmentType })}</Chip>}
+            {s.employmentType && <Chip tone="neutral" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`profile.works.${s.employmentType}`, { defaultValue: s.employmentType })}</Chip>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {s.email && <TileButton hue="blue" icon={<Send />} href={`mailto:${s.email}`}>{t('profile.message')}</TileButton>}
-          {onRecordLeave && row.onStaff && <TileButton hue="orange" icon={<CalendarPlus />} onClick={onRecordLeave}>{t('profile.record')}</TileButton>}
+          {s.email && <TileButton icon={<Send />} href={`mailto:${s.email}`}>{t('profile.message')}</TileButton>}
+          {onRecordLeave && row.onStaff && <TileButton icon={<CalendarPlus />} onClick={onRecordLeave}>{t('profile.record')}</TileButton>}
           {menu.length > 0 && (
             <Menu as="div" className="relative">
               <MenuButton aria-label={t('profile.more')} className={cn('grid h-10 w-10 place-items-center rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]', FOCUS)}>
@@ -125,12 +125,12 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
             const loginAct = k === 'login' && onLoginAction && (row.login === 'invited' || row.login === 'none')
             const body = (
               <>
-                <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full', done ? SOFT.teal : 'text-[rgb(var(--crayon-gold-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} aria-hidden="true">
+                <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full', done ? SOFT.success : 'text-[rgb(var(--state-warning-fg))] shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} aria-hidden="true">
                   {done ? <Check className="h-4 w-4" strokeWidth={2.5} /> : k === 'login' ? <KeyRound className="h-3.5 w-3.5" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
                   <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t(`profile.card.${k}.title`)}</b>
-                  <span className={cn('truncate text-xs', done ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--crayon-gold-ink))]')}>{factText(k)}</span>
+                  <span className={cn('truncate text-xs', done ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--state-warning-fg))]')}>{factText(k)}</span>
                 </span>
               </>
             )

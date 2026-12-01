@@ -16,7 +16,8 @@ import {
   type CredentialResponseDto,
 } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, TextareaField, CheckboxField } from '@edforge/forms'
-import { Modal, ModalFooter, Button } from '../ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { useDiscardConfirm } from '../people-ui/confirm'
 import { useCreateCredential, useUpdateCredential } from '../../hooks'
 import { parseApiError } from '../../services/people.service'
 
@@ -154,15 +155,7 @@ export function CredentialModal({
     }
   }, [open])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        t('common.unsavedCloseConfirm')
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -187,7 +180,8 @@ export function CredentialModal({
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => void handleClose()}
+      presentation="auto"
       title={isEditing ? t('credentials.modal.editTitle') : t('credentials.modal.addTitle')}
       description={isEditing ? t('credentials.modal.editDescription') : t('credentials.modal.addDescription')}
       size="lg"
@@ -331,6 +325,7 @@ export function CredentialModal({
           </ModalFooter>
         </form>
       </FormProvider>
+      {discardSheet}
     </Modal>
   )
 }

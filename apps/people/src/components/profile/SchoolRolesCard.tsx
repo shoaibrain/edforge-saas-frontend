@@ -11,23 +11,22 @@ import { BookOpen, Building2, Calculator, Crown, HandHeart, HeartPulse, UserRoun
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { isCode, readApiError } from '@edforge/api-client/errors'
-import { InlineAlert, cn } from '@edforge/ui'
+import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useAddSchoolRole, useUserRoles } from '../../hooks'
 import { addableRoles, heldRoles, leadsAndKeepsAccounts, suggestedSignInRole, type SignInRole } from '../../lib/people'
 import { ChoiceChip } from '../people-ui/choices'
-import { Callout, HeadLink, PCard, PeopleDialog } from '../people-ui/kit'
+import { Callout, HeadLink, PCard } from '../people-ui/kit'
 import { Chip } from '../people-ui/parts'
-import type { Hue } from '../people-ui/tones'
-
-const ROLE_LOOK: Record<SignInRole, { hue: Hue; icon: ReactNode }> = {
-  Principal: { hue: 'orange', icon: <Crown /> },
-  VicePrincipal: { hue: 'orange', icon: <UserRoundCog /> },
-  Teacher: { hue: 'violet', icon: <BookOpen /> },
-  Accountant: { hue: 'gold', icon: <Calculator /> },
-  Staff: { hue: 'gold', icon: <Building2 /> },
-  Counselor: { hue: 'teal', icon: <HandHeart /> },
-  Nurse: { hue: 'teal', icon: <HeartPulse /> },
+const ROLE_ICON: Record<SignInRole, ReactNode> = {
+  Principal: <Crown />,
+  VicePrincipal: <UserRoundCog />,
+  Teacher: <BookOpen />,
+  Accountant: <Calculator />,
+  Staff: <Building2 />,
+  Counselor: <HandHeart />,
+  Nurse: <HeartPulse />,
 }
 
 const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -68,14 +67,14 @@ export function SchoolRolesCard({ staff, schoolId, schoolName, canAdd }: {
         <ul className="divide-y divide-[rgb(var(--border-secondary))]">
           {held.map((h) => (
             <li key={h.role} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
-              <Chip hue="teal">{roleName(h.role)}</Chip>
+              <Chip tone="neutral">{roleName(h.role)}</Chip>
               <span className="text-xs text-[rgb(var(--text-secondary))]">{h.sources.map((s) => t(`profile.rolesCard.source.${s}`)).join(' · ')}</span>
             </li>
           ))}
         </ul>
         {leadsAndKeepsAccounts(names) && (
           <div className="border-t border-[rgb(var(--border-secondary))] p-4">
-            <Callout tone="blue">
+            <Callout tone="neutral">
               <b className="font-semibold">{t('profile.rolesCard.duties.title', { name: staff.firstName, lead: roleName('Principal'), accounts: roleName('Accountant') })}</b> {t('profile.rolesCard.duties.body')}
             </Callout>
           </div>
@@ -134,28 +133,33 @@ function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClose }: {
   }
 
   return (
-    <PeopleDialog
+    <Modal
+      open
+      presentation="auto"
+      size="xl"
+      sheetHeight="auto"
       onClose={() => !mutation.isPending && onClose()}
-      closeLabel={t('actions.cancel')}
       title={t('profile.rolesCard.addTitle', { name })}
-      sub={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
-      person={{ id: staff.staffId, name }}
-      note={t('profile.rolesCard.addNote')}
-      actions={
+      description={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
+      icon={<Avatar name={name || '?'} src={avatarUrl('staff', staff.staffId)} size="lg" />}
+      footer={
         <>
+          <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
           <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={!role || mutation.isPending}>{t('profile.rolesCard.add')}</button>
         </>
       }
     >
+      <div className="flex flex-col gap-3.5">
       {refused && <InlineAlert variant="danger">{refused}</InlineAlert>}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('profile.rolesCard.pick')}>
         {addableRoles(held).map((r) => (
-          <ChoiceChip key={r} on={role === r} hue={ROLE_LOOK[r].hue} icon={ROLE_LOOK[r].icon} onClick={() => setRole(r)}>
+          <ChoiceChip key={r} on={role === r} tone="neutral" icon={ROLE_ICON[r]} onClick={() => setRole(r)}>
             {roleName(r)}
           </ChoiceChip>
         ))}
       </div>
-    </PeopleDialog>
+      </div>
+    </Modal>
   )
 }
