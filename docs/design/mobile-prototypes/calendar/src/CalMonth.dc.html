@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School calendar · month</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--ontint:#FFFFFF;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--nm:#798A8B;--lv2:#4F6968;--today:#1D3533;--ontoday:#FFFFFF;font-family:Inter,'Noto Sans Devanagari',system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.r[data-theme=dark]{--bg:#0E1312;--cell:#1A2120;--fill:#283130;--l1:#E4EDE8;--l2:#B8C7C0;--l3:#8C9991;--sep:#2E3837;--tint:#5FB0B5;--ontint:#0F1715;--track:#2C3534;--ac:#907AD7;--acs:#2B2541;--aci:#C3BAEC;--pe:#DD8CC3;--pes:#3A2032;--nm:#738483;--lv2:#90ABAA;--today:#E4EDE8;--ontoday:#0E1312}
+.r *{box-sizing:border-box}
+main>*{flex:none}
+a{color:var(--tint);text-decoration:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px;flex:none}
+.back{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 4px;font-size:17px;color:var(--tint)}
+.ib{width:44px;height:44px;border:0;background:none;color:var(--tint);display:grid;place-items:center;padding:0}
+.cap{margin:0;padding:0 16px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.r[lang=ne] .cap{text-transform:none;letter-spacing:0;font-size:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border-radius:10px;background:var(--track)}
+.seg button{height:40px;border:0;border-radius:8px;background:transparent;font:500 15px inherit;font-family:inherit;color:var(--l1)}
+.seg button[aria-pressed=true]{background:var(--cell);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;font-weight:600;color:var(--l2);text-align:center}
+.wk span:last-child{color:var(--l3);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.d{position:relative;height:56px;border:0;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;padding:5px 0 0;gap:0;font-family:inherit;color:var(--l1)}
+.d .n{font-size:17px;font-weight:600;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.d .ad{font-size:10.5px;color:var(--l3);line-height:1.1}
+.d.out{opacity:.38}
+.d.off .n{color:var(--l3);font-weight:500}
+.d.hol{background:var(--fill)}
+.d.hol .n{color:var(--l3)}
+.d.today .n{background:var(--today);color:var(--ontoday)}
+.d.sel{box-shadow:inset 0 0 0 2px var(--tint)}
+.d .dot{position:absolute;top:6px;right:5px;width:7px;height:7px;border-radius:50%}
+.dot.st{background:var(--pe)}.dot.ev{background:var(--nm)}
+.d.ex::after{content:'';position:absolute;left:-1px;right:-1px;bottom:3px;height:4px;background:var(--ac)}
+.d.ex.s::after{left:6px;border-radius:2px 0 0 2px}.d.ex.e::after{right:6px;border-radius:0 2px 2px 0}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 6px;font-size:12px;color:var(--l2)}
+.lg span{display:flex;align-items:center;gap:5px}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 14px;border-bottom:1px solid var(--sep)}
+.row:last-child{border-bottom:0}
+.sub{font-size:13px;color:var(--l2)}
+</style>
+</helmet>
+<div class="r" data-theme="{{theme}}" lang="{{lang}}" style="width:390px;height:844px;">
+  <header class="hdr">
+    <a class="back" href="#"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>{{t.back}}</a>
+    <button class="ib" aria-label="{{t.add}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px;">
+      <div>
+        <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">{{t.title}}</h1>
+        <p style="margin:2px 0 0;font-size:14px;color:var(--l2);">{{t.adRange}}</p>
+      </div>
+      <div style="display:flex;margin-right:-10px;">
+        <button class="ib" aria-label="{{t.prev}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+        <button class="ib" aria-label="{{t.next}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+      </div>
+    </div>
+
+    <div class="seg" role="group" aria-label="{{t.viewLabel}}"><button aria-pressed="true">{{t.month}}</button><button aria-pressed="false">{{t.agenda}}</button></div>
+
+    <div style="display:flex;flex-direction:column;gap:5px;padding:0 4px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="font-weight:600;">{{t.term}}</span><span style="color:var(--l2);">{{t.termLeft}}</span></div>
+      <div role="img" aria-label="{{t.termAria}}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;height:6px;"><span style="border-radius:3px 0 0 3px;background:linear-gradient(90deg,var(--lv2) 0 50%,var(--track) 50% 100%);"></span><span style="background:var(--track);"></span><span style="border-radius:0 3px 3px 0;background:var(--track);"></span></div>
+    </div>
+
+    <div class="card" style="padding:10px 6px 8px;display:flex;flex-direction:column;gap:6px;">
+      <div class="wk" aria-hidden="true"><sc-for list="{{t.week}}" as="w"><span>{{w.s}}</span></sc-for></div>
+      <div class="grid" role="grid" aria-label="{{t.title}}"><sc-for list="{{cells}}" as="c"><button class="d {{c.cls}}" aria-label="{{c.aria}}"><span class="n">{{c.n}}</span><span class="ad">{{c.ad}}</span><span class="dot {{c.dot}}"></span></button></sc-for></div>
+      <div class="lg" aria-hidden="true"><span><i style="width:14px;height:4px;border-radius:2px;background:var(--ac);"></i>{{t.lgExam}}</span><span><i style="width:6px;height:6px;border-radius:50%;background:var(--pe);"></i>{{t.lgStaff}}</span><span><i style="width:6px;height:6px;border-radius:50%;background:var(--nm);"></i>{{t.lgEvent}}</span><span><i style="width:12px;height:12px;border-radius:3px;background:var(--fill);"></i>{{t.lgClosed}}</span></div>
+    </div>
+
+    <section aria-labelledby="sd" style="display:flex;flex-direction:column;gap:6px;">
+      <h2 id="sd" class="cap">{{t.selDay}}</h2>
+      <div class="card">
+        <a class="row" href="#" style="color:var(--l1);"><span aria-hidden="true" style="flex:none;width:8px;height:8px;border-radius:50%;background:var(--nm);"></span><span style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:16px;font-weight:600;">Parent–teacher meeting</span><span class="sub">{{t.evMeta}}</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--l3)" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+        <a class="row" href="#" style="min-height:48px;font-size:16px;">{{t.addDay}}</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="lt" style="display:flex;flex-direction:column;gap:6px;">
+      <h2 id="lt" class="cap">{{t.later}}</h2>
+      <div class="card">
+        <a class="row" href="#" style="color:var(--l1);"><span style="flex:none;width:40px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;">{{t.d24}}</span><span style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:16px;font-weight:600;">Staff training</span><span class="sub">{{t.m24}}</span></span><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--pe);"></span></a>
+        <a class="row" href="#" style="color:var(--l1);"><span style="flex:none;width:40px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;">{{t.d28}}</span><span style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:16px;font-weight:600;">Bibah Panchami</span><span class="sub">{{t.m28}}</span></span><span aria-hidden="true" style="width:12px;height:12px;border-radius:3px;background:var(--fill);"></span></a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Look"},"lang":{"editor":"enum","options":["en","ne"],"default":"en","section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ne = this.props.lang === 'ne';
+    const dg = (v) => ne ? String(v).replace(/\d/g, (c) => '०१२३४५६७८९'[c]) : String(v);
+    const nov = ne ? 'नोभे' : 'Nov', dec = ne ? 'डिसे' : 'Dec';
+    const wd = ne ? ['आइतबार', 'सोमबार', 'मंगलबार', 'बुधबार', 'बिहीबार', 'शुक्रबार', 'शनिबार'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const kinds = { 2: 'ex s', 3: 'ex', 4: 'ex', 5: 'ex', 7: 'ex e', 19: 'ev', 24: 'st', 28: 'hol' };
+    const names = { 2: 'Unit test 3', 3: 'Unit test 3', 4: 'Unit test 3', 5: 'Unit test 3', 7: 'Unit test 3', 19: 'Parent–teacher meeting', 24: 'Staff training, students off', 28: 'Bibah Panchami, school closed' };
+    const cells = [{ cls: 'out', n: dg(30), ad: nov + ' ' + dg(15), dot: '', aria: '30 Kartik' }];
+    for (let n = 1; n <= 30; n++) {
+      const adDay = n <= 15 ? nov + ' ' + dg(15 + n) : dec + ' ' + dg(n - 15);
+      const k = kinds[n] || '';
+      const dow = n % 7;
+      const cls = [dow === 6 ? 'off' : '', k.startsWith('ex') ? k : '', k === 'hol' ? 'hol' : '', n === 16 ? 'today' : '', n === 19 ? 'sel' : ''].join(' ');
+      const dot = k === 'st' ? 'st' : k === 'ev' ? 'ev' : '';
+      const aria = wd[dow] + ' ' + n + ' Mangsir' + (n === 16 ? ', today' : '') + (dow === 6 ? ', day off' : '') + (names[n] ? ', ' + names[n] : '');
+      cells.push({ cls, n: dg(n), ad: adDay, dot, aria });
+    }
+    for (let p = 1; p <= 4; p++) cells.push({ cls: 'out', n: dg(p), ad: dec + ' ' + dg(15 + p), dot: '', aria: p + ' Poush' });
+    const t = ne ? {
+      back: 'शैक्षिक वर्ष', add: 'बिदा वा कार्यक्रम थप्नुहोस्', prev: 'अघिल्लो महिना', next: 'अर्को महिना', viewLabel: 'हेराइ',
+      title: 'मंसिर २०८३', adRange: 'नोभेम्बर १६ – डिसेम्बर १५, २०२६', month: 'महिना', agenda: 'सूची',
+      term: 'Term 3 · मंसिरदेखि माघसम्म', termLeft: '६१ विद्यालय दिन बाँकी', termAria: 'Term 3, तीन महिनामध्ये पहिलो महिनाको आधा बितेको',
+      week: ['आइत', 'सोम', 'मंगल', 'बुध', 'बिही', 'शुक्र', 'शनि'].map((s) => ({ s })),
+      lgExam: 'परीक्षा', lgStaff: 'कर्मचारी दिन', lgEvent: 'कार्यक्रम', lgClosed: 'विद्यालय बन्द',
+      selDay: 'शुक्रबार, १९ मंसिर · डिसेम्बर ४', evMeta: 'कक्षा १:०० बजे सकिन्छ · अभिभावक र कर्मचारीका लागि', addDay: 'यो दिनमा थप्नुहोस्',
+      later: 'मंसिरमा पछि', d24: '२४', m24: 'बुधबार · विद्यार्थी बिदा, कर्मचारी आउने', d28: '२८', m28: 'आइतबार · विद्यालय बन्द',
+    } : {
+      back: 'School year', add: 'Add a holiday or event', prev: 'Previous month', next: 'Next month', viewLabel: 'View',
+      title: 'Mangsir 2083', adRange: 'Nov 16 – Dec 15, 2026', month: 'Month', agenda: 'Agenda',
+      term: 'Term 3 · Mangsir to Magh', termLeft: '61 school days left', termAria: 'Term 3, half of the first of its three months done',
+      week: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((s) => ({ s })),
+      lgExam: 'Exam', lgStaff: 'Staff day', lgEvent: 'Event', lgClosed: 'School closed',
+      selDay: 'Friday 19 Mangsir · Dec 4', evMeta: 'Classes end at 1:00 · for parents and staff', addDay: 'Add to this day',
+      later: 'Later in Mangsir', d24: '24', m24: 'Wednesday · students stay home, staff come in', d28: '28', m28: 'Sunday · school closed',
+    };
+    return { t, cells, theme: this.props.theme || 'light', lang: this.props.lang || 'en' };
+  }
+}
+</script>
+</body>
+</html>

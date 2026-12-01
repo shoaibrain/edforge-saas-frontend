@@ -139,3 +139,64 @@ export function onSchoolChange(
   window.addEventListener(EVENT_NAME, handler)
   return () => window.removeEventListener(EVENT_NAME, handler)
 }
+
+// ============================================================================
+// CROSS-ROOT NAVIGATION (#717 rule P10, HIG spec §11.1 part c)
+// ============================================================================
+
+const NAVIGATE_EVENT = 'edforge:navigate'
+
+export interface AppNavigation {
+  /** An app path with its search and hash: `/settings`, `/academics/students/s-1?tab=fees`. */
+  to: string
+  replace?: boolean
+}
+
+/**
+ * Go to a path another root owns (shell ↔ remote, remote ↔ remote). A remote's
+ * own router would prefix its basepath, and `window.location.href` reloads the
+ * app; the shell's router does neither. With no shell listening (a remote run
+ * on its own), the browser loads the path.
+ */
+export function navigateApp(to: string, options: { replace?: boolean } = {}): void {
+  const event = new CustomEvent<AppNavigation>(NAVIGATE_EVENT, {
+    detail: { to, replace: options.replace },
+    cancelable: true,
+  })
+  const handled = !window.dispatchEvent(event)
+  if (handled) return
+  if (options.replace) window.location.replace(to)
+  else window.location.assign(to)
+}
+
+/**
+ * Click handler for an `<a href>` to another root: a plain click goes through
+ * `navigateApp`; a click that asks for a new tab or window keeps the browser's
+ * own behaviour.
+ */
+export function appLinkClick(to: string) {
+  return (event: {
+    button: number
+    metaKey: boolean
+    ctrlKey: boolean
+    shiftKey: boolean
+    altKey: boolean
+    defaultPrevented: boolean
+    preventDefault: () => void
+  }): void => {
+    if (event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigateApp(to)
+  }
+}
+
+/** The shell's side: take every `navigateApp` call. Returns the unsubscribe. */
+export function onNavigateApp(callback: (navigation: AppNavigation) => void): () => void {
+  const handler = (e: Event) => {
+    e.preventDefault()
+    callback((e as CustomEvent<AppNavigation>).detail)
+  }
+  window.addEventListener(NAVIGATE_EVENT, handler)
+  return () => window.removeEventListener(NAVIGATE_EVENT, handler)
+}

@@ -14,7 +14,7 @@ import type { ReactNode, ErrorInfo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { AlertTriangle, RotateCw, Home, Building2 } from 'lucide-react'
-import { onSchoolChange, getSchoolContext } from '@edforge/config/school-context-channel'
+import { onSchoolChange, getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { apiGet } from '@edforge/api-client'
@@ -118,7 +118,8 @@ class FinanceErrorBoundary extends Component<
   }
 
   handleGoToOverview = () => {
-    window.location.href = '/finance'
+    this.setState({ hasError: false, error: null })
+    navigateApp('/finance')
   }
 
   render() {
@@ -295,7 +296,7 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <button
-            onClick={() => { window.location.href = '/settings' }}
+            onClick={() => navigateApp('/settings')}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
           >
             {t('financeLayout.noSchools.goToSettings')}

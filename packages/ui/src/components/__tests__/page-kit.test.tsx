@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../test-utils/phone'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -168,6 +169,29 @@ describe('QuickLookPanel', () => {
     )
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('opens as a full-height sheet on a phone, with a 44px close, and Esc closes it once (XC-07)', async () => {
+    setPhone()
+    try {
+      const onClose = vi.fn()
+      render(
+        <QuickLookPanel label="Staff quick look" title="S-1" onClose={onClose} closeLabel="Close quick look">
+          <QuickLookBlock title="Work">
+            <QuickLookLine label="Class 5 A" value="Maths" />
+          </QuickLookBlock>
+        </QuickLookPanel>,
+      )
+      const sheet = await screen.findByRole('dialog', { name: 'Staff quick look' })
+      expect(document.querySelector('[data-sheet]')).toHaveAttribute('data-height', 'full')
+      expect(screen.queryByRole('complementary')).toBeNull()
+      expect(within(sheet).getByRole('heading', { name: 'Work' })).toBeTruthy()
+      expect(within(sheet).getByRole('button', { name: 'Close quick look' })).toHaveClass('h-11', 'w-11')
+      fireEvent.keyDown(sheet, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      resetViewport()
+    }
   })
 
   it('puts a block action beside its title', () => {

@@ -6,12 +6,12 @@
  */
 
 import {
-    createRouter,
     createRoute,
     createRootRoute,
     redirect,
     Outlet,
 } from '@tanstack/react-router'
+import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
@@ -365,10 +365,7 @@ const routeTree = rootRoute.addChildren([
     billingAccountsRedirect,
 ])
 
-/**
- * createRouter Factory
- */
-export const router = createRouter({
+export const router = createRemoteRouter({
     routeTree,
     basepath: '/finance', // IMPORTANT: Matches Shell mount point
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="finance" />, // M0.5 — was () => null which hid cross-MFE nav bugs

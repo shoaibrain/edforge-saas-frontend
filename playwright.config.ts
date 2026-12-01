@@ -76,6 +76,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 727, height: 400 }, isMobile: true, hasTouch: true },
       grep: /@phone/,
     },
+    // The smallest phone the designs are checked at (#717 plan §2.7).
+    {
+      name: 'phone-small',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true },
+      grep: /@phone/,
+    },
     // Nightly / on-demand: everything except the agent seed harness.
     {
       name: 'full',

@@ -1,0 +1,155 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T23:59:00Z"
+ },
+ "title": "EdForge Calendar, Events and Schedules",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "CalMonth.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C1 · School calendar: BS month with term band (tweaks: theme, lang)",
+   "is_interactive": true
+  },
+  "CalAgenda.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C2 · School calendar: agenda"
+  },
+  "CalDaySheet.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C3 · Add to a day: holiday, school event or staff day (sheet)"
+  },
+  "TimetableDay.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C4 · Class timetable: one day, period set shown (tweaks: theme, lang)",
+   "is_interactive": true
+  },
+  "TimetableSlot.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C5 · One period: detail and placement check (sheet)"
+  },
+  "TeacherDay.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C6 · Teacher timetable (staff profile)"
+  },
+  "ParentDay.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C7 · Parent portal: the child’s day"
+  },
+  "ExamRoutine.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C8 · Exam routine on a phone (one grade)"
+  },
+  "TimetableLandscape.dc.html": {
+   "x": 0,
+   "y": 1264,
+   "w": 727,
+   "h": 400,
+   "title": "C9 · Class week, phone landscape 727 × 400"
+  },
+  "TimetableIPad.dc.html": {
+   "x": 807,
+   "y": 1264,
+   "w": 820,
+   "h": 1180,
+   "title": "C10 · Class week on iPad, free-period picker and clash"
+  },
+  "CalDesktop.dc.html": {
+   "x": 0,
+   "y": 2864,
+   "w": 1440,
+   "h": 900,
+   "title": "C11 · School calendar on desktop, inside Settings (tweak: theme)",
+   "is_interactive": true
+  },
+  "ResourceDesktop.dc.html": {
+   "x": 1520,
+   "y": 2864,
+   "w": 1440,
+   "h": 900,
+   "title": "C12 · Resource view: teachers by period, drag to place, undo (tweak: theme)",
+   "is_interactive": true
+  },
+  "ExamDesktop.dc.html": {
+   "x": 3040,
+   "y": 2864,
+   "w": 1440,
+   "h": 900,
+   "title": "C13 · Exam routine on desktop: days by grade"
+  }
+ },
+ "order": [
+  "CalMonth.dc.html",
+  "CalAgenda.dc.html",
+  "CalDaySheet.dc.html",
+  "TimetableDay.dc.html",
+  "TimetableSlot.dc.html",
+  "TeacherDay.dc.html",
+  "ParentDay.dc.html",
+  "ExamRoutine.dc.html",
+  "TimetableLandscape.dc.html",
+  "TimetableIPad.dc.html",
+  "CalDesktop.dc.html",
+  "ResourceDesktop.dc.html",
+  "ExamDesktop.dc.html"
+ ],
+ "notes": {
+  "row1": {
+   "x": 0,
+   "y": -300,
+   "text": "Phone 390 × 844: school calendar, timetables, exam routine",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "legend": {
+   "x": 3760,
+   "y": 0,
+   "w": 420,
+   "fill": "teal",
+   "text": "BS first, AD beside it. Sun to Fri school week; Saturday is the day off. Teal means you can tap it; violet is exams (Academics), plum is staff days (People); closed days are filled grey; today is the dark circle. Real BS 2083 dates from the converter; public holidays from the PABSON seed; every person and school name is made up."
+  },
+  "row2": {
+   "x": 0,
+   "y": 1064,
+   "text": "Landscape and iPad",
+   "kind": "title1",
+   "maxW": 1630
+  },
+  "row3": {
+   "x": 0,
+   "y": 2664,
+   "text": "Desktop (1024 and wider)",
+   "kind": "title1",
+   "maxW": 4480
+  }
+ },
+ "designSystems": []
+}

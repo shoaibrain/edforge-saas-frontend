@@ -13,6 +13,7 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import type { StudentAccount } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
@@ -137,6 +138,7 @@ export function AccountAside({
         </div>
         <a
           href={`/academics/students/${account.studentId}`}
+          onClick={appLinkClick(`/academics/students/${account.studentId}`)}
           className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:bg-[rgb(var(--background-tertiary))]"
         >
           {t('studentAccount.page.studentProfile')}

@@ -418,9 +418,9 @@
     },
     "page": {
       "title": "Workspace",
-      "lead_one": "Money, dates and numbers for the {{count}} school in {{org}}. Schools can't change these on their own.",
-      "lead_other": "Money, dates and numbers for all {{count}} schools in {{org}}. Schools can't change these on their own.",
-      "leadUnknown": "Money, dates and numbers for every school in {{org}}. Schools can't change these on their own.",
+      "lead_one": "Currency, dates and numbers for the {{count}} school in {{org}}. Schools can't change these on their own.",
+      "lead_other": "Currency, dates and numbers for all {{count}} schools in {{org}}. Schools can't change these on their own.",
+      "leadUnknown": "Currency, dates and numbers for every school in {{org}}. Schools can't change these on their own.",
       "adminsOnly": "Only organization admins can open Workspace.",
       "lockedTitle": "Currency, time zone, calendar and week are locked.",
       "lockLine": "Locked for every school once a school year opens. Only EdForge support can change them.",

@@ -80,6 +80,29 @@ const PAIRS: [fg: string, bg: string][] = [
   ['today-ink', 'today-to'],
   ['today-muted', 'today-from'],
   ['today-muted', 'today-to'],
+  // Colour by role (#717 F0b, color-tokens.json): area text on area fills, text on marks.
+  ['area-academics-ink', 'area-academics-soft'],
+  ['area-finance-ink', 'area-finance-soft'],
+  ['area-people-ink', 'area-people-soft'],
+  ['on-state-warning-mark', 'state-warning-mark'],
+  ['on-state-danger-mark', 'state-danger-mark'],
+]
+
+/** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
+const MARKS = [
+  'state-success-mark',
+  'state-warning-mark',
+  'state-danger-mark',
+  'state-neutral-mark',
+  'area-academics-mark',
+  'area-finance-mark',
+  'area-people-mark',
+  'chart-cat-1',
+  'chart-cat-2',
+  'chart-cat-3',
+  'chart-cat-4',
+  'chart-cat-5',
+  'chart-cat-6',
 ]
 
 describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme) => {
@@ -87,10 +110,39 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
     expect(contrast(rgb(theme, fg), rgb(theme, bg))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(MARKS)('--%s on the cell meets non-text contrast (≥ 3:1)', (mark) => {
+    expect(contrast(rgb(theme, mark), rgb(theme, 'background-secondary'))).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(['area-academics-tile', 'area-finance-tile', 'area-people-tile'])('a white icon on --%s meets non-text contrast (≥ 3:1)', (tile) => {
+    expect(contrast([255, 255, 255], rgb(theme, tile))).toBeGreaterThanOrEqual(3)
+  })
+
+  it('defines the level and sequential chart scales', () => {
+    for (const token of ['separator', 'track', 'level-1', 'level-2', 'level-3', 'level-4', 'chart-seq-1', 'chart-seq-2', 'chart-seq-3', 'chart-seq-4', 'chart-seq-5']) {
+      expect(() => rgb(theme, token)).not.toThrow()
+    }
+  })
+
+  it('keeps info chips neutral, not tinted (K-6)', () => {
+    expect(rgb(theme, 'state-info-bg')).toEqual(rgb(theme, 'background-tertiary'))
+    expect(rgb(theme, 'state-info-fg')).not.toEqual(rgb(theme, 'tint-ink'))
+  })
+
   it('keeps the brand tint apart from every status colour', () => {
     const tint = rgb(theme, 'tint').join()
     for (const status of ['state-success-fg', 'state-warning-fg', 'state-danger-fg', 'state-success-border', 'state-warning-border']) {
       expect(rgb(theme, status).join(), `--${status} must not reuse the tint`).not.toBe(tint)
+    }
+  })
+})
+
+describe('approved area values (#717 decision 12)', () => {
+  it('Academics #5C39A9, Finance #3F80D8, People #AB4B90 on tiles in both themes', () => {
+    for (const theme of [THEMES.light, THEMES.dark]) {
+      expect(rgb(theme, 'area-academics')).toEqual([0x5c, 0x39, 0xa9])
+      expect(rgb(theme, 'area-finance')).toEqual([0x3f, 0x80, 0xd8])
+      expect(rgb(theme, 'area-people')).toEqual([0xab, 0x4b, 0x90])
     }
   })
 })

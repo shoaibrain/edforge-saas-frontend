@@ -11,6 +11,7 @@
  */
 import { forwardRef, useEffect, useState, type SVGAttributes } from 'react'
 import { cn } from '../utils'
+import { markColor, type MarkTone } from './hig/tones'
 
 export interface RingProps extends Omit<SVGAttributes<SVGSVGElement>, 'children'> {
   /** Progress percentage (0–100). Clamped. */
@@ -19,7 +20,9 @@ export interface RingProps extends Omit<SVGAttributes<SVGSVGElement>, 'children'
   size?: number
   /** Ring thickness in px. Default 4. */
   strokeWidth?: number
-  /** Progress arc color (CSS color / var). Default the brand green. */
+  /** The arc's mark colour by role (#717 F0b): an area or a status. @default 'neutral' */
+  tone?: MarkTone
+  /** Progress arc color (CSS color / var); overrides `tone`. */
   color?: string
   /** Track color (CSS color / var). Default border-primary at low opacity. */
   trackColor?: string
@@ -33,7 +36,8 @@ export const Ring = forwardRef<SVGSVGElement, RingProps>(
       percentage,
       size = 42,
       strokeWidth = 4,
-      color = 'rgb(var(--border-focus))',
+      tone = 'neutral',
+      color,
       trackColor = 'rgb(var(--border-primary) / 0.35)',
       label,
       className,
@@ -89,7 +93,7 @@ export const Ring = forwardRef<SVGSVGElement, RingProps>(
           cy={half}
           r={radius}
           fill="none"
-          stroke={color}
+          stroke={color ?? markColor(tone)}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}

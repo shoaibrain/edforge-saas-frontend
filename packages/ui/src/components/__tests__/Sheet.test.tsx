@@ -51,6 +51,22 @@ const sheetPanel = () => document.querySelector('[data-sheet]') as HTMLElement |
 describe('Sheet', () => {
   beforeEach(() => installMatchMedia(PHONE))
 
+  it('stops taking taps as soon as it starts closing, so the page under it works while it slides away', () => {
+    const { rerender } = render(
+      <Sheet open onClose={() => {}} title="Account">
+        <p>rows</p>
+      </Sheet>,
+    )
+    const layer = document.querySelector('[role="dialog"]') as HTMLElement
+    expect(layer).not.toHaveClass('pointer-events-none')
+    rerender(
+      <Sheet open={false} onClose={() => {}} title="Account">
+        <p>rows</p>
+      </Sheet>,
+    )
+    expect(document.querySelector('[role="dialog"]')).toHaveClass('pointer-events-none')
+  })
+
   it('names the dialog from the title and renders the close button + pinned footer', () => {
     render(
       <Sheet open onClose={() => {}} title="Filters" footer={<button>Apply</button>}>

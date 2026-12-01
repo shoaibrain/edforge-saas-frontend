@@ -48,8 +48,8 @@ describe('personaTabGroup', () => {
   })
 
   it('gates module tabs with the sidebar permissions', () => {
-    const money = personaTabGroup('principal').items.find((item) => item.id === 'money')
-    expect(money?.permission).toEqual({ action: 'view', resource: 'billing' })
+    const finance = personaTabGroup('principal').items.find((item) => item.id === 'finance')
+    expect(finance?.permission).toEqual({ action: 'view', resource: 'billing' })
   })
 })
 

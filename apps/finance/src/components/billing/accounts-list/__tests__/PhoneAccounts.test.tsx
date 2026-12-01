@@ -3,6 +3,7 @@
  * searches; with no search, the students who owe; owing is not red.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 
@@ -35,22 +36,8 @@ vi.mock('@edforge/i18n', () => {
 
 import { PhoneAccounts } from '../PhoneAccounts'
 
-const realMatchMedia = window.matchMedia
-beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as typeof window.matchMedia
-})
-afterAll(() => {
-  window.matchMedia = realMatchMedia
-})
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
 
 const account = (id: string, name: string, balance: number, gradeLevel?: string) => ({ id, studentId: `stu-${id}`, schoolId: 's-1', studentName: name, balance, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '', gradeLevel })
 

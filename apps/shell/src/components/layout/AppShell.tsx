@@ -13,6 +13,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useShellLayout } from '../../hooks/useShellLayout'
 import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
+import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { isTaskScreen } from '../../lib/phone-persona'
 import { preloadAppRemotes, shouldPreloadOnIdle } from '../../lib/mf-remotes'
 import { cn } from '../../lib/utils'
@@ -44,6 +45,7 @@ export function AppShell({ children }: AppShellProps) {
   })
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
+  const chrome = usePhoneChrome()
 
   // Accessibility: Focus management on route changes
   useRouteFocus()
@@ -62,9 +64,12 @@ export function AppShell({ children }: AppShellProps) {
   // The app is up: module and page loads from here on use the quiet loader.
   useEffect(endAppStart, [])
 
-  // Task screens and the soft keyboard hide the tabs (#717 §10.3, §10.5).
-  const showTabs = !onTaskScreen && !typing && !keyboardOpen
+  // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
+  const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
   const showTabBar = layout === 'phone-portrait' && showTabs
+  // A pushed page draws its own bar. In landscape the header is also the tab bar, so it stays while tabs show.
+  const landscape = layout === 'phone-landscape'
+  const showHeader = chrome?.chrome !== 'pushed' || (landscape && showTabs)
 
   const main = (
     <main
@@ -89,7 +94,7 @@ export function AppShell({ children }: AppShellProps) {
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]" data-tab-bar={showTabBar ? 'visible' : undefined}>
         <SkipLink targetId="main-content" />
-        <PhoneHeader landscape={layout === 'phone-landscape'} showTabs={showTabs} />
+        {showHeader && <PhoneHeader landscape={landscape} showTabs={showTabs} chrome={chrome} />}
         <div className="min-h-0 flex-1">{main}</div>
         {showTabBar && <TabBar layout="bar" />}
       </div>

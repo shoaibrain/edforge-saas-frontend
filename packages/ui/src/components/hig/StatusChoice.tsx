@@ -103,8 +103,8 @@ export function StatusChoice<V extends string>({
             onClick={() => choose(index)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={cn(
-              // 44px tap area around a 30px visual segment.
-              '-my-1.25 grid h-11 w-9.5 place-items-center border-0 bg-transparent p-0',
+              // 44 × 44 tap area around a 30px visual segment, in every language (AC-14).
+              '-my-1.25 grid h-11 min-w-11 place-items-center border-0 bg-transparent p-0',
               'focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-[rgb(var(--border-focus))]',
               enabled[index] ? 'cursor-pointer' : 'cursor-not-allowed',
             )}
@@ -112,7 +112,7 @@ export function StatusChoice<V extends string>({
             <span
               aria-hidden="true"
               className={cn(
-                'grid h-7.5 w-8.5 place-items-center rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 motion-reduce:transition-none',
+                'grid h-7.5 min-w-8.5 place-items-center whitespace-nowrap rounded-lg px-1 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 motion-reduce:transition-none',
                 on ? SELECTED[option.tone] : 'text-[rgb(var(--text-secondary))]',
                 !enabled[index] && 'opacity-35',
               )}

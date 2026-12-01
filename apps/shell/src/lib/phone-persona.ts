@@ -56,13 +56,13 @@ const TABS: Record<PhonePersona, PersonaTab[]> = {
     TODAY,
     { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
     { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
-    { id: 'money', labelKey: 'money', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
+    { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
   ],
   admin: [
     TODAY,
     { id: 'schools', labelKey: 'schools', href: '/settings/organization', icon: Building2 },
     { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
-    { id: 'money', labelKey: 'money', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
+    { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
   ],
   accountant: [
     TODAY,
