@@ -2079,6 +2079,8 @@ An independent review of colour, charts and information design, against Apple's 
 - The one-tint system was right in principle, but teal did every job: buttons, links, rings, bars, sparklines, level bars, avatars and info chips. So colour no longer told people what they can tap or which part of the school a number belongs to.
 - The crayon palette from the marketing site can't be the app palette: three of its six hues sit on top of the status colours, and its teal is the action colour.
 
+**Approved by the CEO on 1 Dec 2026, with one condition:** colour is never added to a page ad hoc. It is applied only by role, as Apple's Color guidance does with semantic colours: action, status, area, chart, level, neutral. A colour with no role in this table doesn't ship, and `check:hig` enforces that.
+
 **The rule in one line.**
 
 - Teal means you can tap it.
@@ -2119,7 +2121,7 @@ An independent review of colour, charts and information design, against Apple's 
     - alerts only for uncommon actions that can't be undone;
     - PWA shortcuts per role.
 11. **Approve phase-aware screens (§11.16)** with per-person pin and hide, and "Your school" for one-school admins.
-12. **Approve the colour revision (§11.19):**
+12. **Approved by the CEO on 1 Dec 2026.** The colour revision (§11.19):
     - teal for actions only;
     - three area colours in four defined places, which reverses P2 for those places only;
     - the light Today moment card;
