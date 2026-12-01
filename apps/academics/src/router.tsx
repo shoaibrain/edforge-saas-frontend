@@ -74,10 +74,15 @@ const rootRoute = createRootRoute({
 // ============================================================================
 
 // Overview (Index)
+interface OverviewSearch {
+    arrange?: boolean
+}
+
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
     component: Overview,
+    validateSearch: (search: Record<string, unknown>): OverviewSearch => (search.arrange === true || search.arrange === '1' || search.arrange === 1 ? { arrange: true } : {}),
 })
 
 // Students
