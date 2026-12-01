@@ -12,9 +12,9 @@ import {
   gregorianToBs,
   bsToGregorian,
   getBsMonthDays,
-  getBsMonthName,
   isBsYearSupported,
 } from '@aibrains/shared-types'
+import { bsMonthName, weekdayName } from '@edforge/date-utils'
 import { focusRingInset } from '../utils'
 
 interface BsDatePickerProps {
@@ -97,16 +97,14 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
   const isSelected = (day: number) =>
     currentBs.year === viewYear && currentBs.month === viewMonth && currentBs.day === day
 
-  const dayNames = bsLocale === 'ne'
-    ? ['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श']
-    : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  const dayNames = [0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, bsLocale, 'narrow'))
 
   return (
     <div
       className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-3 w-72 ${className || ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label={`Bikram Sambat calendar: ${getBsMonthName(viewMonth, bsLocale)} ${viewYear}`}
+      aria-label={`Bikram Sambat calendar: ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
     >
       {/* Year navigation */}
       <div className="flex items-center justify-between mb-1">
@@ -143,7 +141,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
         </button>
         <div className="text-center">
           <div className="font-semibold text-sm text-[rgb(var(--text-primary))]">
-            {getBsMonthName(viewMonth, bsLocale)}
+            {bsMonthName(viewMonth, bsLocale)}
           </div>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
             ~{viewYear - 57} AD
@@ -185,7 +183,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
               type="button"
               disabled={unavailable}
               onClick={() => handleDayClick(day)}
-              aria-label={`${day} ${getBsMonthName(viewMonth, bsLocale)} ${viewYear}`}
+              aria-label={`${day} ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
               aria-pressed={selected}
               className={`
                 aspect-square flex items-center justify-center text-xs rounded-lg transition-colors
@@ -296,7 +294,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
 
   if (calendarSystem === 'bikram_sambat') {
     const displayValue = value
-      ? (() => { try { const bs = gregorianToBs(value); return `${bs.day} ${getBsMonthName(bs.month, bsLocale)} ${bs.year}` } catch { return value } })()
+      ? (() => { try { const bs = gregorianToBs(value); return `${bs.day} ${bsMonthName(bs.month, bsLocale)} ${bs.year}` } catch { return value } })()
       : ''
 
     return (

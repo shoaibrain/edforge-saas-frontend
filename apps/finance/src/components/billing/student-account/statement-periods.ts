@@ -3,12 +3,11 @@
  *
  * "This month" for a Bikram Sambat school is Kartik 1 to today, not the 1st of
  * November. Every date is an ISO string built from calendar parts or from
- * `bsToGregorian`; a `Date` turned back into ISO with `toISOString()` lands a
+ * `bsRange`; a `Date` turned back into ISO with `toISOString()` lands a
  * day early in Nepal (UTC+05:45).
  */
 
-import { bsToGregorian, getBsMonthDays, gregorianToBs } from '@aibrains/shared-types'
-import { academicYearLabel } from '@edforge/date-utils'
+import { academicYearLabel, bsOf, bsRange } from '@edforge/date-utils'
 
 export type PeriodKey = 'thisMonth' | 'lastMonth' | 'academicYear' | 'all' | 'custom'
 
@@ -33,12 +32,10 @@ function daysInAdMonth(year: number, month: number): number {
 
 function monthStart(today: string, calendarSystem: string): { from: string; name: StatementPeriod['name'] } {
   if (calendarSystem === 'bikram_sambat') {
-    try {
-      const bs = gregorianToBs(today)
-      return { from: bsToGregorian(bs.year, bs.month, 1), name: { kind: 'bsMonth', month: bs.month, year: bs.year } }
-    } catch {
-      // Outside the converter's range: fall back to the Gregorian month.
-    }
+    const bs = bsOf(today)
+    const range = bs && bsRange(bs.year, bs.month)
+    // Outside the converter's range: the Gregorian month below.
+    if (bs && range) return { from: range.start, name: { kind: 'bsMonth', month: bs.month, year: bs.year } }
   }
   const [y, m] = today.split('-').map(Number)
   return { from: isoOf(y, m, 1), name: { kind: 'adMonth', month: m, year: y } }
@@ -46,18 +43,12 @@ function monthStart(today: string, calendarSystem: string): { from: string; name
 
 function previousMonth(today: string, calendarSystem: string): Pick<StatementPeriod, 'from' | 'to' | 'name'> {
   if (calendarSystem === 'bikram_sambat') {
-    try {
-      const bs = gregorianToBs(today)
-      const year = bs.month === 1 ? bs.year - 1 : bs.year
-      const month = bs.month === 1 ? 12 : bs.month - 1
-      return {
-        from: bsToGregorian(year, month, 1),
-        to: bsToGregorian(year, month, getBsMonthDays(year, month)),
-        name: { kind: 'bsMonth', month, year },
-      }
-    } catch {
-      // Outside the converter's range: fall back to the Gregorian month.
-    }
+    const bs = bsOf(today)
+    const year = bs && (bs.month === 1 ? bs.year - 1 : bs.year)
+    const month = bs && (bs.month === 1 ? 12 : bs.month - 1)
+    const range = year && month ? bsRange(year, month) : null
+    // Outside the converter's range: the Gregorian month below.
+    if (range && year && month) return { from: range.start, to: range.end, name: { kind: 'bsMonth', month, year } }
   }
   const [y, m] = today.split('-').map(Number)
   const year = m === 1 ? y - 1 : y
