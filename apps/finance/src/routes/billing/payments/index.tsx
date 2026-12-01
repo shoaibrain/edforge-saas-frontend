@@ -7,13 +7,13 @@
  * the server's payments summary; the rest is counted from the school's
  * payments through `lib/finance`, which the list needs anyway (the payment
  * list has no date filter). The URL holds the view.
- * Route: /finance/payments.
+ * Route: /finance/payments. Phones get PhonePayments (#717 A3, M2).
  */
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -32,12 +32,18 @@ import { PaymentsList } from '../../../components/billing/payments-month/Payment
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
 import { usePaymentActions } from '../../../components/billing/payments-month/usePaymentActions'
 import { buildPaymentsView, paymentTwins } from '../../../components/billing/payments-month/payment-view'
+import { PhonePayments } from './phone/PhonePayments'
+import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
 
-const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] font-semibold'
 
 export default function PaymentsPage() {
+  const isPhone = useIsPhone()
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const search = useSearch({ strict: false }) as PaymentsSearch
+  return isPhone ? <PhonePayments key={schoolId} schoolId={schoolId} search={search} /> : <DesktopPayments />
+}
+
+function DesktopPayments() {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`paymentsMonth.${key}`, opts)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -267,7 +273,7 @@ export default function PaymentsPage() {
                   {methodChips.map((c) => {
                     const on = (search.method ?? 'all') === c.id
                     return (
-                      <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
+                      <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
                         {c.label} <b className="font-semibold tabular-nums opacity-80">{view.methods[c.id]}</b>
                       </button>
                     )

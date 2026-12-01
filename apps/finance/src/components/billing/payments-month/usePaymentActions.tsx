@@ -8,8 +8,10 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useCreateRefund, useVoidPayment } from '@edforge/finance-services'
 import type { CreateRefundDto, Payment } from '@edforge/types'
+import { useCurrency } from '@edforge/types/use-currency'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { VoidPaymentDialog } from '../payments/VoidPaymentDialog'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { VoidReceiptAlert } from '../payments/VoidReceiptAlert'
 import { RefundPaymentDialog } from '../payments/RefundPaymentDialog'
 import { BulkReceiptPdfExportDrawer } from '../BulkReceiptPdfExportDrawer'
 
@@ -17,7 +19,8 @@ export const canVoid = (p: Pick<Payment, 'status'>) => p.status === 'completed'
 export const canRefund = (p: Pick<Payment, 'status'>) => p.status === 'completed' || p.status === 'partially_refunded'
 
 export function usePaymentActions(schoolId: string) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const { format, formatWhole } = useCurrency(useFinanceSettings(), { platformLanguage: i18n.language })
   const voidMutation = useVoidPayment(schoolId)
   const refundMutation = useCreateRefund(schoolId)
   const [voidTarget, setVoidTarget] = useState<Payment | null>(null)
@@ -46,7 +49,7 @@ export function usePaymentActions(schoolId: string) {
 
   const dialogs = (
     <>
-      {voidTarget && <VoidPaymentDialog payment={voidTarget} isPending={voidMutation.isPending} onConfirm={confirmVoid} onCancel={() => setVoidTarget(null)} />}
+      <VoidReceiptAlert payment={voidTarget} busy={voidMutation.isPending} format={(n) => (Number.isInteger(n) ? formatWhole(n) : format(n))} onConfirm={(reason) => void confirmVoid(reason)} onCancel={() => setVoidTarget(null)} />
       {refundTarget && (
         <RefundPaymentDialog payment={refundTarget} schoolId={schoolId} isPending={refundMutation.isPending} onConfirm={confirmRefund} onCancel={() => setRefundTarget(null)} />
       )}

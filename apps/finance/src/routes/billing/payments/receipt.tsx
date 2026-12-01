@@ -23,7 +23,6 @@
  */
 
 import { useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -37,7 +36,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { hasReceiptStatus } from '../../../lib/receipt-availability'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
-import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
+import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
 import {
   PaymentRefundsCard,
   PaymentStateBanner,
@@ -63,7 +62,7 @@ export default function FinanceReceiptPage() {
   }
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const [voidOpen, setVoidOpen] = useState(false)
 
   const { data: receipt, isLoading, isPending, error, refetch } = usePaymentReceipt(
@@ -198,8 +197,22 @@ export default function FinanceReceiptPage() {
 
   const status = payment?.status ?? receipt.status ?? 'completed'
 
+  const canVoidPayment = !!payment && payment.status === 'completed'
+  const voidAlert = (
+    <VoidReceiptAlert
+      payment={voidOpen && payment ? payment : null}
+      receiptNumber={payment?.receiptNumber ?? receipt.receiptNumber}
+      studentName={receipt.studentName}
+      busy={voidMutation.isPending}
+      format={(n) => (Number.isInteger(n) ? formatWhole(n) : format(n))}
+      onConfirm={(reason) => void handleVoidConfirm(reason)}
+      onCancel={() => setVoidOpen(false)}
+    />
+  )
+
   if (isPhone) {
     return (
+      <>
       <PhoneReceipt
         receipt={receipt}
         shape={shape}
@@ -211,7 +224,10 @@ export default function FinanceReceiptPage() {
             ? { label: t('receiptDetail.phone.backInvoice'), onPress: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: fromInvoiceId } }) }
             : { label: t('receiptDetail.phone.backPayments'), onPress: () => void navigate({ to: '/payments' }) }
         }
+        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
       />
+      {voidAlert}
+      </>
     )
   }
 
@@ -247,7 +263,7 @@ export default function FinanceReceiptPage() {
             : null
         }
         shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
-        onVoid={payment && payment.status === 'completed' ? () => setVoidOpen(true) : undefined}
+        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
       />
 
       <ReceiptSummaryBand
@@ -298,16 +314,7 @@ export default function FinanceReceiptPage() {
         />
       </div>
 
-      <AnimatePresence>
-        {voidOpen && payment && (
-          <VoidPaymentDialog
-            payment={{ ...payment, receiptNumber: payment.receiptNumber ?? receipt.receiptNumber }}
-            isPending={voidMutation.isPending}
-            onConfirm={(reason) => void handleVoidConfirm(reason)}
-            onCancel={() => setVoidOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+      {voidAlert}
     </div>
   )
 }

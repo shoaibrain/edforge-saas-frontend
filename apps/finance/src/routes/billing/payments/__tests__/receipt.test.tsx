@@ -287,19 +287,20 @@ describe('actions', () => {
     window.history.pushState({}, '', '/')
   })
 
-  it('voids through the one-payment dialog, with a reason, and stays on the page', async () => {
+  it('voids through the one void alert, with a reason, and stays on the page', async () => {
     render(<FinanceReceiptPage />)
     fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.moreActions' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'paymentsList.voidPayment' }))
 
-    const dialog = screen.getByRole('dialog')
-    expect(dialog.textContent).toContain('RCP-420-2606-0005')
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog.textContent).toContain('receiptDetail.phone.void.title')
+    expect(dialog.textContent).toContain('receiptDetail.phone.void.body')
     expect(dialog.textContent).not.toContain('Unknown student')
 
-    fireEvent.change(screen.getByPlaceholderText('paymentsList.voidReasonPlaceholder'), {
+    fireEvent.change(screen.getByPlaceholderText('receiptDetail.phone.void.reasonPlaceholder'), {
       target: { value: 'Recorded twice' },
     })
-    fireEvent.click(within(dialog).getAllByRole('button', { name: /paymentsList\.voidPayment/ }).at(-1)!)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'receiptDetail.phone.void.confirm' }))
 
     await waitFor(() => expect(h.voidMutate).toHaveBeenCalledTimes(1))
     expect(h.voidMutate).toHaveBeenCalledWith({

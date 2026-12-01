@@ -92,7 +92,6 @@ export function InvoicesBand(p: InvoicesBandProps) {
             years={p.years}
             value={p.yearId}
             onChange={p.onYear}
-            hue="gold"
             labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (year, state) => k('year.change', { year, state }) }}
           />
           <Tabs
@@ -139,7 +138,6 @@ export function InvoicesBand(p: InvoicesBandProps) {
           onChange={p.onMonth}
           label={p.by === 'due' ? k('strip.label') : k('strip.labelIssued')}
           nowLabel={k('strip.now')}
-          accent="gold"
           all={{
             label: k('strip.allYear'),
             value: p.short(view.year.billed),

@@ -14,6 +14,7 @@ import { dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { Allocation, Child, OwedLine } from './pay-model'
 import { discountTotal, type Discounts, type InvoiceDiscount } from './counter-discount'
 import { DiscountEditor } from './DiscountEditor'
+import { lateText } from '../../shared/late-tone'
 
 export interface OwedListProps {
   children: readonly Child[]
@@ -81,7 +82,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
         </td>
         <td className="px-3 py-2.5">
           {l.dueDate ? <p className="text-[rgb(var(--text-primary))]">{dayLabel(l.dueDate, calendar, lang).replace(/,? [0-9०-९]{4}$/, '')}</p> : <p className="text-[rgb(var(--text-secondary))]">{k('broughtForward')}</p>}
-          {l.daysLate > 0 && <p className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('daysLate', { count: l.daysLate })}</p>}
+          {l.daysLate > 0 && <p className={cn('text-xs font-semibold', lateText(l.daysLate))}>{k('daysLate', { count: l.daysLate })}</p>}
         </td>
         <td className={CELL}>
           {l.discount ? (

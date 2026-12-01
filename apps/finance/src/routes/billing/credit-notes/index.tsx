@@ -98,7 +98,6 @@ export default function CreditNotesPage() {
           label={k('toolbar.state')}
           value={search.status ?? ''}
           active={!!search.status}
-          hue="teal"
           options={[{ value: '', label: k('toolbar.anyState') }, ...CREDIT_NOTE_STATUSES.map((s) => ({ value: s, label: k(`status.${s}`) }))]}
           onChange={(v) => set({ status: (v || undefined) as CreditNotesSearch['status'], sel: undefined })}
         />

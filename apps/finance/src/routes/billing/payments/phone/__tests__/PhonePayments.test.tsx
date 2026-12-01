@@ -1,0 +1,124 @@
+/**
+ * Payments on a phone (#717 A3, M2): the month's total from the server and
+ * its method split, the payments by day with each day's total, a neutral
+ * Voided badge, filters, and a row that opens its receipt. No table.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  search: {} as Record<string, unknown>,
+  rows: [] as unknown[],
+  history: { isLoading: false, isError: false },
+  summaryCalls: [] as unknown[][],
+  exportCsv: vi.fn(),
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
+  useSchoolPaymentHistory: () => ({ data: h.rows, ...h.history, refetch: vi.fn() }),
+  usePaymentsSummary: (...args: unknown[]) => (
+    h.summaryCalls.push(args),
+    { data: { completed: { count: 3, amount: 15500 }, partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 }, refunded: { count: 0, amount: 0 }, netCollected: 15500 }, isError: false }
+  ),
+  useExportPaymentsCsv: h.exportCsv,
+}))
+vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
+vi.mock('../../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
+vi.mock('../../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', locale: 'en-US', calendarSystem: 'gregorian', numberFormat: 'south_asian', timezone: 'Asia/Kathmandu' }),
+  useFinanceSettingsReady: () => true,
+}))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
+    const text = (plural ?? parent[leaf]) as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+
+import PaymentsPage from '../../index'
+
+const pay = (id: string, receipt: string, name: string, at: string, amount: number, extra: Record<string, unknown> = {}) => ({
+  id, receiptNumber: receipt, studentName: name, amount, gateway: 'cash', status: 'completed', paidAt: at.slice(0, 10), createdAt: at, refunds: [], metadata: {}, ...extra,
+})
+
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
+beforeEach(() => {
+  cleanup()
+  h.navigate.mockReset()
+  h.exportCsv.mockReset()
+  h.search = {}
+  h.history = { isLoading: false, isError: false }
+  h.summaryCalls = []
+  h.rows = [
+    pay('p1', 'R-1182', 'Rohan Shrestha', '2026-11-22T05:55:00Z', 8000),
+    pay('p2', 'R-1181', 'Pooja Karki', '2026-11-22T05:10:00Z', 7500, { gateway: 'bank_transfer' }),
+    pay('p3', 'R-1176', 'Sunita Lama', '2026-11-20T08:35:00Z', 25000, { gateway: 'cheque' }),
+    pay('p4', 'R-1175', 'Kiran Rai', '2026-11-20T06:00:00Z', 3000, { status: 'cancelled', metadata: { voidedAt: '2026-11-20T07:00:00Z' } }),
+  ]
+})
+
+const navigatedSearch = () => {
+  const call = h.navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+  return call.search({})
+}
+
+describe('PhonePayments', () => {
+  it('renders the phone list, not the desktop table, with the month total from the server', () => {
+    render(<PaymentsPage />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Payments' })).toBeTruthy()
+    expect(document.querySelector('table')).toBeNull()
+    expect(h.exportCsv).not.toHaveBeenCalled()
+    expect(h.summaryCalls).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Change month, now November 2026/ })).toBeTruthy()
+    expect(screen.getByText(/15,500 from 3 payments · Cash .*, Bank transfer .*, Cheque /)).toBeTruthy()
+  })
+
+  it('groups the payments by day, each day with its total, voided rows neutral and out of the total', () => {
+    render(<PaymentsPage />)
+    const today = screen.getByRole('region', { name: /Today/ })
+    expect(today.textContent).toMatch(/NPR 15,500/)
+    expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
+    expect(within(today).getByText(/R-1182 · Cash · \d\d:\d\d/)).toBeTruthy()
+    const earlier = screen.getByRole('region', { name: /November 20, 2026/ })
+    expect(earlier.textContent).toMatch(/NPR 25,000/)
+    const voided = within(earlier).getByText(en.receiptDetail.state.voided)
+    expect(voided.className).toContain('background-tertiary')
+  })
+
+  it('a row opens its receipt', () => {
+    render(<PaymentsPage />)
+    fireEvent.click(screen.getByRole('link', { name: /Rohan Shrestha/ }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'p1' } })
+  })
+
+  it('filters by method through the filter sheet', () => {
+    render(<PaymentsPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Filters/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Cheque' }))
+    fireEvent.click(screen.getByRole('button', { name: /Apply|Show/ }))
+    expect(navigatedSearch()).toMatchObject({ method: 'cheque', flag: undefined })
+  })
+
+  it('says when nothing matches, and when the payments fail to load', () => {
+    h.search = { q: 'nobody' }
+    const { unmount } = render(<PaymentsPage />)
+    expect(screen.getByText(en.paymentsMonth.empty.filters)).toBeTruthy()
+    unmount()
+    h.search = {}
+    h.history = { isLoading: false, isError: true }
+    render(<PaymentsPage />)
+    expect(screen.getByText(en.paymentsMonth.error.title)).toBeTruthy()
+  })
+})

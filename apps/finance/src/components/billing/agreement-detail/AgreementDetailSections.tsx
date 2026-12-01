@@ -6,7 +6,7 @@
 
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Ban, Check, FileText, Plus, AlertTriangle, CalendarClock } from 'lucide-react'
-import { Avatar, cn } from '@edforge/ui'
+import { Avatar, cn, lateSeverity } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
@@ -41,7 +41,7 @@ const cardTitle = 'text-sm font-semibold text-[rgb(var(--text-primary))]'
 const muted = 'text-[rgb(var(--text-tertiary))]'
 const countChip = 'rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]'
 const chip = 'inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium'
-const chipLate = `${chip} bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]`
+const chipLate = (days: number) => `${chip} ${lateSeverity(days) === 'danger' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}`
 const chipWarn = `${chip} bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]`
 const linkAccent = 'inline-flex items-center gap-0.5 font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
 
@@ -215,7 +215,7 @@ function InvoiceRow({
       <td className={td}>
         <div className="flex flex-col items-start gap-1">
           <FinanceStatusChip status={inv.status} />
-          {daysLate > 0 && <span className={chipLate}>{t('studentAccount.owed.late', { count: daysLate })}</span>}
+          {daysLate > 0 && <span className={chipLate(daysLate)}>{t('studentAccount.owed.late', { count: daysLate })}</span>}
         </div>
       </td>
       <td className={cn(td, 'text-right font-semibold tabular-nums')}>

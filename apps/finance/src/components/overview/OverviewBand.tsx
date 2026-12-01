@@ -6,19 +6,11 @@
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, cn, type MonthStripMonth } from '@edforge/ui'
+import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
 import { monthName, type CalendarKind, type PaymentMethod } from '../../lib/finance'
 import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-
-// Shades of the one brand tint: the legend names each method.
-const METHOD_TONE: Record<PaymentMethod, string> = {
-  cash: 'bg-[rgb(var(--tint))]',
-  bank_transfer: 'bg-[rgb(var(--tint)/0.6)]',
-  cheque: 'bg-[rgb(var(--tint)/0.35)]',
-  online: 'bg-[rgb(var(--text-tertiary))]',
-}
 
 export function OverviewBand(p: {
   figures: OverviewFigures
@@ -76,7 +68,6 @@ export function OverviewBand(p: {
           onChange={(key) => p.onMonth(key && key > f.currentKey ? null : key)}
           label={k('strip.label')}
           nowLabel={k('strip.now')}
-          accent="gold"
           all={{ label: k('strip.allYear'), value: L ? '—' : p.short(f.year.billed), sub: `${num(f.year.percent)}%`, ariaLabel: k('strip.allAria', { billed: p.money(f.year.billed), pct: f.year.percent }) }}
           legend={
             <>
@@ -95,14 +86,10 @@ export function OverviewBand(p: {
         unit={L ? undefined : k('in.unit', { count: m.payments, refunds: m.refunds })}
         caption={L ? undefined : m.byMethod.cheque > 0 ? k('in.cheques') : undefined}
       >
-        <span role="img" aria-label={methods.map((x) => `${k(`methods.${x}`)} ${p.money(m.byMethod[x])}`).join(', ') || k('in.none')} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-          {methods.map((x) => <span key={x} className={cn('block h-full', METHOD_TONE[x])} style={{ flexGrow: m.byMethod[x], flexBasis: 0 }} />)}
-        </span>
         {!L && methods.length > 0 && (
           <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
             {methods.map((x) => (
               <span key={x} className="inline-flex items-center gap-1.5">
-                <i className={cn('inline-block h-2 w-2 rounded-sm', METHOD_TONE[x])} aria-hidden="true" />
                 {k(`methods.${x}`)} {num(methodTotal > 0 ? Math.round((m.byMethod[x] / methodTotal) * 100) : 0)}%
               </span>
             ))}

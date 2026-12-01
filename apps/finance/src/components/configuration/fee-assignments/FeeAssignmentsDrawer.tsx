@@ -17,10 +17,10 @@ import { calendarKind, dayLabel } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { compareGrades } from '../../billing/generate-invoice/selection'
+import { CHIP_SELECTED } from '../../shared/chip-styles'
 
 const CHIP = 'inline-flex h-8 items-center rounded-lg border px-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]'
-const CHIP_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 interface Row {
   studentId: string
@@ -126,9 +126,9 @@ export function FeeAssignmentsDrawer({ fee, schoolId, onClose }: { fee: FeeStruc
         <SearchPill value={q} onChange={setQ} placeholder={k('search')} label={k('search')} />
         {grades.length > 1 && (
           <span role="group" aria-label={k('grades')} className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={grade === null} className={cn(CHIP, grade === null ? CHIP_ON : CHIP_OFF)} onClick={() => setGrade(null)}>{k('allGrades')}</button>
+            <button type="button" aria-pressed={grade === null} className={cn(CHIP, grade === null ? CHIP_SELECTED : CHIP_OFF)} onClick={() => setGrade(null)}>{k('allGrades')}</button>
             {grades.map((g) => (
-              <button key={g} type="button" aria-pressed={grade === g} className={cn(CHIP, grade === g ? CHIP_ON : CHIP_OFF)} onClick={() => setGrade(grade === g ? null : g)}>
+              <button key={g} type="button" aria-pressed={grade === g} className={cn(CHIP, grade === g ? CHIP_SELECTED : CHIP_OFF)} onClick={() => setGrade(grade === g ? null : g)}>
                 {gradeLabelOf(g, t)}
               </button>
             ))}
