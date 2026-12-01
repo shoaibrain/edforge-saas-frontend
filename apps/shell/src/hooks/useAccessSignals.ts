@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import type { Signal } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { localDigits } from '@edforge/date-utils'
 import { useAuthStore } from '../stores/auth.store'
 import { useAccountCensus } from './useUsers'
 import { isTotpOn, useMfaPreference } from './useMfa'
@@ -25,7 +26,12 @@ function useAfterIdle(): boolean {
 }
 
 export function useAccessSignals(navigate: (href: string) => void): Signal[] {
-  const { t } = useTranslation('dashboard')
+  return useAccessChecks(navigate).signals
+}
+
+/** The signals and whether both reads have answered, for lists that render once (L-10). */
+export function useAccessChecks(navigate: (href: string) => void): { signals: Signal[]; settled: boolean } {
+  const { t, i18n } = useTranslation('dashboard')
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const ready = useAfterIdle()
   const census = useAccountCensus(isAdmin && ready)
@@ -38,7 +44,7 @@ export function useAccessSignals(navigate: (href: string) => void): Signal[] {
       id: 'access.invites-expired',
       severity: 'warn',
       domain: t('homeV2.headerZone.domains.access'),
-      title: t('homeV2.alerts.invitesExpired', { count: expired }),
+      title: t('homeV2.alerts.invitesExpired', { count: expired, n: localDigits(expired, i18n.language) }),
       description: t('homeV2.alerts.invitesExpiredSub'),
       fix: { label: t('homeV2.alerts.reviewInvites'), onAction: () => navigate('/people/access?account=expired') },
     })
@@ -54,5 +60,6 @@ export function useAccessSignals(navigate: (href: string) => void): Signal[] {
       fix: { label: t('homeV2.alerts.turnOnTwoStep'), onAction: () => navigate('/settings/security') },
     })
   }
-  return signals
+  const settled = ready && (!isAdmin || census.kind !== 'loading') && !mfa.isPending
+  return { signals, settled }
 }

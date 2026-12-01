@@ -6,7 +6,7 @@
  * classes are still to mark and ends by itself.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
@@ -61,6 +61,7 @@ vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your accou
 vi.mock('../TabBar', () => ({ TabBar: () => <nav aria-label="Main" /> }))
 
 import { PhoneHeader } from '../PhoneHeader'
+import { setTodayHero } from '../../../lib/today-hero'
 
 const LONG = 'Shree Annapurna Valley Secondary English Boarding School'
 
@@ -222,6 +223,36 @@ describe('Live attendance strip (I2)', () => {
     state.today = { status: 'no_school', taken: 0, total: 0, rate: null, notMarked: [] }
     show()
     expect(within(banner()).queryByRole('button', { name: /^Attendance/ })).not.toBeInTheDocument()
+  })
+
+  it('waits until Today’s moment card has scrolled away, so it never repeats the card under it (L-08)', () => {
+    let report: (entries: Array<{ isIntersecting: boolean }>) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof report) {
+          report = cb
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const card = document.createElement('div')
+    try {
+      act(() => setTodayHero(card))
+      show()
+      const strip = () => within(banner()).queryByRole('button', { name: /^Attendance/ })
+      expect(strip()).not.toBeInTheDocument()
+      act(() => report([{ isIntersecting: true }]))
+      expect(strip()).not.toBeInTheDocument()
+      act(() => report([{ isIntersecting: false }]))
+      expect(strip()).toHaveTextContent('38/41')
+      act(() => report([{ isIntersecting: true }]))
+      expect(strip()).not.toBeInTheDocument()
+    } finally {
+      act(() => setTodayHero(null))
+      vi.unstubAllGlobals()
+    }
   })
 
   it('is for the principal and the admin, not a teacher', () => {

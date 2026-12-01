@@ -115,6 +115,23 @@ describe('SegmentedControl', () => {
     expect(selected.getAttribute('aria-pressed')).toBe('true')
     expect(selected.getAttribute('role')).not.toBe('tab')
   })
+
+  it('draws the selected segment and the track from the segment tokens, lighter selected in both themes (L-13)', () => {
+    render(
+      <SegmentedControl
+        aria-label="Appearance"
+        value="dark"
+        onChange={() => {}}
+        tabs={[
+          { id: 'light', label: 'Light' },
+          { id: 'dark', label: 'Dark' },
+        ]}
+      />
+    )
+    expect(screen.getByRole('group', { name: 'Appearance' }).className).toContain('bg-[rgb(var(--segment-track))]')
+    expect(screen.getByRole('button', { name: 'Dark' }).className).toContain('bg-[rgb(var(--segment-selected))]')
+    expect(screen.getByRole('button', { name: 'Light' }).className).not.toContain('--segment-selected')
+  })
 })
 
 describe('PageShell', () => {

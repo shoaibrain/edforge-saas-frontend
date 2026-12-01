@@ -20,6 +20,7 @@ import {
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
+import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { RouteError } from './components/layout/RouteError'
@@ -878,7 +879,7 @@ const financeRoute = createRoute({
   errorComponent: RemoteModuleError,
   component: () => (
     <RequirePermission action="view" resource="billing" fallback={<AccessFallback />}>
-      <Suspense fallback={<LoadingScreen />}>
+      <Suspense fallback={<ModuleLoading moduleId="finance" />}>
         <FinanceModule />
       </Suspense>
     </RequirePermission>

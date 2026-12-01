@@ -25,6 +25,8 @@ const data = vi.hoisted(() => ({
   collected: null as Record<string, unknown> | null,
   alerts: [] as unknown[],
   signals: [] as unknown[],
+  alertsLoading: false,
+  accessSettled: true,
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
@@ -56,9 +58,9 @@ vi.mock('../../../../hooks/useHomeData', () => ({
     financeReads.push(academicYear)
     return { data: schoolId ? data.finance : null }
   },
-  useHomeAlerts: () => ({ alerts: data.alerts }),
+  useHomeAlerts: () => ({ alerts: data.alerts, isLoading: data.alertsLoading }),
 }))
-vi.mock('../../../../hooks/useAccessSignals', () => ({ useAccessSignals: () => data.signals }))
+vi.mock('../../../../hooks/useAccessSignals', () => ({ useAccessChecks: () => ({ signals: data.signals, settled: data.accessSettled }) }))
 import { PhoneToday } from '../PhoneToday'
 
 const section = (id: string, sectionName: string, currentEnrollment: number) => ({
@@ -106,6 +108,8 @@ beforeEach(() => {
   data.collected = { netCollected: 45000, completed: { count: 12, amount: 45000 }, partiallyRefunded: { count: 0 } }
   data.alerts = []
   data.signals = []
+  data.alertsLoading = false
+  data.accessSettled = true
 })
 
 describe('Teacher Today', () => {
@@ -254,6 +258,22 @@ describe('Principal Today', () => {
     expect(within(also).getByText('Urgent')).toBeInTheDocument()
     expect(within(also).queryByText('Fourth')).not.toBeInTheDocument()
   })
+
+  it('holds Also now on its skeleton until the alerts have answered, then draws it once (L-10)', () => {
+    data.alertsLoading = true
+    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/billing', module: 'finance' }]
+    const { rerender } = show('principal')
+    expect(screen.getByRole('status', { name: 'Checking what else needs you' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Also now' })).not.toBeInTheDocument()
+    data.alertsLoading = false
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <PhoneToday persona="principal" schoolId={SCHOOL} />
+      </QueryClientProvider>,
+    )
+    expect(screen.queryByRole('status', { name: 'Checking what else needs you' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Also now' })).getByText('NPR 90000 overdue')).toBeInTheDocument()
+  })
 })
 
 describe('Organization admin Today', () => {
@@ -269,6 +289,14 @@ describe('Organization admin Today', () => {
     show('admin')
     fireEvent.click(within(screen.getByRole('region', { name: 'Also now' })).getByRole('button', { name: /2 invitations expired/ }))
     expect(onAction).toHaveBeenCalled()
+  })
+
+  it('waits for the access checks too before Also now renders (L-10)', () => {
+    data.accessSettled = false
+    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/billing', module: 'finance' }]
+    show('admin')
+    expect(screen.getByRole('status', { name: 'Checking what else needs you' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Also now' })).not.toBeInTheDocument()
   })
 })
 

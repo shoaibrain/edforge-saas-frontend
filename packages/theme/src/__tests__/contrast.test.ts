@@ -75,6 +75,9 @@ const PAIRS: [fg: string, bg: string][] = [
   ['text-secondary', 'background-tertiary'],
   ['text-primary', 'background-tertiary'],
   ['tint-ink', 'background-secondary'],
+  // Segmented control (L-13): the selected label on its segment, the others on the track.
+  ['text-primary', 'segment-selected'],
+  ['text-secondary', 'segment-track'],
   // Today card: text and the white action on both ends of the gradient.
   ['today-ink', 'today-from'],
   ['today-ink', 'today-to'],
@@ -122,6 +125,10 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
     for (const token of ['separator', 'track', 'level-1', 'level-2', 'level-3', 'level-4', 'chart-seq-1', 'chart-seq-2', 'chart-seq-3', 'chart-seq-4', 'chart-seq-5']) {
       expect(() => rgb(theme, token)).not.toThrow()
     }
+  })
+
+  it('draws the selected segment lighter than its track (HIG segmented control, L-13)', () => {
+    expect(luminance(rgb(theme, 'segment-selected'))).toBeGreaterThan(luminance(rgb(theme, 'segment-track')))
   })
 
   it('keeps info chips neutral, not tinted (K-6)', () => {

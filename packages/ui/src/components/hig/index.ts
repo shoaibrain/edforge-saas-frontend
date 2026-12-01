@@ -1,9 +1,11 @@
 export { useHigLabels, type HigLabels } from './labels'
 export {
   GroupedList,
+  GroupedListSkeleton,
   ListRow,
   Pressable,
   type GroupedListProps,
+  type GroupedListSkeletonProps,
   type ListRowProps,
   type PressableProps,
 } from './GroupedList'

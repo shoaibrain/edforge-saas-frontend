@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calendarKind, monthOf, monthKey, parseMonthKey, monthName, yearMonths, nextMonth } from '../calendar'
+import { calendarKind, monthOf, monthKey, parseMonthKey, monthName, monthShort, yearMonths, nextMonth } from '../calendar'
 
 describe('calendar', () => {
   it('follows the school setting, never the country', () => {
@@ -22,6 +22,12 @@ describe('calendar', () => {
     expect(monthName({ year: 2083, month: 8 }, 'bs')).toBe('Mangsir')
     expect(monthName({ year: 2026, month: 11 }, 'ad')).toBe('November')
     expect(monthName({ year: 2083, month: 1 }, 'bs', 'ne')).not.toBe('Baishakh')
+  })
+
+  it('gives the month strip short labels from the one names table, so they fit at 1024 (L-19)', () => {
+    expect([1, 2, 3].map((month) => monthShort({ year: 2083, month }, 'bs'))).toEqual(['Bai', 'Jes', 'Asa'])
+    expect(monthShort({ year: 2026, month: 11 }, 'ad')).toBe('Nov')
+    expect(monthShort({ year: 2083, month: 6 }, 'bs', 'ne')).toBe('असोज')
   })
 
   it('round-trips month keys and rejects bad ones', () => {

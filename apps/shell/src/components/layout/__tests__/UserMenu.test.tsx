@@ -99,6 +99,13 @@ describe('UserMenu', () => {
     expect(screen.getByRole('button', { name: `Your account, ${PERSONAS.principal.displayName}` })).toHaveClass('md:max-lg:h-11', 'md:max-lg:w-11')
   })
 
+  it('names the three appearance buttons Light, Dark and This device (L-14)', () => {
+    renderMenu(PERSONAS.teacher)
+    const group = screen.getByRole('group', { name: 'Appearance' })
+    expect(within(group).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Light', 'Dark', 'This device'])
+    expect(within(group).getByRole('button', { name: 'This device' })).toBeInTheDocument()
+  })
+
   it('signs out', () => {
     renderMenu(PERSONAS.teacher)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))

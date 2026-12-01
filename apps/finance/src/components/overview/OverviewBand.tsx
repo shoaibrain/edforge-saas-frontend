@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
-import { monthName, type CalendarKind, type PaymentMethod } from '../../lib/finance'
+import { monthName, monthShort, type CalendarKind, type PaymentMethod } from '../../lib/finance'
 import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
@@ -41,7 +41,7 @@ export function OverviewBand(p: {
     const name = monthName(s.month, p.calendar, p.lang)
     return {
       key: s.key,
-      label: name,
+      label: monthShort(s.month, p.calendar, p.lang),
       series: [{ tone: 'gold', value: s.billed }, { tone: 'teal', value: s.paid }],
       value: s.billed > 0 ? p.short(s.billed) : '—',
       sub: s.billed > 0 ? `${num(s.percent)}%` : undefined,

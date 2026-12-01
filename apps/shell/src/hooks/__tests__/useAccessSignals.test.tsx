@@ -20,11 +20,11 @@ vi.mock('../useUsers', () => ({
   },
 }))
 vi.mock('../useMfa', () => ({
-  useMfaPreference: (enabled: boolean) => ({ isSuccess: enabled, data: { enabled: state.mfaOn ? ['TOTP'] : [] } }),
+  useMfaPreference: (enabled: boolean) => ({ isSuccess: enabled, isPending: !enabled, data: { enabled: state.mfaOn ? ['TOTP'] : [] } }),
   isTotpOn: (p: { enabled: string[] }) => p.enabled.includes('TOTP'),
 }))
 
-import { useAccessSignals } from '../useAccessSignals'
+import { useAccessChecks, useAccessSignals } from '../useAccessSignals'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -60,5 +60,32 @@ describe('useAccessSignals — the old Settings "to check", on Home', () => {
     const { result } = renderHook(() => useAccessSignals(vi.fn()))
     await waitFor(() => expect(state.censusEnabled).toContain(true))
     expect(result.current).toEqual([])
+  })
+
+  it('counts as settled only once both reads have answered, so Today draws Also now once (L-10)', async () => {
+    state.census = { kind: 'loading' }
+    const { result, rerender } = renderHook(() => useAccessChecks(vi.fn()))
+    expect(result.current.settled).toBe(false)
+    await waitFor(() => expect(state.censusEnabled).toContain(true))
+    expect(result.current.settled).toBe(false)
+    state.census = { kind: 'counted', counts: { people: 34, active: 0, invited: 0, expired: 34, disabled: 0 } }
+    rerender()
+    expect(result.current.settled).toBe(true)
+    expect(result.current.signals.map((s) => s.id)).toEqual(['access.invites-expired'])
+  })
+
+  it('writes the count in Devanagari digits and native words in Nepali (L-18)', async () => {
+    await initI18n().changeLanguage('ne')
+    try {
+      const { result } = renderHook(() => useAccessSignals(vi.fn()))
+      await waitFor(() => expect(result.current).toHaveLength(1))
+      expect(result.current[0].title).toBe('२४ निमन्त्रणाको म्याद सकियो')
+      // The overdue alert in Also now says "follow up" in Nepali, not the transliteration.
+      const overdue = initI18n().t('dashboard:homeV2.alerts.overdueDescription', { rate: '८०.०' })
+      expect(overdue).toContain('पछ्याउनुपर्छ')
+      expect(overdue).not.toContain('फलोअप')
+    } finally {
+      await initI18n().changeLanguage('en')
+    }
   })
 })

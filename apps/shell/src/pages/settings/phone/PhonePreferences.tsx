@@ -73,9 +73,12 @@ function PhonePreferencesList() {
   const back = useSettingsBack()
   const [saved, setSaved] = useState(false)
   const [picking, setPicking] = useState(false)
+  // The tapped language, shown at once while its strings load (L-15); it lapses when i18n moves.
+  const [pickedLanguage, setPickedLanguage] = useState<{ from: string; to: SupportedLanguage } | null>(null)
   const write = useWritePreferences(() => setSaved(true))
 
   const language = normalizePlatformLanguage(i18n.language)
+  const languageShown = pickedLanguage?.from === language ? pickedLanguage.to : language
   const today = schoolToday(settings.timezone)
   const todayShown = formatSchoolDate(today, 'medium', { calendar: settings.calendarSystem, language })
   const clock = settings.timeFormat === '24h' ? '24h' : '12h'
@@ -121,8 +124,11 @@ function PhonePreferencesList() {
           <SegmentedControl
             aria-label={t('preferences.language')}
             className={FILL}
-            value={language}
-            onChange={(next) => saveLanguage(next as SupportedLanguage, () => setSaved(true))}
+            value={languageShown}
+            onChange={(next) => {
+              setPickedLanguage({ from: language, to: next as SupportedLanguage })
+              saveLanguage(next as SupportedLanguage, () => setSaved(true))
+            }}
             tabs={(['en', 'ne'] as const).map((id) => ({ id, label: <span lang={id}>{LANGUAGE_LABELS[id]}</span> }))}
           />
         </ControlItem>

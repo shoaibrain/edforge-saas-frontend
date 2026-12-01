@@ -12,6 +12,8 @@ import { cn, focusRing, focusRingInset } from '../utils'
 export interface TabItem {
   id: string
   label: ReactNode
+  /** The segment's name when its label is only an icon. */
+  ariaLabel?: string
   count?: number
   /** A short text badge in the count's place, e.g. "62%", "…", "!". */
   badge?: string
@@ -43,7 +45,7 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
           // 44px segments on phones (#717 F0b).
           'rounded-lg px-3 py-1.5 phone:min-h-11',
           selected
-            ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-sm'
+            ? 'bg-[rgb(var(--segment-selected))] text-[rgb(var(--text-primary))] shadow-sm'
             : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
           focusRingInset
         )
@@ -110,7 +112,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
         onKeyDown={handleKeyDown}
         className={cn(
           variant === 'segmented'
-            ? 'inline-flex rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] p-1'
+            ? 'inline-flex rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--segment-track))] p-1'
             : 'flex border-b border-[rgb(var(--border-secondary))]',
           className
         )}
@@ -131,6 +133,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
               aria-controls={isTablist ? tab.panelId : undefined}
               aria-selected={isTablist ? selected : undefined}
               aria-pressed={isTablist ? undefined : selected}
+              aria-label={tab.ariaLabel}
               tabIndex={isTablist ? (selected ? 0 : -1) : undefined}
               disabled={tab.disabled}
               onClick={() => !tab.disabled && onChange(tab.id)}

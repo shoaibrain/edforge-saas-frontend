@@ -84,6 +84,13 @@ describe('Finance Overview', () => {
     expect(screen.getByRole('img', { name: /overviewPage\.billed\.ring:\{"pct":17\}/ })).toBeInTheDocument()
   })
 
+  it('labels the strip with short month names, the full name kept for screen readers (L-19)', () => {
+    render(<Overview />)
+    const nov = screen.getByRole('radio', { name: /"month":"November"/ })
+    expect(nov).toHaveTextContent(/Nov/)
+    expect(nov).not.toHaveTextContent('November')
+  })
+
   it("takes the year's drafts, the agreements in force and By fee from the summary", () => {
     render(<Overview />)
     const needs = screen.getByRole('region', { name: 'overviewPage.needs.title' }).textContent ?? ''

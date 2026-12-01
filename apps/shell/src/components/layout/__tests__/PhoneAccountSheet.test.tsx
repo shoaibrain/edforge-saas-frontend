@@ -119,7 +119,9 @@ describe('PhoneAccountSheet', () => {
 
   it('an organization admin can add or manage schools from the school list', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
-    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools in your organization/ }))
+    // L-20: the count alone; "in your organization" truncated on a phone and the sheet already says it.
+    expect(within(sheet).getByText('3 schools')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools/ }))
     expect(within(sheet).getByRole('link', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Account' }))
     expect(within(sheet).getByRole('group', { name: 'Language' })).toBeInTheDocument()
@@ -128,7 +130,7 @@ describe('PhoneAccountSheet', () => {
   it('Manage schools takes over the sheet’s history entry, so Back returns to the module page', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     const withSheet = window.history.length
-    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools in your organization/ }))
+    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools/ }))
     fireEvent.click(within(sheet).getByRole('link', { name: 'Manage schools' }))
     await screen.findByText('Page /settings/organization')
     expect(window.location.pathname).toBe('/settings/organization')

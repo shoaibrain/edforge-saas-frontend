@@ -27,6 +27,7 @@ import type { SchoolRecord } from '../../services/tenant.service'
 import { formatRate, useHomeAcademicYear, useTodayAttendanceSummary } from '../../hooks/useHomeData'
 import { phonePersona } from '../../lib/phone-persona'
 import { ATTENDANCE_BOARD_HREF, titleStep } from '../../lib/today-moments'
+import { useTodayHeroAway } from '../../lib/today-hero'
 import { cn } from '../../lib/utils'
 import { SchoolChoiceList } from './SchoolSwitcher'
 import { UserMenu } from './UserMenu'
@@ -91,7 +92,10 @@ function SchoolTitle({ compact }: { compact: boolean }) {
 
 const NAMES_SHOWN = 5
 
-/** I2: "Attendance 38/41" under the title; a tap shows the classes still to mark and the way to them. */
+/**
+ * I2: "Attendance 38/41" under the title; a tap shows the classes still to mark and the way to them.
+ * It waits until Today's moment card has scrolled away, since the card says the same (L-08).
+ */
 export function LiveAttendanceStrip({ schoolId }: { schoolId: string }) {
   const { t, i18n } = useTranslation('dashboard')
   const navigate = useNavigate()
@@ -99,8 +103,9 @@ export function LiveAttendanceStrip({ schoolId }: { schoolId: string }) {
   const [open, setOpen] = useState(false)
   const { data: year } = useHomeAcademicYear(schoolId)
   const today = useTodayAttendanceSummary(schoolId, year?.yearId)
+  const heroAway = useTodayHeroAway()
 
-  if (today.status !== 'ready' || today.total === 0 || today.taken >= today.total) return null
+  if (!heroAway || today.status !== 'ready' || today.total === 0 || today.taken >= today.total) return null
 
   const num = (n: number) => localDigits(n, i18n.language)
   const counts = { taken: num(today.taken), total: num(today.total) }

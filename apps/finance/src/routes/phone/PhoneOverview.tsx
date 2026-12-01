@@ -9,7 +9,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
+import { Button, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary, yearMoneyOf } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
@@ -50,6 +50,7 @@ export function PhoneOverview() {
   const owed = server ? yearMoneyOf(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const drafts = server?.draftTotals?.count ?? 0
+  const needsPending = !server && !yearSummary.isError && (!settingsReady || yearsQuery.isPending || (!!year?.name && yearSummary.isPending))
 
   const retryCard = (text: string, retry: () => void): ReactNode => (
     <div role="alert" className={`${CARD} flex flex-col items-start gap-2 text-sm text-[rgb(var(--text-secondary))]`}>
@@ -102,7 +103,7 @@ export function PhoneOverview() {
           retryCard(k('todayFailed'), () => void todaySummary.refetch())
         ) : null}
 
-        {server && owed && (
+        {server && owed ? (
           <GroupedList header={k('needs')}>
             {owed.over60.count > 0 && (
               <ListRow
@@ -117,6 +118,8 @@ export function PhoneOverview() {
             )}
             {owed.over60.count === 0 && drafts === 0 && <ListRow title={t('overviewPage.needs.none')} />}
           </GroupedList>
+        ) : (
+          needsPending && <GroupedListSkeleton header={k('needs')} label={k('needsLoading')} />
         )}
 
         <GroupedList aria-label={k('pages')}>
