@@ -13,7 +13,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel } from '@edforge/types'
 import { formatSchoolTime, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useFinanceSummary, useShortMoney } from '../../../hooks/useHomeData'
+import { useFinanceSummary, useHomeAcademicYear, useHomeYearLabel, useShortMoney } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { RowIcon, TodayPage, TodaySection } from './parts'
 import { useGo, useNum } from './hooks'
@@ -121,7 +121,9 @@ export function AccountantToday({ schoolId }: { schoolId: string }) {
   const money = useWholeMoney()
   const short = useShortMoney()
   const settings = useSettings()
-  const finance = useFinanceSummary(schoolId)
+  const { data: year } = useHomeAcademicYear(schoolId)
+  const yearLabel = useHomeYearLabel(year)
+  const finance = useFinanceSummary(schoolId, year?.name)
   const recent = (finance.data?.recentPayments ?? []).filter((p) => p.status !== 'failed').slice(0, 5)
 
   return (
@@ -152,19 +154,19 @@ export function AccountantToday({ schoolId }: { schoolId: string }) {
           />
         </TodaySection>
       )}
-      {finance.data && (finance.data.outstanding > 0 || finance.data.overdue > 0) && (
+      {finance.data && (finance.data.outstanding > 0 || finance.data.year.overdue > 0) && (
         <TodaySection title={t('phoneToday.accountant.toFollowUp')}>
           <MobileCardList
             aria-label={t('phoneToday.accountant.toFollowUp')}
             items={[
               { id: 'owes', icon: Clock, label: t('phoneToday.school.owedNow'), amount: finance.data.outstanding, href: '/finance/accounts?chip=owes' },
-              { id: 'late', icon: TriangleAlert, label: t('phoneToday.accountant.late'), amount: finance.data.overdue, href: '/finance/accounts?chip=late' },
+              { id: 'late', icon: TriangleAlert, label: t('phoneToday.accountant.late'), amount: finance.data.year.overdue, href: '/finance/accounts?chip=late' },
             ].filter((row) => row.amount > 0)}
             getKey={(row) => row.id}
             state="ready"
             empty={{ title: t('phoneToday.accountant.toFollowUp') }}
             renderRow={(row) => (
-              <MobileCardRow leading={<RowIcon icon={row.icon} />} title={row.label} trailing={short(row.amount)} href={row.href} onPress={go(row.href)} />
+              <MobileCardRow leading={<RowIcon icon={row.icon} />} title={row.label} meta={t('homeV2.scope.thisSchoolYear', { year: yearLabel })} trailing={short(row.amount)} href={row.href} onPress={go(row.href)} />
             )}
           />
         </TodaySection>

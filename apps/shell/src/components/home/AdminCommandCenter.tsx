@@ -118,7 +118,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   // disabled with no year, so this never waits forever.
   const kpiSettled = (academicYear !== undefined || !!yearError) && !snapshot.isLoading
   const { data: financeSummary, isLoading: financeLoading, isError: financeError, refetch: financeRefetch } =
-    useFinanceSummary(canViewBilling && kpiSettled ? schoolId : null)
+    useFinanceSummary(canViewBilling && kpiSettled ? schoolId : null, academicYear?.name)
   const financePending = canViewBilling && (!kpiSettled || financeLoading)
   // The same figure and source as Finance's "Owed now": every account's balance, previous dues included.
   const owed = useStudentAccountSummary(canViewBilling && schoolId ? schoolId : '')
@@ -187,7 +187,8 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               sub: today.status === 'failed' ? failed : today.status === 'ready' ? t('homeV2.kpi.noClassroomsToday') : undefined,
             }
 
-  const overdue = financeSummary?.overdue ?? 0
+  // The school year's overdue, as Finance's overview counts it; the figure above is every account's balance.
+  const overdue = financeSummary?.year.overdue ?? 0
   const owedMetric: StatMetric = {
     label: t('homeV2.kpi.owedNow'),
     shortLabel: t('homeV2.kpi.owedNowShort'),
@@ -197,7 +198,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     // An overdue amount is a status line under the figure — never a pill over it.
     ...(overdue > 0 ? { subTone: 'danger' as const } : {}),
     sub: overdue > 0
-      ? t('homeV2.kpi.overdueLine', { amount: formatShort(overdue) })
+      ? t('homeV2.kpi.overdueLine', { amount: formatShort(overdue), year: yearLabel })
       : owed.data
       ? owed.data.truncated
         ? t('homeV2.kpi.owedPartial')
@@ -374,16 +375,13 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               </WidgetCard>
             )}
 
-            {canViewBilling && (
+            {/* The figures are this school year's; with no current year there are none to show (no zeros). */}
+            {canViewBilling && !noYear && (
               <WidgetCard
                 title={t('homeV2.finance.financialOverview')}
                 iconSignature="fees"
                 span={showTrend ? 4 : 6}
-                metric={
-                  financeSummary && !financePending && !financeError
-                    ? t('homeV2.kpi.collected', { rate: formatRate(financeSummary.collectionRate, language) })
-                    : undefined
-                }
+                metric={academicYear ? t('homeV2.scope.thisSchoolYear', { year: yearLabel }) : undefined}
                 footer={<FinanceSummaryFooter />}
               >
                 <FinanceSummaryCard

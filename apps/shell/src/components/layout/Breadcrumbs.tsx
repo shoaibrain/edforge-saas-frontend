@@ -361,7 +361,7 @@ export function Breadcrumbs() {
   return (
     <nav
       aria-label="Breadcrumb navigation"
-      className="flex items-center gap-1.5 text-sm"
+      className="flex items-center gap-1.5 text-sm md:max-lg:text-[0.9375rem]"
     >
       <ol className="flex items-center gap-1.5 list-none m-0 p-0">
         <AnimatePresence mode="popLayout">
@@ -401,7 +401,7 @@ export function Breadcrumbs() {
                 <Link
                   to={crumb.path}
                   className={cn(
-                    'flex items-center gap-1.5',
+                    'flex items-center gap-1.5 md:max-lg:min-h-11',
                     'text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))]',
                     'transition-colors duration-150',
                     'max-w-36 truncate',

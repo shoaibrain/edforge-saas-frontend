@@ -94,6 +94,11 @@ describe('UserMenu', () => {
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 
+  it('the avatar is a 44px target at tablet width (L-06)', () => {
+    renderMenu(PERSONAS.principal)
+    expect(screen.getByRole('button', { name: `Your account, ${PERSONAS.principal.displayName}` })).toHaveClass('md:max-lg:h-11', 'md:max-lg:w-11')
+  })
+
   it('signs out', () => {
     renderMenu(PERSONAS.teacher)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))

@@ -80,9 +80,9 @@
     }
   },
   "greeting": {
-    "morning": "Good Morning",
-    "afternoon": "Good Afternoon",
-    "evening": "Good Evening"
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
   },
   "recentlyVisited": "Recently Visited",
   "upcomingEvents": "Upcoming Events",
@@ -208,7 +208,7 @@
       "notMarkedYet": "Not marked yet",
       "notMarkedSub_one": "No roll taken in {{total}} classroom today",
       "notMarkedSub_other": "No roll taken in {{total}} classrooms today",
-      "overdueLine": "{{amount}} overdue"
+      "overdueLine": "{{amount}} overdue in {{year}}"
     },
     "alerts": {
       "unableToLoad": "Unable to load alerts",
@@ -336,9 +336,8 @@
         "security": "Sign-in"
       }
     },
-    "money": {
-      "lakh": "lakh",
-      "crore": "crore"
+    "scope": {
+      "thisSchoolYear": "This school · {{year}}"
     }
   }
 }

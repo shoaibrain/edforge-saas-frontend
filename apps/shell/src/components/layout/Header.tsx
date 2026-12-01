@@ -16,13 +16,13 @@ function HomeTopbarCenter() {
   return (
     <div className="flex items-center gap-0 min-w-0">
       <span
-        className="text-[13.5px] font-medium text-[color:var(--shell-text-1)]"
+        className="text-[13.5px] font-medium text-[color:var(--shell-text-1)] md:max-lg:text-[0.9375rem]"
         style={{ transition: "color 0.3s" }}
       >
         {greeting}
       </span>
       <span
-        className="text-xs ml-[10px] pl-[10px] border-l text-[color:var(--shell-text-4)] border-[var(--shell-border-color)]"
+        className="text-xs ml-[10px] pl-[10px] border-l text-[color:var(--shell-text-4)] border-[var(--shell-border-color)] md:max-lg:text-[0.8125rem]"
         style={{ transition: "color 0.3s, border-color 0.3s" }}
       >
         {date}

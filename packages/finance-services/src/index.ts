@@ -350,6 +350,8 @@ export type {
 export { normalizeFinanceListResponse } from './utils/normalize-finance-list-response'
 export { flattenFinancePages } from './utils/flatten-finance-pages'
 export { buildServerPaginationProps } from './utils/build-server-pagination-props'
+export { yearMoneyOf } from './utils/year-money'
+export type { YearMoney } from './utils/year-money'
 export type { FinanceServerPaginationConfig } from './utils/build-server-pagination-props'
 
 // FIN-4.9 — ledger audit trail + display-name lookup

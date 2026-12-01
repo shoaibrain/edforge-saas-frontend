@@ -208,7 +208,7 @@
       "notMarkedYet": "अझै हाजिरी लिइएको छैन",
       "notMarkedSub_one": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
       "notMarkedSub_other": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
-      "overdueLine": "{{amount}} म्याद नाघेको"
+      "overdueLine": "{{year}} मा {{amount}} म्याद नाघेको"
     },
     "alerts": {
       "unableToLoad": "अलर्टहरू लोड गर्न असमर्थ",
@@ -336,9 +336,8 @@
         "security": "साइन इन"
       }
     },
-    "money": {
-      "lakh": "लाख",
-      "crore": "करोड"
+    "scope": {
+      "thisSchoolYear": "यो विद्यालय · {{year}}"
     }
   }
 }

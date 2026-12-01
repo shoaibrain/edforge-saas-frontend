@@ -10,11 +10,19 @@ import type { TFunction } from 'i18next'
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
 
-/**
- * Get the current time of day based on the hour
- */
-export function getTimeOfDay(): TimeOfDay {
-  const hour = new Date().getHours()
+/** The hour (0–23) in a time zone, or the device's hour when none is given or it is not a real zone. */
+function hourIn(now: Date, timeZone?: string): number {
+  if (!timeZone) return now.getHours()
+  try {
+    return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now))
+  } catch {
+    return now.getHours()
+  }
+}
+
+/** The time of day at the school: pass the school's time zone, not the device's. */
+export function getTimeOfDay(timeZone?: string, now: Date = new Date()): TimeOfDay {
+  const hour = hourIn(now, timeZone)
 
   if (hour >= 5 && hour < 12) return 'morning'
   if (hour >= 12 && hour < 17) return 'afternoon'
@@ -26,8 +34,8 @@ export function getTimeOfDay(): TimeOfDay {
  * Get a time-based greeting message.
  * When a translation function is provided, uses i18n keys from the dashboard namespace.
  */
-export function getGreeting(firstName?: string, t?: TFunction): string {
-  const timeOfDay = getTimeOfDay()
+export function getGreeting(firstName?: string, t?: TFunction, timeZone?: string, now?: Date): string {
+  const timeOfDay = getTimeOfDay(timeZone, now)
   const key = timeOfDay === 'night' ? 'evening' : timeOfDay
 
   let greeting: string

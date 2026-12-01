@@ -12,7 +12,7 @@ export function useHomeGreeting(): { greeting: string; date: string } {
 
   const firstName = user?.displayName || user?.name?.split(' ')[0]
   return {
-    greeting: getGreeting(firstName, t),
+    greeting: getGreeting(firstName, t, settings.timezone),
     date: formatSchoolDate(schoolToday(settings.timezone), 'weekday', {
       calendar: settings.calendarSystem,
       language: i18n.language,

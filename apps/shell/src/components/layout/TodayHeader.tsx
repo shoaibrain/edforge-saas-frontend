@@ -31,6 +31,7 @@ import { cn } from '../../lib/utils'
 import { SchoolChoiceList } from './SchoolSwitcher'
 import { UserMenu } from './UserMenu'
 import { TabBar } from './TabBar'
+import { COMPACT_TITLE_BOX } from './phone-title'
 
 const STEP_CLASS = { 26: 'text-[1.625rem]', 22: 'text-[1.375rem]', 20: 'text-[1.25rem]' } as const
 
@@ -185,7 +186,7 @@ export function TodayHeader({ landscape, showTabs, headerLabel }: { landscape: b
         aria-label={headerLabel}
         className="flex h-[calc(44px+var(--safe-top))] flex-none items-center gap-1 bg-[var(--shell-page-bg)] pt-[var(--safe-top)] pl-[max(1rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]"
       >
-        <div className="flex min-w-0 max-w-[40%] flex-none">
+        <div className={COMPACT_TITLE_BOX}>
           <SchoolTitle compact />
         </div>
         {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
