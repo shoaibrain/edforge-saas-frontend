@@ -47,5 +47,95 @@
     "moreLabel_other": "{{n}} more items on {{day}}",
     "continues": "continues",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+  },
+  "year": {
+    "title": "School year",
+    "yearTitle": "School year {{year}}",
+    "back": "Academics",
+    "status": {
+      "settingUp": "Setting up",
+      "open": "Open",
+      "closing": "Closing",
+      "closed": "Closed"
+    },
+    "switchYear": "Show the year",
+    "figures": {
+      "label": "The year in numbers",
+      "total": "school days planned",
+      "done": "done so far",
+      "left": "to go after today",
+      "terms_one": "term",
+      "terms_other": "terms",
+      "examWeeks": "{{n}} of {{total}} with an exam week",
+      "closed": "days closed"
+    },
+    "timeline": {
+      "label": "The year by month",
+      "terms": "Terms",
+      "exams": "Exam weeks",
+      "closed": "Closed",
+      "schoolDays": "School days",
+      "today": "Today",
+      "termDays": "{{from}} to {{to}} · {{n}} days",
+      "monthDays": "{{month}}: {{n}} school days",
+      "closedDays": "{{month}}: {{n}} days closed",
+      "examRange": "{{from}}–{{to}}",
+      "examLabel": "{{term}} exam week, {{range}}",
+      "noTerms": "No terms yet.",
+      "noLedger": "School days can't be read right now. Terms still show."
+    },
+    "selection": {
+      "label": "Selected",
+      "dates": "Dates",
+      "schoolDays": "School days",
+      "left": "Left after today",
+      "examWeek": "Exam week",
+      "closed": "Days closed",
+      "notSet": "Not set",
+      "clear": "Clear the selection"
+    },
+    "week": {
+      "title": "School week",
+      "range": "{{from}} to {{to}}",
+      "off": "{{days}} off",
+      "locked": "Locked while {{year}} is open",
+      "readOnly": "Only organization admins change the school week.",
+      "change": "Change",
+      "sheetTitle": "School week",
+      "foot": "The days the school is open. School days and attendance follow it.",
+      "needOne": "Pick at least one day.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "School week saved.",
+      "failed": "The school week wasn't saved. Try again.",
+      "notSet": "Not set"
+    },
+    "actions": {
+      "more": "More actions",
+      "title": "School year",
+      "oldPlanner": "Open in the old planner",
+      "oldPlannerFoot": "Terms, holidays and the year itself are still changed there."
+    },
+    "phone": {
+      "toGo": "{{n}} to go",
+      "now": "Now",
+      "today": "Today · {{day}}",
+      "noClosures": "no days closed",
+      "closedDays_one": "{{n}} day closed",
+      "closedDays_other": "{{n}} days closed",
+      "closureOn": "{{name}} {{day}}",
+      "closureRange": "{{name}} {{from}} to {{to}}",
+      "examWeek": "Exam week",
+      "examLine": "{{term}} · {{from}} to {{to}}",
+      "done": "done",
+      "termsDone": "{{names}}",
+      "termsList": "Terms",
+      "termLine": "{{dates}} · {{days}}",
+      "outsideTerms": "Outside terms"
+    },
+    "noSchool": "Pick a school in the header to see its year.",
+    "noAccess": "You can't change this school's year. Ask a principal or an organization admin.",
+    "noYears": "This school has no school year yet.",
+    "loadFailed": "The school year couldn't be loaded."
   }
 }

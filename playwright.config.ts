@@ -104,6 +104,7 @@ export default defineConfig({
           VITE_ACAD_UI_FLAG_OVERRIDES:
             process.env.VITE_ACAD_UI_FLAG_OVERRIDES ??
             JSON.stringify({ acadExamsList: 'all', acadExamForm: 'all', acadExamDetail: 'all', acadCourseDetail: 'all', acadOverviewToday: 'all' }),
+          VITE_CALENDAR_UI_FLAG_OVERRIDES: process.env.VITE_CALENDAR_UI_FLAG_OVERRIDES ?? JSON.stringify({ calendarHomes: 'all' }),
         },
       }
     : undefined,
