@@ -2,8 +2,6 @@ import { fileURLToPath } from 'url'
 import path from 'path'
 import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
-import { ModuleFederationPlugin } from '@module-federation/enhanced/rspack'
-import { getMFSharedConfig } from '@edforge/config/mf-shared'
 
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
@@ -16,10 +14,6 @@ if (!API_URL && process.env.NODE_ENV === 'development') {
 if (!API_URL && process.env.NODE_ENV === 'production') {
   throw new Error('VITE_API_URL must be set for production builds. Check Vercel environment configuration.')
 }
-
-// Remotes are registered at runtime (src/lib/mf-remotes.ts). The build timestamp
-// is appended to their remoteEntry.js URLs to bust the browser cache across deployments.
-const buildTimestamp = Date.now()
 
 export default defineConfig({
   plugins: [pluginReact()],
@@ -36,10 +30,7 @@ export default defineConfig({
     entry: {
       index: './src/main.tsx',
     },
-    define: {
-      ...publicVars,
-      __MF_REMOTE_VERSION__: JSON.stringify(String(buildTimestamp)),
-    },
+    define: publicVars,
   },
   server: {
     port: 3000,
@@ -111,7 +102,7 @@ export default defineConfig({
     },
   },
   tools: {
-    rspack: (config, { appendPlugins }) => {
+    rspack: (config) => {
       // Ensure Rspack can resolve workspace packages from the monorepo root node_modules
       // (fixes pnpm symlink resolution on Vercel for packages in types/packages/*)
       const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -124,20 +115,10 @@ export default defineConfig({
       }
       config.output = {
         ...config.output,
-        // Shell must use '/' (not 'auto') to prevent historyApiFallback from serving
-        // index.html when nested routes (e.g. /settings/account) request JS assets.
-        // Remotes use 'auto' instead — their assets resolve from their own origin.
+        // '/' (not 'auto') so historyApiFallback never serves index.html when a
+        // nested route (e.g. /settings/account) requests a JS asset.
         publicPath: '/',
       }
-      appendPlugins([
-        new ModuleFederationPlugin({
-          name: 'shell',
-          // loaded-first: the default version-first fetches every remote's
-          // remoteEntry.js at startup to compare shared versions.
-          shareStrategy: 'loaded-first',
-          shared: getMFSharedConfig('host'),
-        }),
-      ])
     },
   },
 })

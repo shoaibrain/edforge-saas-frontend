@@ -23,12 +23,12 @@ import { usePathname } from '../../hooks/useSidebarModule'
 import { getHomeModuleForSchoolRole, getModuleConfig } from '../../config/sidebar-modules'
 import { deriveTabs, matchActiveTab, remoteForPath, type TabItem } from '../../lib/tab-bar'
 import { personaTabGroup, phonePersona } from '../../lib/phone-persona'
-import { preloadAppRemote } from '../../lib/mf-remotes'
+import { preloadAppModule } from '../../lib/app-modules'
 import { cn } from '../../lib/utils'
 
 function preloadFor(href: string) {
   const remote = remoteForPath(href)
-  if (remote) preloadAppRemote(remote)
+  if (remote) preloadAppModule(remote)
 }
 
 function useTabLayout() {

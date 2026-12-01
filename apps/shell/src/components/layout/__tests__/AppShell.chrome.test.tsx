@@ -38,7 +38,7 @@ vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ isSchoolTransitioning: false }),
 }))
-vi.mock('../../../lib/mf-remotes', () => ({ preloadAppRemotes: () => undefined, shouldPreloadOnIdle: () => false }))
+vi.mock('../../../lib/app-modules', () => ({ preloadAppModules: () => undefined, shouldPreloadOnIdle: () => false }))
 vi.mock('../AppStartLoader', () => ({ endAppStart: () => undefined }))
 vi.mock('../SchoolTransitionOverlay', () => ({ SchoolTransitionOverlay: () => null }))
 vi.mock('../Sidebar', () => ({ Sidebar: () => null }))

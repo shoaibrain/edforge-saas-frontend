@@ -5,12 +5,7 @@
   "framework": null,
   "routes": [
     {
-      "src": "^/remotes/.+/(remoteEntry\\.js|mf-manifest\\.json)$",
-      "headers": { "Cache-Control": "no-cache, no-store, must-revalidate" },
-      "continue": true
-    },
-    {
-      "src": "^/(remotes|static)/(?!(.+/)?(remoteEntry\\.js|mf-manifest\\.json)$).+",
+      "src": "^/static/.+",
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
       "continue": true
     },
@@ -32,10 +27,6 @@
       "env": ["API_BASE_URL"]
     },
     { "handle": "filesystem" },
-    {
-      "src": "/remotes/(.*)\\.(js|css|json|map)$",
-      "status": 404
-    },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

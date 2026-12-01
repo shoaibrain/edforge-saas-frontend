@@ -45,10 +45,9 @@ import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
 import { validateCalendarSearch } from './lib/calendar/search'
 import { CalendarRoute } from './pages/calendar/CalendarRoute'
 import { useCalendarFlag } from '@edforge/abac'
-import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
-import { registerAppRemotes } from './lib/mf-remotes'
+import { loadAppModule, type AppModuleName } from './lib/app-modules'
 import { onNavigateApp } from '@edforge/config/school-context-channel'
 
 // Only /login and /forgot-password are in the entry chunk; every other page
@@ -101,22 +100,16 @@ const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 const DesignSystemDevPage = lazyRouteComponent(() => import('./pages/dev/design-system'))
 
-async function loadRemoteWithRetry(
-  remotePath: string,
-  maxRetries = 1
-): Promise<{ default: React.ComponentType }> {
+async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
-  registerAppRemotes()
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const module = await loadRemote<{ default: React.ComponentType }>(remotePath)
-      if (!module) throw new Error(`Failed to load remote: ${remotePath}`)
-      return module
+      return await loadAppModule(name)
     } catch (error) {
       lastError = error
       if (attempt < maxRetries) {
-        console.warn(`[MFE] Retrying ${remotePath} (${maxRetries - attempt} retries left)...`)
-        await new Promise(r => setTimeout(r, 1000))
+        console.warn(`[modules] Retrying ${name} (${maxRetries - attempt} retries left)...`)
+        await new Promise((r) => setTimeout(r, 1000))
       }
     }
   }
@@ -128,19 +121,19 @@ async function loadRemoteWithRetry(
   throw lastError
 }
 
-// Each module's strings load alongside its remote, so its first render has them (#711 PR-6).
+// Each module's strings load alongside its chunks, so its first render has them (#711 PR-6).
 const AcademicsModule = React.lazy(() =>
-  Promise.all([loadRemoteWithRetry('academics/AcademicsModule'), loadNamespaces('academics')]).then(([module]) => module),
+  Promise.all([loadModuleWithRetry('academics'), loadNamespaces('academics')]).then(([module]) => module),
 )
 const FinanceModule = React.lazy(() =>
-  Promise.all([loadRemoteWithRetry('finance/FinanceModule'), loadNamespaces('payments')]).then(([module]) => module),
+  Promise.all([loadModuleWithRetry('finance'), loadNamespaces('payments')]).then(([module]) => module),
 )
 const PeopleModule = React.lazy(() =>
-  Promise.all([loadRemoteWithRetry('people/PeopleModule'), loadNamespaces('people')]).then(([module]) => module),
+  Promise.all([loadModuleWithRetry('people'), loadNamespaces('people')]).then(([module]) => module),
 )
 
-// Analytics is PARKED (adoption dashboard fails with a backend 403). The remote
-// is unregistered and the route renders this placeholder instead of loading it.
+// Analytics is PARKED (adoption dashboard fails with a backend 403). The route
+// renders this placeholder instead of loading the module.
 // See docs/deferred/parked-mfes.md for the un-park checklist.
 function AnalyticsParked() {
   return (

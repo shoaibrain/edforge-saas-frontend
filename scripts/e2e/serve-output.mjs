@@ -1,14 +1,12 @@
 /**
- * SPA static server for the consolidated `output/` dir produced by
- * scripts/build-deploy.sh (shell at root + /remotes/<mfe>/). Used by the E2E
- * CI jobs so module-federation REMOTE routes (/academics, /finance, /people)
- * actually load — a shell-only `rsbuild preview` serves no /remotes/*.
+ * SPA static server for the `output/` dir produced by scripts/build-deploy.sh,
+ * the same files a deploy serves. Used by the E2E CI jobs.
  *
  *   bash scripts/build-deploy.sh          # with placeholder VITE_COGNITO_* env
  *   node scripts/e2e/serve-output.mjs output 3000 &
  *   npx wait-on http://localhost:3000
  *
- * Serves real files (incl. remoteEntry.js with correct MIME) and falls back to
+ * Serves real files with the correct MIME and falls back to
  * index.html for client routes (SPA). No dependencies.
  */
 

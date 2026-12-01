@@ -15,7 +15,7 @@ import { useShellLayout } from '../../hooks/useShellLayout'
 import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { isTaskScreen } from '../../lib/phone-persona'
-import { preloadAppRemotes, shouldPreloadOnIdle } from '../../lib/mf-remotes'
+import { preloadAppModules, shouldPreloadOnIdle } from '../../lib/app-modules'
 import { cn } from '../../lib/utils'
 
 interface AppShellProps {
@@ -51,14 +51,14 @@ export function AppShell({ children }: AppShellProps) {
   useRouteFocus()
   useRouteAnnouncement()
 
-  // On a fast, unmetered desktop link, fetch the module remotes once the shell
-  // is idle so the first module visit does not wait on remoteEntry.js. Phones
-  // and slow links fetch a remote when its tab is pressed instead (#711 §9).
+  // On a fast, unmetered desktop link, fetch the module chunks once the shell
+  // is idle so the first module visit does not wait on them. Phones and slow
+  // links fetch a module when its tab is pressed instead (#711 §9).
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     if (!shouldPreloadOnIdle(isPhone, connection)) return
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1))
-    idle(() => preloadAppRemotes())
+    idle(() => preloadAppModules())
   }, [isPhone])
 
   // The app is up: module and page loads from here on use the quiet loader.

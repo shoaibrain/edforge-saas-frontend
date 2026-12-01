@@ -19,7 +19,7 @@ pnpm dev              # Start all apps
 
 ---
 
-Built with Rsbuild and `@module-federation/enhanced`.
+Built as one Rsbuild single-page app: the shell lazy-loads the academics, people and finance apps as route chunks.
 
 ## Architecture Overview
 

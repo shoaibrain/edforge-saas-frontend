@@ -8,8 +8,9 @@ the backend's `edforge/CLAUDE.md` for the two-repo git hygiene rules).
 
 - Architecture, local dev, MFE patterns: [DEVELOPER.md](DEVELOPER.md),
   [QUICKSTART.md](QUICKSTART.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- Monorepo: shell (:3000) + academics (:3002) + finance (:3003) + people
-  (:3006), Rsbuild + Module Federation, TanStack Router, pnpm + turbo.
+- Monorepo: one Rsbuild SPA served by the shell (:3000), which lazy-imports
+  academics, finance and people as workspace packages (`@edforge/<app>/module`);
+  TanStack Router, pnpm + turbo.
 
 ## The route→component trace (do not skip)
 

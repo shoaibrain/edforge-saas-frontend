@@ -3,10 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "exports": {
+    "./module": {
+      "types": "./module.d.ts",
+      "default": "./src/bootstrap.tsx"
+    }
+  },
   "scripts": {
-    "dev": "rsbuild dev",
-    "build": "rsbuild build",
-    "preview": "rsbuild preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/"
   },
@@ -39,10 +42,6 @@
   "devDependencies": {
     "@edforge/config": "workspace:*",
     "@hookform/resolvers": "^3.9.0",
-    "@module-federation/enhanced": "^0.8.0",
-    "@module-federation/rsbuild-plugin": "^0.8.0",
-    "@rsbuild/core": "^1.1.0",
-    "@rsbuild/plugin-react": "^1.1.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "^5.6.0"
