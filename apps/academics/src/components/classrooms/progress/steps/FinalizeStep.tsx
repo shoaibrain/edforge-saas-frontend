@@ -5,6 +5,7 @@
  * confirm before the danger button works. Unfinalize on the marks card
  * reopens the term.
  */
+import { addIsoDays } from '@edforge/date-utils'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Check, CircleAlert, Lock } from 'lucide-react'
@@ -16,7 +17,6 @@ import { gradeRefusal } from '../../../../lib/grade-refusals'
 import { longDate } from '../../../../lib/school-date'
 import type { MarkRow } from '../../../../lib/progress'
 import { finalizeSummary } from '../../../../lib/progress-steps'
-import { addDays } from '../../../../lib/progress'
 import { finalizeWindowOpen } from '../../../../lib/school/marks'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -53,7 +53,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
   const summary = finalizeSummary(markRows)
   // The school-wide rule: three weeks before grades are due, else two before the term ends.
   const windowOpen = finalizeWindowOpen({ gradesDueDate: gradesDue ?? undefined, endDate: termEnd ?? undefined }, today)
-  const opensOn = gradesDue ? addDays(gradesDue.slice(0, 10), -21) : termEnd ? addDays(termEnd.slice(0, 10), -14) : null
+  const opensOn = gradesDue ? addIsoDays(gradesDue.slice(0, 10), -21) : termEnd ? addIsoDays(termEnd.slice(0, 10), -14) : null
   const [confirmed, setConfirmed] = useState(false)
   const [all, setAll] = useState(false)
   const [running, setRunning] = useState(false)

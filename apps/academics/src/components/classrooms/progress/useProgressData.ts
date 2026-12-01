@@ -9,7 +9,6 @@ import { useClassworkItems } from '../../../hooks/useClasswork'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { getCalendarDays, getSectionAttendanceByDate } from '../../../services/academics.service'
 import {
-  addDays,
   buildColumns,
   buildMarkRows,
   buildRegisterDays,
@@ -24,7 +23,7 @@ import {
   type ProgressPeriod,
   type RegisterRecord,
 } from '../../../lib/progress'
-import { schoolToday } from '@edforge/date-utils'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { usePeopleData } from '../people/usePeopleData'
 import type { CountingPolicy } from '../../../lib/school/attendance'
@@ -121,7 +120,7 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
   )
   const marks = useMemo(() => summarizeMarks(markRows, columns), [markRows, columns])
 
-  const from = addDays(today, -30)
+  const from = addIsoDays(today, -30)
   const calendar = useQuery({
     queryKey: ['calendar-dates', schoolId, 'range', from, today],
     queryFn: () => getCalendarDays(schoolId, from, today),

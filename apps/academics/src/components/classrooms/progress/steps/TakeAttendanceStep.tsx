@@ -10,6 +10,7 @@
  * Phones get their own screen (steps/attendance/PhoneRollCall): everyone
  * starts present, one tap per exception, one reasons sheet at save.
  */
+import { addIsoDays } from '@edforge/date-utils'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, LayoutGrid, List, Lock, Search, WifiOff } from 'lucide-react'
 import { Button, ConfirmSheet, DateInput, FilterTabs, Input, SegmentedControl, Select, cn, useIsPhone } from '@edforge/ui'
@@ -17,7 +18,6 @@ import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
-import { addDays } from '../../../../lib/progress'
 import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollChip, type RollEntry, type RollSort, type RollStatus, type RollStudent } from '../../../../lib/progress-steps'
 import { useRollCall, type RollCall, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
@@ -144,11 +144,11 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
         <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
         <span className="flex-1" />
         <div className="flex items-center gap-1.5" role="group" aria-label={t('classrooms.progress.roll.dayLabel')}>
-          <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.previousDay')} onClick={() => go({ to: 'day', day: addDays(day, -1) })}>
+          <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.previousDay')} onClick={() => go({ to: 'day', day: addIsoDays(day, -1) })}>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <DateInput compact label={t('classrooms.progress.roll.day')} value={day} max={today} today={today} calendarSystem={calendar} onChange={(d) => d && d <= today && go({ to: 'day', day: d })} className="w-64" />
-          <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.nextDay')} disabled={day >= today} onClick={() => go({ to: 'day', day: addDays(day, 1) })}>
+          <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.nextDay')} disabled={day >= today} onClick={() => go({ to: 'day', day: addIsoDays(day, 1) })}>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
           {day !== today && (

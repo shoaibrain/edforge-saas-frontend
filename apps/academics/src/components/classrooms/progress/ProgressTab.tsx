@@ -39,6 +39,7 @@ type ProgressSearch = {
   mode?: string
   date?: string
   assessment?: string
+  tab?: string
 }
 
 const FOCUS: ProgressFocus[] = ['today', 'blank', 'marks', 'attendance']
@@ -79,7 +80,8 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   )
   const openDay = (date?: string) => setSearch({ mode: 'attendance', date, student: undefined })
   const openMarks = (assessment?: string) => setSearch({ mode: 'marks', assessment, student: undefined })
-  const closeStep = () => setSearch({ mode: undefined, date: undefined, assessment: undefined })
+  // On a phone a step is a pushed screen of its own: closing it returns to the classroom.
+  const closeStep = () => setSearch({ mode: undefined, date: undefined, assessment: undefined, ...(isPhone ? { tab: undefined } : {}) })
   const openStudent = (id: string) => setSearch({ student: id })
   const closeStudent = (target: string) => {
     setSearch({ student: undefined })

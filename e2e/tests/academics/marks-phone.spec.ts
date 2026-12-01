@@ -1,7 +1,6 @@
 // Wave M3 (#717 spec §5.3, Marks.png): exam marks on a phone, one student per
 // row, never a spreadsheet. Runs in the phone projects (@phone).
-// Remote route — requires served remotes and the wave-4 exam flags (see
-// exams-wave4.spec.ts header).
+// Remote route — requires served remotes (see overview.spec.ts header).
 
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'

@@ -139,7 +139,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, records.data])
   const conflicts = useMemo(() => (loaded ? rollConflicts(loaded, server, changedIds) : []), [loaded, server, changedIds])
-  const counts = useMemo(() => rollCounts(ids, entries), [ids, entries])
+  const counts = useMemo(() => rollCounts(ids, entries, lockedIds), [ids, entries, lockedIds])
   const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
 
   useEffect(() => {

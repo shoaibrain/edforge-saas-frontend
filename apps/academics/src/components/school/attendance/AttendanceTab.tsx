@@ -22,14 +22,14 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicYears } from '../../../hooks/useSchool'
-import { schoolToday } from '@edforge/date-utils'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
 import { useAttendanceOverview, useAttendancePolicy, useChronicAbsence } from '../../../hooks/useAttendance'
 import { getCalendarDays } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
-import { addDays, fallbackWeekend } from '../../../lib/progress'
+import { fallbackWeekend } from '../../../lib/progress'
 import { atSchool, type CountingPolicy } from '../../../lib/school/attendance'
 import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/classrooms'
 import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, type TileGroup } from '../../../lib/school/attendance-day'
@@ -104,7 +104,7 @@ function DesktopAttendanceTab() {
 
   const setSearch = (patch: Partial<AttendanceSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
 
-  const from = addDays(day, -45)
+  const from = addIsoDays(day, -45)
   const calendarQuery = useQuery({
     queryKey: ['calendar-dates', schoolId, 'range', from, today],
     queryFn: () => getCalendarDays(schoolId, from, today),

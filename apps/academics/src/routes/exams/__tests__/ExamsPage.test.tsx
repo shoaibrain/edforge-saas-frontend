@@ -1,8 +1,7 @@
 /**
  * Exams list (E2): TenantAdmin sees the band, the term strip and Create;
  * a Principal is refused until B1 and no list call is made; the quick look
- * opens from `?sel`; read-only roles get no selection; the route switch
- * keeps the legacy page while `acadExamsList` is off.
+ * opens from `?sel`; read-only roles get no selection.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -13,11 +12,10 @@ import { examsApi, userAs, EXAMS } from './exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const navigate = vi.hoisted(() => vi.fn())
-const flags = vi.hoisted(() => ({ current: { acadExamsList: true, acadExamForm: true, acadExamDetail: true } as Record<string, boolean> }))
+const flags = vi.hoisted(() => ({ current: {} as Record<string, boolean> }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => ({}) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
-vi.mock('../legacy/ExamsModule', () => ({ ExamsModule: () => <div>legacy exams module</div> }))
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
@@ -34,7 +32,7 @@ function renderAs(user: ReturnType<typeof userAs>, permissions: string[] = []) {
 
 beforeEach(() => {
   search.current = {}
-  flags.current = { acadExamsList: true, acadExamForm: true, acadExamDetail: true }
+  flags.current = {}
   apiGet.mockReset()
   apiGet.mockImplementation(examsApi())
 })
@@ -81,9 +79,4 @@ describe('Exams list (wave 4)', () => {
     expect(screen.queryByText('Create exam')).not.toBeInTheDocument()
   })
 
-  it('renders the legacy module while acadExamsList is off', () => {
-    flags.current = { acadExamsList: false }
-    renderAs(userAs('Principal', 'TenantAdmin'))
-    expect(screen.getByText('legacy exams module')).toBeInTheDocument()
-  })
 })

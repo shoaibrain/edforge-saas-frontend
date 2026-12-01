@@ -1,0 +1,102 @@
+/**
+ * Exams on a phone (#717 B4): E1 groups the year's exams into Needs you,
+ * Coming up and Done with no table; E2 shows the steps, the end-date warning,
+ * marks by grade and one action; E3 publishes from a sheet with the checks.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { ABACContext } from '@edforge/abac'
+import { examsApi, userAs } from './exams-fixtures'
+
+const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+const params = vi.hoisted(() => ({ current: {} as Record<string, string> }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(() => 'id'), dismiss: vi.fn() }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => params.current }))
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+const apiGet = vi.hoisted(() => vi.fn())
+vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+
+import { ExamsModule } from '../index'
+import { ExamDetailModule } from '../$examId'
+
+const realMatchMedia = window.matchMedia
+function setPhone() {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes('max-width: 767px'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+function renderAs(ui: ReactNode) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ABACContext.Provider value={{ user: userAs('Principal', 'TenantAdmin'), activeSchoolId: 'school-1', permissionsBySchool: { 'school-1': [] } }}>{children}</ABACContext.Provider>
+    </QueryClientProvider>
+  )
+  return render(<>{ui}</>, { wrapper })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  setPhone()
+  search.current = {}
+  params.current = {}
+  apiGet.mockReset()
+  apiGet.mockImplementation(
+    examsApi((url) => {
+      if (url.endsWith('/enrollments/summary')) return { totalEnrolled: 3, byGradeLevel: { '9': 2, '10': 1 } }
+      return undefined
+    }),
+  )
+})
+afterEach(() => {
+  window.matchMedia = realMatchMedia
+})
+
+describe('Exams on a phone (E1)', () => {
+  it('groups the term into Needs you, Coming up and Done, with no table', async () => {
+    renderAs(<ExamsModule />)
+    const needs = await screen.findByRole('region', { name: /Needs you/ })
+    expect(await within(needs).findByText('Mid-term Exam')).toBeInTheDocument()
+    expect(within(needs).getByText('Marks close today')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText('Send-up Exam')).toBeInTheDocument()
+    expect(within(needs).getByRole('link', { name: /Mid-term Exam/ })).toHaveAttribute('href', '/academics/exams/mid')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+})
+
+describe('One exam on a phone (E2, E3)', () => {
+  it('shows the steps, the end-date warning, marks by grade and one action', async () => {
+    params.current = { examId: 'mid' }
+    renderAs(<ExamDetailModule />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mid-term Exam' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: /Exam steps, now In progress/ })).toBeInTheDocument()
+    expect(await screen.findByText('Marks close today')).toBeInTheDocument()
+    const grades = await screen.findByRole('region', { name: 'Marks by grade' })
+    expect(within(grades).getAllByText('0 of 2 papers').length).toBeGreaterThan(0)
+    const enter = screen.getByRole('button', { name: /^Enter .+ marks$/ })
+    fireEvent.click(enter)
+    const patch = (navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
+    expect(patch).toMatchObject({ tab: 'marks' })
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('publishes a closed exam from a sheet with its checks', async () => {
+    params.current = { examId: 'unit' }
+    renderAs(<ExamDetailModule />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish results' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('button', { name: 'Not yet' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: /^Publish \d+ results?$/ })).toBeInTheDocument()
+  })
+})

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDays,
   buildColumns,
   buildMarkRows,
   buildRegisterDays,
@@ -134,11 +133,6 @@ describe('parseMark', () => {
 })
 
 describe('school days', () => {
-  it('steps calendar days in UTC, whatever the device zone', () => {
-    expect(addDays('2026-11-01', -1)).toBe('2026-10-31')
-    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
-  })
-
   it('uses the school calendar when it has rows', () => {
     const calendar = [
       { date: '2026-11-13', isInstructionalDay: true },

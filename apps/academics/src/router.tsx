@@ -324,7 +324,7 @@ const examsRoute = createRoute({
 })
 
 // Wave 4: full-page create and edit. Static /exams/new outranks /exams/$examId;
-// the routes always exist (safe to deep-link), their entry points follow acadExamForm.
+// the routes always exist (safe to deep-link).
 const examCreateRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/new',

@@ -10,7 +10,7 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { AvatarStack, Button, EmptyState, GroupedList, ListRow, Meter, MobilePageFrame, Ring } from '@edforge/ui'
+import { AvatarStack, Button, EmptyState, GroupedList, ListRow, Meter, MobilePageFrame, Ring, useMediaQuery } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -18,6 +18,7 @@ import { useSchools } from '../../hooks/useSchools'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../../hooks/usePeopleData'
 import { awayToday, byUrgency, calendarKindOf, leaveTypeKey, monthLabel, needTone, needsYou, periodLoad, schoolMonthOf, type Need } from '../../lib/people'
 import { usePush } from './push'
+import { oneLineCaption } from './caption'
 
 const TONE_TEXT = { danger: 'text-[rgb(var(--state-danger-fg))]', warning: 'text-[rgb(var(--state-warning-fg))]' } as const
 
@@ -37,6 +38,7 @@ export function PhonePeople() {
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
   const n = (v: number) => localDigits(v, i18n.language)
   const ne = i18n.language?.startsWith('ne')
+  const narrow = useMediaQuery('(max-width: 399px)')
 
   if (!schoolId) return null
 
@@ -71,7 +73,7 @@ export function PhonePeople() {
     <MobilePageFrame
       title={t('peopleOverview.title')}
       chrome="root"
-      caption={[schoolMap.get(schoolId), format(today, 'weekday')].filter(Boolean).join(' · ')}
+      caption={oneLineCaption(schoolMap.get(schoolId), format(today, narrow ? 'long' : 'weekday'))}
       state={state}
       onRetry={refetch}
       errorTitle={t('staffList.error')}

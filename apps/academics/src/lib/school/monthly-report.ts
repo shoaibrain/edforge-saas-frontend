@@ -4,7 +4,7 @@
  * counts once a day however many classrooms they attend), and the school
  * days the calendar has in that month.
  */
-import { addDays } from '../progress'
+import { addIsoDays } from '@edforge/date-utils'
 import { isSchoolDay } from './attendance-day'
 
 export interface ReportRow {
@@ -76,6 +76,6 @@ export function groupByGrade(rows: readonly ReportRow[], order: (grades: string[
 /** The month's days with whether each is a school day, for the month check. */
 export function monthDays(start: string, end: string, calendar: ReadonlyMap<string, boolean>, weekend: readonly number[]): { day: string; school: boolean }[] {
   const out: { day: string; school: boolean }[] = []
-  for (let d = start; d <= end; d = addDays(d, 1)) out.push({ day: d, school: isSchoolDay(d, calendar, weekend) })
+  for (let d = start; d <= end; d = addIsoDays(d, 1)) out.push({ day: d, school: isSchoolDay(d, calendar, weekend) })
   return out
 }

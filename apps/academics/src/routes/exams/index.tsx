@@ -1,13 +1,12 @@
 /**
- * /academics/exams — route-level switch (wave-4 plan §10): the new list while
- * `acadExamsList` is on, the legacy module unchanged while it is off.
+ * /academics/exams: the phone list (E1, #717 plan §4 B4) or the desktop list.
  */
-import { useAcadFlag } from '@edforge/abac'
-import { ExamsModule as LegacyExamsModule } from './legacy/ExamsModule'
+import { useIsPhone } from '@edforge/ui'
+import { PhoneExams } from '../../components/exams/phone/PhoneExams'
 import { ExamsPage } from './ExamsPage'
 
 export function ExamsModule() {
-  return useAcadFlag('acadExamsList') ? <ExamsPage /> : <LegacyExamsModule />
+  return useIsPhone() ? <PhoneExams /> : <ExamsPage />
 }
 
 export default ExamsModule

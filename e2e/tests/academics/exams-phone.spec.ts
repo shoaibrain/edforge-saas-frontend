@@ -1,0 +1,45 @@
+// #717 B4 Exams on a phone: E1 list, E2 one exam, E3 publish. Runs in the
+// phone projects (@phone). Remote route — requires served remotes (see
+// overview.spec.ts header). Written with the slice; GitHub Actions is refused
+// for billing, so this has not run in CI.
+
+import { test, expect } from '../../fixtures/test'
+import { mockAcademicsApi } from '../../fixtures/academics'
+import { EXAM_IDS, mockExamsApi } from '../../fixtures/exams'
+import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+
+test.describe('Exams on a phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAcademicsApi(page)
+    await mockExamsApi(page)
+  })
+
+  test('E1 groups the term into Needs you, Coming up and Done, with no table @phone', async ({ page }) => {
+    await page.goto('/academics/exams')
+    const needs = page.getByRole('region', { name: /Needs you/ })
+    await expect(needs.getByRole('link', { name: /Mid-term Exam/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Coming up' }).getByText('Send-up Exam')).toBeVisible()
+    await expectNoTable(page)
+    await expectNoHorizontalOverflow(page)
+    await expectTapTargets(needs.getByRole('link'))
+  })
+
+  test('E2 shows the steps, marks by grade and one action @phone', async ({ page }) => {
+    await page.goto(`/academics/exams/${EXAM_IDS.midTerm}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Mid-term Exam' })).toBeVisible()
+    await expect(page.getByRole('list', { name: /Exam steps, now In progress/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Marks by grade' })).toBeVisible()
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Enter .+ marks$/ }).click()
+    await expect(page).toHaveURL(/tab=marks/)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('E3 publishes a closed exam from a bottom sheet @phone', async ({ page }) => {
+    await page.goto(`/academics/exams/${EXAM_IDS.unitTest}`)
+    await page.getByRole('button', { name: 'Publish results' }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByRole('button', { name: 'Not yet' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /^Publish \d+ results?$/ })).toBeVisible()
+  })
+})

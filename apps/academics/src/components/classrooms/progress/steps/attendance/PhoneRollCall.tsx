@@ -11,7 +11,7 @@
  *   9:42, or kept on this phone until the internet is back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CloudDownload } from 'lucide-react'
+import { ChevronDown, CloudDownload, Lock } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -34,11 +34,10 @@ import {
   useHigToast,
   type StatusChoiceOption,
 } from '@edforge/ui'
-import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/add-students'
-import { addDays } from '../../../../../lib/progress'
 import { LOCK_ALLOWED, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
@@ -122,6 +121,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     t('attendance.phone.count.late', { count: counts.tardy, value: n(counts.tardy) }),
     ...(counts.excused + counts.other > 0 ? [t('attendance.phone.count.other', { count: counts.excused + counts.other, value: n(counts.excused + counts.other) })] : []),
     ...(counts.unmarked > 0 ? [t('attendance.phone.count.unmarked', { count: counts.unmarked, value: n(counts.unmarked) })] : []),
+    ...(counts.elsewhere > 0 ? [t('attendance.phone.count.elsewhere', { count: counts.elsewhere, value: n(counts.elsewhere) })] : []),
   ].join(' · ')
 
   const saving = offline.saveStatus === 'saving'
@@ -149,7 +149,9 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 
   const saveLabel = correcting && roll.server.size > 0 && changedIds.length > 0
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
-    : t('classrooms.progress.roll.save')
+    : changedIds.length > 0
+      ? t('attendance.phone.saveN', { count: changedIds.length, value: n(changedIds.length) })
+      : t('classrooms.progress.roll.save')
 
   const save = () => {
     if (keptOnPhone) {
@@ -195,7 +197,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     const parts: string[] = []
     if (s.roll) parts.push(t('attendance.phone.roll', { roll: s.roll }))
     if (lock && e.status === null) {
-      parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`) }))
+      parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`).toLowerCase() }))
     } else if (e.status && e.status !== 'present') {
       parts.push(t(`attendance.status.${e.status}.label`))
       if (e.reason) parts.push(t(`classrooms.progress.roll.reason.${e.reason}`))
@@ -226,8 +228,10 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        title={classroomTitle(section)}
-        back={{ label: t('attendance.phone.back'), onPress: () => go({ to: 'back' }) }}
+        title={t('attendance.phone.title')}
+        chrome="pushed"
+        hideTabBar
+        back={{ label: classroomTitle(section), onPress: () => go({ to: 'back' }) }}
         subtitle={
           <button
             type="button"
@@ -331,6 +335,12 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                     }
                     meta={meta(s, e)}
                     control={
+                      locked.has(s.studentId) && e.status === null ? (
+                        <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-base font-semibold text-[rgb(var(--text-secondary))]">
+                          <Lock className="h-4 w-4" aria-hidden="true" />
+                          {t('attendance.phone.marked')}
+                        </span>
+                      ) : (
                       <StatusChoice
                         className="relative"
                         value={value}
@@ -339,6 +349,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                         disabled={readOnly}
                         aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
                       />
+                      )
                     }
                   />
                 )
@@ -364,7 +375,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       <Sheet open={dayOpen} onClose={() => setDayOpen(false)} closeOnBack title={t('attendance.phone.day.title')} padded={false}>
         <div className="flex flex-col gap-4 pb-3 pt-3">
           <GroupedList variant="plain">
-            {[today, addDays(today, -1)].map((d, i) => (
+            {[today, addIsoDays(today, -1)].map((d, i) => (
               <ListRow
                 key={d}
                 title={i === 0 ? t('classrooms.progress.roll.today') : t('attendance.phone.day.yesterday')}

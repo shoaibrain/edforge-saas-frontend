@@ -27,10 +27,9 @@ import {
 } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
-import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, schoolToday, addIsoDays } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { addDays } from '../../../lib/progress'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { downloadCsv, gradesLabel } from '../../../lib/school/classrooms'
 import { useAttendanceOverview, useCalendarDate } from '../../../hooks/useAttendance'
@@ -204,7 +203,7 @@ export function PhoneAttendanceBoard() {
       <Sheet open={dayOpen} onClose={() => setDayOpen(false)} closeOnBack title={t('attendance.phone.day.title')} padded={false}>
         <div className="flex flex-col gap-4 pb-3 pt-3">
           <GroupedList variant="plain">
-            {[today, addDays(today, -1)].map((d, i) => (
+            {[today, addIsoDays(today, -1)].map((d, i) => (
               <ListRow
                 key={d}
                 title={i === 0 ? t('classrooms.progress.roll.today') : t('attendance.phone.day.yesterday')}

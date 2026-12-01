@@ -218,7 +218,9 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                     ? <span className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('changedByOther')}</span>
                     : sec?.roll
                       ? p('roll', { roll: sec.roll })
-                      : ctx.gradeLabel(e.gradeLevel)
+                      : e.gradeLevel && e.gradeLevel !== sheet.grade
+                        ? ctx.gradeLabel(e.gradeLevel)
+                        : undefined
                 const field = parts ? (
                   <button
                     type="button"

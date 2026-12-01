@@ -1,8 +1,6 @@
 // spec: specs/academics/exams.md (wave 4)
 // seed: e2e/tests/seed.spec.ts
-// Remote route — requires served remotes (see overview.spec.ts header). The
-// wave-4 flags must be on for the dev server (VITE_ACAD_UI_FLAG_OVERRIDES, set
-// by playwright.config.ts when it starts the server).
+// Remote route — requires served remotes (see overview.spec.ts header).
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'

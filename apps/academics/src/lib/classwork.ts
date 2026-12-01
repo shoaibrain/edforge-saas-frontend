@@ -5,7 +5,7 @@
  * the publish time in the school's time zone. Pure, so the page, the editor
  * and the tests share one implementation.
  */
-import { addDays } from './progress'
+import { addIsoDays } from '@edforge/date-utils'
 import { longDate } from './school-date'
 
 export type ClassworkType = 'assignment' | 'quiz' | 'question' | 'material'
@@ -117,7 +117,7 @@ export function dueState(dueDate: string | undefined, today: string): DueState |
   if (!dueDate) return null
   const d = dueDate.slice(0, 10)
   if (d < today) return 'over'
-  if (d <= addDays(today, 7)) return 'soon'
+  if (d <= addIsoDays(today, 7)) return 'soon'
   return 'later'
 }
 
