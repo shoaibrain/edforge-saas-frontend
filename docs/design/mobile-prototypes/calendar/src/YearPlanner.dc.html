@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School year planner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--tsoft:#DCEDEE;--tink:#1F4F56;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--lv1:#6C8686;--lv2:#4F6968;--lv3:#344D4D;--today:#1D3533;--sbg:#DDF3E3;--sfg:#1A6E37;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.rail{flex:none;width:232px;background:var(--cell);border-right:1px solid var(--sep);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.grp{margin:16px 12px 4px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.nav{height:38px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;color:var(--l1)}
+.nav.on{background:var(--tsoft);color:var(--tink);font-weight:600}
+.btn{height:38px;border:0;border-radius:10px;background:var(--cell);padding:0 14px;font:500 14px Inter,sans-serif;color:var(--l1);box-shadow:inset 0 0 0 1px var(--sep)}
+.pri{height:38px;border:0;border-radius:10px;background:var(--tint);padding:0 16px;font:600 14px Inter,sans-serif;color:#FFFFFF}
+.fig{display:flex;flex-direction:column;gap:1px}
+.fig b{font-size:22px;font-variant-numeric:tabular-nums}
+.fig span{font-size:12px;color:var(--l2)}
+.tl{position:relative;background:var(--cell);border-radius:14px;padding:14px 16px 12px}
+.g{display:grid;grid-template-columns:96px repeat(12,1fr);column-gap:4px;align-items:center}
+.lab{font-size:12px;font-weight:600;color:var(--l2)}
+.mh{display:flex;flex-direction:column;line-height:1.2;padding:2px 0 8px}
+.mh b{font-size:13px}.mh span{font-size:11px;color:var(--l3)}
+.row{display:contents}
+.cc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:44px;justify-content:center}
+.tb{height:46px;border:0;border-radius:9px;background:var(--track);text-align:left;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;font-family:inherit;color:var(--l1);overflow:hidden;white-space:nowrap}
+.tb b{font-size:13px}.tb span{font-size:11px;color:var(--l2);overflow:hidden;text-overflow:ellipsis}
+.tb.sel{background:var(--tsoft);box-shadow:inset 0 0 0 2px var(--tint)}
+.tb.sel b{color:var(--tink)}
+.xp{font-size:11px;font-weight:600;padding:3px 6px;border-radius:5px;background:var(--acs);color:var(--aci)}
+.cp{font-size:11px;font-weight:600;padding:3px 6px;border-radius:5px;background:var(--fill);color:var(--l2);white-space:nowrap}
+.cp.big{background:var(--l2);color:#FFFFFF}
+.bar{width:22px;height:34px;display:flex;align-items:flex-end;background:var(--track);border-radius:4px;overflow:hidden}
+.bar i{display:block;width:100%;background:var(--lv2)}
+.num{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.sep{grid-column:1 / -1;height:1px;background:var(--sep);margin:6px 0}
+.g{grid-template-rows:auto 52px 13px auto 13px auto 13px auto}
+.today{position:absolute;top:10px;bottom:10px;width:2px;background:var(--today);border-radius:1px}
+.today::after{content:'Today';position:absolute;top:-2px;left:5px;font-size:10px;font-weight:700;color:var(--today)}
+.insp{flex:none;width:348px;background:var(--cell);border-left:1px solid var(--sep);padding:18px 18px;display:flex;flex-direction:column;gap:14px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f label{font-size:12px;font-weight:600;color:var(--l2)}
+.in{min-height:40px;border-radius:9px;box-shadow:inset 0 0 0 1px #B9C6C2;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.in small{font-size:12px;color:var(--l3)}
+.list{background:var(--cell);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 14px;border-bottom:1px solid var(--sep);font-size:14px}
+.li:last-child{border-bottom:0}
+</style>
+</helmet>
+<div class="r" style="width:1440px;height:900px;">
+  <nav class="rail" aria-label="Academics">
+    <div style="padding:2px 12px 10px;"><div style="font-size:17px;font-weight:700;">Academics</div><div style="font-size:13px;color:var(--l2);">Hillside School</div></div>
+    <a class="nav" href="#">Overview</a><a class="nav" href="#">Students</a><a class="nav" href="#">Classrooms</a><a class="nav" href="#">Exams</a><a class="nav" href="#">Timetable</a><a class="nav" href="#">Calendar<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--l3)" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"></path></svg></a>
+    <div class="grp">Setup</div>
+    <a class="nav on" href="#" aria-current="page">School year</a><a class="nav" href="#">Periods and bells</a><a class="nav" href="#">Grades and classes</a><a class="nav" href="#">Rooms and departments</a>
+  </nav>
+  <main style="flex:1;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;align-items:flex-end;gap:12px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;"><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">School year 2083</h1><span style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--sbg);color:var(--sfg);">Open</span><button class="btn" style="height:32px;padding:0 10px;font-size:13px;">2083 ▾</button></div>
+        <p style="margin:3px 0 0;font-size:14px;color:var(--l2);">1 Baisakh to 30 Chaitra (14 Apr 2026 – 14 Apr 2027) · Sun to Fri, Saturday off · holidays from PABSON 2083</p>
+      </div>
+      <button class="btn">Import holidays</button><button class="btn">Open the calendar</button><button class="btn" aria-label="More: regenerate school days, close the year">⋯</button>
+    </div>
+    <div style="display:flex;gap:28px;padding:2px 4px;">
+      <div class="fig"><b>274</b><span>school days planned</span></div>
+      <div class="fig"><b>104</b><span>to go after today</span></div>
+      <div class="fig"><b>4</b><span>terms · exam weeks set</span></div>
+      <div class="fig"><b>49</b><span>days closed</span></div>
+      <div class="fig"><b>5 of 5</b><span>set-up checks done</span></div>
+    </div>
+    <section class="tl" aria-label="The year by month">
+      <div class="g"><div class="cc" style="grid-row:1;grid-column:1;"></div><div class="mh" style="grid-row:1;grid-column:2;"><b>Bai</b><span>Apr</span></div><div class="mh" style="grid-row:1;grid-column:3;"><b>Jes</b><span>May</span></div><div class="mh" style="grid-row:1;grid-column:4;"><b>Asa</b><span>Jun</span></div><div class="mh" style="grid-row:1;grid-column:5;"><b>Shr</b><span>Jul</span></div><div class="mh" style="grid-row:1;grid-column:6;"><b>Bha</b><span>Aug</span></div><div class="mh" style="grid-row:1;grid-column:7;"><b>Asw</b><span>Sep</span></div><div class="mh" style="grid-row:1;grid-column:8;"><b>Kar</b><span>Oct</span></div><div class="mh" style="grid-row:1;grid-column:9;"><b>Man</b><span>Nov</span></div><div class="mh" style="grid-row:1;grid-column:10;"><b>Pou</b><span>Dec</span></div><div class="mh" style="grid-row:1;grid-column:11;"><b>Mag</b><span>Jan</span></div><div class="mh" style="grid-row:1;grid-column:12;"><b>Fal</b><span>Feb</span></div><div class="mh" style="grid-row:1;grid-column:13;"><b>Cha</b><span>Mar</span></div><span class="lab" style="grid-row:2;grid-column:1;">Terms</span><button class="tb " style="grid-row:2;grid-column:2/6;"><b>Term 1</b><span>Baisakh–Shrawan · 96 days</span></button><button class="tb " style="grid-row:2;grid-column:6/9;"><b>Term 2</b><span>Bhadra–Kartik · 60</span></button><button class="tb sel" style="grid-row:2;grid-column:9/12;"><b>Term 3</b><span>Mangsir–Magh · 71</span></button><button class="tb " style="grid-row:2;grid-column:12/14;"><b>Term 4</b><span>Falgun–Chaitra · 47</span></button><div class="sep" style="grid-row:3;"></div><span class="lab" style="grid-row:4;grid-column:1;">Exam weeks</span><div class="cc" style="grid-row:4;grid-column:4;"><span class="xp">25–31</span></div><div class="cc" style="grid-row:4;grid-column:7;"><span class="xp">19–23</span></div><div class="cc" style="grid-row:4;grid-column:11;"><span class="xp">24–29</span></div><div class="cc" style="grid-row:4;grid-column:13;"><span class="xp">15–22</span></div><div class="sep" style="grid-row:5;"></div><span class="lab" style="grid-row:6;grid-column:1;">Closed</span><div class="cc" style="grid-row:6;grid-column:2;"><span class="cp">2</span></div><div class="cc" style="grid-row:6;grid-column:3;"><span class="cp">1</span></div><div class="cc" style="grid-row:6;grid-column:5;"><span class="cp big">Summer</span></div><div class="cc" style="grid-row:6;grid-column:6;"><span class="cp">3</span></div><div class="cc" style="grid-row:6;grid-column:7;"><span class="cp">3</span></div><div class="cc" style="grid-row:6;grid-column:8;"><span class="cp big">Dashain</span></div><div class="cc" style="grid-row:6;grid-column:9;"><span class="cp">1</span></div><div class="cc" style="grid-row:6;grid-column:10;"><span class="cp">1</span></div><div class="cc" style="grid-row:6;grid-column:11;"><span class="cp big">Winter</span></div><div class="cc" style="grid-row:6;grid-column:12;"><span class="cp">2</span></div><div class="cc" style="grid-row:6;grid-column:13;"><span class="cp big">Holi</span></div><div class="sep" style="grid-row:7;"></div><span class="lab" style="grid-row:8;grid-column:1;">School days</span><div class="cc" style="grid-row:8;grid-column:2;"><span class="bar"><i style="height:89%;"></i></span><span class="num">25</span></div><div class="cc" style="grid-row:8;grid-column:3;"><span class="bar"><i style="height:89%;"></i></span><span class="num">25</span></div><div class="cc" style="grid-row:8;grid-column:4;"><span class="bar"><i style="height:100%;"></i></span><span class="num">28</span></div><div class="cc" style="grid-row:8;grid-column:5;"><span class="bar"><i style="height:64%;"></i></span><span class="num">18</span></div><div class="cc" style="grid-row:8;grid-column:6;"><span class="bar"><i style="height:86%;"></i></span><span class="num">24</span></div><div class="cc" style="grid-row:8;grid-column:7;"><span class="bar"><i style="height:86%;"></i></span><span class="num">24</span></div><div class="cc" style="grid-row:8;grid-column:8;"><span class="bar"><i style="height:43%;"></i></span><span class="num">12</span></div><div class="cc" style="grid-row:8;grid-column:9;"><span class="bar"><i style="height:89%;"></i></span><span class="num">25</span></div><div class="cc" style="grid-row:8;grid-column:10;"><span class="bar"><i style="height:89%;"></i></span><span class="num">25</span></div><div class="cc" style="grid-row:8;grid-column:11;"><span class="bar"><i style="height:75%;"></i></span><span class="num">21</span></div><div class="cc" style="grid-row:8;grid-column:12;"><span class="bar"><i style="height:89%;"></i></span><span class="num">25</span></div><div class="cc" style="grid-row:8;grid-column:13;"><span class="bar"><i style="height:79%;"></i></span><span class="num">22</span></div></div>
+      <span class="today" style="left:calc(16px + 96px + 4px + (100% - 32px - 96px - 48px) / 12 * 7.53 + 4px * 7);" aria-hidden="true"></span>
+    </section>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <section class="list" aria-label="Next year">
+        <div class="li" style="align-items:flex-start;padding:14px;"><span style="flex:1;display:flex;flex-direction:column;gap:3px;"><b style="font-size:15px;">Plan 2084 before 1 Falgun</b><span style="font-size:13px;color:var(--l2);line-height:1.4;">Terms copy across to the same months, the PABSON 2084 holiday set is ready, and periods carry over. You review everything before it is saved.</span></span><button class="pri">Plan 2084</button></div>
+      </section>
+      <section class="list" aria-label="This year">
+        <a class="li" href="#" style="color:var(--l1);"><span style="flex:1;">School week</span><span style="color:var(--l2);">Sun to Fri · locked while open</span></a>
+        <a class="li" href="#" style="color:var(--l1);"><span style="flex:1;">Close the year</span><span style="color:var(--l2);">Results, promotion, then close</span></a>
+      </section>
+    </div>
+  </main>
+  <aside class="insp" aria-label="Term 3">
+    <div style="display:flex;justify-content:space-between;align-items:center;"><h2 style="margin:0;font-size:18px;font-weight:700;">Term 3</h2><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--today);color:#FFFFFF;">Now</span></div>
+    <div class="f"><label>Name</label><div class="in">Third term</div></div>
+    <div class="f"><label>Dates</label><div class="in">1 Mangsir – 30 Magh 2083<small>Nov 16 – Feb 13</small></div></div>
+    <div class="f"><label>Exam week</label><div class="in">24 – 29 Magh<small>Feb 7 – 12</small></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="f"><label>Marks due</label><div class="in">5 Falgun</div></div>
+      <div class="f"><label>Report cards</label><div class="in">10 Falgun</div></div>
+    </div>
+    <div style="border-radius:12px;background:var(--bg);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--l2);">
+      <span style="display:flex;justify-content:space-between;"><span>School days</span><b style="color:var(--l1);">71</b></span>
+      <span style="display:flex;justify-content:space-between;"><span>Left after today</span><b style="color:var(--l1);">57</b></span>
+      <span style="display:flex;justify-content:space-between;"><span>Closed days inside</span><b style="color:var(--l1);">Bibah Panchami, New Year, Winter 1–5</b></span>
+      <span style="color:var(--sfg);font-weight:600;">✓ The exam week falls on school days only</span>
+    </div>
+    <span style="flex:1;"></span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button class="btn">Cancel</button><button class="pri">Save term</button></div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

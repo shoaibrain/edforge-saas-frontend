@@ -104,6 +104,58 @@
    "w": 1440,
    "h": 900,
    "title": "C13 · Exam routine on desktop: days by grade"
+  },
+  "CalAppMonth.dc.html": {
+   "x": 0,
+   "y": 4384,
+   "w": 1440,
+   "h": 900,
+   "title": "N1 · Calendar app, Month: sidebar, layers, quick create (tweak: theme)",
+   "is_interactive": true
+  },
+  "CalAppWeek.dc.html": {
+   "x": 1520,
+   "y": 4384,
+   "w": 1440,
+   "h": 900,
+   "title": "N2 · Calendar app, Week: all-day lane, school day shaded, event details (tweak: theme)",
+   "is_interactive": true
+  },
+  "CalAppYear.dc.html": {
+   "x": 3040,
+   "y": 4384,
+   "w": 1440,
+   "h": 900,
+   "title": "N3 · Calendar app, Year: twelve BS months, closures, exam days, school days",
+   "is_interactive": true
+  },
+  "YearPlanner.dc.html": {
+   "x": 0,
+   "y": 5404,
+   "w": 1440,
+   "h": 900,
+   "title": "N4 · Academics › Setup › School year: the year planner"
+  },
+  "PeriodsSetup.dc.html": {
+   "x": 1520,
+   "y": 5404,
+   "w": 1440,
+   "h": 900,
+   "title": "N5 · Academics › Setup › Periods and bells"
+  },
+  "CalAppPhone.dc.html": {
+   "x": 3040,
+   "y": 5404,
+   "w": 390,
+   "h": 844,
+   "title": "N6 · Calendar on a phone: Schedule view"
+  },
+  "CalLayersPhone.dc.html": {
+   "x": 3510,
+   "y": 5404,
+   "w": 390,
+   "h": 844,
+   "title": "N7 · Calendar on a phone: Calendars sheet"
   }
  },
  "order": [
@@ -119,7 +171,14 @@
   "TimetableIPad.dc.html",
   "CalDesktop.dc.html",
   "ResourceDesktop.dc.html",
-  "ExamDesktop.dc.html"
+  "ExamDesktop.dc.html",
+  "CalAppMonth.dc.html",
+  "CalAppWeek.dc.html",
+  "CalAppYear.dc.html",
+  "YearPlanner.dc.html",
+  "PeriodsSetup.dc.html",
+  "CalAppPhone.dc.html",
+  "CalLayersPhone.dc.html"
  ],
  "notes": {
   "row1": {
@@ -149,6 +208,20 @@
    "text": "Desktop (1024 and wider)",
    "kind": "title1",
    "maxW": 4480
+  },
+  "row4": {
+   "x": 0,
+   "y": 4084,
+   "text": "Round 2: the calendar app, school year and periods",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "legend2": {
+   "x": 3980,
+   "y": 5404,
+   "w": 420,
+   "fill": "teal",
+   "text": "Round 2 follows the execution plan (edforge-calendar-execution-plan.md). The calendar becomes its own place (/calendar) with layers; the school year and periods move to Academics › Setup. Numbers are real for BS 2083: 274 school days, Sun to Fri, PABSON seed closures."
   }
  },
  "designSystems": []
