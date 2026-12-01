@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iPad split view with keyboard shortcuts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--pei:#70295D;--fi:#3F80D8;--fii:#134485;--nm:#798A8B;--today:#1D3533;--warn:#FDF0D5;--warni:#8A5300;--warnd:#5E3800;--lv1:#6C8686;--lv2:#4F6968;--lv3:#344D4D;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:#1F2A28;box-sizing:border-box;overflow:hidden;position:relative}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.cap{margin:0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.prov{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--l3);background:transparent;color:var(--l2);font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.conf{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;background:var(--fill);color:var(--l2);font-size:11px;font-weight:600;white-space:nowrap}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep),0 1px 0 var(--sep);font:600 12px Inter,sans-serif;color:var(--l1)}
+
+.app{position:absolute;left:0;top:0;bottom:0;width:780px;background:var(--bg);overflow:hidden}
+.other{position:absolute;left:790px;right:0;top:0;bottom:0;background:#DCE2E0;display:grid;place-items:center;color:var(--l3);font-size:15px}
+.divider{position:absolute;left:780px;top:0;bottom:0;width:10px;background:#1F2A28}
+.divider::after{content:'';position:absolute;left:3px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:#8C9991}
+.ad{display:flex;gap:14px;padding:10px 16px;border-bottom:1px solid var(--sep)}
+.ad .dn{flex:none;width:54px;display:flex;flex-direction:column;align-items:center}
+.ad .dn b{font-size:20px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums}
+.ad .dn span{font-size:11px;color:var(--l2);text-transform:uppercase}
+.ad.t .dn b{background:var(--today);color:#fff}
+.ad .it{flex:1;display:flex;flex-direction:column;gap:6px;padding-top:4px;font-size:15px}
+.ad .it small{font-size:13px;color:var(--l2)}
+.band{padding:4px 8px;border-radius:7px;font-weight:600;font-size:14px}
+.kb{position:absolute;left:50%;top:120px;width:660px;margin-left:-330px;background:rgba(250,251,251,.97);border-radius:18px;box-shadow:0 20px 60px rgba(16,32,30,.3),0 0 0 1px rgba(16,32,30,.08);padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:6px 36px}
+.kb h3{grid-column:span 1;margin:6px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.k{display:flex;justify-content:space-between;align-items:center;font-size:14px;min-height:26px}
+.k span:last-child{display:flex;gap:3px}
+
+</style>
+</helmet>
+<div class="r" style="width:1180px;height:820px;">
+
+  <div class="app">
+    <header style="display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 12px;border-bottom:1px solid var(--sep);background:var(--cell);">
+      <span style="display:flex;align-items:center;gap:6px;"><span aria-label="Calendars" style="width:40px;height:40px;display:grid;place-items:center;color:var(--tint);"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></span><b style="font-size:17px;">Mangsir 2083</b><span style="font-size:13px;color:var(--l2);">· Term 3</span></span>
+      <span style="display:flex;gap:8px;align-items:center;"><span style="height:34px;padding:0 12px;display:grid;place-items:center;border-radius:9px;box-shadow:inset 0 0 0 1px var(--sep);font-size:14px;">Today</span>
+      <span style="display:grid;grid-template-columns:repeat(4,auto);gap:2px;padding:2px;border-radius:9px;background:var(--track);font-size:14px;"><span style="padding:6px 10px;">Day</span><span style="padding:6px 10px;background:var(--cell);border-radius:7px;font-weight:600;">Week</span><span style="padding:6px 10px;">Month</span><span style="padding:6px 10px;">Schedule</span></span>
+      <span style="width:36px;height:36px;display:grid;place-items:center;color:var(--tint);font-size:24px;">＋</span></span>
+    </header>
+    <div style="padding:10px 16px;font-size:13px;color:var(--l2);display:flex;gap:8px;align-items:center;"><span style="font-weight:600;color:var(--l1);">Week of 14 Mangsir</span> · 6 school days · all-day items, then timed</div>
+    <div class="card" style="margin:0 12px;">
+      <div class="ad"><span class="dn"><b>14</b><span>Sun</span></span><span class="it"><span>School day 168</span><small>Upper periods</small></span></div>
+      <div class="ad"><span class="dn"><b>15</b><span>Mon</span></span><span class="it"><span>School day 169</span><small>Upper periods</small></span></div>
+      <div class="ad t"><span class="dn"><b>16</b><span>Tue</span></span><span class="it"><span>School day 170 · nothing else today</span><small>Upper periods</small></span></div>
+      <div class="ad"><span class="dn"><b>17</b><span>Wed</span></span><span class="it"><span class="band" style="background:var(--acs);color:var(--aci);">Marks due · Unit test 3</span></span></div>
+      <div class="ad"><span class="dn"><b>18</b><span>Thu</span></span><span class="it"><span>School day 172</span><small>Upper periods</small></span></div>
+      <div class="ad"><span class="dn"><b>19</b><span>Fri</span></span><span class="it"><span>Classes end at 1:00</span><span>1:15 Parent–teacher meeting <small>· Hall</small></span><small>Fri periods</small></span></div>
+    </div>
+    <div class="kb" role="dialog" aria-label="Keyboard shortcuts"><div><h3>Calendar</h3><div class="k"><span>Today</span><span><kbd>T</kbd></span></div><div class="k"><span>Day · Week · Month</span><span><kbd>D</kbd><kbd>W</kbd><kbd>M</kbd></span></div><div class="k"><span>Year · Schedule</span><span><kbd>Y</kbd><kbd>A</kbd></span></div><div class="k"><span>Next · previous</span><span><kbd>J</kbd><kbd>K</kbd></span></div><div class="k"><span>New event</span><span><kbd>C</kbd></span></div><div class="k"><span>Search</span><span><kbd>/</kbd></span></div><div class="k"><span>Calendars</span><span><kbd>⌘</kbd><kbd>L</kbd></span></div></div><div><h3>Timetable and editing</h3><div class="k"><span>Move between classes</span><span><kbd>←</kbd><kbd>→</kbd></span></div><div class="k"><span>Open</span><span><kbd>Return</kbd></span></div><div class="k"><span>Move to…</span><span><kbd>⇧</kbd><kbd>M</kbd></span></div><div class="k"><span>Delete</span><span><kbd>⌫</kbd></span></div><div class="k"><span>Undo · redo</span><span><kbd>⌘</kbd><kbd>Z</kbd></span></div><div class="k"><span></span><span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd></span></div><div class="k"><span>Close</span><span><kbd>Esc</kbd></span></div></div><p style="grid-column:span 2;margin:8px 0 0;font-size:12px;color:var(--l2);">Hold ⌘ to see this. Letter keys do nothing while you type in a field.</p></div>
+  </div>
+  <div class="divider" aria-hidden="true"></div>
+  <div class="other">Another app</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

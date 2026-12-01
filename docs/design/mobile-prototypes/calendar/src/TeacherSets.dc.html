@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teacher day across two period sets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--pei:#70295D;--fi:#3F80D8;--fii:#134485;--nm:#798A8B;--today:#1D3533;--warn:#FDF0D5;--warni:#8A5300;--warnd:#5E3800;--lv1:#6C8686;--lv2:#4F6968;--lv3:#344D4D;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;position:relative}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.cap{margin:0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.prov{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--l3);background:transparent;color:var(--l2);font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.conf{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;background:var(--fill);color:var(--l2);font-size:11px;font-weight:600;white-space:nowrap}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep),0 1px 0 var(--sep);font:600 12px Inter,sans-serif;color:var(--l1)}
+
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.day{height:58px;border-radius:12px;background:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.day b{font-size:13px;font-weight:600}
+.day span{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.day i{font-style:normal;font-size:10px;color:var(--l2);font-weight:600}
+.day.today span{width:28px;height:28px;border-radius:50%;background:var(--today);color:#fff;display:grid;place-items:center;font-size:15px}
+.day.sel{box-shadow:inset 0 0 0 2px var(--tint)}
+.p{display:flex;align-items:center;gap:12px;min-height:60px;padding:7px 14px;border-bottom:1px solid var(--sep);color:var(--l1)}
+.p:last-child{border-bottom:0}
+.tm{flex:none;width:48px;font-size:13px;color:var(--l2);font-variant-numeric:tabular-nums;line-height:1.25}
+.tm small{display:block;font-size:11px;color:var(--l3)}
+.set{flex:none;width:52px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em}
+.set.lo{background:var(--track);color:var(--l2)}
+.set.up{background:var(--l1);color:#fff}
+.tx{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.tx b{font-size:16px;font-weight:600}
+.tx span{font-size:13px;color:var(--l2)}
+.p.past .tx b{color:var(--l3)}
+.p.free{min-height:40px;background:var(--bg)}
+.p.free .tx b{font-size:14px;font-weight:500;color:var(--l2)}
+.clash{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;background:var(--warn);color:var(--warnd);font-size:13px;line-height:1.35;border-bottom:1px solid var(--sep)}
+.clash svg{flex:none;margin-top:1px;color:var(--warni)}
+.nowr{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.ring{flex:none;width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--today) 0 22%,var(--track) 22% 100%);display:grid;place-items:center}
+.ring::after{content:'';width:22px;height:22px;border-radius:50%;background:var(--cell)}
+
+</style>
+</helmet>
+<div class="r" style="width:390px;height:844px;">
+
+  <header style="display:flex;align-items:center;height:52px;padding:0 4px;"><a href="#" style="display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 4px;font-size:17px;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>Bimala Karki</a></header>
+  <main style="padding:0 16px;display:flex;flex-direction:column;gap:12px;">
+    <div style="padding:0 4px;"><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">Timetable</h1><p style="margin:2px 0 0;font-size:14px;color:var(--l2);">Science · Grades 2 and 6 · 6 periods today</p></div>
+    <div class="days" role="tablist" aria-label="Pick a day"><span class="day " role="tab" aria-selected="false"><b>Sun</b><span>14</span><i>&nbsp;</i></span><span class="day " role="tab" aria-selected="false"><b>Mon</b><span>15</span><i>&nbsp;</i></span><span class="day today sel" role="tab" aria-selected="true"><b>Tue</b><span>16</span><i>&nbsp;</i></span><span class="day " role="tab" aria-selected="false"><b>Wed</b><span>17</span><i>&nbsp;</i></span><span class="day " role="tab" aria-selected="false"><b>Thu</b><span>18</span><i>&nbsp;</i></span><span class="day " role="tab" aria-selected="false"><b>Fri</b><span>19</span><i>Fri set</i></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:14px;"><span style="font-weight:600;">Tuesday 16 Mangsir</span><span style="display:flex;gap:6px;"><span class="set lo">Lower</span><span class="set up">Upper</span></span></div>
+    <div class="card"><a class="p past" href="#"><span class="tm">10:00<small>to 10:40</small></span><span class="set lo">Lower</span><span class="tx"><b>Our surroundings</b><span>2 B · Room 4 · Lower P1</span></span></a><div class="p free"><span class="tm">10:45</span><span class="tx"><b>Free · Upper P2</b></span></div><a class="p past" href="#"><span class="tm">11:35<small>to 12:15</small></span><span class="set lo">Lower</span><span class="tx"><b>Our surroundings</b><span>2 A · Room 3 · Lower P3</span></span></a><div class="clash" role="note"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"></path><path d="M12 10v5M12 18h.01"></path></svg><span>Lower P3 runs to 12:15 and Upper P3 starts at 11:45: 30 minutes in two rooms at once. <a href="#" style="font-weight:600;">Fix in the timetable</a></span></div><a class="p past" href="#"><span class="tm">11:45<small>to 12:30</small></span><span class="set up">Upper</span><span class="tx"><b>Science</b><span>6 A · Lab 2 · Upper P3</span></span></a><a class="p now" href="#"><span class="tm">12:30<small>to 1:15</small></span><span class="set up">Upper</span><span class="tx"><b>Science</b><span>6 B · Lab 2 · Upper P4</span></span><span class="nowr">35 min left</span><span class="ring" aria-hidden="true"></span></a><div class="p free"><span class="tm">1:15</span><span class="tx"><b>Lunch · Upper</b></span></div><a class="p " href="#"><span class="tm">1:45<small>to 2:30</small></span><span class="set up">Upper</span><span class="tx"><b>Science</b><span>6 A · Lab 2 · Upper P5</span></span></a><a class="p " href="#"><span class="tm">2:30<small>to 3:15</small></span><span class="set up">Upper</span><span class="tx"><b>Science club</b><span>6 to 8 · Lab 2 · Upper P6</span></span></a></div>
+  </main>
+  <nav aria-label="Tabs" style="position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:60px;background:rgba(255,255,255,0.94);border-top:1px solid rgba(29,53,51,0.1);"><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--l2);font-size:11px;font-weight:500;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"></path></svg>Today</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--l2);font-size:11px;font-weight:500;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"></path><path d="M6 12v5c3 2 9 2 12 0v-5"></path></svg>Academics</a><a href="#" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--tint);font-size:11px;font-weight:600;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21a7 7 0 0 0-4-6.3"></path></svg>People</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--l2);font-size:11px;font-weight:500;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"></rect><path d="M16 13h2"></path><path d="M2 10h20"></path></svg>Finance</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School year 2084, confirming the holiday set</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--pei:#70295D;--fi:#3F80D8;--fii:#134485;--nm:#798A8B;--today:#1D3533;--warn:#FDF0D5;--warni:#8A5300;--warnd:#5E3800;--lv1:#6C8686;--lv2:#4F6968;--lv3:#344D4D;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;position:relative}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.cap{margin:0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.prov{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--l3);background:transparent;color:var(--l2);font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.conf{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;background:var(--fill);color:var(--l2);font-size:11px;font-weight:600;white-space:nowrap}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep),0 1px 0 var(--sep);font:600 12px Inter,sans-serif;color:var(--l1)}
+
+.side{position:absolute;left:0;top:0;bottom:0;width:220px;background:var(--cell);border-right:1px solid var(--sep);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.side a{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:9px;font-size:15px;color:var(--l1)}
+.side a.on{background:#DDEEEE;color:var(--tint);font-weight:600}
+.side .sub{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3);padding:14px 12px 4px}
+.fig{display:flex;flex-direction:column;gap:2px}
+.fig b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--l2)}
+.mo{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.m{background:var(--cell);border-radius:10px;padding:10px 12px 10px;display:flex;flex-direction:column;gap:6px;min-height:178px}
+.m h3{margin:0;font-size:13px;font-weight:600}
+.m .len{font-size:12px;color:var(--l2);font-variant-numeric:tabular-nums}
+.m .len.odd{color:var(--l1);font-weight:700}
+.m .sd{margin-top:auto;font-size:12px;color:var(--l2)}
+.m .h{font-size:11px;line-height:1.3;color:var(--l2);display:flex;flex-direction:column;gap:3px}
+.m .h span{display:flex;align-items:center;gap:4px}
+.pvm{display:inline-block;width:9px;height:9px;border-radius:2px;box-shadow:inset 0 0 0 1.5px var(--l3);flex:none}
+.cfm{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--lv2);flex:none}
+.insp{position:absolute;right:0;top:0;bottom:0;width:380px;background:var(--cell);border-left:1px solid var(--sep);padding:20px 20px;display:flex;flex-direction:column;gap:14px}
+.dl{display:flex;flex-direction:column}
+.dr{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--sep);font-size:14px}
+.dr:last-child{border-bottom:0}
+.dr .was{color:var(--l3);text-decoration:line-through;font-variant-numeric:tabular-nums}
+.dr .now{font-weight:600;font-variant-numeric:tabular-nums}
+
+</style>
+</helmet>
+<div class="r" style="width:1440px;height:900px;">
+
+  <aside class="side"><div style="padding:0 12px 14px;"><div style="font-size:17px;font-weight:700;">EdForge</div><div style="font-size:13px;color:var(--l2);">Hillside School</div></div>
+    <a href="#">Overview</a><a href="#">Students</a><a href="#">Classrooms</a><a href="#">Timetable</a><a href="#">Exams</a><a href="#">Calendar</a>
+    <div class="sub">Setup</div><a class="on" href="#">School year</a><a href="#">Periods and bells</a><a href="#">Grades</a><a href="#">Rooms</a></aside>
+  <div style="position:absolute;left:244px;right:404px;top:22px;display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div><p style="margin:0;font-size:13px;color:var(--l2);">‹ 2083 · Open</p><h1 style="margin:2px 0 0;font-size:28px;font-weight:700;letter-spacing:-.02em;">School year 2084 · Planning</h1><p style="margin:4px 0 0;font-size:14px;color:var(--l2);">Apr 15, 2027 – Apr 13, 2028 · Sun–Fri · copied from 2083 on 3 Falgun</p></div>
+      <a href="#" style="height:40px;padding:0 16px;display:grid;place-items:center;border-radius:10px;background:var(--tint);color:#fff;font-size:15px;font-weight:600;">Open the year</a>
+    </div>
+    <div style="display:flex;gap:36px;">
+      <div class="fig"><b>270</b><span>school days, so far</span></div>
+      <div class="fig"><b>4</b><span>terms</span></div>
+      <div class="fig"><b>9</b><span>holidays provisional</span></div>
+      <div class="fig"><b>6</b><span>confirmed by date</span></div>
+    </div>
+    <div style="display:flex;gap:18px;font-size:12px;color:var(--l2);align-items:center;"><span style="display:flex;align-items:center;gap:6px;"><i class="cfm"></i>Confirmed: fixed BS date</span><span style="display:flex;align-items:center;gap:6px;"><i class="pvm"></i>Provisional: lunar date, waits for the circular</span><span>Ashadh has 32 days and Poush 29 this year.</span></div>
+    <div class="mo"><div class="m"><h3>Baisakh</h3><span class="len">31 days · starts Thu</span><div class="h"><span><i class="cfm"></i>1 New Year</span></div><span class="sd">25 school days</span></div><div class="m"><h3>Jestha</h3><span class="len">31 days · starts Sun</span><div class="h"><span><i class="cfm"></i>15 Republic Day</span></div><span class="sd">26 school days</span></div><div class="m"><h3>Ashadh</h3><span class="len odd">32 days · starts Wed</span><div class="h"></div><span class="sd">27 school days</span></div><div class="m"><h3>Shrawan</h3><span class="len">31 days · starts Sun</span><div class="h"></div><span class="sd">19 school days</span></div><div class="m"><h3>Bhadra</h3><span class="len">31 days · starts Wed</span><div class="h"><span><i class="pvm"></i>Teej</span><span><i class="pvm"></i>Janai Purnima</span></div><span class="sd">23 school days</span></div><div class="m"><h3>Ashwin</h3><span class="len">30 days · starts Sat</span><div class="h"><span><i class="cfm"></i>3 Constitution Day</span><span><i class="pvm"></i>Ghatasthapana</span></div><span class="sd">21 school days</span></div><div class="m"><h3>Kartik</h3><span class="len">30 days · starts Mon</span><div class="h"><span><i class="pvm"></i>Dashain</span><span><i class="pvm"></i>Tihar</span><span><i class="pvm"></i>Chhath</span></div><span class="sd">13 school days</span></div><div class="m"><h3>Mangsir</h3><span class="len">30 days · starts Wed</span><div class="h"></div><span class="sd">25 school days</span></div><div class="m"><h3>Poush</h3><span class="len odd">29 days · starts Fri</span><div class="h"><span><i class="pvm"></i>Tamu Lhosar</span><span><i class="cfm"></i>27 Prithvi Jayanti</span></div><span class="sd">23 school days</span></div><div class="m"><h3>Magh</h3><span class="len">30 days · starts Sat</span><div class="h"><span><i class="cfm"></i>1 Maghe Sankranti</span></div><span class="sd">21 school days</span></div><div class="m"><h3>Falgun</h3><span class="len">30 days · starts Mon</span><div class="h"><span><i class="cfm"></i>7 Democracy Day</span><span><i class="pvm"></i>Shivaratri</span></div><span class="sd">25 school days</span></div><div class="m"><h3>Chaitra</h3><span class="len">30 days · starts Wed</span><div class="h"><span><i class="pvm"></i>Holi</span></div><span class="sd">22 school days</span></div></div>
+    <div class="card" style="padding:14px 16px;display:flex;gap:14px;align-items:center;font-size:14px;"><span class="prov">Provisional</span><span style="color:var(--l2);">Lunar dates on this board are placeholders. SEED-01 supplies the real 2084 set from the panchang and the PABSON circular.</span></div>
+  </div>
+  <section class="insp" aria-label="Update the holiday set">
+    <div><span class="cap">Holiday set</span><h2 style="margin:4px 0 0;font-size:20px;font-weight:700;">PABSON 2084: confirmed set ready</h2><p style="margin:4px 0 0;font-size:14px;color:var(--l2);line-height:1.4;">Version 2 follows the PABSON circular. Check what changes before you apply it.</p></div>
+    <div style="display:flex;gap:8px;"><span class="conf">7 confirmed as they were</span><span class="prov" style="box-shadow:inset 0 0 0 1.5px #D9A441;color:var(--warni);">2 dates move</span></div>
+    <div class="dl">
+      <div class="dr"><span style="flex:1;">Tamu Lhosar</span><span class="was">14 Poush</span><span class="now">15 Poush</span></div>
+      <div class="dr"><span style="flex:1;">Holi</span><span class="was">9 Chaitra</span><span class="now">10 Chaitra</span></div>
+      <div class="dr" style="color:var(--l2);"><span style="flex:1;">Dashain, Tihar, Chhath, Teej and 3 more</span><span>No change</span></div>
+    </div>
+    <div style="padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--l2);line-height:1.4;">School days stay at 270: both dates move from a Thursday to a Friday. No exam week is affected. Your own breaks, like the summer break, are left alone.</div>
+    <label style="display:flex;align-items:center;gap:10px;font-size:14px;"><span style="width:20px;height:20px;border-radius:5px;background:var(--tint);display:grid;place-items:center;color:#fff;font-size:13px;">✓</span>Apply to all 3 schools in the district</label>
+    <div style="margin-top:auto;display:flex;gap:10px;justify-content:flex-end;"><a href="#" style="height:40px;padding:0 16px;display:grid;place-items:center;border-radius:10px;box-shadow:inset 0 0 0 1px var(--sep);font-size:15px;">Not now</a><a href="#" style="height:40px;padding:0 16px;display:grid;place-items:center;border-radius:10px;background:var(--tint);color:#fff;font-size:15px;font-weight:600;">Apply version 2</a></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
