@@ -1613,6 +1613,107 @@
         "more_one": "and {{count}} more",
         "more_other": "and {{count}} more"
       }
+    },
+    "phone": {
+      "title": "Academics",
+      "noYear": "No current academic year.",
+      "edit": "Edit",
+      "yearLabel": "The school year",
+      "termWeek": "{{term}} · week {{week}} of {{weeks}}",
+      "phase": {
+        "newSession": "New session",
+        "teaching": "Teaching",
+        "exams": "Exams",
+        "yearEnd": "Year end"
+      },
+      "inDays_one": "{{name}} in {{value}} day",
+      "inDays_other": "{{name}} in {{value}} days",
+      "sections": "Sections",
+      "students": "Students",
+      "classrooms": "Classrooms",
+      "exams": "Exams",
+      "attendance": {
+        "title": "Attendance today",
+        "lowest": "{{grade}} is lowest today at {{rate}}%",
+        "none": "No grade has attendance taken yet today.",
+        "noGrades": "No grades with students yet.",
+        "meter": "{{grade}}: {{rate}}% present",
+        "notYetFor": "{{grade}}: not taken yet",
+        "notYet": "Not yet",
+        "open": "Open attendance"
+      },
+      "marks": {
+        "title": "Marks",
+        "entered": "{{name}} · {{pct}}% entered",
+        "papers_one": "{{done}} of {{total}} paper",
+        "papers_other": "{{done}} of {{total}} papers",
+        "daysLeft_one": "{{value}} day left",
+        "daysLeft_other": "{{value}} days left",
+        "today": "Marks close today",
+        "ended": "Ended",
+        "meter": "{{name}}: {{pct}}% of marks entered",
+        "none": "No exam is in its window"
+      },
+      "admissions": {
+        "title": "Admissions and classes",
+        "waiting": "Waiting to be admitted",
+        "noTeacher": "Classrooms without a teacher",
+        "enrolled": "Students enrolled"
+      },
+      "closing": {
+        "title": "Closing the year",
+        "noFinal": "The year has no final exam yet.",
+        "marks": "Final exam marks",
+        "publish": "Publish results",
+        "promote": "Promote students",
+        "done": "Done",
+        "promoteWhere": "In school settings"
+      },
+      "also": {
+        "title": "Also this time of year",
+        "footer": "Cards follow the school year. Tap Edit to pin the ones you always want.",
+        "attendance": "Attendance today · {{rate}}% present",
+        "exams": "This term's exams",
+        "waiting_one": "{{value}} student waiting",
+        "waiting_other": "{{value}} students waiting"
+      },
+      "needs": {
+        "title": "Needs attention",
+        "atRiskLabel_one": "{{value}} student",
+        "atRiskLabel_other": "{{value}} students",
+        "atRisk_one": "{{value}} student below {{pct}}% attendance",
+        "atRisk_other": "{{value}} students below {{pct}}% attendance",
+        "noTeacher_one": "{{value}} classroom without a teacher",
+        "noTeacher_other": "{{value}} classrooms without a teacher"
+      },
+      "card": {
+        "admissions": "Admissions",
+        "attendance": "Attendance today",
+        "marks": "Marks",
+        "closing": "Results and promotion"
+      },
+      "arrange": {
+        "title": "Arrange Academics",
+        "cancel": "Cancel",
+        "done": "Done",
+        "follow": "Follow the school year",
+        "followSub": "The card that matters most comes first",
+        "followBody": "Admissions lead at the start of the year, marks while an exam is on, results and promotion at the end, attendance the rest of the year. Your pinned cards stay on top.",
+        "pinned": "Pinned",
+        "unpin": "Unpin {{card}}",
+        "moveUp": "Move {{card}} up",
+        "shownYear": "Shown, in school-year order",
+        "shown": "Shown",
+        "leadsNow": "First now",
+        "hide": "Hide",
+        "pin": "Pin",
+        "hidden": "Hidden",
+        "show": "Show {{card}}",
+        "comesBackIn": "Comes back by itself in {{month}}",
+        "comesBack": "Comes back by itself when its time comes",
+        "yours": "This layout is yours. Other staff keep their own, and Reset puts the school-year order back.",
+        "reset": "Reset"
+      }
     }
   },
   "examModule": {

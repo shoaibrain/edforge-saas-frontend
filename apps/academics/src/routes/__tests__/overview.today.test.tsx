@@ -1,8 +1,7 @@
 /**
  * Overview "today" (E8): TenantAdmin sees the greeting, the to-do feed with
  * the exam ending today first ("See who is behind" opens its overview tab)
- * and the exam pipeline; without exams:view the exam items are absent; the
- * legacy dashboard renders while acadOverviewToday is off.
+ * and the exam pipeline; without exams:view the exam items are absent.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -12,11 +11,8 @@ import { ABACContext } from '@edforge/abac'
 import { examsApi, userAs } from '../exams/__tests__/exams-fixtures'
 
 const navigate = vi.hoisted(() => vi.fn())
-const flags = vi.hoisted(() => ({ current: { acadOverviewToday: true } as Record<string, boolean> }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({}) }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
-vi.mock('../legacy/Overview', () => ({ Overview: () => <div>legacy overview</div> }))
 vi.mock('../../components/overview-v2/AttendanceTrendChart', () => ({ AttendanceTrendChart: () => <div />, AttendanceTrendChartFooter: () => null }))
 vi.mock('../../components/overview-v2/AtRiskStudentsCard', () => ({ AtRiskStudentsCard: () => <div />, AtRiskStudentsCardFooter: () => null }))
 const apiGet = vi.hoisted(() => vi.fn())
@@ -34,7 +30,6 @@ function renderAs(user = { ...userAs('Principal', 'TenantAdmin'), name: 'Sita Ra
 }
 
 beforeEach(() => {
-  flags.current = { acadOverviewToday: true }
   navigate.mockReset()
   apiGet.mockReset()
   apiGet.mockImplementation(examsApi((url) => (url.startsWith('/academics/attendance') ? [] : url === '/academics/dashboard/overview' ? { schoolId: 'school-1', academicYearId: 'y1', date: '', enrollment: { totalEnrolled: 3, byGradeLevel: { '9': 2, '10': 1 }, byStatus: {} }, activeSectionsCount: 2, attendance: { date: '', totalStudents: 3, totalRecorded: 1, present: 1, absent: 0, late: 0, excused: 0, attendanceRate: 100 } } : undefined)))
@@ -59,9 +54,4 @@ describe('Overview today (wave 4)', () => {
     expect(apiGet.mock.calls.some(([url]) => url === '/academics/exams')).toBe(false)
   })
 
-  it('renders the legacy dashboard while acadOverviewToday is off', () => {
-    flags.current = {}
-    renderAs()
-    expect(screen.getByText('legacy overview')).toBeInTheDocument()
-  })
 })

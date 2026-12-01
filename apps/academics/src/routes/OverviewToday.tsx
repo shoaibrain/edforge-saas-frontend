@@ -1,7 +1,7 @@
 /**
- * Academics Overview, wave 4 (plan §5.5, Overview.dc.html), behind
- * `acadOverviewToday`. Route trace: shell academicsRoute → academics
- * indexRoute (/) → routes/overview.tsx switch → this page.
+ * Academics Overview, wave 4 (plan §5.5, Overview.dc.html), on larger
+ * screens. Route trace: shell academicsRoute → academics indexRoute (/) →
+ * routes/overview.tsx → this page; phones get T3 (components/overview/phone).
  *
  * A greeting, "To do today" (most urgent first, at most six), a facts line,
  * where each exam is, and the attendance trend and at-risk widgets. Exam items
