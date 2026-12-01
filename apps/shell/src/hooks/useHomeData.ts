@@ -8,14 +8,14 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isRefusal, retryTransient } from '@edforge/api-client/errors'
-import { useDashboardSummary } from '@edforge/finance-services'
+import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel, type DashboardSummary } from '@edforge/types'
 import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
-import { addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { academicYearLabel, addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
@@ -77,19 +77,18 @@ function activityWhen(at: string, t: Translate, language: string, timeZone?: str
   return t('homeV2.activity.daysAgo', { count: days, days: localDigits(days, language), time })
 }
 
-/**
- * Money as Home shows it: "NPR 1.5 lakh", or "रू १.५ लाख" in Nepali. The
- * shared formatter's short form keeps English unit words and Latin digits.
- */
+/** Money as Home shows it: "NPR 1.5 lakh", or "रू १.५ लाख" in Nepali, the same formatter Finance uses. */
 export function useShortMoney(): (amount: number) => string {
   const settings = useSettings()
-  const { t, i18n } = useTranslation('dashboard')
-  const language = i18n.language
-  const { formatShort } = useCurrency(settings, { platformLanguage: language })
-  return useCallback(
-    (amount: number) => localDigits(formatShort(amount).replace(/\b(lakh|crore)$/, (unit) => t(`homeV2.money.${unit}`)), language),
-    [formatShort, t, language],
-  )
+  const { i18n } = useTranslation('dashboard')
+  return useCurrency(settings, { platformLanguage: i18n.language }).formatShort
+}
+
+/** The school year as money labels name it: "2083", in the UI language's digits. */
+export function useHomeYearLabel(year: AcademicYearForLabel | null | undefined): string {
+  const settings = useSettings()
+  const { i18n } = useTranslation('dashboard')
+  return localDigits(academicYearLabel(year, settings?.calendarSystem), i18n.language)
 }
 
 /** A percentage with one decimal, in the UI language's digits. */
@@ -358,6 +357,8 @@ export interface FeeTypeBreakdown {
 }
 
 export interface FinanceSummaryData {
+  /** The year's billed, collected and owed-by-age, as Finance shows them. */
+  year: YearMoney
   totalInvoiced: number
   totalCollected: number
   outstanding: number
@@ -375,13 +376,19 @@ export interface FinanceSummaryData {
   }>
 }
 
-export function useFinanceSummary(schoolId: string | null) {
-  const query = useDashboardSummary(schoolId ?? '')
+/**
+ * One school's school year, from the read Finance's overview makes (the
+ * dashboard summary with `academicYear`, so the two share a cache entry).
+ * Without the year name it waits rather than reading every year's invoices.
+ */
+export function useFinanceSummary(schoolId: string | null, academicYear: string | undefined) {
+  const query = useDashboardSummary(schoolId ?? '', { academicYear }, { enabled: !!academicYear })
 
   const data = useMemo<FinanceSummaryData | null>(() => {
     if (!query.data) return null
     const d: DashboardSummary = query.data
     return {
+      year: yearMoneyOf(d),
       totalInvoiced: d.totalInvoiced ?? 0,
       totalCollected: d.totalCollected ?? 0,
       outstanding: d.outstanding ?? 0,

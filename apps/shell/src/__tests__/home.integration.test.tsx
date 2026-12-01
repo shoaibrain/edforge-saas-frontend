@@ -14,6 +14,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type * as YearMoneyModule from '../../../../packages/finance-services/src/utils/year-money'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
@@ -46,7 +47,8 @@ vi.mock('@edforge/i18n', () => ({
         'homeV2.kpi.belowThreshold': 'Below threshold',
         'homeV2.kpi.critical': 'Critical',
         'homeV2.kpi.aboveTarget': `+${params?.diff ?? 0} above target`,
-        'homeV2.kpi.collected': `${params?.rate ?? 0}% collected`,
+        'homeV2.kpi.overdueLine': `${params?.amount} overdue in ${params?.year}`,
+        'homeV2.scope.thisSchoolYear': `This school · ${params?.year}`,
         'homeV2.finance.financialOverview': 'Financial overview',
         'homeV2.finance.collected': 'Collected',
         'homeV2.finance.outstanding': 'Outstanding',
@@ -171,19 +173,25 @@ vi.mock('@edforge/abac', async (importOriginal) => ({
 
 // Mock finance services
 const dashboardSummaryCalls: string[] = []
+const dashboardSummaryFilters: Array<{ academicYear?: string } | undefined> = []
 const accountSummaryCalls: string[] = []
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  yearMoneyOf: (await vi.importActual<typeof YearMoneyModule>('../../../../packages/finance-services/src/utils/year-money')).yearMoneyOf,
   useStudentAccountSummary: (schoolId: string) => (accountSummaryCalls.push(schoolId), {
     data: { totalAccounts: 300, accountsWithBalance: 120, accountsFullyPaid: 90, totalOutstanding: 180000, totalPaid: 350000, truncated: false },
     isError: false,
   }),
-  useDashboardSummary: (schoolId: string) => (dashboardSummaryCalls.push(schoolId), {
+  useDashboardSummary: (schoolId: string, filters?: { academicYear?: string }) => (dashboardSummaryCalls.push(schoolId), dashboardSummaryFilters.push(filters), {
     data: {
       totalInvoiced: 500000,
       totalCollected: 350000,
       outstanding: 150000,
       overdue: 50000,
       collectionRate: 70.0,
+      agingReport: [
+        { label: 'Current', minDays: 0, maxDays: 0, count: 10, amount: 100000 },
+        { label: '1-30 days', minDays: 1, maxDays: 30, count: 5, amount: 50000 },
+      ],
       byFeeType: [
         { feeType: 'tuition', totalAmount: 400000, collectedAmount: 300000, invoiceCount: 100 },
         { feeType: 'transport', totalAmount: 100000, collectedAmount: 50000, invoiceCount: 50 },
@@ -572,6 +580,7 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
   beforeEach(() => {
     server.use(...homeHandlers)
     dashboardSummaryCalls.length = 0
+    dashboardSummaryFilters.length = 0
     accountSummaryCalls.length = 0
   })
 
@@ -603,5 +612,21 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
     expect(screen.getByText('Owed now')).toBeInTheDocument()
     await waitFor(() => expect(dashboardSummaryCalls).toContain(SCHOOL_ID), { timeout: 5000 })
     expect(accountSummaryCalls).toContain(SCHOOL_ID)
+    // L-01: the school year's summary, the read Finance's overview makes, and the scope said.
+    expect(dashboardSummaryFilters.at(-1)).toEqual({ academicYear: '2082' })
+    await waitFor(() => expect(screen.getByText('This school · 2082')).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByText(/overdue in 2082/)).toBeInTheDocument()
+    expect(screen.queryByText(/% collected/)).not.toBeInTheDocument()
+  })
+
+  it('with no current school year there are no year figures, so the finance card stays out (no zeros)', async () => {
+    mockCanViewBilling = true
+    server.use(http.get('*/schools/:schoolId/academic-years/current', () => new HttpResponse(null, { status: 404 })))
+    await renderAdminCommandCenter()
+
+    await waitFor(() => expect(screen.getByText('Attendance trend')).toBeInTheDocument(), { timeout: 5000 })
+    await waitFor(() => expect(screen.queryByText('Financial overview')).not.toBeInTheDocument(), { timeout: 5000 })
+    // The mock records each render; with no year the read stays disabled, so no call names a year.
+    expect(dashboardSummaryFilters.every((f) => !f?.academicYear)).toBe(true)
   })
 })

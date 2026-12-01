@@ -24,6 +24,7 @@ import { cn } from '../../lib/utils'
 import { UserMenu } from './UserMenu'
 import { TabBar } from './TabBar'
 import { TodayHeader } from './TodayHeader'
+import { COMPACT_TITLE_BOX } from './phone-title'
 
 /** The module's sections behind its title, or null where there is no section menu. */
 function useSections() {
@@ -193,7 +194,9 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
     if (landscape) {
       return (
         <header aria-label={t('globalHeader')} className={cn(bar, 'pl-[max(1rem,var(--safe-left))]')}>
-          <RootTitle title={chrome.title} compact />
+          <div className={COMPACT_TITLE_BOX}>
+            <RootTitle title={chrome.title} compact />
+          </div>
           {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
           <TrailingSlot />
           <UserMenu variant="sheet" />
@@ -220,7 +223,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
   return (
     <header aria-label={t('globalHeader')} className={bar}>
       {onSettingsPage ? <BackToSettings /> : !landscape && <span aria-hidden="true" className="w-11 flex-none" />}
-      <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1 justify-center')}>
+      <div className={landscape ? COMPACT_TITLE_BOX : 'flex min-w-0 flex-1 items-center justify-center'}>
         <SectionMenu compact={landscape} />
       </div>
       {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}

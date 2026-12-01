@@ -1,11 +1,17 @@
 /**
  * Finance on a phone (#717 A3, M1): three server summaries and none of the
  * whole-school lists; collected is an amount of billed, never a percentage;
- * Needs you counts only what the server counts.
+ * Needs you counts only what the server counts. The caption names the school
+ * from the shell's school list (L-02), and the year's figures come from the
+ * selector Today shares (L-01).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as YearMoneyModule from '../../../../../../packages/finance-services/src/utils/year-money'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import en from '@edforge/i18n/locales/en/payments.json'
 
 const h = vi.hoisted(() => ({
@@ -17,7 +23,8 @@ const h = vi.hoisted(() => ({
   drains: vi.fn(),
 }))
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  yearMoneyOf: (await vi.importActual<typeof YearMoneyModule>('../../../../../../packages/finance-services/src/utils/year-money')).yearMoneyOf,
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), h.dashboard),
   usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
@@ -55,6 +62,16 @@ vi.mock('@edforge/i18n', () => {
 
 import Overview from '../../overview'
 
+function show(schools: Array<{ id: string; name: string }> | null = [{ id: 's', name: 'Hillside School' }]) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (schools) client.setQueryData(['schools', 't1'], schools)
+  return render(
+    <QueryClientProvider client={client}>
+      <Overview />
+    </QueryClientProvider>,
+  )
+}
+
 const SUMMARY = {
   totalInvoiced: 2150000,
   totalCollected: 1460000,
@@ -82,7 +99,10 @@ const SUMMARY = {
 const TODAY = { completed: { count: 8, amount: 38000 }, partiallyRefunded: { count: 1, amount: 5000, refundedAmount: 1000, netAmount: 4000 }, refunded: { count: 0, amount: 0 }, voided: { count: 0, amount: 0 }, pending: { count: 0, amount: 0 }, failed: { count: 0, amount: 0 }, netCollected: 42000, totalRefunded: 1000, totalCount: 9 }
 
 beforeAll(() => setPhone())
-afterAll(() => resetViewport())
+afterAll(() => {
+  resetViewport()
+  resetSchoolContext()
+})
 beforeEach(() => {
   cleanup()
   h.navigate.mockReset()
@@ -91,11 +111,12 @@ beforeEach(() => {
   h.today = { data: TODAY, isError: false, refetch: vi.fn() }
   h.dashboardArgs = []
   h.todayArgs = []
+  broadcastSchoolChange('s', 'active', undefined, 't1')
 })
 
 describe('PhoneOverview', () => {
   it('renders the phone screen with three summary reads and none of the desktop drains', () => {
-    render(<Overview />)
+    show()
     expect(screen.getByRole('heading', { level: 1, name: 'Finance' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: en.overviewPage.band })).toBeNull()
     expect(h.dashboardArgs.at(-1)).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
@@ -105,7 +126,7 @@ describe('PhoneOverview', () => {
   })
 
   it('shows collected as an amount of billed, with not due and overdue from the server, and no percentage', () => {
-    render(<Overview />)
+    show()
     const year = screen.getByRole('region', { name: 'Collected this year' })
     expect(year.textContent).toMatch(/14\.6/)
     expect(year.textContent).toMatch(/of .*21\.5.* billed/)
@@ -116,13 +137,23 @@ describe('PhoneOverview', () => {
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
+  it('captions the school and the school year, from the list the shell already loaded (L-02)', () => {
+    show()
+    expect(getPhoneChrome()?.caption).toBe('Hillside School · School year 2083')
+  })
+
+  it('captions the school year alone while the school list is not there', () => {
+    show(null)
+    expect(getPhoneChrome()?.caption).toBe('School year 2083')
+  })
+
   it("shows today's total and count only", () => {
-    render(<Overview />)
+    show()
     expect(screen.getByRole('link', { name: /Today.*42,000 · 9 payments/ })).toBeTruthy()
   })
 
   it('counts only what the server counts under Needs you, and opens the late invoices', () => {
-    render(<Overview />)
+    show()
     const late = screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })
     expect(screen.getByRole('link', { name: /Drafts not issued yet\s*7/ })).toBeTruthy()
     expect(screen.queryByText(/Families/)).toBeNull()
@@ -131,14 +162,14 @@ describe('PhoneOverview', () => {
   })
 
   it('opens Payments, Invoices and Student accounts from the section rows', () => {
-    render(<Overview />)
+    show()
     expect(screen.getByRole('link', { name: /Student accounts\s*132 owe/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: 'Payments' }))
     expect(h.navigate).toHaveBeenCalledWith({ to: '/payments', search: {} })
   })
 
   it('a search opens the student accounts with the query', async () => {
-    render(<Overview />)
+    show()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'asha' } })
     await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { q: 'asha' } }))
   })
@@ -146,7 +177,7 @@ describe('PhoneOverview', () => {
   it('a failed year read says so with a retry, and an empty day says nothing came in', () => {
     h.dashboard = { data: undefined, isError: true, refetch: vi.fn() }
     h.today = { data: { ...TODAY, netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 } }, isError: false, refetch: vi.fn() }
-    render(<Overview />)
+    show()
     expect(screen.getByRole('alert').textContent).toContain("This year's figures could not be loaded.")
     fireEvent.click(screen.getByRole('button', { name: en.overviewPage.retry }))
     expect(h.dashboard.refetch).toHaveBeenCalled()

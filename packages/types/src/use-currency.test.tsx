@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ResolvedSettings } from "@edforge/config/resolved-settings";
-import { hasFraction, normalizeCurrencyLocale, useCurrency } from "./use-currency";
+import { hasFraction, normalizeCurrencyLocale, toNepaliShortMoney, useCurrency } from "./use-currency";
 
 const baseSettings: ResolvedSettings = {
   currency: "NPR",
@@ -108,5 +108,29 @@ describe("hasFraction", () => {
     expect(hasFraction(0.1 + 0.2 - 0.3 + 12)).toBe(false);
     expect(hasFraction(1500.05)).toBe(true);
     expect(hasFraction(-20.5)).toBe(true);
+  });
+});
+
+describe("short and compact money in Nepali (L-03)", () => {
+  it("keeps English short and compact forms in English", () => {
+    const { result } = renderHook(() => useCurrency(baseSettings, { platformLanguage: "en" }));
+    expect(result.current.formatShort(570000)).toBe("NPR 5.7 lakh");
+    expect(result.current.formatShort(26000000)).toBe("NPR 2.6 crore");
+    expect(result.current.formatCompact(570000)).toBe("NPR 5.7L");
+  });
+
+  it("uses Devanagari digits and Nepali lakh and crore words", () => {
+    const { result } = renderHook(() => useCurrency(baseSettings, { platformLanguage: "ne" }));
+    expect(result.current.formatShort(570000)).toBe("रू ५.७ लाख");
+    expect(result.current.formatShort(26000000)).toBe("रू २.६ करोड");
+    expect(result.current.formatShort(1500)).toBe("रू १,५००");
+    expect(result.current.formatCompact(570000)).toBe("रू ५.७ लाख");
+    expect(result.current.formatCompact(26000000)).toBe("रू २.६ करोड");
+    expect(result.current.formatShort(-570000)).toBe("-रू ५.७ लाख");
+  });
+
+  it("converts only the unit at the end and every digit", () => {
+    expect(toNepaliShortMoney("रू 12.6L")).toBe("रू १२.६ लाख");
+    expect(toNepaliShortMoney("$570.0K")).toBe("$५७०.०K");
   });
 });

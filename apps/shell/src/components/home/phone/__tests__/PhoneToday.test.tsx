@@ -13,6 +13,7 @@ import { SCHOOLS } from '@/test/personas'
 const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
 const trendEnabled = vi.hoisted(() => [] as boolean[])
+const financeReads = vi.hoisted(() => [] as Array<string | undefined>)
 const getStudentAccounts = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
   teacherSections: [] as unknown[],
@@ -39,7 +40,8 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('../../../../hooks/useHomeData', () => ({
   formatRate: (rate: number) => rate.toFixed(1),
   useShortMoney: () => (amount: number) => `NPR ${amount}`,
-  useHomeAcademicYear: () => ({ data: { yearId: 'year-1' } }),
+  useHomeAcademicYear: () => ({ data: { yearId: 'year-1', name: '2083-84' } }),
+  useHomeYearLabel: (year?: { name?: string } | null) => (year?.name ? '2083' : ''),
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
@@ -50,7 +52,10 @@ vi.mock('../../../../hooks/useHomeData', () => ({
     return { chartData, summary: chartData.length ? { avg: data.trend.reduce((a, b) => a + b, 0) / data.trend.length } : null }
   },
   useAcademicsSnapshot: () => ({ totalEnrolled: 655, activeSections: 18 }),
-  useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null }),
+  useFinanceSummary: (schoolId: string | null, academicYear?: string) => {
+    financeReads.push(academicYear)
+    return { data: schoolId ? data.finance : null }
+  },
   useHomeAlerts: () => ({ alerts: data.alerts }),
 }))
 vi.mock('../../../../hooks/useAccessSignals', () => ({ useAccessSignals: () => data.signals }))
@@ -92,7 +97,12 @@ beforeEach(() => {
   data.trend = []
   trendEnabled.length = 0
   data.canSeeMoney = true
-  data.finance = { outstanding: 420000, overdue: 90000, collectionRate: 80, totalCollected: 1460000, totalInvoiced: 2150000, recentPayments: [] }
+  // The top-level figures are every year's; the tiles must read the school year's (L-01).
+  data.finance = {
+    outstanding: 420000, overdue: 4070000, collectionRate: 80, totalCollected: 3830000, totalInvoiced: 26000000, recentPayments: [],
+    year: { billed: 2150000, collected: 1460000, notDue: 330000, overdue: 90000, over60: { count: 0, amount: 0 } },
+  }
+  financeReads.length = 0
   data.collected = { netCollected: 45000, completed: { count: 12, amount: 45000 }, partiallyRefunded: { count: 0 } }
   data.alerts = []
   data.signals = []
@@ -190,6 +200,10 @@ describe('Principal Today', () => {
     const year = screen.getByRole('region', { name: 'This year so far' })
     const fees = within(year).getByRole('link', { name: /Fees collected/ })
     expect(fees).toHaveAttribute('href', '/finance')
+    // L-01: the school year's figures, from Finance's read for the same year, with the scope said.
+    expect(financeReads.length).toBeGreaterThan(0)
+    expect(financeReads.every((y) => y === '2083-84')).toBe(true)
+    expect(within(fees).getByText('This school · 2083')).toBeInTheDocument()
     expect(within(fees).getByText('NPR 1460000 of NPR 2150000 billed')).toBeInTheDocument()
     expect(within(fees).getByText('NPR 90000 overdue')).toBeInTheDocument()
     expect(fees.textContent).not.toMatch(/%/)
@@ -281,6 +295,7 @@ describe('Accountant Today — counter first', () => {
       outstanding: 420000,
       overdue: 0,
       collectionRate: 80,
+      year: { billed: 0, collected: 0, notDue: 420000, overdue: 0, over60: { count: 0, amount: 0 } },
       recentPayments: [{ id: 'pay-1', amount: 4000, gateway: 'cash', status: 'completed', receiptNumber: 'RCPT-0001', createdAt: '2026-11-30T04:00:00Z' }],
     }
     show('accountant')
@@ -288,6 +303,7 @@ describe('Accountant Today — counter first', () => {
     expect(screen.getByRole('link', { name: /RCPT-0001/ })).toHaveAttribute('href', '/finance/payments/pay-1/receipt')
     const followUp = screen.getByRole('region', { name: 'To follow up' })
     expect(within(followUp).getByRole('link', { name: /Owed now/ })).toHaveAttribute('href', '/finance/accounts?chip=owes')
+    expect(within(followUp).getByText('This school · 2083')).toBeInTheDocument()
     expect(within(followUp).queryByText('Late')).not.toBeInTheDocument()
   })
 

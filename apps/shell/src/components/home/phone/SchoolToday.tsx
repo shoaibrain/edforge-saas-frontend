@@ -2,9 +2,10 @@
  * Principal and organization-admin Today (#717 plan A2 T1, spec §11.4–§11.6).
  * The header (TodayHeader) carries the school and the date. The page opens
  * on the school's moment, then at most three things to check ("Also now"),
- * then this year so far: fees collected of billed (amounts only, D1) and the
- * students, with 30 days of attendance read only once the tile is near the
- * screen. An admin's other schools live in the Schools tab (TD-07).
+ * then this year so far: fees collected of billed (amounts only, D1; the same
+ * read and selector as Finance's overview, labelled "This school · 2083") and
+ * the students, with 30 days of attendance read only once the tile is near
+ * the screen. An admin's other schools live in the Schools tab (TD-07).
  * Read-only: approvals and reminders are not built (edforge#1601).
  */
 import { AlertTriangle, ClipboardCheck, GraduationCap, ShieldAlert, Wallet } from 'lucide-react'
@@ -18,6 +19,7 @@ import {
   useAcademicsSnapshot,
   useFinanceSummary,
   useHomeAcademicYear,
+  useHomeYearLabel,
   useHomeAlerts,
   useHomeAttendanceTrend,
   useShortMoney,
@@ -26,6 +28,7 @@ import {
   type TodayAttendanceSummary,
 } from '../../../hooks/useHomeData'
 import { useAccessSignals } from '../../../hooks/useAccessSignals'
+import type { AcademicYearResponse } from '../../../services/home.service'
 import { ATTENDANCE_BOARD_HREF, topMoment, usualRate, type Moment } from '../../../lib/today-moments'
 import { TodayCardSkeleton, TodayPage } from './parts'
 import { useGo, useNum } from './hooks'
@@ -158,9 +161,9 @@ function YearTile({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /** This year so far: fees collected of billed, and the students with 30 days of attendance. */
-function YearSoFar({ schoolId, yearId, canSeeMoney, trend, sectionRef }: {
+function YearSoFar({ schoolId, year, canSeeMoney, trend, sectionRef }: {
   schoolId: string
-  yearId: string | undefined
+  year: AcademicYearResponse | null | undefined
   canSeeMoney: boolean
   trend: { values: number[]; avg: number | null }
   sectionRef: RefObject<HTMLElement | null>
@@ -169,9 +172,10 @@ function YearSoFar({ schoolId, yearId, canSeeMoney, trend, sectionRef }: {
   const num = useNum()
   const money = useShortMoney()
   const constrained = useConstrainedNetwork()
-  const finance = useFinanceSummary(canSeeMoney ? schoolId : null)
-  const snapshot = useAcademicsSnapshot(schoolId, yearId)
-  const fees = canSeeMoney ? finance.data : null
+  const yearLabel = useHomeYearLabel(year)
+  const finance = useFinanceSummary(canSeeMoney ? schoolId : null, year?.name)
+  const snapshot = useAcademicsSnapshot(schoolId, year?.yearId)
+  const fees = canSeeMoney ? finance.data?.year : null
   const enrolled = snapshot.totalEnrolled
   const avg = trend.avg == null ? null : formatRate(trend.avg, i18n.language)
 
@@ -187,8 +191,9 @@ function YearSoFar({ schoolId, yearId, canSeeMoney, trend, sectionRef }: {
               <YearTile href="/finance">
                 <AreaTile area="finance" icon={Wallet}>
                   <TileLabel>{t('phone.today.feesCollected')}</TileLabel>
+                  <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('homeV2.scope.thisSchoolYear', { year: yearLabel })}</p>
                   <p className="m-0 text-base font-semibold leading-snug">
-                    {t('phone.today.feesOfBilled', { collected: money(fees.totalCollected), billed: money(fees.totalInvoiced) })}
+                    {t('phone.today.feesOfBilled', { collected: money(fees.collected), billed: money(fees.billed) })}
                   </p>
                   {fees.overdue > 0 && (
                     <p className="m-0 text-sm text-[rgb(var(--state-warning-fg))]">{t('phone.today.overdue', { amount: money(fees.overdue) })}</p>
@@ -227,7 +232,7 @@ export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 
   const { data: year } = useHomeAcademicYear(schoolId)
   const yearId = year?.yearId
   const today = useTodayAttendanceSummary(schoolId, yearId)
-  const finance = useFinanceSummary(canSeeMoney ? schoolId : null)
+  const finance = useFinanceSummary(canSeeMoney ? schoolId : null, year?.name)
   const moment = topMoment({ attendance: today })
   const [yearRef, yearInView] = useInView<HTMLElement>()
   // The done card draws the 30-day line, so that moment reads the trend at once.
@@ -249,7 +254,7 @@ export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 
       {persona === 'admin' ? <AdminAlsoNow alerts={alerts} /> : <AlsoNow alerts={alerts} />}
       <YearSoFar
         schoolId={schoolId}
-        yearId={yearId}
+        year={year}
         canSeeMoney={canSeeMoney}
         trend={{ values: rates, avg: trend.summary?.avg ?? null }}
         sectionRef={yearRef}

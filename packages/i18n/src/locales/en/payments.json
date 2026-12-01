@@ -3643,7 +3643,8 @@
   "overviewPage": {
     "phone": {
       "title": "Finance",
-      "caption": "year {{year}}",
+      "caption": "{{school}} · School year {{year}}",
+      "captionYear": "School year {{year}}",
       "search": "Find a student to take a payment",
       "collected": "Collected this year",
       "ofBilled": "of {{amount}} billed",

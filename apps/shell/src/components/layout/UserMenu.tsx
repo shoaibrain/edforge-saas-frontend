@@ -149,7 +149,7 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
     <Popover className="relative">
       <PopoverButton
         aria-label={label}
-        className="ml-1 flex flex-shrink-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
+        className="ml-1 flex flex-shrink-0 items-center justify-center rounded-full md:max-lg:h-11 md:max-lg:w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
       >
         {avatar}
       </PopoverButton>

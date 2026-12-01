@@ -11,28 +11,17 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, GroupedList, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary } from '@edforge/finance-services'
-import type { DashboardSummary } from '@edforge/types'
+import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary, yearMoneyOf } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { receivedOf, yearBilledOf, type OverviewSearch } from '../../lib/finance'
+import { useActiveSchoolName } from '../../hooks/useActiveSchoolName'
+import { receivedOf, type OverviewSearch } from '../../lib/finance'
 import { TakePaymentLink } from '../../components/shared/TakePaymentLink'
 
 const CARD = 'rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5'
-
-/** What is owed on the year's invoices by age: not due yet, overdue, and more than 60 days late. */
-function owedByAge(aging: DashboardSummary['agingReport']) {
-  const sum = (rows: typeof aging) => rows.reduce((n, b) => n + b.amount, 0)
-  const over60 = aging.filter((b) => b.minDays > 60)
-  return {
-    notDue: sum(aging.filter((b) => b.maxDays === 0)),
-    overdue: sum(aging.filter((b) => b.minDays >= 1)),
-    over60: { count: over60.reduce((n, b) => n + b.count, 0), amount: sum(over60) },
-  }
-}
 
 export function PhoneOverview() {
   const { t, i18n } = useTranslation('payments')
@@ -41,6 +30,7 @@ export function PhoneOverview() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as OverviewSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const schoolName = useActiveSchoolName(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -57,8 +47,7 @@ export function PhoneOverview() {
   const go = (to: string, extra?: Record<string, unknown>) => () => void navigate({ to, search: (extra ?? {}) as never })
   const yearLabel = year ? labelOf(year) : ''
   const server = settingsReady ? yearSummary.data : undefined
-  const billed = server ? yearBilledOf(server) : null
-  const owed = server ? owedByAge(server.agingReport ?? []) : null
+  const owed = server ? yearMoneyOf(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const drafts = server?.draftTotals?.count ?? 0
 
@@ -77,18 +66,18 @@ export function PhoneOverview() {
       <MobilePageFrame
         chrome="root"
         title={k('title')}
-        caption={yearLabel ? k('caption', { year: yearLabel }) : undefined}
+        caption={yearLabel ? (schoolName ? k('caption', { school: schoolName, year: yearLabel }) : k('captionYear', { year: yearLabel })) : undefined}
         trailing={<TakePaymentLink label={t('overviewPage.takePayment')} />}
         accessory={<SearchBar value="" onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={k('search')} />}
         state={yearsQuery.isError ? 'error' : 'ready'}
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {billed && owed ? (
+        {owed ? (
           <section aria-label={k('collected')} className={CARD}>
             <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('collected')}</p>
-            <p className="m-0 text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{formatShort(billed.paid)}</p>
-            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('ofBilled', { amount: formatShort(billed.billed) })}</p>
+            <p className="m-0 text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{formatShort(owed.collected)}</p>
+            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('ofBilled', { amount: formatShort(owed.billed) })}</p>
             {(owed.notDue > 0 || owed.overdue > 0) && (
               <p className="m-0 mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
                 {owed.notDue > 0 && <span className="text-[rgb(var(--text-secondary))]">{k('notDue', { amount: formatShort(owed.notDue) })}</span>}

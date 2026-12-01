@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
 import { schoolRow } from '@/test/personas'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 
 const navigate = vi.hoisted(() => vi.fn())
 const state = vi.hoisted(() => ({
@@ -151,6 +151,40 @@ describe('Today header — the school is the title', () => {
     state.pathname = '/settings/security'
     show()
     expect(within(banner()).queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Landscape title beside the inline tabs (L-05)', () => {
+  afterEach(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  const box = (heading: HTMLElement) => heading.parentElement as HTMLElement
+
+  it('Today keeps at least 7rem for the school before the tabs, in Nepali too', async () => {
+    setLandscapePhone()
+    await initI18n().changeLanguage('ne')
+    show(true)
+    const h1 = within(banner()).getByRole('heading', { level: 1 })
+    expect(box(h1)).toHaveClass('min-w-28', 'flex-none', 'max-w-[40%]')
+    expect(box(h1)).not.toHaveClass('min-w-0')
+  })
+
+  it('a root page title keeps at least 7rem before the tabs, in Nepali too', async () => {
+    setLandscapePhone()
+    await initI18n().changeLanguage('ne')
+    state.pathname = '/finance'
+    render(<PhoneHeader landscape showTabs chrome={{ chrome: 'root', title: 'वित्त', hideTabBar: false }} />)
+    const h1 = within(banner()).getByRole('heading', { level: 1, name: 'वित्त' })
+    expect(h1).toHaveClass('truncate')
+    expect(box(h1)).toHaveClass('min-w-28', 'flex-none', 'max-w-[40%]')
+    expect(within(banner()).getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+  })
+
+  it('in portrait the root title keeps its large wrapping style', () => {
+    state.pathname = '/finance'
+    render(<PhoneHeader landscape={false} showTabs chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />)
+    expect(within(banner()).getByRole('heading', { level: 1, name: 'Finance' })).not.toHaveClass('truncate')
   })
 })
 
