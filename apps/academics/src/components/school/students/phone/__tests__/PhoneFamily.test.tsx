@@ -56,7 +56,7 @@ describe('One family on a phone (S4)', () => {
     expect(screen.getByRole('link', { name: 'Families' })).toHaveAttribute('href', '/academics/students?tab=families')
     const children = screen.getByRole('region', { name: 'Children' })
     expect(await within(children).findByText('Grade 5 · No. 007')).toBeInTheDocument()
-    expect(within(children).getByRole('link', { name: /Sunita Tamang/ })).toHaveAttribute('href', '/academics/students/s2')
+    expect(within(children).getByRole('link', { name: /Sunita Tamang/ })).toHaveAttribute('href', '/academics/students/s2?family=f2')
     expect(screen.getByText('2 children · 2 guardians')).toBeInTheDocument()
 
     const parents = screen.getByRole('region', { name: 'Guardians' })
