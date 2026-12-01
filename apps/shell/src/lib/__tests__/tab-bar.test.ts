@@ -56,6 +56,12 @@ describe('matchActiveTab', () => {
     expect(matchActiveTab(path, layout)).toBe(expected)
   })
 
+  it('a one-school admin’s Your school (/schools) belongs to Today; with a Schools tab it is that tab', () => {
+    expect(matchActiveTab('/schools', layout)).toBe('home')
+    const admin: TabItem[] = [HOME, { id: 'schools', label: 'Schools', href: '/schools', icon: Home }]
+    expect(matchActiveTab('/schools', { tabs: admin, more: [] })).toBe('schools')
+  })
+
   it('a route behind More marks the More tab', () => {
     const parent = deriveTabs(HOME, visible('home-parent'))
     const hidden = parent.more[0]

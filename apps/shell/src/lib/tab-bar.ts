@@ -49,7 +49,8 @@ export function matchActiveTab(pathname: string, layout: TabLayout): string | nu
   const best = [...layout.tabs, ...layout.more]
     .filter(owns)
     .sort((a, b) => pathOf(b.href).length - pathOf(a.href).length)[0]
-  if (!best) return null
+  // A one-school admin's "Your school" opens from Today's title and has no tab of its own.
+  if (!best) return pathname === '/schools' ? 'home' : null
   return layout.tabs.includes(best) ? best.id : 'more'
 }
 

@@ -1,27 +1,29 @@
 /**
  * The four phone Today homes (#717 §10.2): no greeting, the one action on the
- * brand card, read-only snapshots, money only for people who may see billing.
+ * moment card, read-only snapshots, money only for people who may see
+ * billing. Principal and admin Today follow plan A2 T1: the school's moment,
+ * Also now, and this year so far with amounts only (D1).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
-import { SCHOOLS, schoolRow } from '@/test/personas'
+import { SCHOOLS } from '@/test/personas'
 
 const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
-const choose = vi.hoisted(() => vi.fn())
+const trendEnabled = vi.hoisted(() => [] as boolean[])
 const getStudentAccounts = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
   teacherSections: [] as unknown[],
   attendanceItems: [] as unknown[],
-  today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
+  today: { status: 'ready', taken: 0, total: 0, rate: null, notMarked: [] } as Record<string, unknown>,
+  trend: [] as number[],
   canSeeMoney: true,
   finance: null as Record<string, unknown> | null,
   collected: null as Record<string, unknown> | null,
   alerts: [] as unknown[],
   signals: [] as unknown[],
-  schools: [] as unknown[],
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
@@ -41,21 +43,17 @@ vi.mock('../../../../hooks/useHomeData', () => ({
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
+  useTodayAttendanceSummary: () => data.today,
+  useHomeAttendanceTrend: (_schoolId: string, enabled: boolean) => {
+    trendEnabled.push(enabled)
+    const chartData = enabled ? data.trend.map((rate) => ({ rate })) : []
+    return { chartData, summary: chartData.length ? { avg: data.trend.reduce((a, b) => a + b, 0) / data.trend.length } : null }
+  },
   useAcademicsSnapshot: () => ({ totalEnrolled: 655, activeSections: 18 }),
   useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null }),
   useHomeAlerts: () => ({ alerts: data.alerts }),
 }))
 vi.mock('../../../../hooks/useAccessSignals', () => ({ useAccessSignals: () => data.signals }))
-vi.mock('../../../../hooks/useSchoolChoices', () => ({
-  useSchoolChoices: () => ({
-    schools: data.schools,
-    activeSchool: data.schools.find((s) => (s as { id: string }).id === SCHOOL),
-    activeSchoolId: SCHOOL,
-    isTransitioning: false,
-    choose,
-  }),
-}))
-
 import { PhoneToday } from '../PhoneToday'
 
 const section = (id: string, sectionName: string, currentEnrollment: number) => ({
@@ -90,13 +88,14 @@ beforeEach(() => {
     { sectionId: 'sec-5a', name: 'Class 5 A', status: 'pending', studentCount: 41, recordedCount: 0 },
     { sectionId: 'sec-6b', name: 'Class 6 B', status: 'taken', studentCount: 38, recordedCount: 38 },
   ]
-  data.today = { status: 'ready', taken: 14, total: 18, rate: 93.2 }
+  data.today = { status: 'ready', taken: 14, total: 18, rate: 93.2, notMarked: [] }
+  data.trend = []
+  trendEnabled.length = 0
   data.canSeeMoney = true
-  data.finance = { outstanding: 420000, overdue: 90000, collectionRate: 80, recentPayments: [] }
+  data.finance = { outstanding: 420000, overdue: 90000, collectionRate: 80, totalCollected: 1460000, totalInvoiced: 2150000, recentPayments: [] }
   data.collected = { netCollected: 45000, completed: { count: 12, amount: 45000 }, partiallyRefunded: { count: 0 } }
   data.alerts = []
   data.signals = []
-  data.schools = [schoolRow('scoggins'), schoolRow('himalayan'), schoolRow('goldenGate')]
 })
 
 describe('Teacher Today', () => {
@@ -135,61 +134,126 @@ describe('Teacher Today', () => {
 })
 
 describe('Principal Today', () => {
-  it('opens on the school’s morning and the classes still to mark', () => {
+  it('opens on the attendance moment: the classes marked, the rate, one way to the rest', () => {
     show('principal')
-    expect(screen.getByText('Your school this morning')).toBeInTheDocument()
+    expect(screen.getByText('Now · attendance')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '14 of 18 classes marked' })).toBeInTheDocument()
     expect(screen.getByText('93.2% present')).toBeInTheDocument()
-    expect(screen.getByText('14 of 18 classes marked')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See the 4 classes not marked' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
+    expect(screen.getByRole('img', { name: '14 of 18 classes marked' })).toBeInTheDocument()
+    const see = screen.getByRole('link', { name: 'See the 4 classes' })
+    expect(see).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
+    fireEvent.click(see)
+    expect(navigate).toHaveBeenCalledWith({ href: '/academics/classrooms?tab=attendance' })
+    expect(screen.queryByText('Your school this morning')).not.toBeInTheDocument()
   })
 
-  it('shows the school at a glance, money included for someone who may see billing', () => {
+  it('adds the usual rate once the 30-day trend is in', () => {
+    data.trend = [90, 91, 95]
     show('principal')
-    expect(screen.getByRole('link', { name: /Collected today\s*NPR 45000/ })).toHaveAttribute('href', '/finance/payments')
-    expect(screen.getByRole('link', { name: /Owed now\s*NPR 420000/ })).toHaveAttribute('href', '/finance/accounts?chip=owes')
-    expect(screen.getByRole('link', { name: /Students enrolled\s*655/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Open classrooms\s*18/ })).toBeInTheDocument()
+    expect(screen.getByText('93.2% present · usually 91.0%')).toBeInTheDocument()
+  })
+
+  it('every class marked: the day’s rate and the 30-day line, read at once', () => {
+    data.today = { status: 'ready', taken: 18, total: 18, rate: 94, notMarked: [] }
+    data.trend = [90, 91, 92]
+    show('principal')
+    expect(screen.getByRole('heading', { level: 2, name: '94.0% present today' })).toBeInTheDocument()
+    expect(screen.getByText('Usually 91.0%')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Attendance over the last 30 days, usually 91.0%' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: "See today's attendance" })).toBeInTheDocument()
+  })
+
+  it('a quiet day says so, with no action', () => {
+    data.today = { status: 'ready', taken: 0, total: 0, rate: null, notMarked: [] }
+    show('principal')
+    expect(screen.getByRole('heading', { name: 'Nothing needs you right now' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /See the/ })).not.toBeInTheDocument()
+  })
+
+  it('while today loads, the card is a skeleton in its own shape, with no numbers', () => {
+    data.today = { status: 'loading', taken: 0, total: 0, rate: null, notMarked: [] }
+    show('principal')
+    expect(screen.getByRole('status', { name: 'Loading today' })).toBeInTheDocument()
+    expect(screen.queryByText(/classes marked/)).not.toBeInTheDocument()
+  })
+
+  it('a day with no school says so instead of an empty card', () => {
+    data.today = { status: 'no_school', taken: 0, total: 0, rate: null, notMarked: [] }
+    show('principal')
+    expect(screen.getByText('No school today')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /See the/ })).not.toBeInTheDocument()
+  })
+
+  it('this year so far: fees collected of billed in amounts, never a percentage, and the students', () => {
+    data.trend = [90, 92]
+    show('principal')
+    const year = screen.getByRole('region', { name: 'This year so far' })
+    const fees = within(year).getByRole('link', { name: /Fees collected/ })
+    expect(fees).toHaveAttribute('href', '/finance')
+    expect(within(fees).getByText('NPR 1460000 of NPR 2150000 billed')).toBeInTheDocument()
+    expect(within(fees).getByText('NPR 90000 overdue')).toBeInTheDocument()
+    expect(fees.textContent).not.toMatch(/%/)
+    const students = within(year).getByRole('link', { name: /Students/ })
+    expect(students).toHaveAttribute('href', '/academics/students')
+    expect(within(students).getByText('655')).toBeInTheDocument()
+    expect(within(students).getByText('in 18 classrooms')).toBeInTheDocument()
+    expect(within(students).getByText('91.0% attendance, 30 days')).toBeInTheDocument()
   })
 
   it('leaves money out for someone who may not see billing', () => {
     data.canSeeMoney = false
     show('principal')
-    expect(screen.queryByText('Collected today')).not.toBeInTheDocument()
-    expect(screen.queryByText('Owed now')).not.toBeInTheDocument()
+    expect(screen.queryByText('Fees collected')).not.toBeInTheDocument()
   })
 
-  it('lists what to check, read-only links into existing screens', () => {
-    data.alerts = [{ id: 'a1', severity: 'critical', title: '12 students below 75% attendance', href: '/academics/students?check=low_attendance', module: 'academics' }]
+  it('reads the 30-day trend only once the year tiles come near the screen', () => {
+    const observe = vi.fn()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = observe
+        disconnect() {}
+      },
+    )
+    try {
+      show('principal')
+      expect(observe).toHaveBeenCalled()
+      expect(trendEnabled.every((enabled) => enabled === false)).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('Also now: at most three rows, each a link with its description in full', () => {
+    data.alerts = [
+      { id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', description: 'Collection rate 80.0%', href: '/finance/billing', module: 'finance' },
+      { id: 'a2', severity: 'warning', title: '12 students below 75% attendance', description: 'Today 93.2% · 30-day average 91.0%', href: '/academics/students?check=low_attendance', module: 'academics' },
+      { id: 'a3', severity: 'warning', title: 'Third', href: '/a', module: 'academics' },
+      { id: 'a4', severity: 'warning', title: 'Fourth', href: '/b', module: 'academics' },
+    ]
     show('principal')
-    const row = screen.getByRole('link', { name: /12 students below 75% attendance/ })
+    const also = screen.getByRole('region', { name: 'Also now' })
+    expect(within(also).getAllByRole('listitem')).toHaveLength(3)
+    const row = within(also).getByRole('link', { name: /12 students below 75% attendance/ })
     expect(row).toHaveAttribute('href', '/academics/students?check=low_attendance')
-    expect(within(row).getByText('Urgent')).toBeInTheDocument()
-  })
-
-  it('a day with no school says so instead of an empty card', () => {
-    data.today = { status: 'no_school', taken: 0, total: 0, rate: null }
-    show('principal')
-    expect(screen.getByText('No school today')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /classes not marked/ })).not.toBeInTheDocument()
+    expect(within(row).getByText('Today 93.2% · 30-day average 91.0%')).not.toHaveClass('truncate')
+    expect(within(also).getByText('Urgent')).toBeInTheDocument()
+    expect(within(also).queryByText('Fourth')).not.toBeInTheDocument()
   })
 })
 
 describe('Organization admin Today', () => {
-  it('names the school and how many there are, and switches to another school in one tap', () => {
+  it('shows the school’s moment and no list of other schools (they live in the Schools tab)', () => {
     show('admin')
-    expect(screen.getByText('Scoggins Middle School this morning')).toBeInTheDocument()
-    expect(screen.getByText('3 schools')).toBeInTheDocument()
-    const others = screen.getByRole('region', { name: 'Your other schools' })
-    expect(within(others).queryByText('Scoggins Middle School')).not.toBeInTheDocument()
-    fireEvent.click(within(others).getByRole('button', { name: /Himalayan Model School/ }))
-    expect(choose).toHaveBeenCalledWith(SCHOOLS.himalayan.id)
+    expect(screen.getByRole('heading', { level: 2, name: '14 of 18 classes marked' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your other schools' })).not.toBeInTheDocument()
   })
 
-  it('shows the access checks', () => {
+  it('adds the access checks to Also now', () => {
     const onAction = vi.fn()
     data.signals = [{ id: 's1', severity: 'warn', domain: 'Access', title: '2 invitations expired', description: 'Send them again', fix: { label: 'Review', onAction } }]
     show('admin')
-    fireEvent.click(screen.getByRole('button', { name: /2 invitations expired/ }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Also now' })).getByRole('button', { name: /2 invitations expired/ }))
     expect(onAction).toHaveBeenCalled()
   })
 })

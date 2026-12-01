@@ -18,6 +18,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
+import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { usePathname } from '../../hooks/useSidebarModule'
 import { getHomeModuleForSchoolRole, getModuleConfig } from '../../config/sidebar-modules'
 import { deriveTabs, matchActiveTab, remoteForPath, type TabItem } from '../../lib/tab-bar'
@@ -36,7 +37,8 @@ function useTabLayout() {
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const role = user && activeSchoolId ? user.assignments[activeSchoolId] ?? null : null
   const persona = phonePersona(user, activeSchoolId)
-  const groups = useSecureNavGroups(persona ? [personaTabGroup(persona)] : getModuleConfig(getHomeModuleForSchoolRole(role)).groups)
+  const { schools } = useSchoolChoices()
+  const groups = useSecureNavGroups(persona ? [personaTabGroup(persona, schools.length)] : getModuleConfig(getHomeModuleForSchoolRole(role)).groups)
   if (persona) {
     const tabs: TabItem[] = groups
       .flatMap((g) => g.items)

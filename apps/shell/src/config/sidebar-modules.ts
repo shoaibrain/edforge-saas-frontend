@@ -118,6 +118,7 @@ export type SidebarModule =
   | 'analytics'
   | 'parent-portal'
   | 'student-portal'
+  | 'schools'
 
 // ============================================================================
 // HOME MODULE - Admin/Staff/Teacher dashboard navigation
@@ -747,6 +748,18 @@ const parentPortalModule: ModuleConfig = {
 }
 
 // ============================================================================
+// SCHOOLS - the organization admin's Schools hub on phones (#717 §11.7).
+// No sections: the hub is one screen, and desktop redirects to Settings.
+// ============================================================================
+
+const schoolsModule: ModuleConfig = {
+  id: 'schools',
+  title: 'Schools',
+  icon: Building2,
+  groups: [],
+}
+
+// ============================================================================
 // MODULE REGISTRY
 // ============================================================================
 
@@ -761,6 +774,7 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   analytics: analyticsModule,
   'student-portal': studentPortalModule,
   'parent-portal': parentPortalModule,
+  schools: schoolsModule,
 }
 
 
@@ -825,6 +839,7 @@ export function detectModuleFromPath(pathname: string): SidebarModule {
   if (pathname.startsWith('/analytics')) return 'analytics'
   if (pathname.startsWith('/student-portal')) return 'student-portal'
   if (pathname.startsWith('/parent-portal')) return 'parent-portal'
+  if (pathname === '/schools' || pathname.startsWith('/schools/')) return 'schools'
   return 'home'
 }
 

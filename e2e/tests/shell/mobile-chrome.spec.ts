@@ -43,9 +43,11 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home reads Today and the date, with no greeting @phone', async ({ page }) => {
+  test('Home’s title is the school, named "Today, {school}" for screen readers, with no greeting @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible()
+    const title = page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today, / })
+    await expect(title).toBeVisible()
+    await expect(title).not.toHaveText(/^Today/)
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
     await expect(page.locator('[data-page="phone-today"]')).toBeVisible()
   })
