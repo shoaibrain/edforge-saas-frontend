@@ -18,6 +18,7 @@ import {
 import { createRemoteRouter } from '../remote-router'
 
 const routers: AnyRouter[] = []
+const notFoundRenders: string[] = []
 
 function financeRouter() {
   const root = createRootRoute({ component: () => <Outlet /> })
@@ -35,7 +36,10 @@ function financeRouter() {
   const router = createRemoteRouter({
     routeTree: tree,
     basepath: '/finance',
-    defaultNotFoundComponent: () => <p>Finance not found</p>,
+    defaultNotFoundComponent: () => {
+      notFoundRenders.push(window.location.pathname)
+      return <p>Finance not found</p>
+    },
   })
   routers.push(router)
   return router
@@ -61,6 +65,7 @@ async function settle() {
 }
 
 afterEach(() => {
+  notFoundRenders.length = 0
   cleanup()
   while (routers.length) routers.pop()!.history.destroy()
 })
@@ -110,6 +115,20 @@ describe('createRemoteRouter', () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe('/settings/preferences?view=topics')
     expect(screen.queryByText('Finance trap')).toBeNull()
     expect(screen.queryByText('Finance not found')).toBeNull()
+  })
+
+  it('a remote that last loaded a shell path never flashes its 404 when it mounts again on its own path', async () => {
+    window.history.replaceState(null, '', '/settings/preferences')
+    const remote = financeRouter()
+    const first = render(<RouterProvider router={remote} />)
+    await settle()
+    first.unmount()
+
+    window.history.pushState(null, '', '/finance/payments')
+    render(<RouterProvider router={remote} />)
+    await screen.findByText('Finance payments')
+    await settle()
+    expect(notFoundRenders).toEqual([])
   })
 
   it('still routes, links and 404s inside its own basepath', async () => {

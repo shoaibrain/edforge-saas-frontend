@@ -11,8 +11,8 @@
  *   redirect while the shell takes the page over;
  * - it reads one as a path no route matches and writes it back unchanged, so
  *   mounting on it leaves the URL alone;
- * - its not-found page renders nothing there, because the shell owns it, even
- *   when its history has not yet heard the shell's back.
+ * - its not-found page renders nothing there, because the shell owns it, nor
+ *   while it is still loading its own path after one.
  */
 import { createElement, type ComponentType } from 'react'
 import {
@@ -20,8 +20,8 @@ import {
   createRouter,
   joinPaths,
   trimPath,
-  useLocation,
   useRouter,
+  useRouterState,
   type AnyRoute,
   type RouterConstructorOptions,
   type RouterHistory,
@@ -68,10 +68,10 @@ export function createRemoteRouter<TRouteTree extends AnyRoute>(options: RemoteR
 
   function RemoteNotFound() {
     const router = useRouter()
-    const outside = useLocation({ select: (location) => isOutside(location.pathname) })
-    // The shell can remount this remote inside its own popstate handler, before this
-    // history hears the pop: its location is still the shell page just left.
-    if (outside || !owns(router.history.location.pathname)) return null
+    // Mounting again on its own path, the router first renders the not-found match it
+    // committed for the shell page it last saw, while it loads the new one: wait for it.
+    const hide = useRouterState({ select: (state) => state.status === 'pending' || isOutside(state.location.pathname) })
+    if (hide || !owns(router.history.location.pathname)) return null
     return createElement(NotFound)
   }
 
