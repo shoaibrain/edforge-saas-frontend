@@ -17,7 +17,9 @@ function leaves(node: unknown, prefix = ''): Array<[string, string]> {
   return Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
 }
 
-const withCount = (template: string, count: number) => template.replace(/\{\{count\}\}/g, String(count))
+/** `{{count}}` as written; `{{count, number}}` in the language's own digits (१, २ in Nepali). */
+const withCount = (template: string, count: number, lng: string) =>
+  template.replace(/\{\{count\}\}/g, String(count)).replace(/\{\{count, number\}\}/g, new Intl.NumberFormat(lng).format(count))
 
 describe('plural keys', () => {
   beforeAll(() => {
@@ -34,8 +36,8 @@ describe('plural keys', () => {
           const base = pluralKey.slice(0, -'_other'.length)
           const singular = strings.get(`${base}_one`) ?? strings.get(base)
           expect(singular, `${lng}/${ns}:${base} has no singular`).toBeDefined()
-          expect(i18n.t(base, { ns, lng, count: 1 })).toBe(withCount(singular!, 1))
-          expect(i18n.t(base, { ns, lng, count: 2 })).toBe(withCount(strings.get(pluralKey)!, 2))
+          expect(i18n.t(base, { ns, lng, count: 1 })).toBe(withCount(singular!, 1, lng))
+          expect(i18n.t(base, { ns, lng, count: 2 })).toBe(withCount(strings.get(pluralKey)!, 2, lng))
         }
       })
     }
