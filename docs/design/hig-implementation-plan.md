@@ -486,7 +486,7 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
 - **Landscape (TD-12):** the card takes at most half the height.
 - **"Also now":** up to three rows from `useHomeAlerts` (`useHomeData.ts:212-290`). "Staff away" appears only if one cheap leave read exists for the shell; otherwise it is left out.
 - **"This year so far":** two `AreaTile`s.
-  - Fees collected (finance) comes from `useFinanceSummary`. It sits behind `useCanAccess('billing')`, and the percentage waits on D1.
+  - Fees collected (finance) comes from `useFinanceSummary`. It sits behind `useCanAccess('billing')`. It shows amounts only, "NPR 14.6 lakh of 21.5 lakh billed", with no percentage (D1); the "68%" in the PNG is not built.
   - Students (academics) comes from `useAcademicsSnapshot`, plus 30-day attendance from `useHomeAttendanceTrend`. That read is lazy, behind `useInView`.
 - **TD-07:** the admin's "Your other schools" list is replaced by the Schools tab.
 - **TD-13:** "To check" descriptions wrap in `ne`.
@@ -498,7 +498,7 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
   - `detectModuleFromPath` (`sidebar-modules.ts:820-829`) needs a `schools` entry, so the root header has a title.
 - **Content:**
   - Search, then a sentence ("4 of 5 schools marked · 92% present").
-  - One `MobileCardRow` per school: monogram, name, then a line with an attendance `Ring`, the 7-day `Sparkline` and the collected `Ring` (with billing access), then the school's top moment.
+  - One `MobileCardRow` per school: monogram, name, then a line with an attendance `Ring`, the 7-day `Sparkline` and, with billing access, the amount collected of billed in words (no ring or percentage, D1), then the school's top moment.
   - A "N still setting up" row.
   - "Run your organization" rows: Add a school, plus the two marked Coming.
   - Tapping a school makes it active and pushes `/academics` with "‹ Schools".
@@ -540,7 +540,7 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
 - **Branch first:** branch before the nine hooks at `:59-71`. The phone screen must not start the four whole-school drains.
 - **Header (root chrome):** caption "{school} · year 2083", title Finance, trailing "Take a payment" (+).
 - **Search:** `SearchBar` "Find a student" → `/finance/accounts?search=` (the existing `PhoneAccounts`).
-- **Year card:** "Collected this year · NPR 14.6 lakh · of 21.5 lakh billed", then "not due yet" and "overdue" from the server `agingReport`. A bar or percentage waits on D1.
+- **Year card:** "Collected this year · NPR 14.6 lakh · of 21.5 lakh billed", then "not due yet" and "overdue" from the server `agingReport`. No bar or percentage (D1).
 - **Today card:** "Today · NPR 42,000 · 9 payments" from `usePaymentsSummary(today)`. Faces, "last at" and the method split need the payment drain, so they are left out on phones.
 - **Needs you:** only rows the server summaries can count. "Families more than 60 days late" is counted per student today (`needs-you.ts:43-46`), so label it "students", not "families".
 - **Section rows:** Payments, Invoices, Student accounts.
@@ -830,13 +830,15 @@ Wave M3 already delivered `PhoneStudents`, the students list (`components/school
 
 ### 5.2 Decisions
 
-| # | Decision | Default until decided |
+The owner decided all five on 1 Dec 2026, each as recommended.
+
+| # | Question | Decision |
 | --- | --- | --- |
-| D1 | **Collected as a percentage of billed.** The designs show "68%" and a bar. Finance code has a rule that money received is never divided by money billed (`apps/finance/src/lib/finance/overview-view.ts:11`), because receipts include advances and previous dues. | Show "NPR 14.6 lakh of 21.5 lakh billed" with no percentage and no bar (T1, M1, T2) |
-| D2 | **Report card button.** "Download PDF" (needs an endpoint) or "Print" (exists). | "Print report card" |
-| D3 | **Void on desktop too.** Replace `VoidPaymentDialog` with the same alert on desktop. | Yes, in A3 (removes a hand-rolled overlay; same behaviour) |
-| D4 | **The Guardians list.** Remove the desktop Guardians tab now, or after BE-01. | Desktop keeps it; phones never show it |
-| D5 | **Where the arrangement is saved.** | `localStorage` per user and school |
+| D1 | **Collected as a percentage of billed.** The designs show "68%" and a bar on T1, M1 and T2. Finance code has a rule that money received is never divided by money billed (`apps/finance/src/lib/finance/overview-view.ts:11`), because receipts include advances and earlier years' dues. | **Amounts only:** "NPR 14.6 lakh of 21.5 lakh billed", with no percentage, bar or ring. The "68%" in the PNGs is not built. |
+| D2 | **Report card button on E5.** "Download PDF" needs an endpoint; "Print" exists. | **"Print report card"**, using the existing print window. It becomes "Download" once a PDF endpoint exists. |
+| D3 | **Void on desktop too.** | **The same alert everywhere.** `VoidPaymentDialog` is replaced on desktop in A3 and deleted. |
+| D4 | **The desktop Guardians tab.** | **Kept until the family spike** (shoaibrain/edforge#1602) settles the model; phones never show it. |
+| D5 | **Where each person's Academics arrangement is saved.** | **On the device** (`localStorage`, per user and school), moving to the server once `UserPreferences` has a field. |
 
 ---
 

@@ -83,6 +83,7 @@ Every name, school and number is made up. These are design references, not produ
   - Values the organization sets (date order, clock on G2; the locked four on G6) are plain rows with no chevron, so nothing looks tappable that isn't.
   - Segment labels stay short ("Daily", not "Daily summary"); the line under the control says what the choice does.
   - The short name (G4) waits on the backend field (TD-06). Until then the sheet shows only the full name and the §11.5 rule 2 sizing applies.
+- **Owner decisions (1 Dec 2026, [plan §5.2](../../hig-implementation-plan.md#52-decisions)).** Collected shows as amounts only: build "NPR 14.6 lakh of 21.5 lakh billed" in place of the "68%", bar or ring on T1, M1 and T2. E5's button is "Print report card". Voiding uses the same alert on desktop.
 - **Data gaps.** Insights that need data the backend doesn't send yet are listed in §11.4 (data honesty) and TD-06. Build the rest, and show a gap as plain absence, never as a fake number.
 
 ## Feedback rounds
