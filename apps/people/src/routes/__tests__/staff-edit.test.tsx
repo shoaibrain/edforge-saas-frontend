@@ -245,16 +245,14 @@ describe('Edit staff', () => {
 
   it('asks before Cancel drops unsaved changes', async () => {
     const user = userEvent.setup()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderPage()
     await user.type(await screen.findByLabelText(/First name/), 'a')
     await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
-    expect(confirm).toHaveBeenCalled()
+    await user.click(within(await screen.findByRole('alertdialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Keep editing' }))
     expect(navigate).not.toHaveBeenCalled()
-    confirm.mockReturnValue(true)
     await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    await user.click(within(await screen.findByRole('alertdialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'staff-1' }, search: {} })
-    confirm.mockRestore()
   })
 
   it('shows the government register only where the school is PABSON', async () => {

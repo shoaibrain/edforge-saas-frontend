@@ -3,12 +3,12 @@
  * is missing), today (a chip and when it ends), classrooms and students, set
  * up, login (and how long ago the invite went). A row opens the quick look
  * (`?sel=`); the box selects it for the dock. Fifteen at a time, then
- * "Show N more". Cards (or a phone) show the same people as cards.
+ * "Show N more". Cards show the same people as cards; phones use PhoneStaff.
  */
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { cn, useIsPhone } from '@edforge/ui'
+import { cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { PersonRow } from '../../lib/people'
 import { Chip, LoginChip, PersonCell, ReadyDots, TodayChip } from '../people-ui/parts'
@@ -44,7 +44,7 @@ function Classrooms({ row }: { row: PersonRow }) {
       </span>
     )
   }
-  if (row.readiness.classrooms === false) return <Chip hue="violet">{t('staffList.row.noClassroom')}</Chip>
+  if (row.readiness.classrooms === false) return <Chip tone="warning">{t('staffList.row.noClassroom')}</Chip>
   return <span className="text-[rgb(var(--text-tertiary))]">—</span>
 }
 
@@ -91,7 +91,6 @@ export function StaffList(p: {
   cards?: boolean
 }) {
   const { t, i18n } = useTranslation('people')
-  const phone = useIsPhone()
   const n = (v: number) => localDigits(v, i18n.language)
   const visible = p.rows.slice(0, p.shown)
   const more = p.rows.length - visible.length
@@ -126,10 +125,10 @@ export function StaffList(p: {
       )}
     </div>
   )
-  if (p.cards || phone) {
+  if (p.cards) {
     return (
       <div className="flex flex-col gap-3">
-        <ul className={cn('grid gap-3 text-sm', phone ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 2xl:grid-cols-3')} aria-label={t('staffList.table.caption')}>
+        <ul className={'grid grid-cols-1 gap-3 text-sm md:grid-cols-2 2xl:grid-cols-3'} aria-label={t('staffList.table.caption')}>
           {visible.map((r) => (
             <li key={r.id}>
               <button
@@ -139,7 +138,7 @@ export function StaffList(p: {
                 aria-current={p.selectedId === r.id || undefined}
                 className={cn(
                   'flex h-full min-h-11 w-full flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-left hover:border-[rgb(var(--border-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-                  p.selectedId === r.id && 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)/0.45)]',
+                  p.selectedId === r.id && 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.45)]',
                 )}
               >
                 <span className="flex flex-col">
@@ -150,7 +149,7 @@ export function StaffList(p: {
                   <TodayChip today={r.today} compact />
                   {!p.directory && <SetUp row={r} />}
                 </span>
-                {!p.directory && !phone && (
+                {!p.directory && (
                   <span className="flex items-center justify-between gap-2 border-t border-[rgb(var(--border-secondary))] pt-2.5">
                     <Classrooms row={r} />
                     <LoginChip login={r.login} />
@@ -198,7 +197,7 @@ export function StaffList(p: {
                   onKeyDown={(e) => onKey(e, r)}
                   className={cn(
                     'cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    on && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))] hover:bg-[rgb(var(--crayon-teal-soft)/0.55)]',
+                    on && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft)/0.55)]',
                   )}
                 >
                   {p.checked && (

@@ -1,32 +1,34 @@
 /**
- * Leave on the People screens: the hue of each type, the words an archetype
- * uses for it, whether it counts as away, and working days in a range.
+ * Leave on the People screens: the chart series of each type, the words an
+ * archetype uses for it, whether it counts as away, and working days in a
+ * range.
  *
- * Red is never a leave type: it stays for danger (suspended, login off, left
- * but still signs in). Sick is orange.
+ * Leave types are chart series (`--chart-cat-*`), never status colours: red
+ * stays for danger (suspended, login off, left but still signs in).
  */
 import type { LeaveStatus, LeaveType } from '@aibrains/shared-types'
 
-export type LeaveHue = 'orange' | 'blue' | 'gold' | 'violet' | 'teal' | 'muted'
+export const LEAVE_SERIES = ['sick', 'casual', 'annual', 'long', 'training'] as const
+export type LeaveSeries = (typeof LEAVE_SERIES)[number] | 'other'
 
-const HUE: Record<LeaveType, LeaveHue> = {
-  sick: 'orange',
-  personal: 'blue',
-  annual: 'gold',
-  maternity: 'violet',
-  paternity: 'violet',
-  bereavement: 'violet',
-  family_medical: 'violet',
-  sabbatical: 'violet',
-  professional_development: 'teal',
-  unpaid: 'muted',
-  jury_duty: 'muted',
-  military: 'muted',
-  other: 'muted',
+const SERIES: Record<LeaveType, LeaveSeries> = {
+  sick: 'sick',
+  personal: 'casual',
+  annual: 'annual',
+  maternity: 'long',
+  paternity: 'long',
+  bereavement: 'long',
+  family_medical: 'long',
+  sabbatical: 'long',
+  professional_development: 'training',
+  unpaid: 'other',
+  jury_duty: 'other',
+  military: 'other',
+  other: 'other',
 }
 
-export function leaveHue(type: string): LeaveHue {
-  return HUE[type as LeaveType] ?? 'muted'
+export function leaveSeries(type: string): LeaveSeries {
+  return SERIES[type as LeaveType] ?? 'other'
 }
 
 /**

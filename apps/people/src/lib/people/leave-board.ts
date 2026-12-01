@@ -4,7 +4,7 @@
  * for an answer is never counted as away; it shows hatched on the strip.
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { addDays, covers, isHalfDay, isTaken, isWaiting, leaveHue, weekdayOf, workingDaysOff, type LeaveHue } from './leave'
+import { addDays, covers, isHalfDay, isTaken, isWaiting, leaveSeries, weekdayOf, workingDaysOff, type LeaveSeries } from './leave'
 import { dayNumber, type SchoolMonth } from './month'
 
 export type LeaveState = 'wait' | 'away' | 'ok' | 'taken' | 'no' | 'cancelled'
@@ -31,7 +31,7 @@ export interface StripDay {
   /** Approved leave covering the day. */
   away: number
   waiting: number
-  marks: Array<{ hue: LeaveHue; waiting: boolean; half: boolean; leaveId: string }>
+  marks: Array<{ series: LeaveSeries; waiting: boolean; half: boolean; leaveId: string }>
 }
 
 export function leaveState(l: LeaveRequestResponseDto, today: string): LeaveState {
@@ -136,7 +136,7 @@ export function buildLeaveBoard(input: {
       today: day === today,
       away: off ? 0 : on.filter((l) => isTaken(l.status)).length,
       waiting: off ? 0 : on.filter((l) => isWaiting(l.status)).length,
-      marks: off ? [] : on.map((l) => ({ hue: leaveHue(l.leaveType), waiting: isWaiting(l.status), half: isHalfDay(l.durationType), leaveId: l.leaveId })),
+      marks: off ? [] : on.map((l) => ({ series: leaveSeries(l.leaveType), waiting: isWaiting(l.status), half: isHalfDay(l.durationType), leaveId: l.leaveId })),
     }
   })
 

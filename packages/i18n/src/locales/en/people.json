@@ -447,13 +447,27 @@
     "addCredential": "Add Credential"
   },
   "common": {
+    "phone": {
+      "discardTitle": "Discard your changes?",
+      "discardBody": "What you entered here isn't saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "deleteCredential": "Delete this credential?",
+      "deleteTraining": "Delete this training record?",
+      "cantUndo": "This can't be undone.",
+      "delete": "Delete",
+      "removeAssignment": "Remove this assignment?",
+      "remove": "Remove",
+      "turnDownTitle": "Turn down {{name}}'s leave?",
+      "turnDownBody": "{{name}} sees the reason you give.",
+      "cancelBody": "{{name}} is told the leave is cancelled, with your reason."
+    },
     "unknown": "Unknown",
     "unassigned": "Unassigned",
     "loading": "Loading...",
     "none": "None",
     "yes": "Yes",
     "no": "No",
-    "unsavedCloseConfirm": "You have unsaved changes. Are you sure you want to close?",
     "additionalDetails": "Additional details..."
   },
   "widgets": {
@@ -621,10 +635,6 @@
       "reason": "Brief reason for leave...",
       "contactName": "Contact name",
       "phoneNumber": "Phone number"
-    },
-    "prompts": {
-      "rejectionReason": "Please enter a rejection reason:",
-      "cancellationReason": "Please enter a cancellation reason:"
     },
     "toasts": {
       "created": "Leave request created successfully",
@@ -986,6 +996,29 @@
     "left": "Left"
   },
   "staffList": {
+    "phone": {
+      "summary": "{{n}} on staff · {{working}} working today",
+      "search": "Name or phone",
+      "show": "Show",
+      "attention": "Needs attention",
+      "clear": "Show everyone",
+      "flag": {
+        "leftlogin": "Left, but can still sign in",
+        "nologin": "No sign-in yet",
+        "invited": "Invited, not signed in yet",
+        "noroom": "Teachers without a classroom",
+        "nophone": "No phone number"
+      },
+      "familyHeader": "{{family}} · {{n}}",
+      "family": {
+        "teaching": "Teachers",
+        "leadership": "Leadership",
+        "office": "Office",
+        "care": "Care and support"
+      },
+      "noSignIn": "No sign-in",
+      "new": "New"
+    },
     "title": "Staff",
     "error": "Staff could not be loaded.",
     "retry": "Try again",
@@ -1167,6 +1200,78 @@
     "sendFailed": "The invite could not be sent"
   },
   "profile": {
+    "phone": {
+      "person": "Person",
+      "since": "since {{when}}",
+      "awayUntil": "On {{type}} leave until {{date}}",
+      "leftOn": "{{status}} · {{date}}",
+      "call": "Call",
+      "message": "Message",
+      "editRecord": "Edit record",
+      "setUp": "Set up · {{ready}} of {{of}}",
+      "fact": {
+        "record": "Staff record",
+        "job": "Job",
+        "login": "Sign-in",
+        "classrooms": "Classrooms"
+      },
+      "done": "Done",
+      "toFinish": "To finish",
+      "noJobHere": "No job at this school",
+      "login": {
+        "active": "Signs in",
+        "invited": "Invited, not signed in",
+        "none": "No sign-in",
+        "disabled": "Turned off",
+        "unknown": "Not known"
+      },
+      "noClassroom": "None yet",
+      "oneRoom_one": "{{room}} · {{n}} subject",
+      "oneRoom_other": "{{room}} · {{n}} subjects",
+      "rooms_one": "{{rooms}} classrooms · {{n}} subject",
+      "rooms_other": "{{rooms}} classrooms · {{n}} subjects",
+      "records": "Records",
+      "tab": {
+        "work": "Work and classrooms",
+        "leave": "Leave",
+        "records": "Records and training",
+        "access": "Sign-in and roles",
+        "history": "History"
+      },
+      "periods_one": "{{n}} period a week",
+      "periods_other": "{{n}} periods a week",
+      "daysThisYear_one": "{{n}} day this year",
+      "daysThisYear_other": "{{n}} days this year",
+      "assignments": "Schools",
+      "noAssignments": "Not assigned to a school yet",
+      "fromDate": "from {{date}}",
+      "classrooms_one": "Classroom · {{n}}",
+      "classrooms_other": "Classrooms · {{n}}",
+      "perWeek_one": "{{n}} a week",
+      "perWeek_other": "{{n}} a week",
+      "noLeave": "No leave recorded yet.",
+      "signIn": {
+        "header": "Sign-in",
+        "none": "No sign-in yet",
+        "invitedAgo": "Invited {{when}}",
+        "notYet": "Not signed in yet",
+        "sendAgain": "Send again",
+        "off": "Sign-in turned off",
+        "active": "Signs in",
+        "lastIn": "Last signed in {{when}}",
+        "twoStep": "Two-step sign-in"
+      },
+      "on": "On",
+      "off": "Off",
+      "atSchool": "What they do at school",
+      "atSchoolFooter": "The job comes from the staff record.",
+      "job": "Job",
+      "inEdforge": "What they can open in EdForge",
+      "inEdforgeFooter": "Sign-in roles decide what they can open. \"Parent\" comes from a guardian link to a student here; it is not a staff role.",
+      "orgAdmin": "Organization admin",
+      "everySchool": "Every school",
+      "addRole": "Add a role"
+    },
     "tabError": {
       "title": "This section couldn't be shown",
       "hint": "Something in this record is incomplete. The rest of the profile still works.",
@@ -1768,6 +1873,58 @@
     "working": "Working out what changes…"
   },
   "peopleOverview": {
+    "phone": {
+      "inToday": "In today",
+      "ofStaff": "{{n}} of {{of}} staff",
+      "ringLabel": "{{n}} of {{of}} staff in today",
+      "late_one": "{{n}} late",
+      "late_other": "{{n}} late",
+      "halfDay_one": "{{n}} half day",
+      "halfDay_other": "{{n}} half days",
+      "absent_one": "{{n}} absent",
+      "absent_other": "{{n}} absent",
+      "onLeave_one": "{{n}} on leave",
+      "onLeave_other": "{{n}} on leave",
+      "awayName": "{{name}} ({{type}} leave)",
+      "awayLabel_one": "{{n}} person away today",
+      "awayLabel_other": "{{n}} people away today",
+      "needsYou": "Needs you",
+      "needsFooter": "Most urgent first. Teachers need a sign-in to take attendance and enter marks.",
+      "need": {
+        "requests": "Leave requests",
+        "leftlogin": "Left, but can still sign in",
+        "noroom": "Teachers without a classroom",
+        "invited": "Invited, not signed in yet",
+        "nologin": "No sign-in yet",
+        "nophone": "No phone number"
+      },
+      "needSub": {
+        "requests_one": "{{n}} waiting for your answer",
+        "requests_other": "{{n}} waiting for your answer",
+        "leftlogin_one": "{{n}} account to turn off",
+        "leftlogin_other": "{{n}} accounts to turn off",
+        "noroom_one": "{{n}} to give a classroom",
+        "noroom_other": "{{n}} to give a classroom",
+        "invited_one": "{{n}} person to remind",
+        "invited_other": "{{n}} people to remind",
+        "nologin_one": "{{n}} person to invite",
+        "nologin_other": "{{n}} people to invite",
+        "nophone_one": "{{n}} number to add",
+        "nophone_other": "{{n}} numbers to add"
+      },
+      "load": "Teaching load",
+      "loadSentence_one": "{{n}} teacher teaches 20 or more periods a week",
+      "loadSentence_other": "{{n}} teachers teach 20 or more periods a week",
+      "loadBand": {
+        "high": "20 or more",
+        "mid": "10 to 19",
+        "low": "Under 10"
+      },
+      "sections": "Sections",
+      "staffAttendance": "Staff attendance",
+      "marked": "Marked",
+      "notMarked": "Not marked yet"
+    },
     "title": "People",
     "band": "People at a glance",
     "logins": "Logins",
@@ -1925,6 +2082,46 @@
     "mfa": "2-step sign-in on for {{on}} of the {{n}}"
   },
   "leaveBoard": {
+    "phone": {
+      "segment": "{{what}} · {{n}}",
+      "pickMonth": "Pick a month",
+      "approve": "Approve leave",
+      "turnDownNote": "Turning down asks for a reason to tell {{name}}.",
+      "from": "From",
+      "to": "To",
+      "on": "On",
+      "fullLine_one": "{{type}} · {{n}} full day",
+      "fullLine_other": "{{type}} · {{n}} full days",
+      "halfLine": "{{type}} · half day, {{part}}",
+      "reason": "Reason, in their words",
+      "cover_one": "{{n}} class needs cover",
+      "cover_other": "{{n}} classes need cover",
+      "yearTaken_one": "This year: {{n}} day taken",
+      "yearTaken_other": "This year: {{n}} days taken",
+      "noPolicy": "no leave policy set yet",
+      "adminsOnly": "Only an organization admin can record leave.",
+      "mode": "Record or request",
+      "request": "Request leave",
+      "whoAndType": "Who and what kind",
+      "type": "Type",
+      "when": "When",
+      "fullDay": "Full day",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "schoolDays_one": "{{n}} school day",
+      "schoolDays_other": "{{n}} school days",
+      "dayOff": "{{day}} is a day off",
+      "reasonPh": "For example: fever, doctor's note received",
+      "recordNote": "Recorded leave is approved straight away.",
+      "requestNote": "A request waits on the leave board for an answer.",
+      "willNeedCover_one": "{{n}} class will need cover.",
+      "willNeedCover_other": "{{n}} classes will need cover.",
+      "recordDays_one": "Record {{n}} day of leave",
+      "recordDays_other": "Record {{n}} days of leave",
+      "requestDays_one": "Send request for {{n}} day",
+      "requestDays_other": "Send request for {{n}} days",
+      "requested": "Request sent for {{name}}"
+    },
     "title": "Leave",
     "band": "Leave this month",
     "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
@@ -1943,11 +2140,11 @@
     "search": "Search a name",
     "clearDay": "Show every day",
     "key": {
-      "orange": "Sick",
-      "blue": "Casual",
-      "gold": "Annual",
-      "violet": "Long leave",
-      "teal": "Training",
+      "sick": "Sick",
+      "casual": "Casual",
+      "annual": "Annual",
+      "long": "Long leave",
+      "training": "Training",
       "hatched": "Hatched: asked, not answered"
     },
     "weekday": {
@@ -2102,6 +2299,45 @@
     "datesNote": "dates in BS, AD beneath"
   },
   "attendance": {
+    "phone": {
+      "title": "Staff attendance",
+      "today": "{{date}} · today",
+      "pickDay": "Pick a day",
+      "lead": "Everyone starts present. Leave fills in by itself.",
+      "short": {
+        "present": "P",
+        "late": "L",
+        "half_day": "½",
+        "absent": "A"
+      },
+      "leave": "Leave",
+      "onLeave": "On {{type}} leave",
+      "lateAt": "Late · came at {{time}}",
+      "halfMorning": "Half day · morning",
+      "halfAfternoon": "Half day · afternoon",
+      "absentNoLeave": "Absent · no leave recorded",
+      "footer": "Absent without leave asks for a note when you save, so it can be recorded as leave later.",
+      "count": {
+        "present_one": "{{n}} present",
+        "present_other": "{{n}} present",
+        "late_one": "{{n}} late",
+        "late_other": "{{n}} late",
+        "half_day_one": "{{n}} half day",
+        "half_day_other": "{{n}} half days",
+        "absent_one": "{{n}} absent",
+        "absent_other": "{{n}} absent",
+        "on_leave_one": "{{n}} on leave",
+        "on_leave_other": "{{n}} on leave"
+      },
+      "save": "Save staff attendance",
+      "lateTitle": "When did {{name}} come in?",
+      "cameAt": "Came at",
+      "done": "Done",
+      "notesTitle_one": "{{n}} person is absent without leave",
+      "notesTitle_other": "{{n}} people are absent without leave",
+      "notesBody": "A note now helps record it as leave later. You can leave it empty.",
+      "notePh": "For example: phoned at 9, unwell"
+    },
     "title": "Attendance",
     "band": "Staff attendance",
     "leadsOnly": "Staff attendance is kept by the school's admins, principal and vice principal.",

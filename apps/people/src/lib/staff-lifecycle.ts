@@ -7,7 +7,7 @@
 import { readApiError } from '@edforge/api-client/errors'
 import type { PreviewLine } from '@edforge/ui'
 import type { AssignStaffToSchoolDto, EmploymentHistoryResponseDto, EmploymentStatus, StaffAssignmentResponseDto, StaffLifecycleEffect, StaffLifecyclePlanDto, StaffResponseDto } from '@aibrains/shared-types'
-import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
+import { jobKey } from './people/jobs'
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -88,7 +88,7 @@ const SCHOOL_ROLES = new Set(['Principal', 'VicePrincipal', 'Teacher', 'Accounta
 
 /** A school role (`Teacher`, `Parent`) or a staff assignment role (`vice_principal`). */
 export function roleLabel(t: Translate, role: string): string {
-  return SCHOOL_ROLES.has(role) ? t(`lifecycle.schoolRole.${role}`) : t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
+  return SCHOOL_ROLES.has(role) ? t(`lifecycle.schoolRole.${role}`) : t(jobKey(role), { defaultValue: role })
 }
 
 const TAKES_ACCESS: ReadonlySet<StaffLifecycleEffect['kind']> = new Set([

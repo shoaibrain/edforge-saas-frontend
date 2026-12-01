@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma, User, UserPen, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { useConfirm } from '../people-ui/confirm'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
@@ -72,19 +73,19 @@ import { JobPicker } from './JobPicker'
 import { ChoiceChip, Segmented } from '../people-ui/choices'
 import { SchoolDateField } from '../people-ui/SchoolDateField'
 import { Chip } from '../people-ui/parts'
-import { SOFT, tonal, type Hue } from '../people-ui/tones'
+import { SOFT, tonal } from '../people-ui/tones'
 import { EmploymentStatusDialog, GiveLoginDialog } from '../staff'
 
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
 const WORKS: EmploymentType[] = ['full_time', 'part_time', 'contract', 'temporary', 'volunteer']
-const SUBJECTS: Record<string, { hue: Hue; icon: ReactNode }> = {
-  prePrimary: { hue: 'gold', icon: <Shapes /> },
-  english: { hue: 'violet', icon: <b className="text-xs font-bold">Aa</b> },
-  nepali: { hue: 'orange', icon: <b className="text-xs font-bold">क</b> },
-  maths: { hue: 'blue', icon: <Sigma /> },
-  science: { hue: 'teal', icon: <FlaskConical /> },
-  social: { hue: 'red', icon: <Globe /> },
-  computer: { hue: 'blue', icon: <Monitor /> },
+const SUBJECT_ICON: Record<string, ReactNode> = {
+  prePrimary: <Shapes />,
+  english: <b className="text-xs font-bold">Aa</b>,
+  nepali: <b className="text-xs font-bold">क</b>,
+  maths: <Sigma />,
+  science: <FlaskConical />,
+  social: <Globe />,
+  computer: <Monitor />,
 }
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const LINK = cn('font-semibold underline', FOCUS)
@@ -92,7 +93,7 @@ const LINK = cn('font-semibold underline', FOCUS)
 function RuleHead({ n, done, title, hint, id }: { n: number; done: boolean; title: string; hint?: string; id: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold', done ? SOFT.teal : 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--background-secondary))]')} aria-hidden="true">
+      <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold', done ? SOFT.success : 'bg-[rgb(var(--tint-ink))] text-[rgb(var(--background-secondary))]')} aria-hidden="true">
         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
       </span>
       <h2 id={id} className="text-lg font-bold text-[rgb(var(--text-primary))]">{title}</h2>
@@ -108,7 +109,7 @@ const Label = ({ id, children, optional }: { id?: string; children: ReactNode; o
 
 /** A one-line note in a form section, with the place the thing is changed instead. */
 const Note = ({ children }: { children: ReactNode }) => (
-  <p className={cn('flex flex-wrap items-center gap-x-1.5 rounded-xl px-3.5 py-2.5 text-sm leading-5', SOFT.muted)}>{children}</p>
+  <p className={cn('flex flex-wrap items-center gap-x-1.5 rounded-xl px-3.5 py-2.5 text-sm leading-5', SOFT.neutral)}>{children}</p>
 )
 
 export type StaffFormProps =
@@ -119,6 +120,7 @@ export type StaffFormProps =
 export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const editing = mode === 'edit'
   const { t, i18n } = useTranslation('people')
+  const { ask, sheet: confirmSheet } = useConfirm()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const activeSchoolId = useActiveSchoolId()
@@ -214,8 +216,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     if (editing) void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: from && from !== 'overview' ? { tab: from } : {} })
   }
   /** Leave the page; asks first when there are unsaved changes. */
-  const leave = (go: () => void) => () => {
-    if (dirty && !window.confirm(t('common.unsavedCloseConfirm'))) return
+  const leave = (go: () => void) => async () => {
+    if (dirty && !(await ask({ title: t('common.phone.discardTitle'), body: t('common.phone.discardBody'), confirmLabel: t('common.phone.discard'), cancelLabel: t('common.phone.keepEditing'), tone: 'danger' }))) return
     go()
   }
   const toTab = (tab: ProfileTab) => leave(() => editing && void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: { tab } }))
@@ -361,7 +363,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   return (
     <div className="flex min-h-full flex-col gap-6 px-6 pt-6">
       <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--area-people-soft)/0.7)] px-5 py-4">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--background-secondary))]" aria-hidden="true">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[rgb(var(--area-people))] text-[rgb(var(--background-secondary))]" aria-hidden="true">
           {editing ? <UserPen className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -377,7 +379,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </span>
           </span>
         )}
-        <button type="button" className={cn(tonal('muted', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
+        <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
       </header>
 
       {serverError && <InlineAlert variant="danger">{serverError}</InlineAlert>}
@@ -417,7 +419,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               </Field>
             )}
             {match && (
-              <div role="note" className={cn('flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-5', SOFT.blue)}>
+              <div role="note" className={cn('flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-5', SOFT.neutral)}>
                 <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   <b className="font-semibold">{t('addStaff.dup.left', { name: match.name })}</b>{' '}
@@ -501,14 +503,14 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   <Label id="add-teaches">{t('addStaff.job.teaches')}</Label>
                   <div className="flex flex-wrap gap-2" role="group" aria-labelledby="add-teaches">
                     {subjects.map((s) => (
-                      <ChoiceChip key={s.key} role="checkbox" on={form.subjects.includes(s.label)} hue={SUBJECTS[s.key].hue} icon={SUBJECTS[s.key].icon} onClick={() => toggleSubject(s.label)}>{s.label}</ChoiceChip>
+                      <ChoiceChip key={s.key} role="checkbox" on={form.subjects.includes(s.label)} tone="neutral" icon={SUBJECT_ICON[s.key]} onClick={() => toggleSubject(s.label)}>{s.label}</ChoiceChip>
                     ))}
                     {custom.map((s) => (
-                      <ChoiceChip key={s} role="checkbox" on hue="muted" icon={<b className="text-xs font-bold">{s.charAt(0)}</b>} onClick={() => toggleSubject(s)}>{s}</ChoiceChip>
+                      <ChoiceChip key={s} role="checkbox" on tone="neutral" icon={<b className="text-xs font-bold">{s.charAt(0)}</b>} onClick={() => toggleSubject(s)}>{s}</ChoiceChip>
                     ))}
                     {newSubject === null ? (
                       <button type="button" onClick={() => setNewSubject('')} className={cn('inline-flex h-10 items-center gap-2 rounded-full border border-dashed border-[rgb(var(--border-primary)/0.6)] pl-1 pr-3.5 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]', FOCUS)}>
-                        <span className={cn('grid h-8 w-8 place-items-center rounded-full', SOFT.muted)} aria-hidden="true"><Plus className="h-4 w-4" /></span>
+                        <span className={cn('grid h-8 w-8 place-items-center rounded-full', SOFT.neutral)} aria-hidden="true"><Plus className="h-4 w-4" /></span>
                         {t('addStaff.job.another')}
                       </button>
                     ) : (
@@ -713,7 +715,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
 
         <aside className="flex flex-col gap-3 xl:sticky xl:top-4" aria-label={editing ? t('addStaff.edit.railLabel') : t('addStaff.rail.label')}>
           <h2 className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{editing ? t('addStaff.edit.railLabel') : t('addStaff.rail.label')}</h2>
-          <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--crayon-teal-soft)/0.35)]">
+          <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--tint-soft)/0.35)]">
             <div className="flex items-center justify-between gap-3 border-b border-[rgb(var(--border-primary)/0.25)] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-secondary))]">
               <span className="truncate">{t('addStaff.rail.cardHead', { school: schoolName ?? '' }).replace(/^ · /, '')}</span>
               <span className="font-mono">{staffId || '—'}</span>
@@ -726,7 +728,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               <span className="flex min-w-0 flex-col gap-1">
                 <b className="text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{name || t('addStaff.rail.noName')}</b>
                 <span className="text-sm text-[rgb(var(--text-secondary))]">{[jobName, titleOf(form)].filter(Boolean).join(' · ') || t('addStaff.rail.noJob')}</span>
-                <span><Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`profile.works.${form.employmentType}`)}</Chip></span>
+                <span><Chip tone="neutral" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`profile.works.${form.employmentType}`)}</Chip></span>
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-dashed border-[rgb(var(--border-primary)/0.5)] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]">
@@ -739,14 +741,14 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             <div className="flex items-center gap-3 border-b border-[rgb(var(--border-secondary))] px-4 py-3">
               <h3 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('addStaff.rail.dayOne')}</h3>
               <span className="flex gap-1" aria-hidden="true">
-                {steps.map((s) => <i key={s.key} className={cn('block h-2.5 w-2.5 rounded-full', s.done ? 'bg-[rgb(var(--crayon-teal))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} />)}
+                {steps.map((s) => <i key={s.key} className={cn('block h-2.5 w-2.5 rounded-full', s.done ? 'bg-[rgb(var(--state-success-border))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} />)}
               </span>
               <b className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('addStaff.rail.count', { n: n(doneCount), of: n(steps.length) })}</b>
             </div>
             <ul className="flex flex-col gap-1 p-2">
               {steps.map((s) => (
-                <li key={s.key} className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2', s.todo && SOFT.gold)}>
-                  <span className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full', s.done ? SOFT.teal : s.todo ? 'shadow-[inset_0_0_0_1.5px_currentColor]' : '')} aria-hidden="true">
+                <li key={s.key} className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2', s.todo && SOFT.warning)}>
+                  <span className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full', s.done ? SOFT.success : s.todo ? 'shadow-[inset_0_0_0_1.5px_currentColor]' : '')} aria-hidden="true">
                     {s.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : s.todo ? <b className="text-xs">!</b> : null}
                   </span>
                   <span className="flex min-w-0 flex-col leading-tight">
@@ -776,13 +778,13 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
           {tried && Object.keys(errors).length > 0 ? (
             <span className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]" role="status">{t('addStaff.fix', { count: Object.keys(errors).length })}</span>
           ) : editing ? (
-            dirty && <Chip hue="gold">{t('addStaff.edit.unsaved')}</Chip>
+            dirty && <Chip tone="warning">{t('addStaff.edit.unsaved')}</Chip>
           ) : (
-            name && !phoneOk && <Chip hue="gold">{t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })}</Chip>
+            name && !phoneOk && <Chip tone="warning">{t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })}</Chip>
           )}
           <span className="ml-auto flex items-center gap-4">
             {editing ? (
-              <button type="button" className={cn(tonal('muted', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
+              <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
             ) : (
               <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />
             )}
@@ -801,6 +803,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       {rehire && <EmploymentStatusDialog staff={rehire} initialStatus="active" onClose={() => setRehire(null)} />}
       {editing && statusOpen && <EmploymentStatusDialog staff={staff} onClose={() => setStatusOpen(false)} />}
       {editing && giveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setGiveLoginOpen(false)} />}
+      {confirmSheet}
     </div>
   )
 }

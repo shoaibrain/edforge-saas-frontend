@@ -9,10 +9,11 @@ import type { LeaveType } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Button, QuickLookPanel } from '@edforge/ui'
+import { Button, QuickLookPanel, cn } from '@edforge/ui'
 import { Combobox, Field, Textarea } from '@edforge/ui/forms'
-import { leaveHue, leaveTypeKey, offeredLeaveTypes, type PersonRow } from '../../lib/people'
+import { leaveSeries, leaveTypeKey, offeredLeaveTypes, type PersonRow } from '../../lib/people'
 import { ChoiceChip, Segmented } from '../people-ui/choices'
+import { SERIES_FILL } from '../people-ui/tones'
 import { SchoolDateField } from '../people-ui/SchoolDateField'
 
 export interface RecordLeaveInput {
@@ -71,7 +72,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
         <span id="record-type" className="text-sm font-medium text-[rgb(var(--text-secondary))]">{t('leaveBoard.record.type')}</span>
         <div role="radiogroup" aria-labelledby="record-type" className="flex flex-wrap gap-2">
           {offeredLeaveTypes(archetype).map((lt) => (
-            <ChoiceChip key={lt} on={type === lt} hue={leaveHue(lt)} icon={<i className="block h-2.5 w-2.5 rounded-full bg-current" />} onClick={() => setType(lt)}>
+            <ChoiceChip key={lt} on={type === lt} tone="neutral" icon={<i className={cn('block h-2.5 w-2.5 rounded-full', SERIES_FILL[leaveSeries(lt)])} />} onClick={() => setType(lt)}>
               {t(leaveTypeKey(lt, archetype))}
             </ChoiceChip>
           ))}

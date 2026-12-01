@@ -18,42 +18,38 @@ import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants,
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
-import { addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needsYou, teaches, workingDaysOff, type ComingUp, type JobFamily, type Need, type PersonRow, type StaffFlag } from '../lib/people'
+import { JOB_FAMILIES, addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needTone, needsYou, teaches, workingDaysOff, type ComingUp, type Need, type PersonRow, type StaffFlag } from '../lib/people'
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
-import { BandHead, HeadLink, Legend, PCard, Pending, TileButton } from '../components/people-ui/kit'
+import { BandHead, HeadLink, Legend, PCard, Pending, SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useBackLabel } from '../components/people-ui/back'
 import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
-import { tonal, type Hue } from '../components/people-ui/tones'
+import { FAMILY_FILL, tonal, type Tone } from '../components/people-ui/tones'
+import { useIsPhone } from '@edforge/ui'
+import { PhonePeople } from './phone/PhonePeople'
 
-const NEED: Record<Need['kind'], { hue: Hue; icon: ReactNode }> = {
-  requests: { hue: 'orange', icon: <CalendarX /> },
-  leftlogin: { hue: 'red', icon: <Lock /> },
-  noroom: { hue: 'violet', icon: <BookOpen /> },
-  invited: { hue: 'blue', icon: <Mail /> },
-  nologin: { hue: 'gold', icon: <KeyRound /> },
-  nophone: { hue: 'teal', icon: <Phone /> },
+const NEED_ICON: Record<Need['kind'], ReactNode> = {
+  requests: <CalendarX />,
+  leftlogin: <Lock />,
+  noroom: <BookOpen />,
+  invited: <Mail />,
+  nologin: <KeyRound />,
+  nophone: <Phone />,
 }
-const COMING: Record<ComingUp['kind'], { hue: Hue; icon: ReactNode }> = {
-  leaveStarts: { hue: 'blue', icon: <CalendarClock /> },
-  returns: { hue: 'violet', icon: <User /> },
-  starts: { hue: 'teal', icon: <UserPlus /> },
+const COMING_ICON: Record<ComingUp['kind'], ReactNode> = {
+  leaveStarts: <CalendarClock />,
+  returns: <User />,
+  starts: <UserPlus />,
 }
-const FAMILIES: Array<{ family: JobFamily; tone: 'violet' | 'orange' | 'gold' | 'teal'; bar: 'violet' | 'orange' | 'part' | 'done' }> = [
-  { family: 'teaching', tone: 'violet', bar: 'violet' },
-  { family: 'leadership', tone: 'orange', bar: 'orange' },
-  { family: 'office', tone: 'gold', bar: 'part' },
-  { family: 'care', tone: 'teal', bar: 'done' },
-]
 const LOAD_KEYS = ['none', 'oneTwo', 'threeFour', 'fiveSix', 'sevenPlus'] as const
 const INVITE_DAYS = 7
 const ROW = 'flex items-center gap-3.5 px-4 py-3'
 
-/** A card row: a crayon tile, a sentence and the detail under it, then whatever sits on the right. */
-function TileRow({ hue, icon, title, sub, children }: { hue: Hue; icon: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+/** A card row: an icon tile, a sentence and the detail under it, then whatever sits on the right. */
+function TileRow({ tone, icon, title, sub, children }: { tone: Tone; icon: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
     <li className={ROW}>
-      <Tile hue={hue}>{icon}</Tile>
+      <Tile tone={tone}>{icon}</Tile>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-[rgb(var(--text-primary))]">{title}</span>
         {sub && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{sub}</span>}
@@ -63,7 +59,7 @@ function TileRow({ hue, icon, title, sub, children }: { hue: Hue; icon: ReactNod
   )
 }
 
-export function Overview() {
+function DesktopOverview() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
@@ -161,7 +157,7 @@ export function Overview() {
       <div className="flex flex-col gap-5 p-6">
         <h1 className="sr-only">{t('peopleOverview.title')}</h1>
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-[rgb(var(--background-primary))] px-8 py-14 text-center">
-          <Tile hue="orange" size="lg"><UserPlus /></Tile>
+          <Tile tone="people" size="lg"><UserPlus /></Tile>
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('peopleOverview.first.title')}</h2>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.body')}</p>
           {isAdmin && (
@@ -191,8 +187,8 @@ export function Overview() {
             actions={
               isLead && (
                 <>
-                  {emails.length > 0 && <TileButton hue="blue" icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton>}
-                  <TileButton hue="orange" icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>
+                  {emails.length > 0 && <TileButton icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton>}
+                  {isAdmin && <TileButton icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>}
                   {isAdmin && <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>}
                 </>
               )
@@ -208,8 +204,8 @@ export function Overview() {
           caption={t('peopleOverview.joinedLeft', { joined: n(counts.isNew), left: n(counts.leftThisYear) })}
           action={<HeadLink onClick={() => void navigate({ to: '/staff' })}>{t('peopleOverview.seeAll')}</HeadLink>}
         >
-          <StackBar label={FAMILIES.map((f) => `${t(`addStaff.job.family.${f.family}`)} ${counts.families[f.family]}`).join(', ')} parts={FAMILIES.map((f) => ({ value: counts.families[f.family], tone: f.bar }))} />
-          <Legend items={FAMILIES.map((f) => ({ tone: f.tone, label: t(`addStaff.job.family.${f.family}`), count: n(counts.families[f.family]) }))} />
+          <SeriesBar label={JOB_FAMILIES.map((f) => `${t(`addStaff.job.family.${f.family}`)} ${counts.families[f.family]}`).join(', ')} parts={JOB_FAMILIES.map((f) => ({ value: counts.families[f.family], fill: FAMILY_FILL[f.family] }))} />
+          <Legend items={JOB_FAMILIES.map((f) => ({ fill: FAMILY_FILL[f.family], label: t(`addStaff.job.family.${f.family}`), count: n(counts.families[f.family]) }))} />
         </PulseSection>
         {isLead && (
           <PulseSection
@@ -220,7 +216,7 @@ export function Overview() {
             caption={missing > 0 ? (counts.cantSignIn * 2 >= missing ? t('peopleOverview.loginGap', { n: n(counts.cantSignIn) }) : t('peopleOverview.stepGap', { n: n(missing) })) : undefined}
           >
             <StackBar label={t('staffList.band.setUpBar', { ready: counts.setUp, missing })} parts={[{ value: counts.setUp, tone: 'done' }, { value: missing, tone: 'part' }]} />
-            <Legend items={[{ tone: 'teal', label: t('peopleOverview.fully'), count: n(counts.setUp) }, { tone: 'gold', label: t('peopleOverview.missing'), count: n(missing) }]} />
+            <Legend items={[{ tone: 'done', label: t('peopleOverview.fully'), count: n(counts.setUp) }, { tone: 'part', label: t('peopleOverview.missing'), count: n(missing) }]} />
           </PulseSection>
         )}
         {isLead && (
@@ -237,7 +233,7 @@ export function Overview() {
             />
             <Legend
               items={[
-                { tone: 'teal', label: t('login.active'), count: n(counts.login.active) },
+                { tone: 'done', label: t('login.active'), count: n(counts.login.active) },
                 { tone: 'blue', label: t('login.invited'), count: n(counts.login.invited) },
                 { tone: 'rest', label: t('login.none'), count: n(counts.login.none) },
                 { tone: 'red', label: t('login.disabled'), count: n(counts.login.disabled) },
@@ -260,8 +256,8 @@ export function Overview() {
                   {needs.map((need) => {
                     const text = needText(need)
                     return (
-                      <TileRow key={need.kind} hue={NEED[need.kind].hue} icon={NEED[need.kind].icon} title={text.title} sub={text.sub}>
-                        <Link {...needLink(need)} className={tonal(need.kind === 'leftlogin' ? 'red' : 'teal')}>{needDo(need)}</Link>
+                      <TileRow key={need.kind} tone={needTone(need.kind)} icon={NEED_ICON[need.kind]} title={text.title} sub={text.sub}>
+                        <Link {...needLink(need)} className={tonal(need.kind === 'leftlogin' ? 'danger' : 'action')}>{needDo(need)}</Link>
                       </TileRow>
                     )
                   })}
@@ -283,7 +279,7 @@ export function Overview() {
                   <>
                     <b className="text-xs font-bold tabular-nums text-[rgb(var(--text-primary))]">{n(v)}</b>
                     <span
-                      className={cn('block w-14 rounded-md', i === 0 ? 'shadow-[inset_0_0_0_2px_rgb(var(--crayon-gold-ink))]' : i === 4 ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-violet))]')}
+                      className={cn('block w-14 rounded-md', i === 0 ? 'shadow-[inset_0_0_0_2px_rgb(var(--state-warning-border))]' : i === 4 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--area-people))]')}
                       style={{ height: `${Math.max(8, (v / maxLoad) * 96)}px` }}
                       aria-hidden="true"
                     />
@@ -298,7 +294,7 @@ export function Overview() {
               })}
             </div>
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Legend items={[{ tone: 'violet', label: t('peopleOverview.load.teachers') }, { tone: 'gold', label: t('peopleOverview.load.worth') }]} />
+              <Legend items={[{ fill: 'bg-[rgb(var(--area-people))]', label: t('peopleOverview.load.teachers') }, { fill: 'bg-[rgb(var(--state-warning-border))]', label: t('peopleOverview.load.worth') }]} />
               <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.load.periods')} <Pending>{t('staffLook.needsBackend')}</Pending></span>
             </span>
           </PCard>
@@ -311,9 +307,9 @@ export function Overview() {
                 {upcoming.map((c) => {
                   const text = comingText(c)
                   return (
-                    <TileRow key={`${c.kind}-${c.staffId}-${c.date}`} hue={COMING[c.kind].hue} icon={COMING[c.kind].icon} title={text.title} sub={text.sub}>
+                    <TileRow key={`${c.kind}-${c.staffId}-${c.date}`} tone="neutral" icon={COMING_ICON[c.kind]} title={text.title} sub={text.sub}>
                       <span className="hidden shrink-0 text-sm text-[rgb(var(--text-secondary))] sm:inline">{format(c.date, 'monthDay')}</span>
-                      <Link {...comingLink(c)} className={tonal('teal')}>{t(`peopleOverview.coming.do.${c.kind}`)}</Link>
+                      <Link {...comingLink(c)} className={tonal('action')}>{t(`peopleOverview.coming.do.${c.kind}`)}</Link>
                     </TileRow>
                   )
                 })}
@@ -323,7 +319,7 @@ export function Overview() {
         </div>
 
         <aside className="flex flex-col gap-5" aria-label={t('peopleOverview.rail')}>
-          <PCard tint="blue" title={t('peopleOverview.away.title')} caption={leaveMissing ? `${format(today, 'monthDay')} · —` : t('peopleOverview.away.caption', { count: away.length, n: n(away.length), date: format(today, 'monthDay') })}>
+          <PCard tint="quiet" title={t('peopleOverview.away.title')} caption={leaveMissing ? `${format(today, 'monthDay')} · —` : t('peopleOverview.away.caption', { count: away.length, n: n(away.length), date: format(today, 'monthDay') })}>
             {away.length === 0 ? (
               <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{leaveMissing ? t('staffList.leaveUnknown') : t('peopleOverview.away.none')}</p>
             ) : (
@@ -368,9 +364,13 @@ export function Overview() {
               )}
             </PCard>
           )}
-          {!isLead && <Chip hue="muted" className="self-start">{t('peopleOverview.directoryOnly')}</Chip>}
+          {!isLead && <Chip tone="neutral" className="self-start">{t('peopleOverview.directoryOnly')}</Chip>}
         </aside>
       </div>
     </div>
   )
+}
+
+export function Overview() {
+  return useIsPhone() ? <PhonePeople /> : <DesktopOverview />
 }

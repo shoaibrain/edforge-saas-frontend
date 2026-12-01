@@ -17,6 +17,16 @@ export interface Need {
 
 const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
 
+/** Someone who left but can still sign in is a danger; everything else waits for an answer. */
+export function needTone(kind: NeedKind): 'danger' | 'warning' {
+  return kind === 'leftlogin' ? 'danger' : 'warning'
+}
+
+/** Most urgent first: dangers ahead of the rest, otherwise in the usual order. */
+export function byUrgency(needs: readonly Need[]): Need[] {
+  return needs.slice().sort((a, b) => Number(needTone(b.kind) === 'danger') - Number(needTone(a.kind) === 'danger'))
+}
+
 export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
   const byFlag = (f: StaffFlag) => rows.filter((r) => hasFlag(r, f))
   const waiting = leaves.filter((l) => isWaiting(l.status))
@@ -65,4 +75,25 @@ export function awayToday(rows: readonly PersonRow[]): PersonRow[] {
       const end = (r: PersonRow) => (r.today.kind === 'leave' || r.today.kind === 'long' ? r.today.leave.endDate : '')
       return end(a).localeCompare(end(b)) || a.name.localeCompare(b.name)
     })
+}
+
+export interface PeriodLoad {
+  /** 20 or more periods a week. */
+  high: number
+  /** 10 to 19. */
+  mid: number
+  /** Under 10. */
+  low: number
+}
+
+/** Teachers on staff by periods a week, from their classrooms' timetables; null when no teacher has a timetable yet. */
+export function periodLoad(rows: readonly PersonRow[]): PeriodLoad | null {
+  const known = rows.filter((r) => r.onStaff && r.readiness.classrooms !== null && r.teaching.periods !== null)
+  if (known.length === 0) return null
+  const out: PeriodLoad = { high: 0, mid: 0, low: 0 }
+  for (const r of known) {
+    const p = r.teaching.periods ?? 0
+    out[p >= 20 ? 'high' : p >= 10 ? 'mid' : 'low'] += 1
+  }
+  return out
 }

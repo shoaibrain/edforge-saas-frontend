@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { useConfirm } from '../people-ui/confirm'
 import {
   GraduationCap,
   Plus,
@@ -35,7 +36,7 @@ const TRAINING_TYPE_COLORS: Record<string, string> = {
   pedagogical: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
   subject_matter: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
   technology: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
-  inclusion: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  inclusion: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   leadership: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))] ',
   safety: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))] ',
   assessment: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--action-secondary-fg))] ',
@@ -45,7 +46,7 @@ const TRAINING_TYPE_COLORS: Record<string, string> = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  scheduled: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  scheduled: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   in_progress: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
   completed: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ',
   cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] ',
@@ -90,6 +91,7 @@ const isHours = (value: unknown): value is number => typeof value === 'number' &
 
 export function TrainingsSection({ staffId }: { staffId: string }) {
   const { t } = useTranslation('people')
+  const { ask, sheet: confirmSheet } = useConfirm()
   const { data: trainings, isLoading } = useStaffTrainings(staffId)
   const deleteTraining = useDeleteStaffTraining()
   const [modalOpen, setModalOpen] = useState(false)
@@ -108,10 +110,7 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
   }
 
   const handleDelete = async (trainingId: string) => {
-    const confirmed = window.confirm(
-      'Delete this training record? This action cannot be undone.',
-    )
-    if (!confirmed) return
+    if (!(await ask({ title: t('common.phone.deleteTraining'), body: t('common.phone.cantUndo'), confirmLabel: t('common.phone.delete'), tone: 'danger' }))) return
 
     setDeletingId(trainingId)
     try {
@@ -303,6 +302,7 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
         staffId={staffId}
         training={editingTraining}
       />
+      {confirmSheet}
     </motion.div>
   )
 }

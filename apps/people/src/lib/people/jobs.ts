@@ -8,11 +8,11 @@ import type { StaffRole } from '@aibrains/shared-types'
 
 export type JobFamily = 'teaching' | 'leadership' | 'office' | 'care'
 
-export const JOB_FAMILIES: ReadonlyArray<{ family: JobFamily; hue: 'violet' | 'orange' | 'gold' | 'teal'; jobs: StaffRole[] }> = [
-  { family: 'teaching', hue: 'violet', jobs: ['teacher', 'substitute'] },
-  { family: 'leadership', hue: 'orange', jobs: ['principal', 'vice_principal'] },
-  { family: 'office', hue: 'gold', jobs: ['admin_staff', 'it_staff', 'contractor'] },
-  { family: 'care', hue: 'teal', jobs: ['counselor', 'nurse', 'librarian', 'support_staff'] },
+export const JOB_FAMILIES: ReadonlyArray<{ family: JobFamily; jobs: StaffRole[] }> = [
+  { family: 'teaching', jobs: ['teacher', 'substitute'] },
+  { family: 'leadership', jobs: ['principal', 'vice_principal'] },
+  { family: 'office', jobs: ['admin_staff', 'it_staff', 'contractor'] },
+  { family: 'care', jobs: ['counselor', 'nurse', 'librarian', 'support_staff'] },
 ]
 
 export function familyOf(job: string): JobFamily {

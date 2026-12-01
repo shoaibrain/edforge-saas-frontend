@@ -13,12 +13,12 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, cn } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
-import { addDays, covers, isTaken, leaveHue, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
+import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, Tile } from '../people-ui/parts'
-import { HeadLink, Legend, PCard, Pending, type LegendTone } from '../people-ui/kit'
+import { HeadLink, Legend, PCard, Pending, SeriesBar } from '../people-ui/kit'
 import { eventText } from '../people-ui/audit'
-import { FILL, SOFT } from '../people-ui/tones'
+import { SERIES_FILL, SOFT } from '../people-ui/tones'
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -30,7 +30,6 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const Quiet = ({ children }: { children: ReactNode }) => <span className="block text-xs text-[rgb(var(--text-tertiary))]">{children}</span>
-const LEGEND_TONE: Record<string, LegendTone> = { orange: 'orange', blue: 'blue', gold: 'gold', violet: 'violet', teal: 'teal', muted: 'rest' }
 
 export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, schoolName, audit, rows, canManage, onTab, onEdit, onLoginAction }: {
   row: PersonRow
@@ -103,8 +102,8 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                     aria-current={isToday ? 'date' : undefined}
                     className={cn(
                       'flex min-h-24 flex-col gap-1 rounded-xl px-3 py-2.5',
-                      off || notYet ? 'shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]' : leave ? SOFT[leaveHue(leave.leaveType)] : 'bg-[rgb(var(--crayon-teal-soft)/0.45)]',
-                      isToday && 'shadow-[inset_0_0_0_2px_rgb(var(--crayon-orange))]',
+                      off || notYet ? 'shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]' : leave ? SOFT.neutral : 'bg-[rgb(var(--background-tertiary)/0.5)]',
+                      isToday && 'shadow-[inset_0_0_0_2px_rgb(var(--area-people))]',
                     )}
                   >
                     <span className="text-xs font-bold uppercase tracking-wide opacity-80">{day} {num}{isToday && <> · {t('profile.week.today')}</>}</span>
@@ -115,7 +114,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
               })}
             </ol>
             {awayToday && rooms.length > 0 && (
-              <div className={cn('flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm', SOFT.blue)}>
+              <div className={cn('flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm', SOFT.neutral)}>
                 {t('profile.week.cover')} <Pending>{t('staffLook.needsBackend')}</Pending>
               </div>
             )}
@@ -138,7 +137,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                     const id = c.sectionIdentifier ?? c.sectionNumber
                     return (
                       <li key={c.sectionId} className="flex items-center gap-3.5 px-4 py-3">
-                        <Tile hue="violet"><b className="text-sm font-bold">Aa</b></Tile>
+                        <Tile tone="neutral"><b className="text-sm font-bold">Aa</b></Tile>
                         <span className="min-w-0 flex-1">
                           <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{[c.courseName ?? c.courseCode, c.gradeLevel].filter(Boolean).join(' ')}</b>
                           <span className="block text-xs text-[rgb(var(--text-secondary))]">{id ? t(/section|सेक्सन/i.test(id) ? 'profile.rooms.lineNamed' : 'profile.rooms.line', { id, n: n(students ?? 0) }) : t('profile.rooms.lineNoId', { n: n(students ?? 0) })}</span>
@@ -146,7 +145,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                         {students !== undefined && c.maxEnrollment ? (
                           <span className="hidden items-center gap-2.5 sm:flex" role="img" aria-label={t('profile.rooms.fill', { n: students, max: c.maxEnrollment })}>
                             <span className="block h-1.5 w-20 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-                              <span className="block h-full rounded-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${Math.min(100, (students / c.maxEnrollment) * 100)}%` }} />
+                              <span className="block h-full rounded-full bg-[rgb(var(--area-people))]" style={{ width: `${Math.min(100, (students / c.maxEnrollment) * 100)}%` }} />
                             </span>
                             <span className="text-xs tabular-nums text-[rgb(var(--text-secondary))]">{n(students)} / {n(c.maxEnrollment)}</span>
                           </span>
@@ -170,12 +169,12 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
           aside={<HeadLink onClick={() => onTab('leave')}>{t('profile.leaveCard.all')}</HeadLink>}
           bodyClassName="flex flex-col gap-3 px-4 py-4"
         >
-          <span className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--crayon-teal-soft)/0.6)]" role="img" aria-label={[...byType].map(([k, v]) => `${typeName(k)} ${v}`).join(', ') || t('profile.summary.noLeave')}>
-            {[...byType].map(([k, v]) => <span key={k} className={cn('block h-full', FILL[leaveHue(k)])} style={{ flexGrow: v, flexBasis: 0 }} />)}
-            {total > 0 && <span className="block h-full" style={{ flexGrow: Math.max(total * 2, 1), flexBasis: 0 }} />}
-          </span>
+          <SeriesBar
+            label={[...byType].map(([k, v]) => `${typeName(k)} ${v}`).join(', ') || t('profile.summary.noLeave')}
+            parts={[...[...byType].map(([k, v]) => ({ value: v, fill: SERIES_FILL[leaveSeries(k)] })), { value: total > 0 ? Math.max(total * 2, 1) : 0, fill: '' }]}
+          />
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Legend items={[...[...byType].map(([k, v]) => ({ tone: LEGEND_TONE[leaveHue(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) })), { tone: 'rest' as const, label: t('profile.leaveCard.allowed') }]} />
+            <Legend items={[...[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) })), { tone: 'rest' as const, label: t('profile.leaveCard.allowed') }]} />
             <Pending>{t('profile.needsPolicy')}</Pending>
           </span>
           <p className="text-xs text-[rgb(var(--text-secondary))]">{total === 0 ? t('profile.summary.noLeave') : t('profile.leaveCard.note')}</p>
@@ -186,7 +185,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
         <PCard title={t('profile.summary.about')} aside={canManage && onEdit ? <HeadLink onClick={onEdit}>{t('profile.aboutCard.edit')}</HeadLink> : undefined} bodyClassName="px-4 py-3">
           <dl>
             <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{s.staffUniqueId || '—'}</span></Line>
-            <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--crayon-gold-ink))]">{t('profile.about.none')}</span>}</Line>
+            <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}</Line>
             <Line label={t('profile.about.email')}>{s.email ? <a className="break-all hover:underline" href={`mailto:${s.email}`}>{s.email}</a> : '—'}</Line>
             {address && (
               <Line label={t('profile.aboutCard.address')}>
@@ -195,7 +194,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
               </Line>
             )}
             <Line label={t('profile.about.born')}>
-              {s.birthDate ? <>{format(s.birthDate, 'medium')}{canManage && <Quiet>{t('profile.aboutCard.adminOnly')}</Quiet>}</> : <span className="text-[rgb(var(--crayon-gold-ink))]">{t('profile.about.none')}</span>}
+              {s.birthDate ? <>{format(s.birthDate, 'medium')}{canManage && <Quiet>{t('profile.aboutCard.adminOnly')}</Quiet>}</> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}
             </Line>
             <Line label={t('profile.about.emergency')}>
               {contacts.length ? contacts.slice(0, 2).map((c, i) => (
@@ -211,7 +210,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
         {canManage && (
           <PCard title={t('profile.loginCard.title')} aside={<HeadLink onClick={() => onTab('access')}>{t('profile.loginCard.manage')}</HeadLink>} bodyClassName="flex flex-col gap-3 px-4 py-4">
             {row.login !== 'active' && (
-              <div className={cn('flex items-start gap-3 rounded-xl px-3.5 py-3 text-sm leading-5', SOFT.gold)}>
+              <div className={cn('flex items-start gap-3 rounded-xl px-3.5 py-3 text-sm leading-5', SOFT.warning)}>
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {row.login === 'invited' ? (
@@ -234,7 +233,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
               {s.email && <Line label={t('profile.loginCard.email')}><span className="break-all">{s.email}</span></Line>}
               {!!row.account?.roles.length && (
                 <Line label={t('profile.loginCard.at', { school: schoolName ?? '' })}>
-                  <span className="flex flex-wrap gap-1.5">{row.account.roles.map((r) => <Chip key={r} hue="teal">{t(`lifecycle.schoolRole.${r}`, { defaultValue: r })}</Chip>)}</span>
+                  <span className="flex flex-wrap gap-1.5">{row.account.roles.map((r) => <Chip key={r} tone="neutral">{t(`lifecycle.schoolRole.${r}`, { defaultValue: r })}</Chip>)}</span>
                 </Line>
               )}
             </dl>

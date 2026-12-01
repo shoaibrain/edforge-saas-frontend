@@ -27,8 +27,8 @@ import { formatDate } from '../../lib/utils'
 
 const STATUS_TIMELINE_COLORS: Record<string, string> = {
   active: 'bg-[rgb(var(--state-success-fg))]',
-  on_leave: 'bg-amber-500',
-  suspended: 'bg-[rgb(var(--state-danger-bg))]0',
+  on_leave: 'bg-[rgb(var(--text-tertiary))]',
+  suspended: 'bg-[rgb(var(--state-danger-border))]',
   terminated: 'bg-[rgb(var(--text-tertiary))]',
   retired: 'bg-[rgb(var(--state-info-fg))]',
   resigned: 'bg-[rgb(var(--state-warning-fg))]',

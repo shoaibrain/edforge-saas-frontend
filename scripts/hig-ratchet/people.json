@@ -1,16 +1,16 @@
 {
   "scope": "people",
-  "owner": "Wave M4 — people and leave (spec §5.4, §6.2)",
+  "owner": "Wave M4 \u2014 people and leave (spec \u00a75.4, \u00a76.2)",
   "paths": [
     "apps/people/src"
   ],
   "counts": {
-    "crayon": 97,
-    "palette": 20,
+    "crayon": 0,
+    "palette": 0,
     "hex": 0,
-    "accentProps": 20,
-    "tableFiles": 3,
-    "overlays": 7,
-    "headlessDialog": 2
+    "accentProps": 0,
+    "tableFiles": 1,
+    "overlays": 0,
+    "headlessDialog": 0
   }
 }

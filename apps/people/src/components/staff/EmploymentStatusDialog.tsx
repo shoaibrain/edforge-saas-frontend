@@ -14,11 +14,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
-import { DateInput, Field, Input, cn } from '@edforge/ui'
+import { Avatar, DateInput, Field, Input, Modal, cn } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from 'lucide-react'
 import { ChoiceChip } from '../people-ui/choices'
-import type { Hue } from '../people-ui/tones'
-import { Callout, PeopleDialog, WhatHappens, type EffectKind } from '../people-ui/kit'
+import { Callout, WhatHappens, type EffectKind } from '../people-ui/kit'
+import type { Tone } from '../people-ui/tones'
 import type { EmploymentStatus, StaffResponseDto, UpdateEmploymentStatusDto } from '@aibrains/shared-types'
 import { staffKeys, usePreviewEmploymentStatus, useSchools, useUpdateEmploymentStatus } from '../../hooks'
 import { isLifecycleResult } from '../../services/staff.service'
@@ -37,13 +38,13 @@ export interface EmploymentStatusDialogProps {
   initialStatus?: EmploymentStatus
 }
 
-const STATUS_CHIP: Record<EmploymentStatus, { group: 'stay' | 'go'; hue: Hue | 'muted'; icon: ReactNode }> = {
-  active: { group: 'stay', hue: 'teal', icon: <RotateCcw /> },
-  on_leave: { group: 'stay', hue: 'violet', icon: <CalendarClock /> },
-  suspended: { group: 'stay', hue: 'muted', icon: <PauseCircle /> },
-  resigned: { group: 'go', hue: 'blue', icon: <LogOut /> },
-  retired: { group: 'go', hue: 'gold', icon: <Sunset /> },
-  terminated: { group: 'go', hue: 'red', icon: <CircleOff /> },
+const STATUS_CHIP: Record<EmploymentStatus, { group: 'stay' | 'go'; tone: Tone; icon: ReactNode }> = {
+  active: { group: 'stay', tone: 'success', icon: <RotateCcw /> },
+  on_leave: { group: 'stay', tone: 'neutral', icon: <CalendarClock /> },
+  suspended: { group: 'stay', tone: 'neutral', icon: <PauseCircle /> },
+  resigned: { group: 'go', tone: 'neutral', icon: <LogOut /> },
+  retired: { group: 'go', tone: 'neutral', icon: <Sunset /> },
+  terminated: { group: 'go', tone: 'danger', icon: <CircleOff /> },
 }
 
 const STATUS_ORDER: EmploymentStatus[] = ['active', 'on_leave', 'suspended', 'resigned', 'retired', 'terminated']
@@ -143,18 +144,22 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
         ...(leaving ? [{ id: 'keeps', kind: 'keep' as EffectKind, text: t('statusChange.keepsHistory') }] : []),
       ]
     : []
+  const note = leaving ? t('statusChange.rehireLater') : mode === 'rehire' ? t('statusChange.notSame') : undefined
   const label = plan?.scheduled ? t('lifecycle.schedule', { date: when(plan.effectiveDate) }) : status ? t(`statusChange.do.${mode === 'change' ? status : mode}`, { name }) : t('lifecycle.applyNow')
 
   return (
-    <PeopleDialog
+    <Modal
+      open
+      presentation="auto"
+      size="xl"
+      sheetHeight="auto"
       onClose={close}
-      closeLabel={t('actions.cancel')}
       title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
-      sub={sub}
-      person={{ id: staff.staffId, name: fullName }}
-      note={leaving ? t('statusChange.rehireLater') : mode === 'rehire' ? t('statusChange.notSame') : undefined}
-      actions={
+      description={sub}
+      icon={<Avatar name={fullName || '?'} src={avatarUrl('staff', staff.staffId)} size="lg" />}
+      footer={
         <>
+          {note && <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{note}</span>}
           <button type="button" className={OUTLINE} onClick={close}>{t('actions.cancel')}</button>
           <button
             type="button"
@@ -167,6 +172,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
         </>
       }
     >
+      <div className="flex flex-col gap-3.5">
       {alert}
       {opened !== 'change' && <p className="text-sm text-[rgb(var(--text-secondary))]">{t(`statusChange.describe.${opened}`, { name })}</p>}
       {opened === 'change' && (
@@ -179,7 +185,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
                 <span id={`lifecycle-${group}`} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`statusChange.group.${group}`)}</span>
                 <div role="radiogroup" aria-labelledby={`lifecycle-${group}`} className="flex flex-wrap gap-2">
                   {options.map((st) => (
-                    <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} hue={STATUS_CHIP[st].hue} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
+                    <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} tone={STATUS_CHIP[st].tone} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
                       {t(`statusChange.chip.${st}`)}
                     </ChoiceChip>
                   ))}
@@ -211,15 +217,16 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
         ) : plan ? (
           <>
             <WhatHappens title={t('statusChange.whatOn', { date: format(plan.effectiveDate, 'monthDay') })} lines={lines.length ? lines : [{ id: 'none', kind: 'keep', text: t('lifecycle.plan.empty') }]} />
-            {plan.scheduled && <Callout tone="blue">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
+            {plan.scheduled && <Callout tone="neutral">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
           </>
         ) : preview.isError && !alert ? (
-          <Callout tone="red">
+          <Callout tone="danger">
             {t('lifecycle.plan.failed')}{' '}
             <button type="button" className="font-semibold underline" onClick={() => preview.mutate({ staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } })}>{t('lifecycle.plan.retry')}</button>
           </Callout>
         ) : null
       )}
-    </PeopleDialog>
+      </div>
+    </Modal>
   )
 }

@@ -32,7 +32,7 @@ export default function StaffEditPage() {
           <User className="mx-auto mb-4 h-12 w-12 text-[rgb(var(--text-tertiary))] opacity-40" aria-hidden="true" />
           <h2 className="mb-2 text-lg font-semibold text-[rgb(var(--text-primary))]">{t('detail.notFound.title')}</h2>
           <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('detail.notFound.description')}</p>
-          <Link to="/staff" className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--crayon-teal-ink))] hover:underline">
+          <Link to="/staff" className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--tint-ink))] hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {t('profile.backToStaff')}
           </Link>

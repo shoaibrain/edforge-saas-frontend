@@ -15,7 +15,7 @@ import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { covers, isHalfDay, isTaken, jobKey, leaveHue, leaveTypeKey, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
+import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { daysAgo } from '../staff-list/quick-action'
 import { useBackLabel } from '../people-ui/back'
@@ -89,11 +89,11 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
               </span>
             )}
             <span className="flex flex-wrap items-center gap-1.5">
-              <Chip hue={leaveHue(l.leaveType)}>{isHalfDay(l.durationType) ? t('today.halfDay', { what: type(l.leaveType) }) : type(l.leaveType)}</Chip>
+              <Chip tone="neutral">{isHalfDay(l.durationType) ? t('today.halfDay', { what: type(l.leaveType) }) : type(l.leaveType)}</Chip>
               {row.state === 'wait' ? (
-                <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{l.createdAt ? t('leaveBoard.look.waitingAsked', { when: daysAgo(t, l.createdAt, today, i18n.language) }) : t('leaveBoard.state.wait')}</Chip>
+                <Chip tone="neutral" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{l.createdAt ? t('leaveBoard.look.waitingAsked', { when: daysAgo(t, l.createdAt, today, i18n.language) }) : t('leaveBoard.state.wait')}</Chip>
               ) : (
-                <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`leaveBoard.state.${row.state}`)}</Chip>
+                <Chip tone="neutral" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`leaveBoard.state.${row.state}`)}</Chip>
               )}
             </span>
           </span>
@@ -147,7 +147,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
           {bs && <>{range({ calendar: 'gregorian' })} · </>}
           {t('leaveBoard.look.back', { date: back(l.endDate) })}
         </p>
-        {l.reason && <blockquote className="mt-1.5 rounded-xl bg-[rgb(var(--crayon-teal-soft)/0.45)] px-4 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">“{l.reason}”</blockquote>}
+        {l.reason && <blockquote className="mt-1.5 rounded-xl bg-[rgb(var(--tint-soft)/0.45)] px-4 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">“{l.reason}”</blockquote>}
         {l.rejectionReason && <p className="text-sm text-[rgb(var(--text-secondary))]">{t('leaveBoard.look.turnedDown')}: {l.rejectionReason}</p>}
         {l.approvedByName && row.state !== 'wait' && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('leaveBoard.look.decidedBy')} {l.approvedByName}</p>}
       </section>

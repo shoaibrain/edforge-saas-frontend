@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
+import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn, type PulseTone } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
@@ -24,6 +24,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { parseApiError } from '../services/people.service'
 import {
   ATTENDANCE_STATUSES,
+  ATTENDANCE_TONE,
   STAFF_ATTENDANCE_VERSION_CONFLICT,
   addDays,
   buildRegister,
@@ -39,10 +40,12 @@ import {
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
+import { useIsPhone } from '@edforge/ui'
+import { PhoneAttendance } from './phone/PhoneAttendance'
 
-const TONE: Record<StaffAttendanceStatus, 'teal' | 'gold' | 'orange' | 'red' | 'violet'> = { present: 'teal', late: 'gold', half_day: 'orange', absent: 'red', on_leave: 'violet' }
+const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
-export default function AttendancePage() {
+function DesktopAttendance() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AttendanceSearch
@@ -112,11 +115,11 @@ export default function AttendancePage() {
       <div className="flex flex-col gap-5 p-6">
         <h1 className="sr-only">{t('attendance.title')}</h1>
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-[rgb(var(--background-primary))] px-8 py-14 text-center">
-          <Tile hue="teal" size="lg"><ClipboardCheck /></Tile>
+          <Tile tone="people" size="lg"><ClipboardCheck /></Tile>
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('attendance.off.title')}</h2>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('attendance.off.body')}</p>
           {isAdmin ? (
-            <a className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" href={`/settings/organization/schools/${schoolId}?tab=attendance`}>{t('attendance.off.turnOn')}</a>
+            <a className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" href={`/settings/organization/schools/${schoolId}?tab=attendance`}>{t('attendance.off.turnOn')}</a>
           ) : (
             <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('attendance.off.askAdmin')}</p>
           )}
@@ -139,7 +142,7 @@ export default function AttendancePage() {
             <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40" aria-label={t('attendance.nextDay')} disabled={date >= today} onClick={() => set({ date: addDays(date, 1) })}>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            {date !== today && <button type="button" className="ml-1 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => set({ date: undefined })}>{t('attendance.today')}</button>}
+            {date !== today && <button type="button" className="ml-1 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => set({ date: undefined })}>{t('attendance.today')}</button>}
           </span>
         }
         lead={
@@ -165,7 +168,7 @@ export default function AttendancePage() {
                       future && 'opacity-40',
                     )}
                   >
-                    <i className={cn('block h-2.5 w-2.5 rounded-full', done ? 'bg-[rgb(var(--crayon-teal))]' : off || future ? 'bg-transparent' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold-ink))]')} aria-hidden="true" />
+                    <i className={cn('block h-2.5 w-2.5 rounded-full', done ? 'bg-[rgb(var(--state-success-border))]' : off || future ? 'bg-transparent' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} aria-hidden="true" />
                     {localDigits(dayNumber(d, month.kind), i18n.language)}
                   </button>
                 )
@@ -175,7 +178,7 @@ export default function AttendancePage() {
         }
       >
         {ATTENDANCE_STATUSES.map((s) => (
-          <PulseSection key={s} tone={TONE[s]} label={t(`attendance.status.${s}`)} value={roster.ready ? n(counts[s]) : '—'} />
+          <PulseSection key={s} tone={PULSE[ATTENDANCE_TONE[s]]} label={t(`attendance.status.${s}`)} value={roster.ready ? n(counts[s]) : '—'} />
         ))}
       </PulseBand>
 
@@ -183,7 +186,7 @@ export default function AttendancePage() {
       {savedDay ? (
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('attendance.markedBy', { name: savedDay.markedByName ?? t('peopleOverview.latest.anAdmin'), when: format(savedDay.markedAt, 'monthDay') })}</p>
       ) : (
-        <p className="text-sm font-semibold text-[rgb(var(--crayon-gold-ink))]">{t('attendance.notMarked')}</p>
+        <p className="text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('attendance.notMarked')}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +210,7 @@ export default function AttendancePage() {
               {(l.status === 'present' || l.status === 'late') && (
                 <Input type="time" aria-label={t('attendance.checkIn', { name: l.row.name })} className="w-32" value={l.checkIn ?? ''} onChange={(e) => change(l.row.id, { checkIn: e.target.value || undefined })} />
               )}
-              <span className={cn('w-28 text-xs', l.saved ? 'text-[rgb(var(--text-tertiary))]' : 'text-[rgb(var(--crayon-gold-ink))]')}>
+              <span className={cn('w-28 text-xs', l.saved ? 'text-[rgb(var(--text-tertiary))]' : 'text-[rgb(var(--state-warning-fg))]')}>
                 {l.leave && !l.saved ? t('attendance.fromLeave') : l.saved ? t('attendance.savedTag') : t('attendance.notSavedTag')}
               </span>
             </li>
@@ -218,7 +221,7 @@ export default function AttendancePage() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-end gap-3">
-          {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--crayon-gold-ink))]" role="status">{t('attendance.unsaved')}</span>}
+          {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--state-warning-fg))]" role="status">{t('attendance.unsaved')}</span>}
           <Button onClick={() => void save()} isLoading={mark.isPending} disabled={!roster.ready || lines.length === 0}>
             {t('attendance.save', { date: format(date, 'monthDay') })}
           </Button>
@@ -226,4 +229,8 @@ export default function AttendancePage() {
       </div>
     </div>
   )
+}
+
+export default function AttendancePage() {
+  return useIsPhone() ? <PhoneAttendance /> : <DesktopAttendance />
 }

@@ -10,8 +10,6 @@ import type { StaffRole } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { JOB_FAMILIES, jobKey } from '../../lib/people'
 import { ChoiceChip } from '../people-ui/choices'
-import { FILL } from '../people-ui/tones'
-import { cn } from '@edforge/ui'
 
 const ICON: Record<StaffRole, ReactNode> = {
   teacher: <BookOpen />,
@@ -31,7 +29,7 @@ export function JobPicker({ value, onChange, invalid, describedBy, disabled }: {
   const { t } = useTranslation('people')
   return (
     <div
-      className="flex flex-col divide-y divide-dashed divide-[rgb(var(--border-primary)/0.35)] rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.35)] px-4 py-1"
+      className="flex flex-col divide-y divide-dashed divide-[rgb(var(--border-primary)/0.35)] rounded-2xl bg-[rgb(var(--background-tertiary)/0.5)] px-4 py-1"
       role="radiogroup"
       aria-label={t('addStaff.job.label')}
       aria-invalid={invalid || undefined}
@@ -41,12 +39,11 @@ export function JobPicker({ value, onChange, invalid, describedBy, disabled }: {
       {JOB_FAMILIES.map((f) => (
         <div key={f.family} className="grid grid-cols-1 items-center gap-2 py-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-3">
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-secondary))]">
-            <i className={cn('block h-2 w-2 rounded-full', FILL[f.hue])} aria-hidden="true" />
             {t(`addStaff.job.family.${f.family}`)}
           </span>
           <span className="flex flex-wrap gap-2">
             {f.jobs.map((j) => (
-              <ChoiceChip key={j} on={value === j} hue={f.hue} icon={ICON[j]} disabled={disabled} onClick={() => onChange(j)}>
+              <ChoiceChip key={j} on={value === j} tone="neutral" icon={ICON[j]} disabled={disabled} onClick={() => onChange(j)}>
                 {t(jobKey(j))}
               </ChoiceChip>
             ))}

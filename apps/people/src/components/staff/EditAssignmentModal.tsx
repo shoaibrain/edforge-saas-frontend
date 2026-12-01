@@ -12,12 +12,12 @@ import { toast } from 'sonner'
 import { Loader2, Save } from 'lucide-react'
 import { updateStaffAssignmentSchema, type UpdateStaffAssignmentDto, type StaffAssignmentResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import { Modal, ModalFooter, Button } from '../ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { useDiscardConfirm } from '../people-ui/confirm'
 import { TextField, SelectField, DateField, CheckboxField } from '@edforge/forms'
 import { useUpdateAssignment } from '../../hooks'
-import { STAFF_ROLE_OPTIONS } from '../../lib/people'
+import { STAFF_ROLE_OPTIONS, jobKey } from '../../lib/people'
 import { useDepartments } from '../../hooks/useDepartments'
-import { getRoleI18nKey } from './StaffRoleBadge'
 import { parseApiError } from '../../services/people.service'
 
 // ============================================================================
@@ -78,15 +78,7 @@ export function EditAssignmentModal({
     }
   }, [open, assignment, reset])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        t('common.unsavedCloseConfirm')
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     if (!assignment) return
@@ -107,13 +99,14 @@ export function EditAssignmentModal({
   if (!assignment) return null
   const roleOptions = STAFF_ROLE_OPTIONS.map((option) => ({
     value: option.value,
-    label: t(`roles.${getRoleI18nKey(option.value)}`, { defaultValue: option.label }),
+    label: t(jobKey(option.value), { defaultValue: option.label }),
   }))
 
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => void handleClose()}
+      presentation="auto"
       title={t('assignments.editTitle')}
       description={t('assignments.editDescription', { school: assignment.schoolName || t('assignments.schoolFallback') })}
       size="lg"
@@ -179,7 +172,7 @@ export function EditAssignmentModal({
                 step={0.05}
                 value={fteValue ?? 1}
                 onChange={(e) => setValue('fullTimeEquivalency', parseFloat(e.target.value), { shouldDirty: true })}
-                className="flex-1 h-2 rounded-full appearance-none bg-[rgb(var(--border-primary))] accent-teal-500"
+                className="flex-1 h-2 rounded-full appearance-none bg-[rgb(var(--border-primary))] accent-[rgb(var(--tint))]"
                 disabled={isSubmitting}
               />
               <span className="text-sm font-mono font-medium text-text-primary w-12 text-right">
@@ -224,6 +217,7 @@ export function EditAssignmentModal({
           </ModalFooter>
         </form>
       </FormProvider>
+      {discardSheet}
     </Modal>
   )
 }

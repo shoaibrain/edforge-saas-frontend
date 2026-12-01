@@ -11,6 +11,9 @@ import type { StaffAttendanceDay, StaffAttendanceEntry, StaffAttendanceStatus } 
 
 export const ATTENDANCE_STATUSES: StaffAttendanceStatus[] = ['present', 'late', 'half_day', 'absent', 'on_leave']
 
+/** Exceptions stand out: late is a warning, absent a danger; present, half day and leave stay neutral. */
+export const ATTENDANCE_TONE: Record<StaffAttendanceStatus, 'neutral' | 'warning' | 'danger'> = { present: 'neutral', late: 'warning', half_day: 'neutral', absent: 'danger', on_leave: 'neutral' }
+
 export interface RegisterLine {
   row: PersonRow
   status: StaffAttendanceStatus

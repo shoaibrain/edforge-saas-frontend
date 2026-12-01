@@ -6,7 +6,6 @@ export { ArchiveStaffDialog, type ArchiveStaffDialogProps } from './ArchiveStaff
 export { EmploymentStatusDialog, type EmploymentStatusDialogProps } from './EmploymentStatusDialog'
 export { GiveLoginDialog, type GiveLoginDialogProps } from './GiveLoginDialog'
 export { StaffStatusBadge } from './StaffStatusBadge'
-export { StaffRoleBadge } from './StaffRoleBadge'
 export { AccessChip } from './AccessChip'
 export { SchoolDate } from './SchoolDate'
 export { AssignToSchoolModal, type AssignToSchoolModalProps } from './AssignToSchoolModal'

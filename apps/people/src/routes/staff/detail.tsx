@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
-import { Tabs, Button } from '@edforge/ui'
+import { Tabs, Button, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import {
     User,
     Mail,
@@ -50,7 +50,7 @@ import { staffService } from '../../services/staff.service'
 import type { StaffResponseDto, StaffAssignmentResponseDto } from '@aibrains/shared-types'
 import { peopleService } from '../../services/people.service'
 import type { SecurityOverview, UserSession } from '../../services/people.service'
-import { Modal } from '../../components/ui'
+import { useConfirm } from '../../components/people-ui/confirm'
 import {
     StaffStatusBadge,
     AssignToSchoolModal,
@@ -64,7 +64,6 @@ import {
     LeaveManagement,
     SchoolDate,
 } from '../../components/staff'
-import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
 import { staffAccessOf } from '../../lib/staff-access'
 import { canGiveLogin, primaryRepair } from '../../lib/staff-lifecycle'
@@ -73,13 +72,17 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { PROFILE_TABS, buildRoster, isWaiting, jobKey, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
 import { MissingPrimaryBanner } from '../../components/profile/MissingPrimaryBanner'
 import { TabErrorBoundary } from '../../components/profile/TabErrorBoundary'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
+import { useIsPhone } from '@edforge/ui'
+import { PhonePerson } from '../phone/PhonePerson'
+import { PhonePersonRecord } from '../phone/PhonePersonRecord'
+import { PhoneSignIn } from '../phone/PhoneSignIn'
 
 // ============================================================================
 // ANIMATION VARIANTS
@@ -213,7 +216,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
     const { t } = useTranslation('people')
     const [showSensitive, setShowSensitive] = useState(false)
     const mask = (value: string | undefined | null) => (!showSensitive && value ? '••••••••' : (value || '—'))
-    const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
+    const roleLabel = (role: string) => t(jobKey(role), { defaultValue: role })
     const addresses = staff.addresses ?? []
     // These fields are stored by the backend but not yet on StaffResponseDto
     const staffAny = staff as Record<string, unknown>
@@ -566,7 +569,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                                         Enabled
                                     </span>
                                 ) : (
-                                    <span className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
+                                    <span className="flex items-center gap-1.5 text-sm text-[rgb(var(--state-warning-fg))]">
                                         <AlertTriangle className="w-3.5 h-3.5" />
                                         Not Enabled
                                     </span>
@@ -637,12 +640,10 @@ function AssignmentsTab({
     const removeAssignment = useRemoveAssignment()
     const [removingId, setRemovingId] = useState<string | null>(null)
     const [editingAssignment, setEditingAssignment] = useState<StaffAssignmentResponseDto | null>(null)
+    const { ask, sheet: confirmSheet } = useConfirm()
 
     const handleRemoveAssignment = async (assignmentId: string) => {
-        const confirmed = window.confirm(
-            t('assignments.removeConfirm')
-        )
-        if (!confirmed) return
+        if (!(await ask({ title: t('common.phone.removeAssignment'), body: t('assignments.removeConfirm'), confirmLabel: t('common.phone.remove'), tone: 'danger' }))) return
 
         setRemovingId(assignmentId)
         try {
@@ -661,7 +662,7 @@ function AssignmentsTab({
     const activeAssignments = assignments?.filter(a => !a.endDate || new Date(a.endDate) >= new Date()) ?? []
     const totalFTE = activeAssignments.reduce((sum, a) => sum + (a.fullTimeEquivalency ?? 0), 0)
     const hasAssignments = assignments && assignments.length > 0
-    const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
+    const roleLabel = (role: string) => t(jobKey(role), { defaultValue: role })
 
     return (
         <motion.div
@@ -686,7 +687,7 @@ function AssignmentsTab({
                     </div>
                     <div className="w-full bg-[rgb(var(--background-tertiary))] rounded-full h-1.5">
                         <div
-                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-amber-500' : 'bg-[rgb(var(--action-primary-bg))]'}`}
+                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--action-primary-bg))]'}`}
                             style={{ width: `${Math.min(totalFTE * 100, 100)}%` }}
                         />
                     </div>
@@ -838,56 +839,57 @@ function AssignmentsTab({
                                 <span className="font-normal">({schoolSections.length})</span>
                             </h4>
                             <div className="overflow-hidden rounded-lg border border-[rgb(var(--border-secondary))]">
-                                <table className="w-full">
-                                    <thead>
-                                        <tr className="bg-[rgb(var(--background-tertiary))]">
-                                            <th className="px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.course')}</th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.section')}</th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.period')}</th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.room')}</th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.enrolled')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[rgb(var(--border-secondary))]">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="bg-[rgb(var(--background-tertiary))]">
+                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.course')}</TableHead>
+                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.section')}</TableHead>
+                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.period')}</TableHead>
+                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.room')}</TableHead>
+                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.enrolled')}</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-[rgb(var(--border-secondary))]">
                                         {schoolSections.map((section) => (
-                                            <tr
+                                            <TableRow
                                                 key={section.sectionId}
-                                                className="bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
+                                                className="border-0 bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
                                             >
-                                                <td className="px-3 py-2">
+                                                <TableCell className="px-3 py-2">
                                                     <p className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
                                                         {section.courseName || '\u2014'}
                                                     </p>
                                                     {section.courseCode && (
                                                         <p className="text-xs text-[rgb(var(--text-tertiary))]">{section.courseCode}</p>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2">
                                                     <p className="text-sm text-[rgb(var(--text-secondary))]">
                                                         {section.sectionName || section.sectionNumber}
                                                     </p>
                                                     {section.sectionName && (
                                                         <p className="text-xs text-[rgb(var(--text-tertiary))]">#{section.sectionNumber}</p>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
                                                     {section.periodName || '\u2014'}
-                                                </td>
-                                                <td className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
                                                     {section.locationRoomNumber || '\u2014'}
-                                                </td>
-                                                <td className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
                                                     {section.currentEnrollment} / {section.maxEnrollment}
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         </div>
                     ))}
                 </motion.div>
             ) : null}
+            {confirmSheet}
         </motion.div>
     )
 }
@@ -926,14 +928,14 @@ function SecurityTab({
                             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-4">Security Status</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
-                                    <div className={`p-2 rounded-lg ${security?.mfaEnabled ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]' : 'bg-amber-500/10 text-amber-600'}`}>
+                                    <div className={`p-2 rounded-lg ${security?.mfaEnabled ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}`}>
                                         <Shield className="w-5 h-5" />
                                     </div>
                                     <div>
                                         <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
                                             Two-Factor Auth
                                         </p>
-                                        <p className={`text-xs ${security?.mfaEnabled ? 'text-[rgb(var(--state-success-fg))] ' : 'text-amber-600 dark:text-amber-400'}`}>
+                                        <p className={`text-xs ${security?.mfaEnabled ? 'text-[rgb(var(--state-success-fg))] ' : 'text-[rgb(var(--state-warning-fg))]'}`}>
                                             {security?.mfaEnabled ? `Enabled (${security.mfaMethod || 'TOTP'})` : 'Not Enabled'}
                                         </p>
                                     </div>
@@ -985,15 +987,15 @@ function SecurityTab({
 
                     {/* Recommendations */}
                     {security?.recommendations && security.recommendations.length > 0 && (
-                        <motion.div variants={fadeInUp} className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-6">
+                        <motion.div variants={fadeInUp} className="bg-[rgb(var(--state-warning-bg)/0.5)] border border-[rgb(var(--state-warning-border)/0.3)] rounded-xl p-6">
                             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-3 flex items-center gap-2">
-                                <AlertTriangle className="w-4 h-4 text-amber-500" />
+                                <AlertTriangle className="w-4 h-4 text-[rgb(var(--state-warning-fg))]" />
                                 Security Recommendations
                             </h3>
                             <ul className="space-y-2">
                                 {security.recommendations.map((rec, index) => (
                                     <li key={index} className="text-sm text-[rgb(var(--text-secondary))] flex items-start gap-2">
-                                        <span className="text-amber-500 mt-0.5">•</span>
+                                        <span className="text-[rgb(var(--state-warning-fg))] mt-0.5">•</span>
                                         {rec}
                                     </li>
                                 ))}
@@ -1084,7 +1086,7 @@ function SecurityTab({
  * The tab lives in the URL; the roster row (today, readiness, classrooms)
  * comes from the same data as the Staff list.
  */
-export default function StaffDetailPage() {
+function DesktopStaffDetail() {
     const { t } = useTranslation('people')
     const { staffId } = useParams({ from: '/staff/$staffId' })
     const search = useSearch({ strict: false }) as ProfileSearch
@@ -1174,7 +1176,7 @@ export default function StaffDetailPage() {
                     <User className="mx-auto mb-4 h-12 w-12 text-[rgb(var(--text-tertiary))] opacity-40" />
                     <h2 className="mb-2 text-lg font-semibold text-[rgb(var(--text-primary))]">{t('detail.notFound.title')}</h2>
                     <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('detail.notFound.description')}</p>
-                    <Link to="/staff" className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--crayon-teal-ink))] hover:underline">
+                    <Link to="/staff" className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--tint-ink))] hover:underline">
                         <ArrowLeft className="h-4 w-4" />
                         {t('profile.backToStaff')}
                     </Link>
@@ -1232,7 +1234,7 @@ export default function StaffDetailPage() {
                 schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
                 onLoginAction={loginAction}
-                onRecordLeave={isLead ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
+                onRecordLeave={isTenantAdmin ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
             />
 
@@ -1310,22 +1312,17 @@ export default function StaffDetailPage() {
                 </TabErrorBoundary>
             </div>
 
-            <Modal
+            <ConfirmSheet
                 open={isTerminateModalOpen}
-                onClose={() => setIsTerminateModalOpen(false)}
                 title={t('detail.security.terminateConfirmTitle')}
-                description={t('detail.security.terminateConfirmBody', { name: row.name })}
-                size="sm"
-            >
-                <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setIsTerminateModalOpen(false)} disabled={terminateSessionsMutation.isPending}>
-                        {t('detail.security.cancel')}
-                    </Button>
-                    <Button variant="danger" onClick={() => terminateSessionsMutation.mutate()} disabled={terminateSessionsMutation.isPending}>
-                        {t('detail.security.terminateConfirm')}
-                    </Button>
-                </div>
-            </Modal>
+                body={t('detail.security.terminateConfirmBody', { name: row.name })}
+                confirmLabel={t('detail.security.terminateConfirm')}
+                cancelLabel={t('detail.security.cancel')}
+                tone="danger"
+                busy={terminateSessionsMutation.isPending}
+                onConfirm={() => terminateSessionsMutation.mutate()}
+                onCancel={() => setIsTerminateModalOpen(false)}
+            />
 
             {isGiveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setIsGiveLoginOpen(false)} />}
             {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
@@ -1346,3 +1343,12 @@ export default function StaffDetailPage() {
     )
 }
 
+export default function StaffDetailPage() {
+    const isPhone = useIsPhone()
+    const { staffId } = useParams({ from: '/staff/$staffId' })
+    const tab = (useSearch({ strict: false }) as ProfileSearch).tab ?? 'overview'
+    if (!isPhone) return <DesktopStaffDetail />
+    if (tab === 'overview') return <PhonePerson staffId={staffId} />
+    if (tab === 'access') return <PhoneSignIn staffId={staffId} />
+    return <PhonePersonRecord staffId={staffId} tab={tab} />
+}

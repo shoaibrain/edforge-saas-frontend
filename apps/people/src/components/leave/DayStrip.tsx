@@ -9,16 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { cn } from '@edforge/ui'
 import type { StripDay } from '../../lib/people'
-import { FILL } from '../people-ui/tones'
-
-const HATCH: Record<string, string> = {
-  orange: 'rgb(var(--crayon-orange))',
-  blue: 'rgb(var(--crayon-blue))',
-  gold: 'rgb(var(--crayon-gold-ink))',
-  violet: 'rgb(var(--crayon-violet))',
-  teal: 'rgb(var(--crayon-teal))',
-  muted: 'rgb(var(--text-tertiary))',
-}
+import { SERIES_COLOR, SERIES_FILL } from '../people-ui/tones'
 
 export function DayStrip({ days, selected, onPick, weekdayName, total, legend }: {
   days: readonly StripDay[]
@@ -48,8 +39,8 @@ export function DayStrip({ days, selected, onPick, weekdayName, total, legend }:
                 {d.marks.map((m) => (
                   <i
                     key={m.leaveId}
-                    className={cn('block w-full max-w-4 rounded-sm', m.half ? 'h-1.5' : 'h-2.5', !m.waiting && FILL[m.hue])}
-                    style={m.waiting ? { background: `repeating-linear-gradient(135deg, ${HATCH[m.hue]} 0 2px, transparent 2px 4px)`, boxShadow: `inset 0 0 0 1px ${HATCH[m.hue]}` } : undefined}
+                    className={cn('block w-full max-w-4 rounded-sm', m.half ? 'h-1.5' : 'h-2.5', !m.waiting && SERIES_FILL[m.series])}
+                    style={m.waiting ? { background: `repeating-linear-gradient(135deg, ${SERIES_COLOR[m.series]} 0 2px, transparent 2px 4px)`, boxShadow: `inset 0 0 0 1px ${SERIES_COLOR[m.series]}` } : undefined}
                   />
                 ))}
               </span>
