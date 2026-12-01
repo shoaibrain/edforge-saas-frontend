@@ -1,6 +1,6 @@
 /**
- * Exams (/academics/exams) — wave-4 list (plan §5.1, Main.dc.html), behind
- * `acadExamsList`. Route trace: shell `academicsRoute` (/academics/$) →
+ * Exams (/academics/exams) — wave-4 list (plan §5.1, Main.dc.html) on
+ * larger screens; phones get E1 (components/exams/phone). Route trace: shell `academicsRoute` (/academics/$) →
  * academics `examsRoute` (/exams) → `ExamsModule` switch in
  * routes/exams/index.tsx → this page.
  *
@@ -14,7 +14,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Lock, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
-import { useAcadFlag } from '@edforge/abac'
 import { ConfirmSheet, EmptyState, InlineAlert, SelectionContextBar, type SelectionAction } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -23,7 +22,6 @@ import { ExamsBand } from '../../components/exams/list/ExamsBand'
 import { ExamsToolbar } from '../../components/exams/list/ExamsToolbar'
 import { ExamsList } from '../../components/exams/list/ExamsList'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
-import { ExamDrawer } from '../../components/exams/ExamDrawer'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useDeleteExam, useYearExams, examKeys } from '../../hooks/useExams'
 import { useExamCoursesFor } from '../../hooks/useExamCourses'
@@ -45,8 +43,6 @@ export function ExamsPage() {
   const queryClient = useQueryClient()
   const search = validateExamsSearch(useSearch({ strict: false }) as Record<string, unknown>)
   const ctx = useExamsContext()
-  const formOn = useAcadFlag('acadExamForm')
-  const detailOn = useAcadFlag('acadExamDetail')
   const abilities = examAbilities({ can: ctx.perms })
 
   const set = useCallback(
@@ -80,12 +76,11 @@ export function ExamsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulk, setBulk] = useState<{ open: boolean; busy: boolean; results: Record<string, 'ok' | string> }>({ open: false, busy: false, results: {} })
   const [deleting, setDeleting] = useState<ExamResponseDto | null>(null)
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const deleteExam = useDeleteExam()
 
   const openExam = (exam: ExamResponseDto, tab?: DetailTab) =>
-    navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (detailOn && tab ? { tab } : {}) as never })
-  const create = () => (formOn ? navigate({ to: '/exams/new', search: {} }) : setDrawerOpen(true))
+    navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never })
+  const create = () => navigate({ to: '/exams/new', search: {} })
 
   const exportRows = () => {
     const header = [k('csv.name'), k('csv.type'), k('csv.term'), k('csv.grades'), k('csv.startBs'), k('csv.endBs'), k('csv.startAd'), k('csv.endAd'), k('csv.status')]
@@ -158,7 +153,7 @@ export function ExamsPage() {
         onTerm={(term) => set({ term, flag: undefined, sel: undefined })}
         onFlag={(flag: ExamFlag) => set({ flag: search.flag === flag ? undefined : flag, chip: undefined, sel: undefined })}
         onCreate={create}
-        createHref={formOn ? '/academics/exams/new' : undefined}
+        createHref="/academics/exams/new"
         onExport={exportRows}
         onOpenMarks={(e) => openExam(e, 'marks')}
       />
@@ -283,16 +278,6 @@ export function ExamsPage() {
         }
         onCancel={() => setDeleting(null)}
       />
-      {!formOn && abilities.create && ctx.terms.length > 0 && ctx.pattern.length > 0 && (
-        <ExamDrawer
-          open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
-          schoolId={ctx.schoolId}
-          academicYearId={ctx.academicYearId}
-          terms={ctx.terms.map((tm) => ({ periodId: tm.id, name: tm.name }))}
-          examPattern={ctx.pattern}
-        />
-      )}
     </div>
   )
 }

@@ -60,17 +60,20 @@ export interface RollCounts {
   excused: number
   other: number
   unmarked: number
+  /** Not marked here because another classroom already marked them today. */
+  elsewhere: number
   needReason: number
 }
 
-export function rollCounts(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>): RollCounts {
-  const c: RollCounts = { present: 0, absent: 0, tardy: 0, excused: 0, other: 0, unmarked: 0, needReason: 0 }
+export function rollCounts(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>, lockedIds: ReadonlySet<string> = new Set()): RollCounts {
+  const c: RollCounts = { present: 0, absent: 0, tardy: 0, excused: 0, other: 0, unmarked: 0, elsewhere: 0, needReason: 0 }
   for (const id of ids) {
     const e = entries[id] ?? emptyEntry()
     if (needsReason(e)) c.needReason += 1
     switch (e.status) {
       case null:
-        c.unmarked += 1
+        if (lockedIds.has(id)) c.elsewhere += 1
+        else c.unmarked += 1
         break
       case 'present':
         c.present += 1

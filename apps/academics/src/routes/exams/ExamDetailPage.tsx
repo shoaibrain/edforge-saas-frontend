@@ -1,9 +1,9 @@
 /**
  * Exam details (/academics/exams/:examId) — wave-4 page (plan §5.3,
- * ExamDetail.dc.html), behind `acadExamDetail`. Route trace: shell
- * `academicsRoute` → academics `examDetailRoute` (/exams/$examId) →
- * routes/exams/$examId.tsx switch → this page. Hero, then four tabs with one
- * panel each: Overview, Subjects, Marks, Result cards (`?tab`).
+ * ExamDetail.dc.html). Route trace: shell `academicsRoute` → academics
+ * `examDetailRoute` (/exams/$examId) → routes/exams/$examId.tsx → this page.
+ * Hero, then four tabs with one panel each: Overview, Subjects, Marks, Result
+ * cards (`?tab`). On a phone the default tab is E2 (components/exams/phone).
  */
 import { useCallback } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -15,6 +15,7 @@ import { ExamOverviewTab } from '../../components/exams/detail/ExamOverviewTab'
 import { ExamSubjectsList } from '../../components/exams/detail/ExamSubjectsList'
 import { MarksTab } from '../../components/exams/detail/MarksTab'
 import { ResultCardsTab } from '../../components/exams/detail/ResultCardsTab'
+import { PhoneExam } from '../../components/exams/phone/PhoneExam'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useExam } from '../../hooks/useExams'
 import { useExamDetail, useMyExamCourseIds } from '../../hooks/useExamDetail'
@@ -63,6 +64,10 @@ export function ExamDetailPage() {
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.tabs.${key}`, o)
   const panelId = (id: string) => `exam-panel-${id}`
 
+  // On a phone the exam itself is one screen (E2); its tabs open as their own screens.
+  if (isPhone && (!search.tab || search.tab === 'overview')) {
+    return <PhoneExam ctx={ctx} exam={exam} data={data} abilities={abilities} teacher={scoped} draftCards={draftCards} withNg={stats?.withNg ?? null} onMarks={(grade) => set({ tab: 'marks', grade })} />
+  }
   // Mark entry is a task screen on a phone: it owns the screen and brings its own way back.
   if (isPhone && tab === 'marks') {
     return <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} onBack={() => set({ tab: 'overview' })} />

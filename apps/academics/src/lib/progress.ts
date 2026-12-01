@@ -9,6 +9,7 @@
  * of the term grade by the server; Missing counts as zero; Excused is left out.
  * The term percent and letter are the server's (`numericGrade`, `letterGrade`).
  */
+import { addIsoDays, weekdayName } from '@edforge/date-utils'
 import { gregorianToBs } from '@aibrains/shared-types'
 import { latestByStudent } from './people-insights'
 import { atSchool, type CountingPolicy } from './school/attendance'
@@ -233,12 +234,6 @@ export function parseMark(value: string, max: number): { ok: true; value: number
 // School days and the register
 // ---------------------------------------------------------------------------
 
-export function addDays(isoDate: string, days: number): string {
-  const d = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
-
 function weekday(isoDate: string): number {
   return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).getUTCDay()
 }
@@ -270,7 +265,7 @@ export function lastSchoolDays(today: string, calendar: readonly CalendarDay[] |
       .sort()
     return [...new Set(instructional)].slice(-count)
   }
-  for (let d = today, guard = 0; out.length < count && guard < count * 3; d = addDays(d, -1), guard += 1) {
+  for (let d = today, guard = 0; out.length < count && guard < count * 3; d = addIsoDays(d, -1), guard += 1) {
     if (!weekend.includes(weekday(d))) out.unshift(d)
   }
   return out
@@ -343,7 +338,7 @@ export type ProgressFocus = 'today' | 'blank' | 'marks' | 'attendance'
 /** A day's short label: the day of the month in the school's calendar and the weekday. */
 export function dayLabel(day: string, calendar: string, locale: string): { n: string; w: string } {
   const d = new Date(`${day}T00:00:00Z`)
-  const w = d.toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
+  const w = weekdayName(d.getUTCDay(), locale, 'short')
   if (calendar === 'bikram_sambat') {
     try {
       return { n: String(gregorianToBs(day).day), w }

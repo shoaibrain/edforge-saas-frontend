@@ -3,7 +3,7 @@
  * its reason; a Teacher gets no primary; the lifecycle confirm lists checks;
  * Marks reads every saved score before typing; a failed generation offers a
  * Try again that answers with a translated waiting toast; a Final can't be
- * published from the client; the legacy page renders while the flag is off.
+ * published from the client.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -14,13 +14,12 @@ import { examsApi, userAs, exam as makeExam } from './exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const params = vi.hoisted(() => ({ current: { examId: 'mid' } as Record<string, string> }))
-const flags = vi.hoisted(() => ({ current: { acadExamDetail: true } as Record<string, boolean> }))
+const flags = vi.hoisted(() => ({ current: {} as Record<string, boolean> }))
 const toast = vi.hoisted(() => ({ info: vi.fn(() => 'id'), success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.current, useParams: () => params.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
-vi.mock('../legacy/ExamDetailModule', () => ({ ExamDetailModule: () => <div>legacy exam detail</div> }))
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
@@ -41,7 +40,7 @@ const withExam = (o: Record<string, unknown>, extra: (url: string, p?: Record<st
 beforeEach(() => {
   search.current = {}
   params.current = { examId: 'mid' }
-  flags.current = { acadExamDetail: true }
+  flags.current = {}
   apiGet.mockReset()
   toast.info.mockClear()
   apiGet.mockImplementation(examsApi())
@@ -127,9 +126,4 @@ describe('Exam details (wave 4)', () => {
     expect(toast.info).toHaveBeenCalledWith('Publishing a Final exam: waiting on EdForge', expect.anything())
   })
 
-  it('renders the legacy detail while acadExamDetail is off', () => {
-    flags.current = { acadExamDetail: false }
-    renderAs()
-    expect(screen.getByText('legacy exam detail')).toBeInTheDocument()
-  })
 })

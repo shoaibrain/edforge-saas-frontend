@@ -4,6 +4,7 @@
  * classwork. Every number comes from the same helpers as the Progress and
  * Classwork tabs, so they match; each block points to the tab that does it.
  */
+import { addIsoDays } from '@edforge/date-utils'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertTriangle, ChevronRight, ClipboardCheck, PenLine, Plus } from 'lucide-react'
 import { useResourcePermissions, usePermission } from '@edforge/abac'
@@ -13,7 +14,6 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { adDate, longDate } from '../../../lib/school-date'
-import { addDays } from '../../../lib/progress'
 import { TILE, dueState, streamLook, type StreamItem } from '../../../lib/classwork'
 import { useProgressData } from '../progress/useProgressData'
 import { useClassworkData } from '../classwork/useClassworkData'
@@ -53,7 +53,7 @@ export function OverviewTab({ section }: { section: SectionResponseDto }) {
     todos.push({ key: 'grade', tone: 'gold', icon: AlertTriangle, title: t('classrooms.people.outsideTitle', { count: people.summary.outsideGrades, course: section.courseName ?? '' }), detail: t('classrooms.ov.todo.outsideDetail'), action: t('classrooms.ov.todo.reviewPeople'), onClick: () => go({ tab: 'people', focus: 'grade', roster: 'list' }) })
   }
 
-  const horizon = addDays(today, 14)
+  const horizon = addIsoDays(today, 14)
   const nextDue = [...classwork.items]
     .filter((i) => i.status !== 'draft' && i.dueDate && i.dueDate.slice(0, 10) >= today && i.dueDate.slice(0, 10) <= horizon)
     .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))

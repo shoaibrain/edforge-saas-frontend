@@ -640,7 +640,6 @@
   },
   "attendance": {
     "phone": {
-      "back": "Progress",
       "roll": "Roll {{roll}}",
       "listLabel": "Students",
       "search": "Search by name or roll number",
@@ -661,7 +660,8 @@
         "absent": "{{value}} absent",
         "late": "{{value}} late",
         "other": "{{value}} other",
-        "unmarked": "{{value}} not marked"
+        "unmarked": "{{value}} not marked",
+        "elsewhere": "{{value}} marked elsewhere"
       },
       "state": {
         "notSaved": "Not saved yet",
@@ -695,7 +695,7 @@
         "done": "Done",
         "clear": "Clear this mark"
       },
-      "lockedMeta": "Marked in {{where}}: {{status}}",
+      "lockedMeta": "{{status}} in {{where}}",
       "lockedReason": "Already marked in {{where}}",
       "more": {
         "label": "More actions",
@@ -724,7 +724,11 @@
         "noMonth": "No month of this year has started yet.",
         "header": "{{days}} school days · through {{through}}",
         "footer": "All grades: {{students}} students · {{rate}}"
-      }
+      },
+      "title": "Attendance",
+      "marked": "Marked",
+      "saveN_one": "Save {{value}} mark",
+      "saveN_other": "Save {{value}} marks"
     },
     "status": {
       "present": {
@@ -1653,7 +1657,49 @@
       "nextStudent": "Next student",
       "done": "Done",
       "total": "Total {{total}} of {{full}}",
-      "partLabel": "{{part}} · out of {{full}}"
+      "partLabel": "{{part}} · out of {{full}}",
+      "list": {
+        "title": "Exams",
+        "term": "Term",
+        "allYear": "All year",
+        "noYear": "No current academic year.",
+        "needs": "Needs you · {{value}}",
+        "coming": "Coming up",
+        "done": "Done",
+        "need": {
+          "live": "Marks close today",
+          "failed": "Results did not build",
+          "ready": "Ready to publish",
+          "empty": "No subjects yet"
+        }
+      },
+      "exam": {
+        "back": "Exams",
+        "more": "More",
+        "edit": "Edit exam",
+        "dates": "Change dates",
+        "papers": "Papers",
+        "outOf": "out of {{value}}",
+        "steps": "Exam steps, now {{status}}",
+        "endsToday": "Marks close today",
+        "ended": "Ended {{date}}",
+        "missing_one": "{{value}} paper still has marks missing.",
+        "missing_other": "{{value}} papers still have marks missing.",
+        "byGrade": "Marks by grade",
+        "noCounts": "Paper counts need enrollment access, so a paper shows as in only when it is.",
+        "papers_count_one": "{{done}} of {{total}} paper",
+        "papers_count_other": "{{done}} of {{total}} papers",
+        "allIn": "✓ All in",
+        "papersHeader": "Papers",
+        "in": "All in",
+        "noPapers": "This exam has no papers yet.",
+        "enter": "Enter {{grade}} marks",
+        "enterAll": "Enter marks",
+        "publish": "Publish results",
+        "publishN_one": "Publish {{value}} result",
+        "publishN_other": "Publish {{value}} results",
+        "notYet": "Not yet"
+      }
     },
     "description": "Plan, run, and publish midterms, finals, and term examinations",
     "descriptionWithYear": "Plan, run, and publish exams for {{yearName}}",

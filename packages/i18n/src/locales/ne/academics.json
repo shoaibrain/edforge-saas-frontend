@@ -640,7 +640,6 @@
   },
   "attendance": {
     "phone": {
-      "back": "प्रगति",
       "roll": "रोल {{roll}}",
       "listLabel": "विद्यार्थीहरू",
       "search": "नाम वा रोल नम्बरले खोज्नुहोस्",
@@ -661,7 +660,8 @@
         "absent": "{{value}} अनुपस्थित",
         "late": "{{value}} ढिलो",
         "other": "{{value}} अन्य",
-        "unmarked": "{{value}} नराखिएका"
+        "unmarked": "{{value}} नराखिएका",
+        "elsewhere": "{{value}} अर्को कक्षामा भरिएको"
       },
       "state": {
         "notSaved": "अझै सुरक्षित भएको छैन",
@@ -695,7 +695,7 @@
         "done": "भयो",
         "clear": "यो हाजिरी हटाउनुहोस्"
       },
-      "lockedMeta": "{{where}} मा राखिएको: {{status}}",
+      "lockedMeta": "{{where}} मा {{status}}",
       "lockedReason": "{{where}} मा पहिल्यै राखिएको",
       "more": {
         "label": "थप कार्यहरू",
@@ -724,7 +724,11 @@
         "noMonth": "यो वर्षको कुनै महिना अझै सुरु भएको छैन।",
         "header": "{{days}} विद्यालय दिन · {{through}} सम्म",
         "footer": "सबै कक्षा: {{students}} विद्यार्थी · {{rate}}"
-      }
+      },
+      "title": "हाजिरी",
+      "marked": "भरिसकियो",
+      "saveN_one": "{{value}} जनाको हाजिरी सुरक्षित गर्नुहोस्",
+      "saveN_other": "{{value}} जनाको हाजिरी सुरक्षित गर्नुहोस्"
     },
     "status": {
       "present": {
@@ -1653,7 +1657,49 @@
       "nextStudent": "अर्को विद्यार्थी",
       "done": "भयो",
       "total": "जम्मा {{full}} मध्ये {{total}}",
-      "partLabel": "{{part}} · पूर्णाङ्क {{full}}"
+      "partLabel": "{{part}} · पूर्णाङ्क {{full}}",
+      "list": {
+        "title": "परीक्षा",
+        "term": "त्रैमासिक",
+        "allYear": "पूरा वर्ष",
+        "noYear": "चालु शैक्षिक वर्ष छैन।",
+        "needs": "तपाईंले हेर्नुपर्ने · {{value}}",
+        "coming": "आउँदै",
+        "done": "सकिएको",
+        "need": {
+          "live": "अङ्क आज बन्द हुन्छ",
+          "failed": "नतिजा बनेन",
+          "ready": "प्रकाशित गर्न तयार",
+          "empty": "विषय थपिएको छैन"
+        }
+      },
+      "exam": {
+        "back": "परीक्षा",
+        "more": "थप",
+        "edit": "परीक्षा सम्पादन",
+        "dates": "मिति बदल्नुहोस्",
+        "papers": "विषयपत्र",
+        "outOf": "{{value}} मध्ये",
+        "steps": "परीक्षाका चरण, अहिले {{status}}",
+        "endsToday": "अङ्क आज बन्द हुन्छ",
+        "ended": "{{date}} मा सकियो",
+        "missing_one": "{{value}} विषयपत्रको अङ्क अझै बाँकी छ।",
+        "missing_other": "{{value}} विषयपत्रको अङ्क अझै बाँकी छ।",
+        "byGrade": "कक्षा अनुसार अङ्क",
+        "noCounts": "विषयपत्र गन्न भर्ना हेर्ने अनुमति चाहिन्छ, त्यसैले पूरा भएपछि मात्र पूरा देखिन्छ।",
+        "papers_count_one": "{{total}} मध्ये {{done}} विषयपत्र",
+        "papers_count_other": "{{total}} मध्ये {{done}} विषयपत्र",
+        "allIn": "✓ सबै पूरा",
+        "papersHeader": "विषयपत्र",
+        "in": "सबै पूरा",
+        "noPapers": "यो परीक्षामा अझै विषयपत्र छैन।",
+        "enter": "{{grade}} को अङ्क भर्नुहोस्",
+        "enterAll": "अङ्क भर्नुहोस्",
+        "publish": "नतिजा प्रकाशित गर्नुहोस्",
+        "publishN_one": "{{value}} नतिजा प्रकाशित गर्नुहोस्",
+        "publishN_other": "{{value}} नतिजा प्रकाशित गर्नुहोस्",
+        "notYet": "अहिले होइन"
+      }
     },
     "description": "Midterm, final र term examinations योजना, सञ्चालन र publish गर्नुहोस्",
     "descriptionWithYear": "{{yearName}} का exam योजना, सञ्चालन र publish गर्नुहोस्",

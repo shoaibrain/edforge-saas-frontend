@@ -13,7 +13,7 @@ import { Button, InlineAlert, MobileCardList, MobileCardRow, MobilePageFrame, Pi
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
-import { BS_MONTH_NAMES } from '../../../lib/bikram-sambat'
+import { BS_MONTH_NAMES_EN as BS_MONTH_NAMES } from '@edforge/date-utils'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/calendar'
 import { gradesLabel } from '../../../lib/school/classrooms'

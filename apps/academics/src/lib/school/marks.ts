@@ -8,7 +8,8 @@
  * needs every weighted category to have an assessment, every student marked
  * or excused, and the finalize window to be open.
  */
-import { addDays, buildColumns, buildMarkRows, summarizeMarks, type ProgressGrade, type ProgressRosterEntry } from '../progress'
+import { addIsoDays } from '@edforge/date-utils'
+import { buildColumns, buildMarkRows, summarizeMarks, type ProgressGrade, type ProgressRosterEntry } from '../progress'
 
 export type MarkingStatus = 'not_started' | 'marking' | 'ready' | 'finalized'
 
@@ -32,8 +33,8 @@ export interface ClassroomMarks {
 /** Finalizing opens three weeks before grades are due, or two before the term ends. */
 export function finalizeWindowOpen(term: { gradesDueDate?: string; endDate?: string } | null, today: string): boolean {
   if (!term) return true
-  if (term.gradesDueDate) return today >= addDays(term.gradesDueDate.slice(0, 10), -21)
-  if (term.endDate) return today >= addDays(term.endDate.slice(0, 10), -14)
+  if (term.gradesDueDate) return today >= addIsoDays(term.gradesDueDate.slice(0, 10), -21)
+  if (term.endDate) return today >= addIsoDays(term.endDate.slice(0, 10), -14)
   return true
 }
 

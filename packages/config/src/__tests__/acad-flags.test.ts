@@ -3,7 +3,7 @@ import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type
 
 describe('acad flag allowlist', () => {
   it('starts with every flag off (wave-4 flags are on for the Vercel preview only)', () => {
-    const wave4 = new Set(['acadExamsList', 'acadExamForm', 'acadExamDetail', 'acadCourseDetail', 'acadOverviewToday'])
+    const wave4 = new Set(['acadCourseDetail', 'acadOverviewToday'])
     expect(Object.entries(ACAD_UI_FLAGS).every(([flag, v]) => v === 'off' || wave4.has(flag))).toBe(true)
   })
 
@@ -23,11 +23,11 @@ describe('acad flag allowlist', () => {
   })
 
   it('applies dev/e2e overrides outside production only', () => {
-    const raw = JSON.stringify({ acadExamsList: 'all', acadExamDetail: 'internal', nope: 'all', acadExamForm: 'maybe' })
+    const raw = JSON.stringify({ acadRollNumbers: 'all', acadStandards: 'internal', nope: 'all', acadTestRecords: 'maybe' })
     const dev = withFlagOverrides(raw, false)
-    expect(dev.acadExamsList).toBe('all')
-    expect(dev.acadExamDetail).toBe('internal')
-    expect(dev.acadExamForm).toBe(ACAD_UI_FLAGS.acadExamForm)
+    expect(dev.acadRollNumbers).toBe('all')
+    expect(dev.acadStandards).toBe('internal')
+    expect(dev.acadTestRecords).toBe(ACAD_UI_FLAGS.acadTestRecords)
     expect('nope' in dev).toBe(false)
     expect(withFlagOverrides(raw, true)).toBe(ACAD_UI_FLAGS)
     expect(withFlagOverrides('{not json', false)).toBe(ACAD_UI_FLAGS)

@@ -64,7 +64,7 @@ function Harness({ day = '2026-11-18' }: { day?: string }) {
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
-const saveBar = () => screen.getAllByRole('button', { name: 'Save attendance' })[0]
+const saveBar = () => screen.getAllByRole('button', { name: /^Save (attendance|\d+ marks?)$/ })[0]
 
 describe('Take attendance on a phone', () => {
   beforeEach(() => {
@@ -82,7 +82,9 @@ describe('Take attendance on a phone', () => {
 
   it('starts everyone present, in roll order, with no desktop toolbar', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Attendance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Class 5 A/ })).toBeInTheDocument()
+    expect(saveBar()).toHaveTextContent('Save 4 marks')
     expect(screen.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeInTheDocument()
     const names = screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))
     expect(names).toEqual(['Attendance for Aafrin Khatun', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
@@ -109,7 +111,7 @@ describe('Take attendance on a phone', () => {
 
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Bikash Gurung' })).getByRole('radio', { name: 'Medical' }))
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Rai' })).getByRole('radio', { name: 'Other' }))
-    await user.click(within(sheet).getByRole('button', { name: 'Save attendance' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save 4 marks' }))
 
     expect(persistLocally).toHaveBeenCalledTimes(1)
     expect(persistLocally).toHaveBeenCalledWith([
@@ -135,14 +137,14 @@ describe('Take attendance on a phone', () => {
     expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('leaves a row another classroom marked alone, and says where', () => {
+  it('locks a row another classroom marked, says where, and counts it as marked elsewhere', () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     render(<Harness />)
-    expect(screen.getByText('Roll 2 · Marked in Science 7A: Present')).toBeInTheDocument()
-    const present = within(row('Bikash Gurung')).getByRole('radio', { name: /Present/ })
-    expect(present).toHaveAttribute('aria-checked', 'false')
-    expect(present).toHaveAttribute('aria-disabled', 'true')
-    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' })).not.toHaveAttribute('aria-disabled')
+    expect(screen.getByText('Roll 2 · present in Science 7A')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Attendance for Bikash Gurung' })).not.toBeInTheDocument()
+    expect(screen.getByText('Marked')).toBeInTheDocument()
+    expect(screen.getByText('3 present · 0 absent · 0 late · 1 marked elsewhere')).toBeInTheDocument()
+    expect(saveBar()).toHaveTextContent('Save 3 marks')
   })
 
   it('loads a saved day exactly as saved, with nothing to send', () => {

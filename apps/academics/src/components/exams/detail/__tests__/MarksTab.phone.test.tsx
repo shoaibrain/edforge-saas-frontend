@@ -68,6 +68,7 @@ describe('Exam mark entry on a phone', () => {
     render(<Harness />)
     expect(screen.getByRole('heading', { level: 1, name: 'Science · Grade 5' })).toBeInTheDocument()
     expect(screen.getByText('Second term exam · out of 100 · pass 40')).toBeInTheDocument()
+    expect(screen.queryByText('Grade 5')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Second term exam/ })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     for (const name of ['Aarav Sharma', 'Bina Rai', 'Chandra Thapa']) {

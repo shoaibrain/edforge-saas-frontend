@@ -10,7 +10,7 @@ import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectT
 const SECTION_ID = 'sec-grade9-math'
 const URL = `/academics/classrooms/${SECTION_ID}?tab=progress&mode=attendance`
 
-async function mockRollCall(page: Page): Promise<{ bulkSaves: Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }> {
+async function mockRollCall(page: Page, locks: unknown[] = []): Promise<{ bulkSaves: Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }> {
   const captured = { bulkSaves: [] as Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }
   const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/api/academics/section-attendance/bulk**', async (route) => {
@@ -22,7 +22,7 @@ async function mockRollCall(page: Page): Promise<{ bulkSaves: Array<{ records: A
   )
   await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
   await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
-  await page.route('**/api/academics/attendance/presence-locks**', (r) => r.fulfill(json({ locks: [] })))
+  await page.route('**/api/academics/attendance/presence-locks**', (r) => r.fulfill(json({ locks })))
   await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
   return captured
 }
@@ -44,11 +44,11 @@ test.describe('Take attendance on a phone', () => {
     await row('Chandra Thapa').getByRole('radio', { name: 'Late' }).click()
     await expect(page.getByText('1 present · 1 absent · 1 late')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Save attendance' }).first().click()
+    await page.getByRole('button', { name: 'Save 3 marks' }).first().click()
     const sheet = page.getByRole('dialog', { name: 'Reason for absence' })
     await expect(sheet).toBeVisible()
     await sheet.getByRole('radiogroup', { name: 'Reason for Bhavna Poudel' }).getByRole('radio', { name: 'Medical' }).click()
-    await sheet.getByRole('button', { name: 'Save attendance' }).click()
+    await sheet.getByRole('button', { name: 'Save 3 marks' }).click()
 
     await expect.poll(() => captured.bulkSaves.length).toBe(1)
     const records = captured.bulkSaves[0].records
@@ -64,7 +64,7 @@ test.describe('Take attendance on a phone', () => {
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
     await expectFieldFontSize(page)
-    await expectTapTargets(page.getByRole('button', { name: 'Save attendance' }).first())
+    await expectTapTargets(page.getByRole('button', { name: 'Save 3 marks' }).first())
   })
 
   test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
@@ -73,7 +73,17 @@ test.describe('Take attendance on a phone', () => {
     await page.goto(URL)
     const row = page.getByRole('radiogroup', { name: 'Aarav Sharma को हाजिरी' })
     await expect(row.getByRole('radio')).toHaveText(['उ', 'अ', 'ढि'])
-    await expect(page.getByRole('button', { name: 'हाजिरी सुरक्षित गर्नुहोस्' }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /हाजिरी सुरक्षित गर्नुहोस्$/ }).first()).toBeVisible()
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('one bar named for the class, and a row marked in another class is locked and counted apart @phone', async ({ page }) => {
+    await mockRollCall(page, [{ studentId: 'stu-chandra', lockedBySectionId: 'sec-other', lockedBySectionName: 'Science 9A', status: 'present' }])
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1, name: 'Attendance' })).toBeVisible()
+    await expect(page.getByRole('radiogroup', { name: 'Attendance for Chandra Thapa' })).toHaveCount(0)
+    await expect(page.getByText('present in Science 9A')).toBeVisible()
+    await expect(page.getByText('2 present · 0 absent · 0 late · 1 marked elsewhere')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save 2 marks' }).first()).toBeVisible()
   })
 })

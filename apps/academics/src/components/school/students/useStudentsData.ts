@@ -21,7 +21,6 @@ import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import { familyKeys, useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
-import { addDays } from '../../../lib/progress'
 import { dayMarks } from '../../../lib/school/attendance'
 import {
   LOW_ATTENDANCE_THRESHOLD,
@@ -35,7 +34,7 @@ import {
 } from '../../../lib/school/students'
 import { duplicatePairs, type DuplicatePair } from '../../../lib/school/merge'
 import { useStudentRates } from '../gradebook/useStudentRates'
-import { schoolToday } from '@edforge/date-utils'
+import { schoolToday, addIsoDays } from '@edforge/date-utils'
 
 export interface TodayMarks {
   present: number
@@ -91,7 +90,7 @@ export interface StudentsData {
 export function useStudentsData(schoolId: string): StudentsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
-  const from = addDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  const from = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
 
   const roster = useStudents({ schoolId, limit: 200, sort: 'name' })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster

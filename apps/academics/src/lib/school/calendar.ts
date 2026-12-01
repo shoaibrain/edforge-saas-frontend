@@ -4,8 +4,7 @@
  * The monthly attendance report and the year switcher read these, so a BS
  * school sees Baisakh to Chaitra and a Gregorian school sees its own months.
  */
-import { bsToGregorian, getBsMonthDays, gregorianToBs } from '@aibrains/shared-types'
-import { addDays } from '../progress'
+import { addIsoDays, bsOf, bsRange, getDaysInBSMonth } from '@edforge/date-utils'
 
 export interface SchoolMonth {
   /** `YYYY-MM` in the school's calendar. */
@@ -25,16 +24,9 @@ function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function bsMonth(year: number, month: number): SchoolMonth {
-  const days = getBsMonthDays(year, month)
-  return {
-    key: `${year}-${pad(month)}`,
-    year,
-    month,
-    start: bsToGregorian(year, month, 1),
-    end: bsToGregorian(year, month, days),
-    days,
-  }
+function bsMonth(year: number, month: number): SchoolMonth | null {
+  const range = bsRange(year, month)
+  return range ? { key: `${year}-${pad(month)}`, year, month, start: range.start, end: range.end, days: getDaysInBSMonth(year, month) } : null
 }
 
 function adMonth(year: number, month: number): SchoolMonth {
@@ -46,8 +38,10 @@ function adMonth(year: number, month: number): SchoolMonth {
 export function monthOf(day: string, calendarSystem: string): SchoolMonth {
   const iso = day.slice(0, 10)
   if (calendarSystem === 'bikram_sambat') {
-    const bs = gregorianToBs(`${iso}T12:00:00`)
-    return bsMonth(bs.year, bs.month)
+    const bs = bsOf(iso)
+    // Outside the converter's range (BS 2000–2090): read it as a Gregorian month.
+    const month = bs && bsMonth(bs.year, bs.month)
+    if (month) return month
   }
   return adMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)))
 }
@@ -59,7 +53,7 @@ export function monthsOfYear(start: string, end: string, calendarSystem: string)
   const last = end.slice(0, 10)
   for (let guard = 0; m.start <= last && guard < 24; guard += 1) {
     out.push(m)
-    m = monthOf(addDays(m.end, 1), calendarSystem)
+    m = monthOf(addIsoDays(m.end, 1), calendarSystem)
   }
   return out
 }

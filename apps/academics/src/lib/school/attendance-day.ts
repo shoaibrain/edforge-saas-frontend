@@ -3,7 +3,7 @@
  * calendar days, so UTC+5:45 never skips or sticks), the school's week,
  * attendance by each student's own grade, and grouping today's classrooms.
  */
-import { addDays } from '../progress'
+import { addIsoDays } from '@edforge/date-utils'
 import type { ClassroomRow } from './classrooms'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
@@ -21,7 +21,7 @@ export function isSchoolDay(day: string, calendar: ReadonlyMap<string, boolean>,
 export function stepSchoolDay(day: string, dir: -1 | 1, today: string, calendar: ReadonlyMap<string, boolean>, weekend: readonly number[]): string | null {
   let d = day
   for (let i = 0; i < 60; i += 1) {
-    d = addDays(d, dir)
+    d = addIsoDays(d, dir)
     if (dir === 1 && d > today) return null
     if (isSchoolDay(d, calendar, weekend)) return d
   }
