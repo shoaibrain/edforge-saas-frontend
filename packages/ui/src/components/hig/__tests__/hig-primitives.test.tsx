@@ -384,21 +384,51 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     slot.remove()
   })
 
-  it('a focused screen can lead with Cancel: no chevron, or its own leading control', () => {
+  it('back.chevron false draws a plain Cancel, still a 44px target with the same href and onPress', () => {
+    const onPress = vi.fn()
     const { rerender } = render(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', href: '/people/leave', chevron: false }}>
         <p>form</p>
       </MobilePageFrame>,
     )
-    expect(screen.getByRole('link', { name: 'Cancel' }).querySelector('svg')).toBeNull()
+    const link = screen.getByRole('link', { name: 'Cancel' })
+    expect(link).toHaveAttribute('href', '/people/leave')
+    expect(link.querySelector('svg')).toBeNull()
+    expect(link).toHaveClass('h-11', 'min-w-11')
     rerender(
-      <MobilePageFrame chrome="pushed" title="Record leave" leading={<button type="button">Cancel</button>} trailing={<button type="button">Save</button>}>
+      <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', onPress, chevron: false }}>
         <p>form</p>
       </MobilePageFrame>,
     )
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
-    expect(screen.queryByRole('link')).toBeNull()
+    const button = screen.getByRole('button', { name: 'Cancel' })
+    expect(button.querySelector('svg')).toBeNull()
+    fireEvent.click(button)
+    expect(onPress).toHaveBeenCalledTimes(1)
+    rerender(
+      <MobilePageFrame chrome="pushed" title="Students" back={{ label: 'Students', href: '/s' }}>
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('link', { name: 'Students' }).querySelector('svg')).not.toBeNull()
+  })
+
+  it('leading sits beside the large title, before it, and a root screen ignores it', () => {
+    const { container, rerender } = render(
+      <MobilePageFrame chrome="pushed" title="Anisha Gurung" back={{ label: 'Staff', href: '/people/staff' }} leading={<span data-testid="avatar">AG</span>}>
+        <p>record</p>
+      </MobilePageFrame>,
+    )
+    const avatar = screen.getByTestId('avatar')
+    const title = screen.getByRole('heading', { level: 1, name: 'Anisha Gurung' })
+    expect(avatar.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(avatar.parentElement?.parentElement).toBe(title.parentElement?.parentElement)
+    expect(screen.getByRole('link', { name: 'Staff' })).toBeInTheDocument()
+    rerender(
+      <MobilePageFrame chrome="root" title="People" leading={<span data-testid="avatar">AG</span>}>
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(within(container).queryByTestId('avatar')).toBeNull()
   })
 
   it('publishes nothing on tablet and desktop', () => {

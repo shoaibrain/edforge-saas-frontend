@@ -68,7 +68,10 @@ export interface MobilePageFrameProps {
   subtitle?: ReactNode
   /** Pushed screens only: a sticky 44px row "‹ {label}". */
   back?: MobilePageBack
-  /** In place of `back`, the bar's leading control (e.g. a Cancel button on a focused screen). */
+  /**
+   * Beside the large title, top-aligned: the person's avatar, the school's
+   * monogram. The title wraps next to it. Ignored on `chrome: 'root'`.
+   */
   leading?: ReactNode
   /** At most one control at the trailing edge: an IconButton or a MoreMenu. */
   trailing?: ReactNode
@@ -168,7 +171,7 @@ export function MobilePageFrame({
 
   return (
     <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
-      {(back || leading) && !root && (
+      {back && !root && (
         <div
           className={cn(
             'sticky top-0 z-20 grid h-11 grid-cols-[1fr_auto_1fr] items-center bg-[rgb(var(--background-primary)/0.92)] px-1 backdrop-blur',
@@ -176,9 +179,7 @@ export function MobilePageFrame({
             collapsed ? 'border-[rgb(var(--border-primary)/0.15)]' : 'border-transparent',
           )}
         >
-          {leading ? (
-            <span className="justify-self-start">{leading}</span>
-          ) : back?.href !== undefined ? (
+          {back.href !== undefined ? (
             <a
               href={back.href}
               onClick={onBack}
@@ -187,7 +188,7 @@ export function MobilePageFrame({
               {back.chevron !== false && <ChevronLeft aria-hidden="true" className="h-6 w-6" />}
               <span className="truncate">{back.label}</span>
             </a>
-          ) : back ? (
+          ) : (
             <button
               type="button"
               onClick={back.onPress}
@@ -196,7 +197,7 @@ export function MobilePageFrame({
               {back.chevron !== false && <ChevronLeft aria-hidden="true" className="h-6 w-6" />}
               <span className="truncate">{back.label}</span>
             </button>
-          ) : null}
+          )}
           <span
             aria-hidden="true"
             className={cn(
@@ -213,24 +214,25 @@ export function MobilePageFrame({
       {root && slot ? (
         trailing && createPortal(trailing, slot)
       ) : large ? (
-        <div className={cn('flex items-start gap-2 px-4 pb-1', back || leading ? 'pt-1' : 'pt-3')}>
+        <div className={cn('flex items-start gap-3 px-4 pb-1', back ? 'pt-1' : 'pt-3')}>
+          {leading && <div className="flex-none">{leading}</div>}
           <div className="min-w-0 flex-1">
             <h1 ref={titleRef} className="m-0 text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text-primary))]">
               {title}
             </h1>
             {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
           </div>
-          {!back && !leading && trailing && <div className="flex-none pt-1">{trailing}</div>}
+          {!back && trailing && <div className="flex-none pt-1">{trailing}</div>}
         </div>
       ) : (
         <>
           <h1 className="sr-only">{title}</h1>
-          {!back && !leading && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
+          {!back && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
         </>
       )}
 
       {accessory && (
-        <div className={cn('sticky z-10 bg-[rgb(var(--background-primary))] px-4 py-2', (back || leading) && !root ? 'top-11' : 'top-0')}>{accessory}</div>
+        <div className={cn('sticky z-10 bg-[rgb(var(--background-primary))] px-4 py-2', back && !root ? 'top-11' : 'top-0')}>{accessory}</div>
       )}
 
       <div className="flex flex-1 flex-col gap-5 px-4 pb-8 pt-3">
