@@ -421,7 +421,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
   })
 
   it('publishes nothing on tablet and desktop', () => {
-    setPhone(false)
+    setDesktop()
     render(
       <MobilePageFrame chrome="pushed" title="Payments">
         <p>list</p>

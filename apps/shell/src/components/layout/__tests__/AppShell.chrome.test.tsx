@@ -6,6 +6,7 @@
  * today's header.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
@@ -47,19 +48,6 @@ vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your accou
 
 import { AppShell } from '../AppShell'
 
-function setPhone() {
-  window.matchMedia = vi.fn((query: string) => ({
-    matches: query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-}
-
 const tabBar = () => screen.queryByRole('navigation', { name: 'Main' })
 
 beforeAll(async () => {
@@ -71,7 +59,10 @@ beforeEach(() => {
   layout.current = 'phone-portrait'
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  resetViewport()
+})
 
 describe('AppShell phone chrome', () => {
   it('a page that declares nothing keeps today’s header and tab bar', () => {
