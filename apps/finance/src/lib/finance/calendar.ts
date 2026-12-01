@@ -6,8 +6,8 @@
  * comes from WorkspaceSettings (`calendarSystem`), never from the country or
  * the archetype. BS conversion is the shared converter; there is no second one.
  */
-import { gregorianToBs, getBsMonthNames } from '@aibrains/shared-types'
-import { localDigits } from '@edforge/date-utils'
+import { getBsMonthNames } from '@aibrains/shared-types'
+import { bsOf, localDigits } from '@edforge/date-utils'
 
 export type CalendarKind = 'bs' | 'ad'
 
@@ -24,16 +24,6 @@ export function calendarKind(calendarSystem: string | null | undefined): Calenda
 }
 
 /** The calendar month an ISO date (YYYY-MM-DD, or a datetime's date part) falls in. */
-/** The BS date of a day, or null when it can't be read or is outside the converter's range (BS 2000–2090). */
-export function bsOf(isoDate: string): { year: number; month: number; day: number } | null {
-  try {
-    const bs = gregorianToBs(isoDate.slice(0, 10))
-    return Number.isFinite(bs.year) && Number.isFinite(bs.month) ? bs : null
-  } catch {
-    return null
-  }
-}
-
 export function monthOf(isoDate: string, kind: CalendarKind): CalendarMonth {
   const day = isoDate.slice(0, 10)
   if (kind === 'bs') {

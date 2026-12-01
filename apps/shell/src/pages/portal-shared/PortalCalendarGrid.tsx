@@ -4,6 +4,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { HeatmapDay } from '@edforge/ui'
+import { weekdayName } from '@edforge/date-utils'
 
 export interface PortalCalendarGridProps {
   yearMonth: string // "2026-04"
@@ -11,6 +12,8 @@ export interface PortalCalendarGridProps {
   onMonthChange: (ym: string) => void
   monthLabel: string
 }
+
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
 export function PortalCalendarGrid({
   yearMonth,
@@ -57,8 +60,8 @@ export function PortalCalendarGrid({
 
       {/* Grid */}
       <div className="fp-cal-grid">
-         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-           <div key={d} className="fp-cal-col">{d}</div>
+         {WEEKDAYS.map(d => (
+           <div key={d} className="fp-cal-col">{weekdayName(d, 'en', 'short')}</div>
          ))}
          
          {pads.map(p => (

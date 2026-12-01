@@ -6,8 +6,9 @@
  * they can't disagree.
  */
 import type { AgreementDetail, AgreementListItem, AgreementTerms, FeeStructure } from '@edforge/types'
+import { bsOf } from '@edforge/date-utils'
 import { roundMoney } from '../../utils/amount'
-import { bsOf, monthOf, yearMonths, type CalendarKind } from './calendar'
+import { monthOf, yearMonths, type CalendarKind } from './calendar'
 import { daysPastDue } from './invoices'
 import { looksLikeTest } from './signals'
 
@@ -81,7 +82,7 @@ function yearPosition(iso: string, yearStartIso: string, kind: CalendarKind): nu
   const months = yearMonths(yearStartIso, kind)
   const m = monthOf(iso, kind)
   const i = months.findIndex((x) => x.year === m.year && x.month === m.month)
-  const day = kind === 'bs' ? (bsOf(iso)?.day ?? 1) : Number(iso.slice(8, 10))
+  const day = kind === 'bs' ? (bsOf(iso.slice(0, 10))?.day ?? 1) : Number(iso.slice(8, 10))
   const inMonth = Math.min(1, (day - 1) / (kind === 'bs' ? 32 : 31))
   if (i >= 0) return i + inMonth
   return iso < yearStartIso ? 0 : 12

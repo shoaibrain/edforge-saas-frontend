@@ -36,23 +36,7 @@ import {
   useDeleteCalendarBlock,
 } from '../../hooks/useCalendarBlocks'
 import { BlockDrawer } from './BlockDrawer'
-import { adToBS } from '@edforge/date-utils'
-
-// BS month names (English) for the BS-mode date formatter.
-const BS_MONTH_NAMES = [
-  'Baishakh',
-  'Jestha',
-  'Ashadh',
-  'Shrawan',
-  'Bhadra',
-  'Ashwin',
-  'Kartik',
-  'Mangsir',
-  'Pus',
-  'Magh',
-  'Falgun',
-  'Chaitra',
-]
+import { adToBS, bsMonthName } from '@edforge/date-utils'
 
 // Descriptor → display metadata for chips and filter buttons.
 const DESCRIPTOR_META: Record<
@@ -109,7 +93,7 @@ function formatDate(isoDate: string, calendarSystem: 'gregorian' | 'bikram_samba
   if (!isoDate) return ''
   const d = new Date(isoDate + 'T12:00:00')
   const bs = calendarSystem === 'bikram_sambat' ? adToBS(d) : null
-  if (bs) return `${bs.day} ${BS_MONTH_NAMES[bs.month - 1] ?? bs.month} ${bs.year}`
+  if (bs) return `${bs.day} ${bsMonthName(bs.month, 'en')} ${bs.year}`
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 

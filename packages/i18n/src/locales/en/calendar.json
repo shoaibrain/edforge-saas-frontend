@@ -1,0 +1,51 @@
+{
+  "title": "Calendar",
+  "create": "Create",
+  "today": "Today",
+  "previous": "Previous",
+  "next": "Next",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "monthYear": "{{month}} {{year}}",
+  "adRange": "{{from}} – {{to}}",
+  "schoolDays_one": "{{n}} school day",
+  "schoolDays_other": "{{n}} school days",
+  "views": {
+    "label": "View",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "schedule": "Schedule"
+  },
+  "sidebar": {
+    "show": "Show sidebar",
+    "hide": "Hide sidebar",
+    "label": "Calendar sidebar"
+  },
+  "layers": {
+    "title": "Calendars",
+    "done": "Done",
+    "school": "School",
+    "financePeople": "Finance and people"
+  },
+  "roles": {
+    "event": "School event",
+    "closure": "Closed",
+    "exam": "Exam",
+    "staff": "Staff day",
+    "fee": "Fee due",
+    "leave": "Staff leave",
+    "timetable": "Class"
+  },
+  "month": {
+    "closed": "Closed",
+    "closedNamed": "{{name}} · closed",
+    "dayOff": "Day off",
+    "more": "+{{n}} more",
+    "moreLabel_one": "{{n}} more item on {{day}}",
+    "moreLabel_other": "{{n}} more items on {{day}}",
+    "continues": "continues",
+    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+  }
+}

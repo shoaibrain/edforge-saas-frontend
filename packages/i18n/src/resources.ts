@@ -16,6 +16,7 @@ import enPayments from "./locales/en/payments.json";
 import enPortal from "./locales/en/portal.json";
 import enBranding from "./locales/en/branding.json";
 import enIdentifiers from "./locales/en/identifiers.json";
+import enCalendar from "./locales/en/calendar.json";
 import neCommon from "./locales/ne/common.json";
 import neAuth from "./locales/ne/auth.json";
 import neNav from "./locales/ne/nav.json";
@@ -28,6 +29,7 @@ import nePayments from "./locales/ne/payments.json";
 import nePortal from "./locales/ne/portal.json";
 import neBranding from "./locales/ne/branding.json";
 import neIdentifiers from "./locales/ne/identifiers.json";
+import neCalendar from "./locales/ne/calendar.json";
 
 export const I18N_RESOURCES = {
   en: {
@@ -43,6 +45,7 @@ export const I18N_RESOURCES = {
     portal: enPortal,
     branding: enBranding,
     identifiers: enIdentifiers,
+    calendar: enCalendar,
   },
   ne: {
     common: neCommon,
@@ -57,5 +60,6 @@ export const I18N_RESOURCES = {
     portal: nePortal,
     branding: neBranding,
     identifiers: neIdentifiers,
+    calendar: neCalendar,
   },
 } as const;

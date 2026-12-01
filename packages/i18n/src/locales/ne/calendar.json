@@ -1,0 +1,51 @@
+{
+  "title": "पात्रो",
+  "create": "थप्नुहोस्",
+  "today": "आज",
+  "previous": "अघिल्लो",
+  "next": "अर्को",
+  "previousMonth": "अघिल्लो महिना",
+  "nextMonth": "अर्को महिना",
+  "monthYear": "{{month}} {{year}}",
+  "adRange": "{{from}} – {{to}}",
+  "schoolDays_one": "{{n}} विद्यालय दिन",
+  "schoolDays_other": "{{n}} विद्यालय दिन",
+  "views": {
+    "label": "दृश्य",
+    "day": "दिन",
+    "week": "हप्ता",
+    "month": "महिना",
+    "year": "वर्ष",
+    "schedule": "तालिका"
+  },
+  "sidebar": {
+    "show": "छेउको भाग देखाउनुहोस्",
+    "hide": "छेउको भाग लुकाउनुहोस्",
+    "label": "पात्रोको छेउको भाग"
+  },
+  "layers": {
+    "title": "पात्रोहरू",
+    "done": "भयो",
+    "school": "विद्यालय",
+    "financePeople": "शुल्क र कर्मचारी"
+  },
+  "roles": {
+    "event": "विद्यालय कार्यक्रम",
+    "closure": "बन्द",
+    "exam": "परीक्षा",
+    "staff": "कर्मचारी दिन",
+    "fee": "शुल्क बुझाउने दिन",
+    "leave": "कर्मचारी बिदा",
+    "timetable": "कक्षा"
+  },
+  "month": {
+    "closed": "बन्द",
+    "closedNamed": "{{name}} · बन्द",
+    "dayOff": "बिदा",
+    "more": "+{{n}} थप",
+    "moreLabel_one": "{{day}} मा थप {{n}} कुरा",
+    "moreLabel_other": "{{day}} मा थप {{n}} कुरा",
+    "continues": "जारी",
+    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+  }
+}

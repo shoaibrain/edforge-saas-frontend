@@ -5,9 +5,8 @@
  */
 
 import {
-  BS_MONTH_NAMES_EN,
-  BS_MONTH_NAMES_NE,
   addIsoDays,
+  bsMonthName,
   bsToGregorian,
   getBsMonthDays,
   gregorianToBs,
@@ -93,8 +92,7 @@ function isBsKey(month: CalendarMonth, calendar: CalendarSystem): boolean {
 export function monthTitle(month: CalendarMonth, calendar: CalendarSystem, language: string): { name: string; year: string } {
   const [y, m] = month.key.split('-').map(Number)
   if (isBsKey(month, calendar)) {
-    const names = nepali(language) ? BS_MONTH_NAMES_NE : BS_MONTH_NAMES_EN
-    return { name: names[m - 1] ?? localDigits(m, language), year: localDigits(y, language) }
+    return { name: bsMonthName(m, language), year: localDigits(y, language) }
   }
   const name = new Intl.DateTimeFormat(nepali(language) ? 'ne-NP' : 'en-US', { month: 'long', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y, m - 1, 1)),

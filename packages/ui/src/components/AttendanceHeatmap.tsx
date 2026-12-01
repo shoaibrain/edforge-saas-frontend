@@ -6,6 +6,7 @@
  */
 
 import { forwardRef, useMemo, type HTMLAttributes } from 'react'
+import { weekdayName } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../utils'
 
 export type HeatmapStatus = 'present' | 'absent' | 'late' | 'excused' | 'holiday' | 'weekend' | 'future' | 'none'
@@ -56,7 +57,7 @@ const STATUS_TEXT: Record<HeatmapStatus, string> = {
   none: 'rgb(var(--text-disabled))',
 }
 
-const DEFAULT_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const DEFAULT_HEADERS = Array.from({ length: 7 }, (_, d) => weekdayName(d, 'en', 'short'))
 
 function prevMonth(ym: string): string {
   const [y, m] = ym.split('-').map(Number)

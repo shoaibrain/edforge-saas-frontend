@@ -241,9 +241,17 @@ export { DateDisplay } from './components/DateDisplay'
 export { BsDatePicker, DateInput } from './components/BsDatePicker'
 export { SchoolDate } from './components/SchoolDate'
 
-// Calendar kit (#717 CAL-0): month, agenda, day pills, periods, week, exam routine
+// Calendar kit (#717 CAL-0, CK-03a): month, agenda, day pills, periods, week, exam routine,
+// and the calendar app's shell, toolbar, mini month, layers, month view and event chip
 export {
   CalendarMonth,
+  CalendarShell,
+  CalendarToolbar,
+  MiniMonth,
+  LayerList,
+  MonthView,
+  EventChip,
+  CALENDAR_ROLE_CLASSES,
   AgendaList,
   DayPills,
   PeriodList,
@@ -265,6 +273,17 @@ export {
   type RoutineColumn,
   type RoutineDay,
   type RoutinePaper,
+  type CalendarShellProps,
+  type CalendarPhoneView,
+  type CalendarToolbarProps,
+  type MiniMonthProps,
+  type LayerListProps,
+  type CalendarLayer,
+  type MonthViewProps,
+  type EventChipProps,
+  type CalendarEvent,
+  type CalendarRole,
+  type CalendarView,
 } from './components/calendar'
 
 // Portal Primitives

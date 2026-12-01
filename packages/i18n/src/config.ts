@@ -55,6 +55,7 @@ export const NAMESPACES = [
   "portal",
   "branding",
   "identifiers",
+  "calendar",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -89,7 +90,7 @@ const CORE_RESOURCES = {
  * People and Finance pages use. Fetched on demand in the active language —
  * the shell preloads one with its module (loadNamespaces) so no key flashes.
  */
-export const LAZY_NAMESPACES = ["academics", "people", "payments"] as const;
+export const LAZY_NAMESPACES = ["academics", "people", "payments", "calendar"] as const;
 type LazyNamespace = (typeof LAZY_NAMESPACES)[number];
 type Loader = () => Promise<{ default: ResourceLanguage }>;
 
@@ -98,11 +99,13 @@ const LAZY_LOADERS: Record<SupportedLanguage, Record<LazyNamespace, Loader>> = {
     academics: () => import("./locales/en/academics.json"),
     people: () => import("./locales/en/people.json"),
     payments: () => import("./locales/en/payments.json"),
+    calendar: () => import("./locales/en/calendar.json"),
   },
   ne: {
     academics: () => import("./locales/ne/academics.json"),
     people: () => import("./locales/ne/people.json"),
     payments: () => import("./locales/ne/payments.json"),
+    calendar: () => import("./locales/ne/calendar.json"),
   },
 };
 

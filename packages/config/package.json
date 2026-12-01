@@ -19,6 +19,7 @@
     "./resolved-settings": "./src/resolved-settings.ts",
     "./env": "./src/env.ts",
     "./acad-flags": "./src/acad-flags.ts",
+    "./calendar-flags": "./src/calendar-flags.ts",
     "./attendance": "./src/attendance.ts"
   },
   "peerDependencies": {
