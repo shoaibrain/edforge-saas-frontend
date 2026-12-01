@@ -3,12 +3,13 @@
  * school switcher, EN/ने and dark mode, the Settings rows and sign out. It
  * sizes to its content. Tablet and desktop keep the avatar popover.
  */
-import { useId, useRef, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
 import { Avatar, GroupedList, ListRow, Sheet, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
+import { ABACContext, can, useCalendarFlag } from '@edforge/abac'
 import { useAuthStore } from '../../stores/auth.store'
 import { useThemeStore } from '../../stores/theme.store'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
@@ -16,6 +17,7 @@ import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { roleLineOf } from '../../lib/shell-people'
 import { cn } from '../../lib/utils'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
+import { isPortalOnly } from '../../lib/calendar/access'
 import { Monogram, SchoolChoiceList } from './SchoolSwitcher'
 
 const LANGUAGES: { id: SupportedLanguage; short: string; nameKey: string }[] = [
@@ -118,8 +120,16 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
   const logout = useAuthStore((s) => s.logout)
   const avatarSrc = useCurrentUserAvatar()
   const { user, schools, activeSchool, activeSchoolId, isTenantAdmin, roleLabel } = useSchoolChoices()
+  const calendarHomes = useCalendarFlag('calendarHomes')
+  const abac = useContext(ABACContext)
 
   if (!user) return null
+  const showCalendar =
+    calendarHomes &&
+    !!abac &&
+    !!activeSchoolId &&
+    can(user, { action: 'view', resource: 'calendar', schoolId: activeSchoolId }, abac) &&
+    !isPortalOnly(user, activeSchoolId)
   // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01).
   const go = (to: string) => () => {
     sheetNav.closeForNavigation()
@@ -163,6 +173,12 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
           <DarkModeToggle />
         </div>
       </section>
+
+      {showCalendar && (
+        <GroupedList aria-label={t('sidebar.calendar')}>
+          <ListRow icon={CalendarDays} title={t('sidebar.calendar')} href="/calendar" onPress={go('/calendar')} />
+        </GroupedList>
+      )}
 
       <GroupedList header={t('settings')} footer={t('accountSheet.footer')}>
         <ListRow title={t('accountSheet.security')} href="/settings/security" onPress={go('/settings/security')} />

@@ -12,6 +12,7 @@ import {
   createRouter,
   lazyRouteComponent,
   Outlet,
+  Navigate,
   redirect,
   useNavigate,
   type ErrorComponentProps,
@@ -38,6 +39,9 @@ import { useSignInLanguage } from './hooks/useLanguagePreference'
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
 import { validateAuditSearch } from './lib/audit-trail'
+import { validateCalendarSearch } from './lib/calendar/search'
+import { CalendarRoute } from './pages/calendar/CalendarRoute'
+import { useCalendarFlag } from '@edforge/abac'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -812,17 +816,41 @@ const peopleRolesRoute = createRoute({ getParentRoute: () => protectedRoute, pat
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
 // URL navigation to /academics/* without flashing protected UI.
-const academicsRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/academics/$', // Splat route
-  errorComponent: RemoteModuleError,
-  component: () => (
+function AcademicsRemote() {
+  return (
     <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
       <Suspense fallback={<LoadingScreen />}>
         <AcademicsModule />
       </Suspense>
     </RequirePermission>
-  ),
+  )
+}
+
+const academicsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/$', // Splat route
+  errorComponent: RemoteModuleError,
+  component: AcademicsRemote,
+})
+
+/** `/academics/calendar` moves to `/calendar` behind FL-01 (plan §3.5); flag off, the remote keeps it. */
+function AcademicsCalendar() {
+  return useCalendarFlag('calendarHomes') ? <Navigate to="/calendar" replace /> : <AcademicsRemote />
+}
+
+const academicsCalendarRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/calendar',
+  errorComponent: RemoteModuleError,
+  component: AcademicsCalendar,
+})
+
+// The school calendar (#717 CA-01): a shell page every module links to.
+const calendarRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/calendar',
+  component: CalendarRoute,
+  validateSearch: validateCalendarSearch,
 })
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
@@ -1073,7 +1101,9 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsGradesRoute,
     academicsRoomsRoute,
+    academicsCalendarRoute,
     academicsRoute,
+    calendarRoute,
     financeRoute,
     peopleNewRoute,
     peopleAccessRoute,

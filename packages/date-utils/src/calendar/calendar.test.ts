@@ -150,6 +150,13 @@ describe('names', () => {
     expect([adMonthShort(11, 'en'), adMonthShort(12, 'ne')]).toEqual(['Nov', 'डिसे'])
   })
 
+  it('has two-letter weekday headers for a picker grid', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, 'en', 'narrow')).join(' ')).toBe('Su Mo Tu We Th Fr Sa')
+    expect([0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, 'ne', 'narrow'))).toEqual(['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श'])
+    expect(weekdayName(7, 'ne-NP', 'narrow')).toBe('आ')
+    expect(bsMonthName(8, 'en', 'narrow')).toBe('Man')
+  })
+
   it('prints a period time on the school clock', () => {
     expect(periodClock('13:45')).toBe('1:45')
     expect(periodClock('10:00:00')).toBe('10:00')

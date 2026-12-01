@@ -49,6 +49,7 @@ import {
   ShieldUser,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
+import type { CalendarFlag } from '@edforge/config/calendar-flags'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 
@@ -82,6 +83,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  // Shown only while this calendar rollout flag (FL-01) is on for the tenant
+  requiresCalendarFlag?: CalendarFlag
 
   // Badge for notifications/counts
   badge?: number | string
@@ -119,6 +123,7 @@ export type SidebarModule =
   | 'parent-portal'
   | 'student-portal'
   | 'schools'
+  | 'calendar'
 
 // ============================================================================
 // HOME MODULE - Admin/Staff/Teacher dashboard navigation
@@ -153,6 +158,14 @@ const homeModule: ModuleConfig = {
           icon: Wallet,
           href: '/finance',
           permission: { action: 'view', resource: 'billing' },
+        },
+        {
+          id: 'calendar',
+          label: 'Calendar',
+          icon: CalendarDays,
+          href: '/calendar',
+          permission: { action: 'view', resource: 'calendar' },
+          requiresCalendarFlag: 'calendarHomes',
         },
         // Analytics is PARKED (backend 403) — hidden from nav. The /analytics
         // route renders a placeholder. See docs/deferred/parked-mfes.md.
@@ -482,6 +495,16 @@ const academicsModule: ModuleConfig = {
           permission: { action: 'view', resource: 'assessments' },
           requiresActiveSchool: true,
         },
+        {
+          // The school calendar lives at /calendar (#717 CA-01); Academics links into it.
+          id: 'academics-calendar',
+          label: 'Calendar',
+          icon: CalendarDays,
+          href: '/calendar',
+          permission: { action: 'view', resource: 'calendar' },
+          requiresActiveSchool: true,
+          requiresCalendarFlag: 'calendarHomes',
+        },
       ],
     },
     {
@@ -752,6 +775,19 @@ const parentPortalModule: ModuleConfig = {
 // No sections: the hub is one screen, and desktop redirects to Settings.
 // ============================================================================
 
+// ============================================================================
+// CALENDAR - the school calendar at /calendar (#717 CA-01). Its own sidebar
+// and layers live inside the page, so the module has no sections.
+// ============================================================================
+
+const calendarModule: ModuleConfig = {
+  id: 'calendar',
+  title: 'Calendar',
+  icon: CalendarDays,
+  backTo: { path: '/home', label: 'Back to Home' },
+  groups: [],
+}
+
 const schoolsModule: ModuleConfig = {
   id: 'schools',
   title: 'Schools',
@@ -775,6 +811,7 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   'student-portal': studentPortalModule,
   'parent-portal': parentPortalModule,
   schools: schoolsModule,
+  calendar: calendarModule,
 }
 
 
@@ -840,6 +877,7 @@ export function detectModuleFromPath(pathname: string): SidebarModule {
   if (pathname.startsWith('/student-portal')) return 'student-portal'
   if (pathname.startsWith('/parent-portal')) return 'parent-portal'
   if (pathname === '/schools' || pathname.startsWith('/schools/')) return 'schools'
+  if (pathname === '/calendar' || pathname.startsWith('/calendar/')) return 'calendar'
   return 'home'
 }
 
