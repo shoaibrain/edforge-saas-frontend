@@ -27,7 +27,7 @@ import { getAcademicSubjectLabel, getSubjectAreaLabel } from '../../schemas/cour
 import { humanizeExamType } from '../../schemas/exam.form'
 import { useSchoolProfile } from '../../hooks/useSchool'
 import { useAcademicsI18n } from '../../lib/i18n'
-import { openReportCardPrint } from './ReportCardPrint'
+import { openReportCardPrint, reportCardPrintOptions } from './ReportCardPrint'
 
 function gpaClass(gpa: number): string {
   if (gpa >= 3.5) return 'text-[rgb(var(--state-success-fg))]'
@@ -373,47 +373,7 @@ function ReportCardDetail({
             compact
             label={t('examModule.resultCards.printPdf')}
             onClick={() =>
-              openReportCardPrint(card, exam, schoolName, {
-                printedOn: formatDate(new Date()),
-                examTypeLabel: t(`examModule.types.${exam.examType}`, { defaultValue: humanizeExamType(exam.examType) }),
-                labels: {
-                  reportCard: t('examModule.resultCards.print.reportCard'),
-                  progressReport: t('examModule.resultCards.print.progressReport'),
-                  printSavePdf: t('examModule.resultCards.print.printSavePdf'),
-                  printed: t('examModule.resultCards.print.printed'),
-                  subject: t('examModule.resultCards.subject'),
-                  full: t('examModule.resultCards.print.full'),
-                  passMarks: t('examModule.resultCards.passMarksShort'),
-                  obtained: t('examModule.resultCards.print.obtained'),
-                  highestMarks: t('examModule.resultCards.print.highestMarks'),
-                  result: t('examModule.resultCards.result'),
-                  score: t('examModule.resultCards.score'),
-                  grade: t('examModule.resultCards.grade'),
-                  gpa: 'GPA',
-                  pass: t('examModule.resultCards.pass'),
-                  fail: t('examModule.resultCards.fail'),
-                  passUpper: t('examModule.resultCards.passUpper'),
-                  failUpper: t('examModule.resultCards.failUpper'),
-                  absent: 'AB',
-                  total: t('examModule.resultCards.total'),
-                  percentage: t('examModule.resultCards.percentage'),
-                  division: t('examModule.resultCards.division'),
-                  position: t('examModule.resultCards.position'),
-                  termGpa: t('examModule.resultCards.termGpa'),
-                  overall: t('examModule.resultCards.overall'),
-                  conduct: t('examModule.resultCards.conduct'),
-                  classTeacherRemark: t('examModule.resultCards.classTeacherRemark'),
-                  classTeacher: t('examModule.resultCards.print.classTeacher'),
-                  principal: t('examModule.resultCards.print.principal'),
-                  parentGuardian: t('examModule.resultCards.print.parentGuardian'),
-                  generatedBy: t('examModule.resultCards.print.generatedBy'),
-                  published: t('examModule.resultCards.published'),
-                  draftNotPublished: t('examModule.resultCards.print.draftNotPublished'),
-                  gradePrefix: t('examModule.resultCards.print.gradePrefix'),
-                  emisPrefix: t('examModule.resultCards.print.emisPrefix'),
-                  lang: locale,
-                },
-              })
+              openReportCardPrint(card, exam, schoolName, reportCardPrintOptions(t, exam, { printedOn: formatDate(new Date()), lang: locale }))
             }
           />
           {isDraft && (

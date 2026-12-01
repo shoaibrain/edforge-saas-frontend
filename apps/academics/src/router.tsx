@@ -116,16 +116,28 @@ const studentEnrollmentRoute = createRoute({
     component: EnrollmentModule,
 })
 
+const STUDENT_TABS = ['overview', 'profile', 'enrollment', 'family', 'documents', 'demographics', 'results', 'classes'] as const
+
+interface StudentProfileSearch {
+    tab?: (typeof STUDENT_TABS)[number]
+    /** Phones: the result card the results screen opens. */
+    card?: string
+    /** Phones: the family the record was opened from, for its back. */
+    family?: string
+}
+
 const studentProfileRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/$studentId',
     component: StudentProfilePage,
-    validateSearch: (search: Record<string, unknown>) => ({
+    validateSearch: (search: Record<string, unknown>): StudentProfileSearch => ({
         tab: z
-            .enum(['overview', 'profile', 'enrollment', 'family', 'documents', 'demographics'])
+            .enum(STUDENT_TABS)
             .optional()
             .catch(undefined)
             .parse(search.tab),
+        card: z.string().min(1).max(64).optional().catch(undefined).parse(search.card),
+        family: z.string().min(1).max(64).optional().catch(undefined).parse(search.family),
     }),
 })
 
