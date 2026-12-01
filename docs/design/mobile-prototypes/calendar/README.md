@@ -1,10 +1,11 @@
 # EdForge calendar and schedules: design boards
 
-The screens behind the [calendar system spec](../../edforge-calendar-system.md).
+The screens behind the [calendar system spec](../../edforge-calendar-system.md) (round 1) and the [calendar execution plan](../../edforge-calendar-execution-plan.md) (round 2).
 
 - **Interactive canvas:** *EdForge Calendar, Events and Schedules*. It is private; the owner shares the link.
   - C1 and C4 have **theme** (light or dark) and **lang** (`en` or `ne`) tweaks.
   - C11 and C12 have a **theme** tweak.
+  - N1, N2 and N3 have a **theme** tweak.
 - **`screens/`:** PNG renders. Phones and landscape are at 2×, iPad at 2×, desktop at 1.5×. The `-Dark` and `-Nepali` files are the same boards with the tweak set.
 - **`src/`:** the board sources (`.dc.html`) and `canvas.json`. They need the canvas runtime to be interactive; otherwise read them as annotated markup.
 
@@ -19,12 +20,15 @@ The screens behind the [calendar system spec](../../edforge-calendar-system.md).
   - neutral for events;
   - grey fill and the word "Closed" for closed days.
 
-## Boards
+## Round 1: views of the calendar and timetables
+
+The execution plan moves the calendar out of Settings, so the routes for C1, C2, C3 and C11 below are the new homes; the boards themselves are unchanged.
+
 
 | ID | Board | Size | Route | PNG | Spec |
 | --- | --- | --- | --- | --- | --- |
-| C1 | School calendar: BS month, AD beside it, term band, Saturday as the day off, the selected day, later this month | 390 × 844 | `/settings/school/year?month=2083-08` | `CalMonth.png`, `-Dark`, `-Nepali` | §3, §4.2, §4.5 |
-| C2 | School calendar: agenda from today | 390 × 844 | same, Agenda | `CalAgenda.png` | §3 |
+| C1 | School calendar: BS month, AD beside it, term band, Saturday as the day off, the selected day, later this month | 390 × 844 | `/calendar?view=month&date=2083-08-16` (was `/settings/school/year`) | `CalMonth.png`, `-Dark`, `-Nepali` | §3, §4.2, §4.5 |
+| C2 | School calendar: agenda from today | 390 × 844 | `/calendar?view=schedule` | `CalAgenda.png` | §3 |
 | C3 | Add to a day: what it is, dates, who comes to school, grades, time | 390 × 844 | a sheet over C1 | `CalDaySheet.png` | §4.3 |
 | C4 | Class timetable, one day: Sun–Fri pills, period set, breaks, Now | 390 × 844 | `/academics/classrooms/$id?tab=timetable` | `TimetableDay.png`, `-Dark`, `-Nepali` | §3, §4.1 |
 | C5 | One period: teacher, room, period set, repeats, placement check | 390 × 844 | a sheet over C4 | `TimetableSlot.png` | §4.3 |
@@ -33,7 +37,7 @@ The screens behind the [calendar system spec](../../edforge-calendar-system.md).
 | C8 | Exam routine for one grade | 390 × 844 | `/academics/exams/$id?tab=routine` | `ExamRoutine.png` | §3, §5.2 BE-CAL-2 |
 | C9 | Class week, read only | 727 × 400 | C4 turned sideways | `TimetableLandscape.png` | §4.1 |
 | C10 | Class week with a free-period popover and one clash | 820 × 1180 | `/academics/classrooms/$id?tab=timetable` | `TimetableIPad.png` | §4.1, §4.3 |
-| C11 | School calendar inside Settings, with the month's figures | 1440 × 900 | Settings › Calendar and terms | `CalDesktop.png`, `-Dark` | §3, §4.2 |
+| C11 | School calendar inside Settings, with the month's figures | 1440 × 900 | Superseded by N1 at `/calendar`; the month's figures move to N4 | `CalDesktop.png`, `-Dark` | §3, §4.2 |
 | C12 | Resource view: teachers by period, drag to place, hatched cells that can't take the class, clash list, undo | 1440 × 900 | `/academics/timetable` | `ResourceDesktop.png`, `-Dark` | §4.4 |
 | C13 | Exam routine matrix: days by grade, shared papers as one block | 1440 × 900 | `/academics/exams/$id?tab=routine` | `ExamDesktop.png` | §3 |
 
@@ -43,4 +47,26 @@ The screens behind the [calendar system spec](../../edforge-calendar-system.md).
 - **One week across every timetable board.** C4, C9, C10 and C12 show the same 6 A week (Upper periods Sun–Thu, Fri periods on Friday), and C6 shows the same teacher. Use them as test fixtures that must agree.
 - **C5's and C10's placement checks** come from `GET /academics/sections/availability` and the course's `periodsPerWeek`. Nothing new is needed on the server.
 - **C7, C8 and C13 wait on backend fields** (BE-CAL-2, BE-CAL-3). Don't ship them with invented times.
-- **Desktop routes** keep the existing desktop shells: the Settings split view (C11), and the Academics sidebar (C12, C13).
+- **Desktop routes** keep the existing desktop shells: the Academics sidebar (C12, C13). C11's Settings split view is retired by the execution plan.
+- **C11 and C13 carry the review revisions:** no left-edge stripes; events as dots, exam weeks as one continuous band; exam papers with a bar showing how much of the school day they take, and amber only for the paper that has no date.
+
+## Round 2: the calendar app, school year and periods
+
+Boards for the [execution plan](../../edforge-calendar-execution-plan.md) §3 and §4. Today is still Tuesday 16 Mangsir 2083. The figures come from the BS converter and the PABSON 2083 seed: 274 school days in the year, 170 so far, Term 3 with 57 left.
+
+| ID | Board | Size | Route | PNG | Plan |
+| --- | --- | --- | --- | --- | --- |
+| N1 | Calendar, Month: sidebar (Create, BS mini month, Calendars), toolbar with term and school days, month grid, quick-create popover | 1440 × 900 | `/calendar?view=month` | `CalAppMonth.png` | §3.1, §4.1–4.3; CA-02, CA-06, CA-07 |
+| N2 | Calendar, Week: all-day lane, time grid with the school day shaded, timed events, now line, event details | 1440 × 900 | `/calendar?view=week` | `CalAppWeek.png` | §4.2; the target for CA-03T (M4). Its all-day lane and details popover ship earlier |
+| N3 | Calendar, Year: 12 BS months with closures, exam days, term labels and school days per month | 1440 × 900 | `/calendar?view=year` | `CalAppYear.png` | §4.2; CA-04 |
+| N4 | School year planner: status, figures, 12-month timeline (terms, exam weeks, closures, school days), Term 3 inspector, Plan 2084 | 1440 × 900 | `/academics/setup/year` | `YearPlanner.png` | §3.2; SY-02a to SY-07 |
+| N5 | Periods and bells: period sets with days and grades, the day's timeline, periods table | 1440 × 900 | `/academics/setup/periods` | `PeriodsSetup.png` | §3.3; PD-02 to PD-04 |
+| N6 | Calendar on a phone: Schedule, pushed from Today | 390 × 844 | `/calendar` | `CalAppPhone.png` | §4.1; CA-05 |
+| N7 | Calendar on a phone: the Calendars sheet with layers and how dates show | 390 × 844 | a sheet over N6 | `CalLayersPhone.png` | §4.1; CA-06 |
+
+**Notes for round 2:**
+
+- **N1, N3, N4 and N6 must agree wherever they show Mangsir:** Unit test 3 from 2 to 7 Mangsir, marks due on 17, the early finish and parent–teacher meeting on 19, staff training on 24, Bibah Panchami on 28. Use them as one fixture.
+- **N2 is a target, not M1 scope.** Until M4, Week and Day ship as the all-day lane plus a list of timed items (plan §0.8).
+- **N4's numbers come from the ledger** (ADR-04 `school-calendar`), never from counting day rows in the browser.
+- **N5's days and grades are read only** until BE-CAL-1 gives period sets a day and grade scope (M4).

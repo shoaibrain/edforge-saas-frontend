@@ -15,6 +15,8 @@ This plan turns the round 3–6 phone designs into code. It is written for the t
 - The [HIG system](edforge-apple-hig-system.md) §0–§11.
 - The [platform walkthrough](hig-audit/platform-walkthrough.md).
 
+**Amended by** the [calendar execution plan](edforge-calendar-execution-plan.md#62-amendments-to-hig-implementation-planmd) §6.2: A1 drops G5 and SH-16, new routes, a Lane B router exception, a `calendar` i18n namespace, and owner decision C-D9 on the order of A2 and A3.
+
 **Code base:** `origin/main` @ `448d5820` (after #725). Every `file:line` below was read on that commit. Re-check a line number before editing; the file is what matters.
 
 ---
@@ -429,7 +431,9 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
 
 ### A1 · Settings (Lane A) · L
 
-**Closes:** SH-02 (P0), SH-04 (in the Settings files touched), SH-07, SH-09, SH-11, SH-12, SH-14, SH-15, SH-16, XC-04.
+**Closes:** SH-02 (P0), SH-04 (in the Settings files touched), SH-07, SH-09, SH-11, SH-12, SH-14, SH-15, XC-04.
+
+**Amended (calendar execution plan §6.2):** A1 no longer builds G5 or closes SH-16; both move to the year planner (SY-02a, SY-08). The G3 year card links to `/academics/setup/year`. Leave the `year/**` files alone: SY-09 deletes them.
 
 **Designs:** G1–G6, S1. **Kind:** G1 pushed; the rest focused.
 
@@ -444,13 +448,13 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
 | **G2 Preferences** | `/settings/preferences` → `pages/settings/preferences.tsx:111-219` | Card 1: Appearance (Light / Dark / This device) and Language (English / नेपाली), each a 44 px `SegmentedControl` with its line under it. "Dates and school": Date order and Clock as plain rows with no chevron (the organization sets them); Start in → `PickerSheet`. Notifications: Email as `SegmentedControl` (As it happens / Daily / Off); "Tell me about" pushes `?view=topics`, a list of `ListRow` + `Switch` | `usePreferencesQuery`, `usersService.updatePreferences`. Keep the `PUBLIC_SETTINGS_NOTIFICATIONS` flag (`:31,216`). XC-04: the account sheet's dark-mode icon shows the current state, and long-press returns to "This device" |
 | **G3 School profile** | `/settings/school` → `pages/settings/school/overview.tsx:323-343` | Identity: a 56 px neutral monogram; the full name, wrapping at 24 px, never cut; a status dot and word · place · code. A counts row (Students, Staff, Classes), showing only the counts that are known. "This school year" card: "2083 · Term 3 of 4", a `Meter` with term `segments` and the Today `marker`, and "N school days to go"; it links to G5. "This school's settings" rows with values (About the school shows a warning value when a profile field is missing). "Pause or close this school" row with its footer. A school still setting up shows the "Get it ready" checklist in place of the year | `useSchoolPage`, `useSchoolYearData` (`lib/settings/school-year.ts:124-160`), activation requirements. Classes come only from the hierarchy, which admins read; for others the tile is left out (not "—") |
 | **G4 School name** | `/settings/school/about` → `ConfigurationTab.tsx:78-339` | The phone About page is grouped rows (name, codes, place, contact, school day). The name row opens the **School name sheet**: a full-height `Sheet` with Cancel and Save in its bar, Full name (multi-line), Short name (optional) with a "15 of 22" count, and "Where each name shows" | PATCH `/schools/:id` via `schoolProfilePatch` (already includes `shortName`, `lib/settings/school-profile.ts:38`). **First** verify on internal-dev that `shortName` persists. If it does not, hide the short-name field and note TD-06 in the packet |
-| **G5 Calendar and terms** | `/settings/school/year` → `year/SchoolYearSetup.tsx:39-263` | **Open year:** "School year 2083", then "N school days · N to go · week · hours". A row for the terms already done. One group per remaining term: month rows with "N school days · holidays", the current month with a "Today · 14" pill, and exam weeks as rows. A bottom bar: "Add holiday or event" (opens the existing holiday flow as a `Sheet`). The four setup steps move to More. **Year being set up:** today's steps layout stays | `useYearSetup`, `useYearCalendar`. Per-month school days and holidays come from the calendar dates already read |
+| **G5 Calendar and terms** | **Moved out of A1:** built as SY-08 at `/academics/setup/year` (calendar execution plan). Today: `/settings/school/year` → `year/SchoolYearSetup.tsx:39-263` | **Open year:** "School year 2083", then "N school days · N to go · week · hours". A row for the terms already done. One group per remaining term: month rows with "N school days · holidays", the current month with a "Today · 14" pill, and exam weeks as rows. A bottom bar: "Add holiday or event" (opens the existing holiday flow as a `Sheet`). The four setup steps move to More. **Year being set up:** today's steps layout stays | `useYearSetup`, `useYearCalendar`. Per-month school days and holidays come from the calendar dates already read |
 | **G6 Workspace** | `/settings/workspace` → `pages/settings/workspace.tsx:97-408` | Lead "Currency, dates and numbers for all N schools in {org}…". **Locked** group: rows with a one-line reason (Fees and receipts; Attendance, due dates; Years, terms and exams; Timetables, attendance), the value, and a lock icon; footer. **You can change** group: Language, Date order, Clock and Number grouping open `PickerSheet`; Second calendar is a `Switch`. Then a `StickySaveBar show="dirty"` (the change applies to every school) | GET/PATCH `/tenants/:tenantId/settings`, `useFieldLockState` |
 | **S1 Organization** | `/settings/organization` → `pages/settings/organization.tsx:91-329` | `SearchBar` ("Find a school or municipality"). The rail becomes two rows at the top (Education authority, Groups) with the org summary line under them (tenant name, or start with the count, SH-09). One group per municipality, empty ones last. School rows: monogram, name, "School ID …" or "No school ID yet", and a neutral "Setting up" badge. The New school and + District actions go in a More menu. The four overlays (`SEASetupForm`, `LEAForm`, `DeleteDistrictDialog`, `QuickSchoolReassign`) get `presentation="auto"` or `ConfirmSheet` | `useOrganizationHierarchy`, `useStateEducationAgency`, `availableSchools`, `groupSchools` (`lib/settings/organization.ts`, fix the order) |
 
 **Also:**
 - **SH-12, `SchoolSwitcher.tsx`:** full names wrap at `:105-106,187,219-222`; chips are neutral (`:109`).
-- **SH-04, SH-07:** fix the overlays and 40 px controls in the files A1 touches. The hand-rolled `fixed inset-0` overlays in `year/YearModals.tsx:46,160,263` become `Sheet`/`ConfirmSheet`.
+- **SH-04, SH-07:** fix the overlays and 40 px controls in the files A1 touches. The hand-rolled `fixed inset-0` overlays in `year/YearModals.tsx:46,160,263` are not converted: SY-09 deletes them with the old planner.
 
 **Delete:**
 - From `SettingsPage.tsx`: `PreviewText`, the local `SettingsRow` and `ProfileRow`.

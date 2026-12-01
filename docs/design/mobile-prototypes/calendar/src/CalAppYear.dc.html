@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar · Year</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--tsoft:#DCEDEE;--tink:#1F4F56;--ontint:#FFFFFF;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--pei:#70295D;--fi:#3F80D8;--fis:#E0ECFE;--fii:#134485;--nm:#798A8B;--lv2:#4F6968;--today:#1D3533;--ontoday:#FFFFFF;--pop:rgba(15,23,21,.18);font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex;position:relative}
+.r[data-theme=dark]{--bg:#0E1312;--cell:#1A2120;--fill:#283130;--l1:#E4EDE8;--l2:#B8C7C0;--l3:#8C9991;--sep:#2E3837;--tint:#5FB0B5;--tsoft:#1C3537;--tink:#A9DADD;--ontint:#0F1715;--track:#2C3534;--ac:#907AD7;--acs:#2B2541;--aci:#C3BAEC;--pe:#DD8CC3;--pes:#3A2032;--pei:#E2B2D1;--fi:#AACDFF;--fis:#192B43;--fii:#A5C4F0;--nm:#738483;--lv2:#90ABAA;--today:#E4EDE8;--ontoday:#0E1312;--pop:rgba(0,0,0,.55)}
+.r *{box-sizing:border-box}
+a{color:var(--tint);text-decoration:none}
+.side{flex:none;width:256px;padding:16px 14px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--sep);background:var(--cell)}
+.create{height:44px;border:0;border-radius:12px;background:var(--tint);color:var(--ontint);font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+.mm{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center;font-size:12px}
+.mm .h{font-weight:600;color:var(--l3);font-size:11px;padding-bottom:4px}
+.mm span{height:28px;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums}
+.mm .o{color:var(--l3);opacity:.5}
+.mm .s{color:var(--l3)}
+.mm .t{background:var(--today);color:var(--ontoday);font-weight:700}
+.mm .wk{background:var(--track);border-radius:0}
+.cap{margin:0;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.lay{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14px}
+.box{flex:none;width:18px;height:18px;border-radius:5px;display:grid;place-items:center}
+.box svg{display:block}
+.top{height:64px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--sep);background:var(--cell)}
+.btn{height:38px;border:0;border-radius:10px;background:transparent;padding:0 12px;font:500 14px Inter,sans-serif;color:var(--l1);box-shadow:inset 0 0 0 1px var(--sep)}
+.ib{width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--l2);display:grid;place-items:center}
+.seg{display:grid;grid-template-columns:repeat(5,auto);gap:2px;padding:2px;border-radius:10px;background:var(--track)}
+.seg button{height:34px;border:0;border-radius:8px;background:transparent;padding:0 12px;font:500 13px Inter,sans-serif;color:var(--l1)}
+.seg button[aria-pressed=true]{background:var(--cell);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.wkh{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;font-weight:600;color:var(--l2);padding:8px 0 6px;border-bottom:1px solid var(--sep)}
+.wkh span{padding-left:10px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr)}
+.d{position:relative;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);padding:6px 8px;display:flex;flex-direction:column;gap:4px;overflow:hidden;background:var(--cell)}
+.d:nth-child(7n){border-right:0}
+.d .top2{display:flex;align-items:baseline;justify-content:space-between}
+.d .n{font-size:15px;font-weight:600;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;margin:-2px 0 0 -3px;font-variant-numeric:tabular-nums}
+.d .ad{font-size:11px;color:var(--l3)}
+.d.o{background:var(--bg)}.d.o .n,.d.o .ad{opacity:.45}
+.d.sat .n{color:var(--l3);font-weight:500}
+.d.hol{background:var(--fill)}
+.d.today .n{background:var(--today);color:var(--ontoday)}
+.d.sel{box-shadow:inset 0 0 0 2px var(--tint)}
+.ch{font-size:12px;font-weight:600;line-height:1.25;padding:3px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex{background:var(--acs);color:var(--aci);min-height:21px}
+.exs{border-radius:5px 0 0 5px;margin-right:-9px}.exm{border-radius:0;margin:0 -9px}.exe{border-radius:0 5px 5px 0;margin-left:-9px}
+.st{background:var(--pes);color:var(--pei)}
+.ev{position:relative;padding-left:14px;font-weight:500;color:var(--l1)}
+.ev::before{content:'';position:absolute;left:3px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--nm)}
+.fe{position:relative;padding-left:14px;font-weight:500;color:var(--fii)}
+.fe::before{content:'';position:absolute;left:3px;top:7px;width:7px;height:7px;border-radius:2px;background:var(--fi)}
+.cl{padding-left:0;font-weight:600;color:var(--l2)}
+.offt{padding-left:0;font-weight:500;color:var(--l3)}
+.pop{position:absolute;width:340px;border-radius:14px;background:var(--cell);box-shadow:0 18px 50px var(--pop),0 0 0 1px var(--sep);padding:14px 16px 14px;display:flex;flex-direction:column;gap:12px}
+.in{height:42px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--tint);display:flex;align-items:center;padding:0 12px;font-size:16px;font-weight:600}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:10px;background:var(--track)}
+.seg3 button{height:36px;border:0;border-radius:8px;background:transparent;font:500 13px Inter,sans-serif;color:var(--l1)}
+.seg3 button[aria-pressed=true]{background:var(--cell);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--l2)}
+
+.yr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:10px;padding:12px 16px 16px;overflow:hidden}
+.mo{background:var(--cell);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.mo .hd{display:flex;align-items:baseline;justify-content:space-between}
+.mo .hd b{font-size:14px}
+.mo .hd span{font-size:11px;color:var(--l3)}
+.mo .tm{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--l2)}
+.mo .tm i{font-style:normal;padding:1px 6px;border-radius:5px;background:var(--track);font-weight:600}
+.mo .tm i.now{background:var(--l1);color:var(--cell)}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:1px;text-align:center;font-size:11px}
+.mg .h{font-size:10px;font-weight:600;color:var(--l3)}
+.mg span{height:20px;display:grid;place-items:center;border-radius:5px;font-variant-numeric:tabular-nums}
+.mg .s{color:var(--l3)}
+.mg .c{background:var(--fill);color:var(--l3)}
+.mg .x{background:var(--acs);color:var(--aci);font-weight:700}
+.mg .t{background:var(--today);color:var(--ontoday);font-weight:700;border-radius:50%}
+.sum{display:flex;gap:22px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--sep);background:var(--cell);font-size:13px;color:var(--l2)}
+.sum b{color:var(--l1);font-size:15px;font-variant-numeric:tabular-nums}
+.key{display:flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style>
+</helmet>
+<div class="r" data-theme="{{theme}}" style="width:1440px;height:900px;">
+  <aside class="side" aria-label="Calendar sidebar">
+    <button class="create"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Create</button>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;"><b style="font-size:14px;">Mangsir 2083</b><span style="display:flex;gap:2px;color:var(--l2);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+      <div class="mm" aria-label="Mangsir 2083"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><sc-for list="{{mini}}" as="m"><span class="{{m.c}}">{{m.n}}</span></sc-for></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px;">
+      <h2 class="cap" style="margin-bottom:6px;">Calendars</h2>
+      <sc-for list="{{layers}}" as="l"><label class="lay"><span class="box" style="background:{{l.bg}};box-shadow:inset 0 0 0 {{l.ring}} {{l.edge}};"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{l.tick}}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span><span style="flex:1;">{{l.name}}</span><span style="font-size:12px;color:var(--l3);">{{l.note}}</span></label></sc-for>
+    </div>
+    <p style="margin:auto 0 0;font-size:12px;color:var(--l3);line-height:1.45;">What you see depends on your role. Fee due dates show to finance staff; families see only their own.</p>
+  </aside>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+    <div class="top">
+      <button class="btn">Today</button>
+      <button class="ib" aria-label="Previous year"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+      <button class="ib" aria-label="Next year"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+      <div style="display:flex;flex-direction:column;line-height:1.15;margin-left:4px;"><h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;">School year 2083</h1><span style="font-size:12px;color:var(--l2);">14 Apr 2026 – 14 Apr 2027 · open</span></div>
+      <span style="flex:1;"></span>
+      <div style="height:38px;width:240px;border-radius:10px;background:var(--track);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--l3);font-size:14px;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search events<span style="margin-left:auto;font-size:12px;padding:1px 6px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--sep);">/</span></div>
+      <div class="seg" role="group" aria-label="View"><button aria-pressed="false">Day</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button><button aria-pressed="true">Year</button><button aria-pressed="false">Schedule</button></div>
+    </div>
+    <div class="sum"><span><b>274</b> school days</span><span><b>104</b> to go</span><span><b>4</b> terms</span><span><b>49</b> days closed</span><span style="flex:1;"></span><span class="key"><i style="background:var(--fill);"></i>Closed</span><span class="key"><i style="background:var(--acs);"></i>Exam days</span><span class="key"><i style="background:var(--today);border-radius:50%;"></i>Today</span><a href="#" style="font-size:13px;font-weight:500;">Plan the year</a></div>
+    <div class="yr" role="grid" aria-label="School year 2083 by month"><a class="mo" href="#" aria-label="Baisakh 2083, Term 1, 25 school days" style="color:var(--l1);"><span class="hd"><b>Baisakh</b><span>Apr–May</span></span><span class="tm"><i class="">Term 1</i><span>25 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span>1</span><span class="c">2</span><span>3</span><span>4</span><span class="s">5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span class="s">12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span class="c">18</span><span class="s">19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span class="s">26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span></span></a><a class="mo" href="#" aria-label="Jestha 2083, Term 1, 25 school days" style="color:var(--l1);"><span class="hd"><b>Jestha</b><span>May–Jun</span></span><span class="tm"><i class="">Term 1</i><span>25 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span></span><span></span><span>1</span><span class="s">2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="s">9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span class="c">15</span><span class="s">16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span class="s">23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span class="s">30</span><span>31</span></span></a><a class="mo" href="#" aria-label="Ashadh 2083, Term 1, 28 school days · exams" style="color:var(--l1);"><span class="hd"><b>Ashadh</b><span>Jun–Jul</span></span><span class="tm"><i class="">Term 1</i><span>28 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span class="s">6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span class="s">13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span class="s">20</span><span>21</span><span>22</span><span>23</span><span>24</span><span class="x">25</span><span class="x">26</span><span class="s">27</span><span class="x">28</span><span class="x">29</span><span class="x">30</span><span class="x">31</span><span>32</span></span></a><a class="mo" href="#" aria-label="Shrawan 2083, Term 1, 18 school days" style="color:var(--l1);"><span class="hd"><b>Shrawan</b><span>Jul–Aug</span></span><span class="tm"><i class="">Term 1</i><span>18 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span></span><span></span><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c">4</span><span class="c">5</span><span class="c">6</span><span class="c">7</span><span class="c">8</span><span class="c">9</span><span class="c">10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span class="s">16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span class="s">23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span class="s">30</span><span>31</span></span></a><a class="mo" href="#" aria-label="Bhadra 2083, Term 2, 24 school days" style="color:var(--l1);"><span class="hd"><b>Bhadra</b><span>Aug–Sep</span></span><span class="tm"><i class="">Term 2</i><span>24 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span class="s">6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span class="c">12</span><span class="s">13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span class="s">20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="s">27</span><span>28</span><span class="c">29</span><span class="c">30</span><span>31</span></span></a><a class="mo" href="#" aria-label="Ashwin 2083, Term 2, 24 school days · exams" style="color:var(--l1);"><span class="hd"><b>Ashwin</b><span>Sep–Oct</span></span><span class="tm"><i class="">Term 2</i><span>24 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span class="c">3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="s">10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span class="s">17</span><span class="c">18</span><span class="x">19</span><span class="x">20</span><span class="x">21</span><span class="x">22</span><span class="x">23</span><span class="s">24</span><span class="c">25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span></span></a><a class="mo" href="#" aria-label="Kartik 2083, Term 2, 12 school days" style="color:var(--l1);"><span class="hd"><b>Kartik</b><span>Oct–Nov</span></span><span class="tm"><i class="">Term 2</i><span>12 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span></span><span></span><span></span><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c">4</span><span class="c">5</span><span class="c">6</span><span class="c">7</span><span class="c">8</span><span class="c">9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span class="s">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span class="c">22</span><span class="c">23</span><span class="c">24</span><span class="c">25</span><span class="c">26</span><span class="c">27</span><span>28</span><span class="c">29</span><span class="c">30</span></span></a><a class="mo" href="#" aria-label="Mangsir 2083, Term 3, 25 school days · exams" style="color:var(--l1);"><span class="hd"><b>Mangsir</b><span>Nov–Dec</span></span><span class="tm"><i class="now">Term 3</i><span>25 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span>1</span><span class="x">2</span><span class="x">3</span><span class="x">4</span><span class="x">5</span><span class="s">6</span><span class="x">7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span class="s">13</span><span>14</span><span>15</span><span class="t">16</span><span>17</span><span>18</span><span>19</span><span class="s">20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="s">27</span><span class="c">28</span><span>29</span><span>30</span></span></a><a class="mo" href="#" aria-label="Poush 2083, Term 3, 25 school days" style="color:var(--l1);"><span class="hd"><b>Poush</b><span>Dec–Jan</span></span><span class="tm"><i class="now">Term 3</i><span>25 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span class="s">4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span class="s">11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span class="c">17</span><span class="s">18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span class="s">25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span></span></a><a class="mo" href="#" aria-label="Magh 2083, Term 3, 21 school days · exams" style="color:var(--l1);"><span class="hd"><b>Magh</b><span>Jan–Feb</span></span><span class="tm"><i class="now">Term 3</i><span>21 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span></span><span></span><span></span><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c">4</span><span class="c">5</span><span>6</span><span>7</span><span>8</span><span class="s">9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span class="s">16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span class="s">23</span><span class="x">24</span><span class="x">25</span><span class="x">26</span><span class="x">27</span><span class="x">28</span><span class="x">29</span><span class="s">30</span></span></a><a class="mo" href="#" aria-label="Falgun 2083, Term 4, 25 school days" style="color:var(--l1);"><span class="hd"><b>Falgun</b><span>Feb–Mar</span></span><span class="tm"><i class="">Term 4</i><span>25 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="c">7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span class="s">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span class="s">21</span><span class="c">22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span class="s">28</span><span>29</span><span>30</span></span></a><a class="mo" href="#" aria-label="Chaitra 2083, Term 4, 22 school days · exams" style="color:var(--l1);"><span class="hd"><b>Chaitra</b><span>Mar–Apr</span></span><span class="tm"><i class="">Term 4</i><span>22 school days</span></span><span class="mg"><span class="h">S</span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span class="s">5</span><span>6</span><span class="c">7</span><span class="c">8</span><span class="c">9</span><span class="c">10</span><span>11</span><span class="s">12</span><span>13</span><span>14</span><span class="x">15</span><span class="x">16</span><span class="x">17</span><span class="x">18</span><span class="s">19</span><span class="x">20</span><span class="x">21</span><span class="x">22</span><span>23</span><span>24</span><span>25</span><span class="s">26</span><span>27</span><span>28</span><span>29</span><span>30</span></span></a></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Look"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = (bg, tick) => ({ bg, tick, ring: '0', edge: 'transparent' });
+    const mini = [{ n: '30', c: 'o' }];
+    for (let n = 1; n <= 30; n++) mini.push({ n: String(n), c: n === 16 ? 't' : (n % 7 === 6 ? 's' : '') });
+    for (let p = 1; p <= 4; p++) mini.push({ n: String(p), c: 'o' });
+    const layers = [
+      Object.assign({ name: 'School events', note: '' }, on('var(--nm)', '#FFFFFF')),
+      Object.assign({ name: 'Closures and holidays', note: '' }, on('var(--fill)', 'var(--l1)')),
+      Object.assign({ name: 'Terms and exam weeks', note: '' }, on('var(--ac)', '#FFFFFF')),
+      Object.assign({ name: 'Staff days', note: '' }, on('var(--pe)', '#FFFFFF')),
+      Object.assign({ name: 'Fee due dates', note: 'Finance' }, on('var(--fi)', '#FFFFFF')),
+      { name: 'Staff leave', note: 'People', bg: 'transparent', tick: 'transparent', ring: '1.5px', edge: 'var(--l3)' },
+      { name: 'My timetable', note: 'Teachers', bg: 'transparent', tick: 'transparent', ring: '1.5px', edge: 'var(--l3)' },
+    ];
+    return { mini, layers, theme: this.props.theme || 'light' };
+  }
+}
+</script>
+</body>
+</html>

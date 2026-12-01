@@ -21,6 +21,8 @@ Revision 1 · 1 Dec 2026 · Owner: Shoaib Rain · Tracking issue: #717
 
 **Dates** are real BS 2083 dates from the repo's converter. Public holidays come from the PABSON holiday seed. Every person and school name is made up.
 
+**Superseded in part.** The [calendar execution plan](edforge-calendar-execution-plan.md) moves the school calendar to `/calendar` and the year and periods to Academics › Setup. It replaces the homes given here for C1–C3 and C11, and this document's §6 build plan (CAL-0 becomes its CK tasks, CAL-A1 becomes CA and SY). The views, rules (§3, §4) and timetable boards stay as written.
+
 ---
 
 ## 0. Decisions in this document
@@ -267,6 +269,8 @@ Delete the unused FullCalendar packages and `fullcalendar-theme.css` in the firs
 ---
 
 ## 6. Calendar build plan
+
+> Replaced by the [execution plan](edforge-calendar-execution-plan.md#6-execution-plan) §6. CAL-A2 and CAL-B1–B4 carry over unchanged; CAL-0's timetable building blocks are its CK-08.
 
 The same two lanes and folder ownership as the [implementation plan](hig-implementation-plan.md#31-two-lanes):
 - **Lane A** owns `packages/**`, `apps/shell/**` and `apps/finance/**`.
