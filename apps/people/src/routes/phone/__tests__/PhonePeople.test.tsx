@@ -54,7 +54,7 @@ describe('People on a phone (P1)', () => {
   it('renders the phone screen, not the desktop band, and counts in vs away from the roster', () => {
     render(<Overview />)
     expect(screen.queryByRole('region', { name: 'Staff room' })).not.toBeInTheDocument()
-    expect(screen.getByText('1 of 2 staff')).toBeInTheDocument()
+    expect(screen.getByText('Staff · 2')).toBeInTheDocument()
     expect(screen.getByText('1 on leave')).toBeInTheDocument()
     expect(screen.getByText('Anita Gurung (sick leave)')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -70,6 +70,38 @@ describe('People on a phone (P1)', () => {
     expect(h.attendance).toHaveBeenLastCalledWith('school-1', TODAY, TODAY, true)
     expect(screen.getByText('1 late · 1 on leave')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Staff attendance/ })).toHaveTextContent('Marked')
+  })
+
+  it('with staff attendance off, says how many are on staff and opens the whole list, not an "in today" filter', () => {
+    render(<Overview />)
+    expect(screen.queryByText('In today')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Staff · 2/ })).toHaveAttribute('href', '/people/staff')
+    h.config.mockReturnValue({ data: { schoolId: 'school-1', features: { staffAttendance: true } }, isSuccess: true })
+    render(<Overview />)
+    expect(screen.getByRole('link', { name: /In today/ })).toHaveAttribute('href', '/people/attendance')
+  })
+
+  it('leads the teaching load with how many teachers have a timetable until most do', () => {
+    const teachers = ['a', 'b', 'c'].map((id) => staff({ staffId: id, firstName: id }))
+    const room = (id: string, periods: number) => ({ sectionId: `s-${id}`, primaryTeacherId: id, meetings: Array.from({ length: periods }, () => ({})) }) as never
+    h.roster.mockReturnValue(roster(teachers, [], [room('a', 22), room('b', 0)]))
+    render(<Overview />)
+    expect(screen.getByText('1 of 3 teachers has a timetable')).toBeInTheDocument()
+    expect(screen.queryByText(/20 or more periods/)).not.toBeInTheDocument()
+    h.roster.mockReturnValue(roster(teachers, [], [room('a', 22), room('b', 12)]))
+    render(<Overview />)
+    expect(screen.getByText('1 teacher teaches 20 or more periods a week')).toBeInTheDocument()
+  })
+
+  it('counts in Devanagari digits in Nepali', async () => {
+    await initI18n().changeLanguage('ne')
+    try {
+      render(<Overview />)
+      expect(screen.getByText('कर्मचारी · २')).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/[0-9]/)
+    } finally {
+      await initI18n().changeLanguage('en')
+    }
   })
 
   it('lists what needs the operator, most urgent first', () => {

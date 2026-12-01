@@ -50,9 +50,9 @@
       "region": "मुख्य मेट्रिक्स"
     },
     "signals": {
-      "unassignedTitle": "{{count}} कर्मचारी कुनै विभागमा तोकिएका छैनन्",
+      "unassignedTitle": "{{count, number}} कर्मचारी कुनै विभागमा तोकिएका छैनन्",
       "unassignedDescription": "विभागीय कभरेज र रिपोर्टिङ तोकाइमा निर्भर छ। यी कर्मचारीहरूलाई निर्देशिकाबाट विभाग तोक्नुहोस्।",
-      "noAccessTitle": "{{count}} कर्मचारीसँग प्रणाली पहुँच छैन",
+      "noAccessTitle": "{{count, number}} कर्मचारीसँग प्रणाली पहुँच छैन",
       "noAccessDescription": "यी कर्मचारीहरू अहिलेसम्म EdForge मा साइन इन गर्न सक्दैनन्। निर्देशिकाबाट उनीहरूको प्रयोगकर्ता खाता बनाउनुहोस्।",
       "openDirectory": "कर्मचारी निर्देशिका खोल्नुहोस्"
     }
@@ -78,10 +78,10 @@
     "retry": "पुन: प्रयास गर्नुहोस्",
     "clearSearch": "खोज खाली गर्नुहोस्",
     "clearFilters": "फिल्टरहरू हटाउनुहोस्",
-    "clearActiveFilters": "हटाउनुहोस् ({{count}})",
+    "clearActiveFilters": "हटाउनुहोस् ({{count, number}})",
     "clearSelection": "छनोट हटाउनुहोस्",
-    "selectedRows": "{{count}} चयन गरिएको",
-    "selectedRows_other": "{{count}} चयन गरिएको",
+    "selectedRows": "{{count, number}} चयन गरिएको",
+    "selectedRows_other": "{{count, number}} चयन गरिएको",
     "paginationShowing": "{{start}}-{{end}} / {{total}} नतिजा",
     "rowsPerPage": "{{size}} / पृष्ठ",
     "previousPage": "अघिल्लो",
@@ -107,29 +107,29 @@
     "moreFilters": "थप फिल्टरहरू",
     "selection": {
       "aria": "चयन कारबाहीहरू",
-      "selected": "{{count}} चयन गरियो",
-      "selectAll": "सबै {{count}} चयन गर्नुहोस्",
+      "selected": "{{count, number}} चयन गरियो",
+      "selectAll": "सबै {{count, number}} चयन गर्नुहोस्",
       "clear": "चयन खाली गर्नुहोस्"
     }
   },
   "bulkDelete": {
-    "title": "{{count}} कर्मचारीलाई अभिलेख गर्ने हो?",
-    "title_other": "{{count}} कर्मचारीलाई अभिलेख गर्ने हो?",
+    "title": "{{count, number}} कर्मचारीलाई अभिलेख गर्ने हो?",
+    "title_other": "{{count, number}} कर्मचारीलाई अभिलेख गर्ने हो?",
     "description": "उहाँहरू कर्मचारी निर्देशिकाबाट हट्नुहुन्छ। केही मेटिँदैन।",
     "fanOutNote": "प्रत्येक पङ्क्ति छुट्टै अनुरोध हो। एउटामा असफलता भए अरूलाई फिर्ता गर्दैन।",
-    "confirm": "{{count}} अभिलेख गर्नुहोस्",
+    "confirm": "{{count, number}} अभिलेख गर्नुहोस्",
     "deleting": "अभिलेख गर्दै…",
     "stillEmployed": "अझै कार्यरत",
-    "terminate": "अझै कार्यरत {{count}} जनाको रोजगारी पनि आजै अन्त्य गर्नुहोस्",
+    "terminate": "अझै कार्यरत {{count, number}} जनाको रोजगारी पनि आजै अन्त्य गर्नुहोस्",
     "terminateHelp": "उहाँहरूलाई आजैदेखि बर्खास्त गरिन्छ: विद्यालयका भूमिका सकिन्छन् र सबैतिरबाट साइन आउट हुन्छ। नत्र उहाँहरू जस्ताको तस्तै रहनुहुन्छ।",
     "toasts": {
-      "success": "{{count}} कर्मचारीलाई अभिलेख गरियो",
-      "success_other": "{{count}} कर्मचारीलाई अभिलेख गरियो",
-      "archived": "{{count}} अभिलेख गरियो",
-      "already": "{{count}} पहिले नै अभिलेखमा",
-      "employed": "{{count}} अझै कार्यरत, जस्ताको तस्तै राखियो",
-      "self": "{{count}} छोडियो: आफ्नै रोजगारी अन्त्य गर्न मिल्दैन",
-      "failed": "{{count}} असफल"
+      "success": "{{count, number}} कर्मचारीलाई अभिलेख गरियो",
+      "success_other": "{{count, number}} कर्मचारीलाई अभिलेख गरियो",
+      "archived": "{{count, number}} अभिलेख गरियो",
+      "already": "{{count, number}} पहिले नै अभिलेखमा",
+      "employed": "{{count, number}} अझै कार्यरत, जस्ताको तस्तै राखियो",
+      "self": "{{count, number}} छोडियो: आफ्नै रोजगारी अन्त्य गर्न मिल्दैन",
+      "failed": "{{count, number}} असफल"
     }
   },
   "quickAccess": {
@@ -153,11 +153,11 @@
     "systemAccess": "प्रणाली पहुँच",
     "tags": {
       "allActive": "सबै सक्रिय",
-      "activeCount": "{{count}} सक्रिय",
+      "activeCount": "{{count, number}} सक्रिय",
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
       "countedWhenLoaded": "पूरा सूची लोड भएपछि गनिन्छ",
-      "noAccess": "{{count}} पहुँच छैन",
+      "noAccess": "{{count, number}} पहुँच छैन",
       "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन"
     }
   },
@@ -321,7 +321,7 @@
     "edit": "सम्पादन गर्नुहोस्",
     "submit": "कर्मचारी सदस्य सिर्जना गर्नुहोस्",
     "validation": {
-      "fixFields": "अगाडि बढ्न {{count}} फिल्ड सच्याउनुहोस्"
+      "fixFields": "अगाडि बढ्न {{count, number}} फिल्ड सच्याउनुहोस्"
     },
     "toasts": {
       "created": "कर्मचारी सदस्य सफलतापूर्वक सिर्जना भयो",
@@ -361,7 +361,7 @@
       "removeAddress": "ठेगाना हटाउनुहोस्",
       "emergencyContacts": "आपतकालीन सम्पर्कहरू",
       "emergencyContactsDescription": "आपतकालीन अवस्थामा सम्पर्क गर्ने व्यक्ति",
-      "contactNumber": "सम्पर्क {{count}}",
+      "contactNumber": "सम्पर्क {{count, number}}",
       "removeContact": "सम्पर्क हटाउनुहोस्",
       "addEmergencyContact": "आपतकालीन सम्पर्क थप्नुहोस्"
     },
@@ -380,7 +380,7 @@
       "userAccountDescription": "यस कर्मचारीका लागि लगइन खाता वैकल्पिक रूपमा सिर्जना गर्नुहोस्",
       "createUserAccount": "यस कर्मचारीका लागि प्रयोगकर्ता खाता सिर्जना गर्नुहोस्",
       "createUserAccountHelp": "EdForge मा लगइन पहुँच सक्षम गर्छ। इमेल निमन्त्रणा पठाइनेछ।",
-      "cognitoNotice": "Step 2 को इमेल ({{email}}) प्रयोग गरी Cognito खाता सिर्जना हुनेछ। अस्थायी पासवर्ड स्वतः बन्छ।",
+      "cognitoNotice": "चरण २ को इमेल ({{email}}) प्रयोग गरी Cognito खाता सिर्जना हुनेछ। अस्थायी पासवर्ड स्वतः बन्छ।",
       "emailNotSet": "अझै सेट छैन",
       "globalRoleHelp": "TenantAdmin सँग पूर्ण प्रणाली पहुँच हुन्छ"
     },
@@ -397,7 +397,7 @@
       "primaryFte": "प्राथमिक FTE",
       "additionalTitle": "अतिरिक्त नियुक्तिहरू",
       "additionalDescription": "कर्मचारीलाई धेरै विद्यालयमा नियुक्त गर्न सकिन्छ",
-      "assignmentNumber": "नियुक्ति {{count}}",
+      "assignmentNumber": "नियुक्ति {{count, number}}",
       "school": "विद्यालय",
       "addAnother": "अर्को विद्यालय नियुक्ति थप्नुहोस्",
       "totalFte": "कुल FTE",
@@ -410,10 +410,10 @@
       "sections": {
         "personal": "व्यक्तिगत जानकारी"
       },
-      "addressCount": "{{count}} ठेगाना",
-      "addressCount_other": "{{count}} ठेगानाहरू",
-      "contactCount": "{{count}} सम्पर्क",
-      "contactCount_other": "{{count}} सम्पर्कहरू",
+      "addressCount": "{{count, number}} ठेगाना",
+      "addressCount_other": "{{count, number}} ठेगानाहरू",
+      "contactCount": "{{count, number}} सम्पर्क",
+      "contactCount_other": "{{count, number}} सम्पर्कहरू",
       "userAccountWillBeCreated": "प्रयोगकर्ता खाता सिर्जना हुनेछ",
       "noUserAccount": "प्रयोगकर्ता खाता छैन",
       "loginSummary": "{{email}} का लागि {{role}} रूपमा लगइन",
@@ -535,8 +535,8 @@
     "deleteConfirm": "के तपाईं यो प्रमाणपत्र मेटाउन चाहनुहुन्छ? यो कार्य पूर्ववत गर्न सकिँदैन।",
     "noExpiration": "म्याद छैन",
     "expired": "म्याद सकिएको",
-    "daysRemaining": "{{count}} दिन बाँकी",
-    "daysRemaining_other": "{{count}} दिन बाँकी",
+    "daysRemaining": "{{count, number}} दिन बाँकी",
+    "daysRemaining_other": "{{count, number}} दिन बाँकी",
     "expiresOn": "{{date}} मा म्याद सकिन्छ",
     "issued": "{{date}} मा जारी",
     "document": "कागजात",
@@ -646,10 +646,10 @@
       "cancelFailed": "बिदा अनुरोध रद्द गर्न असफल भयो"
     },
     "duration": {
-      "days": "{{count}} दिन",
-      "days_other": "{{count}} दिन",
-      "hours": "{{count}} घण्टा",
-      "hours_other": "{{count}} घण्टा"
+      "days": "{{count, number}} दिन",
+      "days_other": "{{count, number}} दिन",
+      "hours": "{{count, number}} घण्टा",
+      "hours_other": "{{count, number}} घण्टा"
     },
     "status": {
       "approved": "स्वीकृत",
@@ -722,14 +722,14 @@
     "ended": "समाप्त",
     "remove": "हटाउनुहोस्",
     "removeConfirm": "के तपाईं यो नियुक्ति हटाउन चाहनुहुन्छ? यो कार्य फिर्ता गर्न सकिँदैन।",
-    "overcommitted": "अत्यधिक प्रतिबद्ध — 1.0 भन्दा बढी",
+    "overcommitted": "अत्यधिक प्रतिबद्ध — १.० भन्दा बढी",
     "emptyTitle": "नियुक्ति छैन",
     "emptyDescription": "यस कर्मचारीलाई विद्यालयमा नियुक्त गर्न कार्य मेनु प्रयोग गर्नुहोस्।",
     "teachingSections": "शिक्षण सेक्सनहरू",
-    "sectionsCount": "{{count}} सेक्सन",
-    "sectionsCount_other": "{{count}} सेक्सनहरू",
-    "studentsCount": "{{count}} विद्यार्थी",
-    "studentsCount_other": "{{count}} विद्यार्थीहरू",
+    "sectionsCount": "{{count, number}} सेक्सन",
+    "sectionsCount_other": "{{count, number}} सेक्सनहरू",
+    "studentsCount": "{{count, number}} विद्यार्थी",
+    "studentsCount_other": "{{count, number}} विद्यार्थीहरू",
     "setPrimary": "प्राथमिक नियुक्तिको रूपमा सेट गर्नुहोस्",
     "createAssignment": "नियुक्ति सिर्जना गर्नुहोस्",
     "ongoingHelp": "जारी भए खाली छोड्नुहोस्",
@@ -785,8 +785,8 @@
       "terminateConfirmBody": "यसले {{name}} लाई सबै उपकरणहरूबाट साइन आउट गर्छ र तिनीहरूको टोकनहरू रद्द गर्छ — तिनीहरूले फेरि साइन इन गर्नुपर्नेछ।",
       "terminateConfirm": "समाप्त गर्नुहोस्",
       "cancel": "रद्द गर्नुहोस्",
-      "terminateSuccess": "{{count}} सत्र समाप्त गरियो।",
-      "terminateSuccess_other": "{{count}} सत्रहरू समाप्त गरियो।",
+      "terminateSuccess": "{{count, number}} सत्र समाप्त गरियो।",
+      "terminateSuccess_other": "{{count, number}} सत्रहरू समाप्त गरियो।",
       "terminateError": "सत्रहरू समाप्त गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।"
     }
   },
@@ -1070,16 +1070,16 @@
       "cards": "कार्ड"
     },
     "showing": {
-      "search_one": "{{count}} मिल्यो",
-      "search_other": "{{count}} मिले",
-      "flag_one": "{{count}} {{what}}",
-      "flag_other": "{{count}} {{what}}",
-      "chip_one": "{{count}} {{what}}",
-      "chip_other": "{{count}} {{what}}",
+      "search_one": "{{count, number}} मिल्यो",
+      "search_other": "{{count, number}} मिले",
+      "flag_one": "{{count, number}} {{what}}",
+      "flag_other": "{{count, number}} {{what}}",
+      "chip_one": "{{count, number}} {{what}}",
+      "chip_other": "{{count, number}} {{what}}",
       "everyone": "सबै कर्मचारी देखाउँदै",
       "what": "{{what}} देखाउँदै",
-      "match_one": "{{count}} मेल देखाउँदै",
-      "match_other": "{{count}} मेल देखाउँदै"
+      "match_one": "{{count, number}} मेल देखाउँदै",
+      "match_other": "{{count, number}} मेल देखाउँदै"
     },
     "table": {
       "caption": "यो विद्यालयका कर्मचारी",
@@ -1093,8 +1093,8 @@
       "noClassroom": "अहिलेसम्म छैन",
       "rooms_one": "{{n}} कक्षा",
       "rooms_other": "{{n}} कक्षा",
-      "periods_one": "हप्तामा {{count}} घण्टी",
-      "periods_other": "हप्तामा {{count}} घण्टी"
+      "periods_one": "हप्तामा {{count, number}} घण्टी",
+      "periods_other": "हप्तामा {{count, number}} घण्टी"
     },
     "empty": {
       "none": "अहिलेसम्म कोही अभिलेखमा छैन",
@@ -1115,15 +1115,15 @@
     },
     "bulk": {
       "label": "छानिएका कर्मचारी",
-      "giveLogins_one": "{{count}} लगइन दिनुहोस्",
-      "giveLogins_other": "{{count}} लगइन दिनुहोस्",
+      "giveLogins_one": "{{count, number}} लगइन दिनुहोस्",
+      "giveLogins_other": "{{count, number}} लगइन दिनुहोस्",
       "noneToGive": "छानिएका सबैसँग लगइन छ, वा कार्यरत छैनन्",
       "sending": "पठाउँदै…",
       "export": "निर्यात",
-      "sent_one": "{{count}} जनालाई लगइन पठाइयो",
-      "sent_other": "{{count}} जनालाई लगइन पठाइयो",
+      "sent_one": "{{count, number}} जनालाई लगइन पठाइयो",
+      "sent_other": "{{count, number}} जनालाई लगइन पठाइयो",
       "failed_one": "{{names}} लाई पठाउन सकिएन",
-      "failed_other": "{{count}} जनालाई पठाउन सकिएन: {{names}}",
+      "failed_other": "{{count, number}} जनालाई पठाउन सकिएन: {{names}}",
       "selected": "{{n}} छानिए",
       "message": "सन्देश",
       "clear": "छनोट हटाउनुहोस्"
@@ -1327,14 +1327,14 @@
       "assign": "कक्षा दिनुहोस्",
       "noTeaching": "पढाउनुहुन्न।",
       "noClassrooms": "यो वर्ष अहिलेसम्म कक्षा छैन। कक्षा पछि दिन सकिन्छ।",
-      "periodsTotal_one": "जम्मा हप्तामा {{count}} घण्टी",
-      "periodsTotal_other": "जम्मा हप्तामा {{count}} घण्टी",
+      "periodsTotal_one": "जम्मा हप्तामा {{count, number}} घण्टी",
+      "periodsTotal_other": "जम्मा हप्तामा {{count, number}} घण्टी",
       "leaveYear": "यो वर्षको बिदा",
       "noLeave": "यो वर्ष बिदा लिइएको छैन।",
       "days_one": "{{n}} दिन",
       "days_other": "{{n}} दिन",
-      "leaveFoot_one": "{{count}} अनुरोध · {{days}} दिन लिइयो",
-      "leaveFoot_other": "{{count}} अनुरोध · {{days}} दिन लिइयो",
+      "leaveFoot_one": "{{count, number}} अनुरोध · {{days}} दिन लिइयो",
+      "leaveFoot_other": "{{count, number}} अनुरोध · {{days}} दिन लिइयो",
       "about": "परिचय"
     },
     "about": {
@@ -1577,8 +1577,8 @@
     "cancel": "रद्द गर्नुहोस्",
     "save": "कर्मचारी थप्नुहोस्",
     "saveSend": "थप्नुहोस् र लगइन पठाउनुहोस्",
-    "fix_one": "माथि {{count}} कुरा मिलाउनुहोस्",
-    "fix_other": "माथि {{count}} कुरा मिलाउनुहोस्",
+    "fix_one": "माथि {{count, number}} कुरा मिलाउनुहोस्",
+    "fix_other": "माथि {{count, number}} कुरा मिलाउनुहोस्",
     "error": {
       "required": "चाहिन्छ",
       "pickJob": "काम छान्नुहोस्",
@@ -1876,6 +1876,7 @@
     "phone": {
       "inToday": "आज उपस्थित",
       "ofStaff": "{{of}} मध्ये {{n}} कर्मचारी",
+      "staffCount": "कर्मचारी · {{n}}",
       "ringLabel": "आज {{of}} मध्ये {{n}} कर्मचारी उपस्थित",
       "late_one": "{{n}} ढिला",
       "late_other": "{{n}} ढिला",
@@ -1915,6 +1916,9 @@
       "load": "पढाइको भार",
       "loadSentence_one": "{{n}} शिक्षकले हप्तामा २० वा बढी घण्टी पढाउनुहुन्छ",
       "loadSentence_other": "{{n}} शिक्षकले हप्तामा २० वा बढी घण्टी पढाउनुहुन्छ",
+      "timetabled_one": "{{of}} मध्ये {{n}} शिक्षकको समय तालिका छ",
+      "timetabled_other": "{{of}} मध्ये {{n}} शिक्षकको समय तालिका छ",
+      "timetabledSub": "धेरैजसो शिक्षकको समय तालिका बनेपछि हप्ताको घण्टी यहाँ देखिन्छ।",
       "loadBand": {
         "high": "२० वा बढी",
         "mid": "१० देखि १९",
@@ -2000,8 +2004,8 @@
       "threeFour": "३–४",
       "fiveSix": "५–६",
       "sevenPlus": "७ वा बढी",
-      "bar_one": "{{what}} कक्षा भएका {{count}} शिक्षक",
-      "bar_other": "{{what}} कक्षा भएका {{count}} शिक्षक",
+      "bar_one": "{{what}} कक्षा भएका {{count, number}} शिक्षक",
+      "bar_other": "{{what}} कक्षा भएका {{count, number}} शिक्षक",
       "foot": "कति कक्षामा छन् भन्ने आधारमा कार्यरत शिक्षक।",
       "caption": "प्रति शिक्षक कक्षा, {{year}} · शैक्षिकबाट",
       "captionNoYear": "प्रति शिक्षक कक्षा · शैक्षिकबाट",
@@ -2159,8 +2163,8 @@
     "strip": {
       "label": "महिनाका दिनहरू",
       "off": "{{day}}, {{weekday}}: विद्यालय बन्द",
-      "day_one": "{{day}}, {{weekday}}: {{count}} अनुपस्थित, {{waiting}} मागिएको",
-      "day_other": "{{day}}, {{weekday}}: {{count}} अनुपस्थित, {{waiting}} मागिएको"
+      "day_one": "{{day}}, {{weekday}}: {{count, number}} अनुपस्थित, {{waiting}} मागिएको",
+      "day_other": "{{day}}, {{weekday}}: {{count, number}} अनुपस्थित, {{waiting}} मागिएको"
     },
     "chips": {
       "wait": "पर्खिँदै",
@@ -2178,8 +2182,8 @@
       "actions": "जवाफ",
       "days_one": "{{n}} कार्य दिन",
       "days_other": "{{n}} कार्य दिन",
-      "overlaps_one": "त्यतिबेला अरू {{count}} अनुपस्थित",
-      "overlaps_other": "त्यतिबेला अरू {{count}} अनुपस्थित",
+      "overlaps_one": "त्यतिबेला अरू {{count, number}} अनुपस्थित",
+      "overlaps_other": "त्यतिबेला अरू {{count, number}} अनुपस्थित",
       "person": "व्यक्ति",
       "type": "प्रकार",
       "classes": "कक्षा",

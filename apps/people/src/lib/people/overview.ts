@@ -86,14 +86,20 @@ export interface PeriodLoad {
   low: number
 }
 
-/** Teachers on staff by periods a week, from their classrooms' timetables; null when no teacher has a timetable yet. */
-export function periodLoad(rows: readonly PersonRow[]): PeriodLoad | null {
-  const known = rows.filter((r) => r.onStaff && r.readiness.classrooms !== null && r.teaching.periods !== null)
-  if (known.length === 0) return null
+/**
+ * Teachers on staff by periods a week, from their classrooms' timetables.
+ * Null when no teacher is on staff; `bands` is null until at least half the
+ * teachers have a timetable, since bands over a few teachers mislead.
+ */
+export function periodLoad(rows: readonly PersonRow[]): { teachers: number; timetabled: number; bands: PeriodLoad | null } | null {
+  const teachers = rows.filter((r) => r.onStaff && r.readiness.classrooms !== null)
+  if (teachers.length === 0) return null
+  const known = teachers.filter((r) => r.teaching.periods !== null)
+  if (known.length * 2 < teachers.length) return { teachers: teachers.length, timetabled: known.length, bands: null }
   const out: PeriodLoad = { high: 0, mid: 0, low: 0 }
   for (const r of known) {
     const p = r.teaching.periods ?? 0
     out[p >= 20 ? 'high' : p >= 10 ? 'mid' : 'low'] += 1
   }
-  return out
+  return { teachers: teachers.length, timetabled: known.length, bands: out }
 }

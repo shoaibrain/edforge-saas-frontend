@@ -48,7 +48,7 @@ export function StaffBand({ counts, loading, flag, onFlag, dateLabel, actions, o
       </PulseSection>
       <PulseSection tone="blue" label={t('peopleOverview.logins')} value={n(l.active)} unit={t('staffList.band.canSignIn', { n: n(counts.onStaff) })} caption={t('staffList.band.loginWhy')}>
         <StackBar
-          label={t('peopleOverview.loginBar', { active: l.active, invited: l.invited, none: l.none, disabled: l.disabled })}
+          label={t('peopleOverview.loginBar', { active: n(l.active), invited: n(l.invited), none: n(l.none), disabled: n(l.disabled) })}
           parts={[{ value: l.active, tone: 'done' }, { value: l.invited, tone: 'blue' }, { value: l.none, tone: 'rest' }, { value: l.disabled, tone: 'red' }]}
         />
         <Legend
