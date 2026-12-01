@@ -25,6 +25,8 @@ import { useBackLabel } from '../components/people-ui/back'
 import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
 import { FAMILY_FILL, tonal, type Tone } from '../components/people-ui/tones'
+import { useIsPhone } from '@edforge/ui'
+import { PhonePeople } from './phone/PhonePeople'
 
 const NEED_ICON: Record<Need['kind'], ReactNode> = {
   requests: <CalendarX />,
@@ -57,7 +59,7 @@ function TileRow({ tone, icon, title, sub, children }: { tone: Tone; icon: React
   )
 }
 
-export function Overview() {
+function DesktopOverview() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
@@ -186,7 +188,7 @@ export function Overview() {
               isLead && (
                 <>
                   {emails.length > 0 && <TileButton icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton>}
-                  <TileButton icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>
+                  {isAdmin && <TileButton icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>}
                   {isAdmin && <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>}
                 </>
               )
@@ -367,4 +369,8 @@ export function Overview() {
       </div>
     </div>
   )
+}
+
+export function Overview() {
+  return useIsPhone() ? <PhonePeople /> : <DesktopOverview />
 }

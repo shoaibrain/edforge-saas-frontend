@@ -76,3 +76,24 @@ export function awayToday(rows: readonly PersonRow[]): PersonRow[] {
       return end(a).localeCompare(end(b)) || a.name.localeCompare(b.name)
     })
 }
+
+export interface PeriodLoad {
+  /** 20 or more periods a week. */
+  high: number
+  /** 10 to 19. */
+  mid: number
+  /** Under 10. */
+  low: number
+}
+
+/** Teachers on staff by periods a week, from their classrooms' timetables; null when no teacher has a timetable yet. */
+export function periodLoad(rows: readonly PersonRow[]): PeriodLoad | null {
+  const known = rows.filter((r) => r.onStaff && r.readiness.classrooms !== null && r.teaching.periods !== null)
+  if (known.length === 0) return null
+  const out: PeriodLoad = { high: 0, mid: 0, low: 0 }
+  for (const r of known) {
+    const p = r.teaching.periods ?? 0
+    out[p >= 20 ? 'high' : p >= 10 ? 'mid' : 'low'] += 1
+  }
+  return out
+}

@@ -99,7 +99,7 @@ export function SchoolRolesCard({ staff, schoolId, schoolName, canAdd }: {
   )
 }
 
-function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClose }: {
+export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClose }: {
   staff: RoleStaff
   userId: string
   schoolId: string

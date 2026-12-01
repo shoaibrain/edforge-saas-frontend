@@ -275,7 +275,7 @@ export function filterRoster(
 ): PersonRow[] {
   const text = q.text?.trim().toLowerCase()
   let rows = all.filter((r) => {
-    if (text) return [r.name, r.staff.email, r.staff.staffUniqueId, r.staff.title].some((v) => v?.toLowerCase().includes(text))
+    if (text) return [r.name, r.staff.email, r.staff.staffUniqueId, r.staff.title].some((v) => v?.toLowerCase().includes(text)) || (!!r.staff.phone && r.staff.phone.replace(/\D/g, '').includes(text.replace(/\D/g, '') || '\u0000'))
     if (q.flag) return hasFlag(r, q.flag)
     return inChip(r, q.chip ?? 'staff')
   })

@@ -35,6 +35,8 @@ import { Chip } from '../components/people-ui/parts'
 import { SelectionDock, TileButton } from '../components/people-ui/kit'
 import { tonal } from '../components/people-ui/tones'
 import { EmploymentStatusDialog, GiveLoginDialog } from '../components/staff'
+import { useIsPhone } from '@edforge/ui'
+import { PhoneStaff } from './phone/PhoneStaff'
 
 const CHIP = 'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]'
@@ -43,7 +45,7 @@ const KEY = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tert
 
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
-export default function StaffPage() {
+function DesktopStaff() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -325,4 +327,8 @@ export default function StaffPage() {
       {statusFor && <EmploymentStatusDialog staff={statusFor.row.staff} initialStatus={statusFor.back ? 'active' : undefined} onClose={() => setStatusFor(null)} />}
     </div>
   )
+}
+
+export default function StaffPage() {
+  return useIsPhone() ? <PhoneStaff /> : <DesktopStaff />
 }

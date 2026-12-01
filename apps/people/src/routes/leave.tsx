@@ -49,13 +49,16 @@ import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { SERIES_FILL } from '../components/people-ui/tones'
 import { Pending, SeriesBar, TileButton } from '../components/people-ui/kit'
+import { useIsPhone } from '@edforge/ui'
+import { PhoneLeave } from './phone/PhoneLeave'
+import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
-export default function LeavePage() {
+function DesktopLeave() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as LeaveSearch
@@ -377,4 +380,11 @@ export default function LeavePage() {
       )}
     </div>
   )
+}
+
+export default function LeavePage() {
+  const isPhone = useIsPhone()
+  const rec = (useSearch({ strict: false }) as LeaveSearch).rec
+  if (!isPhone) return <DesktopLeave />
+  return rec ? <PhoneRecordLeave /> : <PhoneLeave />
 }

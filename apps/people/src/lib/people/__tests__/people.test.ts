@@ -249,7 +249,7 @@ describe('URL state', () => {
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })
-    expect(validateLeaveSearch({ f: 'exam', day: '2026-12-09', month: 'nope', rec: '1', who: 'st-1' })).toMatchObject({ f: 'exam', day: '2026-12-09', month: undefined, rec: true, who: 'st-1' })
+    expect(validateLeaveSearch({ f: 'exam', day: '2026-12-09', month: 'nope', rec: '1', who: 'st-1' })).toMatchObject({ f: undefined, day: '2026-12-09', month: undefined, rec: true, who: 'st-1' })
   })
 
 })

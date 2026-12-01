@@ -40,10 +40,12 @@ import {
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
+import { useIsPhone } from '@edforge/ui'
+import { PhoneAttendance } from './phone/PhoneAttendance'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
-export default function AttendancePage() {
+function DesktopAttendance() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AttendanceSearch
@@ -227,4 +229,8 @@ export default function AttendancePage() {
       </div>
     </div>
   )
+}
+
+export default function AttendancePage() {
+  return useIsPhone() ? <PhoneAttendance /> : <DesktopAttendance />
 }

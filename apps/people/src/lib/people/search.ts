@@ -76,7 +76,7 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
 }
 
 /** Leave board filters, one at a time; absent = Waiting. */
-export const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'exam', 'back', 'all'] as const
+export const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'back', 'all'] as const
 export type LeaveFilter = (typeof LEAVE_FILTERS)[number]
 
 export interface LeaveSearch {
