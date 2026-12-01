@@ -152,3 +152,31 @@ The same internal-dev tenant, 390 × 844 unless stated. Nothing was saved: the t
 ### 5.3 The pattern behind the worst bugs
 
 The desktop "quick look" pattern (`?sel=` opening an aside beside the list) survives on phones. With no room beside the list, the aside renders at the end of the page, thousands of pixels down, so tapping a row appears to do nothing. Seen on Staff and Exams; the same code path exists for Students and the Finance lists. §5.4 already says "on phones `?sel=` is ignored and nothing renders inline": that rule must reach every module, not only People.
+
+### 5.4 Nepali (`ne`)
+
+Walked on 1 Dec with the owner's account switched to Nepali through the account sheet, then switched back to English (checked after a reload).
+
+**What works**
+
+- Real translations throughout: tabs, Today, attendance, Students, Settings, Staff.
+- Noto Sans Devanagari loads.
+- Money reads "रू २.६ करोड".
+- BS dates appear in Devanagari.
+- The attendance hint and save bar are translated.
+- P/A/L become उ / अ / ढि.
+- Staff uses Devanagari digits throughout.
+
+**What breaks**
+
+| Finding | Where | Backlog |
+| --- | --- | --- |
+| Mixed numerals. Latin digits sit beside Devanagari on the same screen: the attendance save bar ("8 उपस्थित · 0 अनुपस्थित · 7 नराखिएका"), the Students count (271), and the Finance chart labels ("11.0L", "2.6Cr", Latin abbreviations next to "रू ३९,१७,४०३"). | attendance step, Students, Finance overview | XC-09 |
+| Devanagari below 13px: 14 text pieces on Today. | Today | XC-10 |
+| Group headers keep the English treatment: 12px with 0.3px letter-spacing (the CSS uppercase does nothing to Devanagari). | Settings and other grouped lists | XC-01 (R3-1) |
+| The attendance P/A/L segments are 38px wide in every language, under the 44px floor. | attendance step | AC-14 |
+| The Finance overview's three action buttons wrap to two lines and the third is clipped at the edge. | `/finance` | FI-11 |
+| The Workspace row shows the raw timezone ID "Asia/Kathmandu" (in English too). | Settings | SH-14 |
+| A "To check" description truncates. | Today | TD-13 |
+| The Finance tab reads "पैसा" (Money). | tab bar | SH-10 |
+| Locked attendance rows count as "नराखिएका" (not marked), the same as in English. | attendance step | AC-08 |

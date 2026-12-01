@@ -1987,7 +1987,7 @@ The next polish wave works through this list to close every remaining desktop-on
 | L7–L9 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | All three scroll sideways; Enrollments is a 6-column table with the active tab off screen |
 | L10–L12 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Invoices and Payments tables crushed into 340px with overflow hidden (unreadable); 18–21 API calls |
 | L15–L19 | ✔ | – | ☐ | ☐ | ☐ | ✔ | ☐ | Walked 1 Dec; see walkthrough §5 |
-| L20 | – | – | ✔ | ✔ | ☐ | ✔ light | ☐ | Nepali blocked: needs a separate test account (XC-08) |
+| L20 | – | – | ✔ | ✔ | ☐ | ✔ light | ✔ | Nepali walked on the owner's account, then switched back (walkthrough §5.4) |
 | L13, L14 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Waiting for the screenshots |
 
 Full results, the flows run and how each screen works: [platform walkthrough](hig-audit/platform-walkthrough.md). The redesigned screens: [round 3 prototypes](mobile-prototypes/round3/README.md).

@@ -22,6 +22,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | SH-11 | P1 | School overview (`/settings/school`): desktop header squeezed; counts show dashes; month strip clipped; "School day" cut off | `pages/settings/school/overview.tsx` | §11.2 pattern | M | Grouped school screen; real counts or no tile; months as a vertical list |
 | SH-12 | P1 | School switcher truncates long school names; teal "Setting up" chips | `layout/SchoolSwitcher.tsx` | §11.5 rule 2, §11.19 K-6 | S | Full names wrap; neutral chips |
 | SH-13 | P2 | A teal focus outline shows on the content area after every navigation, on touch too | `layout/AppShell.tsx` (`#main-content` focus) | HIG focus | S | Outline only for keyboard focus (`:focus-visible`) |
+| SH-14 | P2 | The Workspace row shows the raw timezone ID "Asia/Kathmandu" | `pages/SettingsPage.tsx` (workspace value) | P5 | S | Plain words: "Nepal time" / "नेपाल समय" |
 | SH-08 | P2 | Parent invoice line table | `payments/InvoiceDetail.tsx` | §11.13 | S | Line items as label/value rows on phones |
 
 ## Today and the Schools hub
@@ -39,6 +40,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | TD-10 | P0 | Light mode: the Today card headline is the dark text colour on the teal gradient (2.27:1 and 1.44:1) | `home/phone/SchoolToday.tsx`, `TodayCard` | §11.19 K-3 (the card is replaced; fix the colour now) | S | The headline passes 4.5:1 in light and dark until the moment card ships |
 | TD-11 | P1 | iPad (768–1023) keeps the desktop Today: greeting, dense widgets, a cramped Finance column | shell home at tablet width | §10.2, §11.4 | M | Tablet uses the phone Today in two columns, with no greeting |
 | TD-12 | P2 | Landscape: the Today card fills about 70% of the visible height | `TodayCard` | §11.10 F-6 | S | A compact one-row card in landscape |
+| TD-13 | P2 | A "To check" description truncates in Nepali | `home/phone/SchoolToday.tsx` | C5 | S | Descriptions wrap to two lines |
 | TD-06 | P2 | Data gaps for richer insight | backend issues, not frontend work | §11.4, §11.7 | — | Filed: daily money series, organization summary endpoint, school `shortName` (optional display name for phones, §11.5), joined/left counts per term, marks progress in one read if it is missing |
 
 ## People (M4)
@@ -66,6 +68,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | FI-08 | P1 | Finance bands: the 12-month chart's month letters and amounts overlap at 390; figures show "Counting…" for seconds; 18–21 API calls per list screen | `components/billing/*-month/*Band*`, the overview band | §11.8 C-5, P6 | M | Bands replaced on phones by the summary line (round 3 M1–M3); within the P6 budget |
 | FI-09 | P2 | Counter is blank below the search until you type | `billing/take-payment/PhoneCounter.tsx` | §10.4 CashierToday | S | "Just now" payments and the drawer total fill the space |
 | FI-10 | P1 | iPad Invoices: 678px table with 138 truncated cells; 75 of 88 controls under 44px on touch | finance list pages at tablet width | §3.3, P8 | M | Tablet gets the phone list in two columns, or a table with fewer columns and 44px rows |
+| FI-11 | P1 | Finance overview in Nepali: action buttons wrap and the third is clipped | `routes/overview.tsx` (finance) | §11.12 Finance overview blueprint | S | Fixed by the M1 blueprint (one + action, search first) |
 | FI-05 | P1 | Settings link by full reload | `layouts/FinanceLayout.tsx:298` | P10 | S | Ships with SH-03 |
 
 ## Academics (M3b, after #725)
@@ -82,6 +85,7 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | AC-11 | P2 | Mark entry rows repeat the grade the title already shows | `exams/detail/marks/PhoneMarkEntry.tsx` | §3.3 | S | Meta is the roll number |
 | AC-12 | P1 | Student profile: no back button, 6-tab strip off screen, a 4-column table, a full-size chart with axes | `components/students/profile/*` | §5.3, §11.8 | M | Grouped profile screen with "‹ Students", pushed sections, row lists, a sparkline with a sentence |
 | AC-13 | P0 | Families and Enrollments can't be reached on a phone: not in the section sheet, not on the phone Students screen | `PhoneStudents.tsx`, `sidebar-modules.ts` (section sheet) | §11.12, round 3 S2 | S | The Records group on Students (S2) and both entries in the section sheet |
+| AC-14 | P1 | Attendance P/A/L segments are 38px wide, under the 44px floor, in every language | `steps/attendance/PhoneRollCall.tsx` | §0 rule 7 | S | Each segment at least 44 × 44 |
 | AC-02 | P1 | `ScheduleTab.tsx` is listed for deletion in M3 (§6.3) but #725 does not touch it | `components/students/profile/ScheduleTab.tsx` | §6.3 | S | Raised on #725, or deleted in M3b |
 | AC-03 | P1 | Student profile overview table | `components/students/profile/OverviewTab.tsx` | §5.3 | M | Row list on phones |
 | AC-04 | P2 | Curriculum tables | `curriculum/course-detail/CourseDetailView.tsx`, `school/curriculum/GradeMapTab.tsx` | §11.12 | M | Row lists on phones, or a "larger screen" note where editing a grid is the task |
@@ -126,7 +130,9 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | XC-04 | P1 | Dark mode stops following the device once tapped | `PhoneAccountSheet.tsx` (`DarkModeToggle`), `stores/theme.store.ts`, `pages/settings/preferences.tsx` | §11.11 ST-5 (decision 6) | S | Default follows the device; one tap flips; Preferences has "Match this device" |
 | XC-06 | P1 | Every cold load fetches `/users/:id/security/sessions` before first paint | shell start-up queries | P6 | S | Fetched only on the Security page |
 | XC-07 | P0 | Quick looks (`?sel=`) render at the bottom of the page on phones, so tapping a row seems to do nothing (Staff at 3,089px, Exams at 3,146px; same path in Students and Finance) | every module's list page with `?sel=` | §5.4 rule, §11.12 | M | On phones `?sel=` is ignored; a tap pushes the detail screen or opens a sheet |
-| XC-08 | P2 | Nepali pass needs a test account whose language can be switched without changing the owner's account | internal-dev setup | XC-02 | S | A second internal-dev user set to `ne`; checklist walked in Nepali |
+| XC-08 | – | Nepali pass: **done** 1 Dec with the owner's account switched to `ne` and back (walkthrough §5.4) | – | XC-02 | – | Done |
+| XC-09 | P1 | Mixed numerals in Nepali: Latin digits beside Devanagari (attendance save bar, Students count, Finance chart labels "11.0L"/"2.6Cr") | every count and chart label; `localDigits`, `useShortMoney` | P5, §11.8 C-11 | S | Every number on a `ne` screen goes through `localDigits`; chart abbreviations use लाख / करोड |
+| XC-10 | P1 | Devanagari text below 13px (14 pieces on Today) | `html[lang='ne']` type rules | §10.5 Nepali type rule, review §7 | S | No Devanagari below 14px for secondary text; coloured Devanagari at 15px or more |
 | XC-05 | P2 | Task screens: confirm in place and resume | M1 attendance, M2 counter, M3 mark entry | §11.10 F-4, F-5 | S | Saving confirms with a toast and offers the next step; reopening restores draft, scroll and focused row |
 
 ## Order
