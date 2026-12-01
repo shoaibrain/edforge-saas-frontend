@@ -26,11 +26,11 @@ Every name, school and number is made up. These are design references, not produ
 | T3 | Academics overview that follows the school year: strip, phase card, also this time of year | `/academics` | `screens/AcademicsOverview.png` (teaching), `-NewSession`, `-Exams`, `-YearEnd` | §11.7, §11.8, §11.16 | AC-01, TD-08 |
 | T3b | Arrange Academics: follow the school year, pinned, shown, hidden | Edit on T3 | `screens/AcademicsEdit.png` | §11.16 | TD-08 |
 | S1 | Settings › Organization | `/settings/organization` | `screens/Organization.png` | §11.2 | SH-02, SH-09 |
-| S2 | Students with a Records group (no tab strip) | `/academics/students` | `screens/StudentsRoot.png` | §11.12 | AC-07 |
-| S3 | Families | `/academics/students?tab=families` | `screens/Families.png` | §11.12 | AC-07 |
-| S4 | Guardians | `/academics/students?tab=guardians` | `screens/Guardians.png` | §11.12 | AC-07 |
+| S2 | Students with a Records group: Families and Enrollments (no tab strip) | `/academics/students` | `screens/StudentsRoot.png` | §11.12 | AC-07 |
+| S3 | Families (with reach filters; guardians live inside a family) | `/academics/students?tab=families` | `screens/Families.png` | §11.12 | AC-07 |
+| S4 | One family: children, guardians, fee agreement, balance (file name kept as `Guardians` so comment threads stay anchored) | `/academics/students?tab=families` → a family | `screens/Guardians.png` | §11.12, R3-7 | AC-07, BE-01 |
 | S5 | Enrollments: waiting, with the admit sheet open | `/academics/students?tab=enrollments` | `screens/Enrollments.png` | §11.12 | AC-07 |
-| M1 | Money overview | `/finance` | `screens/FinanceOverview.png` | §11.4, §11.12 | FI-06 |
+| M1 | Finance overview | `/finance` | `screens/FinanceOverview.png` | §11.4, §11.12 | FI-06 |
 | M2 | Payments list | `/finance/payments` | `screens/Payments.png` | §11.12 | FI-01 |
 | M3 | Invoices list (Late filter) | `/finance/invoices` | `screens/Invoices.png` | §11.12 | FI-01 |
 | I1 | School health: continuous SABER self-assessment | new screen (shell) | `screens/SchoolHealth.png` | §11.17 | IN-01 |
@@ -67,5 +67,6 @@ Comment on the canvas, or in the session. Each round updates the canvas, re-expo
 | Round | Date | What changed |
 | --- | --- | --- |
 | 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |
+| 3.3 | 30 Nov 2026 | CEO comments: "Finance", not "Money" (R3-6); one family concept, with Guardians folded into a family screen (R3-7, backend spike BE-01); organization-admin callout on the Schools hub (add schools now; one curriculum and shared fee structures marked Coming). |
 | 3.2 | 30 Nov 2026 | CEO comments and references: Your school for one-school admins (T2b); the Academics overview follows the school year with per-person arrange (T3, T3b); School health as a continuous SABER assessment (I1); live strip (I2) and alert (I3) from the Live Activities, Notifications, Alerts, Controls and Top Shelf guidelines. §11.16–§11.18. |
 | 3.1 | 30 Nov 2026 | Long school names (CEO comment on T1). Optional short name for phones; without one the title steps 26/22/20px and wraps to 3 balanced lines, never "…"; the collapsed bar uses one line. Rule in §11.5. |

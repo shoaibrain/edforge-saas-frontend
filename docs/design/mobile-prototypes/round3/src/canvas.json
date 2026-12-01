@@ -46,7 +46,7 @@
       "y": 1264,
       "w": 390,
       "h": 844,
-      "title": "S2 · Students with Records (no tab strip)",
+      "title": "S2 · Students with Records: Families and Enrollments (no tab strip)",
       "is_interactive": true
     },
     "Families.dc.html": {
@@ -54,14 +54,15 @@
       "y": 1264,
       "w": 390,
       "h": 844,
-      "title": "S3 · Families"
+      "title": "S3 · Families (guardians live inside a family)"
     },
     "Guardians.dc.html": {
       "x": 1410,
       "y": 1264,
       "w": 390,
       "h": 844,
-      "title": "S4 · Guardians"
+      "title": "S4 · One family: children, guardians, fee agreement",
+      "is_interactive": true
     },
     "Enrollments.dc.html": {
       "x": 1880,
@@ -75,7 +76,7 @@
       "y": 2528,
       "w": 390,
       "h": 844,
-      "title": "M1 · Money overview",
+      "title": "M1 · Finance overview",
       "is_interactive": true
     },
     "Payments.dc.html": {
@@ -173,7 +174,7 @@
     "row3": {
       "x": 0,
       "y": 2228,
-      "text": "Money (§11.12, M2b)",
+      "text": "Finance (§11.12, M2b)",
       "kind": "title1",
       "maxW": 1330
     },

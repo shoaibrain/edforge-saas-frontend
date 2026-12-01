@@ -18,6 +18,7 @@ The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-re
 | SH-06 | P1 | No shell ratchet baseline | `scripts/hig-ratchet/shell.json` | R3-2 | S | `pnpm check:hig` covers `apps/shell/src` with tables 5 and overlays 25 as the starting counts |
 | SH-07 | P1 | Hand-sized controls under 44px on phones | `organization.tsx:146,189`, and others found as files are touched | R3-3 | S | No `h-10` link or label styled as a control renders under 44px on a phone |
 | SH-09 | P1 | Organization live: the summary starts " · 16 schools" because the tenant name is empty; empty districts list before the group that holds every school | `pages/settings/organization.tsx:133-141`, `lib/settings/organization.ts` (`groupSchools` order) | §11.2 | S | The tenant name shows (or the line starts with the count); empty districts go last |
+| SH-10 | P1 | The phone tab says "Money" ("पैसा"), not the industry term | `apps/shell/src/lib/phone-persona.ts` (`labelKey: 'money'`), `packages/i18n/src/locales/{en,ne}/nav.json:255` | R3-6 | S | Tab, screens and copy say **Finance** in `en` and its Nepali term in `ne`; no "Money" left in phone UI |
 | SH-08 | P2 | Parent invoice line table | `payments/InvoiceDetail.tsx` | §11.13 | S | Line items as label/value rows on phones |
 
 ## Today and the Schools hub
@@ -64,7 +65,7 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | ID | P | Item | Files | Spec | Size | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | P1 | Academics overview is not an insight screen on phones | `apps/academics/src/routes/overview` and its widgets | §11.7, §11.8 | L | Four groups (attendance today, exams, students, needs attention), each a chart with a sentence and a link, ≤ 4 blocking reads |
-| AC-07 | P1 | Students → Families, Guardians and Enrollments keep the desktop page on phones after #725 (tab strip, hued action buttons, tables) | `routes/students/index.tsx`, `components/school/students/{PhoneStudents,FamiliesTab,GuardiansTab,EnrollmentsTab}.tsx` | §11.12 Students sections blueprint; checklist L7–L9 | L | A Records group on the phone Students screen pushes each section; each is a `MobileCardList` with faces and a sheet on tap; no tab strip and no hued buttons on phones; Import stays on larger screens |
+| AC-07 | P1 | Students → Families, Guardians and Enrollments keep the desktop page on phones after #725 (tab strip, hued action buttons, tables); Families and Guardians are two lists of one concept (R3-7) | `routes/students/index.tsx`, `components/school/students/{PhoneStudents,FamiliesTab,GuardiansTab,EnrollmentsTab}.tsx` | §11.12 Students sections blueprint; checklist L7–L9 | L | A Records group with Families and Enrollments; guardians live inside a family (S4: children, guardians, fee agreement, balance); no Guardians list; no tab strip and no hued buttons on phones; Import stays on larger screens |
 | AC-08 | P1 | Take attendance: back reads "‹ Progress" instead of the class; rows marked in another class count as "not marked"; app bar plus back row | `classrooms/progress/steps/attendance/PhoneRollCall.tsx`, `TakeAttendanceStep.tsx` | §11.10, round 3 F1 | S | Back names the class; locked rows show where they were marked and the bar says "N marked elsewhere"; one top bar (with the PR-S nav-bar slot) |
 | AC-09 | P2 | Classroom root leaves the lower half empty | `classrooms/classroom-page/PhoneClassroom.tsx` | §10.4 "No empty slabs" | S | The space shows the class's week of attendance and classwork due, from reads the page already makes |
 | AC-02 | P1 | `ScheduleTab.tsx` is listed for deletion in M3 (§6.3) but #725 does not touch it | `components/students/profile/ScheduleTab.tsx` | §6.3 | S | Raised on #725, or deleted in M3b |
@@ -83,6 +84,12 @@ Re-count with `pnpm check:hig` once #725 merges; the list below is what #725 doe
 | IN-03 | P2 | Notification policy, and web push later | in-app first; PWA push after consent | §11.18 G-5 to G-7 | M | Consent asked in context; one per event; no names or amounts in previews; no badges except unread |
 | IN-04 | P1 | Alerts audit | every `ConfirmSheet`, `window.confirm` and dialog that confirms | §11.18 G-8 to G-10, round 3 I3 | M | Alerts only for uncommon actions that can't be undone; verb buttons, Cancel leading, no "OK"; saves confirm with a toast and Undo |
 | IN-05 | P2 | PWA shortcuts per role | `apps/shell` web manifest | §11.18 G-11 | S | Take Attendance, Take a Payment, Find a Student, Today's Attendance deep-link to their task screens |
+
+## Backend
+
+| ID | P | Item | Files | Spec | Size | Done when |
+| --- | --- | --- | --- | --- | --- | --- |
+| BE-01 | P1 | Spike: one family model (children, guardians, payer) across academics and finance | backend `academics/src/families`, `students/*guardian*`, `shared-contacts.ts`; `finance/src/agreements`, `family-billing`, `discount-rules/sibling-count.resolver.ts` | R3-7, [family-guardian-spike.md](family-guardian-spike.md) | M | An ADR and a sized plan for the six spike questions; dry-run counts on internal-dev; no production change |
 
 ## Cross-cutting
 
