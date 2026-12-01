@@ -9,14 +9,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@edforge/api-client'
 import type {
-  CalendarResponseDto,
-  CalendarListResponseDto,
-  CreateCalendarDto,
-  UpdateCalendarDto,
   CalendarDateResponseDto,
   CalendarDateListResponseDto,
   UpdateCalendarDateDto,
-  BulkUpdateCalendarDatesDto,
   CalendarSummaryDto,
   GenerateCalendarDto,
   AcademicSessionResponseDto,
@@ -25,18 +20,12 @@ import type {
   UpdateAcademicSessionDto,
 } from '@aibrains/shared-types'
 import {
-  getCalendars,
-  createCalendar,
-  updateCalendar,
   getCalendarDates,
-  getCalendarDate,
   updateCalendarDate,
-  bulkUpdateCalendarDates,
   getCalendarStats,
   generateCalendar,
   getLocaleHolidays,
   getAcademicSessions,
-  getAcademicSession,
   createAcademicSession,
   updateAcademicSession,
   deleteAcademicSession,
@@ -52,28 +41,12 @@ import { REFUSAL_SHOWN } from './useWriteErrorToast'
 export const calendarKeys = {
   all: ['calendar'] as const,
   calendars: (schoolId: string) => [...calendarKeys.all, 'calendars', schoolId] as const,
-  calendar: (schoolId: string, id: string) => [...calendarKeys.calendars(schoolId), id] as const,
   dates: (schoolId: string) => [...calendarKeys.all, 'dates', schoolId] as const,
   dateList: (schoolId: string, params?: Record<string, unknown>) => [...calendarKeys.dates(schoolId), 'list', params] as const,
   date: (schoolId: string, date: string) => [...calendarKeys.dates(schoolId), date] as const,
   stats: (schoolId: string, yearId: string) => [...calendarKeys.all, 'stats', schoolId, yearId] as const,
   sessions: (schoolId: string) => [...calendarKeys.all, 'sessions', schoolId] as const,
   sessionList: (schoolId: string, yearId?: string) => [...calendarKeys.sessions(schoolId), 'list', yearId] as const,
-  session: (schoolId: string, id: string) => [...calendarKeys.sessions(schoolId), id] as const,
-}
-
-// ============================================================================
-// CALENDAR QUERY HOOKS
-// ============================================================================
-
-export function useCalendars(schoolId: string, enabled = true) {
-  return useQuery<CalendarListResponseDto, Error>({
-    queryKey: calendarKeys.calendars(schoolId),
-    queryFn: () => getCalendars(schoolId),
-    enabled: enabled && !!schoolId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
 }
 
 // ============================================================================
@@ -102,16 +75,6 @@ export function useCalendarDates(
   })
 }
 
-export function useCalendarDate(schoolId: string, date: string, enabled = true) {
-  return useQuery<CalendarDateResponseDto, Error>({
-    queryKey: calendarKeys.date(schoolId, date),
-    queryFn: () => getCalendarDate(schoolId, date),
-    enabled: enabled && !!schoolId && !!date,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
 export function useCalendarStats(schoolId: string, academicYearId: string, enabled = true) {
   return useQuery<CalendarSummaryDto, Error>({
     queryKey: calendarKeys.stats(schoolId, academicYearId),
@@ -133,45 +96,6 @@ export function useAcademicSessions(schoolId: string, academicYearId?: string, e
     enabled: enabled && !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-  })
-}
-
-export function useAcademicSession(schoolId: string, sessionId: string, enabled = true) {
-  return useQuery<AcademicSessionResponseDto, Error>({
-    queryKey: calendarKeys.session(schoolId, sessionId),
-    queryFn: () => getAcademicSession(schoolId, sessionId),
-    enabled: enabled && !!schoolId && !!sessionId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
-// ============================================================================
-// CALENDAR MUTATION HOOKS
-// ============================================================================
-
-export function useCreateCalendar(schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<CalendarResponseDto, Error, CreateCalendarDto>({
-    mutationFn: (data) => createCalendar(schoolId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.calendars(schoolId) })
-      toast.success('Calendar created')
-    },
-    onError: (error) => { toast.error(extractApiErrorMessage(error)) },
-  })
-}
-
-export function useUpdateCalendar(schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<CalendarResponseDto, Error, { calendarId: string; data: UpdateCalendarDto }>({
-    mutationFn: ({ calendarId, data }) => updateCalendar(schoolId, calendarId, data),
-    onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.calendars(schoolId) })
-      queryClient.setQueryData(calendarKeys.calendar(schoolId, variables.calendarId), result)
-      toast.success('Calendar updated')
-    },
-    onError: (error) => { toast.error(extractApiErrorMessage(error)) },
   })
 }
 
@@ -256,19 +180,6 @@ export function useUpdateCalendarDate(schoolId: string) {
       queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
       queryClient.setQueryData(calendarKeys.date(schoolId, variables.date), result)
       queryClient.invalidateQueries({ queryKey: calendarKeys.all })
-    },
-    onError: (error) => { toast.error(extractApiErrorMessage(error)) },
-  })
-}
-
-export function useBulkUpdateCalendarDates(schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<{ updated: number }, Error, BulkUpdateCalendarDatesDto>({
-    mutationFn: (data) => bulkUpdateCalendarDates(schoolId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
-      queryClient.invalidateQueries({ queryKey: calendarKeys.all })
-      toast.success('Dates updated')
     },
     onError: (error) => { toast.error(extractApiErrorMessage(error)) },
   })

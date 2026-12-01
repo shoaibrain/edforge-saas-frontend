@@ -1,0 +1,16 @@
+{
+  "scope": "calendar-kit",
+  "owner": "Calendar M1 (#717 QA-03) — packages/ui calendar kit stays at zero",
+  "paths": [
+    "packages/ui/src/components/calendar"
+  ],
+  "counts": {
+    "crayon": 0,
+    "palette": 0,
+    "hex": 0,
+    "accentProps": 0,
+    "tableFiles": 0,
+    "overlays": 0,
+    "headlessDialog": 0
+  }
+}

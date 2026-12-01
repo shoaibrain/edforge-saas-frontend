@@ -8,7 +8,7 @@ import {
   BS_MONTH_NAMES_NE,
   DAY_NAMES_EN,
   DAY_NAMES_NE,
-  gregorianToBs,
+  bsOf,
   localDigits,
   schoolDateParts,
 } from '@edforge/date-utils'
@@ -79,14 +79,6 @@ export function weekdayHeaders(weekStartsOn: 'sunday' | 'monday', language: stri
     const full = names[(first + i) % 7]
     return { full, short: nepali(language) ? full.replace(/बार$/, '') : full.slice(0, 3) }
   })
-}
-
-function bsOf(day: string) {
-  try {
-    return gregorianToBs(day)
-  } catch {
-    return null
-  }
 }
 
 /** The big and small date of a day cell: BS day over AD day in a BS school, the AD day alone otherwise. */

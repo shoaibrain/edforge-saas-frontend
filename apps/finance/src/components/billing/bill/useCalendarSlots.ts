@@ -1,12 +1,11 @@
 /** The billing calendar's slots for the page: each month, term and the year, marked billed, now or to come for who is picked. */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { bsMonthName } from '@edforge/date-utils'
 import { billedFor, invoiceLabel, monthKey, monthName, monthState, termMonths, termState, type CalendarKind, type CalendarMonth, type ResolvedWho, type TermBand } from '../../../lib/finance'
 import type { Invoice } from '@edforge/types'
 import { gradeOf } from './useBillPage'
 
-/** Ashadh and Ashwin both start "Ash": the usual short forms keep them apart. */
-const BS_SHORT = ['Bai', 'Jes', 'Asar', 'Shr', 'Bha', 'Asw', 'Kar', 'Man', 'Pou', 'Mag', 'Fal', 'Cha']
 
 export function useCalendarSlots(
   p: { calendar: CalendarKind; today: string; todayMonth: CalendarMonth; yearLabel: string; terms: readonly TermBand[]; months: readonly CalendarMonth[]; invoices: readonly Invoice[]; who: { resolved: ResolvedWho } },
@@ -20,7 +19,7 @@ export function useCalendarSlots(
     const rows = invoices.map((i) => ({ studentId: i.studentId, status: i.status, billingPeriod: i.billingPeriod, gradeLevel: gradeOf(i) }))
     const billed = (label: string) => billedFor(label, scope, rows)
     const yearName = yearLabel
-    const short = (m: CalendarMonth) => (calendar === 'bs' && lang === 'en' ? BS_SHORT[m.month - 1] : undefined) ?? monthName(m, calendar, lang).slice(0, 3)
+    const short = (m: CalendarMonth) => (calendar === 'bs' && lang === 'en' ? bsMonthName(m.month, 'en', 'short') : monthName(m, calendar, lang).slice(0, 3))
     const monthSlots = months.map((m) => ({ key: monthKey(m), name: monthName(m, calendar, lang), short: short(m), state: monthState(m, todayMonth, billed(invoiceLabel({ kind: 'month', month: m }, calendar))) }))
     const left = months.filter((m) => monthKey(m) >= monthKey(todayMonth)).length
     const termSlots = terms.map((term) => {

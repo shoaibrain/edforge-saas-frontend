@@ -320,6 +320,9 @@ html[lang='ne'] .ef-hig-section-header {
   --cal-staff-soft: var(--area-people-soft);
   --cal-staff-ink: var(--area-people-ink);
   --cal-event: var(--state-neutral-mark);
+  --cal-fee: var(--area-finance-mark);
+  --cal-fee-soft: var(--area-finance-soft);
+  --cal-fee-ink: var(--area-finance-ink);
   /* Absence: closed days are filled and named; Saturday is only quieter. */
   --cal-closed-fill: var(--background-tertiary);
   --cal-closed-text: var(--text-tertiary);
