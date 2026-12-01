@@ -1,6 +1,6 @@
 # HIG fix and polish backlog (revision 3)
 
-The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2). Base: `origin/main` @ `3c09c3a8`. Each item names the files, the spec section and what "done" means. Round 3 screens for these items: [mobile-prototypes/round3](../mobile-prototypes/round3/README.md). Live evidence: [platform walkthrough](platform-walkthrough.md). A coding agent takes one PR row at a time and follows §6.2 file ownership and §7 gates.
+The work list from [§11 of the HIG system](../edforge-apple-hig-system.md#11-revision-3-field-audit-after-pr-a-pr-s-m1-and-m2). Base: `origin/main` @ `3c09c3a8`. Each item names the files, the spec section and what "done" means. Round 3 screens for these items: [mobile-prototypes/round3](../mobile-prototypes/round3/README.md). Live evidence: [platform walkthrough](platform-walkthrough.md). A coding agent takes one PR row at a time and follows §6.2 file ownership and §7 gates. The [implementation plan](../hig-implementation-plan.md) groups these items into slices for two lanes; where the plan and the order below differ, the plan wins.
 
 **Priority.** **P0**: broken or misleading today. **P1**: breaks a binding rule (§0, P1–P10) on a screen people use daily. **P2**: polish.
 

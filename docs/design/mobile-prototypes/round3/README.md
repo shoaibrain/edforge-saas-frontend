@@ -5,6 +5,7 @@ The phone screens behind [§11 of the HIG system](../../edforge-apple-hig-system
 - **Interactive canvas:** *EdForge Mobile — Round 3 screens* (private; the owner shares the link). Tabs, rows and back buttons link between artboards. The Today artboard has two tweaks: **moment** (attendance open, attendance done, marks due, quiet day) and **schoolName** (short name, long name, long name with a short name set).
 - **`screens/`:** PNG renders at 2×, 390 × 844, light. Today shows its default moment (attendance open).
 - **`src/`:** the artboard sources (`.dc.html`) and `canvas.json`. They need the canvas runtime to be interactive; read them as annotated markup.
+- **Building them:** follow the [implementation plan](../../hig-implementation-plan.md). It maps every screen to the code that renders it today, splits the work into two lanes and lists what each PR builds and deletes.
 
 Colour follows the round 3.4 revision (§11.19): teal for actions only, Academics violet, Finance blue and People plum for area tiles and each area's own data, one severity rule, neutral faces and info. Before 3.4, everything was built from the §1.5 tokens:
 
@@ -45,7 +46,7 @@ Every name, school and number is made up. These are design references, not produ
 | P7 | Staff attendance: P / L / ½ / A at 44px each, leave locked in, save bar with counts | `/people/attendance` | `screens/StaffAttendance.png` | §5.4 | PE-01 |
 | E1 | Exams this term: term picker, Needs you (marks closing, ready to publish), Coming up, Done | `/academics/exams` | `screens/ExamsList.png` | §11.12 | AC-10, XC-07 |
 | E2 | One exam: the five steps (Draft, Scheduled, In progress, Closed, Published), the deadline, marks by grade, one action | `/academics/exams/$examId` | `screens/ExamDetail.png` | §11.12 | AC-10 |
-| E3 | Publish results: a sheet with checks (all papers in, cards ready, cards to review) and who will see them | `/academics/exams/$examId?tab=results` | `screens/PublishResults.png` | §11.18 G-8 (a confirmation, not an alert) | AC-10 |
+| E3 | Publish results: a sheet with checks (all papers in, cards ready, cards to review) and who will see them | The Publish action on E2 (a sheet; exams have no `?tab=results`) | `screens/PublishResults.png` | §11.18 G-8 (a confirmation, not an alert) | AC-10 |
 | E4 | Student profile: header, Call guardian / Family / Take payment, this term (attendance, results, fees), records | `/academics/students/$studentId` | `screens/StudentProfile.png` | §5.3, §11.12 | AC-12 |
 | E5 | A student's term results: GPA with the trend, subjects with theory/practical and grade, not graded shown in words, report card PDF | `/academics/students/$studentId?tab=results` | `screens/StudentResults.png` | §5.3, §11.19 K-4 | AC-12, AC-06 |
 | F1 | Take attendance: one top bar, back names the class, locked rows | `/academics/classrooms/$id?tab=progress&mode=attendance` | `screens/AttendanceFix.png` | §11.10 | AC-08 |
