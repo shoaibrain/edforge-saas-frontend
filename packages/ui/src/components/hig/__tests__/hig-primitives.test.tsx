@@ -14,6 +14,7 @@
  * - Every label the primitives own comes from common.hig.* in en and ne.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -43,26 +44,14 @@ vi.mock('sonner', () => {
   return { toast: fn }
 })
 
-function setPhone(phone: boolean) {
-  window.matchMedia = vi.fn((query: string) => ({
-    matches: phone ? query.includes('max-width: 767px') : query.includes('min-width: 1024px'),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-}
-
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 
-beforeEach(() => setPhone(true))
+beforeEach(() => setPhone())
 
 afterEach(async () => {
+  resetViewport()
   vi.useRealTimers()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
@@ -265,7 +254,7 @@ describe('MobilePageFrame', () => {
   })
 
   it('leaves tablet and desktop untouched', () => {
-    setPhone(false)
+    setDesktop()
     render(
       <MobilePageFrame title="Class 5 A" desktopHeader={<header>desktop header</header>} back={{ label: 'Classrooms', href: '/x' }}>
         <p>content</p>

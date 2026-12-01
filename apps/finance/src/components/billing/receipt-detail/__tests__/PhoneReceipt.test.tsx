@@ -3,6 +3,7 @@
  * paid, what it went to, and Share first in the bottom bar.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { fireEvent, render, screen } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type { Receipt } from '@edforge/types'
@@ -30,22 +31,8 @@ vi.mock('@edforge/i18n', () => {
 
 import { PhoneReceipt } from '../PhoneReceipt'
 
-const realMatchMedia = window.matchMedia
-beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as typeof window.matchMedia
-})
-afterAll(() => {
-  window.matchMedia = realMatchMedia
-})
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
 
 const receipt = {
   receiptNumber: 'RCP-9', paymentId: 'pay-9', invoiceNumber: 'INV-1', transactionId: 'pay-9', studentName: 'Asha Thakur', studentId: 'stu-1',

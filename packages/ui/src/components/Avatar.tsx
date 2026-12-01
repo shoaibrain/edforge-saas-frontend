@@ -76,7 +76,7 @@ export function Avatar({
           {...props}
         />
       ) : (
-        <span className="font-semibold text-[rgb(var(--action-secondary-fg))]">
+        <span className="font-semibold text-[rgb(var(--text-secondary))]">
           {initials || '?'}
         </span>
       )}
@@ -106,7 +106,7 @@ export function AvatarGroup({
         <div
           className={cn(
             avatarVariants({ size, shape: 'circle' }),
-            'bg-[rgb(var(--state-info-bg)/0.22)] text-[rgb(var(--state-info-fg))] font-semibold'
+            'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] font-semibold'
           )}
         >
           +{remainingCount}

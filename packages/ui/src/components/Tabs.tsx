@@ -40,7 +40,8 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
     'disabled:pointer-events-none disabled:opacity-50',
     variant === 'segmented'
       ? cn(
-          'rounded-lg px-3 py-1.5',
+          // 44px segments on phones (#717 F0b).
+          'rounded-lg px-3 py-1.5 phone:min-h-11',
           selected
             ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-sm'
             : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',

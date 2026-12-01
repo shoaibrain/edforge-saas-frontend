@@ -1,0 +1,16 @@
+{
+  "scope": "shell",
+  "owner": "Lane A (A1, A2) \u2014 the shell and Settings burn these down (SH-06, R3-2)",
+  "paths": [
+    "apps/shell/src"
+  ],
+  "counts": {
+    "crayon": 52,
+    "palette": 11,
+    "hex": 22,
+    "accentProps": 6,
+    "tableFiles": 5,
+    "overlays": 35,
+    "headlessDialog": 0
+  }
+}

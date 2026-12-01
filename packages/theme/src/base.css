@@ -179,6 +179,36 @@
   --color-area-platform-ink: rgb(var(--area-platform-ink));
   --color-area-settings-soft: rgb(var(--area-settings-soft));
   --color-area-settings-ink: rgb(var(--area-settings-ink));
+  /* Colour-by-role utilities (#717 F0b). */
+  --color-separator: rgb(var(--separator));
+  --color-track: rgb(var(--track));
+  --color-state-success-mark: rgb(var(--state-success-mark));
+  --color-state-warning-mark: rgb(var(--state-warning-mark));
+  --color-state-danger-mark: rgb(var(--state-danger-mark));
+  --color-state-neutral-mark: rgb(var(--state-neutral-mark));
+  --color-on-state-warning-mark: rgb(var(--on-state-warning-mark));
+  --color-on-state-danger-mark: rgb(var(--on-state-danger-mark));
+  --color-area-academics-mark: rgb(var(--area-academics-mark));
+  --color-area-academics-tile: rgb(var(--area-academics-tile));
+  --color-area-finance-mark: rgb(var(--area-finance-mark));
+  --color-area-finance-tile: rgb(var(--area-finance-tile));
+  --color-area-people-mark: rgb(var(--area-people-mark));
+  --color-area-people-tile: rgb(var(--area-people-tile));
+  --color-level-1: rgb(var(--level-1));
+  --color-level-2: rgb(var(--level-2));
+  --color-level-3: rgb(var(--level-3));
+  --color-level-4: rgb(var(--level-4));
+  --color-chart-cat-1: rgb(var(--chart-cat-1));
+  --color-chart-cat-2: rgb(var(--chart-cat-2));
+  --color-chart-cat-3: rgb(var(--chart-cat-3));
+  --color-chart-cat-4: rgb(var(--chart-cat-4));
+  --color-chart-cat-5: rgb(var(--chart-cat-5));
+  --color-chart-cat-6: rgb(var(--chart-cat-6));
+  --color-chart-seq-1: rgb(var(--chart-seq-1));
+  --color-chart-seq-2: rgb(var(--chart-seq-2));
+  --color-chart-seq-3: rgb(var(--chart-seq-3));
+  --color-chart-seq-4: rgb(var(--chart-seq-4));
+  --color-chart-seq-5: rgb(var(--chart-seq-5));
   --color-sky-morning-top: rgb(var(--sky-morning-top));
   --color-sky-morning-bottom: rgb(var(--sky-morning-bottom));
   --color-sky-afternoon-top: rgb(var(--sky-afternoon-top));
@@ -198,7 +228,7 @@
      selected states, focus. Status colors below never reuse it. */
   --tint: 43 111 122;
   --tint-hover: 36 92 101;
-  --tint-pressed: 29 76 84;
+  --tint-pressed: 31 90 99;
   --tint-soft: 220 237 238;
   --tint-ink: 31 79 86;
   --on-tint: 255 255 255;
@@ -211,7 +241,7 @@
   /* Background — calm neutrals: page, grouped cell, raised */
   --background-primary: 242 244 243;
   --background-secondary: 255 255 255;
-  --background-tertiary: 234 237 236;
+  --background-tertiary: 230 234 233;
   --background-elevated: 255 255 255;
   --background-overlay: 29 53 51;
   --background-inverse: 29 53 51;
@@ -219,7 +249,7 @@
   /* Text */
   --text-primary: 29 53 51;
   --text-secondary: 78 102 99;
-  --text-tertiary: 91 111 108;
+  --text-tertiary: 92 108 107;
   --text-inverted: 255 255 255;
 
   /* Borders */
@@ -252,9 +282,40 @@
   --state-danger-bg: 251 227 225;
   --state-danger-fg: 141 42 37;
   --state-danger-border: 199 88 80;
-  --state-info-bg: var(--tint-soft);
-  --state-info-fg: var(--tint-ink);
-  --state-info-border: var(--tint);
+  --state-info-bg: var(--background-tertiary);
+  --state-info-fg: var(--text-secondary);
+  --state-info-border: var(--state-neutral-mark);
+  /* Colour by role (#717 plan §2.4, color-tokens.json): marks are dots, bars,
+     rings and lines; tiles carry an area icon; level and chart scales. */
+  --separator: 220 226 224;
+  --track: 236 239 238;
+  --state-success-mark: 24 122 59;
+  --state-warning-mark: 199 134 10;
+  --state-danger-mark: 134 18 19;
+  --state-neutral-mark: 121 138 139;
+  --on-state-warning-mark: 42 30 5;
+  --on-state-danger-mark: 255 255 255;
+  --area-academics-mark: 92 57 169;
+  --area-academics-tile: 92 57 169;
+  --area-finance-mark: 63 128 216;
+  --area-finance-tile: 63 128 216;
+  --area-people-mark: 171 75 144;
+  --area-people-tile: 171 75 144;
+  --level-1: 108 134 134;
+  --level-2: 79 105 104;
+  --level-3: 52 77 77;
+  --level-4: 27 51 50;
+  --chart-cat-1: 63 128 216;
+  --chart-cat-2: 92 57 169;
+  --chart-cat-3: 171 75 144;
+  --chart-cat-4: 141 151 56;
+  --chart-cat-5: 108 65 26;
+  --chart-cat-6: 35 77 99;
+  --chart-seq-1: 232 228 255;
+  --chart-seq-2: 194 185 236;
+  --chart-seq-3: 158 143 215;
+  --chart-seq-4: 124 101 192;
+  --chart-seq-5: 92 57 169;
 
   /* File marks (PdfAction) */
   --file-tile: var(--background-tertiary);
@@ -295,15 +356,15 @@
   --area-analytics: var(--crayon-teal);
   --area-analytics-soft: var(--crayon-teal-soft);
   --area-analytics-ink: var(--crayon-teal-ink);
-  --area-people: var(--crayon-orange);
-  --area-people-soft: var(--crayon-orange-soft);
-  --area-people-ink: var(--crayon-orange-ink);
-  --area-academics: var(--crayon-violet);
-  --area-academics-soft: var(--crayon-violet-soft);
-  --area-academics-ink: var(--crayon-violet-ink);
-  --area-finance: var(--crayon-gold);
-  --area-finance-soft: var(--crayon-gold-soft);
-  --area-finance-ink: var(--crayon-gold-ink);
+  --area-people: 171 75 144;
+  --area-people-soft: 254 226 243;
+  --area-people-ink: 112 41 93;
+  --area-academics: 92 57 169;
+  --area-academics-soft: 234 230 254;
+  --area-academics-ink: 75 54 129;
+  --area-finance: 63 128 216;
+  --area-finance-soft: 224 236 254;
+  --area-finance-ink: 19 68 133;
   --area-messages: var(--crayon-blue);
   --area-messages-soft: var(--crayon-blue-soft);
   --area-messages-ink: var(--crayon-blue-ink);
@@ -369,7 +430,7 @@
 .dark {
   --tint: 95 176 181;
   --tint-hover: 120 192 196;
-  --tint-pressed: 80 158 163;
+  --tint-pressed: 124 195 199;
   --tint-soft: 28 53 55;
   --tint-ink: 169 218 221;
   --on-tint: 15 23 21;
@@ -381,7 +442,7 @@
   /* Background */
   --background-primary: 14 19 18;
   --background-secondary: 26 33 32;
-  --background-tertiary: 31 39 38;
+  --background-tertiary: 40 49 48;
   --background-elevated: 35 43 42;
   --background-overlay: 5 9 8;
   --background-inverse: 228 237 232;
@@ -389,7 +450,7 @@
   /* Text */
   --text-primary: 228 237 232;
   --text-secondary: 184 199 192;
-  --text-tertiary: 147 166 158;
+  --text-tertiary: 140 153 145;
   --text-inverted: 29 53 51;
 
   /* Borders */
@@ -421,9 +482,40 @@
   --state-danger-bg: 63 34 32;
   --state-danger-fg: 241 172 166;
   --state-danger-border: 185 84 77;
-  --state-info-bg: var(--tint-soft);
-  --state-info-fg: var(--tint-ink);
-  --state-info-border: var(--tint);
+  --state-info-bg: var(--background-tertiary);
+  --state-info-fg: var(--text-secondary);
+  --state-info-border: var(--state-neutral-mark);
+  /* Colour by role (#717 plan §2.4, color-tokens.json): marks are dots, bars,
+     rings and lines; tiles carry an area icon; level and chart scales. */
+  --separator: 46 56 55;
+  --track: 44 53 52;
+  --state-success-mark: 95 184 117;
+  --state-warning-mark: 254 208 121;
+  --state-danger-mark: 191 84 75;
+  --state-neutral-mark: 115 132 131;
+  --on-state-warning-mark: 42 30 5;
+  --on-state-danger-mark: 255 255 255;
+  --area-academics-mark: 144 122 215;
+  --area-academics-tile: 92 57 169;
+  --area-finance-mark: 170 205 255;
+  --area-finance-tile: 63 128 216;
+  --area-people-mark: 221 140 195;
+  --area-people-tile: 171 75 144;
+  --level-1: 114 140 140;
+  --level-2: 144 171 170;
+  --level-3: 175 203 202;
+  --level-4: 207 235 235;
+  --chart-cat-1: 170 205 255;
+  --chart-cat-2: 144 122 215;
+  --chart-cat-3: 221 140 195;
+  --chart-cat-4: 206 217 139;
+  --chart-cat-5: 178 137 104;
+  --chart-cat-6: 81 116 136;
+  --chart-seq-1: 51 48 67;
+  --chart-seq-2: 84 76 114;
+  --chart-seq-3: 118 106 164;
+  --chart-seq-4: 155 138 218;
+  --chart-seq-5: 192 176 255;
 
   /* File marks (PdfAction) */
   --file-tile: var(--background-tertiary);
@@ -464,15 +556,15 @@
   --area-analytics: var(--crayon-teal);
   --area-analytics-soft: var(--crayon-teal-soft);
   --area-analytics-ink: var(--crayon-teal-ink);
-  --area-people: var(--crayon-orange);
-  --area-people-soft: var(--crayon-orange-soft);
-  --area-people-ink: var(--crayon-orange-ink);
-  --area-academics: var(--crayon-violet);
-  --area-academics-soft: var(--crayon-violet-soft);
-  --area-academics-ink: var(--crayon-violet-ink);
-  --area-finance: var(--crayon-gold);
-  --area-finance-soft: var(--crayon-gold-soft);
-  --area-finance-ink: var(--crayon-gold-ink);
+  --area-people: 171 75 144;
+  --area-people-soft: 58 32 50;
+  --area-people-ink: 226 178 209;
+  --area-academics: 92 57 169;
+  --area-academics-soft: 43 37 65;
+  --area-academics-ink: 195 186 236;
+  --area-finance: 63 128 216;
+  --area-finance-soft: 25 43 67;
+  --area-finance-ink: 165 196 240;
   --area-messages: var(--crayon-blue);
   --area-messages-soft: var(--crayon-blue-soft);
   --area-messages-ink: var(--crayon-blue-ink);

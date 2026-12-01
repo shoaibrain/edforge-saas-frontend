@@ -71,6 +71,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
           onClick={() => onChange?.(!checked)}
           className={cn(
             'relative inline-flex shrink-0 rounded-full border-2 border-transparent transition-colors duration-fast ease-standard',
+            // A 44 × 44 hit area around the track on phones (#717 F0b).
+            "phone:before:absolute phone:before:left-1/2 phone:before:top-1/2 phone:before:h-11 phone:before:w-full phone:before:min-w-11 phone:before:-translate-x-1/2 phone:before:-translate-y-1/2 phone:before:content-['']",
             checked ? 'bg-[rgb(var(--action-primary-bg))]' : 'bg-[rgb(var(--border-primary))]',
             'disabled:cursor-not-allowed disabled:opacity-60',
             focusRing,

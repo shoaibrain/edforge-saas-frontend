@@ -6,6 +6,7 @@
  * student.
  */
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -83,22 +84,8 @@ const render = (ui: ReactNode) => rtlRender(<QueryClientProvider client={new Que
 const amount = () => screen.getByLabelText('Amount received') as HTMLInputElement
 const type = (v: string) => fireEvent.change(amount(), { target: { value: v } })
 
-const realMatchMedia = window.matchMedia
-beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as typeof window.matchMedia
-})
-afterAll(() => {
-  window.matchMedia = realMatchMedia
-})
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
 
 beforeEach(() => {
   h.record.mockReset().mockResolvedValue({ id: 'pay-1', amount: 4000, receiptNumber: 'RCP-1' })
