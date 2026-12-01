@@ -9,6 +9,8 @@ import { STATUS_FILTERS, STUDENT_CHECKS, type StatusFilter, type StudentCheck } 
  */
 export interface StudentsModuleSearch {
   tab?: 'families' | 'guardians' | 'enrollments'
+  /** One family on a phone (`?tab=families&family=<id>`). */
+  family?: string
   /** The Students tab's search, trimmed. */
   q?: string
   grade?: string
@@ -27,6 +29,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 export function parseStudentsSearch(search: Record<string, unknown>): StudentsModuleSearch {
   return {
     tab: opt(z.enum(['families', 'guardians', 'enrollments']), search.tab),
+    family: opt(z.string().min(1).max(64), search.family),
     q: opt(z.coerce.string().trim().min(1).max(SEARCH_MAX), search.q),
     grade: opt(z.coerce.string().min(1).max(20), search.grade),
     check: opt(z.enum(STUDENT_CHECKS as unknown as [StudentCheck, ...StudentCheck[]]), search.check),

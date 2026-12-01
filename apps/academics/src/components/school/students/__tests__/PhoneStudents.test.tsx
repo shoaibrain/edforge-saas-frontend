@@ -11,12 +11,20 @@ const useStudents = vi.fn()
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
-  useRouter: () => ({ buildLocation: (o: { params?: { studentId?: string } }) => ({ publicHref: `/academics/students/${o.params?.studentId}` }) }),
+  useRouter: () => ({
+    buildLocation: (o: { params?: { studentId?: string }; search?: { tab?: string } }) => ({
+      publicHref: o.params?.studentId ? `/academics/students/${o.params.studentId}` : `/academics/students?tab=${o.search?.tab}`,
+    }),
+  }),
 }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
-vi.mock('../../../../hooks/useStudents', () => ({ useStudents: (o: unknown) => useStudents(o) }))
+vi.mock('../../../../hooks/useStudents', () => ({ useStudents: (o: unknown) => useStudents(o), useStudentTotal: () => ({ data: 3 }) }))
+vi.mock('../../../../hooks/useFamily', () => ({
+  useCanListFamilies: () => true,
+  useFamilies: () => ({ data: { items: Array.from({ length: 4 }, (_, i) => ({ id: `f${i}` })), hasMore: false }, isError: false }),
+}))
 
 const student = (id: string, first: string, grade: string, status = 'active') => ({ studentId: id, firstName: first, lastName: 'Rai', currentGradeLevel: grade, studentNumber: `00${id}`, status })
 
@@ -56,6 +64,15 @@ describe('Students on a phone', () => {
     expect(screen.getByRole('link', { name: /Chandra Rai/ })).toHaveAttribute('href', '/academics/students/3')
     expect(screen.getByRole('button', { name: 'Show 25 more' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('opens Families and Enrollments from a Records group above the list', () => {
+    render(<PhoneStudents />)
+    const records = screen.getByRole('region', { name: 'Records' })
+    expect(within(records).getByRole('link', { name: /Families/ })).toHaveAttribute('href', '/academics/students?tab=families')
+    expect(within(records).getByText('4')).toBeInTheDocument()
+    expect(within(records).getByRole('link', { name: /Enrollments/ })).toHaveAttribute('href', '/academics/students?tab=enrollments')
+    expect(within(records).getByText('3 waiting')).toBeInTheDocument()
   })
 
   it('filters in one sheet and applies once', async () => {

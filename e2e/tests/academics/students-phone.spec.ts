@@ -24,3 +24,46 @@ test.describe('Students on a phone', () => {
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible()
   })
 })
+
+const FAMILIES = {
+  items: [
+    { id: 'fam-1', schoolId: 'school', name: 'Sharma family', primaryContact: { name: 'Ram Sharma', phone: '9800000001' }, createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14' },
+    { id: 'fam-2', schoolId: 'school', name: 'Gurung family', primaryContact: { name: 'Dipa Gurung' }, createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14' },
+  ],
+  hasMore: false,
+}
+
+test.describe('Students and families on a phone (#717 B2)', () => {
+  test('Families and Enrollments are two taps from the Students tab @phone', async ({ page }) => {
+    await mockAcademicsApi(page)
+    await page.route('**/api/academics/schools/*/families?**', (r) => r.fulfill({ json: FAMILIES }))
+    await page.goto('/academics/students')
+    const records = page.getByRole('region', { name: 'Records' })
+    await expect(records).toBeVisible()
+    await records.getByRole('link', { name: /Enrollments/ }).click()
+    await expect(page).toHaveURL(/tab=enrollments/)
+    await expect(page.getByRole('heading', { name: 'Enrollments', level: 1 })).toBeVisible()
+    await expect(page.getByLabel('This year')).toBeVisible()
+    await expectNoTable(page)
+    await expectNoHorizontalOverflow(page)
+    await page.getByRole('link', { name: 'Students' }).click()
+    await expect(page).toHaveURL(/\/academics\/students$/)
+  })
+
+  test('a family shows its children and guardians @phone', async ({ page }) => {
+    await mockAcademicsApi(page)
+    await page.route('**/api/academics/schools/*/families?**', (r) => r.fulfill({ json: FAMILIES }))
+    await page.route('**/api/academics/schools/*/families/fam-1/members**', (r) =>
+      r.fulfill({ json: { items: [{ familyId: 'fam-1', studentId: 'stu-aarav', studentName: 'Aarav Sharma', addedBy: 'e2e', createdAt: '2026-04-14' }] } }),
+    )
+    await page.goto('/academics/students?tab=families')
+    await expect(page.getByRole('heading', { name: 'Families', level: 1 })).toBeVisible()
+    await expect(page.getByText('no phone on file')).toBeVisible()
+    await page.getByRole('link', { name: /Sharma family/ }).click()
+    await expect(page).toHaveURL(/family=fam-1/)
+    await expect(page.getByRole('region', { name: 'Children' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Guardians' })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await expectTapTargets(page.getByRole('region', { name: 'Children' }).getByRole('link').first())
+  })
+})

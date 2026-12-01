@@ -10,6 +10,10 @@ describe('parseStudentsSearch', () => {
       tab: undefined, q: undefined, grade: undefined, check: undefined, group: undefined, status: undefined, sel: undefined, stage: undefined, year: undefined,
     })
   })
+  it('keeps the family a phone opens', () => {
+    expect(parseStudentsSearch({ tab: 'families', family: 'fam-1' })).toMatchObject({ tab: 'families', family: 'fam-1' })
+    expect(parseStudentsSearch({ family: '' }).family).toBeUndefined()
+  })
   it('keeps the search trimmed, a numeric one as text, and drops one past 100 characters', () => {
     expect(parseStudentsSearch({ q: '  Costredesign ' }).q).toBe('Costredesign')
     expect(parseStudentsSearch({ q: 9841 }).q).toBe('9841')

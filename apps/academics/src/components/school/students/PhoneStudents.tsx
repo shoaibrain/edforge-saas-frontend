@@ -14,6 +14,7 @@ import {
   Button,
   FilterSheet,
   GroupedList,
+  ListRow,
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
@@ -21,16 +22,18 @@ import {
   StatusBadge,
   type FilterValue,
 } from '@edforge/ui'
-import { Plus } from 'lucide-react'
+import { House, Plus, UserPlus } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { useStudents } from '../../../hooks/useStudents'
+import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
+import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { fullName, statusGroup, type StatusGroup } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
+import { FAMILY_LIST } from './phone/PhoneFamilies'
 
 const PAGE = 25
 type PhoneStatus = 'active' | 'pending' | 'suspended' | 'all'
@@ -50,6 +53,9 @@ export function PhoneStudents() {
   const grade = search.grade ?? null
   const grades = useSchoolEnabledGradeOptions(schoolId || null)
   const perms = useResourcePermissions('students')
+  const familiesOn = useCanListFamilies(schoolId)
+  const families = useFamilies(schoolId, FAMILY_LIST)
+  const waiting = useStudentTotal(schoolId, { status: 'pending' })
 
   const list = useStudents({
     schoolId,
@@ -81,6 +87,11 @@ export function PhoneStudents() {
     const to = { to: '/students/$studentId', params: { studentId: id } } as const
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
   }
+  const toTab = (tab: 'families' | 'enrollments') => {
+    const to = { to: '/students', search: { tab } } as const
+    return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
+  }
+  const familyCount = families.data ? `${formatNumber(families.data.items.length)}${families.data.hasMore ? '+' : ''}` : undefined
   const gradeLabel = (code: string) => (code ? gradeName(code, t) : t('studentsModule.phone.noGrade'))
 
   const state = list.isLoading ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
@@ -106,6 +117,15 @@ export function PhoneStudents() {
         />
       }
     >
+      <GroupedList header={t('studentsModule.phone.records.header')}>
+        {familiesOn && !families.isError && <ListRow icon={House} title={t('studentsModule.phone.records.families')} value={familyCount} {...toTab('families')} />}
+        <ListRow
+          icon={UserPlus}
+          title={t('studentsModule.phone.records.enrollments')}
+          value={waiting.data ? <span className="text-[rgb(var(--state-warning-fg))]">{t('studentsModule.phone.records.waiting', { count: waiting.data, value: formatNumber(waiting.data) })}</span> : undefined}
+          {...toTab('enrollments')}
+        />
+      </GroupedList>
       {total != null && state === 'ready' && (
         <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentsModule.phone.total', { count: total, value: formatNumber(total) })}</p>
       )}
