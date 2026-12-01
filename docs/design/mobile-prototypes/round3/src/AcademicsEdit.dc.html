@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrange Academics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2B6F7A;text-decoration:none}a:hover{color:#1F4F56}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F4F3; font-family: Inter, system-ui, sans-serif; color: #1D3533; display: flex; flex-direction: column; overflow: hidden;">
+
+  <header style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; padding: 0 4px; flex: none;">
+    <a href="AcademicsOverview.dc.html" style="justify-self: start; display: flex; align-items: center; height: 44px; padding: 0 12px; font-size: 17px; color: #2B6F7A;">Cancel</a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 600;">Arrange Academics</h1>
+    <a href="AcademicsOverview.dc.html" style="justify-self: end; display: flex; align-items: center; height: 44px; padding: 0 12px; font-size: 17px; font-weight: 600; color: #2B6F7A;">Done</a>
+  </header>
+
+  <main style="flex: 1; overflow: hidden; padding: 6px 16px 0; display: flex; flex-direction: column; gap: 18px;">
+
+    <section style="display: flex; flex-direction: column; gap: 6px;">
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px;">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px;"><label for="follow" style="font-size: 16px; font-weight: 500;">Follow the school year</label><span style="font-size: 14px; color: #4E6663;">The card that matters most comes first</span></span>
+          <span role="switch" aria-checked="true" id="follow" tabindex="0" style="flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: #2B6F7A;"><span style="position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.2);"></span></span>
+        </li>
+      </ul>
+      <p style="margin: 0; padding: 0 16px; font-size: 13px; color: #5B6F6C; line-height: 1.45;">Admissions lead in Baisakh, exams in Asoj and Falgun, results and promotion in Chaitra, attendance the rest of the year. Your pinned cards stay on top.</p>
+    </section>
+
+    <section aria-labelledby="pin" style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 id="pin" style="margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Pinned</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px 4px 14px;">
+          <button aria-label="Unpin Attendance today" style="flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #798A8B; color: #FFFFFF; display: grid; place-items: center;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"></path></svg></button>
+          <span style="flex: 1; font-size: 16px;">Attendance today</span>
+          <span aria-label="Reorder" style="width: 44px; height: 44px; display: grid; place-items: center; color: #5B6F6C;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 12h16M4 16h16"></path></svg></span>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="auto" style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 id="auto" style="margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Shown, in school-year order</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 14px; border-bottom: 1px solid rgba(29,53,51,0.08);"><span style="flex: 1; display: flex; flex-direction: column; gap: 1px;"><span style="font-size: 16px;">This term's exams</span><span style="font-size: 13px; color: #4E6663;">First now: Unit test 3 in 5 days</span></span><button style="height: 44px; padding: 0 8px; border: 0; background: none; font: 500 16px Inter, sans-serif; color: #2B6F7A;">Pin</button></li>
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 14px; border-bottom: 1px solid rgba(29,53,51,0.08);"><span style="flex: 1; font-size: 16px;">Needs attention</span><button style="height: 44px; padding: 0 8px; border: 0; background: none; font: 500 16px Inter, sans-serif; color: #2B6F7A;">Pin</button></li>
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 14px;"><span style="flex: 1; font-size: 16px;">Classwork due</span><button style="height: 44px; padding: 0 8px; border: 0; background: none; font: 500 16px Inter, sans-serif; color: #2B6F7A;">Pin</button></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="hid" style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 id="hid" style="margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Hidden</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px 4px 14px; border-bottom: 1px solid rgba(29,53,51,0.08);">
+          <button aria-label="Show Admissions" style="flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #2B6F7A; color: #FFFFFF; display: grid; place-items: center;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"></path></svg></button>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px;"><span style="font-size: 16px;">Admissions</span><span style="font-size: 13px; color: #4E6663;">Comes back by itself in Baisakh</span></span>
+        </li>
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px 4px 14px;">
+          <button aria-label="Show Results and promotion" style="flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #2B6F7A; color: #FFFFFF; display: grid; place-items: center;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"></path></svg></button>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px;"><span style="font-size: 16px;">Results and promotion</span><span style="font-size: 13px; color: #4E6663;">Comes back by itself in Chaitra</span></span>
+        </li>
+      </ul>
+      <p style="margin: 0; padding: 0 16px; font-size: 13px; color: #5B6F6C; line-height: 1.45;">This layout is yours. Other staff keep their own, and Reset puts the school-year order back.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
