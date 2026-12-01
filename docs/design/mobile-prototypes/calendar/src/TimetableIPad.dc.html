@@ -26,7 +26,12 @@ a{color:var(--tint);text-decoration:none}
 .c{position:relative;height:92px;border-radius:10px;background:var(--cell);padding:9px 10px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--l2);overflow:hidden}
 .c b{font-size:15px;color:var(--l1)}
 .c i{position:absolute;top:8px;right:8px;font-style:normal;font-size:11px;color:var(--l3);font-variant-numeric:tabular-nums}
-.c.now{box-shadow:inset 4px 0 0 var(--today)}
+.c.now{background:var(--today);color:rgba(255,255,255,.8)}
+.c.now b{color:#FFFFFF}
+.c.now .left{position:absolute;left:10px;bottom:16px;font-size:12px;font-weight:600;color:#FFFFFF}
+.c.now::before,.c.now::after{content:'';position:absolute;left:10px;bottom:9px;height:3px;border-radius:2px}
+.c.now::before{right:10px;background:rgba(255,255,255,.22)}
+.c.now::after{width:calc((100% - 20px) * .44);background:#FFFFFF}
 .c.none{background:repeating-linear-gradient(135deg,var(--track) 0 6px,transparent 6px 12px);justify-content:center;align-items:center;color:var(--l3)}
 .c.clash{background:var(--dbg);box-shadow:inset 0 0 0 1.5px var(--dm)}
 .c.clash small{font-size:11px;font-weight:600;color:var(--dfg);line-height:1.25}
@@ -66,7 +71,7 @@ a{color:var(--tint);text-decoration:none}
     <a class="c" href="#"><b>Maths</b>Ramesh Adhikari</a><a class="c" href="#"><b>English</b>Sushila Rai</a><a class="c" href="#"><b>Maths</b>Ramesh Adhikari</a><a class="c" href="#"><b>Maths</b>Ramesh Adhikari</a><a class="c" href="#"><b>English</b>Sushila Rai</a><a class="c" href="#"><i>10:40</i><b>Maths</b>Ramesh Adhikari</a>
     <span class="b">Recess · 11:30</span>
     <span class="t"><b>3</b>11:45</span>
-    <a class="c" href="#"><b>Science</b>Bimala Karki<br>Lab 2</a><a class="c" href="#"><b>Nepali</b>Hari Poudel</a><a class="c now" href="#"><b>Science</b>Bimala Karki<br>Lab 2 · now</a><a class="c" href="#"><b>English</b>Sushila Rai</a><a class="c" href="#"><b>Science</b>Bimala Karki<br>Lab 2</a><a class="c" href="#"><i>11:35</i><b>Nepali</b>Hari Poudel</a>
+    <a class="c" href="#"><b>Science</b>Bimala Karki<br>Lab 2</a><a class="c" href="#"><b>Nepali</b>Hari Poudel</a><a class="c now" href="#" aria-label="Science, Bimala Karki, Lab 2, now, 25 minutes left"><b>Science</b>Bimala Karki · Lab 2<span class="left">Now · 25 min left</span></a><a class="c" href="#"><b>English</b>Sushila Rai</a><a class="c" href="#"><b>Science</b>Bimala Karki<br>Lab 2</a><a class="c" href="#"><i>11:35</i><b>Nepali</b>Hari Poudel</a>
     <span class="t"><b>4</b>12:30</span>
     <a class="c" href="#"><b>Nepali</b>Hari Poudel</a><a class="c" href="#"><b>Health and PE</b>Suman Thapa<br>Ground</a><a class="c" href="#"><b>Nepali</b>Hari Poudel</a><a class="c" href="#"><b>Science</b>Bimala Karki<br>Lab 2</a><a class="c clash" href="#"><b>Nepali</b>Hari Poudel<small>Hari is also with 7 A this period</small></a><a class="c" href="#"><i>12:15</i><b>Social Studies</b>Nabin Shah</a>
     <span class="b">Lunch · 1:15</span>

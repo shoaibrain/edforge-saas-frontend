@@ -30,8 +30,7 @@ a{color:var(--tint);text-decoration:none}
 .tx span{font-size:13px;color:var(--l2)}
 .free .tx b{font-weight:500;color:var(--l3)}
 .free .no{background:transparent;border:1.5px dashed #9FB0AC}
-.now{box-shadow:inset 4px 0 0 var(--today)}
-.now .no{background:var(--today);color:#FFFFFF}
+.now .no{width:32px;height:32px;margin:-3px;color:#FFFFFF;background:radial-gradient(circle closest-side,var(--today) 0 70%,var(--cell) 71% 80%,transparent 81%),conic-gradient(var(--today) 0 44%,var(--track) 44% 100%)}
 .brk{display:flex;align-items:center;gap:12px;min-height:32px;padding:0 14px;background:var(--track);font-size:13px;color:var(--l2);border-bottom:1px solid var(--sep)}
 </style>
 </helmet>
@@ -61,7 +60,7 @@ a{color:var(--tint);text-decoration:none}
       <div class="p free"><span class="tm">10:00</span><span class="no"></span><span class="tx"><b>Free</b></span></div>
       <a class="p" href="#"><span class="tm">10:45</span><span class="no">2</span><span class="tx"><b>7 B · Science</b><span>Lab 2</span></span></a>
       <div class="brk"><span style="width:44px;">11:30</span><span>Recess</span></div>
-      <a class="p now" href="#"><span class="tm">11:45</span><span class="no">3</span><span class="tx"><b>6 A · Science</b><span>Lab 2</span></span><span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--today);color:#FFFFFF;">Now</span></a>
+      <a class="p now" href="#"><span class="tm">11:45</span><span class="no">3</span><span class="tx"><b>6 A · Science</b><span>Lab 2</span></span><span style="flex:none;font-size:13px;font-weight:600;color:var(--l1);font-variant-numeric:tabular-nums;">25 min left</span></a>
       <div class="p free"><span class="tm">12:30</span><span class="no"></span><span class="tx"><b>Free</b></span></div>
       <div class="brk"><span style="width:44px;">1:15</span><span>Lunch</span></div>
       <a class="p" href="#"><span class="tm">1:45</span><span class="no">5</span><span class="tx"><b>8 A · Science</b><span>Lab 2</span></span></a>

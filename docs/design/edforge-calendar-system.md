@@ -176,6 +176,7 @@ A segmented control switches views of the same content (Month | Agenda). Day pil
 | Thing | Colour | Why |
 | --- | --- | --- |
 | Today | Dark circle (`--text-primary`, inverted in dark) | A position, not an action, so it isn't teal |
+| Now (the current period) | The same inverted colour as Today. In grids (C9, C10), the cell itself inverts and a thin bar along its bottom fills as the period passes. In lists (C4, C6), the period number becomes a ring that fills with the elapsed time, and the row ends with "25 min left". In the resource view (C12), the period's column header carries it, since every teacher is in that period. C7 puts the same bar in its Now card. Never a coloured stripe down one edge | Tells you where you are and how long is left in one glance, in the same visual language as Today, and works in dark |
 | Selected day or cell, drop target | `--tint` ring, `--tint-soft` fill | A control state |
 | Exam days and papers | `--area-academics-*` (violet band, tag) | Academics' own data |
 | Staff days | `--area-people-*` (plum dot, chip) | People's own data |

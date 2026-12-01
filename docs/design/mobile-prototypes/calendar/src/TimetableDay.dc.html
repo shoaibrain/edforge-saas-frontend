@@ -33,11 +33,10 @@ a{color:var(--tint);text-decoration:none}
 .p .tx b{font-size:16px;font-weight:600}
 .p .tx span{font-size:13px;color:var(--l2)}
 .p.past .tx b,.p.past .no{color:var(--l3)}
-.p.now{box-shadow:inset 4px 0 0 var(--today)}
-.p.now .no{background:var(--today);color:var(--ontoday)}
+.p.now .no{width:32px;height:32px;margin:-3px;color:var(--ontoday);background:radial-gradient(circle closest-side,var(--today) 0 70%,var(--cell) 71% 80%,transparent 81%),conic-gradient(var(--today) 0 44%,var(--track) 44% 100%)}
 .brk{display:flex;align-items:center;gap:12px;min-height:34px;padding:0 14px;background:var(--track);font-size:13px;color:var(--l2);border-bottom:1px solid var(--sep)}
 .nowtag.hide{display:none}
-.nowtag{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--today);color:var(--ontoday)}
+.nowtag{flex:none;font-size:13px;font-weight:600;color:var(--l1);font-variant-numeric:tabular-nums}
 .chip{font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--track);color:var(--l2)}
 </style>
 </helmet>
@@ -81,11 +80,11 @@ class Component extends DCLogic {
       : { brk: false, per: true, tm: dg(r[0]), no: dg(r[1]), subj: r[2], meta: r[3] + ' · ' + r[4], cls: r[5], nowCls: r[5] === 'now' ? '' : 'hide' });
     const t = ne ? {
       title: 'समय तालिका', sub: 'कक्षा शिक्षक Sushila Rai · Room 12', daysLabel: 'दिन छान्नुहोस्',
-      dayLine: 'मंगलबार, १६ मंसिर · १०:०० देखि ४:०० सम्म', setChip: 'Upper घण्टी', now: 'अहिले',
+      dayLine: 'मंगलबार, १६ मंसिर · १०:०० देखि ४:०० सम्म', setChip: 'Upper घण्टी', now: '२५ मिनेट बाँकी',
       foot: 'शुक्रबार Fri घण्टी लाग्छ: १०:०० देखि १:३५ सम्म। १९ मंसिरमा Parent–teacher meeting का लागि कक्षा १:०० बजे सकिन्छ।',
     } : {
       title: 'Timetable', sub: 'Class teacher Sushila Rai · Room 12', daysLabel: 'Pick a day',
-      dayLine: 'Tuesday 16 Mangsir · 10:00 to 4:00', setChip: 'Upper periods', now: 'Now',
+      dayLine: 'Tuesday 16 Mangsir · 10:00 to 4:00', setChip: 'Upper periods', now: '25 min left',
       foot: 'Fridays use the Fri periods: 10:00 to 1:35. On Friday 19 Mangsir classes end at 1:00 for the parent–teacher meeting.',
     };
     return { t, days, rows, theme: this.props.theme || 'light', lang: this.props.lang || 'en' };
