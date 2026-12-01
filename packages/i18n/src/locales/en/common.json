@@ -103,6 +103,7 @@
     "tryAgain": "Try again",
     "undo": "Undo",
     "offline": "No internet. Your work is kept on this phone.",
-    "loading": "Loading"
+    "loading": "Loading",
+    "stepDone": "done"
   }
 }

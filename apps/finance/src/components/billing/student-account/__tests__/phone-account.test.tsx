@@ -4,6 +4,7 @@
  * fees added, changed or stopped from today with a confirm in plain words.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 
@@ -55,22 +56,8 @@ vi.mock('@edforge/i18n', () => {
 
 import { PhoneAccount } from '../PhoneAccount'
 
-const realMatchMedia = window.matchMedia
-beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 767px'),
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as typeof window.matchMedia
-})
-afterAll(() => {
-  window.matchMedia = realMatchMedia
-})
+beforeAll(() => setPhone())
+afterAll(() => resetViewport())
 
 beforeEach(() => {
   h.navigate.mockReset()

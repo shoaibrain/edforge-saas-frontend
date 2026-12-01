@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../test-utils/phone'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -171,17 +172,7 @@ describe('QuickLookPanel', () => {
   })
 
   it('opens as a full-height sheet on a phone, with a 44px close, and Esc closes it once (XC-07)', async () => {
-    const desktop = window.matchMedia
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia
+    setPhone()
     try {
       const onClose = vi.fn()
       render(
@@ -199,7 +190,7 @@ describe('QuickLookPanel', () => {
       fireEvent.keyDown(sheet, { key: 'Escape' })
       expect(onClose).toHaveBeenCalledTimes(1)
     } finally {
-      window.matchMedia = desktop
+      resetViewport()
     }
   })
 
