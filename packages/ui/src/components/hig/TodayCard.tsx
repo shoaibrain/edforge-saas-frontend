@@ -67,7 +67,7 @@ export function TodayCard({
         </div>
       )}
       <div>
-        <Heading className="m-0 text-2xl font-bold leading-tight tracking-tight">{title}</Heading>
+        <Heading className="m-0 text-2xl font-bold leading-tight tracking-tight text-[rgb(var(--today-ink))]">{title}</Heading>
         {subtitle && <p className="m-0 mt-0.5 text-base text-[rgb(var(--today-muted))]">{subtitle}</p>}
       </div>
       {people && <TodayPeople people={people} />}

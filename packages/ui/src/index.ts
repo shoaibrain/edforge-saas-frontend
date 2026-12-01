@@ -227,8 +227,10 @@ export {
 export {
   Sheet,
   useInSheet,
+  useSheetNavigation,
   type SheetProps,
   type SheetHeight,
+  type SheetNavigation,
 } from './components/Sheet'
 
 // i18n

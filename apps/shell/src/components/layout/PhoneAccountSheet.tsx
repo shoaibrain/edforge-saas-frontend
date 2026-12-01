@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, Moon, Sun } from 'lucide-react'
-import { Avatar, GroupedList, ListRow, Sheet } from '@edforge/ui'
+import { Avatar, GroupedList, ListRow, Sheet, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
@@ -78,14 +78,16 @@ function DarkModeToggle() {
 function AccountView({ close, showSchools }: { close: () => void; showSchools: () => void }) {
   const { t, i18n } = useTranslation('nav')
   const navigate = useNavigate()
+  const sheetNav = useSheetNavigation()
   const logout = useAuthStore((s) => s.logout)
   const avatarSrc = useCurrentUserAvatar()
   const { user, schools, activeSchool, activeSchoolId, isTenantAdmin, roleLabel } = useSchoolChoices()
 
   if (!user) return null
+  // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01).
   const go = (to: string) => () => {
-    close()
-    void navigate({ to })
+    sheetNav.closeForNavigation()
+    void navigate({ to, replace: sheetNav.replace })
   }
   const canSwitch = isTenantAdmin || schools.length > 1
   const counted = { count: schools.length, n: localDigits(schools.length, i18n.language) }

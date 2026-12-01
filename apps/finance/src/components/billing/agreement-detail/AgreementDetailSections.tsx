@@ -11,6 +11,7 @@ import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
@@ -104,7 +105,7 @@ export function StudentIdentity({
         </div>
         <div className={cn('mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs', muted)}>
           {student.studentNumber && <span className="font-mono tabular-nums">{student.studentNumber}</span>}
-          <a href={`/academics/students/${studentId}`} className={linkAccent}>
+          <a href={`/academics/students/${studentId}`} onClick={appLinkClick(`/academics/students/${studentId}`)} className={linkAccent}>
             {t('agreement.page.students.profile')}
             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
           </a>

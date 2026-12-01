@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { Avatar, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import type { FamilySummaryResponse } from '@edforge/types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
@@ -95,6 +96,7 @@ export function AccountHeader({
           <Dot />
           <a
             href={`/academics/students/${studentId}`}
+            onClick={appLinkClick(`/academics/students/${studentId}`)}
             className="inline-flex items-center gap-0.5 font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
           >
             {t('studentAccount.page.studentProfile')}

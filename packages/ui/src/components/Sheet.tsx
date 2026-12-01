@@ -25,7 +25,7 @@
  * ```
  */
 
-import { createContext, Fragment, useContext, useRef, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react'
 import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
@@ -42,6 +42,25 @@ const SheetPresentationContext = createContext(false)
 /** True when rendered inside a Sheet (including Modal/Drawer in sheet mode). */
 export function useInSheet(): boolean {
   return useContext(SheetPresentationContext)
+}
+
+export interface SheetNavigation {
+  /** Navigate with this: true while the sheet holds a history entry (`closeOnBack`). */
+  replace: boolean
+  /** Close the sheet for a navigation that takes over its history entry, so Back returns to the page under it. */
+  closeForNavigation: () => void
+}
+
+const OUTSIDE_SHEET: SheetNavigation = { replace: false, closeForNavigation: () => undefined }
+const SheetNavigationContext = createContext<SheetNavigation>(OUTSIDE_SHEET)
+
+/**
+ * For a row inside a sheet that navigates away (SH-01):
+ * `nav.closeForNavigation(); navigate({ to, replace: nav.replace })`.
+ * Outside a sheet, `replace` is false and closing does nothing.
+ */
+export function useSheetNavigation(): SheetNavigation {
+  return useContext(SheetNavigationContext)
 }
 
 // ============================================================================
@@ -139,7 +158,18 @@ export function Sheet({
   const panelRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const handleClose = closeDisabled ? () => undefined : onClose
-  useSheetHistory(open && closeOnBack && !closeDisabled, onClose)
+  const holdsEntry = open && closeOnBack && !closeDisabled
+  const leaveForNavigation = useSheetHistory(holdsEntry, onClose)
+  const navigation = useMemo<SheetNavigation>(
+    () => ({
+      replace: holdsEntry,
+      closeForNavigation: () => {
+        if (holdsEntry) leaveForNavigation()
+        onClose()
+      },
+    }),
+    [holdsEntry, leaveForNavigation, onClose],
+  )
   const swipe = useSheetSwipe(panelRef, {
     enabled: !closeDisabled && !reducedMotion,
     onDismiss: onClose,
@@ -221,19 +251,21 @@ export function Sheet({
             </div>
 
             <SheetPresentationContext.Provider value={true}>
-              <div
-                className={cn(
-                  'ef-sheet-body',
-                  bodyLayout === 'fill' ? 'ef-sheet-body--fill' : padded && 'ef-sheet-body--padded',
-                  footer && 'ef-sheet-body--with-footer',
-                  bodyClassName,
+              <SheetNavigationContext.Provider value={navigation}>
+                <div
+                  className={cn(
+                    'ef-sheet-body',
+                    bodyLayout === 'fill' ? 'ef-sheet-body--fill' : padded && 'ef-sheet-body--padded',
+                    footer && 'ef-sheet-body--with-footer',
+                    bodyClassName,
+                  )}
+                >
+                  {children}
+                </div>
+                {footer && (
+                  <div className="ef-sheet-footer flex items-center justify-end gap-3">{footer}</div>
                 )}
-              >
-                {children}
-              </div>
-              {footer && (
-                <div className="ef-sheet-footer flex items-center justify-end gap-3">{footer}</div>
-              )}
+              </SheetNavigationContext.Provider>
             </SheetPresentationContext.Provider>
           </DialogPanel>
         </TransitionChild>

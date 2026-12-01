@@ -12,7 +12,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Building2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { onSchoolChange, getSchoolContext } from '@edforge/config/school-context-channel'
+import { onSchoolChange, getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { useAppStore } from '../stores/app.store'
 
 export function PeopleLayout({ children }: { children: ReactNode }) {
@@ -64,7 +64,7 @@ export function PeopleLayout({ children }: { children: ReactNode }) {
               </p>
             </div>
             <button
-              onClick={() => { window.location.href = '/settings' }}
+              onClick={() => navigateApp('/settings')}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
             >
               {t('layout.noSchool.action')}

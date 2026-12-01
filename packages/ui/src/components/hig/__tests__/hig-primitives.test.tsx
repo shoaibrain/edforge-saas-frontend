@@ -8,7 +8,9 @@
  *   empty, error and "Show N more" paging.
  * - StatusChoice is a radiogroup whose selected segment never clears on a
  *   second tap, with arrow keys and disabled reasons.
- * - MobilePageFrame is phone-only chrome and leaves desktop untouched.
+ * - MobilePageFrame is phone-only chrome and leaves desktop untouched. A frame
+ *   that declares `chrome` tells the shell its kind on a stack, and a root
+ *   frame's trailing action goes into the shell header's slot.
  * - SearchBar debounces and holds back 1-character searches; FilterSheet
  *   applies once; PickerSheet picks and closes.
  * - Every label the primitives own comes from common.hig.* in en and ne.
@@ -18,6 +20,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { i18n, initI18n } from '@edforge/i18n'
+import { getPhoneChrome, setPhoneChromeSlot } from '@edforge/config/phone-chrome'
 import { Checkbox, Input } from '../../forms'
 import {
   AvatarStack,
@@ -292,6 +295,127 @@ describe('MobilePageFrame', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+})
+
+describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
+  afterEach(() => act(() => setPhoneChromeSlot(null)))
+
+  it('tells the shell nothing without chrome, so existing pages keep today’s header and tabs', () => {
+    render(
+      <MobilePageFrame title="Payments" bottomBar={<div>bar</div>}>
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toBeNull()
+  })
+
+  it('publishes on a stack: a nested frame wins while mounted, then the one under it comes back', () => {
+    const nested = (
+      <MobilePageFrame chrome="pushed" title="Take attendance" back={{ label: 'Class 5 A', href: '/c' }} bottomBar={<div>save</div>}>
+        <p>roll</p>
+      </MobilePageFrame>
+    )
+    const { rerender, unmount } = render(
+      <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083">
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toEqual({ chrome: 'root', title: 'Finance', caption: 'Hillside School · year 2083', hideTabBar: false })
+
+    rerender(
+      <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083">
+        {nested}
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Take attendance', hideTabBar: true })
+
+    rerender(
+      <MobilePageFrame chrome="root" title="Finance overview" caption="Hillside School · year 2083">
+        {nested}
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Take attendance' })
+
+    rerender(
+      <MobilePageFrame chrome="root" title="Finance overview" caption="Hillside School · year 2083">
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Finance overview' })
+
+    unmount()
+    expect(getPhoneChrome()).toBeNull()
+  })
+
+  it('hideTabBar can be set either way, and a frame that only sets it keeps the shell header', () => {
+    const { rerender } = render(
+      <MobilePageFrame chrome="pushed" title="Staff" hideTabBar={false} bottomBar={<div>bar</div>}>
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toMatchObject({ hideTabBar: false })
+    rerender(
+      <MobilePageFrame title="Staff" hideTabBar>
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toEqual({ chrome: undefined, title: 'Staff', caption: undefined, hideTabBar: true })
+  })
+
+  it('a root screen puts its trailing action in the shell header and draws no bar or title of its own', () => {
+    const slot = document.createElement('span')
+    document.body.appendChild(slot)
+    act(() => setPhoneChromeSlot(slot))
+    const { container } = render(
+      <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
+    expect(container.querySelector('h1')).toBeNull()
+    expect(screen.getByText('overview')).toBeInTheDocument()
+
+    // With no shell header to hold them, the frame keeps the h1 and the action itself.
+    act(() => setPhoneChromeSlot(null))
+    expect(within(slot).queryByRole('button')).toBeNull()
+    expect(within(container).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('sr-only')
+    expect(within(container).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
+    slot.remove()
+  })
+
+  it('a focused screen can lead with Cancel: no chevron, or its own leading control', () => {
+    const { rerender } = render(
+      <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', href: '/people/leave', chevron: false }}>
+        <p>form</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('link', { name: 'Cancel' }).querySelector('svg')).toBeNull()
+    rerender(
+      <MobilePageFrame chrome="pushed" title="Record leave" leading={<button type="button">Cancel</button>} trailing={<button type="button">Save</button>}>
+        <p>form</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('publishes nothing on tablet and desktop', () => {
+    setPhone(false)
+    render(
+      <MobilePageFrame chrome="pushed" title="Payments">
+        <p>list</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toBeNull()
+  })
+})
+
+describe('TodayCard', () => {
+  it('colours its headline with the card ink, not the page text colour (TD-10)', () => {
+    render(<TodayCard title="612 of 655 students are in" />)
+    expect(screen.getByRole('heading', { level: 2, name: '612 of 655 students are in' })).toHaveClass('text-[rgb(var(--today-ink))]')
   })
 })
 

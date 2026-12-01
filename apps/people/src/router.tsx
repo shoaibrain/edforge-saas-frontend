@@ -6,11 +6,11 @@
  */
 
 import {
-    createRouter,
     createRoute,
     createRootRoute,
     Outlet,
 } from '@tanstack/react-router'
+import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { PeopleLayout } from './layouts/PeopleLayout'
 import { Overview } from './routes/overview'
@@ -98,7 +98,7 @@ const routeTree = rootRoute.addChildren([
     attendanceRoute,
 ])
 
-export const router = createRouter({
+export const router = createRemoteRouter({
     routeTree,
     basepath: '/people',
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="people" />, // M0.5 — was () => null which hid cross-MFE nav bugs
