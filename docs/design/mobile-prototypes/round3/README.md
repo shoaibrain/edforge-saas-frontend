@@ -43,6 +43,11 @@ Every name, school and number is made up. These are design references, not produ
 | P5 | Leave board with the decision sheet open: request, reason, classes needing cover, this year, Approve / Turn down | `/people/leave` | `screens/LeaveBoard.png` | §5.4 | PE-06 |
 | P6 | Record or request leave: who, type, full or half day, BS dates with school days counted, reason | `/people/leave?rec=true` | `screens/RecordLeave.png` | §5.4 | PE-06 |
 | P7 | Staff attendance: P / L / ½ / A at 44px each, leave locked in, save bar with counts | `/people/attendance` | `screens/StaffAttendance.png` | §5.4 | PE-01 |
+| E1 | Exams this term: term picker, Needs you (marks closing, ready to publish), Coming up, Done | `/academics/exams` | `screens/ExamsList.png` | §11.12 | AC-10, XC-07 |
+| E2 | One exam: the five steps (Draft, Scheduled, In progress, Closed, Published), the deadline, marks by grade, one action | `/academics/exams/$examId` | `screens/ExamDetail.png` | §11.12 | AC-10 |
+| E3 | Publish results: a sheet with checks (all papers in, cards ready, cards to review) and who will see them | `/academics/exams/$examId?tab=results` | `screens/PublishResults.png` | §11.18 G-8 (a confirmation, not an alert) | AC-10 |
+| E4 | Student profile: header, Call guardian / Family / Take payment, this term (attendance, results, fees), records | `/academics/students/$studentId` | `screens/StudentProfile.png` | §5.3, §11.12 | AC-12 |
+| E5 | A student's term results: GPA with the trend, subjects with theory/practical and grade, not graded shown in words, report card PDF | `/academics/students/$studentId?tab=results` | `screens/StudentResults.png` | §5.3, §11.19 K-4 | AC-12, AC-06 |
 | F1 | Take attendance: one top bar, back names the class, locked rows | `/academics/classrooms/$id?tab=progress&mode=attendance` | `screens/AttendanceFix.png` | §11.10 | AC-08 |
 
 ## Notes for the implementing agents
@@ -74,6 +79,7 @@ Comment on the canvas, or in the session. Each round updates the canvas, re-expo
 | Round | Date | What changed |
 | --- | --- | --- |
 | 3.0 | 30 Nov 2026 | First 12 screens, from the live internal-dev walkthrough and the CEO's feedback on Today, Schools and Organization. |
+| 5.0 | 1 Dec 2026 | Exams and student profile (round 5): exams list, one exam, publish results, student profile, a student's results. Exam steps use the product's status words; the report card downloads as a PDF. |
 | 4.0 | 1 Dec 2026 | People module (round 4): overview, staff list, person, sign-in and roles, leave board with the decision sheet, record leave, staff attendance. Built to §5.4 and the approved colour system (People plum only on its own data; teal only for actions; neutral faces). |
 | 3.4 | 1 Dec 2026 | Colour revision after an independent colour and chart review (`hig-audit/color-review.md`): teal for actions only; area colours on tiles, charts and the light Today moment card; late under 60 days is amber; neutral avatars and info chips; status marks that pass 3:1; SABER levels on a slate ramp. §11.19. |
 | 3.3 | 30 Nov 2026 | CEO comments: "Finance", not "Money" (R3-6); one family concept, with Guardians folded into a family screen (R3-7, backend spike BE-01); organization-admin callout on the Schools hub (add schools now; one curriculum and shared fee structures marked Coming). |

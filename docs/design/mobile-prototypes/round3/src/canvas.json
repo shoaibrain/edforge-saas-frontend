@@ -4,7 +4,7 @@
     "v": 1,
     "at": "2026-11-30T23:40:00Z"
   },
-  "title": "EdForge Mobile — Round 3 and 4 screens",
+  "title": "EdForge Mobile — Rounds 3 to 5",
   "launch": {
     "view": "canvas"
   },
@@ -185,6 +185,42 @@
       "w": 390,
       "h": 844,
       "title": "P7 · Staff attendance"
+    },
+    "ExamsList.dc.html": {
+      "x": 0,
+      "y": 7584,
+      "w": 390,
+      "h": 844,
+      "title": "E1 · Exams: this term",
+      "is_interactive": true
+    },
+    "ExamDetail.dc.html": {
+      "x": 470,
+      "y": 7584,
+      "w": 390,
+      "h": 844,
+      "title": "E2 · One exam: steps, papers, marks"
+    },
+    "PublishResults.dc.html": {
+      "x": 940,
+      "y": 7584,
+      "w": 390,
+      "h": 844,
+      "title": "E3 · Publish results (sends to families)"
+    },
+    "StudentProfile.dc.html": {
+      "x": 1410,
+      "y": 7584,
+      "w": 390,
+      "h": 844,
+      "title": "E4 · Student profile"
+    },
+    "StudentResults.dc.html": {
+      "x": 1880,
+      "y": 7584,
+      "w": 390,
+      "h": 844,
+      "title": "E5 · A student's term results"
     }
   },
   "order": [
@@ -211,7 +247,12 @@
     "PersonRoles.dc.html",
     "LeaveBoard.dc.html",
     "RecordLeave.dc.html",
-    "StaffAttendance.dc.html"
+    "StaffAttendance.dc.html",
+    "ExamsList.dc.html",
+    "ExamDetail.dc.html",
+    "PublishResults.dc.html",
+    "StudentProfile.dc.html",
+    "StudentResults.dc.html"
   ],
   "notes": {
     "row1": {
@@ -262,6 +303,13 @@
       "text": "People (round 4, §5.4 + §11.19 colour)",
       "kind": "title1",
       "maxW": 3210
+    },
+    "row7": {
+      "x": 0,
+      "y": 7284,
+      "text": "Exams and student profile (round 5)",
+      "kind": "title1",
+      "maxW": 2270
     }
   },
   "designSystems": []
