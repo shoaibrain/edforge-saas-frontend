@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School calendar · agenda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--pe:#AB4B90;--pes:#FEE2F3;--pei:#70295D;--nm:#798A8B;--today:#1D3533;--ontoday:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.r *{box-sizing:border-box}
+main>*{flex:none}
+a{color:var(--tint);text-decoration:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px;flex:none}
+.back{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 4px;font-size:17px;color:var(--tint)}
+.ib{width:44px;height:44px;border:0;background:none;color:var(--tint);display:grid;place-items:center;padding:0}
+.cap{margin:0;padding:0 16px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--l3)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border-radius:10px;background:var(--track)}
+.seg button{height:40px;border:0;border-radius:8px;background:transparent;font:500 15px Inter,sans-serif;color:var(--l1)}
+.seg button[aria-pressed=true]{background:var(--cell);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 14px;border-bottom:1px solid var(--sep);color:var(--l1)}
+.row:last-child{border-bottom:0}
+.date{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.date b{font-size:20px;font-variant-numeric:tabular-nums}
+.date span{font-size:11px;color:var(--l2);text-transform:uppercase;letter-spacing:.03em}
+.txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.txt b{font-size:16px;font-weight:600}
+.sub{font-size:13px;color:var(--l2)}
+.tag{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px}
+.t-ex{background:var(--acs);color:var(--aci)}.t-st{background:var(--pes);color:var(--pei)}.t-cl{background:var(--fill);color:var(--l2)}.t-ev{background:var(--track);color:var(--l2)}
+</style>
+</helmet>
+<div class="r" style="width:390px;height:844px;">
+  <header class="hdr">
+    <a class="back" href="#"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>School year</a>
+    <button class="ib" aria-label="Add a holiday or event"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+  </header>
+  <main style="flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px;">
+      <div>
+        <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">Mangsir 2083</h1>
+        <p style="margin:2px 0 0;font-size:14px;color:var(--l2);">From today · 4 things before Poush</p>
+      </div>
+      <button style="height:44px;border:0;background:none;font:500 15px Inter,sans-serif;color:var(--tint);display:flex;align-items:center;gap:4px;padding:0 0 0 8px;">All kinds<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+    </div>
+    <div class="seg" role="group" aria-label="View"><button aria-pressed="false">Month</button><button aria-pressed="true">Agenda</button></div>
+
+    <section style="display:flex;flex-direction:column;gap:6px;">
+      <h2 class="cap">This week · 14 to 20 Mangsir</h2>
+      <div class="card">
+        <div class="row" style="min-height:48px;"><span class="date"><b>16</b><span>Tue</span></span><span class="txt"><b style="font-weight:500;">Today</b><span class="sub">A normal school day · Upper periods</span></span></div>
+        <a class="row" href="#"><span class="date"><b>19</b><span>Fri</span></span><span class="txt"><b>Parent–teacher meeting</b><span class="sub">Classes end at 1:00 · parents and staff</span></span><span class="tag t-ev">Event</span></a>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6px;">
+      <h2 class="cap">Later in Mangsir</h2>
+      <div class="card">
+        <a class="row" href="#"><span class="date"><b>24</b><span>Wed</span></span><span class="txt"><b>Staff training</b><span class="sub">Students stay home · all staff come in</span></span><span class="tag t-st">Staff day</span></a>
+        <a class="row" href="#"><span class="date"><b>28</b><span>Sun</span></span><span class="txt"><b>Bibah Panchami</b><span class="sub">Public holiday · school closed</span></span><span class="tag t-cl">Closed</span></a>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6px;">
+      <h2 class="cap">Poush 2083</h2>
+      <div class="card">
+        <a class="row" href="#"><span class="date"><b>7–10</b><span>Tue–Fri</span></span><span class="txt"><b>Sports week</b><span class="sub">Afternoons only · Grades 4 to 10</span></span><span class="tag t-ev">Event</span></a>
+        <a class="row" href="#"><span class="date"><b>17</b><span>Fri</span></span><span class="txt"><b>New Year (AD)</b><span class="sub">Public holiday · school closed</span></span><span class="tag t-cl">Closed</span></a>
+      </div>
+    </section>
+
+    <p style="margin:0;padding:0 16px;font-size:13px;color:var(--l3);line-height:1.4;">Exam weeks come from the terms. Unit test 3 (2 to 7 Mangsir) is done; the Third term exam is 24 to 29 Magh.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
