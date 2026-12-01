@@ -18,14 +18,13 @@ import { calendarKeys, useCalendarDates, useUpdateCalendarDate, useGenerateCalen
 import { useIsPabson } from '@/lib/settings/archetype'
 import { HolidaysPanel } from '@/components/settings/academic-setup/HolidaysPanel'
 import type { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
-import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
 import { DAY_TYPE_LEGEND_CHIPS } from '@/components/calendar/event-types'
 import { BlocksPanel } from '@/components/calendar/BlocksPanel'
 import { BlockDrawer } from '@/components/calendar/BlockDrawer'
 import { MonthGrid, type CalendarMark, type CalendarMonth, type CalendarSystem, type CalendarTerm } from '@/components/calendar'
 import { RebuildCalendarLink } from '@/components/settings/RebuildCalendarCard'
 import { DateEditPanel } from './DateEditPanel'
-import { DAY_LABELS, yearName } from './shared'
+import { yearName } from './shared'
 
 export interface HolidaysStepProps {
   schoolId: string
@@ -50,10 +49,6 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
   const isPabson = useIsPabson()
   const canCreateSchedule = usePermission('create', 'scheduling', schoolId)
   const canDeleteSchedule = usePermission('delete', 'scheduling', schoolId)
-  const [weekendOption, setWeekendOption] = useState(
-    localeDefaults.weekendDays.length === 1 ? 'sat' : 'sat-sun'
-  )
-  const [calSchoolDays, setCalSchoolDays] = useState<number[]>(localeDefaults.schoolDayIndices)
   const [localeCountry, setLocaleCountry] = useState(localeDefaults.isNepal ? 'NP' : 'US')
   const [showConfirm, setShowConfirm] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -115,20 +110,13 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
 
   const handleGenerate = () => {
     if (!yearId || !startDate || !endDate) return
-    const schoolDays = calSchoolDays.map(i => {
-      const days: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-      return days[i]
-    })
     generateCalendar.mutate(
       {
         yearId,
         data: {
-          academicYearId: yearId,
           startDate,
           endDate,
           mode: 'replace',
-          includeWeekends: false,
-          schoolDays,
           holidays: localeHolidays.length > 0
             ? localeHolidays.map(h => ({ date: h.date, name: h.name, eventType: h.eventType as any }))
             : undefined,
@@ -142,12 +130,6 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
           refreshMarks()
         },
       }
-    )
-  }
-
-  const toggleCalDay = (idx: number) => {
-    setCalSchoolDays(prev =>
-      prev.includes(idx) ? prev.filter(d => d !== idx) : [...prev, idx].sort()
     )
   }
 
@@ -387,57 +369,6 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
                 { value: 'custom', label: t('academicSetup.calendar.localeOptions.custom') },
               ]}
             />
-            <Select
-              label={t('academicSetup.calendar.weekends')}
-              optionalText={null}
-              density="compact"
-              value={weekendOption}
-              onChange={v => {
-                if (!v) return
-                setWeekendOption(v)
-                const weekendMap: Record<string, number[]> = {
-                  'sat': [6],
-                  'sat-sun': [0, 6],
-                  'fri-sat': [5, 6],
-                  'sun': [0],
-                }
-                const weekends = weekendMap[v] || [0, 6]
-                setCalSchoolDays([0,1,2,3,4,5,6].filter(d => !weekends.includes(d)))
-              }}
-              options={[
-                { value: 'sat', label: t('academicSetup.calendar.weekendOptions.saturday') },
-                { value: 'sat-sun', label: t('academicSetup.calendar.weekendOptions.saturdaySunday') },
-                { value: 'fri-sat', label: t('academicSetup.calendar.weekendOptions.fridaySaturday') },
-                { value: 'sun', label: t('academicSetup.calendar.weekendOptions.sunday') },
-              ]}
-            />
-          </div>
-
-          {/* School days picker */}
-          <div className="mb-3">
-            <label className="text-xs font-medium text-[rgb(var(--text-tertiary))] mb-1.5 block">
-              {t('academicSetup.calendar.schoolDays')}
-            </label>
-            <div className="flex gap-1.5">
-              {DAY_LABELS.map((day, i) => {
-                const dayIndex = dayToIndex(day.key)
-                const isActive = calSchoolDays.includes(dayIndex)
-                return (
-                  <button
-                    key={`cal-${day.key}-${i}`}
-                    onClick={() => toggleCalDay(dayIndex)}
-                    className={`w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all ${
-                      isActive
-                        ? 'bg-[rgba(55,138,221,0.15)] border-[rgba(55,138,221,0.3)] text-[rgb(var(--tint-ink))]'
-                        : 'bg-[rgb(var(--background-tertiary))] border-[rgb(var(--border-primary)/0.2)] text-[rgb(var(--text-tertiary))]'
-                    }`}
-                  >
-                    {day.short}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1.5">{localeDefaults.weekendHint}</p>
           </div>
 
           {/* Preview */}

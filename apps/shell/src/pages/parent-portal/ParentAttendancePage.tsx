@@ -69,8 +69,8 @@ function ParentAttendanceContent({
     const start = new Date(y, m - 1, 1)
     const end = new Date(y, m, 0)
     return {
-      startDate: start.toISOString().slice(0, 10),
-      endDate: end.toISOString().slice(0, 10),
+      startDate: `${heatmapMonth}-01`,
+      endDate: `${heatmapMonth}-${String(end.getDate()).padStart(2, '0')}`,
       monthLabel: start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
     }
   }, [heatmapMonth])
@@ -80,7 +80,7 @@ function ParentAttendanceContent({
   const { data: records, isLoading: recordsLoading } =
     usePortalStudentAttendance(studentId, schoolId, startDate, endDate)
   const { data: calendarData } =
-    usePortalCalendarDates(schoolId, yearId, { month: heatmapMonth })
+    usePortalCalendarDates(schoolId, yearId, { from: startDate, to: endDate })
 
   const heatmapDays = useMemo(() => {
     return buildHeatmapDays(heatmapMonth, records, calendarData?.items)

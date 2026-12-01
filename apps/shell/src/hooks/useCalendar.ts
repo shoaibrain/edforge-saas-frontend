@@ -13,7 +13,6 @@ import type {
   CalendarDateListResponseDto,
   UpdateCalendarDateDto,
   CalendarSummaryDto,
-  GenerateCalendarDto,
   AcademicSessionResponseDto,
   AcademicSessionListResponseDto,
   CreateAcademicSessionDto,
@@ -30,7 +29,7 @@ import {
   updateAcademicSession,
   deleteAcademicSession,
 } from '../services/calendar.service'
-import type { GenerateCalendarResult, LocaleHolidayResponse } from '../services/calendar.service'
+import type { GenerateCalendarBody, GenerateCalendarResult, LocaleHolidayResponse } from '../services/calendar.service'
 import { createHoliday, deleteHoliday, getHolidays, getHolidaySeeds, updateGradingPeriod, type CreateHolidayDto } from '../services/tenant.service'
 import { REFUSAL_SHOWN } from './useWriteErrorToast'
 
@@ -59,7 +58,6 @@ export function useCalendarDates(
     academicYearId: string
     startDate?: string
     endDate?: string
-    month?: number
     eventType?: string
     isInstructionalDay?: boolean
     limit?: number
@@ -108,7 +106,7 @@ export function useGenerateCalendar(schoolId: string) {
   return useMutation<
     GenerateCalendarResult,
     Error,
-    { yearId: string; data: GenerateCalendarDto }
+    { yearId: string; data: GenerateCalendarBody }
   >({
     mutationFn: ({ yearId, data }) => generateCalendar(schoolId, yearId, data),
     onSuccess: (result) => {
