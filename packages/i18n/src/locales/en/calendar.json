@@ -27,7 +27,12 @@
     "title": "Calendars",
     "done": "Done",
     "school": "School",
-    "financePeople": "Finance and people"
+    "financePeople": "Finance and people",
+    "events": "School events",
+    "closures": "Closures and holidays",
+    "terms": "Terms and exam weeks",
+    "staff": "Staff days",
+    "footer": "What you see depends on your role. Exams, fee due dates and staff leave join the calendar later."
   },
   "roles": {
     "event": "School event",
@@ -186,5 +191,47 @@
     "empty": "This school has no periods or bell schedules yet.",
     "loadFailed": "The periods couldn't be loaded.",
     "partFailed": "Some periods couldn't be loaded. What shows here may be incomplete."
-  }
+  },
+  "closed": {
+    "holiday": "Holiday",
+    "vacation": "Vacation",
+    "break": "Break",
+    "non_instructional": "No classes",
+    "weekend": "Day off",
+    "outside_year": "Outside the school year"
+  },
+  "terms": {
+    "marksDue": "Marks due · {{term}}",
+    "reportCards": "Report cards · {{term}}"
+  },
+  "span": {
+    "sameMonth": "{{from}} to {{to}} {{month}}",
+    "twoMonths": "{{from}} to {{to}}"
+  },
+  "day": {
+    "schoolDay": "School day",
+    "schoolDayNothing": "School day · nothing else today",
+    "nothing": "Nothing on this day",
+    "outsideYear": "Outside the school year"
+  },
+  "schedule": {
+    "empty": "Nothing on these months yet",
+    "noMatch": "Nothing loaded matches “{{query}}”"
+  },
+  "search": {
+    "label": "Search events",
+    "placeholder": "Search events"
+  },
+  "event": {
+    "close": "Close",
+    "what": "What",
+    "when": "When"
+  },
+  "error": {
+    "title": "Some calendars could not load.",
+    "retry": "Try again"
+  },
+  "loading": "Loading…",
+  "noSchool": "Choose a school to see its calendar.",
+  "noLayers": "Your role has no calendars to show at this school."
 }

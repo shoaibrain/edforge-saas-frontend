@@ -26,7 +26,7 @@ import {
   IdCard,
   FolderOpen,
 } from 'lucide-react'
-import { Button, Tabs, type TabItem } from '@edforge/ui'
+import { Button, MobilePageFrame, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useCurrentAcademicYear, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
@@ -54,6 +54,9 @@ import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
 import { ReEnrollStudentDialog } from '../../components/school/students/ReEnrollDialog'
 import { NoShowDialog, TransferSchoolDialog, movingStudent } from '../../components/school/students/MoveStudentDialogs'
 import type { StudentProfileWave1 } from '../../types/wave1'
+import { PhoneStudent } from '../../components/students/profile/phone/PhoneStudent'
+import { PhoneResults } from '../../components/students/profile/phone/PhoneResults'
+import { PhoneStudentSection } from '../../components/students/profile/phone/PhoneStudentSection'
 
 // ============================================================================
 // CONSTANTS
@@ -156,8 +159,10 @@ export function StudentProfilePage() {
   const navigate = useNavigate()
   // URL-synced active tab (deep-linkable / shareable). The route's
   // validateSearch defaults invalid/absent values to undefined → 'overview'.
-  const { tab } = useSearch({ from: '/students/$studentId' })
-  const activeTab: TabId = tab ?? 'overview'
+  const { tab, card, family: fromFamily } = useSearch({ from: '/students/$studentId' })
+  const isPhone = useIsPhone()
+  // `classes` and `results` are phone screens; a desktop opens the overview for them.
+  const activeTab: TabId = !tab || tab === 'classes' || tab === 'results' ? 'overview' : tab
   const setActiveTab = useCallback(
     (next: TabId) => {
       navigate({ to: '/students/$studentId', params: { studentId }, search: { tab: next }, replace: true })
@@ -206,7 +211,7 @@ export function StudentProfilePage() {
 
   // Loading state
   if (isLoading) {
-    return <ProfileLoadingState />
+    return isPhone ? <MobilePageFrame title={t('studentsModule.phone.student.loading')} titleDisplay="hidden" chrome="pushed" state="loading">{null}</MobilePageFrame> : <ProfileLoadingState />
   }
 
   // The profile is closed to this school, but its record of the student stays readable.
@@ -243,6 +248,121 @@ export function StudentProfilePage() {
   // No data
   if (!student) {
     return <NotFound type="student" />
+  }
+
+  const tabContent = (id: TabId) => (
+    <>
+              {id === 'overview' && (
+                <OverviewTab student={student} />
+              )}
+              {id === 'profile' && (
+                <ProfileTab student={student} />
+              )}
+              {id === 'enrollment' && (
+                <EnrollmentTab
+                  student={student}
+                  onEnroll={canEdit ? actions.openEnroll : undefined}
+                  onAddToSection={canEdit ? actions.openAddToSection : undefined}
+                />
+              )}
+              {id === 'family' && (
+                <FamilyTab
+                  student={student}
+                  schoolId={schoolId || undefined}
+                  onAddGuardian={canEdit ? actions.openAddGuardian : undefined}
+                  onEditGuardian={canEdit ? actions.openEditGuardian : undefined}
+                  onRepairLink={canEdit && schoolId ? linkRepair.repair : undefined}
+                  repairingId={linkRepair.repairingId}
+                  canEdit={canEdit}
+                />
+              )}
+              {id === 'documents' && (
+                <DocumentsTab studentId={student.studentId} schoolId={schoolId || undefined} canEdit={canEdit} />
+              )}
+              {id === 'demographics' && (
+                <DemographicsTab student={student} canEdit={canEdit} />
+              )}
+    </>
+  )
+
+  const overlays = (
+    <>
+      {moving === 'transfer' && schoolId && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
+      {moving === 'no_show' && schoolId && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
+
+      {/* Modals — only rendered when user has edit permission */}
+      {canEdit && (
+        <>
+          <EnrollExistingStudentModal
+            open={actions.enrollModalOpen}
+            onClose={() => actions.setEnrollModalOpen(false)}
+            student={student}
+          />
+          <EditStudentModal
+            open={actions.editModalOpen}
+            onClose={() => actions.setEditModalOpen(false)}
+            student={student}
+          />
+          <AddToSectionModal
+            open={actions.addToSectionModalOpen}
+            onClose={() => actions.setAddToSectionModalOpen(false)}
+            student={student}
+          />
+          <AddGuardianModal
+            open={actions.addGuardianModalOpen}
+            onClose={() => actions.setAddGuardianModalOpen(false)}
+            student={student}
+          />
+          <EditGuardianModal
+            open={actions.editGuardianId !== null}
+            onClose={actions.closeEditGuardian}
+            student={student}
+            guardianId={actions.editGuardianId}
+          />
+          {givingLogin && schoolId && (
+            <GiveLoginDialog
+              studentId={student.studentId}
+              name={student.fullName}
+              email={student.contactInfo?.email}
+              schoolId={schoolId}
+              t={t}
+              onClose={() => setGivingLogin(false)}
+            />
+          )}
+          {reEnrolling && schoolId && (
+            <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />
+          )}
+        </>
+      )}
+    </>
+  )
+
+  if (isPhone) {
+    const p = student as StudentProfileWave1
+    const more: MoreMenuItem[] = [
+      ...(canEdit ? [{ label: t('actions.editStudent'), onSelect: actions.openEdit }] : []),
+      ...(canEdit && (student.classrooms ?? []).length === 0 ? [{ label: t('actions.addToSection'), onSelect: actions.openAddToSection }] : []),
+      ...(canEdit ? [{ label: t('actions.schoolEnrollment'), onSelect: actions.openEnroll }] : []),
+      ...(canEdit && schoolId && p.hasLogin === false ? [{ label: t('school.students.login.action'), onSelect: () => setGivingLogin(true) }] : []),
+      ...(canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? [{ label: t('school.students.reEnroll.action'), onSelect: () => setReEnrolling(true) }] : []),
+      ...(canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left'
+        ? (['transfer', 'no_show'] as const).map((kind) => ({ label: t(`school.students.move.action.${kind}`), onSelect: () => setMoving(kind), danger: true }))
+        : []),
+    ]
+    return (
+      <>
+        {tab === 'results' ? (
+          <PhoneResults student={student} cardId={card} fromFamily={fromFamily} />
+        ) : tab && tab !== 'overview' ? (
+          <PhoneStudentSection student={student} section={tab} fromFamily={fromFamily}>
+            {tab !== 'classes' && tabContent(tab)}
+          </PhoneStudentSection>
+        ) : (
+          <PhoneStudent student={student} fromFamily={fromFamily} more={more} />
+        )}
+        {overlays}
+      </>
+    )
   }
 
   // ============================================================================
@@ -297,88 +417,13 @@ export function StudentProfilePage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
             >
-              {activeTab === 'overview' && (
-                <OverviewTab student={student} />
-              )}
-              {activeTab === 'profile' && (
-                <ProfileTab student={student} />
-              )}
-              {activeTab === 'enrollment' && (
-                <EnrollmentTab
-                  student={student}
-                  onEnroll={canEdit ? actions.openEnroll : undefined}
-                  onAddToSection={canEdit ? actions.openAddToSection : undefined}
-                />
-              )}
-              {activeTab === 'family' && (
-                <FamilyTab
-                  student={student}
-                  schoolId={schoolId || undefined}
-                  onAddGuardian={canEdit ? actions.openAddGuardian : undefined}
-                  onEditGuardian={canEdit ? actions.openEditGuardian : undefined}
-                  onRepairLink={canEdit && schoolId ? linkRepair.repair : undefined}
-                  repairingId={linkRepair.repairingId}
-                  canEdit={canEdit}
-                />
-              )}
-              {activeTab === 'documents' && (
-                <DocumentsTab studentId={student.studentId} schoolId={schoolId || undefined} canEdit={canEdit} />
-              )}
-              {activeTab === 'demographics' && (
-                <DemographicsTab student={student} canEdit={canEdit} />
-              )}
+              {tabContent(activeTab)}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
 
-      {moving === 'transfer' && schoolId && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
-      {moving === 'no_show' && schoolId && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
-
-      {/* Modals — only rendered when user has edit permission */}
-      {canEdit && (
-        <>
-          <EnrollExistingStudentModal
-            open={actions.enrollModalOpen}
-            onClose={() => actions.setEnrollModalOpen(false)}
-            student={student}
-          />
-          <EditStudentModal
-            open={actions.editModalOpen}
-            onClose={() => actions.setEditModalOpen(false)}
-            student={student}
-          />
-          <AddToSectionModal
-            open={actions.addToSectionModalOpen}
-            onClose={() => actions.setAddToSectionModalOpen(false)}
-            student={student}
-          />
-          <AddGuardianModal
-            open={actions.addGuardianModalOpen}
-            onClose={() => actions.setAddGuardianModalOpen(false)}
-            student={student}
-          />
-          <EditGuardianModal
-            open={actions.editGuardianId !== null}
-            onClose={actions.closeEditGuardian}
-            student={student}
-            guardianId={actions.editGuardianId}
-          />
-          {givingLogin && schoolId && (
-            <GiveLoginDialog
-              studentId={student.studentId}
-              name={student.fullName}
-              email={student.contactInfo?.email}
-              schoolId={schoolId}
-              t={t}
-              onClose={() => setGivingLogin(false)}
-            />
-          )}
-          {reEnrolling && schoolId && (
-            <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />
-          )}
-        </>
-      )}
+      {overlays}
     </div>
   )
 }

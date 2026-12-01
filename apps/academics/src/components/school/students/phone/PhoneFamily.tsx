@@ -113,7 +113,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
                   title={c.name}
                   subtitle={[c.grade ? gradeName(c.grade, t) : '', c.number ? t('studentsModule.phone.number', { number: c.number }) : ''].filter(Boolean).join(' · ') || undefined}
                   status={group === 'left' || group === 'pending' || group === 'suspended' ? { tone: group === 'suspended' ? 'danger' : group === 'pending' ? 'warning' : 'neutral', label: t(`school.students.status.${group}`) } : undefined}
-                  {...push({ to: '/students/$studentId', params: { studentId: c.studentId } })}
+                  {...push({ to: '/students/$studentId', params: { studentId: c.studentId }, search: { family: familyId } })}
                 />
               )
             })}

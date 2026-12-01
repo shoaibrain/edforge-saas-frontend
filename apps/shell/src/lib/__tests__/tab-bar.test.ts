@@ -5,10 +5,10 @@ import { deriveTabs, matchActiveTab, MAX_TABS, remoteForPath, type TabItem } fro
 
 const HOME: TabItem = { id: 'home', label: 'Home', href: '/home', icon: Home }
 
-/** What useSecureNavGroups would leave, minus the ids a role cannot see. */
+/** What useSecureNavGroups would leave (calendar rollout flags off), minus the ids a role cannot see. */
 function visible(moduleId: 'home' | 'home-parent' | 'home-student', hidden: string[] = []): NavItemGroup[] {
   return getModuleConfig(moduleId)
-    .groups.map((g) => ({ ...g, items: g.items.filter((i) => !hidden.includes(i.id)) }))
+    .groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.requiresCalendarFlag && !hidden.includes(i.id)) }))
     .filter((g) => g.items.length > 0)
 }
 

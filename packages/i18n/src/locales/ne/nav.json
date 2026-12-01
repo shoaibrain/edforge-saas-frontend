@@ -88,6 +88,7 @@
     "classrooms": "कक्षाकोठा",
     "curriculum": "पाठ्यक्रम",
     "exams": "परीक्षाहरू",
+    "academics-calendar": "पात्रो",
 
     "people-home": "सिंहावलोकन",
     "staff-directory": "कर्मचारी",
@@ -151,7 +152,8 @@
     "analytics": "विश्लेषण",
     "student-portal": "विद्यार्थी पोर्टल",
     "parent-portal": "पारिवारिक पोर्टल",
-    "schools": "विद्यालयहरू"
+    "schools": "विद्यालयहरू",
+    "calendar": "पात्रो"
   },
 
   "breadcrumb": {

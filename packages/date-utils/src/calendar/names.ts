@@ -29,24 +29,29 @@ export const DAY_NAMES_NE: readonly string[] = [
 
 const DAY_SHORT_EN: readonly string[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DAY_SHORT_NE: readonly string[] = ['आइत', 'सोम', 'मंगल', 'बुध', 'बिही', 'शुक्र', 'शनि']
+/** Two-letter headers for a small picker grid. */
+const DAY_NARROW_EN: readonly string[] = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+const DAY_NARROW_NE: readonly string[] = ['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श']
 
 const AD_MONTH_SHORT_EN: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const AD_MONTH_SHORT_NE: readonly string[] = ['जन', 'फेब', 'मार्च', 'अप्रि', 'मे', 'जुन', 'जुला', 'अग', 'सेप्ट', 'अक्टो', 'नोभे', 'डिसे']
 
-export type NameForm = 'long' | 'short'
+/** `narrow` is for weekdays only (a month treats it as `short`). */
+export type NameForm = 'long' | 'short' | 'narrow'
 
 const isNepali = (language?: string | null) => typeof language === 'string' && /^ne(\b|[-_])/i.test(language)
 
 /** A BS month's name (month 1–12) in the UI language. */
 export function bsMonthName(month: number, language?: string | null, form: NameForm = 'long'): string {
-  const names = isNepali(language) ? BS_MONTH_NAMES_NE : form === 'short' ? BS_MONTH_SHORT_EN : BS_MONTH_NAMES_EN
+  const names = isNepali(language) ? BS_MONTH_NAMES_NE : form === 'long' ? BS_MONTH_NAMES_EN : BS_MONTH_SHORT_EN
   return names[month - 1] ?? String(month)
 }
 
 /** A weekday's name (0 = Sunday … 6 = Saturday) in the UI language. */
 export function weekdayName(weekday: number, language?: string | null, form: NameForm = 'long'): string {
   const ne = isNepali(language)
-  const names = form === 'short' ? (ne ? DAY_SHORT_NE : DAY_SHORT_EN) : ne ? DAY_NAMES_NE : DAY_NAMES_EN
+  const names =
+    form === 'narrow' ? (ne ? DAY_NARROW_NE : DAY_NARROW_EN) : form === 'short' ? (ne ? DAY_SHORT_NE : DAY_SHORT_EN) : ne ? DAY_NAMES_NE : DAY_NAMES_EN
   return names[((weekday % 7) + 7) % 7]
 }
 

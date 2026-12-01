@@ -1,0 +1,163 @@
+/**
+ * CalendarSource v1 (#717 CK-05): today's data, read only.
+ *
+ * - Day statuses and closed days: the academics school-calendar ledger (ADR-04),
+ *   `GET /academics/attendance/school-calendar?schoolId&from&to`, one read per
+ *   range. It says whether each day is a school day and why not, but carries no
+ *   names, so a closed day nobody named shows by its reason ("Holiday").
+ * - Named closures, school events and staff days: calendar blocks,
+ *   `GET /calendar-blocks?schoolId&from&to`, one read per range.
+ * - Terms and exam weeks: the current year's grading periods, one read per
+ *   school (`GET /schools/:id/academic-years/current`, then its grading periods).
+ *
+ * Exams, fee due dates, staff leave and timetables have no read yet and are not
+ * layers here.
+ */
+import type { CalendarBlockListItemDto, CalendarBlockListResponseDto, SchoolCalendarResponseDto } from '@aibrains/shared-types'
+import type { IsoRange } from '@edforge/date-utils'
+import { rangeKey } from '@edforge/date-utils'
+import { readApiError } from '@edforge/api-client'
+import { apiGet } from '../api'
+import type { CalendarSource, DayStatus, LayeredEvent, SourceChunk, SourceRead, SourceWords, TermSpan } from './source'
+import type { LayerId } from './search'
+
+const FIVE_MINUTES = 5 * 60 * 1000
+const BLOCK_PAGE = 200
+const BLOCK_PAGES = 5
+
+export interface GradingPeriodRow {
+  termId?: string
+  id?: string
+  name: string
+  startDate: string
+  endDate: string
+  gradesDueDate?: string
+  reportCardDate?: string
+  examStartDate?: string
+  examEndDate?: string
+  isActive?: boolean
+}
+
+const day = (value: string | undefined) => (value ? value.slice(0, 10) : undefined)
+
+export function ledgerChunk(res: Pick<SchoolCalendarResponseDto, 'days' | 'schoolWeek' | 'instructionalDays'>): SourceChunk {
+  const days: Record<string, DayStatus> = {}
+  for (const d of res.days) days[d.date.slice(0, 10)] = d.reason ? { instructional: d.isInstructionalDay, reason: d.reason } : { instructional: d.isInstructionalDay }
+  return { days, schoolWeek: res.schoolWeek, schoolDays: res.instructionalDays }
+}
+
+const CLOSING = new Set(['holiday', 'non_instructional_day', 'break', 'weather_day'])
+const STAFF = new Set(['teacher_only', 'student_holiday', 'in_service'])
+const EXAM = new Set(['exam_window', 'monthly_test'])
+
+export function blockEvent(block: Pick<CalendarBlockListItemDto, 'blockId' | 'blockName' | 'blockDescriptor' | 'startDate' | 'endDate' | 'childEventType'>): LayeredEvent {
+  const start = block.startDate.slice(0, 10)
+  const end = block.endDate.slice(0, 10)
+  const base = { id: `block:${block.blockId}`, title: block.blockName, start, ...(end > start && { end }) }
+  if (block.blockDescriptor === 'exam_block' || EXAM.has(block.childEventType)) return { ...base, layer: 'terms', role: 'exam' }
+  if (STAFF.has(block.childEventType)) return { ...base, layer: 'staff', role: 'staff' }
+  if (CLOSING.has(block.childEventType)) return { ...base, layer: 'closures', role: 'closure' }
+  return { ...base, layer: 'events', role: 'event' }
+}
+
+export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<SourceWords, 'marksDue' | 'reportCards'>): SourceChunk {
+  const terms: TermSpan[] = []
+  const events: LayeredEvent[] = []
+  for (const p of periods) {
+    if (p.isActive === false) continue
+    const id = p.termId ?? p.id ?? p.name
+    const start = day(p.startDate)
+    const end = day(p.endDate)
+    if (start && end) terms.push({ id, name: p.name, start, end })
+    const examStart = day(p.examStartDate)
+    const examEnd = day(p.examEndDate) ?? examStart
+    if (examStart && examEnd) {
+      events.push({ id: `term:${id}:exams`, layer: 'terms', role: 'exam', title: p.name, start: examStart, ...(examEnd > examStart && { end: examEnd }) })
+    }
+    const due = day(p.gradesDueDate)
+    if (due) events.push({ id: `term:${id}:marks`, layer: 'terms', role: 'exam', title: words.marksDue(p.name), start: due })
+    const cards = day(p.reportCardDate)
+    if (cards) events.push({ id: `term:${id}:cards`, layer: 'terms', role: 'exam', title: words.reportCards(p.name), start: cards })
+  }
+  terms.sort((a, b) => a.start.localeCompare(b.start))
+  return { terms, events }
+}
+
+async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<CalendarBlockListItemDto[]> {
+  const items: CalendarBlockListItemDto[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < BLOCK_PAGES; page++) {
+    const res = await apiGet<CalendarBlockListResponseDto>(
+      '/calendar-blocks',
+      { schoolId, from: range.start, to: range.end, limit: BLOCK_PAGE, ...(cursor && { cursor }) },
+      { signal },
+    )
+    items.push(...(res.items ?? []))
+    if (!res.hasMore || !res.cursor) break
+    cursor = res.cursor
+  }
+  return items
+}
+
+async function readTerms(schoolId: string, signal?: AbortSignal): Promise<GradingPeriodRow[]> {
+  const year = await orEmpty(apiGet<{ yearId?: string; id?: string } | null>(`/schools/${schoolId}/academic-years/current`, undefined, { signal }), null)
+  const yearId = year?.yearId ?? year?.id
+  if (!yearId) return []
+  const res = await apiGet<{ items?: GradingPeriodRow[] }>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods`, undefined, { signal })
+  return res?.items ?? []
+}
+
+/** No current academic year is a 404: the school has nothing to show yet, not a failure. */
+async function orEmpty<T>(read: Promise<T>, empty: T): Promise<T> {
+  try {
+    return await read
+  } catch (err) {
+    if (readApiError(err).status === 404) return empty
+    throw err
+  }
+}
+
+const any = (layers: readonly LayerId[], ...ids: LayerId[]) => ids.some((id) => layers.includes(id))
+
+/** `lang` keys the reads whose items carry words ("Marks due · Term 3"). */
+export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource {
+  return {
+    version: 'v1',
+    reads(schoolId, range, layers) {
+      const reads: SourceRead[] = []
+      const key = rangeKey(schoolId, range)
+      if (layers.includes('closures')) {
+        // The ledger also gives the school week and the range's school days for the toolbar.
+        reads.push({
+          key: ['calendar', 'v1', 'ledger', schoolId, key],
+          layers: ['closures'],
+          staleTime: FIVE_MINUTES,
+          fetch: async (signal) => {
+            const res = await orEmpty(
+              apiGet<SchoolCalendarResponseDto | null>('/academics/attendance/school-calendar', { schoolId, from: range.start, to: range.end }, { signal }),
+              null,
+            )
+            return res ? ledgerChunk(res) : {}
+          },
+        })
+      }
+      if (any(layers, 'events', 'staff', 'closures', 'terms')) {
+        reads.push({
+          key: ['calendar', 'v1', 'blocks', schoolId, key],
+          layers: ['events', 'staff', 'closures', 'terms'],
+          staleTime: FIVE_MINUTES,
+          fetch: async (signal) => ({ events: (await readBlocks(schoolId, range, signal)).map(blockEvent) }),
+        })
+      }
+      if (layers.includes('terms')) {
+        reads.push({
+          key: ['calendar', 'v1', 'terms', schoolId, lang],
+          layers: ['terms'],
+          staleTime: FIVE_MINUTES,
+          fetch: async (signal) => termsChunk(await readTerms(schoolId, signal), words),
+        })
+      }
+      return reads
+    },
+  }
+}

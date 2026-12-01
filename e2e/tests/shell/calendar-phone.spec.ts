@@ -1,0 +1,101 @@
+// spec: #717 CA-01, CA-02, CA-05, CA-06 (calendar execution plan §3.1, §4.1, §4.2; boards N6, N7)
+// seed: e2e/tests/seed.spec.ts
+//
+// Phones: /calendar is a pushed screen with the tab bar, opening in Schedule;
+// Month fits without sideways scroll; the Calendars sheet lists only the
+// layers the role can read; view, date and layers live in the URL and survive
+// Back; parents go to their portal's calendar. /academics/calendar redirects
+// to /calendar (QA-01).
+//
+// The page ships behind `calendarHomes` (FL-01). These tests need the dev
+// server built with VITE_CALENDAR_UI_FLAG_OVERRIDES='{"calendarHomes":"all"}'
+// and skip themselves while the flag is off. Written, not yet run (CI refused).
+
+import type { Page } from '@playwright/test'
+import { test, expect } from '../../fixtures/test'
+import { expectNoHorizontalOverflow, expectTapTargets } from '../../fixtures/hig'
+
+const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true })
+
+async function openCalendar(page: Page, query = '') {
+  await page.goto(`/calendar${query}`)
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  const off = (await page.getByRole('heading', { level: 1, name: 'Calendar' }).count()) === 0
+  test.skip(off, 'calendarHomes is off for this build')
+}
+
+test.describe('Calendar on a phone — principal', () => {
+  test.use({ role: 'Principal' })
+
+  test('opens in Schedule as a pushed screen with the tab bar @phone', async ({ page }) => {
+    await openCalendar(page)
+    await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(tabBar(page)).toBeVisible()
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('Month fits 360 px without sideways scroll, and Back restores the view and date @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await openCalendar(page)
+    await page.getByRole('button', { name: 'Month' }).click()
+    await expect(page).toHaveURL(/view=month/)
+    await expect(page.getByRole('grid').first()).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await page.getByRole('button', { name: 'Next month' }).first().click()
+    await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/)
+    const withDate = page.url()
+    await page.goBack()
+    await expect(page).not.toHaveURL(withDate)
+    await page.goForward()
+    await expect(page).toHaveURL(withDate)
+  })
+
+  test('the Calendars sheet lists the readable layers and keeps the choice @phone', async ({ page }) => {
+    await openCalendar(page)
+    await page.getByRole('button', { name: 'Calendars' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Calendars' })
+    await expect(sheet.getByRole('switch', { name: 'School events' })).toBeVisible()
+    await expect(sheet.getByRole('switch', { name: 'Terms and exam weeks' })).toBeVisible()
+    await expectTapTargets(sheet)
+    await sheet.getByRole('switch', { name: 'Staff days' }).click()
+    await expect(page).toHaveURL(/layers=/)
+    await sheet.getByRole('button', { name: 'Done' }).click()
+    await page.goto('/calendar')
+    await page.getByRole('button', { name: 'Calendars' }).click()
+    await expect(page.getByRole('dialog', { name: 'Calendars' }).getByRole('switch', { name: 'Staff days' })).not.toBeChecked()
+  })
+})
+
+test.describe('Calendar on a phone — accountant', () => {
+  test.use({ role: 'Accountant' })
+
+  test('has no closures layer (the ledger needs attendance:view) @phone', async ({ page }) => {
+    await openCalendar(page)
+    await page.getByRole('button', { name: 'Calendars' }).click()
+    await expect(page.getByRole('dialog', { name: 'Calendars' }).getByRole('switch', { name: 'Closures and holidays' })).toHaveCount(0)
+  })
+})
+
+test.describe('Calendar — parent', () => {
+  test.use({ role: 'Parent' })
+
+  test('goes to the portal calendar @phone', async ({ page }) => {
+    await page.goto('/calendar')
+    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|parent-portal\/attendance)$/)
+    test.skip(new URL(page.url()).pathname === '/calendar', 'calendarHomes is off for this build')
+    await expect(page).toHaveURL(/\/parent-portal\/attendance$/)
+  })
+})
+
+test.describe('Old calendar link (QA-01)', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test('/academics/calendar lands on /calendar @phone', async ({ page }) => {
+    await page.goto('/academics/calendar')
+    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|academics\/calendar)$/)
+    test.skip(new URL(page.url()).pathname === '/academics/calendar', 'calendarHomes is off for this build')
+    await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
+  })
+})

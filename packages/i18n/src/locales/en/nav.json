@@ -88,6 +88,7 @@
     "classrooms": "Classrooms",
     "curriculum": "Curriculum",
     "exams": "Exams",
+    "academics-calendar": "Calendar",
 
     "people-home": "Overview",
     "staff-directory": "Staff",
@@ -151,7 +152,8 @@
     "analytics": "Analytics",
     "student-portal": "Student Portal",
     "parent-portal": "Family Portal",
-    "schools": "Schools"
+    "schools": "Schools",
+    "calendar": "Calendar"
   },
 
   "breadcrumb": {
