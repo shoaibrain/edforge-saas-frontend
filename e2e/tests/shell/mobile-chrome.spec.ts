@@ -23,7 +23,7 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveCount(0)
 
-    await expect(nav.getByRole('link')).toHaveText(['Today', 'Schools', 'People', 'Money'])
+    await expect(nav.getByRole('link')).toHaveText(['Today', 'Schools', 'People', 'Finance'])
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
       expect(box.height).toBeGreaterThanOrEqual(44)
@@ -70,9 +70,9 @@ test.describe('Phone chrome — organization admin', () => {
 
   test('a module tab opens the module; its title lists the sections @phone', async ({ page }) => {
     await page.goto('/home')
-    await tabBar(page).getByRole('link', { name: 'Money' }).click()
+    await tabBar(page).getByRole('link', { name: 'Finance' }).click()
     await expect(page).toHaveURL(/\/finance/)
-    await expect(tabBar(page).getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')
+    await expect(tabBar(page).getByRole('link', { name: 'Finance' })).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: /^Finance sections/ }).click()
     await expect(page.getByRole('dialog', { name: 'Finance' })).toBeVisible()
   })
@@ -87,7 +87,7 @@ test.describe('Phone chrome — organization admin', () => {
 test.describe('Phone chrome — teacher', () => {
   test.use({ role: 'Teacher' })
 
-  test('a teacher gets Today, Classes and Students, and no money tab @phone', async ({ page }) => {
+  test('a teacher gets Today, Classes and Students, and no Finance tab @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText(['Today', 'Classes', 'Students'])
   })

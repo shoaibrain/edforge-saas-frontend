@@ -6,11 +6,11 @@
  */
 
 import {
-    createRouter,
     createRoute,
     createRootRoute,
     Outlet,
 } from '@tanstack/react-router'
+import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { AnalyticsLayout } from './layouts/AnalyticsLayout'
 import { Overview } from './routes/overview'
@@ -108,7 +108,7 @@ const routeTree = rootRoute.addChildren([
     dashboardsRoute,
 ])
 
-export const router = createRouter({
+export const router = createRemoteRouter({
     routeTree,
     basepath: '/analytics',
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="analytics" />, // M0.5 — was () => null which hid cross-MFE nav bugs

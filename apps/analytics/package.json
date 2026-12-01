@@ -15,6 +15,7 @@
     "@aibrains/shared-types": "^0.108.0",
     "@edforge/abac": "workspace:*",
     "@edforge/auth": "workspace:*",
+    "@edforge/config": "workspace:*",
     "@edforge/date-utils": "workspace:*",
     "@edforge/i18n": "workspace:*",
     "@edforge/theme": "workspace:*",

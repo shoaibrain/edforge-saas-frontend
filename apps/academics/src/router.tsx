@@ -18,12 +18,12 @@
  */
 
 import {
-    createRouter,
     createRoute,
     createRootRoute,
     Outlet,
     redirect,
 } from '@tanstack/react-router'
+import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
@@ -470,7 +470,7 @@ const routeTree = rootRoute.addChildren([
  * Uses 'memory' history by default to behave well within Shell,
  * but syncs with browser URL if basepath allows.
  */
-export const router = createRouter({
+export const router = createRemoteRouter({
     routeTree,
     basepath: '/academics', // IMPORTANT: Matches Shell mount point
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="academics" />, // M0.5 — was () => null which hid cross-MFE nav bugs
