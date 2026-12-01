@@ -1,0 +1,25 @@
+// #717 B1 People on a phone. Runs in the phone projects (@phone). Remote route — requires served remotes.
+// Written with the slice; GitHub Actions is refused for billing, so this has not run in CI.
+
+import { test, expect } from '../../fixtures/test'
+import { mockPeopleApi } from '../../fixtures/people'
+import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+
+test.describe('Staff on a phone (P2)', () => {
+  test('rows grouped by job, a row pushes the person, no table or quick look @phone', async ({ page }) => {
+    await mockPeopleApi(page)
+    await page.goto('/people/staff')
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    await expect(page.getByRole('region', { name: /^Teachers · / })).toBeVisible()
+    await expectNoTable(page)
+    await expectNoHorizontalOverflow(page)
+    await expectFieldFontSize(page)
+    const anita = page.getByRole('link', { name: /Anita Gurung/ })
+    await expectTapTargets(anita)
+    await anita.click()
+    await expect(page).toHaveURL(/\/people\/staff\/staff-anita$/)
+    await page.goto('/people/staff')
+    await page.getByRole('button', { name: /Filters/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible()
+  })
+})

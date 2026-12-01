@@ -1,0 +1,95 @@
+/// <reference types="@testing-library/jest-dom" />
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
+import StaffDetailPage from '../../staff/detail'
+import { leave, roster, staff, stubPhone } from './phone'
+
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  search: {} as Record<string, unknown>,
+  detail: vi.fn(),
+  roles: vi.fn(),
+  security: vi.fn(),
+  invite: vi.fn(),
+  admin: true,
+}))
+
+vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search, { staffId: 'anita' }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => h.admin, usePermission: () => true }))
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-1', 'Hillside School']]) }) }))
+vi.mock('../../../hooks/usePeopleData', async () => ({
+  ...(await vi.importActual<object>('../../../hooks/usePeopleData')),
+  usePeopleRoster: () => (globalThis as { __roster?: unknown }).__roster,
+  useSchoolDays: () => [0, 1, 2, 3, 4, 5],
+}))
+vi.mock('../../../hooks', async () => ({
+  ...(await vi.importActual<object>('../../../hooks')),
+  useStaffDetail: () => h.detail(),
+  useStaffLeaveRequests: () => ({ data: [] }),
+  useUserRoles: () => h.roles(),
+}))
+vi.mock('../../../services/people.service', async () => ({
+  ...(await vi.importActual<object>('../../../services/people.service')),
+  peopleService: { getUserSecurity: () => h.security() },
+}))
+vi.mock('../../../services/staff.service', async () => ({
+  ...(await vi.importActual<object>('../../../services/staff.service')),
+  staffService: { sendInvitation: (id: string) => h.invite(id) },
+}))
+
+const anita = staff({ staffId: 'anita', firstName: 'Anita', lastSurname: 'Gurung', accessStatus: 'invited', hireDate: '2022-04-14' })
+const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StaffDetailPage /></QueryClientProvider>)
+
+describe('One person on a phone (P3, P4)', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.search = {}
+    h.admin = true
+    stubPhone()
+    ;(globalThis as { __roster?: unknown }).__roster = roster([anita], [leave({ leaveId: 'l1', staffId: 'anita', endDate: '2026-12-03' })])
+    h.detail.mockReturnValue({ data: anita, isLoading: false, isError: false, refetch: vi.fn() })
+    h.roles.mockReturnValue({ isSuccess: true, data: { userId: 'user-anita', globalRole: 'TenantUser', schoolRoles: [{ schoolId: 'school-1', role: 'Teacher', roles: ['Teacher', 'Parent'], grants: [{ role: 'Teacher', source: 'staff' }, { role: 'Parent', source: 'guardian' }] }] } })
+    h.security.mockResolvedValue({ mfaEnabled: false, lastLoginAt: null })
+    h.invite.mockResolvedValue({})
+  })
+
+  it('shows the person with a back to Staff, actions, set up and records, and no tab strip', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Anita Gurung' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Staff/ })).toHaveAttribute('href', '/people/staff')
+    expect(screen.getByText(/On sick leave until/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:9851000000')
+    expect(screen.getByRole('link', { name: 'Record leave' })).toHaveAttribute('href', '/people/leave?rec=true&who=anita')
+    expect(screen.getByRole('region', { name: /Set up · 2 of 4/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Records' })).getByRole('link', { name: /Sign-in and roles/ })).toHaveAttribute('href', '/people/staff/anita?tab=access')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('keeps Record leave for those who can open the form', () => {
+    h.admin = false
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Record leave' })).not.toBeInTheDocument()
+  })
+
+  it('separates the job from the sign-in roles and sends the invite again', async () => {
+    const user = userEvent.setup()
+    h.search = { tab: 'access' }
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and roles' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
+    const roles = screen.getByRole('region', { name: 'What they can open in EdForge' })
+    expect(within(roles).getByText('Teacher · from the job')).toBeInTheDocument()
+    expect(within(roles).getByText('Parent · from a guardian link')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'What they do at school' })).getByText('Job')).toBeInTheDocument()
+    expect(await screen.findByText('Two-step sign-in')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send again' }))
+    expect(h.invite).toHaveBeenCalledWith('user-anita')
+  })
+})

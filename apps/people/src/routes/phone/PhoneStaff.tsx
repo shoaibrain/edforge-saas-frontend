@@ -99,7 +99,7 @@ export function PhoneStaff() {
           renderRow={() => <MobileCardRow title="" />}
           state="empty"
           empty={{
-            title: all.length === 0 ? t('staffList.empty.none') : t('staffList.empty.filtered'),
+            title: all.length === 0 ? t('staffList.empty.none') : search.q ? t('staffList.empty.searched', { q: search.q }) : t('staffList.empty.filtered'),
             action: filterCount || search.q ? { label: t('staffList.empty.clear'), onPress: () => set({ q: undefined, chip: undefined, job: undefined, flag: undefined }) } : undefined,
           }}
         />
