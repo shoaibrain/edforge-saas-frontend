@@ -746,3 +746,59 @@ An independent review of revision 1 found 5 blockers, 8 majors and some minor po
 | **M7** Task quality: missing "done when" checks, oversized tasks, missing tasks | Every task has a done-when; CK-03, SY-02 and CA-13 split; RO-01a term mapping defined; EV-02 measurement defined; FL-01, QA-01..03, AN-01 and RB-01 added; AB-02 decoupled from CA-07 |
 | **M8** Closures shipped before anyone was told | NT-00 in M3 with CA-11; CA-14 closure banner; portal closures in CA-13a |
 | **Minors** `bsMonth` param; one GSI query per status; parents sent to the portal; `calendar` in `detectModuleFromPath` | CF-05, FN-01, §3.1 |
+
+---
+
+## 10. Edge cases (round 3)
+
+Added after HQ approved this plan (C-D5, C-D6, C-D8, C-D10; C-D9 overtaken because A2 and A3 merged). Boards N8–N12 are in [`mobile-prototypes/calendar/`](mobile-prototypes/calendar/README.md#round-3-edge-cases).
+
+### 10.1 Several period sets in one school
+
+PABSON schools run Lower (Grades 1–3, 10:00–2:30), Upper (4–10, 10:00–4:00) and a Fri set. Rules:
+
+- **One timeline, labelled rows.** A teacher's day (N8) and the portal day merge every set the person touches into one list in clock order. Each row carries a set tag ("Lower", "Upper") as text, never colour alone; Upper is the solid tag because more grades use it.
+- **Periods are named with their set** ("Upper P3"). Period numbers alone mean nothing across sets.
+- **Friday says so on the pill** ("Fri set") so a teacher isn't surprised by shorter periods.
+- **Overlaps are time-based.** Lower P3 11:35–12:15 and Upper P3 11:45–12:30 is a clash even though the numbers match. Show it inline under the first row, in words, with "Fix in the timetable". Real detection needs BE-CAL-1; until then the client may compute it from period times it already has, and must label it "possible overlap".
+- **Resource view gets "By period | By time"** (N9). By period stays the default when the school has one set; By time becomes the default when a day mixes sets. By time draws each set as a lane above the grid (breaks hatched) and places classes by real times.
+- **Schedule (agenda) line for a mixed day** reads "Lower and Upper periods", not one set.
+
+### 10.2 BS month lengths and year boundaries
+
+- **Every grid is built from `getBsMonthDays`, never 30.** 2083 has a 32-day Ashadh; 2084 has a 32-day Ashadh and a 29-day Poush.
+- **Month view keeps fixed weeks of 7.** Leading and trailing days from the next or previous month are dimmed. The first day of the next month is labelled with its month name ("1 Magh"), as N10's last cell shows.
+- **Titles state the AD span and the length** when it isn't 30 or 31 days: "Dec 17, 2027 – Jan 14, 2028 · 29 days".
+- **Year cards show each month's length and starting weekday** (N11), and bold the unusual lengths.
+- **Crossing the year** (Chaitra 2083 → Baisakh 2084) keeps the same view and puts "School year 2084 · Planning" in the title line until the year opens. Events from a year still in planning show only to people with `scheduling:edit`.
+- **Tests (CK-01):** Ashadh 2083 and 2084 (32), Poush 2084 (29), Chaitra 2083 → Baisakh 2084, and a week that crosses the year.
+
+### 10.3 Provisional holidays (C-D10)
+
+- **Every seeded holiday carries `source.status`** (`provisional` or `confirmed`; see issue shoaibrain/edforge#1603, SEED-01).
+- **Provisional is a mark plus a word.** Cells get an outline and a light hatch (N10). Lists and detail cards get the "Provisional" tag. Never colour alone, and never the amber used for warnings.
+- **The first provisional month shows one note** above the grid: "2084 holidays come from the panchang. Dates with this mark may move when the PABSON circular confirms them." It dismisses per person.
+- **Fixed BS dates count as confirmed** (New Year, Republic Day, Constitution Day, Prithvi Jayanti, Maghe Sankranti, Democracy Day). Lunar dates stay provisional until the circular.
+- **Confirming is a diff, not a silent overwrite** (N11):
+  - the planner shows "Confirmed set ready", what stays and what moves, and the effect on school days and exam weeks;
+  - schools apply it with one action, and TenantAdmin can apply it to all their schools;
+  - the school's own breaks are never touched.
+- **Counts and attendance treat a provisional closure as a closure.** Only its label differs.
+
+### 10.4 iPad split view and keyboard
+
+- **Width decides the layout, not the device:**
+
+  | Window width | Layout |
+  | --- | --- |
+  | ≥ 1024 | Desktop: sidebar visible |
+  | 768–1023, including iPad two-thirds Split View | Sidebar behind a toolbar button, the full toolbar, Week as the agenda (N12) |
+  | < 768, including iPad half and one-third Split View | The phone layout with the tab bar |
+
+  Resizing a split keeps the date, view and selection.
+- **Hardware keyboards on iPad** get the same shortcuts as desktop. Holding ⌘ shows the shortcut panel (N12), which the `?` key also opens on desktop.
+- **Shortcuts:**
+  - The §4.4 shortcuts stay the same.
+  - New for timetable editing: arrow keys move between classes, Return opens, **⇧M opens "Move to…"** (plain M stays Month), ⌫ deletes with undo, ⌘Z and ⇧⌘Z undo and redo.
+  - "Move to…" (N9) lists only valid slots first, then blocked ones with the reason, and is the keyboard path for every drag (CA-09, CAL-B3).
+- **Focus is always visible:** a 2 px ring with a gap, as on N9's focused class. Arrow-key focus skips breaks and empty slots unless the user is moving a class.

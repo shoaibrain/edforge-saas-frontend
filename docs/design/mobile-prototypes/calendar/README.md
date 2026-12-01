@@ -70,3 +70,20 @@ Boards for the [execution plan](../../edforge-calendar-execution-plan.md) §3 an
 - **N2 is a target, not M1 scope.** Until M4, Week and Day ship as the all-day lane plus a list of timed items (plan §0.8).
 - **N4's numbers come from the ledger** (ADR-04 `school-calendar`), never from counting day rows in the browser.
 - **N5's days and grades are read only** until BE-CAL-1 gives period sets a day and grade scope (M4).
+
+## Round 3: edge cases
+
+Boards for the [execution plan](../../edforge-calendar-execution-plan.md) §10. They answer HQ's edge-case questions after #731 was approved.
+
+| ID | Board | Size | Route | PNG | Plan |
+| --- | --- | --- | --- | --- | --- |
+| N8 | Teacher's day across two period sets: Lower and Upper rows in one clock-ordered list, each naming its set; Friday pill marked "Fri set"; a time overlap between Lower P3 and Upper P3 | 390 × 844 | `/people/staff/$id?tab=timetable` | `TeacherSets.png` | §10.1; CAL-B2, BE-CAL-1 |
+| N9 | Resource view **by time**: both sets drawn as lanes over a clock axis, teachers placed by real times, the overlap stacked and called out, keyboard focus and the "Move to…" list | 1440 × 900 | `/academics/timetable` | `ResourceSets.png` | §10.1, §10.4; CAL-B3 |
+| N10 | Poush 2084 on a phone: 29 days, Magh starting in the last cell, a provisional holiday (outlined and hatched, labelled), its detail card | 390 × 844 | `/calendar?view=month&date=2084-09-14` | `Poush2084Phone.png` | §10.2, §10.3; CA-02 |
+| N11 | School year 2084 in planning: 12 month cards with their lengths (Ashadh 32, Poush 29), confirmed vs provisional holidays, and the inspector that applies the confirmed set as a diff, across 3 schools | 1440 × 900 | `/academics/setup/year?year=2084` | `Year2084Planner.png` | §10.2, §10.3; SY-04, SEED-01 |
+| N12 | iPad in Split View at two thirds: the compact toolbar, the Calendars sidebar behind a button, and the held-⌘ shortcut panel | 1180 × 820 | `/calendar?view=week` | `IPadSplit.png` | §10.4; CA-10 |
+
+**Notes for round 3:**
+
+- **2084 lunar dates on N10 and N11 are placeholders.** SEED-01 supplies the real set; don't copy these dates into a seed or a test.
+- **N8 and N9 show the same overlap** (Bimala Karki, Lower P3 11:35–12:15 against Upper P3 11:45–12:30). Today's server doesn't flag it, because it compares period ids; BE-CAL-1 compares times.
