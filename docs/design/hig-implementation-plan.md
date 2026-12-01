@@ -114,7 +114,7 @@ Each pattern in the designs maps to one primitive. "F0b" means the primitive is 
 
 | Pattern in the designs | Primitive (`@edforge/ui`) | State | Used by |
 | --- | --- | --- | --- |
-| Page with large title, back, trailing action, bottom bar, loading/error | `MobilePageFrame` (`hig/MobilePageFrame.tsx:57`) | Exists; F0a adds `chrome`, `caption` and `hideTabBar` | every screen |
+| Page with large title, back, trailing action, bottom bar, loading/error | `MobilePageFrame` (`hig/MobilePageFrame.tsx:57`) | Exists; F0a adds `chrome`, `caption`, `hideTabBar`, `leading` (avatar or monogram beside the large title: P3, E4, G3) and `back.chevron` (`false` for a plain "Cancel": P6, T3b, G4) | every screen |
 | Grouped inset list with header and footer | `GroupedList` + `ListRow` (`hig/GroupedList.tsx:31,147`) | Exists (`footer` prop, `control` for a Switch) | G1–G6, S1, S2, S4, E4, P3, P4, M1 |
 | Long list with paging, empty and error states | `MobileCardList` + `MobileCardRow` (`hig/MobileCardRow.tsx:41,113`) | Exists | S3, S5, M2, M3, P2, E1 |
 | Search with a filter button | `SearchBar` + `FilterSheet` (`hig/SearchBar.tsx:35`, `hig/ChoiceSheets.tsx:97`) | Exists | S2, S3, M2, M3, P2 |
@@ -348,6 +348,9 @@ Each slice lists its screens, then per screen what to build (top to bottom, as i
 **2. Chrome API (C1, §1.3).**
 - **`MobilePageFrame`:**
   - It gets `chrome?: 'root' | 'pushed'`, `caption?: string` and `hideTabBar?: boolean`. `hideTabBar` defaults to true when `bottomBar` is set.
+  - It also gets two props Lane B asked for during B1:
+    - `leading?: ReactNode`, drawn left of the large title, top-aligned, with the title wrapping beside it. Ignored with `chrome: 'root'`.
+    - `back.chevron?: boolean` (default `true`). With `false` the control draws its label alone, still a 44 px target, for the plain "Cancel" in focused bars.
   - While mounted, it publishes `{ chrome, title, caption, hideTabBar }` on a new `phone-chrome` channel in `packages/config`. Use a stack, so nested frames restore the previous value on unmount.
   - With `chrome: 'root'`, it portals its `trailing` node into the shell's slot and does not draw its own bar or title.
 - **The shell honours it:**
