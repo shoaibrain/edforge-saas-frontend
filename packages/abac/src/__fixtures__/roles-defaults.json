@@ -22,7 +22,10 @@
         "branding:configure",
         "branding:view",
         "pdf-templates:view",
-        "gradelevels:*"
+        "gradelevels:*",
+        "exams:*",
+        "exam-scores:*",
+        "result-cards:*"
       ]
     },
     {
@@ -33,7 +36,7 @@
         "students:view,edit",
         "teachers:view,edit",
         "staff:view",
-        "grades:view,edit",
+        "grades:view,create,edit",
         "attendance:*",
         "enrollment:view,edit,export",
         "courses:view",
@@ -43,7 +46,10 @@
         "staff-assignments:view,create,edit",
         "employment-history:view",
         "billing:view,create,edit",
-        "gradelevels:view,edit"
+        "gradelevels:view,edit",
+        "exams:view,create,update,transition",
+        "exam-scores:enter",
+        "result-cards:view,update,publish"
       ]
     },
     {
@@ -52,11 +58,13 @@
         "calendar:view",
         "classwork:view",
         "students:view",
-        "grades:view,edit",
+        "grades:view,create,edit",
         "attendance:view,create,edit",
         "courses:view",
         "scheduling:view",
-        "gradelevels:view"
+        "gradelevels:view",
+        "exams:view",
+        "exam-scores:enter"
       ]
     },
     {

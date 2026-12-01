@@ -122,16 +122,20 @@ describe('serverDecides', () => {
 
 describe('exam pairs (wave 4)', () => {
   it('maps the frontend exam pairs onto the permissions the exam routes enforce', () => {
-    expect(serverDecides('exams', 'manage', ['Principal'], ['exams:update'])).toBe(true)
+    expect(serverDecides('exams', 'manage', ['VicePrincipal'], ['exams:transition'])).toBe(true)
+    expect(serverDecides('exams', 'manage', ['VicePrincipal'], ['exams:update'])).toBe(false)
     expect(serverDecides('exams', 'delete', ['Principal'], ['exams:update'])).toBe(false)
-    expect(serverDecides('exam-scores', 'edit', ['Teacher'], ['exams:update'])).toBe(true)
+    expect(serverDecides('exam-scores', 'edit', ['Teacher'], ['exam-scores:enter'])).toBe(true)
+    expect(serverDecides('exam-scores', 'edit', ['Teacher'], ['exams:update'])).toBe(false)
     expect(serverDecides('result-cards', 'approve', ['Principal'], ['result-cards:publish'])).toBe(true)
     expect(serverDecides('result-cards', 'edit', ['Principal'], ['result-cards:view'])).toBe(false)
   })
 
-  it('refuses every school role by default until the backend grants exam permissions (B1)', () => {
-    for (const [role, defaults] of serverDefaults) {
-      expect(serverDecides('exams', 'view', [role], defaults), role).toBe(false)
-    }
+  it('follows the B1 default grants: Teachers enter scores but cannot change an exam', () => {
+    const teacher = serverDefaults.get('Teacher') ?? []
+    expect(serverDecides('exams', 'view', ['Teacher'], teacher)).toBe(true)
+    expect(serverDecides('exam-scores', 'edit', ['Teacher'], teacher)).toBe(true)
+    expect(serverDecides('exams', 'edit', ['Teacher'], teacher)).toBe(false)
+    expect(serverDecides('exams', 'delete', ['VicePrincipal'], serverDefaults.get('VicePrincipal') ?? [])).toBe(false)
   })
 })

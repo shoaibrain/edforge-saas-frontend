@@ -305,12 +305,12 @@ describe('server permissions in the ABAC context', () => {
 
   function Gates() {
     const { isBootstrapping, setActiveSchool } = useShell()
-    const canRecord = usePermission('create', 'grades')
+    const canAdmit = usePermission('create', 'students')
     const canSeeStudents = usePermission('view', 'students')
     return (
       <div>
         <span data-testid="bootstrapping">{String(isBootstrapping)}</span>
-        <span data-testid="record">{String(canRecord)}</span>
+        <span data-testid="admit">{String(canAdmit)}</span>
         <span data-testid="students">{String(canSeeStudents)}</span>
         <button onClick={() => setActiveSchool('s-beta')}>switch</button>
       </div>
@@ -337,9 +337,9 @@ describe('server permissions in the ABAC context', () => {
     await waitFor(() => expect(tenantService.getSchools).toHaveBeenCalled())
     expect(screen.getByTestId('bootstrapping').textContent).toBe('true')
 
-    resolveSet(teacherSet(['students:view', 'grades:view', 'grades:edit', 'grades:create']))
+    resolveSet(teacherSet(['students:view', 'students:create']))
     await waitForResolution()
-    expect(screen.getByTestId('record').textContent).toBe('true')
+    expect(screen.getByTestId('admit').textContent).toBe('true')
     expect(screen.getByTestId('students').textContent).toBe('true')
   })
 
@@ -349,7 +349,7 @@ describe('server permissions in the ABAC context', () => {
     vi.mocked(tenantService.getMyPermissions).mockRejectedValue(new Error('500'))
     renderGates()
     await waitForResolution()
-    expect(screen.getByTestId('record').textContent).toBe('false')
+    expect(screen.getByTestId('admit').textContent).toBe('false')
     expect(screen.getByTestId('students').textContent).toBe('true')
   })
 

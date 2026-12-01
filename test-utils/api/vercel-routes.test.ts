@@ -40,7 +40,6 @@ function resolvePath(path: string): { headers: Record<string, string>; route: Ro
   return { headers, route: undefined }
 }
 
-const NO_CACHE = 'no-cache, no-store, must-revalidate'
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const CSP = {
   'default-src': ["'self'"],
@@ -87,14 +86,22 @@ describe('vercel.json routes', () => {
   })
 
   it.each([
-    ['/remotes/finance/remoteEntry.js', NO_CACHE],
-    ['/remotes/people/mf-manifest.json', NO_CACHE],
-    ['/remotes/finance/static/js/async/12.ab12cd34.js', IMMUTABLE],
-    ['/remotes/finance/static/css/main.ab12cd34.css', IMMUTABLE],
-    ['/static/js/main.ab12cd34.js', IMMUTABLE],
-    ['/static/js/async/lib-react.ab12cd34.js', IMMUTABLE],
-  ])('%s gets Cache-Control %s', (path, value) => {
-    expect(resolvePath(path).headers['Cache-Control']).toBe(value)
+    '/static/js/index.ab12cd34.js',
+    '/static/js/async/lib-react.ab12cd34.js',
+    '/static/css/index.ab12cd34.css',
+    '/static/font/inter.ab12cd34.woff2',
+  ])('%s gets the immutable Cache-Control', (path) => {
+    expect(resolvePath(path).headers['Cache-Control']).toBe(IMMUTABLE)
+  })
+
+  it('serves one SPA: no /remotes routes, the /api proxy, then the filesystem, then the index.html fallback', () => {
+    expect(routes.some((r) => /remotes|remoteEntry|mf-manifest/.test(r.src ?? ''))).toBe(false)
+    const api = routes.findIndex((r) => r.src === '/api/(.*)')
+    const fs = routes.findIndex((r) => r.handle === 'filesystem')
+    expect(routes[api].dest).toBe('${API_BASE_URL}/$1')
+    expect(fs).toBeGreaterThan(api)
+    expect(routes.at(-1)).toEqual({ src: '/(.*)', dest: '/index.html' })
+    expect(resolvePath('/academics/students').route?.dest).toBe('/index.html')
   })
 
   it.each(['/', '/finance/payments', '/people/staff/abc', '/settings/account', '/index.html'])(

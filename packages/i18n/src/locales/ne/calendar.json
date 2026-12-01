@@ -142,7 +142,18 @@
     "noSchool": "वर्ष हेर्न शीर्षकमा विद्यालय छान्नुहोस्।",
     "noAccess": "तपाईं यो विद्यालयको वर्ष बदल्न सक्नुहुन्न। प्रधानाध्यापक वा संस्थाका प्रशासकलाई सोध्नुहोस्।",
     "noYears": "यो विद्यालयको अझै शैक्षिक वर्ष छैन।",
-    "loadFailed": "शैक्षिक वर्ष खुल्न सकेन।"
+    "loadFailed": "शैक्षिक वर्ष खुल्न सकेन।",
+    "closed": "बन्द",
+    "examDays": "परीक्षा दिन",
+    "lengthStarts": "{{length}} · {{weekday}} देखि",
+    "closedCount_one": "{{n}} दिन बन्द",
+    "closedCount_other": "{{n}} दिन बन्द",
+    "examCount_one": "{{n}} परीक्षा दिन",
+    "examCount_other": "{{n}} परीक्षा दिन",
+    "toGo": "{{n}} बाँकी",
+    "terms_one": "{{n}} सत्र",
+    "terms_other": "{{n}} सत्र",
+    "viewTitle": "शैक्षिक वर्ष {{year}}"
   },
   "periods": {
     "title": "घण्टी र बेल",
@@ -249,19 +260,6 @@
   "week": {
     "allDay": "दिनभर",
     "noAllDay": "यो हप्ता दिनभरको केही छैन"
-  },
-  "year": {
-    "title": "शैक्षिक वर्ष {{year}}",
-    "closed": "बन्द",
-    "examDays": "परीक्षा दिन",
-    "lengthStarts": "{{length}} · {{weekday}} देखि",
-    "closedCount_one": "{{n}} दिन बन्द",
-    "closedCount_other": "{{n}} दिन बन्द",
-    "examCount_one": "{{n}} परीक्षा दिन",
-    "examCount_other": "{{n}} परीक्षा दिन",
-    "toGo": "{{n}} बाँकी",
-    "terms_one": "{{n}} सत्र",
-    "terms_other": "{{n}} सत्र"
   },
   "keys": {
     "title": "किबोर्ड सर्टकट",

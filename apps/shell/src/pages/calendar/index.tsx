@@ -197,7 +197,7 @@ export default function CalendarPage() {
       : view === 'day'
         ? text.bsDay(selectedAd)
         : view === 'year'
-          ? t('year.title', { year: text.n(date.year) })
+          ? t('year.viewTitle', { year: text.n(date.year) })
           : text.monthYear(month.year, month.month)
   const headingLine =
     view === 'week'
