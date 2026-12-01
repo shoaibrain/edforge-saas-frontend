@@ -10,8 +10,7 @@ import { apiGet } from '../lib/api'
 
 export const portalCalendarKeys = {
   all: ['portal-calendar-dates'] as const,
-  list: (schoolId: string, yearId: string, month?: string) =>
-    [...portalCalendarKeys.all, schoolId, yearId, month].filter(Boolean) as string[],
+  list: (schoolId: string, yearId: string, from: string, to: string) => [...portalCalendarKeys.all, schoolId, yearId, from, to],
 }
 
 export interface CalendarDate {
@@ -29,24 +28,15 @@ export interface CalendarDateListResponse {
   total: number
 }
 
-export function usePortalCalendarDates(
-  schoolId: string,
-  yearId: string,
-  options?: { month?: string; startDate?: string; endDate?: string }
-) {
+export function usePortalCalendarDates(schoolId: string, yearId: string, range: { from: string; to: string }) {
   return useQuery({
-    queryKey: portalCalendarKeys.list(schoolId, yearId, options?.month),
+    queryKey: portalCalendarKeys.list(schoolId, yearId, range.from, range.to),
     queryFn: () =>
-      // Calendar dates live on the identity service at /schools/:schoolId/calendar-dates
-      apiGet<CalendarDateListResponse>(
-        `/schools/${schoolId}/calendar-dates`,
-        {
-          academicYearId: yearId,
-          ...(options?.month && { month: options.month }),
-          ...(options?.startDate && { startDate: options.startDate }),
-          ...(options?.endDate && { endDate: options.endDate }),
-        }
-      ),
+      apiGet<CalendarDateListResponse>(`/schools/${schoolId}/calendar-dates`, {
+        academicYearId: yearId,
+        from: range.from,
+        to: range.to,
+      }),
     enabled: !!schoolId && !!yearId,
     staleTime: 5 * 60 * 1000,
   })

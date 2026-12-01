@@ -40,6 +40,7 @@ export type Resource =
   | 'classes'
   | 'classrooms'
   | 'calendar'
+  | 'classwork'
   | 'attendance'
   | 'enrollment'
   | 'assessments'
@@ -143,6 +144,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     classes: ['view', 'create', 'edit', 'delete', 'manage'],
     classrooms: ['view', 'create', 'edit', 'delete', 'manage'],
     calendar: ['view', 'create', 'edit', 'manage'],
+    classwork: ['view'],
     attendance: ['view', 'create', 'edit', 'manage', 'export'],
     enrollment: ['view', 'create', 'edit', 'delete', 'manage', 'approve'],
     assessments: ['view', 'create', 'edit', 'delete', 'manage'],
@@ -216,6 +218,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     classes: ['view', 'edit'],
     classrooms: ['view', 'edit'],
     calendar: ['view', 'edit'],
+    classwork: ['view'],
     attendance: ['view', 'create', 'edit', 'manage', 'export'],
     enrollment: ['view', 'edit'],
     assessments: ['view', 'edit'],
@@ -256,6 +259,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     classes: ['view'],
     classrooms: ['view'],
     calendar: ['view'],
+    classwork: ['view'],
     attendance: ['view', 'create', 'edit'],
     assessments: ['view', 'create', 'edit'],
     gradebook: ['view', 'create', 'edit'],
@@ -316,6 +320,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     students: ['view'],
     teachers: ['view'],
     calendar: ['view'],
+    classwork: ['view'],
     guardians: ['view'],
     parents: ['view'],
     departments: ['view'],
@@ -354,6 +359,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     classes: ['view'],
     classrooms: ['view'],
     calendar: ['view'],
+    classwork: ['view'],
     attendance: ['view'],
     scheduling: ['view'],
     guardians: ['view'],
@@ -373,9 +379,9 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     students: ['view'],
     courses: ['view'],
     calendar: ['view'],
+    classwork: ['view'],
     grades: ['view'],
     attendance: ['view'],
-    scheduling: ['view'],
     enrollment: ['view'],
     'student-portal': ['view'],
     'student-portal:grades': ['view'],
@@ -389,9 +395,9 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     students: ['view'],
     courses: ['view'],
     calendar: ['view'],
+    classwork: ['view'],
     grades: ['view'],
     attendance: ['view'],
-    scheduling: ['view'],
     enrollment: ['view'],
     'parent-portal': ['view'],
     'parent-portal:grades': ['view'],

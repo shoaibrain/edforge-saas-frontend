@@ -55,7 +55,6 @@ export async function getCalendarDates(
     academicYearId: string
     startDate?: string
     endDate?: string
-    month?: number
     eventType?: string
     isInstructionalDay?: boolean
     limit?: number
@@ -127,12 +126,17 @@ export interface GenerateCalendarResult {
   sessions: Array<{ sessionId: string; sessionName: string; instructionalDays: number }>
 }
 
+/** The server resolves the school week from the school's configuration (#1604 CF-01). */
+export type GenerateCalendarBody = Pick<GenerateCalendarDto, 'startDate' | 'endDate' | 'holidays'> & {
+  mode?: GenerateCalendarDto['mode']
+}
+
 export async function generateCalendar(
   schoolId: string,
   yearId: string,
-  data: GenerateCalendarDto
+  data: GenerateCalendarBody
 ): Promise<GenerateCalendarResult> {
-  return apiPost<GenerateCalendarResult, GenerateCalendarDto>(
+  return apiPost<GenerateCalendarResult, GenerateCalendarBody>(
     `/schools/${schoolId}/academic-years/${yearId}/generate-calendar`,
     data
   )

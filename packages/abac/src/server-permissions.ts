@@ -36,6 +36,8 @@ const FINANCE_STAFF_ROLES: readonly SchoolRole[] = ['Principal', 'VicePrincipal'
 export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
   students: { actions: pairs('students', ['view', 'create', 'edit', 'delete']) },
   scheduling: { actions: pairs('scheduling', ['view', 'create', 'edit', 'delete']) },
+  calendar: { actions: pairs('calendar', ['view', 'edit']) },
+  classwork: { actions: pairs('classwork', ['view']) },
   attendance: { actions: pairs('attendance', ['view', 'create', 'edit', 'export']) },
   courses: { actions: pairs('courses', ['view', 'create', 'edit', 'delete']) },
   grades: { actions: pairs('grades', ['view', 'create', 'edit', 'delete']) },

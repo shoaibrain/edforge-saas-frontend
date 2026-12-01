@@ -3,6 +3,8 @@
     {
       "role": "Principal",
       "permissions": [
+        "calendar:view,edit",
+        "classwork:view",
         "students:*",
         "teachers:*",
         "staff:*",
@@ -26,6 +28,8 @@
     {
       "role": "VicePrincipal",
       "permissions": [
+        "calendar:view,edit",
+        "classwork:view",
         "students:view,edit",
         "teachers:view,edit",
         "staff:view",
@@ -45,6 +49,8 @@
     {
       "role": "Teacher",
       "permissions": [
+        "calendar:view",
+        "classwork:view",
         "students:view",
         "grades:view,edit",
         "attendance:view,create,edit",
@@ -56,6 +62,7 @@
     {
       "role": "Accountant",
       "permissions": [
+        "calendar:view",
         "students:view",
         "billing:*",
         "payroll:view",
@@ -66,6 +73,8 @@
     {
       "role": "Staff",
       "permissions": [
+        "calendar:view",
+        "classwork:view",
         "students:view",
         "attendance:view",
         "scheduling:view",
@@ -76,6 +85,8 @@
     {
       "role": "Counselor",
       "permissions": [
+        "calendar:view",
+        "classwork:view",
         "students:view",
         "special-programs:*",
         "scheduling:view"
@@ -84,6 +95,7 @@
     {
       "role": "Nurse",
       "permissions": [
+        "calendar:view",
         "students:view",
         "health-records:*"
       ]
@@ -91,6 +103,8 @@
     {
       "role": "Student",
       "permissions": [
+        "calendar:view",
+        "classwork:view",
         "student-portal:grades",
         "student-portal:attendance",
         "student-portal:schedule",
@@ -98,7 +112,6 @@
         "students:view",
         "grades:view",
         "attendance:view",
-        "scheduling:view",
         "courses:view",
         "enrollment:view",
         "billing:view"
@@ -107,6 +120,8 @@
     {
       "role": "Parent",
       "permissions": [
+        "calendar:view",
+        "classwork:view",
         "parent-portal:grades",
         "parent-portal:attendance",
         "parent-portal:schedule",
@@ -114,7 +129,6 @@
         "students:view",
         "grades:view",
         "attendance:view",
-        "scheduling:view",
         "courses:view",
         "enrollment:view",
         "billing:view"

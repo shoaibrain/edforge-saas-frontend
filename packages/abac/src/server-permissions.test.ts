@@ -46,7 +46,6 @@ describe('ROLE_PERMISSIONS vs GET /roles/defaults', () => {
         "analytics:financial",
         "announcements",
         "assessments",
-        "calendar",
         "classes",
         "classrooms",
         "communications",
