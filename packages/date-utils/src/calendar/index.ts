@@ -2,6 +2,7 @@
 export { bsMonthMatrix, type CalendarCell } from './month-matrix'
 export { schoolWeek, type SchoolWeekDay } from './school-week'
 export { bsRange, rangeKey, type IsoRange } from './range'
+export { weekDays } from './week'
 export { layoutAllDay, type AllDayItem, type AllDaySegment, type AllDayWeek } from './all-day-layout'
 export {
   periodDay,

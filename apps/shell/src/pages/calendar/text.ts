@@ -1,7 +1,7 @@
 /** Words and BS date parts the calendar pages share (#717 CA-02, CA-05). */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { bsMonthName, bsOf, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, bsOf, localDigits, weekdayName } from '@edforge/date-utils'
 import type { NonInstructionalReason, SourceWords } from '../../lib/calendar/source'
 
 export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
@@ -33,9 +33,29 @@ export function usePageText() {
       }
       return t('span.twoMonths', { from: bsDay(start, false), to: bsDay(end, false) })
     }
+    /** "Dec 1", or "Dec 1, 2026". */
+    const adDay = (iso: string, withYear = false) => {
+      const text = `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`
+      return withYear ? `${text}, ${n(iso.slice(0, 4))}` : text
+    }
+    /** "Nov 29 – Dec 5, 2026", with both years when the span crosses the AD new year. */
+    const adSpan = (start: string, end: string) =>
+      t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
+    /** "14 – 20 Mangsir 2083", "28 Mangsir – 4 Poush 2083", "28 Chaitra 2083 – 3 Baisakh 2084". */
+    const weekTitle = (start: string, end: string) => {
+      const a = bsOf(start)
+      const b = bsOf(end)
+      if (!a || !b) return ''
+      if (a.year !== b.year) return t('weekTitle.twoYears', { from: bsDay(start), to: bsDay(end) })
+      if (a.month !== b.month) return t('weekTitle.twoMonths', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
+      return t('weekTitle.sameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang), year: n(a.year) })
+    }
     return {
       t,
       lang,
+      adDay,
+      adSpan,
+      weekTitle,
       ne,
       n,
       words,

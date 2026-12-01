@@ -121,26 +121,27 @@ const any = (layers: readonly LayerId[], ...ids: LayerId[]) => ids.some((id) => 
 
 /** `lang` keys the reads whose items carry words ("Marks due · Term 3"). */
 export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource {
-  return {
+  const source: CalendarSource = {
     version: 'v1',
+    ledger(schoolId, range) {
+      return {
+        key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range)],
+        layers: ['closures'],
+        staleTime: FIVE_MINUTES,
+        fetch: async (signal) => {
+          const res = await orEmpty(
+            apiGet<SchoolCalendarResponseDto | null>('/academics/attendance/school-calendar', { schoolId, from: range.start, to: range.end }, { signal }),
+            null,
+          )
+          return res ? ledgerChunk(res) : {}
+        },
+      }
+    },
     reads(schoolId, range, layers) {
       const reads: SourceRead[] = []
       const key = rangeKey(schoolId, range)
-      if (layers.includes('closures')) {
-        // The ledger also gives the school week and the range's school days for the toolbar.
-        reads.push({
-          key: ['calendar', 'v1', 'ledger', schoolId, key],
-          layers: ['closures'],
-          staleTime: FIVE_MINUTES,
-          fetch: async (signal) => {
-            const res = await orEmpty(
-              apiGet<SchoolCalendarResponseDto | null>('/academics/attendance/school-calendar', { schoolId, from: range.start, to: range.end }, { signal }),
-              null,
-            )
-            return res ? ledgerChunk(res) : {}
-          },
-        })
-      }
+      // The ledger also gives the school week and the range's school days for the toolbar.
+      if (layers.includes('closures')) reads.push(source.ledger(schoolId, range))
       if (any(layers, 'events', 'staff', 'closures', 'terms')) {
         reads.push({
           key: ['calendar', 'v1', 'blocks', schoolId, key],
@@ -160,4 +161,5 @@ export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource 
       return reads
     },
   }
+  return source
 }

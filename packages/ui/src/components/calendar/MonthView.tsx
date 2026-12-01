@@ -4,6 +4,11 @@
  * by `layoutAllDay`; timed items as chips; "+N more" when a day overflows; the
  * weekly day off quieter, never hidden. Data comes in props only.
  *
+ * Every month has its real length (29 to 32 days, §10.2) in fixed weeks of
+ * seven: days of the months either side are dimmed, and the next month's
+ * first day carries its name ("1 Magh", N10). A provisional closure (§10.3)
+ * is outlined and hatched, with the word.
+ *
  * Keyboard: roving focus on the day numbers; arrows move a day or a week,
  * Home/End go to the week's ends, PageUp/PageDown change month.
  */
@@ -18,7 +23,7 @@ import {
 } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
 import { EventChip } from './EventChip'
-import { useCalendarKitText, type CalendarEvent } from './kit'
+import { PROVISIONAL_CLASSES, useCalendarKitText, type CalendarEvent } from './kit'
 
 export interface MonthViewProps {
   /** BS year and month (1–12). */
@@ -157,6 +162,7 @@ export function MonthView({
         ad: text.adDay(c.ad, true),
       }),
       closure && text.t('month.closedNamed', '{{name}} · closed', { name: closure.title }),
+      closure?.provisional && text.provisional(),
       count > 0 && text.n(count),
     ]
       .filter(Boolean)
@@ -210,6 +216,7 @@ export function MonthView({
                     aria-selected={c.inMonth ? isSelected : undefined}
                     data-day={c.ad}
                     data-closed={closure ? '' : undefined}
+                    data-provisional={closure?.provisional ? '' : undefined}
                     onClick={() => c.inMonth && onSelectDay?.(c.ad, c)}
                     className={cn(
                       'flex min-h-[7.5rem] min-w-0 flex-col gap-1 border-b border-[rgb(var(--cal-separator))] px-1.5 pb-1.5 pt-1',
@@ -219,6 +226,7 @@ export function MonthView({
                         : closure || !c.inMonth
                           ? 'bg-[rgb(var(--cal-closed-fill))]'
                           : 'bg-[rgb(var(--background-primary))]',
+                      closure?.provisional && PROVISIONAL_CLASSES,
                     )}
                   >
                     <div className="flex items-start justify-between gap-1 px-1">
@@ -257,7 +265,7 @@ export function MonthView({
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}
                       >
-                        {text.adDay(c.ad)}
+                        {!c.inMonth && c.bs.day === 1 ? text.month(c.bs.month) : text.adDay(c.ad)}
                       </span>
                     </div>
                     {/* allow-presentation-style: room for this week's all-day lanes, drawn in the overlay below */}
@@ -266,6 +274,11 @@ export function MonthView({
                       <p className="m-0 truncate px-1 text-sm font-medium text-[rgb(var(--cal-closed-text))]">
                         {text.t('month.closedNamed', '{{name}} · closed', { name: closure.title })}
                       </p>
+                    )}
+                    {closure?.provisional && (
+                      <span className="mx-1 self-start rounded border border-current px-1 text-sm font-medium leading-4 text-[rgb(var(--text-secondary))]">
+                        {text.provisional()}
+                      </span>
                     )}
                     {!closure && off && c.inMonth && dayTimed.length === 0 && coveredLanes === 0 && (
                       <p className="m-0 px-1 text-sm text-[rgb(var(--text-tertiary))]">{text.t('month.dayOff', 'Day off')}</p>

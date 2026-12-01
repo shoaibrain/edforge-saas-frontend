@@ -252,6 +252,14 @@ export {
   MonthView,
   EventChip,
   CALENDAR_ROLE_CLASSES,
+  CALENDAR_PROVISIONAL_CLASSES,
+  WeekView,
+  DayView,
+  YearView,
+  KeyboardHelp,
+  useCalendarKeyboard,
+  isTypingTarget,
+  PEEK_DELAY,
   AgendaList,
   DayPills,
   PeriodList,
@@ -284,6 +292,13 @@ export {
   type CalendarEvent,
   type CalendarRole,
   type CalendarView,
+  type WeekViewProps,
+  type DayViewProps,
+  type YearViewProps,
+  type YearMonthInfo,
+  type YearDayMarks,
+  type KeyboardHelpProps,
+  type CalendarKeyboardHandlers,
 } from './components/calendar'
 
 // Portal Primitives

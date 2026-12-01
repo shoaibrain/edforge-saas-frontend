@@ -1,4 +1,4 @@
-// spec: #717 CA-01, CA-02, CA-05, CA-06 (calendar execution plan §3.1, §4.1, §4.2; boards N6, N7)
+// spec: #717 CA-01–CA-06 (calendar execution plan §3.1, §4.1, §4.2, §10.2; boards N6, N7, N10)
 // seed: e2e/tests/seed.spec.ts
 //
 // Phones: /calendar is a pushed screen with the tab bar, opening in Schedule;
@@ -65,6 +65,35 @@ test.describe('Calendar on a phone — principal', () => {
     await page.goto('/calendar')
     await page.getByRole('button', { name: 'Calendars' }).click()
     await expect(page.getByRole('dialog', { name: 'Calendars' }).getByRole('switch', { name: 'Staff days' })).not.toBeChecked()
+  })
+})
+
+test.describe('Calendar on a phone — Day and Year', () => {
+  test.use({ role: 'Principal' })
+
+  test('Schedule | Day | Month; Day shows the day with its status @phone', async ({ page }) => {
+    await openCalendar(page, '?view=month')
+    const views = page.getByRole('group', { name: 'View' })
+    await expect(views.getByRole('button')).toHaveText(['Schedule', 'Day', 'Month'])
+    await views.getByRole('button', { name: 'Day' }).click()
+    await expect(page).toHaveURL(/view=day/)
+    await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('the month title opens the Year; a month card opens that month @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await openCalendar(page, '?view=month&date=2084-09-14')
+    await expect(page.getByText(/^Dec 17, 2027 – Jan 14, 2028 · 29 days/)).toBeVisible()
+    await page.getByRole('button', { name: /^Poush 2084, show the year$/ }).click()
+    await expect(page).toHaveURL(/view=year/)
+    const poush = page.getByRole('region', { name: 'Poush 2084' })
+    await expect(poush.getByText(/^29 days · starts/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ashadh 2084' }).getByText(/^32 days/)).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await poush.getByRole('button', { name: 'Poush 2084' }).click()
+    await expect(page).toHaveURL(/view=month/)
+    await expect(page).toHaveURL(/date=2084-09-/)
   })
 })
 

@@ -85,6 +85,7 @@ export {
   bsMonthMatrix,
   bsRange,
   rangeKey,
+  weekDays,
   layoutAllDay,
   schoolWeek,
   periodDay,

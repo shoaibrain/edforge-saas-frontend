@@ -6,7 +6,7 @@
  */
 import { isValidBSDate } from '@edforge/date-utils'
 
-export const CALENDAR_VIEWS = ['month', 'schedule'] as const
+export const CALENDAR_VIEWS = ['day', 'week', 'month', 'year', 'schedule'] as const
 export type CalendarPageView = (typeof CALENDAR_VIEWS)[number]
 
 export const LAYER_IDS = ['events', 'closures', 'terms', 'staff'] as const

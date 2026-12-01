@@ -1,13 +1,16 @@
 /**
  * CalendarToolbar — Today, ‹ ›, the title and the view switcher (#717 CK-03a,
  * N1). For a BS month the title is "Mangsir 2083" and the line under it
- * "Nov 16 – Dec 15, 2026 · Term 3 · 25 school days"; `title`/`subtitle`
- * override them for other views. Search goes in the `search` slot.
+ * "Nov 16 – Dec 15, 2026 · Term 3 · 25 school days", with the month's length
+ * when it is not 30 or 31 days ("Dec 17, 2027 – Jan 14, 2028 · 29 days",
+ * §10.2); `title`/`subtitle` override them for other views. Search goes in
+ * the `search` slot. The page announces changes in its own live region.
  */
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { SegmentedControl } from '../Tabs'
+import { getDaysInBSMonth } from '@edforge/date-utils'
 import { useCalendarKitText, type CalendarView } from './kit'
 
 export interface CalendarToolbarProps {
@@ -52,9 +55,15 @@ export function CalendarToolbar({
 }: CalendarToolbarProps) {
   const text = useCalendarKitText()
   const heading = title ?? (month ? text.monthYear(month.year, month.month) : null)
+  const length = month ? getDaysInBSMonth(month.year, month.month) : 0
   const line =
     subtitle ??
-    [month && text.adRange(month.year, month.month), term, schoolDays != null && text.schoolDays(schoolDays)]
+    [
+      month && text.adRange(month.year, month.month),
+      month && length !== 30 && length !== 31 && text.monthLength(length),
+      term,
+      schoolDays != null && text.schoolDays(schoolDays),
+    ]
       .filter(Boolean)
       .join(' · ')
   const navButton = cn(
@@ -84,7 +93,7 @@ export function CalendarToolbar({
       </div>
       <div className="min-w-0 flex-1">
         {heading && (
-          <h1 aria-live="polite" className="m-0 truncate text-2xl font-bold leading-tight text-[rgb(var(--text-primary))]">
+          <h1 className="m-0 truncate text-2xl font-bold leading-tight text-[rgb(var(--text-primary))]">
             {heading}
           </h1>
         )}

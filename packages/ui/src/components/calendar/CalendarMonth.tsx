@@ -265,7 +265,7 @@ export function CalendarMonth({
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}
                       >
-                        {text.ad(c.ad)}
+                        {!c.inMonth && c.bs.day === 1 ? text.month(c.bs.month) : text.ad(c.ad)}
                       </span>
                     )}
                     {(m?.staff || m?.event) && (

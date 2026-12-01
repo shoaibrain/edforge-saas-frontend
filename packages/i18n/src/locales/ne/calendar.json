@@ -51,7 +51,8 @@
     "moreLabel_one": "{{day}} मा थप {{n}} कुरा",
     "moreLabel_other": "{{day}} मा थप {{n}} कुरा",
     "continues": "जारी",
-    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+    "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
+    "showYear": "{{month}}, वर्ष देखाउनुहोस्"
   },
   "closed": {
     "holiday": "बिदा",
@@ -73,7 +74,9 @@
     "schoolDay": "विद्यालय दिन",
     "schoolDayNothing": "विद्यालय दिन · आज अरू केही छैन",
     "nothing": "यो दिन केही छैन",
-    "outsideYear": "शैक्षिक वर्षबाहिर"
+    "outsideYear": "शैक्षिक वर्षबाहिर",
+    "schoolDayOf": "{{total}} मध्ये विद्यालय दिन {{n}}",
+    "closedNamed": "बन्द: {{name}}"
   },
   "schedule": {
     "empty": "यी महिनामा अहिलेसम्म केही छैन",
@@ -94,5 +97,44 @@
   },
   "loading": "लोड हुँदैछ…",
   "noSchool": "पात्रो हेर्न विद्यालय छान्नुहोस्।",
-  "noLayers": "यस विद्यालयमा तपाईंको भूमिकाले देखाउने पात्रो छैन।"
+  "noLayers": "यस विद्यालयमा तपाईंको भूमिकाले देखाउने पात्रो छैन।",
+  "monthLength_one": "{{n}} दिन",
+  "monthLength_other": "{{n}} दिन",
+  "provisional": "अस्थायी",
+  "announce": "{{view}} · {{title}}",
+  "weekTitle": {
+    "sameMonth": "{{from}} – {{to}} {{month}} {{year}}",
+    "twoMonths": "{{from}} – {{to}} {{year}}",
+    "twoYears": "{{from}} – {{to}}"
+  },
+  "week": {
+    "allDay": "दिनभर",
+    "noAllDay": "यो हप्ता दिनभरको केही छैन"
+  },
+  "year": {
+    "title": "शैक्षिक वर्ष {{year}}",
+    "closed": "बन्द",
+    "examDays": "परीक्षा दिन",
+    "lengthStarts": "{{length}} · {{weekday}} देखि",
+    "closedCount_one": "{{n}} दिन बन्द",
+    "closedCount_other": "{{n}} दिन बन्द",
+    "examCount_one": "{{n}} परीक्षा दिन",
+    "examCount_other": "{{n}} परीक्षा दिन",
+    "toGo": "{{n}} बाँकी",
+    "terms_one": "{{n}} सत्र",
+    "terms_other": "{{n}} सत्र"
+  },
+  "keys": {
+    "title": "किबोर्ड सर्टकट",
+    "calendar": "पात्रो",
+    "today": "आज",
+    "dayWeekMonth": "दिन · हप्ता · महिना",
+    "yearSchedule": "वर्ष · तालिका",
+    "nextPrevious": "अर्को · अघिल्लो",
+    "search": "खोज",
+    "help": "सर्टकट",
+    "close": "बन्द गर्नुहोस्",
+    "closePanel": "सर्टकट बन्द गर्नुहोस्",
+    "footer": "यो हेर्न ⌘ थिचिराख्नुहोस्। कुनै खानामा लेख्दा अक्षर कुञ्जीले केही गर्दैनन्।"
+  }
 }
