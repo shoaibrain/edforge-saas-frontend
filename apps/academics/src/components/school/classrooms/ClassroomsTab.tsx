@@ -73,7 +73,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }
@@ -85,7 +85,7 @@ function seg(on: boolean): string {
   )
 }
 
-const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
+const GO = 'text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function ClassroomsTab() {
   const { t } = useAcademicsI18n()
@@ -393,7 +393,7 @@ export function ClassroomsTab() {
       {view === 'class' && rows.length > 0 && <ColourKey t={t} termName={termName} />}
 
       {view === 'list' && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--tint-ink))]">
           <span>{t('school.classrooms.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={printRosters} isLoading={printing} disabled={printing}>
@@ -421,7 +421,7 @@ export function ClassroomsTab() {
         </div>
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true">
             <School className="h-6 w-6" />
           </span>
           <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: yearName })}</p>
@@ -520,16 +520,16 @@ function GradeMismatches({ schoolId, yearId, t }: { schoolId: string; yearId: st
 }
 
 const LEGEND_TODAY: { key: string; cls: string }[] = [
-  { key: 'taken', cls: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' },
-  { key: 'inProgressKey', cls: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' },
-  { key: 'notTaken', cls: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' },
+  { key: 'taken', cls: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
+  { key: 'inProgressKey', cls: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
+  { key: 'notTaken', cls: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
   { key: 'off', cls: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
 ]
 
 const LEGEND_SEATS: { key: string; cls: string }[] = [
-  { key: 'filling', cls: 'bg-[rgb(var(--crayon-violet))]' },
-  { key: 'full', cls: 'bg-[rgb(var(--crayon-orange))]' },
-  { key: 'low', cls: 'bg-[rgb(var(--crayon-gold))]' },
+  { key: 'filling', cls: 'bg-[rgb(var(--tint))]' },
+  { key: 'full', cls: 'bg-[rgb(var(--state-warning-fg))]' },
+  { key: 'low', cls: 'bg-[rgb(var(--state-warning-fg))]' },
 ]
 
 function ColourKey({ t, termName }: { t: (k: string, v?: Record<string, unknown>) => string; termName: string }) {
@@ -561,9 +561,9 @@ function ColourKey({ t, termName }: { t: (k: string, v?: Record<string, unknown>
 }
 
 const NOTE_TONE = {
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  violet: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
 } as const
 
 function Notes({ rows, todayKind, t }: { rows: ClassroomRow[]; todayKind: string; t: (k: string, v?: Record<string, unknown>) => string }) {

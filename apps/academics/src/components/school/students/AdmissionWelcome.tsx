@@ -45,7 +45,7 @@ export function AdmissionWelcome({
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-5" role="status" aria-live="polite">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]" aria-hidden="true">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]" aria-hidden="true">
             <Check className="h-8 w-8" />
           </span>
           <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.welcome.title', { name: first })}</h1>
@@ -56,15 +56,15 @@ export function AdmissionWelcome({
         </div>
 
         <ul className="flex flex-col gap-2 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4 text-sm" aria-label={t('school.students.welcome.made')}>
-          <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />{t('school.students.welcome.enrolled', { grade: gradeName(student.grade, t) })}</li>
+          <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />{t('school.students.welcome.enrolled', { grade: gradeName(student.grade, t) })}</li>
           {student.familyName && (
-            <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />{t('school.students.welcome.family', { family: student.familyName, siblings: student.siblings.join(', ') })}</li>
+            <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />{t('school.students.welcome.family', { family: student.familyName, siblings: student.siblings.join(', ') })}</li>
           )}
           {student.primary && (
-            <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />{t('school.students.welcome.primary', { name: student.primary })}</li>
+            <li className="flex items-center gap-2.5"><Check className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />{t('school.students.welcome.primary', { name: student.primary })}</li>
           )}
           {!student.reportingId && (
-            <li className="flex items-center gap-2.5 text-[rgb(var(--text-secondary))]"><span className="grid h-4 w-4 place-items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] text-2xs font-bold text-[rgb(var(--crayon-blue-ink))]" aria-hidden="true">i</span>{t('school.students.welcome.noReporting')}</li>
+            <li className="flex items-center gap-2.5 text-[rgb(var(--text-secondary))]"><span className="grid h-4 w-4 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))]" aria-hidden="true">i</span>{t('school.students.welcome.noReporting')}</li>
           )}
         </ul>
 
@@ -79,15 +79,15 @@ export function AdmissionWelcome({
         )}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Link to="/classrooms" search={{ grade: student.grade } as never} className={`${NEXT} bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]`}>
+          <Link to="/classrooms" search={{ grade: student.grade } as never} className={`${NEXT} bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]`}>
             <LayoutGrid className="h-5 w-5" aria-hidden="true" />
             <span className="flex flex-col"><b>{t('school.students.putInClassroom')}</b><small className="opacity-80">{t('school.students.welcome.classroomSub', { grade: gradeName(student.grade, t) })}</small></span>
           </Link>
-          <Link to="/students/$studentId" params={{ studentId: student.studentId }} search={{ tab: undefined }} className={`${NEXT} bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]`}>
+          <Link to="/students/$studentId" params={{ studentId: student.studentId }} search={{ tab: undefined }} className={`${NEXT} bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]`}>
             <User className="h-5 w-5" aria-hidden="true" />
             <span className="flex flex-col"><b>{t('school.students.welcome.profile')}</b><small className="opacity-80">{t('school.students.welcome.profileSub')}</small></span>
           </Link>
-          <button type="button" onClick={onSibling} className={`${NEXT} bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]`}>
+          <button type="button" onClick={onSibling} className={`${NEXT} bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]`}>
             <Users className="h-5 w-5" aria-hidden="true" />
             <span className="flex flex-col"><b>{t('school.students.welcome.sibling')}</b><small className="opacity-80">{t('school.students.welcome.siblingSub')}</small></span>
           </button>

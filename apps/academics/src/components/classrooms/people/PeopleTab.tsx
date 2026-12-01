@@ -15,20 +15,20 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, ListOrdered, Search, TrendingDown, UserPlus } from 'lucide-react'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Button, Checkbox, Input, PdfAction, Select, cn } from '@edforge/ui'
+import { Button, Checkbox, Input, PdfAction, Select, cn, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys } from '../../../hooks/useSections'
 import { removeStudentFromSection } from '../../../services/academics.service'
 import { filterPeople, gradeCounts, sortPeople, type PeopleFocus, type PeopleSort } from '../../../lib/people-insights'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { usePeopleData } from './usePeopleData'
 import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
 import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
 import { RosterWorkspace } from './RosterWorkspace'
 import { RollNumbersWorkspace } from './RollNumbersWorkspace'
+import { PhonePeople } from './PhonePeople'
 
 type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' | 'roster' | 'rolls' }
 
@@ -48,7 +48,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   const schedPerms = useResourcePermissions('scheduling')
   const canNumber = rollNumbersOn && schedPerms.edit
 
-  const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId)
+  const isPhone = useIsPhone()
+  // A step brings its own reads; the roster insights wait until the tab shows.
+  const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId, { enabled: !search.mode })
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<PeopleSort>('needs')
   const [selectMode, setSelectMode] = useState(false)
@@ -137,16 +139,16 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
       focus === key ? 'border-[rgb(var(--text-primary))] shadow-[inset_0_0_0_1px_rgb(var(--text-primary))]' : 'border-transparent hover:border-[rgb(var(--border-primary)/0.5)]',
     ),
     tile: {
-      teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-      blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-      gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-      red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+      teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+      blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+      gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+      red: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
     }[tone],
     act: {
-      teal: 'text-[rgb(var(--crayon-teal-ink))]',
-      blue: 'text-[rgb(var(--crayon-blue-ink))]',
-      gold: 'text-[rgb(var(--crayon-gold-ink))]',
-      red: 'text-[rgb(var(--crayon-red-ink))]',
+      teal: 'text-[rgb(var(--tint-ink))]',
+      blue: 'text-[rgb(var(--tint-ink))]',
+      gold: 'text-[rgb(var(--state-warning-fg))]',
+      red: 'text-[rgb(var(--state-danger-fg))]',
     }[tone],
     onClick: () => setSearch({ focus: focus === key ? undefined : key }),
   })
@@ -164,6 +166,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   if (search.mode === 'rolls' && canNumber) {
     return <RollNumbersWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
   }
+  if (isPhone) {
+    return <PhonePeople rows={rows} loading={isLoading} canAdd={!closed} canNumber={canNumber} onStep={(mode) => setSearch({ mode })} />
+  }
 
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -175,7 +180,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             <h2 id="people-students" tabIndex={-1} className="text-lg font-semibold text-[rgb(var(--text-primary))] !outline-none">{t('classrooms.people.students')}</h2>
             <span className="inline-flex items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
               <span className="h-2 w-40 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-                <span className="block h-full rounded-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${seatPct}%` }} />
+                <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${seatPct}%` }} />
               </span>
               {t('classrooms.people.seats', { count: summary.total, max: section.maxEnrollment })}
             </span>
@@ -304,7 +309,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
           </div>
 
           {selected.size > 0 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--tint-ink))]">
               <span>{t('classrooms.people.selectedCount', { count: selected.size })}</span>
               <span className="flex-1" />
               <PdfAction size="inline" label={t('classrooms.people.rosterForThese')} onClick={openRoster} />
@@ -329,7 +334,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             </div>
           ) : rows.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
               <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.emptyTitle')}</p>
               <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">
                 {closed ? t('classrooms.roster.closed') : t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}
@@ -414,16 +419,16 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
         </div>
       )}
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={confirmRemove}
-        onClose={() => setConfirmRemove(false)}
+        onCancel={() => setConfirmRemove(false)}
         onConfirm={removeSelected}
         title={t('classrooms.people.confirmRemoveTitle', { count: selectedRows.length })}
-        description={t('classrooms.people.confirmRemoveBody')}
-        confirmText={t('classrooms.people.removeFromClassroom')}
-        cancelText={t('classrooms.people.keepThem')}
-        variant="destructive"
-        isLoading={removing}
+        body={t('classrooms.people.confirmRemoveBody')}
+        confirmLabel={t('classrooms.people.removeFromClassroom')}
+        cancelLabel={t('classrooms.people.keepThem')}
+        tone="danger"
+        busy={removing}
       />
     </div>
   )
@@ -433,7 +438,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }

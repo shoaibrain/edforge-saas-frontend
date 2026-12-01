@@ -426,7 +426,7 @@ function CourseGradeCard({
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-text-primary truncate">{courseName}</span>
             {unjudged ? (
-              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]">
+              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]">
                 {tAcad('studentProfile.overview.notJudged')}
               </span>
             ) : (
@@ -445,7 +445,7 @@ function CourseGradeCard({
             <div className="flex items-center gap-2 mt-1.5">
               <div className="flex-1 h-2 bg-surface-secondary rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${unjudged ? 'bg-[rgb(var(--crayon-violet))]' : getGradeBg(numericGrade)} transition-all`}
+                  className={`h-full rounded-full ${unjudged ? 'bg-[rgb(var(--tint))]' : getGradeBg(numericGrade)} transition-all`}
                   style={{ width: `${Math.min(numericGrade, 100)}%` }}
                 />
               </div>
@@ -784,7 +784,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
       <section>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-amber-500" />
+            <Calendar className="w-4 h-4 text-[rgb(var(--text-secondary))]" />
             {tAcad('sections.attendanceTrend')}
           </h3>
           <Link
@@ -800,8 +800,8 @@ export function OverviewTab({ student }: OverviewTabProps) {
         <AttendanceTrendChart studentId={student.studentId} />
         <AttendanceDailyStrip studentId={student.studentId} />
         {attendanceRate != null && attendanceRate < 90 && (
-          <div className="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-[rgb(var(--state-warning-fg))]/10 border border-amber-200/50 dark:border-amber-500/20">
-            <p className="text-sm text-amber-800 dark:text-amber-400 flex items-center gap-2">
+          <div className="mt-3 p-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border))]">
+            <p className="text-sm text-[rgb(var(--state-warning-fg))] flex items-center gap-2">
               <TrendingDown className="w-4 h-4 flex-shrink-0" />
               {tAcad('alerts.lowAttendance')}
             </p>

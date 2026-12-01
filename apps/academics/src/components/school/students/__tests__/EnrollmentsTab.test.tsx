@@ -100,7 +100,7 @@ describe('EnrollmentsTab', () => {
     expect(within(manisha).queryByRole('button', { name: 'Remove record' })).not.toBeInTheDocument()
     const liam = screen.getAllByRole('row').find((r) => r.textContent?.includes('Liam')) as HTMLElement
     await userEvent.click(within(liam).getByRole('button', { name: 'Remove record' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove record' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove record' }))
     expect(remove).toHaveBeenCalledWith('p2')
   })
 

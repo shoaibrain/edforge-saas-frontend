@@ -9,9 +9,9 @@ import type { StatusGroup } from '../../../lib/school/students'
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const TONE: Record<StatusGroup, string> = {
-  active: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  pending: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  suspended: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
+  active: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  pending: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  suspended: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   left: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 

@@ -35,7 +35,7 @@ const BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm fon
 const OUTLINE = cn(BUTTON, 'border border-[rgb(var(--border-primary)/0.5)] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 const GHOST = cn(BUTTON, 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')
 const AV = 'grid h-6 w-6 place-items-center rounded-full text-2xs font-bold ring-2 ring-[rgb(var(--background-secondary))]'
-const HUES = ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]']
+const HUES = ['bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]']
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -144,11 +144,11 @@ export function StudentQuickLook({
             {[student.studentNumber, gender, age === null ? null : t('school.students.ql.age', { count: age })].filter(Boolean).join(' · ')}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(student.currentGradeLevel, t)}</span>
+            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(student.currentGradeLevel, t)}</span>
             <StudentStatusBadge group={group} t={t} />
             <LoginState hasLogin={person.hasLogin} label={(key) => t(`school.students.login.${key}`)} />
             {person.isTestRecord && (
-              <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">
+              <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">
                 {t('school.students.testRecord.badge')}
               </span>
             )}
@@ -207,7 +207,7 @@ export function StudentQuickLook({
                 {full.isLoading ? '…' : backup && phone ? t('school.students.ql.phoneVia', { phone, name: `${backup.firstName} ${backup.lastName}`, relationship: relationship(backup.relationship, t) }) : phone || t('school.students.ql.noPhone')}
               </span>
               <span className="mt-1 flex flex-wrap gap-1.5">
-                <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.ql.primaryEmergency')}</span>
+                <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.primaryEmergency')}</span>
                 {primary.canPickup !== false && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.ql.pickup')}</span>}
                 <GuardianContactMarker guardian={primary} />
                 {backup && phone && <GuardianContactMarker guardian={backup} />}
@@ -236,7 +236,7 @@ export function StudentQuickLook({
           <span className="min-w-0 flex-1 text-[rgb(var(--text-tertiary))]">
             {siblings.length > 0 ? t('school.students.ql.siblings', { names: siblings.map((s) => `${s.firstName} (${gradeName(s.currentGradeLevel, t)})`).join(', ') }) : t('school.students.ql.noSiblings')}
           </span>
-          <Link to="/students/$studentId" params={params} search={{ tab: 'family' }} className="font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+          <Link to="/students/$studentId" params={params} search={{ tab: 'family' }} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
             {t('school.students.ql.openFamily')}
           </Link>
         </div>

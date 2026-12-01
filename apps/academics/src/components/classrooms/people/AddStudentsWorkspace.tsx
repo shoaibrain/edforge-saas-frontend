@@ -15,12 +15,11 @@ import { toast } from 'sonner'
 import { AlertTriangle, ArrowRightLeft, ChevronLeft, Search, X } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, Checkbox, ErrorState, Input, cn } from '@edforge/ui'
+import { Button, Checkbox, ErrorState, Input, cn, ConfirmSheet } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useEnrollSectionStudents, useMoveSectionStudent } from '../../../hooks/useSections'
 import { classroomTitle, matchesSearch, pickAll, seatsLeft, type Candidate } from '../../../lib/add-students'
 import { longDate } from '../../../lib/school-date'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GradeChip, gradeLabel, type Translate } from './PeopleViews'
 import { useAddStudentsData } from './useAddStudentsData'
@@ -213,7 +212,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
           ) : (
             <>
               <section aria-labelledby="add-ready">
-                <GroupHead id="add-ready" label={t('classrooms.people.add.canJoin')} count={ready.length} tone="text-[rgb(var(--crayon-teal-ink))]">
+                <GroupHead id="add-ready" label={t('classrooms.people.add.canJoin')} count={ready.length} tone="text-[rgb(var(--tint-ink))]">
                   {ready.length > 0 && free > 0 && (
                     <Button variant="ghost" size="sm" onClick={() => setPicked(all.next)}>
                       {all.mode === 'clear'
@@ -253,7 +252,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                             className={cn(
                               'flex items-center gap-3 rounded-xl px-3 py-2.5',
                               blocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer hover:bg-[rgb(var(--background-primary))]',
-                              on && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]',
+                              on && 'bg-[rgb(var(--tint-soft)/0.45)]',
                             )}
                           >
                             <Checkbox
@@ -285,7 +284,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
 
               {check.length > 0 && (
                 <section aria-labelledby="add-check">
-                  <GroupHead id="add-check" label={t('classrooms.people.add.checkFirst')} count={check.length} tone="text-[rgb(var(--crayon-orange-ink))]" />
+                  <GroupHead id="add-check" label={t('classrooms.people.add.checkFirst')} count={check.length} tone="text-[rgb(var(--state-warning-fg))]" />
                   <ul className="flex flex-col">
                     {check.map((c) => (
                       <li key={c.studentId} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
@@ -379,17 +378,17 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
             </div>
             {max > 0 && (
               <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-                <span className="h-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${here}%` }} />
-                <span className="h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${joining}%` }} />
+                <span className="h-full bg-[rgb(var(--tint))]" style={{ width: `${here}%` }} />
+                <span className="h-full bg-[rgb(var(--tint))]" style={{ width: `${joining}%` }} />
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
               <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-sm bg-[rgb(var(--crayon-violet))]" aria-hidden="true" />
+                <i className="h-2.5 w-2.5 rounded-sm bg-[rgb(var(--tint))]" aria-hidden="true" />
                 {t('classrooms.people.add.hereNow', { count: hereCount })}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-sm bg-[rgb(var(--crayon-teal))]" aria-hidden="true" />
+                <i className="h-2.5 w-2.5 rounded-sm bg-[rgb(var(--tint))]" aria-hidden="true" />
                 {t('classrooms.people.add.joiningCount', { count: picked.size })}
               </span>
               {Number.isFinite(free) && <span>{t('classrooms.people.add.seatsLeft', { count: Math.max(0, free - picked.size) })}</span>}
@@ -453,18 +452,18 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
         </aside>
       </div>
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={moving !== null}
-        onClose={() => setMoving(null)}
+        onCancel={() => setMoving(null)}
         onConfirm={() => (moving ? moveHere(moving) : undefined)}
         title={t('classrooms.people.add.moveTitle', { name: moving?.name ?? '' })}
-        description={t('classrooms.people.add.moveBody', {
+        body={t('classrooms.people.add.moveBody', {
           name: moving?.name ?? '',
           from: moving?.place?.label || t('classrooms.people.add.otherClassroom'),
           date: longDate(today, calendar),
         })}
-        confirmText={t('classrooms.people.add.moveHere')}
-        cancelText={t('classrooms.people.add.moveCancel')}
+        confirmLabel={t('classrooms.people.add.moveHere')}
+        cancelLabel={t('classrooms.people.add.moveCancel')}
       />
     </div>
   )

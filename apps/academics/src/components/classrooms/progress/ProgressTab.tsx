@@ -13,7 +13,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
 import { useResourcePermissions, usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, Input, cn } from '@edforge/ui'
+import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
@@ -27,6 +27,7 @@ import { TakeAttendanceStep } from './steps/TakeAttendanceStep'
 import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { UnfinalizeDialog } from './UnfinalizeDialog'
+import { PhoneProgressStudents } from './PhoneProgressStudents'
 import { classroomTitle } from '../../../lib/add-students'
 import type { PolicyLike } from '../../../lib/school/policy'
 
@@ -45,15 +46,16 @@ const FOCUS: ProgressFocus[] = ['today', 'blank', 'marks', 'attendance']
 type Tone = 'blue' | 'teal' | 'gold' | 'red' | 'orange'
 
 const TONE: Record<Tone, { tile: string; act: string }> = {
-  blue: { tile: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', act: 'text-[rgb(var(--crayon-blue-ink))]' },
-  teal: { tile: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', act: 'text-[rgb(var(--crayon-teal-ink))]' },
-  gold: { tile: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', act: 'text-[rgb(var(--crayon-gold-ink))]' },
-  red: { tile: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', act: 'text-[rgb(var(--crayon-red-ink))]' },
-  orange: { tile: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', act: 'text-[rgb(var(--crayon-orange-ink))]' },
+  blue: { tile: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', act: 'text-[rgb(var(--tint-ink))]' },
+  teal: { tile: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', act: 'text-[rgb(var(--tint-ink))]' },
+  gold: { tile: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', act: 'text-[rgb(var(--state-warning-fg))]' },
+  red: { tile: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]', act: 'text-[rgb(var(--state-danger-fg))]' },
+  orange: { tile: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', act: 'text-[rgb(var(--state-warning-fg))]' },
 }
 
 export function ProgressTab({ section, closed = false }: { section: SectionResponseDto; closed?: boolean }) {
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
+  const isPhone = useIsPhone()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as ProgressSearch
@@ -63,7 +65,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const isOnStaff = useClassroomStaffWrite()
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
-  const data = useProgressData(section, schoolId, search.term)
+  const data = useProgressData(section, schoolId, search.term, { step: search.mode })
   const { people, marks, term, termId } = data
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
   const focus = search.focus && (FOCUS as string[]).includes(search.focus) ? (search.focus as ProgressFocus) : null
@@ -325,6 +327,9 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
           />
         </div>
 
+        {isPhone ? (
+          <PhoneProgressStudents rows={data.markRows} people={peopleById} loading={people.isLoading} formatNumber={formatNumber} t={t} />
+        ) : (
         <section aria-labelledby="progress-students" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 id="progress-students" tabIndex={-1} className="text-base font-semibold text-[rgb(var(--text-primary))] !outline-none">{t('classrooms.people.students')}</h3>
@@ -338,16 +343,15 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
               prefix={<Search className="h-4 w-4" aria-hidden="true" />}
               className="w-72"
             />
-            <div role="group" aria-label={t('classrooms.progress.lensLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-              {data.hasYear && (
-                <button type="button" aria-pressed={lens === 'marks'} onClick={() => setSearch({ lens: undefined })} className={seg(lens === 'marks')}>
-                  {t('classrooms.progress.lens.marks')}
-                </button>
-              )}
-              <button type="button" aria-pressed={lens === 'register'} onClick={() => setSearch({ lens: 'register' })} className={seg(lens === 'register')}>
-                {t('classrooms.progress.lens.register')}
-              </button>
-            </div>
+            <SegmentedControl
+              aria-label={t('classrooms.progress.lensLabel')}
+              value={lens}
+              onChange={(v) => setSearch({ lens: v === 'register' ? 'register' : undefined })}
+              tabs={[
+                ...(data.hasYear ? [{ id: 'marks', label: t('classrooms.progress.lens.marks') }] : []),
+                { id: 'register', label: t('classrooms.progress.lens.register') },
+              ]}
+            />
           </div>
 
           <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
@@ -412,6 +416,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
             />
           )}
         </section>
+        )}
       </div>
 
       {unfinalizing && termId && (
@@ -428,7 +433,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         />
       )}
 
-      {panelRow && (
+      {panelRow && !isPhone && (
         <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-100 xl:flex-none">
           <StudentPanel
             key={panelRow.studentId}
@@ -446,9 +451,3 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   )
 }
 
-function seg(on: boolean): string {
-  return cn(
-    'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm',
-    on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]',
-  )
-}

@@ -103,11 +103,11 @@ export function QuickLook({
           </h2>
           {course && <span className="truncate text-sm text-[rgb(var(--text-tertiary))]">{course}</span>}
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradesLabel(row.grades, t)}</span>
+            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradesLabel(row.grades, t)}</span>
             <span
               className={cn(
                 'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold',
-                row.isActive ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+                row.isActive ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
               )}
             >
               {row.isActive ? t('school.classrooms.active') : t('school.classrooms.closed')}
@@ -124,14 +124,14 @@ export function QuickLook({
           <UserAvatar userId={row.teacherId} userName={row.teacherName} role="staff" size="sm" />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{row.teacherName}</b>
           <span className="flex-1" />
-          <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.classrooms.ql.lead')}</span>
+          <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.lead')}</span>
         </div>
         {row.coTeacherIds.map((id) => (
           <div key={id} className="flex items-center gap-2.5 text-sm">
             <UserAvatar userId={id} userName={staffName(id)} role="staff" size="sm" />
             <span className="text-[rgb(var(--text-primary))]">{staffName(id)}</span>
             <span className="flex-1" />
-            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.classrooms.ql.co')}</span>
+            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.co')}</span>
           </div>
         ))}
       </Block>
@@ -185,7 +185,7 @@ export function QuickLook({
       <Block title={t('school.classrooms.ql.meets')}>
         <p className="text-sm text-[rgb(var(--text-primary))]">{meets || t('school.classrooms.ql.meetsNotSet')}</p>
         {canEdit && (
-          <Link to="/classrooms/$sectionId/edit" params={params} className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+          <Link to="/classrooms/$sectionId/edit" params={params} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
             {t('school.classrooms.ql.edit')}
           </Link>
         )}

@@ -60,7 +60,7 @@ function StudentHead({ name, number, studentId, open, onOpen, t, left }: {
     </>
   )
   return (
-    <th scope="row" className={cn(STICKY, 'min-w-56 border-r border-[rgb(var(--border-secondary))] px-4 py-2 font-normal', open && 'bg-[rgb(var(--crayon-violet-soft))]')}>
+    <th scope="row" className={cn(STICKY, 'min-w-56 border-r border-[rgb(var(--border-secondary))] px-4 py-2 font-normal', open && 'bg-[rgb(var(--tint-soft))]')}>
       {onOpen && !left ? (
         <button
           type="button"
@@ -277,7 +277,7 @@ export function MarksLens({
   }
 
   const renderRow = (r: MarkRow, ri: number) => (
-    <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+    <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--tint-soft)/0.5)]')}>
       <StudentHead name={r.name} number={r.number} studentId={r.studentId} open={openStudentId === r.studentId} onOpen={() => onOpenStudent(r.studentId)} t={t} left={r.left} />
       {columns.map((c, ci) => {
         const cell = shown(r, c)
@@ -285,7 +285,7 @@ export function MarksLens({
         const busy = keyOf(r, c) in pending
         const isEditing = editing?.studentId === r.studentId && editing.colId === c.id
         const tone = cell.kind === 'mark' && cell.below
-          ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'
+          ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]'
           : cell.kind === 'mark'
             ? 'text-[rgb(var(--text-primary))]'
             : 'text-[rgb(var(--text-tertiary))]'
@@ -339,7 +339,7 @@ export function MarksLens({
       })}
       <td className="px-3 py-1 text-center tabular-nums">
         {r.term ? (
-          <span className={cn('font-semibold', r.belowPass ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>
+          <span className={cn('font-semibold', r.belowPass ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>
             {r.term.percent}%{r.belowPass && <span className="sr-only">, {t('classrooms.progress.lens.belowPassSr')}</span>}
           </span>
         ) : (
@@ -368,7 +368,7 @@ export function MarksLens({
                 <th key={c.id} scope="col" className="min-w-28 border-r border-[rgb(var(--border-secondary))] px-2 py-2 text-center align-bottom">
                   <span className="flex flex-col items-center gap-0.5">
                     <span className="inline-flex max-w-48 items-center gap-1.5 text-sm font-semibold normal-case text-[rgb(var(--text-primary))]">
-                      <span className={cn('h-2 w-2 flex-none rounded-full', c.linked ? 'bg-[rgb(var(--crayon-violet))]' : 'bg-[rgb(var(--text-tertiary))]')} aria-hidden="true" />
+                      <span className={cn('h-2 w-2 flex-none rounded-full', c.linked ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--text-tertiary))]')} aria-hidden="true" />
                       {c.linked ? (
                         <button type="button" onClick={onOpenClasswork} className="truncate hover:underline" title={c.name}>{c.name}</button>
                       ) : (
@@ -396,7 +396,7 @@ export function MarksLens({
               <th scope="col" className="px-3 py-2.5 text-center uppercase tracking-wide">{t('classrooms.progress.lens.letter')}</th>
               {onAddAssessment && (
                 <th scope="col" className="px-2 py-2.5 text-center">
-                  <button type="button" onClick={onAddAssessment} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold normal-case text-[rgb(var(--crayon-violet-ink))] hover:bg-[rgb(var(--crayon-violet-soft))]">
+                  <button type="button" onClick={onAddAssessment} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold normal-case text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))]">
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('classrooms.progress.lens.addAssessment')}
                   </button>
@@ -419,8 +419,8 @@ export function MarksLens({
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
         <span><span className="mr-1 inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[rgb(var(--background-tertiary))]">—</span>{t('classrooms.progress.lens.legendBlank')}</span>
-        <span><span className="mr-1 inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-red-soft))] px-1.5 font-semibold text-[rgb(var(--crayon-red-ink))]">3 / 20</span>{t('classrooms.progress.lens.legendBelow')}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[rgb(var(--crayon-violet))]" aria-hidden="true" />{t('classrooms.progress.lens.legendLinked')}</span>
+        <span><span className="mr-1 inline-flex h-5 items-center rounded-md bg-[rgb(var(--state-danger-bg))] px-1.5 font-semibold text-[rgb(var(--state-danger-fg))]">3 / 20</span>{t('classrooms.progress.lens.legendBelow')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[rgb(var(--tint))]" aria-hidden="true" />{t('classrooms.progress.lens.legendLinked')}</span>
         {canEdit && <span>{t('classrooms.progress.lens.keys')}</span>}
       </div>
       <span className="sr-only" aria-live="polite">{announce}</span>
@@ -429,12 +429,12 @@ export function MarksLens({
 }
 
 const CODE_STYLE: Record<RegisterCode, string> = {
-  P: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  P: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   A: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
-  T: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  E: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  R: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  H: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  T: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  E: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  R: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  H: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   none: 'text-[rgb(var(--text-tertiary))]',
 }
 
@@ -492,7 +492,7 @@ export function RegisterLens({
                   </>
                 )
                 return (
-                  <th key={d.date} scope="col" className={cn('min-w-11 px-1 py-2 text-center', d.isToday && 'bg-[rgb(var(--crayon-violet-soft))]')}>
+                  <th key={d.date} scope="col" className={cn('min-w-11 px-1 py-2 text-center', d.isToday && 'bg-[rgb(var(--tint-soft))]')}>
                     {onOpenDay ? (
                       <button type="button" onClick={() => onOpenDay(d.date)} className="w-full rounded-md hover:bg-[rgb(var(--background-tertiary))]" title={t('classrooms.progress.attendance.openDay', { date: full })}>
                         {inner}
@@ -508,7 +508,7 @@ export function RegisterLens({
               const p = people.get(r.studentId)
               const rate = p?.attendance?.rate
               return (
-                <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+                <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--tint-soft)/0.5)]')}>
                   <StudentHead name={r.name} number={r.number} studentId={r.studentId} open={openStudentId === r.studentId} onOpen={() => onOpenStudent(r.studentId)} t={t} />
                   <td className="px-3 py-1 tabular-nums">
                     {typeof rate === 'number' ? (

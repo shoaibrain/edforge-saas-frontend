@@ -98,7 +98,7 @@ export function TransferSchoolDialog({ student, schoolId, onClose }: { student: 
     : []
 
   return (
-    <Modal open onClose={() => !transfer.isPending && onClose()} title={t('school.students.move.transfer.title', { name: student.name })} description={t('school.students.move.transfer.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !transfer.isPending && onClose()} title={t('school.students.move.transfer.title', { name: student.name })} description={t('school.students.move.transfer.body')} size="md">
       {schools.isSuccess && others.length === 0 ? (
         <InlineAlert variant="info">{t('school.students.move.transfer.noOther')}</InlineAlert>
       ) : (
@@ -166,7 +166,7 @@ export function NoShowDialog({ student, schoolId, onClose }: { student: MovingSt
   }
 
   return (
-    <Modal open onClose={() => !noShow.isPending && onClose()} title={t('school.students.move.noShow.title', { name: student.name })} description={t('school.students.move.noShow.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !noShow.isPending && onClose()} title={t('school.students.move.noShow.title', { name: student.name })} description={t('school.students.move.noShow.body')} size="md">
       <div className="flex flex-col gap-4">
         <Field label={t('school.students.move.noShow.reason')} required helperText={t('school.students.move.noShow.reasonHelp')}>
           <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={REASON_MAX} />

@@ -97,7 +97,7 @@ export function AddToSectionModal({
   }
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open={open}
       onClose={onClose}
       title={t('actions.addToSection')}
@@ -107,7 +107,7 @@ export function AddToSectionModal({
       <div className="space-y-4">
         {/* Pre-condition check */}
         {!hasActiveEnrollment && (
-          <div className="p-3 rounded-lg bg-[rgb(var(--state-warning-fg))]/5 border border-amber-500/15">
+          <div className="p-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border))]">
             <p className="text-sm text-[rgb(var(--state-warning-fg))]">
               {t('studentProfile.section.activeEnrollmentRequired')}
             </p>

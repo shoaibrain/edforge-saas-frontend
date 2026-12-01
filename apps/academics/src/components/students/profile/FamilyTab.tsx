@@ -22,13 +22,12 @@ import {
   Briefcase,
   Loader2,
 } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, ConfirmSheet } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 
 // ============================================================================
 // TYPES
@@ -310,17 +309,17 @@ export function FamilyTab({
       </section>
 
       {confirming && onRepairLink && (
-        <ConfirmationDialog
+        <ConfirmSheet
           open
-          onClose={() => setConfirming(null)}
+          onCancel={() => setConfirming(null)}
           onConfirm={() => {
             onRepairLink(confirming)
             setConfirming(null)
           }}
           title={t('guardian.repair.confirmTitle', { name: `${confirming.firstName} ${confirming.lastName}` })}
-          description={t('guardian.repair.confirmBody', { email: confirming.email ?? '' })}
-          cancelText={t('actions.cancel')}
-          confirmText={t(confirming.linkStatus === 'failed' ? 'guardian.repair.retry' : confirming.linkStatus === 'missing' ? 'guardian.repair.repair' : 'guardian.repair.give')}
+          body={t('guardian.repair.confirmBody', { email: confirming.email ?? '' })}
+          cancelLabel={t('actions.cancel')}
+          confirmLabel={t(confirming.linkStatus === 'failed' ? 'guardian.repair.retry' : confirming.linkStatus === 'missing' ? 'guardian.repair.repair' : 'guardian.repair.give')}
         />
       )}
 

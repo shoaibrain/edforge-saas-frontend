@@ -28,10 +28,10 @@ export function subjectStyle(subjectArea: string | undefined): { tone: SubjectTo
 
 /** Soft background and ink text for a subject colour. */
 export const SUBJECT_COVER: Record<SubjectTone, string> = {
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+  violet: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  red: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
 }

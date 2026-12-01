@@ -10,10 +10,11 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, Tabs, cn } from '@edforge/ui'
+import { Card, Tabs, cn, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
+import { PhoneStudents } from '../../components/school/students/PhoneStudents'
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
 import { GuardiansTab } from '../../components/school/students/GuardiansTab'
@@ -44,7 +45,11 @@ const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
 
 export function StudentsModule() {
   const schoolId = useActiveSchoolId()
+  const isPhone = useIsPhone()
+  const search = useSearch({ strict: false }) as StudentsModuleSearch
   if (!schoolId) return <NoSchoolGuard />
+  // The list is the phone's student screen; the other sections keep their page for now.
+  if (isPhone && (search.tab ?? 'students') === 'students') return <PhoneStudents />
   return <StudentsPage schoolId={schoolId} />
 }
 
@@ -73,15 +78,15 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
         <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
         {perms.create && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
               {t('school.students.importStudents')}
             </Link>
-            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
               {t('school.students.reports')}
             </Link>
-            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]')}>
+            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
               <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
               {t('school.students.addStudent')}
             </Link>

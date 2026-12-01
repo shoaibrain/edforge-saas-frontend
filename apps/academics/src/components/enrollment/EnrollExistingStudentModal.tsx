@@ -187,7 +187,7 @@ export function EnrollExistingStudentModal({
   })
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open={open}
       onClose={handleClose}
       title="School Enrollment"

@@ -41,7 +41,7 @@ export function ClassroomTile({
   return (
     <article
       aria-label={row.title}
-      className="flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] transition-shadow hover:border-[rgb(var(--crayon-violet))] hover:shadow-md"
+      className="flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] transition-shadow hover:border-[rgb(var(--tint))] hover:shadow-md"
     >
       <div className={cn('relative flex h-20 items-start justify-between gap-2 overflow-hidden px-3 py-2.5', SUBJECT_COVER[tone])}>
         <span className="relative inline-flex h-6 items-center rounded-full bg-[rgb(var(--background-secondary)/0.8)] px-2.5 text-xs font-bold text-[rgb(var(--text-primary))]">
@@ -50,7 +50,7 @@ export function ClassroomTile({
         {!row.isActive ? (
           <span className="relative inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.classrooms.closed')}</span>
         ) : full ? (
-          <span className="relative inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-orange-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-orange-ink))] ring-1 ring-[rgb(var(--crayon-orange)/0.4)]">{t('school.classrooms.full')}</span>
+          <span className="relative inline-flex h-6 items-center rounded-md bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))] ring-1 ring-[rgb(var(--state-warning-fg)/0.4)]">{t('school.classrooms.full')}</span>
         ) : null}
         <Glyph className="absolute -bottom-4 right-2 h-16 w-16 opacity-50" strokeWidth={1.5} aria-hidden="true" />
       </div>
@@ -97,7 +97,7 @@ export function ClassroomTile({
           to="/classrooms/$sectionId"
           params={params}
           aria-label={t('school.classrooms.openFor', { name: row.title })}
-          className={cn(ACTION, 'ml-auto text-[rgb(var(--crayon-violet-ink))] hover:text-[rgb(var(--crayon-violet-ink))]')}
+          className={cn(ACTION, 'ml-auto text-[rgb(var(--tint-ink))] hover:text-[rgb(var(--tint-ink))]')}
         >
           {t('school.classrooms.open')}
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

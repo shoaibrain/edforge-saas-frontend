@@ -47,11 +47,11 @@ const RETURNS: readonly { key: 'census' | 'outcomes'; templateId: ReportingTempl
 ]
 
 const STATUS_PILL: Record<ReportingSnapshot['status'], string> = {
-  generating: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  generated: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  submitted: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  verified: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  failed: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+  generating: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  generated: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  submitted: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  verified: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  failed: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
 }
 
 function Pill({ status, t }: { status: ReportingSnapshot['status']; t: Translate }) {
@@ -88,7 +88,7 @@ export function StudentReportsPage() {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
-      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t('school.students.add.back')}
       </Link>
@@ -195,7 +195,7 @@ function ReturnCard({
   return (
     <article aria-labelledby={`rep-${kind}-h`} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
       <header className="flex items-start gap-3">
-        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', kind === 'census' ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--crayon-violet))]')} aria-hidden="true">
+        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', kind === 'census' ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--tint))]')} aria-hidden="true">
           <FileSpreadsheet className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -206,14 +206,14 @@ function ReturnCard({
       </header>
 
       {census && status !== 'submitted' && status !== 'verified' && (
-        <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-4 py-3 text-sm text-[rgb(var(--text-primary))]">
+        <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--state-warning-bg)/0.6)] px-4 py-3 text-sm text-[rgb(var(--text-primary))]">
           <span>
             <b>{t('school.students.report.before')}</b> {t('school.students.report.pendingOut', { count: census.pending })}{' '}
             {census.tests.length > 0 ? t('school.students.report.testsIn', { count: census.tests.length, names: census.tests.slice(0, 3).map((s) => `${s.firstName} ${s.lastName}`).join(', ') }) : t('school.students.report.noTests')}
           </span>
           {census.tests.length > 0 && (
             <span className="flex flex-wrap items-center gap-3">
-              <Link to="/students" search={{ tab: 'enrollments', stage: 'enrolled' } as never} className="font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{t('school.students.report.removeTests')}</Link>
+              <Link to="/students" search={{ tab: 'enrollments', stage: 'enrolled' } as never} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">{t('school.students.report.removeTests')}</Link>
               <Checkbox size="sm" checked={countTests} onChange={(e) => setCountTests(e.target.checked)} label={t('school.students.report.countTests', { count: census.tests.length })} />
             </span>
           )}
@@ -221,7 +221,7 @@ function ReturnCard({
       )}
 
       {checked && (
-        <div role="status" className={cn('rounded-xl px-4 py-3 text-sm', checked.canProceed ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]')}>
+        <div role="status" className={cn('rounded-xl px-4 py-3 text-sm', checked.canProceed ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]')}>
           <b>{checked.canProceed ? t('school.students.report.checkOk', { count: checked.rowCount }) : t('school.students.report.checkBad', { count: checked.errors.length })}</b>
           {checked.warnings.length > 0 && <span> {t('school.students.report.warnings', { count: checked.warnings.length })}</span>}
           {[...checked.errors.map((e) => e.error), ...checked.warnings.map((w) => w.message)].slice(0, 5).map((m, i) => (
@@ -348,9 +348,9 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
     { key: 'moves' as const, icon: Repeat, hue: 'teal' },
   ]
   const HUE: Record<string, [string, string]> = {
-    violet: ['bg-[rgb(var(--crayon-violet-soft))]', 'bg-[rgb(var(--crayon-violet))]'],
-    blue: ['bg-[rgb(var(--crayon-blue-soft))]', 'bg-[rgb(var(--crayon-blue))]'],
-    teal: ['bg-[rgb(var(--crayon-teal-soft))]', 'bg-[rgb(var(--crayon-teal))]'],
+    violet: ['bg-[rgb(var(--tint-soft))]', 'bg-[rgb(var(--tint))]'],
+    blue: ['bg-[rgb(var(--tint-soft))]', 'bg-[rgb(var(--tint))]'],
+    teal: ['bg-[rgb(var(--tint-soft))]', 'bg-[rgb(var(--tint))]'],
   }
 
   return (

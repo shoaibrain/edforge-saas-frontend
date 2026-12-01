@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
-import { Avatar, BandAction, CursorPager, EmptyState, Flag, InlineAlert, Pager, PillSelect, PulseBand, PulseSection, QuickLookBlock, QuickLookLine, QuickLookPanel, SearchPill, StackBar, cn } from '@edforge/ui'
+import { Avatar, BandAction, CursorPager, EmptyState, Flag, InlineAlert, Pager, PillSelect, PulseBand, PulseSection, QuickLookBlock, QuickLookLine, QuickLookPanel, SearchPill, StackBar, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { Input, Textarea } from '@edforge/ui/forms'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -144,34 +144,34 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
       <div className={open ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]' : ''}>
         <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-[rgb(var(--background-primary))]">
-                <tr>
-                  <th scope="col" className={TH}>{k('student')}</th>
-                  <th scope="col" className={TH}>{k('gradeCol')}</th>
-                  <th scope="col" className={`${TH} text-right`}>{k('total')}</th>
-                  <th scope="col" className={TH}>{division ? k('pctDivision') : k('gpaGrade')}</th>
-                  <th scope="col" className={`${TH} text-right`}>{multi ? k('positionAll') : k('position')}</th>
-                  <th scope="col" className={TH}>{k('status')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full text-sm">
+              <TableHeader className="bg-[rgb(var(--background-primary))]">
+                <TableRow>
+                  <TableHead scope="col" className={TH}>{k('student')}</TableHead>
+                  <TableHead scope="col" className={TH}>{k('gradeCol')}</TableHead>
+                  <TableHead scope="col" className={`${TH} text-right`}>{k('total')}</TableHead>
+                  <TableHead scope="col" className={TH}>{division ? k('pctDivision') : k('gpaGrade')}</TableHead>
+                  <TableHead scope="col" className={`${TH} text-right`}>{multi ? k('positionAll') : k('position')}</TableHead>
+                  <TableHead scope="col" className={TH}>{k('status')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(all.isLoading || paged.isLoading) && (
-                  <tr><td colSpan={6} role="status" className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{k('loading')}</td></tr>
+                  <TableRow><TableCell colSpan={6} role="status" className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{k('loading')}</TableCell></TableRow>
                 )}
                 {shown.map((c) => {
                   const name = c.studentIdentity?.legalName ?? '—'
                   const fail = failedSubject(c, ctx.scheme)
                   return (
-                    <tr
+                    <TableRow
                       key={c.cardId}
                       tabIndex={0}
                       aria-selected={search.card === c.cardId || undefined}
                       onClick={() => set({ card: search.card === c.cardId ? undefined : c.cardId })}
                       onKeyDown={(e) => { if (e.key === 'Enter') set({ card: c.cardId }) }}
-                      className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', search.card === c.cardId && 'bg-[rgb(var(--crayon-violet-soft)/0.45)]')}
+                      className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', search.card === c.cardId && 'bg-[rgb(var(--tint-soft)/0.45)]')}
                     >
-                      <td className="px-3 py-2.5">
+                      <TableCell className="px-3 py-2.5">
                         <span className="flex items-center gap-2.5">
                           <Avatar name={name} size="sm" />
                           <span className="min-w-0">
@@ -179,24 +179,24 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
                             {c.studentIdentity?.emisStudentId && <span className="block text-xs text-[rgb(var(--text-secondary))]">{k('emis', { id: c.studentIdentity.emisStudentId })}</span>}
                           </span>
                         </span>
-                      </td>
-                      <td className="px-3 py-2.5">{c.studentIdentity?.gradeLevel ? ctx.gradeLabel(c.studentIdentity.gradeLevel) : '—'}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{formatNumber(c.totalScore)} / {formatNumber(c.totalMaxMarks)}</td>
-                      <td className={cn('px-3 py-2.5', fail && 'font-semibold text-[rgb(var(--state-danger-fg))]')}>
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">{c.studentIdentity?.gradeLevel ? ctx.gradeLabel(c.studentIdentity.gradeLevel) : '—'}</TableCell>
+                      <TableCell className="px-3 py-2.5 text-right tabular-nums">{formatNumber(c.totalScore)} / {formatNumber(c.totalMaxMarks)}</TableCell>
+                      <TableCell className={cn('px-3 py-2.5', fail && 'font-semibold text-[rgb(var(--state-danger-fg))]')}>
                         {division ? `${c.percentage ?? '—'}% · ${c.division ?? (c.result === 'fail' ? k('fail') : '—')}` : `${c.termGpa} · ${c.overallGrade}`}
                         {!division && ngSubjects(c).length > 0 && <span className="ml-1.5 text-xs">{k('ngCount', { count: ngSubjects(c).length })}</span>}
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{c.classRank ?? '—'}</td>
-                      <td className="px-3 py-2.5">
-                        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', c.status === 'published' ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 text-right tabular-nums">{c.classRank ?? '—'}</TableCell>
+                      <TableCell className="px-3 py-2.5">
+                        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', c.status === 'published' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
                           {k(`cardStatus.${c.status}`)}
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           {full ? (
             <Pager
@@ -295,7 +295,7 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
             value={
               <span className="flex items-center gap-2 text-xs">
                 <span className="tabular-nums">{formatNumber(l.marks)} / {formatNumber(l.max)}</span>
-                <span className={cn('rounded px-1.5 py-0.5 font-semibold', l.ng ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{l.grade}</span>
+                <span className={cn('rounded px-1.5 py-0.5 font-semibold', l.ng ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{l.grade}</span>
               </span>
             }
           />

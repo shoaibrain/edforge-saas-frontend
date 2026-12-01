@@ -15,7 +15,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import * as XLSX from 'xlsx'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
-import { Button, Checkbox, InlineAlert, Select, cn } from '@edforge/ui'
+import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -80,30 +80,30 @@ const MAX_ROWS = GENERIC_IMPORT_MAX_ROWS
 const RECENT_JOBS = 5
 
 const KIND_DOT: Record<RowKind, string> = {
-  new: 'bg-[rgb(var(--crayon-teal))]',
-  update: 'bg-[rgb(var(--crayon-violet))]',
-  fix: 'bg-[rgb(var(--crayon-gold))]',
+  new: 'bg-[rgb(var(--tint))]',
+  update: 'bg-[rgb(var(--tint))]',
+  fix: 'bg-[rgb(var(--state-warning-fg))]',
   skip: 'bg-[rgb(var(--text-tertiary))]',
 }
 
 const KIND_PILL: Record<RowKind, string> = {
-  new: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  update: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  fix: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  new: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  update: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  fix: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   skip: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
 const JOB_PILL: Record<ImportJobStatus, string> = {
   queued: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  running: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  succeeded: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  failed: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+  running: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  succeeded: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  failed: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
 }
 
 const SOURCE_HUE: Record<Source, [string, string]> = {
-  template: ['bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', 'bg-[rgb(var(--crayon-violet))]'],
-  register: ['bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', 'bg-[rgb(var(--crayon-teal))]'],
-  other: ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-blue))]'],
+  template: ['bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', 'bg-[rgb(var(--tint))]'],
+  register: ['bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', 'bg-[rgb(var(--tint))]'],
+  other: ['bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', 'bg-[rgb(var(--tint))]'],
 }
 
 async function readSheet(file: File): Promise<Sheet> {
@@ -123,8 +123,8 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
   return (
     <ol className="flex flex-wrap items-center gap-2" aria-label={t('school.students.import.steps')}>
       {steps.map((s, i) => (
-        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('inline-flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold', i < at ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : i === at ? 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')}>
-          <span className={cn('grid h-6 w-6 place-items-center rounded-full text-xs font-bold', i < at ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-primary))]')}>
+        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('inline-flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold', i < at ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : i === at ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')}>
+          <span className={cn('grid h-6 w-6 place-items-center rounded-full text-xs font-bold', i < at ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-primary))]')}>
             {i < at ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
           </span>
           {t(`school.students.import.step.${s}`)}
@@ -336,7 +336,7 @@ export function ImportStudentsPage() {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
-      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t('school.students.add.back')}
       </Link>
@@ -362,7 +362,7 @@ export function ImportStudentsPage() {
                   aria-checked={source === s}
                   disabled={off}
                   onClick={() => choose(s)}
-                  className={cn('flex flex-col gap-2 rounded-2xl border-2 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-60', source === s ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--background-secondary))]' : 'border-transparent bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-primary)/0.5)]')}
+                  className={cn('flex flex-col gap-2 rounded-2xl border-2 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-60', source === s ? 'border-[rgb(var(--tint))] bg-[rgb(var(--background-secondary))]' : 'border-transparent bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-primary)/0.5)]')}
                 >
                   <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', SOURCE_HUE[s][1])} aria-hidden="true"><Icon className="h-5 w-5" /></span>
                   <b className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.import.source.${s}`)}</b>
@@ -460,38 +460,38 @@ export function ImportStudentsPage() {
             <>
               <div role="group" aria-label={t('school.students.import.summary')} className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 {ROW_KINDS.filter((k) => k !== 'update' || counts.update > 0).map((k) => (
-                  <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(filter === k ? null : k)} className={cn('flex flex-col gap-1 rounded-2xl border-2 bg-[rgb(var(--background-secondary))] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', filter === k ? 'border-[rgb(var(--crayon-violet))]' : 'border-transparent')}>
+                  <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(filter === k ? null : k)} className={cn('flex flex-col gap-1 rounded-2xl border-2 bg-[rgb(var(--background-secondary))] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', filter === k ? 'border-[rgb(var(--tint))]' : 'border-transparent')}>
                     <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                       <i className={cn('block h-2 w-2 rounded-full', KIND_DOT[k])} aria-hidden="true" />
                       {t(`school.students.import.kind.${k}`)}
                     </span>
                     <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{counts[k]}</b>
                     <span className="text-xs text-[rgb(var(--text-secondary))]">{t(`school.students.import.kindCap.${k}`)}</span>
-                    <span className="text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{filter === k ? t('school.students.import.showAll') : t('school.students.import.showThese')}</span>
+                    <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{filter === k ? t('school.students.import.showAll') : t('school.students.import.showThese')}</span>
                   </button>
                 ))}
               </div>
 
               <div className="overflow-x-auto rounded-2xl bg-[rgb(var(--background-secondary))]">
-                <table className="w-full text-sm" aria-label={filter ? t('school.students.import.rowsOf', { kind: t(`school.students.import.kind.${filter}`) }) : t('school.students.import.rowsAll')}>
-                  <thead>
-                    <tr className="border-b border-[rgb(var(--border-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                <Table className="w-full text-sm" aria-label={filter ? t('school.students.import.rowsOf', { kind: t(`school.students.import.kind.${filter}`) }) : t('school.students.import.rowsAll')}>
+                  <TableHeader>
+                    <TableRow className="border-b border-[rgb(var(--border-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                       {(['row', 'student', 'born', 'grade', 'guardian', 'will'] as const).map((c) => (
-                        <th key={c} scope="col" className="px-4 py-2.5">{t(`school.students.import.col.${c}`)}</th>
+                        <TableHead key={c} scope="col" className="px-4 py-2.5">{t(`school.students.import.col.${c}`)}</TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {shown.map((r) => (
-                      <tr key={r.row} className="border-b border-[rgb(var(--border-secondary))] last:border-0">
-                        <td className="px-4 py-2.5 tabular-nums text-[rgb(var(--text-tertiary))]">{r.row}</td>
-                        <td className="px-4 py-2.5">
+                      <TableRow key={r.row} className="border-b border-[rgb(var(--border-secondary))] last:border-0">
+                        <TableCell className="px-4 py-2.5 tabular-nums text-[rgb(var(--text-tertiary))]">{r.row}</TableCell>
+                        <TableCell className="px-4 py-2.5">
                           <span className="flex flex-col">
                             <b className="font-semibold text-[rgb(var(--text-primary))]">{r.name || t('school.students.import.blankRow')}</b>
                             {r.kind !== 'skip' && <span className="text-xs text-[rgb(var(--text-tertiary))]">{r.reportingId ? t('school.students.import.reportingId', { id: r.reportingId }) : t('school.students.import.noReportingId')}</span>}
                           </span>
-                        </td>
-                        <td className="px-4 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5">
                           {r.dateOfBirth ? (
                             <span className="flex flex-col">
                               <span className="text-[rgb(var(--text-primary))]">{longDate(r.dateOfBirth, calendarSystem)}</span>
@@ -500,19 +500,19 @@ export function ImportStudentsPage() {
                           ) : (
                             <span className="text-[rgb(var(--text-tertiary))]">{r.dateRaw || '—'}</span>
                           )}
-                        </td>
-                        <td className="px-4 py-2.5">{r.gradeLevel ? gradeName(r.gradeLevel, t) : <span className="text-[rgb(var(--state-danger-fg))]">{r.gradeRaw || '—'}</span>}</td>
-                        <td className="px-4 py-2.5 text-[rgb(var(--text-secondary))]">{r.guardian || '—'}</td>
-                        <td className="px-4 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5">{r.gradeLevel ? gradeName(r.gradeLevel, t) : <span className="text-[rgb(var(--state-danger-fg))]">{r.gradeRaw || '—'}</span>}</TableCell>
+                        <TableCell className="px-4 py-2.5 text-[rgb(var(--text-secondary))]">{r.guardian || '—'}</TableCell>
+                        <TableCell className="px-4 py-2.5">
                           <span className="flex flex-col gap-1">
                             <span className={cn('inline-flex h-6 w-fit items-center rounded-full px-2.5 text-xs font-bold', KIND_PILL[r.kind])}>{t(`school.students.import.kind.${r.kind}`)}</span>
                             {r.notes.length > 0 && !(r.kind === 'skip' && r.notes[0].key === 'empty') && <span className="text-xs text-[rgb(var(--text-secondary))]">{notesText(r)}</span>}
                           </span>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}
@@ -572,8 +572,8 @@ export function ImportStudentsPage() {
           )}
           {finished && (
             <div className="flex flex-wrap gap-2">
-              <Link to="/students" search={{} as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--crayon-violet))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]">{t('school.students.import.viewStudents')}</Link>
-              <Link to="/students" search={{ tab: 'families' } as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--crayon-gold-soft))] px-4 text-sm font-semibold text-[rgb(var(--crayon-gold-ink))]">{t('school.students.import.reviewSiblings')}</Link>
+              <Link to="/students" search={{} as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]">{t('school.students.import.viewStudents')}</Link>
+              <Link to="/students" search={{ tab: 'families' } as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.import.reviewSiblings')}</Link>
               <Button variant="outline" onClick={another}>{t('school.students.import.another')}</Button>
             </div>
           )}
@@ -639,7 +639,7 @@ function RecentImports({ jobs, failed, onRetry, t, locale }: { jobs?: GenericImp
 function FileBar({ t, name, rows, matched, left, saved, onChange, onAnother }: { t: Translate; name: string; rows: number; matched: number; left: readonly string[]; saved: boolean; onChange?: () => void; onAnother: () => void }) {
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3 text-sm">
-      <FileSpreadsheet className="h-5 w-5 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+      <FileSpreadsheet className="h-5 w-5 text-[rgb(var(--tint-ink))]" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <b className="text-[rgb(var(--text-primary))]">{name}</b>
         <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.import.fileRows', { count: rows })} · {t('school.students.import.fileMatched', { count: matched })}</span>
@@ -657,7 +657,7 @@ function Progress({ done, total, label }: { done: number; total: number; label: 
   return (
     <div className="flex flex-col gap-1.5">
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-2.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-        <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))] transition-all" style={{ width: `${pct}%` }} />
+        <span className="block h-full rounded-full bg-[rgb(var(--tint))] transition-all" style={{ width: `${pct}%` }} />
       </div>
       <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{done} / {total}</span>
     </div>

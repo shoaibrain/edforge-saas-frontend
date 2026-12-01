@@ -6,14 +6,13 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Archive } from 'lucide-react'
-import { Button, InlineAlert } from '@edforge/ui'
+import { Button, InlineAlert, ConfirmSheet } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { useReopenSection } from '../../hooks/useSections'
 import { classroomTitle } from '../../lib/add-students'
 import { closeReasonKey, reopenRefusal } from '../../lib/classroom-lifecycle'
 import type { SectionWave1 } from '../../types/wave1'
-import { ConfirmationDialog } from '../common/ConfirmationDialog'
 
 export function ClosedClassroomBanner({ section, schoolId, canReopen }: { section: SectionWave1; schoolId: string; canReopen: boolean }) {
   const { t } = useAcademicsI18n()
@@ -47,15 +46,15 @@ export function ClosedClassroomBanner({ section, schoolId, canReopen }: { sectio
           </Button>
         )}
       </InlineAlert>
-      <ConfirmationDialog
+      <ConfirmSheet
         open={confirming}
-        onClose={() => !reopen.isPending && setConfirming(false)}
+        onCancel={() => !reopen.isPending && setConfirming(false)}
         onConfirm={confirm}
         title={t('classrooms.closed.reopenTitle', { name })}
-        description={t('classrooms.closed.reopenBody')}
-        confirmText={t('classrooms.closed.reopen')}
-        cancelText={t('classrooms.closed.reopenKeep')}
-        isLoading={reopen.isPending}
+        body={t('classrooms.closed.reopenBody')}
+        confirmLabel={t('classrooms.closed.reopen')}
+        cancelLabel={t('classrooms.closed.reopenKeep')}
+        busy={reopen.isPending}
       />
     </>
   )

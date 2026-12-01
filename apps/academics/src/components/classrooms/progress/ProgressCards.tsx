@@ -49,7 +49,7 @@ export function AttendanceCard({
   return (
     <section aria-labelledby="progress-attendance" className={CARD}>
       <div className="flex items-center gap-3">
-        <span className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true"><CalendarCheck className="h-4.5 w-4.5" /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><CalendarCheck className="h-4.5 w-4.5" /></span>
         <h3 id="progress-attendance" className="text-base font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.attendance.title')}</h3>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -78,9 +78,9 @@ export function AttendanceCard({
                 !d.taken
                   ? 'border border-dashed border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]'
                   : d.under
-                    ? 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]'
-                    : 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-                d.isToday && 'ring-2 ring-inset ring-[rgb(var(--crayon-violet))]',
+                    ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
+                    : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+                d.isToday && 'ring-2 ring-inset ring-[rgb(var(--tint))]',
               )
               const body = (
                 <>
@@ -143,7 +143,7 @@ export function MarksCard({
   return (
     <section aria-labelledby="progress-marks" className={CARD}>
       <div className="flex items-center gap-3">
-        <span className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><GraduationCap className="h-4.5 w-4.5" /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true"><GraduationCap className="h-4.5 w-4.5" /></span>
         <h3 id="progress-marks" className="text-base font-semibold text-[rgb(var(--text-primary))]">
           {termName ? t('classrooms.progress.marks.titleTerm', { term: termName }) : t('classrooms.progress.marks.title')}
         </h3>
@@ -175,7 +175,7 @@ export function MarksCard({
             <div className="flex flex-col gap-1.5">
               <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 {marks.pass > 0 && <span className="bg-[rgb(var(--text-tertiary))]" style={{ flex: marks.pass }} />}
-                {marks.belowPass > 0 && <span className="bg-[rgb(var(--crayon-red))]" style={{ flex: marks.belowPass }} />}
+                {marks.belowPass > 0 && <span className="bg-[rgb(var(--state-danger-fg))]" style={{ flex: marks.belowPass }} />}
               </div>
               <span className="text-xs text-[rgb(var(--text-secondary))]">
                 {t('classrooms.progress.marks.mix', { pass: marks.pass, below: marks.belowPass, mark: passMark })}

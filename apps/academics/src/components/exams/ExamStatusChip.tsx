@@ -6,10 +6,10 @@ import { useAcademicsI18n } from '../../lib/i18n'
 
 const TONE: Record<ExamTone, string> = {
   neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  violet: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
 }
 
 export function ExamStatusChip({ status, label, className }: { status: ExamStatus; label?: string; className?: string }) {

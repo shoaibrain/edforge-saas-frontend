@@ -42,7 +42,7 @@ export function ExamGradePicker({ choices, value, onChange, archetype, locked, i
               {t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
               <button
                 type="button"
-                className="text-xs font-semibold normal-case tracking-normal text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                className="text-xs font-semibold normal-case tracking-normal text-[rgb(var(--tint-ink))] hover:underline"
                 onClick={() => onChange(all ? value.filter((v) => !row.some((c) => c.value === v)) : [...new Set([...value, ...row.map((c) => c.value)])])}
               >
                 {all ? k('grades.clear') : k('grades.selectAll')}
@@ -50,7 +50,7 @@ export function ExamGradePicker({ choices, value, onChange, archetype, locked, i
             </div>
             <ChipMultiSelect
               label={t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
-              accent="violet"
+             
               invalid={invalid}
               options={row.map((c) => ({ value: c.value, label: c.label }))}
               value={value.filter((v) => row.some((c) => c.value === v))}

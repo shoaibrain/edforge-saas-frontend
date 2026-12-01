@@ -13,9 +13,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
-import { Button, Checkbox, DateInput, Field, Input, RadioGroup, Select, Switch, Textarea, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, Field, Input, RadioGroup, Select, Switch, Textarea, cn, ConfirmSheet } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { classworkKeys } from '../../../hooks/useClasswork'
 import { gradeKeys } from '../../../hooks/useGrades'
 import { useUploadQueue } from '../../../hooks/useUploadQueue'
@@ -355,18 +354,18 @@ export function ClassworkEditor({
         )}
       </div>
 
-      <ConfirmationDialog
+      <ConfirmSheet
         open={leaving}
-        onClose={() => setLeaving(false)}
+        onCancel={() => setLeaving(false)}
         onConfirm={() => {
           setLeaving(false)
           onDone(item?.itemId)
         }}
         title={t('classrooms.progress.roll.leaveTitle')}
-        description={t('classrooms.cw.editor.leaveBody')}
-        confirmText={t('classrooms.progress.roll.leave')}
-        cancelText={t('classrooms.progress.roll.stay')}
-        variant="destructive"
+        body={t('classrooms.cw.editor.leaveBody')}
+        confirmLabel={t('classrooms.progress.roll.leave')}
+        cancelLabel={t('classrooms.progress.roll.stay')}
+        tone="danger"
       />
     </div>
   )

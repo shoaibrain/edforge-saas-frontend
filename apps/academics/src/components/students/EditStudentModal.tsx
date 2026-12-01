@@ -414,7 +414,7 @@ export function EditStudentModal({
   })
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open={open}
       onClose={handleClose}
       title="Edit Student"
@@ -661,7 +661,7 @@ export function EditStudentModal({
           </Button>
         </ModalFooter>
       </form>
-      <Modal
+      <Modal presentation="auto"
         open={pendingConfirm !== null}
         onClose={() => settleConfirm(false)}
         title={pendingConfirm?.title ?? ''}

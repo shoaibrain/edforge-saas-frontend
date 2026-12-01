@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { Copy, Plus, X } from 'lucide-react'
 import type { CourseResponseDto } from '@aibrains/shared-types'
-import { BandAction, EmptyState, Switch, cn } from '@edforge/ui'
+import { BandAction, EmptyState, Switch, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { eligibleCourses, gradeFit, paperDraftFromCourse, paperErrors, passFor, splitDefaults, type PaperDraft } from '../../../lib/exams/papers'
 import { gradeListLabel } from '../../../lib/exams/grades'
@@ -103,35 +103,35 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
         <EmptyState size="inline" title={k('emptyTitle')} description={k('emptyBody')} />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <table className="w-full text-sm">
-            <thead className="bg-[rgb(var(--background-primary))]">
-              <tr>
-                <th scope="col" className={TH}>{k('course')}</th>
-                <th scope="col" className={TH}>{k('split')}</th>
-                <th scope="col" className={cn(TH, 'text-right')}>{k('theory')}</th>
-                <th scope="col" className={cn(TH, 'text-right')}>{k('practical')}</th>
-                <th scope="col" className={cn(TH, 'text-right')}>{k('full')}</th>
-                <th scope="col" className={cn(TH, 'text-right')}>{k('credits')}</th>
-                <th scope="col" className={TH}><span className="sr-only">{k('remove')}</span></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-sm">
+            <TableHeader className="bg-[rgb(var(--background-primary))]">
+              <TableRow>
+                <TableHead scope="col" className={TH}>{k('course')}</TableHead>
+                <TableHead scope="col" className={TH}>{k('split')}</TableHead>
+                <TableHead scope="col" className={cn(TH, 'text-right')}>{k('theory')}</TableHead>
+                <TableHead scope="col" className={cn(TH, 'text-right')}>{k('practical')}</TableHead>
+                <TableHead scope="col" className={cn(TH, 'text-right')}>{k('full')}</TableHead>
+                <TableHead scope="col" className={cn(TH, 'text-right')}>{k('credits')}</TableHead>
+                <TableHead scope="col" className={TH}><span className="sr-only">{k('remove')}</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {papers.map((p) => {
                 const marks = !!p.examCourseId && withMarks.has(p.examCourseId)
                 const errors = paperErrors(p)
                 const outside = p.courseGrades.length > 0 && gradeFit(p.courseGrades, grades) === 'none'
                 const dis = locked
                 return (
-                  <tr key={p.key} className="border-t border-[rgb(var(--border-secondary))] align-top">
-                    <td className="px-2 py-2.5">
+                  <TableRow key={p.key} className="border-t border-[rgb(var(--border-secondary))] align-top">
+                    <TableCell className="px-2 py-2.5">
                       <span className="block font-semibold text-[rgb(var(--text-primary))]">{p.courseName}</span>
                       <span className="block text-xs text-[rgb(var(--text-secondary))]">
                         {[p.courseCode, gl(p.courseGrades)].filter(Boolean).join(' · ')}
                       </span>
                       {outside && <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('outside')}</span>}
                       {marks && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('hasMarks')}</span>}
-                    </td>
-                    <td className="px-2 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5">
                       <Switch
                         size="sm"
                         checked={p.split}
@@ -139,8 +139,8 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
                         aria-label={k('splitAria', { name: p.courseName })}
                         onChange={(on) => update(p.key, on ? { split: true, ...splitDefaults(p.full, passPct) } : { split: false, full: p.thFull + p.prFull, pass: p.thPass + p.prPass })}
                       />
-                    </td>
-                    <td className="px-2 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5 text-right">
                       <span className="inline-flex items-center gap-1">
                         <Input
                           size="sm"
@@ -167,8 +167,8 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
                           onChange={(e) => update(p.key, p.split ? { thPass: toNum(e.target.value) } : { pass: toNum(e.target.value) })}
                         />
                       </span>
-                    </td>
-                    <td className="px-2 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5 text-right">
                       {p.split ? (
                         <span className="inline-flex items-center gap-1">
                           <Input size="sm" inputMode="numeric" className={NUM} disabled={dis || marks} value={show(p.prFull)} aria-label={k('prFullAria', { name: p.courseName })} invalid={errors.length > 0} onChange={(e) => update(p.key, { prFull: toNum(e.target.value) })} />
@@ -178,16 +178,16 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
                       ) : (
                         <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                       )}
-                    </td>
-                    <td className="px-2 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5 text-right">
                       <b className="tabular-nums text-[rgb(var(--text-primary))]">{show(p.split ? p.thFull + p.prFull : p.full) || '—'}</b>
                       {errors.length > 0 && <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k(`error.${errors[0]}`)}</span>}
-                    </td>
-                    <td className="px-2 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5 text-right">
                       <span className="tabular-nums">{p.creditHours ?? '—'}</span>
                       {p.creditHours !== undefined && p.creditHours === p.courseCredits && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('fromCourse')}</span>}
-                    </td>
-                    <td className="px-2 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-2 py-2.5">
                       {!dis && (
                         <button
                           type="button"
@@ -201,12 +201,12 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
                         </button>
                       )}
                       {marks && <span id={`${p.key}-marks`} className="sr-only">{k('hasMarks')}</span>}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

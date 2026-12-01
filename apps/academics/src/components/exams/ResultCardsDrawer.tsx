@@ -468,7 +468,7 @@ function ResultCardList({
     if (exam.status === 'closed' && gen === 'pending') {
       return (
         <div className="px-6 py-12 text-center">
-          <Loader2 className="w-10 h-10 mx-auto text-amber-500 mb-3 animate-spin" />
+          <Loader2 className="w-10 h-10 mx-auto text-[rgb(var(--text-tertiary))] mb-3 animate-spin" />
           <h4 className="text-base font-medium text-text-primary mb-1">{t('examModule.resultCards.generatingTitle')}</h4>
           <p className="text-sm text-text-secondary max-w-sm mx-auto">
             {t('examModule.resultCards.generatingDescription')}

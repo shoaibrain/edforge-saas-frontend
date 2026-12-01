@@ -131,7 +131,7 @@ export function EditDemographicsModal({
   })
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open
       onClose={onClose}
       title={t('studentProfile.demographics.editTitle')}

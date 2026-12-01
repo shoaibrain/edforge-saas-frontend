@@ -171,7 +171,7 @@ export function EditGuardianModal({
   if (!guardian) return null
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open={open}
       onClose={handleClose}
       title={t('studentProfile.guardian.editTitle')}

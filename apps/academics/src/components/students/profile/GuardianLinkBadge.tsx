@@ -4,10 +4,10 @@ import { useTranslation } from '@edforge/i18n'
 import { linkFailureKey } from '../../../lib/school/students'
 
 const TONE: Record<GuardianLinkStatus, { pill: string; dot: string }> = {
-  linked: { pill: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', dot: 'bg-[rgb(var(--crayon-teal))]' },
-  invited: { pill: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', dot: 'bg-[rgb(var(--crayon-blue))]' },
-  missing: { pill: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', dot: 'bg-[rgb(var(--crayon-gold))]' },
-  failed: { pill: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', dot: 'bg-[rgb(var(--crayon-red))]' },
+  linked: { pill: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', dot: 'bg-[rgb(var(--tint))]' },
+  invited: { pill: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', dot: 'bg-[rgb(var(--tint))]' },
+  missing: { pill: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', dot: 'bg-[rgb(var(--state-warning-fg))]' },
+  failed: { pill: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]', dot: 'bg-[rgb(var(--state-danger-fg))]' },
 }
 
 /** Whether a guardian's portal account is linked, with the reason when linking failed. */

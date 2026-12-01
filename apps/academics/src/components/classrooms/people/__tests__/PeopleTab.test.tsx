@@ -221,7 +221,7 @@ describe('PeopleTab', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     expect(await screen.findByText('Remove the selected students (2)?')).toBeInTheDocument()
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Remove from classroom' }))
     await waitFor(() => expect(removeStudent).toHaveBeenCalledTimes(2))
     expect(removeStudent).toHaveBeenCalledWith('sec-1', SCHOOL, 's1')
