@@ -330,6 +330,13 @@
     }
   },
   "preferences": {
+    "phone": {
+      "datesHeader": "Dates and school",
+      "orgSets": "Your organization sets date order and clock.",
+      "topicsNone": "None",
+      "topicsSummary_one": "{{first}} and {{count}} more",
+      "topicsSummary_other": "{{first}} and {{count}} more"
+    },
     "title": "Preferences",
     "description": "Customize your experience",
     "appearance": "Appearance",
@@ -407,6 +414,11 @@
     }
   },
   "workspace": {
+    "phone": {
+      "discard": "Discard",
+      "locked": "Locked",
+      "canChangeFoot": "Everyone starts with these and can pick their own language in Preferences."
+    },
     "title": "Workspace",
     "description": "Manage workspace settings",
     "pageDescription": "Organization-wide configuration that applies to all schools",
@@ -1073,6 +1085,17 @@
     }
   },
   "organization": {
+    "phone": {
+      "districtMenu": "More for {{name}}",
+      "schoolId": "School ID {{code}}",
+      "noSchoolId": "No school ID yet",
+      "actions": "Add to the organization",
+      "addLocal": "Add {{local}}",
+      "find": "Find a school or {{local}}",
+      "notSetUp": "Not set up",
+      "noneYet": "None yet",
+      "foot": "Open a school to move it into a {{local}}. Empty {{localPlural}} are listed last."
+    },
     "title": "Organization",
     "description": "Manage school and district settings",
     "tabs": {
@@ -2305,6 +2328,23 @@
     "failed": "Something went wrong. Try again."
   },
   "root": {
+    "phone": {
+      "timezone": {
+        "kathmandu": "Nepal time",
+        "kolkata": "India time",
+        "utc": "UTC",
+        "london": "UK time",
+        "paris": "Central European time",
+        "tokyo": "Japan time",
+        "sydney": "Sydney time",
+        "newYork": "Eastern time",
+        "chicago": "Central time",
+        "denver": "Mountain time",
+        "losAngeles": "Pacific time",
+        "anchorage": "Alaska time",
+        "honolulu": "Hawaii time"
+      }
+    },
     "title": "Settings",
     "back": "Settings",
     "backLabel": "Back to Settings",
@@ -2325,13 +2365,9 @@
       "twoStepOff": "Two-step off",
       "schools_one": "{{count}} school",
       "schools_other": "{{count}} schools",
-      "yearTerm": "{{year}} · Term {{term}}",
-      "calendarBS": "BS",
-      "calendarAD": "AD"
+      "yearTerm": "{{year}} · Term {{term}}"
     },
-    "unknownSchool": "A school you no longer see",
-    "privacy": "You and your organization's admins can see your personal settings.",
-    "privacyLink": "How EdForge keeps your data"
+    "unknownSchool": "A school you no longer see"
   },
   "orgLabels": {
     "pabson": {
@@ -2796,6 +2832,31 @@
     "empty": "No school roles came back from the server. Try again in a moment."
   },
   "schoolPages": {
+    "phone": {
+      "code": "Code {{code}}",
+      "yearTerm": "{{year}} · Term {{n}} of {{of}}",
+      "calendar": "Calendar",
+      "phoneMissing": "Phone missing",
+      "emailMissing": "Email missing",
+      "addressMissing": "Address missing",
+      "shortNameIs": "Short name: {{name}}",
+      "address": "Address",
+      "ward": "Ward {{n}}",
+      "hours": "Hours",
+      "editElsewhere": "To change other details, open this page on a larger screen.",
+      "nameSheet": {
+        "title": "School name",
+        "full": "Full name",
+        "fullFoot": "As registered. Shows on report cards, receipts, certificates and government reports.",
+        "short": "Short name · optional",
+        "shortFoot": "Used where space is tight: the school switcher, Today and phone titles. Left empty, the full name wraps instead.",
+        "count": "{{n}} of {{max}}",
+        "where": "Where each name shows",
+        "switcher": "School switcher on a phone",
+        "receipt": "Receipt",
+        "receiptFoot": "Top of a receipt or report card"
+      }
+    },
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
     "title": "School",

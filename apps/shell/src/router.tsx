@@ -578,6 +578,8 @@ const settingsPreferencesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/preferences',
   component: PreferencesPage,
+  // Phones push the notification topics as their own screen (G2).
+  validateSearch: (search: Record<string, unknown>): { view?: 'topics' } => (search.view === 'topics' ? { view: 'topics' } : {}),
 })
 
 const settingsSecurityRoute = createRoute({

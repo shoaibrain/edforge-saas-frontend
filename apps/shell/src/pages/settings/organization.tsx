@@ -7,15 +7,15 @@
  * No "schools without a district" warning: no report reads that link (P-004).
  * No school-year column: there is no per-school summary, so it would take a
  * call per row (BA15).
+ *
+ * Phones get the grouped list in `phone/PhoneOrganization` (S1, SH-02).
  */
 
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { Plus, Search } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Input, InlineAlert, Modal, ModalFooter, StatusBadge } from '@edforge/ui'
+import { Button, InlineAlert, StatusBadge } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -24,71 +24,24 @@ import { orgLabelKeys } from '@/lib/settings/org-labels'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { monogramOf } from '@/lib/shell-people'
 import { groupSchools, type SchoolGroup as Group } from '@/lib/settings/organization'
-import { edOrgKeys, useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
-import { deleteLocalEducationAgency } from '@/services/education-org.service'
+import { useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
+import { useShellLayout } from '@/hooks/useShellLayout'
+import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
 import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
+import { DeleteDistrictDialog } from '@/components/settings/DeleteDistrictDialog'
 import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
-
-const STATUS_TONE: Record<string, 'success' | 'info' | 'warning' | 'neutral'> = {
-  active: 'success',
-  setup: 'info',
-  suspended: 'warning',
-  inactive: 'neutral',
-  closed: 'neutral',
-}
-
-function DeleteDistrictDialog({ group, onClose, labels }: { group: Group | null; onClose: () => void; labels: Record<string, string> }) {
-  const { t } = useTranslation('settings')
-  const queryClient = useQueryClient()
-  const [typed, setTyped] = useState('')
-  const close = () => {
-    setTyped('')
-    onClose()
-  }
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteLocalEducationAgency(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
-      void queryClient.invalidateQueries({ queryKey: edOrgKeys.leas() })
-      toast.success(t('organization.page.deleted', { name: group?.name }))
-      close()
-    },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
-  })
-  if (!group?.id) return null
-  const linked = group.schools.length
-  const mustType = linked > 0
-  return (
-    <Modal
-      open
-      onClose={close}
-      title={t('organization.page.deleteTitle', { name: group.name })}
-      description={linked > 0 ? t('organization.page.deleteLinked', { count: linked, local: t(labels.local) }) : t('organization.page.deleteEmpty')}
-      size="sm"
-    >
-      {mustType && (
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span>{t('organization.page.typeName', { name: group.name })}</span>
-          <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-        </label>
-      )}
-      <ModalFooter>
-        <Button variant="outline" onClick={close} disabled={remove.isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button variant="danger" isLoading={remove.isPending} disabled={mustType && typed !== group.name} onClick={() => remove.mutate(group.id!)}>
-          {t('common.delete')}
-        </Button>
-      </ModalFooter>
-    </Modal>
-  )
-}
+import { PhoneOrganization } from './phone/PhoneOrganization'
 
 export default function OrganizationSettingsPage() {
+  const layout = useShellLayout()
+  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneOrganization /> : <DesktopOrganization />
+}
+
+function DesktopOrganization() {
   const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const isAdmin = user?.globalRole === 'TenantAdmin'
@@ -275,7 +228,7 @@ export default function OrganizationSettingsPage() {
                         </td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-[rgb(var(--text-secondary))]">{school?.code ?? '—'}</td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
-                          {school ? <StatusBadge tone={STATUS_TONE[school.status] ?? 'neutral'}>{t(`organization.page.statuses.${school.status}`)}</StatusBadge> : '—'}
+                          {school ? <StatusBadge tone={SCHOOL_STATUS_TONE[school.status] ?? 'neutral'}>{t(`organization.page.statuses.${school.status}`)}</StatusBadge> : '—'}
                         </td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-right">
                           <button

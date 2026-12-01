@@ -9,6 +9,8 @@
  * - Six area cards, each with a coloured icon tile, a one-line summary, a state
  *   chip in words and a chevron.
  * - "Pause or close this school" at the bottom; Delete only while setting up.
+ *
+ * Phones get the grouped school page in `phone/PhoneSchoolOverview` (G3).
  */
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -26,11 +28,13 @@ import { SchoolStatusActions, useSchoolStatusMove } from '@/components/settings/
 import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
 import { examWeeks, termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
 import { monogramOf } from '@/lib/shell-people'
+import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { cn } from '@/lib/utils'
+import { useShellLayout } from '@/hooks/useShellLayout'
+import { PhoneSchoolOverview } from '../phone/PhoneSchoolOverview'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
 
-const STATUS_TONE: Record<string, 'success' | 'info' | 'warning' | 'neutral'> = { active: 'success', setup: 'info', suspended: 'warning', inactive: 'neutral', closed: 'neutral' }
 /** Where each activation requirement is met on the School year page. */
 const REQUIREMENT_STEP: Record<string, string> = {
   current_academic_year: 'dates',
@@ -84,7 +88,7 @@ function Identity({ school, isAdmin, language }: { school: SchoolRecord; isAdmin
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="m-0 text-xl font-semibold text-[rgb(var(--text-primary))]">{school.name}</h2>
-            <StatusBadge tone={STATUS_TONE[school.status] ?? 'neutral'}>{t(`schoolPages.overview.status.${school.status}`, { defaultValue: t(`organization.page.statuses.${school.status}`) })}</StatusBadge>
+            <StatusBadge tone={SCHOOL_STATUS_TONE[school.status] ?? 'neutral'}>{t(`schoolPages.overview.status.${school.status}`, { defaultValue: t(`organization.page.statuses.${school.status}`) })}</StatusBadge>
           </div>
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {[school.code, school.type ? t(`schoolProfile.types.${school.type}`, { defaultValue: '' }) : '', place].filter(Boolean).join(' · ')}
@@ -321,6 +325,11 @@ function Areas({ school, schoolId, isAdmin, language }: { school: SchoolRecord; 
 }
 
 export default function SchoolOverviewPage() {
+  const layout = useShellLayout()
+  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneSchoolOverview /> : <DesktopSchoolOverview />
+}
+
+function DesktopSchoolOverview() {
   const { t, i18n } = useTranslation('settings')
   const page = useSchoolPage()
   const language = i18n.language === 'ne' ? 'ne' : 'en'

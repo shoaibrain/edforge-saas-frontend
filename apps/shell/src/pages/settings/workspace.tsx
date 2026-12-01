@@ -13,93 +13,43 @@
  *   string (BA7).
  * - The organization name is read-only, with no logo or colour editor (N5).
  *   The tier stays off screen.
+ *
+ * Phones get the grouped screen in `phone/PhoneWorkspace` (G6).
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { usePermissionCheck } from '@edforge/abac'
-import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
+import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, LockedValue, SegmentedControl, Select } from '@edforge/ui'
-import { formatSchoolDate, schoolToday, useSchoolDate, academicYearLabel } from '@edforge/date-utils'
-import { readApiError } from '@edforge/api-client/errors'
-import type { FieldLockViolation, WorkspaceLockHolder, WorkspaceSettings } from '@edforge/types'
+import { formatSchoolDate, schoolToday, useSchoolDate } from '@edforge/date-utils'
+import type { WorkspaceLockHolder } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
 import { useShell, useTenant } from '@/lib/shell-context'
-import { useFieldLockState, type FieldLockState } from '@/hooks/useFieldLockState'
+import { useFieldLockState } from '@/hooks/useFieldLockState'
+import { useShellLayout } from '@/hooks/useShellLayout'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
 import { sampleAmount } from '@/lib/settings/sample-amount'
 import { countedSchools } from '@/lib/settings/school-count'
 import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar, WaitingOnBackend } from '@/components/settings/SettingsShared'
-import { tenantService } from '@/services/tenant.service'
 import { constrainOptionsByArchetype } from './archetype-options'
+import { CALENDARS, CURRENCIES, DATE_ORDERS, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
+import { PhoneWorkspace } from './phone/PhoneWorkspace'
 
-type Regional = WorkspaceSettings['regional']
-
-const TIMEZONES = [
-  { value: 'Asia/Kathmandu', offset: 'UTC+05:45' },
-  { value: 'Asia/Kolkata', offset: 'UTC+05:30' },
-  { value: 'UTC', offset: 'UTC+00:00' },
-  { value: 'Europe/London', offset: 'UTC+00:00/+01:00' },
-  { value: 'Europe/Paris', offset: 'UTC+01:00/+02:00' },
-  { value: 'Asia/Tokyo', offset: 'UTC+09:00' },
-  { value: 'Australia/Sydney', offset: 'UTC+10:00/+11:00' },
-  { value: 'America/New_York', offset: 'UTC−05:00/−04:00' },
-  { value: 'America/Chicago', offset: 'UTC−06:00/−05:00' },
-  { value: 'America/Denver', offset: 'UTC−07:00/−06:00' },
-  { value: 'America/Los_Angeles', offset: 'UTC−08:00/−07:00' },
-  { value: 'America/Anchorage', offset: 'UTC−09:00/−08:00' },
-  { value: 'Pacific/Honolulu', offset: 'UTC−10:00' },
-] as const
-const CURRENCIES = ['NPR', 'INR', 'USD', 'EUR', 'GBP'] as const
-const CALENDARS = ['bikram_sambat', 'gregorian'] as const
-const WEEK_STARTS = ['sunday', 'monday'] as const
-const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
-/** Two languages ship; each is stored as the workspace locale. */
-const LOCALE_OF: Record<SupportedLanguage, string> = { en: 'en-US', ne: 'ne-NP' }
-
-
-/** A holder named only by an ID is left out until the lock record names it (BA3). */
-const looksLikeId = (name: string) => /^[0-9a-f-]{16,}$/i.test(name.trim()) || name.trim() === ''
-/** A year code ("S2-092344") or id instead of a name: the year is left out, the school stays (owner walk). */
-const looksLikeYearCode = (name: string) => looksLikeId(name) || /^[a-z]{0,3}\d*[-_]\d{5,}$/i.test(name.trim())
-const holderText = (h: WorkspaceLockHolder) => {
-  const year = looksLikeYearCode(h.yearName) ? '' : academicYearLabel({ name: h.yearName })
-  return year ? `${h.schoolName} · ${year}` : h.schoolName
-}
-
-
-/** Only what changed: the server checks a locked key whenever it is present. */
-function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
-  const regional: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(after.regional)) {
-    if (value !== (before.regional as Record<string, unknown>)[key]) regional[key] = value
-  }
-  return Object.keys(regional).length ? { regional: regional as Regional } : {}
-}
-
-function LockedRow({ title, description, value, lock }: { title: string; description: string; value: string; lock: FieldLockState }) {
-  const { t } = useTranslation('settings')
-  return (
-    <LockedValue
-      label={title}
-      value={value}
-      reason={lock.class === 'immutable' ? t('workspace.page.immutable') : description}
-      className="border-t border-[rgb(var(--border-secondary))] py-3 first:border-t-0 first:pt-1"
-    />
-  )
-}
+const LOCKED_ROW = 'border-t border-[rgb(var(--border-secondary))] py-3 first:border-t-0 first:pt-1'
 
 export default function WorkspaceSettingsPage() {
+  const layout = useShellLayout()
+  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneWorkspace /> : <DesktopWorkspace />
+}
+
+function DesktopWorkspace() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
-  const queryClient = useQueryClient()
   const { tenantName, archetype, country, createdAt } = useTenant()
   const { availableSchools, schoolsLoadFailed } = useShell()
   const { format } = useSchoolDate()
@@ -111,60 +61,7 @@ export default function WorkspaceSettingsPage() {
     defaultWeekStartsOn: useFieldLockState('regional.defaultWeekStartsOn'),
   }
 
-  const [form, setForm] = useState<WorkspaceSettings | null>(null)
-  // What the server holds. State, so a save clears the bar at once; the ref
-  // lets the refetch effect see it without re-running.
-  const [saved, setSavedState] = useState<WorkspaceSettings | null>(null)
-  const savedRef = useRef<WorkspaceSettings | null>(null)
-  const setSaved = (next: WorkspaceSettings | null) => {
-    savedRef.current = next
-    setSavedState(next)
-  }
-  const isAdmin = user?.globalRole === 'TenantAdmin'
-
-  const query = useQuery<WorkspaceSettings>({
-    queryKey: ['workspaceSettings', user?.tenantId],
-    queryFn: () => tenantService.getWorkspaceSettings(user!.tenantId),
-    enabled: !!user?.tenantId && isAdmin,
-    staleTime: 5 * 60 * 1000,
-  })
-
-  useEffect(() => {
-    if (!query.data) return
-    const fresh = query.data
-    // Take the server's values unless the person has edits in progress.
-    setForm((prev) => {
-      const before = savedRef.current
-      const editing = !!prev && !!before && Object.keys(workspacePatch(before, prev).regional ?? {}).length > 0
-      return editing ? prev : fresh
-    })
-    setSaved(fresh)
-  }, [query.data])
-
-  const save = useMutation({
-    mutationFn: (patch: Partial<WorkspaceSettings>) => tenantService.updateWorkspaceSettings(user!.tenantId, patch),
-    onSuccess: (_data, sent) => {
-      const before = savedRef.current
-      if (before) setSaved({ ...before, regional: { ...before.regional, ...(sent.regional ?? {}) } })
-      void queryClient.invalidateQueries({ queryKey: ['workspaceSettings', user?.tenantId] })
-      toast.success(t('workspace.page.saved'))
-    },
-    onError: (err: unknown) => {
-      // A lock refusal names each field ({details: {violations}}); say which, in words, never the server's.
-      const details = readApiError(err).payload.details as { violations?: FieldLockViolation[] } | undefined
-      if (details?.violations?.length) {
-        for (const v of details.violations) {
-          const key = v.field.replace(/^regional\./, '')
-          toast.error(t('workspace.page.lockToast', { field: t(`workspace.page.fields.${key}`, { defaultValue: key }), reason: t(`workspace.page.lockReason.${v.class}`) }))
-        }
-        return
-      }
-      toast.error(serverErrorMessage(err, t))
-    },
-  })
-
-  const patch = useMemo(() => (form && saved ? workspacePatch(saved, form) : {}), [form, saved])
-  const changes = Object.keys(patch.regional ?? {}).length
+  const { query, form, setForm, saved, save, patch, changes } = useWorkspaceForm()
 
   if (!user) return <Navigate to="/login" />
   if (!checkPermission({ action: 'view', resource: 'settings:tenant', schoolId: activeSchoolId ?? undefined }) || user.globalRole !== 'TenantAdmin') {
@@ -217,29 +114,29 @@ export default function WorkspaceSettingsPage() {
       <SettingsEyebrow>{form.isLocked ? t('workspace.page.lockedSince') : t('workspace.page.locksWhen')}</SettingsEyebrow>
       {form.isLocked ? (
         <div className="flex flex-col">
-          <LockedRow
-            title={t('workspace.page.fields.defaultCurrency')}
-            description={t('workspace.page.why.currency')}
+          <LockedValue
+            label={t('workspace.page.fields.defaultCurrency')}
             value={t(`workspace.page.currencies.${regional.defaultCurrency}`, { defaultValue: regional.defaultCurrency })}
-            lock={locks.defaultCurrency}
+            reason={locks.defaultCurrency.class === 'immutable' ? t('workspace.page.immutable') : t('workspace.page.why.currency')}
+            className={LOCKED_ROW}
           />
-          <LockedRow
-            title={t('workspace.page.fields.defaultTimezone')}
-            description={t('workspace.page.why.timezone')}
+          <LockedValue
+            label={t('workspace.page.fields.defaultTimezone')}
             value={tz.find((o) => o.value === regional.defaultTimezone)?.label ?? regional.defaultTimezone}
-            lock={locks.defaultTimezone}
+            reason={locks.defaultTimezone.class === 'immutable' ? t('workspace.page.immutable') : t('workspace.page.why.timezone')}
+            className={LOCKED_ROW}
           />
-          <LockedRow
-            title={t('workspace.page.fields.defaultCalendarSystem')}
-            description={t('workspace.page.why.calendar')}
+          <LockedValue
+            label={t('workspace.page.fields.defaultCalendarSystem')}
             value={t(`workspace.page.calendars.${regional.defaultCalendarSystem}`)}
-            lock={locks.defaultCalendarSystem}
+            reason={locks.defaultCalendarSystem.class === 'immutable' ? t('workspace.page.immutable') : t('workspace.page.why.calendar')}
+            className={LOCKED_ROW}
           />
-          <LockedRow
-            title={t('workspace.page.fields.defaultWeekStartsOn')}
-            description={t('workspace.page.why.week')}
+          <LockedValue
+            label={t('workspace.page.fields.defaultWeekStartsOn')}
             value={t(`workspace.page.weeks.${regional.defaultWeekStartsOn}`)}
-            lock={locks.defaultWeekStartsOn}
+            reason={locks.defaultWeekStartsOn.class === 'immutable' ? t('workspace.page.immutable') : t('workspace.page.why.week')}
+            className={LOCKED_ROW}
           />
         </div>
       ) : (

@@ -106,6 +106,7 @@ export function QuickSchoolReassign({
       title={t('organization.quickReassign.title')}
       description={t('organization.quickReassign.description', { schoolName })}
       size="md"
+      presentation="auto"
     >
       <div className="space-y-4 py-2">
         {/* Current Assignment Display */}

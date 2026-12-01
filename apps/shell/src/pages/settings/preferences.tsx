@@ -9,6 +9,8 @@
  *
  * Notifications: behind PUBLIC_SETTINGS_NOTIFICATIONS, off until delivery
  * exists (D4, BA6).
+ *
+ * Phones get the grouped screen in `phone/PhonePreferences` (G2).
  */
 
 import { useState } from 'react'
@@ -26,26 +28,10 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { workSchoolIds } from '@/lib/shell-people'
 import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/components/settings/SettingsShared'
-import { usersService, type NotificationCategorySettings, type UpdatePreferencesDto } from '@/services/users.service'
-
-const notificationsCardEnabled = () => import.meta.env.PUBLIC_SETTINGS_NOTIFICATIONS === 'true'
-
-/**
- * Now, on the workspace clock. date-utils has no 12/24-hour option, so this is
- * Intl; a zone name the server accepted but the browser doesn't know falls
- * back to the device's zone rather than failing the page.
- */
-function clockExample(language: string, timeFormat: '12h' | '24h', timeZone: string): string {
-  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12h' }
-  const locale = language === 'ne' ? 'ne-NP-u-nu-deva' : 'en-GB'
-  try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date())
-  } catch {
-    return new Intl.DateTimeFormat(locale, options).format(new Date())
-  }
-}
-
-const TOPICS = ['announcements', 'attendance', 'grades', 'messages', 'calendar', 'billing'] as const satisfies readonly (keyof NotificationCategorySettings)[]
+import { usersService, type UpdatePreferencesDto } from '@/services/users.service'
+import { clockExample, notificationsCardEnabled, TOPICS } from '@/lib/settings/preferences'
+import { useShellLayout } from '@/hooks/useShellLayout'
+import { PhonePreferences } from './phone/PhonePreferences'
 
 function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void }) {
   const { t } = useTranslation('settings')
@@ -109,6 +95,11 @@ function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void
 }
 
 export default function PreferencesPage() {
+  const layout = useShellLayout()
+  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhonePreferences /> : <DesktopPreferences />
+}
+
+function DesktopPreferences() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()

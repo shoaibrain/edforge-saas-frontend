@@ -14,6 +14,7 @@ import { useThemeStore } from '../stores/theme.store'
 import { useShell, useSettings } from '../lib/shell-context'
 import { roleLineOf } from '../lib/shell-people'
 import { termNumberOn, termsFromPeriods, type PeriodLike } from '../lib/settings/school-year'
+import { timezoneName } from '../lib/settings/timezone-names'
 import { isTotpOn, useMfaPreference } from './useMfa'
 import { useHomeAcademicYear } from './useHomeData'
 import { useSchoolAttendancePolicy } from './useAttendancePolicy'
@@ -51,8 +52,7 @@ export function useSettingsPreviews(visible: ReadonlySet<string>): Partial<Recor
   }
   if (policy?.effectiveMode) previews['school-attendance'] = { text: t(`schoolPages.attendance.modes.${policy.effectiveMode}.label`) }
   if (workspaceSettings) {
-    const calendar = workspaceSettings.defaultCalendarSystem === 'bikram_sambat' ? t('root.preview.calendarBS') : t('root.preview.calendarAD')
-    previews['workspace-settings'] = { text: `${workspaceSettings.defaultCurrency} · ${workspaceSettings.defaultTimezone} · ${calendar}` }
+    previews['workspace-settings'] = { text: `${workspaceSettings.defaultCurrency} · ${timezoneName(workspaceSettings.defaultTimezone, t)}` }
   }
   if (availableSchools.length > 0) previews.organization = { text: t('root.preview.schools', { count: availableSchools.length }) }
   return previews

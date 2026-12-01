@@ -1,12 +1,13 @@
 /**
- * Settings root (#711 HIG Settings): on phones a grouped inset list — You,
- * This school, Organization, Activity log — with value previews and group
- * footers, ten rows at most, no link twice; on tablet/desktop /settings opens
- * Your profile (the sidebar is the master list).
+ * Settings root (#711 HIG Settings, #717 A1 G1): on phones a pushed screen
+ * ("‹ Today") with the groups You, This school and Organization (Activity log
+ * joins the Organization group), value previews and group footers, ten rows
+ * at most, no link twice; on tablet/desktop /settings opens Your profile (the
+ * sidebar is the master list).
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { setPhone, resetViewport } from '../../../../../test-utils/phone'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
@@ -16,23 +17,20 @@ const state = vi.hoisted(() => ({
   user: null as UserIdentity | null,
   granted: new Set<string>(),
   layout: 'phone-portrait' as string,
+  navigate: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: () => ({ pathname: '/settings' }),
+  useNavigate: () => state.navigate,
   Outlet: () => null,
   Navigate: ({ to }: { to: string }) => <div data-testid="navigate" data-to={to} />,
-  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
-    <a href={to} className={className}>
-      {children}
-    </a>
-  ),
 }))
 vi.mock('../../stores/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }),
 }))
 vi.mock('../../lib/shell-context', () => ({
-  useShell: () => ({ activeSchool: { ...schoolRow('scoggins') } }),
+  useShell: () => ({ activeSchool: { ...schoolRow('scoggins'), status: 'active' } }),
 }))
 vi.mock('../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
 vi.mock('../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
@@ -41,7 +39,7 @@ vi.mock('../../hooks/useSettingsPreviews', () => ({
     'my-account': { text: 'Organization admin' },
     preferences: { text: 'Light · English' },
     security: { text: 'Two-step off', tone: 'warning' },
-    'workspace-settings': { text: 'NPR · Asia/Kathmandu · BS' },
+    'workspace-settings': { text: 'NPR · Nepal time' },
   }),
 }))
 // The ABAC filter has its own tests; here it is the same rules over the real config.
@@ -71,7 +69,7 @@ function renderAs(user: UserIdentity, granted: string[]) {
   render(<SettingsPage />)
 }
 
-const rowLinks = () => screen.getAllByRole('link').filter((a) => a.getAttribute('href') !== '/privacy')
+const rowLinks = () => screen.getAllByRole('listitem').flatMap((li) => within(li).queryAllByRole('link'))
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -80,12 +78,17 @@ beforeAll(async () => {
 beforeEach(async () => {
   await i18n.changeLanguage('en')
   state.layout = 'phone-portrait'
+  state.navigate.mockReset()
+  setPhone()
 })
+
+afterEach(() => resetViewport())
 
 describe('Settings root — phone', () => {
   it('an organization admin gets exactly ten rows in You, This school, Organization and Activity log', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['YOU', 'THIS SCHOOL', 'ORGANIZATION'])
     expect(rowLinks().map((a) => a.getAttribute('href'))).toEqual([
       '/settings/account',
@@ -117,21 +120,39 @@ describe('Settings root — phone', () => {
     expect(profile).toHaveTextContent('Organization admin')
     expect(screen.getByRole('link', { name: /Preferences/ })).toHaveTextContent('Light · English')
     expect(screen.getByText('Two-step off').className).toContain('--state-warning-fg')
-    expect(screen.getByRole('link', { name: /Workspace/ })).toHaveTextContent('NPR · Asia/Kathmandu · BS')
+    expect(screen.getByRole('link', { name: /Workspace/ })).toHaveTextContent('NPR · Nepal time')
+  })
+
+  it('shows the school itself as the first This school row, with its status', () => {
+    renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
+    const school = screen.getByRole('link', { name: /Scoggins Middle School/ })
+    expect(school).toHaveAttribute('href', '/settings/school')
+    expect(school).toHaveTextContent('Open')
+  })
+
+  it('Activity log sits in the Organization group on a phone', () => {
+    renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
+    const org = screen.getByRole('heading', { name: 'ORGANIZATION' }).closest('section')!
+    expect(within(org).getByRole('link', { name: /Activity log/ })).toHaveAttribute('href', '/settings/audit')
+  })
+
+  it('a row navigates inside the app', () => {
+    renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
+    fireEvent.click(screen.getByRole('link', { name: /Preferences/ }))
+    expect(state.navigate).toHaveBeenCalledWith({ to: '/settings/preferences' })
   })
 
   it('says under each group what it controls and who it affects', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByText(/Applies to Scoggins Middle School, the school picked at the top/)).toBeInTheDocument()
     expect(screen.getByText('Applies to every school in your organization.')).toBeInTheDocument()
-    expect(screen.getByText('Who changed what, and when, in every school.')).toBeInTheDocument()
   })
 
   it('a principal gets the school group and the school’s Activity log, no Organization group', () => {
     renderAs(PERSONAS.principal, SCHOOL_STAFF)
     expect(screen.queryByRole('heading', { name: 'ORGANIZATION' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('link', { name: /Activity log/ })).getByText('Activity log')).toBeInTheDocument()
-    expect(screen.getByText('Who changed what, and when, at Scoggins Middle School.')).toBeInTheDocument()
+    const school = screen.getByRole('heading', { name: 'THIS SCHOOL' }).closest('section')!
+    expect(within(school).getByRole('link', { name: /Activity log/ })).toBeInTheDocument()
   })
 
   it('a teacher gets only You', () => {
@@ -143,6 +164,7 @@ describe('Settings root — phone', () => {
 describe('Settings root — tablet and desktop', () => {
   it.each(['tablet', 'desktop'])('%s opens Your profile; the sidebar is the list', (layout) => {
     state.layout = layout
+    resetViewport()
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByTestId('navigate')).toHaveAttribute('data-to', '/settings/account')
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()

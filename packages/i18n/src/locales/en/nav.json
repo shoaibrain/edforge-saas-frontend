@@ -258,6 +258,14 @@
     "accounts": "Accounts"
   },
   "accountSheet": {
+    "phone": {
+      "themeState": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "Matches this device"
+      },
+      "holdHint": "Press and hold to match this device again."
+    },
     "switch": "Switch",
     "workAt_one": "You work at {{n}} school",
     "workAt_other": "You work at {{n}} schools",

@@ -3,9 +3,9 @@
  * school switcher, EN/ने and dark mode, the Settings rows and sign out. It
  * sizes to its content. Tablet and desktop keep the avatar popover.
  */
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, Moon, Sun } from 'lucide-react'
+import { ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
 import { Avatar, GroupedList, ListRow, Sheet, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
@@ -54,23 +54,59 @@ function LanguagePill() {
   )
 }
 
-/** Light or dark. From "match this device" it flips to the opposite of what the device shows now. */
+/**
+ * Light or dark (XC-04). The icon shows the current state: the sun or moon,
+ * with a small device mark while it follows this device. One tap flips to the
+ * opposite of what shows now; press and hold returns to this device.
+ */
 function DarkModeToggle() {
   const { t } = useTranslation('nav')
+  const theme = useThemeStore((s) => s.theme)
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme)
   const setTheme = useThemeStore((s) => s.setTheme)
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const held = useRef(false)
+  const stateId = useId()
   const dark = resolvedTheme === 'dark'
   const icon = 'absolute h-5.5 w-5.5 transition-all duration-300 ease-out motion-reduce:transition-none'
+  const cancel = () => {
+    if (hold.current) clearTimeout(hold.current)
+    hold.current = null
+  }
   return (
     <button
       type="button"
       aria-pressed={dark}
       aria-label={t('accountSheet.darkMode')}
-      onClick={() => setTheme(dark ? 'light' : 'dark')}
-      className="relative grid h-11 w-11 place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]"
+      aria-describedby={stateId}
+      onPointerDown={() => {
+        held.current = false
+        cancel()
+        hold.current = setTimeout(() => {
+          held.current = true
+          setTheme('system')
+        }, 550)
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        if (held.current) {
+          held.current = false
+          return
+        }
+        setTheme(dark ? 'light' : 'dark')
+      }}
+      className="relative grid h-11 w-11 select-none place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]"
     >
       <Sun aria-hidden="true" className={cn(icon, dark ? 'rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100')} />
       <Moon aria-hidden="true" className={cn(icon, dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0')} />
+      {theme === 'system' && (
+        <Smartphone aria-hidden="true" data-follows-device="" className="absolute bottom-1 end-1 h-3 w-3 text-[rgb(var(--text-secondary))]" />
+      )}
+      <span id={stateId} className="sr-only">
+        {t(`accountSheet.phone.themeState.${theme}`)}. {t('accountSheet.phone.holdHint')}
+      </span>
     </button>
   )
 }
