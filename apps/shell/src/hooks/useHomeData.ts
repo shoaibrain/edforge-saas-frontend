@@ -511,13 +511,27 @@ function useClassroomsToday(
 ) {
   const overview = useAttendanceOverview(schoolId, academicYearId)
   const classrooms = useYearClassrooms(schoolId, academicYearId)
-  const sections = useMemo<SectionCompletionItem[] | undefined>(() => {
-    const all = overview.data?.sectionCompletion?.sections
-    if (!all || (!classrooms.data && !classrooms.isError)) return undefined
-    const open = classrooms.data ? new Set(classrooms.data.map((c) => c.sectionId)) : null
-    return all.filter((s) => s.expected !== false && (!open || open.has(s.sectionId)))
-  }, [overview.data, classrooms.data, classrooms.isError])
+  const sections = useMemo(
+    () => classroomsDueToday(overview.data, classrooms.data, classrooms.isError),
+    [overview.data, classrooms.data, classrooms.isError],
+  )
   return { overview, classrooms, sections }
+}
+
+/**
+ * The overview's classrooms narrowed to the year's open classrooms that are
+ * expected today. Undefined while either read is pending; when the classroom
+ * list can't be read, the overview's own list stands.
+ */
+export function classroomsDueToday(
+  overview: AttendanceOverviewResponse | undefined,
+  classrooms: TeacherSectionItem[] | undefined,
+  classroomsFailed: boolean,
+): SectionCompletionItem[] | undefined {
+  const all = overview?.sectionCompletion?.sections
+  if (!all || (!classrooms && !classroomsFailed)) return undefined
+  const open = classrooms ? new Set(classrooms.map((c) => c.sectionId)) : null
+  return all.filter((s) => s.expected !== false && (!open || open.has(s.sectionId)))
 }
 
 export interface TodayAttendance {
@@ -537,7 +551,7 @@ export interface TodayAttendance {
  * count. The server rounds its rate to two decimals, so a count of whole and
  * half days is snapped back to the one it came from.
  */
-function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded'>): number | null {
+export function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded'>): number | null {
   if (!(summary.totalRecorded > 0)) return null
   const raw = (summary.attendanceRate * summary.totalStudents) / 100
   const half = Math.round(raw * 2) / 2
@@ -551,6 +565,16 @@ export function useTodayAttendance(
   academicYearId: string | undefined,
 ): TodayAttendance {
   const { overview: { data, error, isError }, sections } = useClassroomsToday(schoolId, academicYearId)
+  return readTodayAttendance(data, error, isError, sections)
+}
+
+/** Today's attendance from the overview and the classrooms due today; shared by Home and the Schools hub. */
+export function readTodayAttendance(
+  data: AttendanceOverviewResponse | undefined,
+  error: unknown,
+  isError: boolean,
+  sections: SectionCompletionItem[] | undefined,
+): TodayAttendance {
   const empty = { taken: 0, total: 0, rate: null }
   if (isRefusal(error)) return { status: 'refused', ...empty }
   if (isError || data?.sectionCompletion?.unavailable) return { status: 'failed', ...empty }
@@ -562,6 +586,35 @@ export function useTodayAttendance(
     total: sections.length,
     rate: data.todaySummary ? markedRate(data.todaySummary) : null,
   }
+}
+
+export interface TodayAttendanceSummary extends TodayAttendance {
+  /** The classrooms still to mark today, by name; empty until ready. */
+  notMarked: Array<{ sectionId: string; name: string }>
+}
+
+/**
+ * Today's attendance with the classrooms still to mark, for the principal's
+ * Today and its live strip (#717 I2). A selector over the same overview and
+ * classroom reads as `useTodayAttendance`: no new request.
+ */
+export function useTodayAttendanceSummary(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+): TodayAttendanceSummary {
+  const { overview: { data, error, isError }, classrooms, sections } = useClassroomsToday(schoolId, academicYearId)
+  return useMemo(() => {
+    const today = readTodayAttendance(data, error, isError, sections)
+    if (today.status !== 'ready' || !sections) return { ...today, notMarked: [] }
+    const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
+    const notMarked = sections
+      .filter((s) => !s.isComplete)
+      .map((s) => ({
+        sectionId: s.sectionId,
+        name: classroomName({ courseCode: null, ...s, sectionName: byId.get(s.sectionId)?.sectionName }),
+      }))
+    return { ...today, notMarked }
+  }, [data, error, isError, sections, classrooms.data])
 }
 
 // ============================================================================

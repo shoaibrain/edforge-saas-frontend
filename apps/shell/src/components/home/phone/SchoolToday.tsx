@@ -1,16 +1,17 @@
 /**
- * Principal and organization-admin Today (#717 spec §10.2). Both open on the
- * school's morning (attendance and the classes still to mark), then the
- * school at a glance. The principal then sees what to check; the admin sees
- * their other schools (tap to switch) and the access checks. Read-only: approvals and
- * reminders are not built (edforge#1601).
+ * Principal and organization-admin Today (#717 plan A2 T1, spec §11.4–§11.6).
+ * The header (TodayHeader) carries the school and the date. The page opens
+ * on the school's moment, then at most three things to check ("Also now"),
+ * then this year so far: fees collected of billed (amounts only, D1) and the
+ * students, with 30 days of attendance read only once the tile is near the
+ * screen. An admin's other schools live in the Schools tab (TD-07).
+ * Read-only: approvals and reminders are not built (edforge#1601).
  */
-import { useMemo } from 'react'
-import { AlertTriangle, Banknote, Clock, GraduationCap, ListChecks, Presentation, ShieldAlert } from 'lucide-react'
-import { MobileCardList, MobileCardRow, StatusBadge, TodayCard } from '@edforge/ui'
+import { AlertTriangle, ClipboardCheck, GraduationCap, ShieldAlert, Wallet } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
+import { AreaTile, GroupedList, ListRow, Pressable, Ring, Sparkline, TodayCard, useConstrainedNetwork, useInView } from '@edforge/ui'
+import type { Signal } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
-import { usePaymentsSummary } from '@edforge/finance-services'
-import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import {
   formatRate,
@@ -18,200 +19,241 @@ import {
   useFinanceSummary,
   useHomeAcademicYear,
   useHomeAlerts,
+  useHomeAttendanceTrend,
   useShortMoney,
-  useTodayAttendance,
+  useTodayAttendanceSummary,
+  type HomeAlert,
+  type TodayAttendanceSummary,
 } from '../../../hooks/useHomeData'
 import { useAccessSignals } from '../../../hooks/useAccessSignals'
-import { useSettings } from '../../../lib/shell-context'
-import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
-import { Monogram } from '../../layout/SchoolSwitcher'
-import { GlanceGrid, GlanceTile, RowIcon, TodayCardSkeleton, TodayPage, TodaySection } from './parts'
+import { ATTENDANCE_BOARD_HREF, topMoment, usualRate, type Moment } from '../../../lib/today-moments'
+import { TodayCardSkeleton, TodayPage } from './parts'
 import { useGo, useNum } from './hooks'
 
-const NOT_MARKED_HREF = '/academics/classrooms?tab=attendance'
+const ALSO_NOW_ROWS = 3
 
-/** The brand card: how the school's morning is going, and the one way to act on it. */
-function SchoolMorningCard({ schoolId, eyebrow, pill }: { schoolId: string; eyebrow: string; pill?: string }) {
+/** The card for the school's top moment (§11.6). */
+function MomentCard({ today, moment, usual, trend }: { today: TodayAttendanceSummary; moment: Moment; usual: number | null; trend: number[] }) {
   const { t, i18n } = useTranslation('dashboard')
   const go = useGo()
   const num = useNum()
-  const { data: year } = useHomeAcademicYear(schoolId)
-  const today = useTodayAttendance(schoolId, year?.yearId)
+  const rate = (r: number) => formatRate(r, i18n.language)
 
   if (today.status === 'loading') return <TodayCardSkeleton label={t('phoneToday.loading')} />
-  if (today.status === 'no_school') return <TodayCard eyebrow={eyebrow} pill={pill} title={t('phoneToday.noSchool')} subtitle={t('phoneToday.noSchoolSub')} />
-  if (today.status !== 'ready') return <TodayCard eyebrow={eyebrow} pill={pill} title={t('phoneToday.school.attendanceTitle')} subtitle={t('phoneToday.attendanceUnavailable')} />
+  if (today.status === 'no_school') {
+    return <TodayCard icon={GraduationCap} eyebrow={t('phone.today.today')} title={t('phoneToday.noSchool')} subtitle={t('phoneToday.noSchoolSub')} />
+  }
+  if (today.status !== 'ready') {
+    return (
+      <TodayCard
+        icon={GraduationCap}
+        eyebrow={t('phone.today.today')}
+        title={t('phoneToday.school.attendanceTitle')}
+        subtitle={t('phoneToday.attendanceUnavailable')}
+      />
+    )
+  }
 
-  const notMarked = today.total - today.taken
-  return (
-    <TodayCard
-      eyebrow={eyebrow}
-      pill={pill}
-      title={today.rate == null ? t('phoneToday.school.notMarkedYet') : t('phoneToday.school.present', { rate: formatRate(today.rate, i18n.language) })}
-      subtitle={t('phoneToday.school.classesMarked', { taken: num(today.taken), total: num(today.total) })}
-      action={
-        notMarked > 0
-          ? { label: t('phoneToday.school.seeNotMarked', { count: notMarked, n: num(notMarked) }), icon: ListChecks, href: NOT_MARKED_HREF, onPress: go(NOT_MARKED_HREF) }
-          : undefined
-      }
-    />
-  )
-}
-
-/** The school's figures; money only for people who may see billing. */
-function SchoolGlance({ schoolId }: { schoolId: string }) {
-  const { t } = useTranslation('dashboard')
-  const num = useNum()
-  const money = useShortMoney()
-  const settings = useSettings()
-  const canSeeMoney = useCanAccess('billing', schoolId)
-  const { data: year } = useHomeAcademicYear(schoolId)
-  const snapshot = useAcademicsSnapshot(schoolId, year?.yearId)
-  const finance = useFinanceSummary(canSeeMoney ? schoolId : null)
-  const day = schoolToday(settings.timezone)
-  const collected = usePaymentsSummary(schoolId, { from: day, to: day }, { enabled: canSeeMoney })
-  const dash = '—'
-
-  return (
-    <TodaySection title={t('phoneToday.school.atAGlance')}>
-      <GlanceGrid>
-        {canSeeMoney && (
-          <GlanceTile
-            icon={Banknote}
-            label={t('phoneToday.school.collectedToday')}
-            value={collected.data ? money(collected.data.netCollected) : dash}
-            href="/finance/payments"
-          />
-        )}
-        {canSeeMoney && (
-          <GlanceTile
-            icon={Clock}
-            attention={(finance.data?.outstanding ?? 0) > 0}
-            label={t('phoneToday.school.owedNow')}
-            value={finance.data ? money(finance.data.outstanding) : dash}
-            href="/finance/accounts?chip=owes"
-          />
-        )}
-        <GlanceTile
+  switch (moment.kind) {
+    case 'attendance_open': {
+      const counts = { taken: num(moment.taken), total: num(moment.total) }
+      const left = moment.total - moment.taken
+      return (
+        <TodayCard
           icon={GraduationCap}
-          label={t('phoneToday.school.enrolled')}
-          value={snapshot.totalEnrolled == null ? dash : num(snapshot.totalEnrolled)}
-          href="/academics/students"
+          eyebrow={t('phone.today.nowAttendance')}
+          visual={<Ring percentage={(moment.taken / moment.total) * 100} size={88} strokeWidth={8} tone="academics" label={t('phone.today.ringLabel', counts)} />}
+          title={t('phone.today.openTitle', counts)}
+          subtitle={
+            moment.rate == null
+              ? undefined
+              : usual == null
+                ? t('phone.today.present', { rate: rate(moment.rate) })
+                : t('phone.today.presentUsually', { rate: rate(moment.rate), usual: rate(usual) })
+          }
+          action={{ label: t('phone.today.seeClasses', { count: left, n: num(left) }), icon: ClipboardCheck, href: ATTENDANCE_BOARD_HREF, onPress: go(ATTENDANCE_BOARD_HREF) }}
         />
-        <GlanceTile
-          icon={Presentation}
-          label={t('phoneToday.school.classrooms')}
-          value={snapshot.activeSections == null ? dash : num(snapshot.activeSections)}
-          href="/academics/classrooms"
+      )
+    }
+    case 'attendance_done':
+      return (
+        <TodayCard
+          icon={GraduationCap}
+          eyebrow={t('phone.today.today')}
+          title={moment.rate == null ? t('phone.today.doneAllMarked', { n: num(moment.total) }) : t('phone.today.doneTitle', { rate: rate(moment.rate) })}
+          subtitle={usual == null ? undefined : t('phone.today.usually', { usual: rate(usual) })}
+          action={{ label: t('phone.today.seeBoard'), href: ATTENDANCE_BOARD_HREF, onPress: go(ATTENDANCE_BOARD_HREF) }}
+        >
+          {usual != null && trend.length > 1 && (
+            <Sparkline values={trend} tone="academics" width={300} height={48} className="h-12 w-full" label={t('phone.today.trendLabel', { rate: rate(usual) })} />
+          )}
+        </TodayCard>
+      )
+    case 'marks_due':
+      return (
+        <TodayCard
+          icon={GraduationCap}
+          eyebrow={t('phone.today.nowExams')}
+          title={t('phone.today.marksTitle', { exam: moment.exam, entered: num(moment.entered), total: num(moment.total) })}
         />
-      </GlanceGrid>
-    </TodaySection>
+      )
+    case 'quiet':
+      return <TodayCard icon={GraduationCap} eyebrow={t('phone.today.today')} title={t('phone.today.quietTitle')} subtitle={t('phone.today.quietSub')} />
+  }
+}
+
+/** A row's title and its description, both wrapping (TD-13: Nepali descriptions ran past the edge). */
+function RowText({ title, description }: { title: string; description?: string }) {
+  return (
+    <>
+      {title}
+      {description && <span className="mt-0.5 block text-sm leading-snug text-[rgb(var(--text-secondary))]">{description}</span>}
+    </>
   )
 }
 
-export function PrincipalToday({ schoolId }: { schoolId: string }) {
+function AlsoNow({ alerts, signals = [] }: { alerts: HomeAlert[]; signals?: Signal[] }) {
   const { t } = useTranslation('dashboard')
   const go = useGo()
+  const rows: ReactNode[] = [
+    ...alerts.map((a) => (
+      <ListRow
+        key={a.id}
+        icon={AlertTriangle}
+        title={<RowText title={a.title} description={a.description} />}
+        status={a.severity === 'critical' ? { tone: 'danger', label: t('phoneToday.school.urgent') } : undefined}
+        href={a.href}
+        onPress={go(a.href)}
+      />
+    )),
+    ...signals.map((s) => (
+      <ListRow key={s.id} icon={ShieldAlert} title={<RowText title={s.title} description={s.description} />} onPress={s.fix?.onAction} />
+    )),
+  ].slice(0, ALSO_NOW_ROWS)
+  if (rows.length === 0) return null
+  return <GroupedList header={t('phone.today.alsoNow')}>{rows}</GroupedList>
+}
+
+/** The admin's Also now adds the access checks (expired invitations, two-step sign-in). */
+function AdminAlsoNow({ alerts }: { alerts: HomeAlert[] }) {
+  const go = useGo()
+  const signals = useAccessSignals((href) => go(href)())
+  return <AlsoNow alerts={alerts} signals={signals} />
+}
+
+/** AreaTile's own label is 12px, under the 13px floor for Devanagari (XC-10), so the tiles carry theirs. */
+function TileLabel({ children }: { children: ReactNode }) {
+  return <p className="m-0 text-sm font-semibold text-[rgb(var(--text-secondary))]">{children}</p>
+}
+
+function YearTile({ href, children }: { href: string; children: ReactNode }) {
+  const go = useGo()
+  return (
+    <li className="flex">
+      <Pressable href={href} onPress={go(href)} className="flex w-full rounded-xl bg-[rgb(var(--background-secondary))] p-3.5 text-[rgb(var(--text-primary))]">
+        {children}
+      </Pressable>
+    </li>
+  )
+}
+
+/** This year so far: fees collected of billed, and the students with 30 days of attendance. */
+function YearSoFar({ schoolId, yearId, canSeeMoney, trend, sectionRef }: {
+  schoolId: string
+  yearId: string | undefined
+  canSeeMoney: boolean
+  trend: { values: number[]; avg: number | null }
+  sectionRef: RefObject<HTMLElement | null>
+}) {
+  const { t, i18n } = useTranslation('dashboard')
+  const num = useNum()
+  const money = useShortMoney()
+  const constrained = useConstrainedNetwork()
+  const finance = useFinanceSummary(canSeeMoney ? schoolId : null)
+  const snapshot = useAcademicsSnapshot(schoolId, yearId)
+  const fees = canSeeMoney ? finance.data : null
+  const enrolled = snapshot.totalEnrolled
+  const avg = trend.avg == null ? null : formatRate(trend.avg, i18n.language)
+
+  return (
+    <section ref={sectionRef} aria-labelledby="today-year-so-far" className="flex flex-col">
+      {(fees || enrolled != null) && (
+        <>
+          <h2 id="today-year-so-far" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+            {t('phone.today.yearSoFar')}
+          </h2>
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 phone-landscape:grid-cols-2">
+            {fees && (
+              <YearTile href="/finance">
+                <AreaTile area="finance" icon={Wallet}>
+                  <TileLabel>{t('phone.today.feesCollected')}</TileLabel>
+                  <p className="m-0 text-base font-semibold leading-snug">
+                    {t('phone.today.feesOfBilled', { collected: money(fees.totalCollected), billed: money(fees.totalInvoiced) })}
+                  </p>
+                  {fees.overdue > 0 && (
+                    <p className="m-0 text-sm text-[rgb(var(--state-warning-fg))]">{t('phone.today.overdue', { amount: money(fees.overdue) })}</p>
+                  )}
+                </AreaTile>
+              </YearTile>
+            )}
+            {enrolled != null && (
+              <YearTile href="/academics/students">
+                <AreaTile area="academics" icon={GraduationCap}>
+                  <TileLabel>{t('phone.today.students')}</TileLabel>
+                  <p className="m-0 text-2xl font-bold leading-tight tabular-nums">{num(enrolled)}</p>
+                  {snapshot.activeSections != null && (
+                    <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+                      {t('phone.today.inClassrooms', { count: snapshot.activeSections, n: num(snapshot.activeSections) })}
+                    </p>
+                  )}
+                  {avg != null && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      {!constrained && <Sparkline values={trend.values} tone="academics" width={72} height={20} label={t('phone.today.attendance30', { rate: avg })} />}
+                      <span className="text-sm text-[rgb(var(--text-secondary))]">{t('phone.today.attendance30', { rate: avg })}</span>
+                    </div>
+                  )}
+                </AreaTile>
+              </YearTile>
+            )}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 'principal' | 'admin' }) {
   const canSeeMoney = useCanAccess('billing', schoolId)
   const { data: year } = useHomeAcademicYear(schoolId)
   const yearId = year?.yearId
-  const today = useTodayAttendance(schoolId, yearId)
+  const today = useTodayAttendanceSummary(schoolId, yearId)
   const finance = useFinanceSummary(canSeeMoney ? schoolId : null)
+  const moment = topMoment({ attendance: today })
+  const [yearRef, yearInView] = useInView<HTMLElement>()
+  // The done card draws the 30-day line, so that moment reads the trend at once.
+  const trend = useHomeAttendanceTrend(schoolId, yearInView || moment.kind === 'attendance_done')
+  const rates = trend.chartData.map((p) => p.rate)
+  const usual = usualRate(rates)
   const { alerts } = useHomeAlerts(
     schoolId,
     yearId,
     finance.data ? { overdue: finance.data.overdue, collectionRate: finance.data.collectionRate } : undefined,
     today.rate,
-    null,
+    trend.summary?.avg ?? null,
     today.status !== 'loading',
   )
 
   return (
     <TodayPage>
-      <SchoolMorningCard schoolId={schoolId} eyebrow={t('phoneToday.school.thisMorning')} />
-      <SchoolGlance schoolId={schoolId} />
-      {alerts.length > 0 && (
-        <TodaySection title={t('phoneToday.school.toCheck')}>
-          <MobileCardList
-            aria-label={t('phoneToday.school.toCheck')}
-            items={alerts}
-            getKey={(a) => a.id}
-            state="ready"
-            empty={{ title: t('phoneToday.school.toCheck') }}
-            renderRow={(a) => (
-              <MobileCardRow
-                leading={<RowIcon icon={AlertTriangle} />}
-                title={a.title}
-                meta={a.description}
-                trailing={a.severity === 'critical' ? <StatusBadge tone="danger" size="sm">{t('phoneToday.school.urgent')}</StatusBadge> : undefined}
-                href={a.href}
-                onPress={go(a.href)}
-              />
-            )}
-          />
-        </TodaySection>
-      )}
-    </TodayPage>
-  )
-}
-
-export function AdminToday({ schoolId }: { schoolId: string }) {
-  const { t } = useTranslation('dashboard')
-  const { t: tNav } = useTranslation('nav')
-  const go = useGo()
-  const num = useNum()
-  const { schools, activeSchool, activeSchoolId, isTransitioning, choose } = useSchoolChoices()
-  const signals = useAccessSignals((href) => go(href)())
-  const others = useMemo(() => schools.filter((s) => s.id !== activeSchoolId), [schools, activeSchoolId])
-
-  return (
-    <TodayPage>
-      <SchoolMorningCard
+      <MomentCard today={today} moment={moment} usual={usual} trend={rates} />
+      {persona === 'admin' ? <AdminAlsoNow alerts={alerts} /> : <AlsoNow alerts={alerts} />}
+      <YearSoFar
         schoolId={schoolId}
-        eyebrow={activeSchool ? t('phoneToday.admin.schoolThisMorning', { school: activeSchool.name }) : t('phoneToday.school.thisMorning')}
-        pill={schools.length > 1 ? t('phoneToday.admin.schools', { count: schools.length, n: num(schools.length) }) : undefined}
+        yearId={yearId}
+        canSeeMoney={canSeeMoney}
+        trend={{ values: rates, avg: trend.summary?.avg ?? null }}
+        sectionRef={yearRef}
       />
-      <SchoolGlance schoolId={schoolId} />
-      {others.length > 0 && (
-        <TodaySection title={t('phoneToday.admin.otherSchools')}>
-          <MobileCardList
-            aria-label={t('phoneToday.admin.otherSchools')}
-            items={others}
-            getKey={(s) => s.id}
-            state="ready"
-            empty={{ title: t('phoneToday.admin.otherSchools') }}
-            footer={t('phoneToday.admin.switchHint')}
-            renderRow={(s) => (
-              <MobileCardRow
-                leading={<Monogram name={s.name} className="h-10 w-10 rounded-full" />}
-                title={s.name}
-                meta={s.code}
-                trailing={s.status === 'setup' ? <StatusBadge tone="info" size="sm">{tNav('schoolSwitcher.settingUp')}</StatusBadge> : undefined}
-                onPress={isTransitioning ? undefined : () => choose(s.id)}
-              />
-            )}
-          />
-        </TodaySection>
-      )}
-      {signals.length > 0 && (
-        <TodaySection title={t('phoneToday.school.toCheck')}>
-          <MobileCardList
-            aria-label={t('phoneToday.school.toCheck')}
-            items={signals}
-            getKey={(s) => s.id}
-            state="ready"
-            empty={{ title: t('phoneToday.school.toCheck') }}
-            renderRow={(s) => (
-              <MobileCardRow
-                leading={<RowIcon icon={ShieldAlert} />}
-                title={s.title}
-                meta={s.description}
-                onPress={s.fix?.onAction}
-              />
-            )}
-          />
-        </TodaySection>
-      )}
     </TodayPage>
   )
 }

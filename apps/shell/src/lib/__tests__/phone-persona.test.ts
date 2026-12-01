@@ -35,20 +35,39 @@ describe('phonePersona', () => {
 })
 
 describe('personaTabGroup', () => {
-  const tabs = (persona: PhonePersona) => personaTabGroup(persona).items.map((item) => item.href)
+  const tabs = (persona: PhonePersona, schools = 1) => personaTabGroup(persona, schools).items.map((item) => item.href)
 
   it('gives each role 3–4 tabs, Today first, and never a Settings tab', () => {
     expect(tabs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
     expect(tabs('principal')).toEqual(['/home', '/academics', '/people', '/finance'])
-    expect(tabs('admin')).toEqual(['/home', '/settings/organization', '/people', '/finance'])
+    expect(tabs('admin', 5)).toEqual(['/home', '/schools', '/people', '/finance'])
     expect(tabs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
     for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
       expect(tabs(persona)).not.toContain('/settings')
+      expect(tabs(persona, 5)).not.toContain('/settings')
+    }
+  })
+
+  it('an admin with two or more schools gets the Schools hub; no admin tab opens Settings', () => {
+    expect(tabs('admin', 2)).toContain('/schools')
+    for (const count of [0, 1, 2, 16]) {
+      expect(tabs('admin', count).some((href) => href.startsWith('/settings'))).toBe(false)
+    }
+  })
+
+  it('an admin with one school gets the principal’s tabs: nothing to choose between', () => {
+    expect(tabs('admin', 1)).toEqual(tabs('principal'))
+    expect(tabs('admin', 0)).toEqual(tabs('principal'))
+  })
+
+  it('the school count changes only the admin’s tabs', () => {
+    for (const persona of ['teacher', 'principal', 'accountant'] as const) {
+      expect(tabs(persona, 1)).toEqual(tabs(persona, 7))
     }
   })
 
   it('gates module tabs with the sidebar permissions', () => {
-    const finance = personaTabGroup('principal').items.find((item) => item.id === 'finance')
+    const finance = personaTabGroup('principal', 1).items.find((item) => item.id === 'finance')
     expect(finance?.permission).toEqual({ action: 'view', resource: 'billing' })
   })
 })

@@ -56,6 +56,7 @@ const TermsPage = lazyRouteComponent(() => import('./components/landing/pages/Te
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/landing/pages/SecurityPage'))
 const AccessibilityPage = lazyRouteComponent(() => import('./components/landing/pages/AccessibilityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
@@ -518,6 +519,12 @@ const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
   component: HomePage,
+})
+
+const schoolsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/schools',
+  component: SchoolsPage,
 })
 
 const devDesignSystemRoute = createRoute({
@@ -1037,6 +1044,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
+    schoolsRoute,
     devDesignSystemRoute,
     settingsRoute.addChildren([
       settingsIndexRoute,

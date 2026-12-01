@@ -1,8 +1,9 @@
 /**
  * Phone chrome above the content (#711 PR-3, #717 §10.3, plan §1.3).
  *
- * Portrait: a 52px app bar. Home reads "Today" and the school date; a module
- * shows its section title menu; a Settings page shows "‹ Settings". The avatar
+ * Portrait: a 52px app bar. Home is a root header whose title is the school
+ * (TodayHeader); a module shows its section title menu; a Settings page shows
+ * "‹ Settings". The avatar
  * opens the account sheet, which holds the school switcher.
  * A page that declares `chrome: 'root'` gets the root header instead: its
  * caption, its large title (the section menu on a module's section root), its
@@ -16,14 +17,13 @@ import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
 import { Sheet } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
-import { useSettings } from '../../lib/shell-context'
 import { cn } from '../../lib/utils'
 import { UserMenu } from './UserMenu'
 import { TabBar } from './TabBar'
+import { TodayHeader } from './TodayHeader'
 
 /** The module's sections behind its title, or null where there is no section menu. */
 function useSections() {
@@ -151,22 +151,6 @@ function TrailingSlot() {
   return <span ref={setPhoneChromeSlot} data-phone-bar-slot="trailing" className="flex flex-none items-center empty:hidden" />
 }
 
-/** Home's title: "Today" and the date in the school's calendar. No greeting (§10.2). */
-function TodayTitle() {
-  const { t, i18n } = useTranslation('nav')
-  const settings = useSettings()
-  const date = formatSchoolDate(schoolToday(settings.timezone), 'weekday', {
-    calendar: settings.calendarSystem,
-    language: i18n.language,
-  })
-  return (
-    <h1 className="m-0 flex min-w-0 items-baseline gap-2 px-2 leading-tight">
-      <span className="flex-none text-xl font-bold text-[rgb(var(--text-primary))]">{t('phoneTabs.today')}</span>
-      <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{date}</span>
-    </h1>
-  )
-}
-
 /** "‹ Settings" on a Settings page: the way back to the Settings list. */
 function BackToSettings() {
   const { t } = useTranslation('settings')
@@ -192,6 +176,10 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
     'flex flex-none items-center gap-1 bg-[var(--shell-page-bg)] pt-[var(--safe-top)] pl-[max(0.5rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]',
     landscape ? 'h-[calc(44px+var(--safe-top))]' : 'h-[calc(52px+var(--safe-top))]',
   )
+
+  if (onHome && !chrome) {
+    return <TodayHeader landscape={landscape} showTabs={showTabs} headerLabel={t('globalHeader')} />
+  }
 
   if (chrome?.chrome === 'pushed') {
     return (
@@ -231,9 +219,9 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
 
   return (
     <header aria-label={t('globalHeader')} className={bar}>
-      {onSettingsPage ? <BackToSettings /> : !onHome && !landscape && <span aria-hidden="true" className="w-11 flex-none" />}
-      <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1', !onHome && !landscape && 'justify-center')}>
-        {onHome ? <TodayTitle /> : <SectionMenu compact={landscape} />}
+      {onSettingsPage ? <BackToSettings /> : !landscape && <span aria-hidden="true" className="w-11 flex-none" />}
+      <div className={cn('flex min-w-0 items-center', landscape ? 'flex-none' : 'flex-1 justify-center')}>
+        <SectionMenu compact={landscape} />
       </div>
       {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}
       <UserMenu variant="sheet" />

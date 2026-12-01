@@ -432,9 +432,21 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
 })
 
 describe('TodayCard', () => {
-  it('colours its headline with the card ink, not the page text colour (TD-10)', () => {
-    render(<TodayCard title="612 of 655 students are in" />)
-    expect(screen.getByRole('heading', { level: 2, name: '612 of 655 students are in' })).toHaveClass('text-[rgb(var(--today-ink))]')
+  it('is the light moment card (K-3): the area’s soft surface, its ink on the headline, a tint action', () => {
+    render(<TodayCard area="academics" icon={Users} eyebrow="Now · attendance" title="38 of 41 classes marked" action={{ label: 'See the 3 classes', href: '/x' }} />)
+    const heading = screen.getByRole('heading', { level: 2, name: '38 of 41 classes marked' })
+    expect(heading).toHaveClass('text-[rgb(var(--area-academics-ink))]')
+    const card = heading.closest('section')!
+    expect(card).toHaveClass('bg-[rgb(var(--area-academics-soft))]')
+    expect(card.className).not.toMatch(/today-(from|to|ink)/)
+    expect(screen.getByRole('link', { name: 'See the 3 classes' })).toHaveClass('bg-[rgb(var(--tint))]', 'text-[rgb(var(--on-tint))]')
+  })
+
+  it('keeps within half the screen on a phone on its side (TD-12)', () => {
+    render(<TodayCard title="Class 5 A" visual={<span>ring</span>}>chart</TodayCard>)
+    const card = screen.getByRole('heading', { name: 'Class 5 A' }).closest('section')!
+    expect(card).toHaveClass('phone-landscape:max-h-[50dvh]', 'phone-landscape:flex-row')
+    expect(screen.getByText('chart')).toHaveClass('phone-landscape:hidden')
   })
 })
 

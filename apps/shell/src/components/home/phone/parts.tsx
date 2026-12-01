@@ -1,9 +1,8 @@
 /** Building blocks shared by the four phone Today homes (HIG spec §10.2). */
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { OfflineBanner, Pressable } from '@edforge/ui'
+import { OfflineBanner } from '@edforge/ui'
 import { cn } from '../../../lib/utils'
-import { useGo } from './hooks'
 
 export function TodayPage({ children }: { children: ReactNode }) {
   return (
@@ -24,10 +23,28 @@ export function TodaySection({ title, children }: { title: string; children: Rea
   )
 }
 
-/** The brand card while its first read is on the way: the same size, no numbers. */
+/** The moment card while its first read is on the way: the card's own shape, no numbers (TD-05). */
 export function TodayCardSkeleton({ label }: { label: string }) {
+  const bar = 'rounded-md bg-[rgb(var(--track))]'
   return (
-    <div role="status" aria-label={label} className="h-44 animate-pulse rounded-3xl bg-[rgb(var(--background-tertiary))]" />
+    <div
+      role="status"
+      aria-label={label}
+      className="flex animate-pulse flex-col gap-3 rounded-[22px] bg-[rgb(var(--area-academics-soft))] p-4 phone-landscape:max-h-[50dvh]"
+    >
+      <div className="flex items-center gap-2">
+        <span className="h-7 w-7 rounded-lg bg-[rgb(var(--track))]" />
+        <span className={cn(bar, 'h-4 w-32')} />
+      </div>
+      <div className="flex items-center gap-4">
+        <span className="h-22 w-22 flex-none rounded-full border-8 border-[rgb(var(--track))] phone-landscape:hidden" />
+        <div className="flex flex-1 flex-col gap-2">
+          <span className={cn(bar, 'h-7 w-4/5')} />
+          <span className={cn(bar, 'h-4 w-3/5')} />
+        </div>
+      </div>
+      <span className="h-12 rounded-[14px] bg-[rgb(var(--track))] phone-landscape:h-11" />
+    </div>
   )
 }
 
@@ -40,49 +57,5 @@ export function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
     >
       <Icon className="h-5 w-5" />
     </span>
-  )
-}
-
-export function GlanceGrid({ children }: { children: ReactNode }) {
-  return <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0">{children}</ul>
-}
-
-/** One figure on the "At a glance" grid. `attention` is amber, for money owed. */
-export function GlanceTile({
-  icon: Icon,
-  label,
-  value,
-  href,
-  attention = false,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-  href: string
-  attention?: boolean
-}) {
-  const go = useGo()
-  return (
-    <li className="flex">
-      <Pressable
-        href={href}
-        onPress={go(href)}
-        className="flex min-h-28 w-full flex-col gap-1.5 rounded-xl bg-[rgb(var(--background-secondary))] p-3.5 text-[rgb(var(--text-primary))]"
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'grid h-8 w-8 place-items-center rounded-lg',
-            attention
-              ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
-              : 'bg-[rgb(var(--tint)/0.12)] text-[rgb(var(--tint-ink))]',
-          )}
-        >
-          <Icon className="h-4.5 w-4.5" />
-        </span>
-        <span className="text-sm leading-snug text-[rgb(var(--text-secondary))]">{label}</span>
-        <span className="text-xl font-bold leading-tight tabular-nums">{value}</span>
-      </Pressable>
-    </li>
   )
 }

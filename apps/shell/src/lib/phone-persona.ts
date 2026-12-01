@@ -60,7 +60,7 @@ const TABS: Record<PhonePersona, PersonaTab[]> = {
   ],
   admin: [
     TODAY,
-    { id: 'schools', labelKey: 'schools', href: '/settings/organization', icon: Building2 },
+    { id: 'schools', labelKey: 'schools', href: '/schools', icon: Building2 },
     { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
     { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
   ],
@@ -71,11 +71,17 @@ const TABS: Record<PhonePersona, PersonaTab[]> = {
   ],
 }
 
-/** The persona's tabs as one nav group, so they pass the sidebar's own ABAC filter (useSecureNavGroups). `label` is the `nav:phoneTabs` key. */
-export function personaTabGroup(persona: PhonePersona): NavItemGroup {
+/**
+ * The persona's tabs as one nav group, so they pass the sidebar's own ABAC
+ * filter (useSecureNavGroups). `label` is the `nav:phoneTabs` key. An admin
+ * with one school has nothing to choose between, so gets the principal's
+ * tabs; the Schools hub needs two or more (#717 §11.7).
+ */
+export function personaTabGroup(persona: PhonePersona, schoolCount: number): NavItemGroup {
+  const tabs = persona === 'admin' && schoolCount < 2 ? TABS.principal : TABS[persona]
   return {
     id: `phone-${persona}`,
-    items: TABS[persona].map((tab) => ({ id: tab.id, label: tab.labelKey, href: tab.href, icon: tab.icon, permission: tab.permission })),
+    items: tabs.map((tab) => ({ id: tab.id, label: tab.labelKey, href: tab.href, icon: tab.icon, permission: tab.permission })),
   }
 }
 
