@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preferences</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2B6F7A;text-decoration:none}a:hover{color:#1F4F56}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F4F3; font-family: Inter, system-ui, sans-serif; color: #1D3533; display: flex; flex-direction: column; overflow: hidden;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 4px; flex: none;">
+    <a href="SettingsHome.dc.html" style="display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px 0 4px; font-size: 17px; color: #2B6F7A;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>Settings</a>
+  </header>
+
+  <main style="flex: 1; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; gap: 14px;">
+    <div style="padding: 0 4px;">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em;">Preferences</h1>
+      <p style="margin: 2px 0 0; font-size: 15px; color: #4E6663;">Changes save as you make them.</p>
+    </div>
+
+    <section aria-label="Look and language" style="background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+      <div style="padding: 12px 14px; border-bottom: 1px solid #DCE2E0; display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 16px;">Appearance</span>
+        <div role="radiogroup" aria-label="Appearance" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: #ECEFEE;">
+          <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: 500 15px Inter, sans-serif; color: #1D3533;">Light</button>
+          <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: 500 15px Inter, sans-serif; color: #1D3533;">Dark</button>
+          <button role="radio" aria-checked="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font: 600 15px Inter, sans-serif; color: #1D3533;">This device</button>
+        </div>
+        <span style="font-size: 13px; color: #5C6C6B;">Follows this phone: light by day, dark at night.</span>
+      </div>
+      <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 16px;">Language</span>
+        <div role="radiogroup" aria-label="Language" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: #ECEFEE;">
+          <button role="radio" aria-checked="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font: 600 15px Inter, sans-serif; color: #1D3533;">English</button>
+          <button role="radio" aria-checked="false" lang="ne" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: 500 15px Inter, sans-serif; color: #1D3533;">नेपाली</button>
+        </div>
+        <span style="font-size: 13px; color: #5C6C6B;">Menus and messages. Names and records stay as typed.</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="ds" style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 id="ds" style="margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Dates and school</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-bottom: 1px solid #DCE2E0;"><span style="flex: 1; font-size: 16px;">Date order</span><span style="font-size: 15px; color: #4E6663;">14 Mangsir 2083</span></li>
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-bottom: 1px solid #DCE2E0;"><span style="flex: 1; font-size: 16px;">Clock</span><span style="font-size: 15px; color: #4E6663;">12-hour · 2:45 pm</span></li>
+        <li><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; color: #1D3533;"><span style="flex: 1; font-size: 16px;">Start in</span><span style="font-size: 15px; color: #4E6663;">Last used</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6F6C" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></a></li>
+      </ul>
+      <p style="margin: 0; padding: 0 16px; font-size: 13px; color: #5C6C6B;">Your organization sets date order and clock.</p>
+    </section>
+
+    <section aria-labelledby="nt" style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 id="nt" style="margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5B6F6C;">Notifications</h2>
+      <div style="background: #FFFFFF; border-radius: 14px; overflow: hidden;">
+        <div style="padding: 12px 14px; border-bottom: 1px solid #DCE2E0; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 16px;">Email</span>
+          <div role="radiogroup" aria-label="Email" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: #ECEFEE;">
+            <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: 500 14px Inter, sans-serif; color: #1D3533;">As it happens</button>
+            <button role="radio" aria-checked="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font: 600 14px Inter, sans-serif; color: #1D3533;">Daily</button>
+            <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: 500 14px Inter, sans-serif; color: #1D3533;">Off</button>
+          </div>
+          <span style="font-size: 13px; color: #5C6C6B;">One email each evening.</span>
+        </div>
+        <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; color: #1D3533;"><span style="flex: 1; font-size: 16px;">Tell me about</span><span style="font-size: 15px; color: #4E6663;">Attendance and 3 more</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6F6C" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+      </div>
+      <p style="margin: 0; padding: 0 16px; font-size: 13px; color: #5C6C6B;">Sign-in alerts always come.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

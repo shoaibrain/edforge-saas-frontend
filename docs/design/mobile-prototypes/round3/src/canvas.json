@@ -4,7 +4,7 @@
     "v": 1,
     "at": "2026-11-30T23:40:00Z"
   },
-  "title": "EdForge Mobile — Rounds 3 to 5",
+  "title": "EdForge Mobile — Rounds 3 to 6",
   "launch": {
     "view": "canvas"
   },
@@ -221,6 +221,49 @@
       "w": 390,
       "h": 844,
       "title": "E5 · A student's term results"
+    },
+    "SettingsHome.dc.html": {
+      "x": 0,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G1 · Settings",
+      "is_interactive": true
+    },
+    "Preferences.dc.html": {
+      "x": 470,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G2 · Preferences"
+    },
+    "SchoolPage.dc.html": {
+      "x": 940,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G3 · School page"
+    },
+    "SchoolName.dc.html": {
+      "x": 1410,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G4 · School name and short name"
+    },
+    "SchoolYear.dc.html": {
+      "x": 1880,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G5 · Calendar and terms"
+    },
+    "Workspace.dc.html": {
+      "x": 2350,
+      "y": 8848,
+      "w": 390,
+      "h": 844,
+      "title": "G6 · Workspace (every school)"
     }
   },
   "order": [
@@ -252,7 +295,13 @@
     "ExamDetail.dc.html",
     "PublishResults.dc.html",
     "StudentProfile.dc.html",
-    "StudentResults.dc.html"
+    "StudentResults.dc.html",
+    "SettingsHome.dc.html",
+    "Preferences.dc.html",
+    "SchoolPage.dc.html",
+    "SchoolName.dc.html",
+    "SchoolYear.dc.html",
+    "Workspace.dc.html"
   ],
   "notes": {
     "row1": {
@@ -310,6 +359,13 @@
       "text": "Exams and student profile (round 5)",
       "kind": "title1",
       "maxW": 2270
+    },
+    "row8": {
+      "x": 0,
+      "y": 8548,
+      "text": "Settings and the school (round 6)",
+      "kind": "title1",
+      "maxW": 2740
     }
   },
   "designSystems": []
