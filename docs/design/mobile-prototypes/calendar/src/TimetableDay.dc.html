@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Class timetable · day</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.r{--bg:#F2F4F3;--cell:#FFFFFF;--fill:#E6EAE9;--l1:#1D3533;--l2:#4E6663;--l3:#5C6C6B;--sep:#DCE2E0;--tint:#2B6F7A;--ontint:#FFFFFF;--track:#ECEFEE;--ac:#5C39A9;--acs:#EAE6FE;--aci:#4B3681;--today:#1D3533;--ontoday:#FFFFFF;font-family:Inter,'Noto Sans Devanagari',system-ui,sans-serif;color:var(--l1);background:var(--bg);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.r[data-theme=dark]{--bg:#0E1312;--cell:#1A2120;--fill:#283130;--l1:#E4EDE8;--l2:#B8C7C0;--l3:#8C9991;--sep:#2E3837;--tint:#5FB0B5;--ontint:#0F1715;--track:#2C3534;--ac:#907AD7;--acs:#2B2541;--aci:#C3BAEC;--today:#E4EDE8;--ontoday:#0E1312}
+.r *{box-sizing:border-box}
+main>*{flex:none}
+a{color:var(--tint);text-decoration:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px;flex:none}
+.back{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 4px;font-size:17px;color:var(--tint)}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.day{height:56px;border:0;border-radius:12px;background:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-family:inherit;color:var(--l1)}
+.day b{font-size:13px;font-weight:600}
+.day span{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.day.today span{width:28px;height:28px;border-radius:50%;background:var(--today);color:var(--ontoday);display:grid;place-items:center;font-size:15px}
+.day.sel{box-shadow:inset 0 0 0 2px var(--tint)}
+.card{background:var(--cell);border-radius:14px;overflow:hidden}
+.p{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 14px;border-bottom:1px solid var(--sep);color:var(--l1)}
+.p:last-child{border-bottom:0}
+.p .tm{flex:none;width:44px;font-size:13px;color:var(--l2);font-variant-numeric:tabular-nums;line-height:1.25}
+.p .no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--track);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--l2)}
+.p .tx{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.p .tx b{font-size:16px;font-weight:600}
+.p .tx span{font-size:13px;color:var(--l2)}
+.p.past .tx b,.p.past .no{color:var(--l3)}
+.p.now .no{width:32px;height:32px;margin:-3px;color:var(--ontoday);background:radial-gradient(circle closest-side,var(--today) 0 70%,var(--cell) 71% 80%,transparent 81%),conic-gradient(var(--today) 0 44%,var(--track) 44% 100%)}
+.brk{display:flex;align-items:center;gap:12px;min-height:34px;padding:0 14px;background:var(--track);font-size:13px;color:var(--l2);border-bottom:1px solid var(--sep)}
+.nowtag.hide{display:none}
+.nowtag{flex:none;font-size:13px;font-weight:600;color:var(--l1);font-variant-numeric:tabular-nums}
+.chip{font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--track);color:var(--l2)}
+</style>
+</helmet>
+<div class="r" data-theme="{{theme}}" lang="{{lang}}" style="width:390px;height:844px;">
+  <header class="hdr">
+    <a class="back" href="#"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>6 A</a>
+  </header>
+  <main style="flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:12px;">
+    <div style="padding:0 4px;">
+      <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;">{{t.title}}</h1>
+      <p style="margin:2px 0 0;font-size:14px;color:var(--l2);">{{t.sub}}</p>
+    </div>
+    <div class="days" role="tablist" aria-label="{{t.daysLabel}}"><sc-for list="{{days}}" as="d"><button class="day {{d.cls}}" role="tab" aria-selected="{{d.selected}}" aria-label="{{d.aria}}"><b>{{d.w}}</b><span>{{d.n}}</span></button></sc-for></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:14px;"><span style="font-weight:600;">{{t.dayLine}}</span><span class="chip">{{t.setChip}}</span></div>
+    <div class="card"><sc-for list="{{rows}}" as="p"><sc-if value="{{p.brk}}"><div class="brk"><span style="width:44px;font-variant-numeric:tabular-nums;">{{p.tm}}</span><span>{{p.label}}</span></div></sc-if><sc-if value="{{p.per}}"><a class="p {{p.cls}}" href="#"><span class="tm">{{p.tm}}</span><span class="no">{{p.no}}</span><span class="tx"><b>{{p.subj}}</b><span>{{p.meta}}</span></span><span class="nowtag {{p.nowCls}}">{{t.now}}</span></a></sc-if></sc-for></div>
+    <p style="margin:0;padding:0 16px;font-size:13px;color:var(--l3);line-height:1.4;">{{t.foot}}</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Look"},"lang":{"editor":"enum","options":["en","ne"],"default":"en","section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ne = this.props.lang === 'ne';
+    const dg = (v) => ne ? String(v).replace(/\d/g, (c) => '०१२३४५६७८९'[c]) : String(v);
+    const w = ne ? ['आइत', 'सोम', 'मंगल', 'बुध', 'बिही', 'शुक्र'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const days = w.map((x, i) => ({ w: x, n: dg(14 + i), cls: (i === 2 ? 'today sel' : ''), selected: i === 2 ? 'true' : 'false', aria: x + ' ' + (14 + i) + ' Mangsir' + (i === 2 ? ', today' : '') }));
+    const P = [
+      ['10:00', 1, 'English', 'Sushila Rai', 'Room 12', 'past'],
+      ['10:45', 2, 'Maths', 'Ramesh Adhikari', 'Room 12', 'past'],
+      ['11:30', 0, 'recess'],
+      ['11:45', 3, 'Science', 'Bimala Karki', 'Lab 2', 'now'],
+      ['12:30', 4, 'Nepali', 'Hari Poudel', 'Room 12', ''],
+      ['1:15', 0, 'lunch'],
+      ['1:45', 5, 'Social Studies', 'Nabin Shah', 'Room 12', ''],
+      ['2:30', 6, 'Computer', 'Pratik Joshi', 'Computer lab', ''],
+      ['3:15', 7, 'Health and PE', 'Suman Thapa', 'Ground', ''],
+    ];
+    const lbl = ne ? { recess: 'टिफिन · १५ मिनेट', lunch: 'खाजा · ३० मिनेट' } : { recess: 'Recess · 15 min', lunch: 'Lunch · 30 min' };
+    const rows = P.map((r) => r[1] === 0
+      ? { brk: true, per: false, tm: dg(r[0]), label: lbl[r[2]] }
+      : { brk: false, per: true, tm: dg(r[0]), no: dg(r[1]), subj: r[2], meta: r[3] + ' · ' + r[4], cls: r[5], nowCls: r[5] === 'now' ? '' : 'hide' });
+    const t = ne ? {
+      title: 'समय तालिका', sub: 'कक्षा शिक्षक Sushila Rai · Room 12', daysLabel: 'दिन छान्नुहोस्',
+      dayLine: 'मंगलबार, १६ मंसिर · १०:०० देखि ४:०० सम्म', setChip: 'Upper घण्टी', now: '२५ मिनेट बाँकी',
+      foot: 'शुक्रबार Fri घण्टी लाग्छ: १०:०० देखि १:३५ सम्म। १९ मंसिरमा Parent–teacher meeting का लागि कक्षा १:०० बजे सकिन्छ।',
+    } : {
+      title: 'Timetable', sub: 'Class teacher Sushila Rai · Room 12', daysLabel: 'Pick a day',
+      dayLine: 'Tuesday 16 Mangsir · 10:00 to 4:00', setChip: 'Upper periods', now: '25 min left',
+      foot: 'Fridays use the Fri periods: 10:00 to 1:35. On Friday 19 Mangsir classes end at 1:00 for the parent–teacher meeting.',
+    };
+    return { t, days, rows, theme: this.props.theme || 'light', lang: this.props.lang || 'en' };
+  }
+}
+</script>
+</body>
+</html>

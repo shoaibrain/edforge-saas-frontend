@@ -862,6 +862,7 @@ Every slice:
 
 ## 7. Not in this plan
 
+- The calendar, events and school schedules (school calendar, timetables, exam routine): their own spec and build plan in [edforge-calendar-system.md](edforge-calendar-system.md), slices CAL-0 to CAL-B4 in the same two lanes, after each lane's current slice.
 - M2b finance setup (agreements, credit notes, fee structures, discount rules, bill students, repeats, gateways): FI-03, FI-04.
 - iPad layouts: TD-11, FI-10.
 - Increased-contrast mode: CL-05.
