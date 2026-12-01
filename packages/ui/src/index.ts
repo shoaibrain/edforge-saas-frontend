@@ -241,6 +241,32 @@ export { DateDisplay } from './components/DateDisplay'
 export { BsDatePicker, DateInput } from './components/BsDatePicker'
 export { SchoolDate } from './components/SchoolDate'
 
+// Calendar kit (#717 CAL-0): month, agenda, day pills, periods, week, exam routine
+export {
+  CalendarMonth,
+  AgendaList,
+  DayPills,
+  PeriodList,
+  CalendarWeekGrid,
+  RoutineMatrix,
+  type CalendarMonthProps,
+  type CalendarDayMarks,
+  type CalendarTermBand,
+  type AgendaListProps,
+  type AgendaItem,
+  type AgendaKind,
+  type DayPillsProps,
+  type DayPill,
+  type PeriodListProps,
+  type CalendarWeekGridProps,
+  type WeekGridDay as CalendarWeekGridDay,
+  type WeekGridNow as CalendarWeekGridNow,
+  type RoutineMatrixProps,
+  type RoutineColumn,
+  type RoutineDay,
+  type RoutinePaper,
+} from './components/calendar'
+
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
@@ -264,12 +290,7 @@ export {
   type HeatmapDay,
   type HeatmapStatus,
 } from './components/AttendanceHeatmap'
-export {
-  WeekTimetable,
-  type WeekTimetableProps,
-  type TimetableSlot,
-  type TimetableClassBlock,
-} from './components/WeekTimetable'
+export type { TimetableSlot, TimetableClassBlock } from './components/timetable-types'
 export { FilterTabs, type FilterTabsProps, type FilterTab } from './components/FilterTabs'
 export {
   GuidedFormLayout,

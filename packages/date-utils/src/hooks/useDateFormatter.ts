@@ -11,7 +11,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { adToBS, formatBSDate, formatDate } from '../converter'
-import { BS_MONTH_NAMES_NE, BS_MONTH_NAMES_EN } from '../constants'
+import { BS_MONTH_NAMES_NE, BS_MONTH_NAMES_EN } from '../calendar/names'
 import type { CalendarSystem } from '../types'
 
 interface UseDateFormatterOptions {

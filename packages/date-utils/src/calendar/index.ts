@@ -1,0 +1,27 @@
+/** Calendar core (#717 CAL-0): pure BS month, school week and period-day maths. */
+export { bsMonthMatrix, type CalendarCell } from './month-matrix'
+export { schoolWeek, type SchoolWeekDay } from './school-week'
+export {
+  periodDay,
+  periodClock,
+  minutesOf,
+  type PeriodDayOptions,
+  type PeriodRow,
+  type PeriodRowBase,
+  type ClassPeriodRow,
+  type BreakRow,
+  type TimetableMeeting,
+  type TimetablePeriod,
+  type TimetableSection,
+} from './period-day'
+export { nowPeriod, type NowPeriod } from './now-period'
+export {
+  BS_MONTH_NAMES_EN,
+  BS_MONTH_NAMES_NE,
+  DAY_NAMES_EN,
+  DAY_NAMES_NE,
+  adMonthShort,
+  bsMonthName,
+  weekdayName,
+  type NameForm,
+} from './names'

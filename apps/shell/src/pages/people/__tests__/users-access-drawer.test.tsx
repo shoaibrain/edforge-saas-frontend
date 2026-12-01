@@ -6,6 +6,7 @@
  * Disable account.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { resetViewport, setDesktop } from '../../../../../../test-utils/phone'
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -224,7 +225,7 @@ describe('Users & Access person drawer', () => {
   it('leaves the page where it is when the panel sits beside the list', async () => {
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll
-    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: true, media: query } as MediaQueryList))
+    setDesktop({ width: 1440, height: 900 })
     try {
       renderAt('/people/access')
       await screen.findByText('Blake Example')
@@ -232,7 +233,7 @@ describe('Users & Access person drawer', () => {
       await panel()
       expect(scroll).not.toHaveBeenCalled()
     } finally {
-      matchMedia.mockRestore()
+      resetViewport()
       delete (Element.prototype as Partial<Element>).scrollIntoView
     }
   })

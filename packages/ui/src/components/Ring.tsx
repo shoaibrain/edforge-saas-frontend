@@ -20,7 +20,7 @@ export interface RingProps extends Omit<SVGAttributes<SVGSVGElement>, 'children'
   size?: number
   /** Ring thickness in px. Default 4. */
   strokeWidth?: number
-  /** The arc's mark colour by role (#717 F0b): an area or a status. @default 'neutral' */
+  /** The arc's mark colour by role: an area or a status. @default 'neutral' */
   tone?: MarkTone
   /** Progress arc color (CSS color / var); overrides `tone`. */
   color?: string
