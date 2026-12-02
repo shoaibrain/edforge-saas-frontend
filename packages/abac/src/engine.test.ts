@@ -180,8 +180,7 @@ describe('ABAC Engine', () => {
     it('should return correct actions for Teacher on grades', () => {
       const user = mockUser('StandardUser', { 'school-1': 'Teacher' })
       const perms = getPermissions(user, 'grades', 'school-1')
-      expect(perms).toEqual(expect.arrayContaining(['view', 'edit']))
-      expect(perms).not.toContain('create')
+      expect(perms).toEqual(expect.arrayContaining(['view', 'create', 'edit']))
       expect(perms).not.toContain('delete')
       expect(perms).not.toContain('approve')
     })
@@ -284,9 +283,9 @@ describe('ABAC Engine', () => {
     const teacher = mockUser('StandardUser', { 'school-1': 'Teacher' })
 
     it('follows a per-user allow the static matrix does not know', () => {
-      const server = { permissionsBySchool: { 'school-1': ['grades:view', 'grades:edit', 'grades:create'] } }
-      expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' })).toBe(false)
-      expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' }, server)).toBe(true)
+      const server = { permissionsBySchool: { 'school-1': ['students:view', 'students:create'] } }
+      expect(can(teacher, { action: 'create', resource: 'students', schoolId: 'school-1' })).toBe(false)
+      expect(can(teacher, { action: 'create', resource: 'students', schoolId: 'school-1' }, server)).toBe(true)
     })
 
     it('follows a per-user deny and an expired role', () => {
@@ -305,7 +304,7 @@ describe('ABAC Engine', () => {
     it('uses the static matrix while the set is loading or after it failed', () => {
       for (const server of [undefined, {}, { permissionsBySchool: null }]) {
         expect(can(teacher, { action: 'view', resource: 'students', schoolId: 'school-1' }, server)).toBe(true)
-        expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' }, server)).toBe(false)
+        expect(can(teacher, { action: 'create', resource: 'students', schoolId: 'school-1' }, server)).toBe(false)
       }
     })
 

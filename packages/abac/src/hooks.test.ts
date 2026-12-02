@@ -14,8 +14,9 @@ const withOverride = withContext({ permissionsBySchool: { 's-1': ['grades:view,e
 
 describe('hooks read the server set from the context', () => {
   it('usePermission', () => {
-    expect(renderHook(() => usePermission('create', 'grades'), { wrapper: withContext({}) }).result.current).toBe(false)
-    expect(renderHook(() => usePermission('create', 'grades'), { wrapper: withOverride }).result.current).toBe(true)
+    expect(renderHook(() => usePermission('create', 'students'), { wrapper: withContext({}) }).result.current).toBe(false)
+    const withStudentCreate = withContext({ permissionsBySchool: { 's-1': ['students:view,create'] } })
+    expect(renderHook(() => usePermission('create', 'students'), { wrapper: withStudentCreate }).result.current).toBe(true)
   })
 
   it('useResourcePermissions', () => {

@@ -2,10 +2,8 @@
  * @edforge/archetype — public surface.
  *
  * Frontend home of the Governance-Body Archetype Framework registry.
- * Workspace-private, shell/MFE-only — never imported by AdminWeb (separate
- * repo, CRA/webpack, workspace-only-in-Docker trap). Registered as a Module
- * Federation singleton in packages/config/src/mf-shared.ts so every MFE shares
- * one registry instance.
+ * Workspace-private, tenant-app only — never imported by AdminWeb (separate
+ * repo, CRA/webpack, workspace-only-in-Docker trap).
  */
 
 export type {

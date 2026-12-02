@@ -1,195 +1,180 @@
-# EdForge MFE Architecture
+# EdForge frontend architecture
 
-> Multi-tenant micro-frontend architecture for EdForge EMIS.
+> The tenant-facing web app for EdForge EMIS.
 
-## System Overview
+## System overview
 
-EdForge uses a **Shell + Remotes** micro-frontend pattern powered by Rsbuild (Rspack) and `@module-federation/enhanced`.
+EdForge's frontend is **one single-page app** built with Rsbuild (Rspack). The
+shell app is the only build. Academics, People and Finance are workspace
+packages that the shell imports as lazy route chunks, so the browser loads one
+`index.html`, one runtime and one copy of each library.
 
 ```
 Browser
 ┌──────────────────────────────────────────────────────────────────┐
-│                           Shell (Host)                            │
-│  Auth (Cognito) • Tenant Context • Global Layout • Routing         │
-│                         ⬇ Module Federation                        │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
-│  │  Ed-Fi   │ │Academics │ │ Finance  │ │ People   │ │ Special  │  │
-│  │  :3001   │ │  :3002   │ │  :3003   │ │  :3006   │ │ Programs │  │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘  │
-│  ┌──────────┐ ┌──────────┐                                        │
-│  │ Messages │ │ Analytics│                                        │
-│  │  :3007   │ │  :3008   │                                        │
-│  └──────────┘ └──────────┘                                        │
+│                         Shell (apps/shell)                        │
+│  Auth (Cognito) • Tenant context • Layout • TanStack Router       │
+│                     ⬇ React.lazy route chunks                     │
+│   ┌────────────┐   ┌────────────┐   ┌────────────┐                │
+│   │ Academics  │   │   People   │   │  Finance   │                │
+│   │ /academics │   │  /people   │   │  /finance  │                │
+│   └────────────┘   └────────────┘   └────────────┘                │
 └──────────────────────────────────────────────────────────────────┘
-                        Shared Packages (workspace)
+                    Shared packages (packages/*)
 ```
 
-## Monorepo Structure
+The apps used to be Module Federation remotes, each with its own dev server,
+build and `remoteEntry.js`. They were collapsed into this single build
+(DR-051): there are no remotes, no `/remotes/*` paths and no federation
+runtime.
 
-- `apps/` — federated apps (Shell + remotes)
-- `packages/` — shared libraries (`ui`, `abac`, `auth`, `types`, `theme`, `forms`, `wizard`)
-- `types/packages/` — generated/shared API types (Ed-Fi models)
-- `docker/` — dev containers and Nginx reverse proxy config
+## Monorepo structure
 
-## Runtime Composition
+- `apps/shell` — the app: entry, auth, layout, router, shell pages
+- `apps/academics`, `apps/people`, `apps/finance` — feature areas, each a
+  workspace package with no build of its own
+- `apps/analytics` — parked; `/analytics/*` shows an "unavailable" page
+- `packages/` — shared libraries (`ui`, `abac`, `auth`, `i18n`, `forms`,
+  `theme`, `types`, `date-utils`, `api-client`, …)
 
-1. **Shell bootstraps** the app and initializes Cognito via `@edforge/auth` (`apps/shell/src/main.tsx`).
-2. **ShellProvider** loads user/tenant/school context and exposes ABAC context to all remotes (`apps/shell/src/lib/shell-context.tsx`).
-3. **Routing** uses TanStack Router; remote modules are loaded lazily for splat routes like `/academics/*` (`apps/shell/src/router.tsx`).
-4. **Remotes** mount their own internal routes/UI, but share state and auth tokens with the Shell via singleton dependencies.
+## How a feature area is loaded
 
-## Module Federation Configuration
+Each feature area's `package.json` exports one entry:
 
-### Host (Shell)
-`apps/shell/rsbuild.config.ts` defines remotes for local development:
+```json
+"exports": { "./module": { "types": "./module.d.ts", "default": "./src/bootstrap.tsx" } }
+```
 
-- `edfi` → `http://localhost:3001/remoteEntry.js`
-- `academics` → `http://localhost:3002/remoteEntry.js`
-- `finance` → `http://localhost:3003/remoteEntry.js`
-- `special-programs` → `http://localhost:3005/remoteEntry.js` (remote name: `special_programs`)
-- `people` → `http://localhost:3006/remoteEntry.js`
-- `messages` → `http://localhost:3007/remoteEntry.js`
-- `analytics` → `http://localhost:3008/remoteEntry.js`
+`apps/shell/src/lib/app-modules.ts` maps names to those entries:
 
-### Remotes
-Each remote exposes its module entry points (e.g., `./AcademicsModule`) in `apps/*/rsbuild.config.ts` with `publicPath: 'auto'` for runtime asset resolution. The People remote explicitly sets `publicPath` to `http://localhost:3006/` for dev.
+```ts
+const LOADERS = {
+  academics: () => import('@edforge/academics/module'),
+  people: () => import('@edforge/people/module'),
+  finance: () => import('@edforge/finance/module'),
+}
+```
 
-### Shared Singletons
-Critical libraries are singleton/eager to avoid version splits:
+`apps/shell/src/router.tsx` wraps each loader in `React.lazy`, with one retry
+and the stale-chunk reload in `handleChunkLoadError`, and mounts it on a splat
+route: `/academics/$`, `/people/$`, `/finance/$`. Rspack emits each area as its
+own chunk, so someone who never opens Finance never downloads it.
+`AppShell` calls `preloadAppModules` to warm the chunks when the browser is
+idle, except on a phone or a slow or data-saver connection.
 
-- `react`, `react-dom`
-- `aws-amplify`, `@edforge/auth`
-- `@tanstack/react-query`, `@tanstack/react-router`
-- `zustand`
-- `@edforge/ui`, `@edforge/abac`, `@edforge/types`, `@edforge/theme`
-- `react-hook-form`, `@hookform/resolvers`, `zod`
-- `framer-motion`, `@react-spring/web`
+Inside its chunk, each area keeps its own TanStack router (`createRemoteRouter`
+in `apps/<area>/src/router.tsx`), rendered under the shell's splat route.
 
-## Remotes and Exposed Modules
+## Runtime composition
 
-### Ed-Fi (`apps/edfi`)
-Exposes: `ConnectionWizard`, `DescriptorMapper`, `SyncDashboard`, `ErrorAggregator`, `EdFiModule`.
+1. **Shell bootstraps** the app and initializes Cognito through `@edforge/auth`
+   (`apps/shell/src/main.tsx`).
+2. **ShellProvider** loads the user, tenant and school context and provides
+   ABAC context to every area (`apps/shell/src/lib/shell-context.tsx`).
+3. **Routing** uses TanStack Router; shell routes guard auth, and the splat
+   routes lazy-load the feature areas.
+4. **Feature areas** share state and auth with the shell by importing the same
+   packages. pnpm resolves one version of each, so there is one React, one
+   query client and one auth store.
 
-### Academics (`apps/academics`)
-Exposes: `StudentsModule`, `AttendanceModule`, `GradebookModule`, `EnrollmentModule`, `AcademicsModule`.
+## Multi-tenancy
 
-### Finance (`apps/finance`)
-Exposes: `BillingModule`, `PayrollModule`, `TuitionModule`, `ExpensesModule`, `FinanceModule`.
+The shell owns tenant state and passes it down through `ShellProvider`:
 
-### Special Programs (`apps/special-programs`)
-Exposes: `SpecialProgramsModule`, `IEPsModule`, `504PlansModule`, `AccommodationsModule`,
-`AccessibilityModule`, `CounselingModule`, `InterventionsModule`.
+- Tenant and school data come from `tenantService`
+  (`apps/shell/src/services/tenant.service.ts`).
+- The active school is held in shell state and read by every area.
 
-### People (`apps/people`)
-Exposes: `PeopleModule`.
+## Authentication and authorization
 
-### Messages (`apps/messages`)
-Exposes: `MessagesModule`.
+- Auth is initialized in the shell with `@edforge/auth` (Cognito through
+  Amplify).
+- Auth state lives in `useAuthStore` and is enforced by the router guards in
+  `apps/shell/src/router.tsx`.
+- Permission checks use `@edforge/abac`. `ROLE_PERMISSIONS` is the static
+  fallback; the pairs the backend decides come from `/users/me/permissions`
+  (`packages/abac/src/server-permissions.ts`).
 
-### Analytics (`apps/analytics`)
-Exposes: `AnalyticsModule`.
+## API access
 
-## Multi-Tenancy
+In development the shell's Rsbuild dev server proxies `/api` to
+`VITE_API_URL` and serves `/avatar/*` through `api/_avatar.mjs`
+(`apps/shell/rsbuild.config.ts`). In production Vercel routes do the same
+(below).
 
-The Shell owns tenant state and passes it to remotes through context (`ShellProvider`):
+## Key files
 
-- Tenant and school data fetched through `tenantService` (`apps/shell/src/services/tenant.service.ts`)
-- Active school selection stored in Shell state and shared with remotes
-
-## Authentication & Authorization
-
-- Auth is initialized in the Shell using `@edforge/auth` (Cognito via Amplify).
-- Auth state is centralized in `useAuthStore` and enforced by router guards in `apps/shell/src/router.tsx`.
-- ABAC checks are implemented via `@edforge/abac` using the Shell’s context.
-
-## API Access & Proxying
-
-During development, the Shell proxies `/api` calls to `VITE_API_URL` (defaulting to the AWS API Gateway URL) using Rsbuild’s dev proxy in `apps/shell/rsbuild.config.ts`. The proxy preserves headers for tenant-aware backend requests.
-
-## Docker & Nginx
-
-`docker/docker-compose.dev.yml` + `docker/nginx/nginx.conf` provide a dev reverse proxy:
-
-- `http://localhost:8080` → Shell
-- `/remotes/{module}/` routes to module services
-
-## Key Files
-
-- `apps/shell/rsbuild.config.ts` — host Module Federation config
-- `apps/*/rsbuild.config.ts` — remote Module Federation configs
-- `apps/shell/src/router.tsx` — route composition and lazy remote loading
-- `apps/shell/src/lib/shell-context.tsx` — shared Shell context & ABAC
-- `docker/nginx/nginx.conf` — dev proxy for shell/remotes
+- `apps/shell/rsbuild.config.ts` — the one build config
+- `apps/shell/src/lib/app-modules.ts` — feature-area loaders and idle preload
+- `apps/shell/src/router.tsx` — route tree and lazy area routes
+- `apps/shell/src/lib/shell-context.tsx` — shell context and ABAC
+- `apps/<area>/src/bootstrap.tsx` — each area's entry
+- `scripts/build-deploy.sh` — the deploy build
+- `vercel.json` — headers, proxies and SPA fallback
 
 ## Deployment
-
-### Strategy: Consolidated Single-Origin Build
-
-All 8 apps (shell + 7 remotes) are deployed as **one static site**. Remote `remoteEntry.js` files are served under `/remotes/{name}/` on the same origin as the shell, eliminating CORS.
-
-```
-output/
-├── index.html                          (Shell SPA entry)
-├── static/                             (Shell JS/CSS chunks)
-├── remotes/
-│   ├── academics/remoteEntry.js        (+ chunks)
-│   ├── edfi/remoteEntry.js
-│   ├── finance/remoteEntry.js
-│   ├── special-programs/remoteEntry.js
-│   ├── people/remoteEntry.js
-│   ├── messages/remoteEntry.js
-│   └── analytics/remoteEntry.js
-```
 
 ### Build
 
 ```bash
-# Consolidated build (Turbo builds all apps, then merges outputs)
 pnpm build:deploy         # runs scripts/build-deploy.sh
 
-# Local verification
-npx serve output -l 5000
+# Local check of the output
+npx serve output -s -l 5000
 ```
 
-The build script (`scripts/build-deploy.sh`) runs `turbo build`, copies the shell's `dist/` as the output root, then copies each remote's `dist/` into `output/remotes/{name}/`.
+`scripts/build-deploy.sh` runs
+`pnpm turbo build --concurrency=1 --filter=@edforge/shell...` (the shell and
+the packages it depends on), copies `apps/shell/dist/` to `output/`, and fails
+if `index.html` is missing or any Module Federation output (`remoteEntry.js`,
+`remotes/`) appears.
 
-### How Remote Asset Resolution Works
-
-Each remote uses `publicPath: 'auto'` in its Rsbuild config. When the browser loads `/remotes/academics/remoteEntry.js`, Rspack's auto resolver sets `__webpack_public_path__` to `/remotes/academics/`. All chunk requests resolve relative to that directory. No remote config changes are needed for deployment.
-
-The shell uses `publicPath: '/'` and switches between localhost dev URLs and relative production paths via the `remoteUrl()` helper in `apps/shell/rsbuild.config.ts`.
+```
+output/
+├── index.html        (SPA entry)
+└── static/           (content-hashed JS, CSS, fonts, images)
+```
 
 ### Vercel
 
-The project deploys to Vercel as a single project (`vercel.json` at repo root):
+One Vercel project (`vercel.json` at the repo root):
 
 - **Build command:** `bash scripts/build-deploy.sh`
 - **Output directory:** `output/`
-- **SPA routing:** Vercel rewrites route all non-asset requests to `/index.html`
-- **Caching:** `remoteEntry.js` files use `no-cache` (federation manifest must be fresh); all other chunks use immutable caching (content-hashed filenames)
+- **Routes, in order:**
+  1. `/static/*` gets `Cache-Control: public, max-age=31536000, immutable`
+     (filenames are content-hashed).
+  2. Every path except `/avatar/*` and `/api/*` gets the Content-Security-Policy.
+  3. `/avatar/*` goes to the `api/avatar` function.
+  4. `/api/*` is proxied to `${API_BASE_URL}`.
+  5. The filesystem serves real files.
+  6. Anything else falls back to `/index.html` (SPA routing).
 
-### Environment Variables (Vercel Dashboard)
+`test-utils/api/vercel-routes.test.ts` checks this order and the headers.
+
+### Environment variables (Vercel dashboard)
 
 | Variable | Purpose |
 |---|---|
-| `NODE_ENV` | `production` — triggers relative remote URLs |
-| `VITE_API_URL` | AWS API Gateway endpoint (direct calls, no proxy) |
+| `VITE_API_URL` | API base used by the app (required for production builds) |
+| `API_BASE_URL` | Target of the `/api/*` proxy route |
 | `VITE_COGNITO_REGION` | Cognito region |
 | `VITE_COGNITO_USER_POOL_ID` | Cognito user pool ID |
 | `VITE_COGNITO_CLIENT_ID` | Cognito app client ID |
 | `VITE_COGNITO_DOMAIN` | Cognito domain |
-| `VITE_REDIRECT_SIGN_IN` | Must match Cognito allowed callback URL |
-| `VITE_REDIRECT_SIGN_OUT` | Must match Cognito allowed sign-out URL |
+| `VITE_REDIRECT_SIGN_IN` | Must match a Cognito allowed callback URL |
+| `VITE_REDIRECT_SIGN_OUT` | Must match a Cognito allowed sign-out URL |
 
-Individual remote URLs (`VITE_ACADEMICS_URL`, etc.) are not needed — the consolidated build uses relative paths.
+### AWS dependencies
 
-### AWS Dependencies
+- **Cognito:** add the Vercel domain to the app client's allowed callback and
+  sign-out URLs.
+- **API Gateway:** add the Vercel domain to the CORS allowed origins.
 
-- **Cognito:** Add the Vercel domain to allowed callback/sign-out URLs in the app client settings.
-- **API Gateway:** Add the Vercel domain to the CORS allowed origins.
+## Notes and conventions
 
-## Notes & Conventions
-
-- Route segments for remotes use splat routes (`/academics/*`, `/finance/*`) to allow internal routing.
-- Shared packages are workspace dependencies to keep runtime types and UI aligned across remotes.
-- Module federation shared versions are pinned to avoid runtime mismatch errors.
+- Feature areas mount on splat routes (`/academics/$`, `/finance/$`) so they
+  can route internally.
+- A feature area imports from `packages/*`, never from another app.
+- pnpm's lockfile keeps one version of each library; there is no "shared
+  singletons" list to maintain.

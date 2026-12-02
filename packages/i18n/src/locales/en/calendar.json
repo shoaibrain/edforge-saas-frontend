@@ -142,7 +142,18 @@
     "noSchool": "Pick a school in the header to see its year.",
     "noAccess": "You can't change this school's year. Ask a principal or an organization admin.",
     "noYears": "This school has no school year yet.",
-    "loadFailed": "The school year couldn't be loaded."
+    "loadFailed": "The school year couldn't be loaded.",
+    "closed": "Closed",
+    "examDays": "Exam days",
+    "lengthStarts": "{{length}} · starts {{weekday}}",
+    "closedCount_one": "{{n}} day closed",
+    "closedCount_other": "{{n}} days closed",
+    "examCount_one": "{{n}} exam day",
+    "examCount_other": "{{n}} exam days",
+    "toGo": "{{n}} to go",
+    "terms_one": "{{n}} term",
+    "terms_other": "{{n}} terms",
+    "viewTitle": "School year {{year}}"
   },
   "periods": {
     "title": "Periods and bells",
@@ -249,19 +260,6 @@
   "week": {
     "allDay": "All day",
     "noAllDay": "Nothing all day this week"
-  },
-  "year": {
-    "title": "School year {{year}}",
-    "closed": "Closed",
-    "examDays": "Exam days",
-    "lengthStarts": "{{length}} · starts {{weekday}}",
-    "closedCount_one": "{{n}} day closed",
-    "closedCount_other": "{{n}} days closed",
-    "examCount_one": "{{n}} exam day",
-    "examCount_other": "{{n}} exam days",
-    "toGo": "{{n}} to go",
-    "terms_one": "{{n}} term",
-    "terms_other": "{{n}} terms"
   },
   "keys": {
     "title": "Keyboard shortcuts",

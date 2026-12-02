@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { getMFSharedConfig } from '@edforge/config/mf-shared'
 
-// `sonner` is a shared singleton, so every mounted <Toaster> subscribes to the
-// same store and draws every toast. Two Toasters render each toast twice and
-// give screen readers two live regions; no Toaster on an MFE page drops toasts.
+// Every mounted <Toaster> subscribes to sonner's one store and draws every
+// toast. Two Toasters render each toast twice and give screen readers two live
+// regions, so the shell owns the only one.
 const REPO = resolve(__dirname, '../../../..')
 const ROOTS = ['apps', 'packages'].map((d) => join(REPO, d))
 const SKIP = new Set(['node_modules', 'dist', '.turbo', 'build', 'coverage'])
@@ -32,10 +31,5 @@ describe('single toast region', () => {
       .filter((f) => IMPORTS_TOASTER.test(readFileSync(f, 'utf8')))
       .map((f) => relative(REPO, f))
     expect(owners).toEqual([OWNER])
-  })
-
-  it('sonner is a Module Federation singleton for the host and every remote', () => {
-    expect(getMFSharedConfig('host').sonner).toMatchObject({ singleton: true })
-    expect(getMFSharedConfig('remote').sonner).toMatchObject({ singleton: true })
   })
 })

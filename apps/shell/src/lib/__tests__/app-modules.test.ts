@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@module-federation/enhanced/runtime', () => ({ preloadRemote: vi.fn(() => Promise.resolve()), registerRemotes: vi.fn() }))
+vi.mock('@edforge/academics/module', () => ({ default: () => null }))
+vi.mock('@edforge/people/module', () => ({ default: () => null }))
+vi.mock('@edforge/finance/module', () => ({ default: () => null }))
 
-import { preloadRemote } from '@module-federation/enhanced/runtime'
-import { preloadAppRemote, shouldPreloadOnIdle } from '../mf-remotes'
+import { loadAppModule, shouldPreloadOnIdle } from '../app-modules'
 
 describe('shouldPreloadOnIdle (#711 §9 bandwidth budget)', () => {
   it.each([
@@ -19,11 +20,9 @@ describe('shouldPreloadOnIdle (#711 §9 bandwidth budget)', () => {
   })
 })
 
-describe('preloadAppRemote', () => {
-  it('fetches one remote, once per session', () => {
-    preloadAppRemote('academics')
-    preloadAppRemote('academics')
-    expect(preloadRemote).toHaveBeenCalledTimes(1)
-    expect(preloadRemote).toHaveBeenCalledWith([{ nameOrAlias: 'academics' }])
+describe('app modules', () => {
+  it.each(['academics', 'people', 'finance'] as const)('loads %s as a component', async (name) => {
+    const module = await loadAppModule(name)
+    expect(typeof module.default).toBe('function')
   })
 })

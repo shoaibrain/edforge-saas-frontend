@@ -12,7 +12,6 @@
     "./tsconfig-base": "./tsconfig-base.json",
     "./tsconfig-react": "./tsconfig-react.json",
     "./tailwind": "./tailwind.config.js",
-    "./mf-shared": "./src/mf-shared.ts",
     "./school-context-channel": "./src/school-context-channel.ts",
     "./remote-router": "./src/remote-router.ts",
     "./phone-chrome": "./src/phone-chrome.ts",

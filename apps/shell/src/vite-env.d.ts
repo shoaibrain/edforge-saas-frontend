@@ -12,7 +12,3 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
-
-
-/** Build timestamp appended to remoteEntry.js URLs (set in rsbuild.config.ts). */
-declare const __MF_REMOTE_VERSION__: string
