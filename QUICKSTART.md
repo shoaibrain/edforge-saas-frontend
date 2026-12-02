@@ -1,95 +1,44 @@
-# EdForge MFE Quick Start Guide
+# EdForge frontend quick start
 
-## 🚀 Run Locally (5 min)
-
-### Step 1: Install & Build
+## Run locally
 
 ```bash
-cd edforge-mfe
 pnpm install
 pnpm build:packages
+cp apps/shell/.env.example apps/shell/.env.local   # set VITE_API_URL and the Cognito values
+pnpm dev:shell
 ```
 
-### Step 2: Start All Apps
+Open **http://localhost:3000**. There is one dev server: the academics,
+people and finance areas load inside the shell as lazy route chunks.
 
-```bash
-pnpm dev
-```
+## Check that it works
 
-This starts all services:
-- Shell: http://localhost:3000
-- Ed-Fi: http://localhost:3001  
-- Academics: http://localhost:3002
-- Finance: http://localhost:3003
+1. The sign-in page loads.
+2. After signing in, open Academics, People and Finance from the sidebar. Each
+   loads without a full page reload, and the Network tab shows a JS chunk
+   for it from `/static/js/async/`.
+3. `/api` requests go through the dev proxy to `VITE_API_URL`.
 
-### Step 3: Open Browser
-
-Go to **http://localhost:3000**
-
----
-
-## 🧪 Verification Tests
-
-### Test 1: Remote Manifest Check
-
-```bash
-# Ed-Fi should show exposes
-curl -s http://localhost:3001/mf-manifest.json | grep -o '"exposes":\[.*\]'
-```
-
-Expected: Shows array of exposed modules (not empty `[]`)
-
-### Test 2: Remote Entry Available
-
-```bash
-curl -I http://localhost:3001/remoteEntry.js
-# Should return HTTP 200
-```
-
-### Test 3: Shell Loads Correctly
-
-1. Open http://localhost:3000
-2. See login page
-3. Click any user role to login
-4. Navigate sidebar → should load modules
-
----
-
-## 🔍 Debugging
-
-### Console Logs
-
-Open browser DevTools → Console. Look for:
-- `[MFE] Resolved remote: edfi →` (success)
-- `[MFE] Failed to load remote:` (error)
-
-### Network Tab
-
-Check for:
-- `remoteEntry.js` from each port (3001, 3002, 3003)
-- No 404 errors on federation files
-
----
-
-## 📁 Key Files
+## Key files
 
 | File | Purpose |
 |------|---------|
-| `apps/shell/rsbuild.config.ts` | Host config (defines remotes) |
-| `apps/edfi/rsbuild.config.ts` | Ed-Fi remote (defines exposes) |
-| `apps/*/src/bootstrap.tsx` | Module entry points |
+| `apps/shell/rsbuild.config.ts` | The one build config, dev proxy |
+| `apps/shell/src/lib/app-modules.ts` | Loads the feature areas |
+| `apps/shell/src/router.tsx` | Route tree |
+| `apps/*/src/bootstrap.tsx` | Each feature area's entry |
 | `packages/ui/src/` | Shared components |
 
----
-
-## ⚡ Commands Reference
+## Commands
 
 | Command | Description |
 |---------|-------------|
-| `pnpm install` | Install dependencies |
-| `pnpm build:packages` | Build shared packages |
-| `pnpm build` | Build all apps |
-| `pnpm dev` | Start all in dev mode |
-| `pnpm typecheck` | Type check all |
-| `pnpm --filter @edforge/shell dev` | Run shell only |
+| `pnpm build:packages` | Build the shared packages |
+| `pnpm dev:shell` | Run the app |
+| `pnpm dev:mvp` | Run the app and watch the shared packages |
+| `pnpm turbo typecheck --concurrency 1` | Type-check everything |
+| `pnpm vitest run <paths>` | Run unit and component tests |
+| `pnpm build:deploy` | Production build into `output/` |
 
+More: [DEVELOPER.md](DEVELOPER.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

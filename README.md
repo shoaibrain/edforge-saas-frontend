@@ -9,10 +9,10 @@ cd edforge-mfe
 pnpm install          # Install dependencies
 pnpm build:packages   # Build shared packages  
 pnpm typecheck        # Verify types
-pnpm dev              # Start all apps
+pnpm dev:shell        # Start the app
 ```
 
-**URLs:** Shell `:3000` | Ed-Fi `:3001` | Academics `:3002` | Finance `:3003` | Special Programs `:3005`
+**URL:** http://localhost:3000 (one dev server for the whole app)
 
 📖 **Detailed developer documentation: [DEVELOPER.md](./DEVELOPER.md)**  
 🏗️ **Architecture deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**
@@ -57,9 +57,9 @@ edforge-mfe/
 ├── apps/
 │   ├── shell/          # Host application (Auth, Nav, Context)
 │   ├── edfi/           # Ed-Fi Certification Module
-│   ├── academics/      # Academics Remote (Students, Teachers, etc.)
-│   ├── finance/        # Finance Remote (Billing, Payroll, etc.)
-│   ├── people/         # People Remote (Staff, Parents)
+│   ├── academics/      # Academics area, a lazy route chunk (Students, Teachers, etc.)
+│   ├── finance/        # Finance area, a lazy route chunk (Billing, Payroll, etc.)
+│   ├── people/         # People area, a lazy route chunk (Staff, Parents)
 │   └── portal/         # Student & Parent Portal
 ├── packages/
 │   ├── ui/             # @edforge/ui - Shared components
@@ -94,58 +94,22 @@ pnpm build:packages
 
 ### Development
 
-**Option 1: Local Development (Turborepo)**
-
 ```bash
-# Start all apps in development mode
-pnpm dev
-
-# Start specific app
+# The app on http://localhost:3000
 pnpm dev:shell
-pnpm dev:edfi
+
+# The app plus the shared packages in watch mode
+pnpm dev:mvp
 ```
 
-**Option 2: Docker Development**
+## How the apps load
 
-```bash
-# Start all services with Docker
-pnpm docker:dev
-
-# Access the app at http://localhost:8080
-```
-
-### Port Assignments
-
-| App       | Port | URL                      |
-|-----------|------|--------------------------|
-| Shell           | 3000 | http://localhost:3000    |
-| Ed-Fi           | 3001 | http://localhost:3001    |
-| Academics       | 3002 | http://localhost:3002    |
-| Finance         | 3003 | http://localhost:3003    |
-| Special Programs| 3005 | http://localhost:3005    |
-| Nginx           | 8080 | http://localhost:8080    |
-
-## Module Federation
-
-Each remote module exposes components that can be dynamically loaded by the Shell:
-
-```typescript
-// Shell loading Ed-Fi Connection Wizard
-const ConnectionWizard = React.lazy(() => import('edfi/ConnectionWizard'))
-```
-
-### Shared Dependencies
-
-The following dependencies are configured as singletons across all modules:
-
-- `react` / `react-dom` (^19.0.0)
-- `@tanstack/react-query`
-- `@tanstack/react-router`
-- `zustand`
-- `@edforge/ui`
-- `@edforge/abac`
-- `@edforge/theme`
-- `@edforge/types`
+The shell is the only build. It imports the academics, people and finance
+apps with `React.lazy` from their workspace entries
+(`apps/shell/src/lib/app-modules.ts`), so each ships as a chunk of one site
+with one copy of React, TanStack and the shared packages. There is no Module
+Federation, no per-app dev server and no `remoteEntry.js`. See
+[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ## Ed-Fi Certification Components
 

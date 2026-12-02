@@ -10,7 +10,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { act, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -33,6 +33,15 @@ function wrap(ui: ReactNode) {
 }
 
 type User = ReturnType<typeof userEvent.setup>
+
+// Each modal moves focus to its first field on a 100 ms timer after opening.
+// Typing before it fires can be split across two fields on a slow runner, so
+// let it fire first.
+async function openDialog() {
+  const dialog = await screen.findByRole('dialog')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 120)))
+  return dialog
+}
 
 async function pick(user: User, scope: HTMLElement, label: RegExp, option: string) {
   await user.click(within(scope).getByRole('button', { name: label }))
@@ -60,12 +69,14 @@ beforeEach(() => {
 })
 
 describe('Assign to School', () => {
-  const open = () => wrap(<AssignToSchoolModal open onClose={vi.fn()} staffId="staff-1" staffName="Asha Rai" />)
+  const open = () => {
+    wrap(<AssignToSchoolModal open onClose={vi.fn()} staffId="staff-1" staffName="Asha Rai" />)
+    return openDialog()
+  }
 
   it('submits with Department, End Date and Position Title left empty, omitting them from the body', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^School/ })).toBeEnabled())
 
     await pick(user, dialog, /^School/, 'Hillside School')
@@ -82,8 +93,7 @@ describe('Assign to School', () => {
 
   it('asks for a school and a role in plain words', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await user.click(within(dialog).getByRole('button', { name: 'Create Assignment' }))
 
     expect(await within(dialog).findByText('Pick a school')).toBeInTheDocument()
@@ -94,8 +104,7 @@ describe('Assign to School', () => {
 
   it('catches an end date before the begin date', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^School/ })).toBeEnabled())
     await pick(user, dialog, /^School/, 'Hillside School')
     await pick(user, dialog, /^Role/, 'Teacher')
@@ -109,12 +118,14 @@ describe('Assign to School', () => {
 })
 
 describe('Request leave', () => {
-  const open = () => wrap(<CreateLeaveModal open onClose={vi.fn()} staffId="staff-1" staffName="Asha Rai" />)
+  const open = () => {
+    wrap(<CreateLeaveModal open onClose={vi.fn()} staffId="staff-1" staffName="Asha Rai" />)
+    return openDialog()
+  }
 
   it('asks for a type and dates in plain words', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await user.click(within(dialog).getByRole('button', { name: 'Submit Request' }))
 
     expect(await within(dialog).findByText('Pick a type')).toBeInTheDocument()
@@ -124,8 +135,7 @@ describe('Request leave', () => {
 
   it('catches an end date before the start date', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await pick(user, dialog, /^Leave Type/, 'Sick Leave')
     await setDate(user, dialog, /^Start Date/, '2026-12-10')
     await setDate(user, dialog, /^End Date/, '2026-12-08')
@@ -137,8 +147,7 @@ describe('Request leave', () => {
 
   it('omits blank reason, notes and an empty emergency contact', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await pick(user, dialog, /^Leave Type/, 'Sick Leave')
     await setDate(user, dialog, /^Start Date/, '2026-12-10')
     await setDate(user, dialog, /^End Date/, '2026-12-11')
@@ -151,7 +160,10 @@ describe('Request leave', () => {
 })
 
 describe('Add training', () => {
-  const open = () => wrap(<TrainingModal open onClose={vi.fn()} staffId="staff-1" />)
+  const open = () => {
+    wrap(<TrainingModal open onClose={vi.fn()} staffId="staff-1" />)
+    return openDialog()
+  }
 
   async function fillRequired(user: User, dialog: HTMLElement) {
     await user.type(within(dialog).getByLabelText(/^Training Title/), 'First aid')
@@ -161,8 +173,7 @@ describe('Add training', () => {
 
   it('catches an end date before the start date in plain words', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await fillRequired(user, dialog)
     await setDate(user, dialog, /^End Date/, '2026-03-01')
     await user.click(within(dialog).getByRole('button', { name: 'Add Training' }))
@@ -174,8 +185,7 @@ describe('Add training', () => {
 
   it('submits without end date, certificate or notes, omitting them', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     await fillRequired(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Add Training' }))
 
