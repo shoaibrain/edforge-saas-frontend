@@ -30,7 +30,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
     n ? (
       <span className="font-mono text-xs tabular-nums">{format(n)}</span>
     ) : (
-      <span className="text-[rgb(var(--text-disabled))]">—</span>
+      <span className="text-[rgb(var(--text-tertiary))]">—</span>
     )
 
   const headerCell =

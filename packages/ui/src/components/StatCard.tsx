@@ -103,7 +103,7 @@ export function StatCard({
     >
       {/* Top row: label + icon */}
       <div className="flex items-center justify-between mb-2.5">
-        <span className="text-xs font-medium uppercase tracking-[0.5px] text-[rgb(var(--text-disabled))]">
+        <span className="text-xs font-medium uppercase tracking-[0.5px] text-[rgb(var(--text-tertiary))]">
           {label}
         </span>
         <div
@@ -162,7 +162,7 @@ export function StatCard({
           </span>
         )}
         {hint && (
-          <span className="text-xs text-[rgb(var(--text-disabled))]">
+          <span className="text-xs text-[rgb(var(--text-tertiary))]">
             {hint}
           </span>
         )}

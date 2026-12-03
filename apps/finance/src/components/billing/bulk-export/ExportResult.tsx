@@ -246,7 +246,7 @@ export function ExportResult({
                   key={row.id}
                   className="flex items-center gap-2.5 px-3.5 py-1.5 text-xs"
                 >
-                  <FileText className="h-3.5 w-3.5 flex-none text-[rgb(var(--text-disabled))]" />
+                  <FileText className="h-3.5 w-3.5 flex-none text-[rgb(var(--text-tertiary))]" />
                   <span className="font-mono text-[rgb(var(--text-secondary))]">
                     {fileNameFor(row)}
                   </span>

@@ -79,7 +79,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
                 <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
                   {format(row.amount)}
                 </td>
-                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-disabled))]">—</td>
+                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-tertiary))]">—</td>
                 <td className="px-4 py-3" />
               </tr>
             ),

@@ -124,7 +124,7 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
                           {link.description}
                         </p>
                       </div>
-                      <ArrowRight className="w-3 h-3 mt-auto text-[rgb(var(--text-disabled))]" />
+                      <ArrowRight className="w-3 h-3 mt-auto text-[rgb(var(--text-tertiary))]" />
                     </Link>
                   )
                 })}

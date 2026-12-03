@@ -94,7 +94,7 @@ export function GettingStartedGuide({
               <h3 className="text-sm font-semibold leading-tight text-[rgb(var(--text-primary))]">
                 Get started with EdForge
               </h3>
-              <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+              <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
                 {completedCount} of {totalCount} complete
               </p>
             </div>
@@ -105,7 +105,7 @@ export function GettingStartedGuide({
             className="p-1.5 rounded-lg transition-colors hover:bg-[rgb(var(--background-overlay)/0.05)] dark:hover:bg-[rgb(var(--background-primary)/0.05)]"
             aria-label="Dismiss getting started guide"
           >
-            <X className="w-4 h-4 text-[rgb(var(--text-disabled))]" />
+            <X className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
           </button>
         </div>
 
@@ -164,9 +164,9 @@ export function GettingStartedGuide({
                     {item.completed ? (
                       <CheckCircle2 className="w-5 h-5 text-[rgb(var(--state-success-fg))]" />
                     ) : item.blocked ? (
-                      <Lock className="w-4 h-4 ml-[1.5px] text-[rgb(var(--text-disabled))]" />
+                      <Lock className="w-4 h-4 ml-[1.5px] text-[rgb(var(--text-tertiary))]" />
                     ) : (
-                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-disabled))]'}`} />
+                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-tertiary))]'}`} />
                     )}
                   </div>
 
@@ -181,7 +181,7 @@ export function GettingStartedGuide({
                   {/* Text */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs font-medium leading-tight ${item.completed ? 'text-[rgb(var(--text-disabled))] line-through' : 'text-[rgb(var(--text-primary))]'}`}>
+                      <span className={`text-xs font-medium leading-tight ${item.completed ? 'text-[rgb(var(--text-tertiary))] line-through' : 'text-[rgb(var(--text-primary))]'}`}>
                         {item.title}
                       </span>
                       {isFirstIncomplete && (
@@ -190,14 +190,14 @@ export function GettingStartedGuide({
                         </span>
                       )}
                     </div>
-                    <span className="text-xs leading-tight mt-0.5 block text-[rgb(var(--text-disabled))]">
+                    <span className="text-xs leading-tight mt-0.5 block text-[rgb(var(--text-tertiary))]">
                       {item.blocked ? item.blockedHint : item.description}
                     </span>
                   </div>
 
                   {/* Arrow */}
                   {!item.completed && !item.blocked && (
-                    <ChevronRight className="w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-[rgb(var(--text-disabled))]" />
+                    <ChevronRight className="w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-[rgb(var(--text-tertiary))]" />
                   )}
                 </Link>
               </motion.div>

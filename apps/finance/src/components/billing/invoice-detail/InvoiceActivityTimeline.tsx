@@ -176,7 +176,7 @@ export function InvoiceActivityTimeline({
               <div className="whitespace-nowrap pt-1 text-right text-xs text-[rgb(var(--text-tertiary))]">
                 {formatDate(e.at, settings)}
                 {bs && (
-                  <span className="block font-mono text-2xs text-[rgb(var(--text-disabled))]">
+                  <span className="block font-mono text-2xs text-[rgb(var(--text-tertiary))]">
                     BS {bs}
                   </span>
                 )}

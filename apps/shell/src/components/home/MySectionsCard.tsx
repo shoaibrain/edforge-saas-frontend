@@ -49,7 +49,7 @@ export function MySectionsCard({ sections, totalStudents, isLoading, bare }: MyS
         <SectionsSkeleton />
       ) : sections.length === 0 ? (
         <div className="py-8 text-center">
-          <BookOpen className="w-8 h-8 mx-auto mb-2 text-[rgb(var(--text-disabled))]" />
+          <BookOpen className="w-8 h-8 mx-auto mb-2 text-[rgb(var(--text-tertiary))]" />
           <p className="text-sm text-[rgb(var(--text-tertiary))]">
             {t('homeV2.teacher.noSectionsAssigned')}
           </p>

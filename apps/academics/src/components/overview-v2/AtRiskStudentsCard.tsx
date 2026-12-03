@@ -135,7 +135,7 @@ export function AtRiskStudentsCard({
                     <p className="text-xs font-medium truncate text-[rgb(var(--text-secondary))]">
                       {student.studentName}
                     </p>
-                    <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+                    <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
                       {gradeLabel ? t('moduleOverview.atRisk.gradeAbsent', { grade: gradeLabel, absent: absentLabel }) : absentLabel}
                     </p>
                   </div>

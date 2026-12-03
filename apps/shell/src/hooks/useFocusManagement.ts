@@ -101,23 +101,25 @@ export function useRouteAnnouncement() {
   const previousPathRef = useRef(location.pathname)
 
   useEffect(() => {
-    if (previousPathRef.current !== location.pathname) {
-      previousPathRef.current = location.pathname
-
-      // Build a readable page name from the path
-      const pathParts = location.pathname.split('/').filter(Boolean)
-      const pageName = pathParts.length > 0
-        ? pathParts
-            .map(part => part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' '))
-            .join(' - ')
-        : 'Home'
-
-      // Announce after a short delay to not interrupt other content
+    if (previousPathRef.current === location.pathname) return
+    previousPathRef.current = location.pathname
+    // Name the page by its h1, which every page renders (#752 A11Y-6). The
+    // path is no name: it carries ids. The title follows the same name.
+    const timers = [100, 1200].map((delay, i) =>
       setTimeout(() => {
-        announce(`Navigated to ${pageName}`)
-      }, 100)
-    }
+        const name = pageHeading()
+        if (name) document.title = `${name} · EdForge`
+        if (i === 0) announce(name ? `Navigated to ${name}` : 'Page changed')
+      }, delay),
+    )
+    return () => timers.forEach(clearTimeout)
   }, [location.pathname, announce])
+}
+
+function pageHeading(): string | null {
+  const h1 = document.querySelector('#main-content h1') ?? document.querySelector('h1')
+  const text = (h1?.getAttribute('aria-label') || h1?.textContent || '').replace(/\s+/g, ' ').trim()
+  return text || null
 }
 
 // ============================================================================
