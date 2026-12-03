@@ -1,4 +1,5 @@
 /** One student's account at a glance: owes now, how many invoices are late, when they last paid. Links to the account. */
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
@@ -25,7 +26,7 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
         <Link
           to="/accounts/$studentId"
           params={{ studentId }}
-          search={{ studentName: name } as never}
+          state={carryName(name)}
           className="text-base font-bold text-[rgb(var(--text-primary))] hover:underline"
         >
           {name}
@@ -46,7 +47,8 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
               <Link
                 to="/accounts/$studentId"
                 params={{ studentId }}
-                search={{ studentName: name, tab: 'invoices' } as never}
+                search={{ tab: 'invoices' }}
+                state={carryName(name)}
                 className="text-base font-bold text-[rgb(var(--state-danger-fg))] hover:underline"
               >
                 {k('lateCount', { count: late })}

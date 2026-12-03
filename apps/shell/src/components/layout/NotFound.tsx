@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
 import { ArrowLeft, Home } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { endAppStart } from './AppStartLoader'
 
 export function NotFound() {
   const { t } = useTranslation('errors')
   const { t: tCommon } = useTranslation('common')
   const { t: tNav } = useTranslation('nav')
+  useEffect(endAppStart, [])
 
   const handleGoBack = () => {
     if (window.history.length > 1) {

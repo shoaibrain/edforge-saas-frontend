@@ -6,6 +6,7 @@
  * time. A row opens the student's account: invoice detail has no phone
  * layout yet. Repeats stay on desktop: there they mean duplicate copies.
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -175,7 +176,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
                 meta={meta}
                 trailing={balance(inv)}
                 href={`/finance/accounts/${inv.studentId}`}
-                onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, search: { studentName: inv.studentName } as never })}
+                onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
               />
             )
           }}

@@ -7,7 +7,6 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft,
   Users,
@@ -358,14 +357,7 @@ export function ClassroomDetailPage() {
         </div>
       ) : (
         <div className="px-4 sm:px-8 py-6 min-h-128" role="tabpanel">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-            >
+          <div key={activeTab}>
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
                   <OverviewTab section={section} />
@@ -389,8 +381,7 @@ export function ClassroomDetailPage() {
                   <ProgressTab section={section} closed={closed} />
                 </TabErrorBoundary>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       )}
 

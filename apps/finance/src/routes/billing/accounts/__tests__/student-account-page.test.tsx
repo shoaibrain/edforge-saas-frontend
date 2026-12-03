@@ -10,7 +10,8 @@ const h = vi.hoisted(() => ({
   accounts: [] as unknown[],
   invoices: [] as unknown[],
   statement: undefined as unknown,
-  search: {} as { tab?: string; studentName?: string },
+  search: {} as { tab?: string },
+  carried: undefined as string | undefined,
   statementParams: [] as unknown[],
   timezone: undefined as string | undefined,
   student: {} as { data?: unknown; isLoading?: boolean; isError?: boolean; error?: unknown },
@@ -62,6 +63,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ studentId: 'stu-1' }),
   useSearch: () => h.search,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: { studentName: h.carried } } }),
   useNavigate: () => vi.fn(),
   Link: ({ children, to, params, className }: any) => (
     <a
@@ -144,6 +146,7 @@ describe('StudentAccountPage', () => {
     h.invoices = INVOICES
     h.statement = STATEMENT
     h.search = {}
+    h.carried = undefined
     h.statementParams = []
     h.timezone = undefined
     h.student = { data: { studentId: 'stu-1', firstName: 'Ritesh', lastName: 'Karki' }, isLoading: false, isError: false, error: null }
@@ -220,7 +223,7 @@ describe('StudentAccountPage', () => {
   it('says when the student has no account at this school yet', () => {
     h.accounts = []
     h.invoices = []
-    h.search = { studentName: 'Ritesh Karki' }
+    h.carried = 'Ritesh Karki'
     render(<StudentAccountPage />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ritesh Karki')
     expect(screen.getByText('studentAccount.page.noAccount')).toBeTruthy()

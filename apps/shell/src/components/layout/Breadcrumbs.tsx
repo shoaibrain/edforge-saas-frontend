@@ -18,7 +18,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useOptionalShell } from '@/lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
@@ -364,14 +363,9 @@ export function Breadcrumbs() {
       className="flex items-center gap-1.5 text-sm md:max-lg:text-[0.9375rem]"
     >
       <ol className="flex items-center gap-1.5 list-none m-0 p-0">
-        <AnimatePresence mode="popLayout">
           {breadcrumbs.map((crumb, index) => (
-            <motion.li
+            <li
               key={crumb.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15, delay: index * 0.03 }}
               className="flex items-center gap-1.5"
             >
               {/* Separator (except for first item) */}
@@ -414,9 +408,8 @@ export function Breadcrumbs() {
                   <span className="truncate">{crumb.label}</span>
                 </Link>
               )}
-            </motion.li>
+            </li>
           ))}
-        </AnimatePresence>
       </ol>
     </nav>
   )

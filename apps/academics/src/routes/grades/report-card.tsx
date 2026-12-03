@@ -9,6 +9,7 @@
  * - Print-friendly layout with CSS @media print
  */
 
+import { useCarriedName } from '@edforge/config/carried-name'
 import { useState, useRef, useMemo } from 'react'
 import {
   GraduationCap,
@@ -52,9 +53,9 @@ function getGpaBadge(gpa: number): { bg: string; text: string } {
 export function ReportCardPage() {
   const navigate = useNavigate()
   const { t, formatDate, formatDateTime, formatNumber } = useAcademicsI18n()
-  const search = useSearch({ strict: false }) as { studentId?: string; studentName?: string }
+  const search = useSearch({ strict: false }) as { studentId?: string }
   const studentId = search.studentId || ''
-  const studentName = search.studentName || t('tableHeaders.student')
+  const studentName = useCarriedName() || t('tableHeaders.student')
 
   const schoolId = useActiveSchoolId() || ''
   const { data: currentYear } = useCurrentAcademicYear(schoolId)

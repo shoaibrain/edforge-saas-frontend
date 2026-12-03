@@ -188,7 +188,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
       <div className="flex min-h-10 items-center gap-2 px-2">
         <Monogram name={activeSchool.name} />
         <span className="min-w-0 leading-tight">
-          <b className="block max-w-40 break-words text-sm font-semibold text-[color:var(--shell-school-name)]">{activeSchool.name}</b>
+          <b title={activeSchool.name} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">{activeSchool.name}</b>
           <span className="block truncate text-2xs text-[color:var(--shell-school-code)]">{activeSchool.code}</span>
         </span>
       </div>
@@ -220,10 +220,10 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />
         {!compact && (
           <span className="min-w-0 leading-tight">
-            <b className="block max-w-40 break-words text-sm font-semibold text-[color:var(--shell-school-name)]">
+            <b title={activeSchool?.name} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
               {activeSchool?.name || t('schoolSwitcher.choose')}
             </b>
-            <span className="block max-w-40 truncate text-xs text-[color:var(--shell-school-code)]">
+            <span className="block max-w-48 truncate text-xs text-[color:var(--shell-school-code)]">
               {isTransitioning ? t('schoolSwitcher.switching') : triggerSub}
             </span>
           </span>

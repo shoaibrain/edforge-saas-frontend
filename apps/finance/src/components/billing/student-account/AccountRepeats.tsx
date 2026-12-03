@@ -5,6 +5,7 @@
  * once-a-year fee billed again later is one; Invoices' same-fee flag only
  * sees a fee twice in one period).
  */
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -21,7 +22,7 @@ export function AccountRepeats({ repeats, studentId, name, money }: { repeats: R
         <b className="block">{k('title', { fees: repeats.fees.map((f) => f.name).join(', '), count: repeats.count })}</b>
         {repeats.owed > 0 ? k('body', { amount: money(repeats.owed) }) : k('bodyPaid')}
       </span>
-      <Link to="/invoices/repeats" search={{ studentId, studentName: name }} className="font-semibold underline">
+      <Link to="/invoices/repeats" search={{ studentId }} state={carryName(name)} className="font-semibold underline">
         {k('review', { count: repeats.count })}
       </Link>
     </section>

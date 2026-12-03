@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   canEdit: true,
   navigate: vi.fn(),
   search: {} as Record<string, string>,
+  carried: undefined as string | undefined,
 }))
 
 vi.mock('@edforge/api-client', () => ({
@@ -50,6 +51,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,
   useSearch: () => h.search,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: { studentName: h.carried } } }),
   Link: ({ children, to, params }: { children: ReactNode; to: string; params?: Record<string, string> }) => <a href={Object.entries(params ?? {}).reduce((p, [k, v]) => p.replace(`$${k}`, v), to)}>{children}</a>,
 }))
 vi.mock('@edforge/i18n', () => ({
@@ -108,6 +110,7 @@ beforeEach(() => {
   h.invoicesError = false
   h.canEdit = true
   h.search = {}
+  h.carried = undefined
 })
 afterEach(cleanup)
 
@@ -186,7 +189,8 @@ describe('Review repeats page', () => {
   })
 
   it('a student account link narrows the page to that child, and Show every student clears it', () => {
-    h.search = { studentId: 'st-a', studentName: 'Bina Rai' }
+    h.search = { studentId: 'st-a' }
+    h.carried = 'Bina Rai'
     renderPage()
     expect(screen.getByText('repeatsPage.student.only {"name":"Bina Rai"}')).toBeInTheDocument()
     const band = screen.getByRole('region', { name: 'repeatsPage.title' })
@@ -198,7 +202,8 @@ describe('Review repeats page', () => {
   })
 
   it('says when the child has no repeats this year', () => {
-    h.search = { studentId: 'st-z', studentName: 'Dev Tamang' }
+    h.search = { studentId: 'st-z' }
+    h.carried = 'Dev Tamang'
     renderPage()
     expect(screen.getByText('repeatsPage.student.empty {"name":"Dev Tamang","year":"2083"}')).toBeInTheDocument()
   })

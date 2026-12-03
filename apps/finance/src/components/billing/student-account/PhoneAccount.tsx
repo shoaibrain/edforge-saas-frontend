@@ -5,6 +5,7 @@
  * by student and the student's invoices. The ledger, family and statement
  * stay on the larger screens for now.
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -85,7 +86,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
             <StickySaveBar
               primary={{
                 label: k('takePayment'),
-                onPress: () => void navigate({ to: '/payments/record', search: { studentId, studentName: name } as never }),
+                onPress: () => void navigate({ to: '/payments/record', search: { studentId }, state: carryName(name) }),
               }}
             />
           ) : undefined

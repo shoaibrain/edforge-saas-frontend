@@ -5,6 +5,7 @@
  * or a tenant admin may (the server answers 403 APPROVER_REQUIRED to anyone
  * else). Route: /finance/credit-notes/new.
  */
+import { useCarriedName } from '@edforge/config/carried-name'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -51,11 +52,12 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const dates = schoolDateOptions(settings, i18n.language)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const approver = useIsConcessionApprover(schoolId)
+  const carried = useCarriedName()
   const create = useCreateCreditNote(schoolId)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
   const [student, setStudent] = useState<StudentToken | null>(() =>
-    search.studentId ? { kind: 'student', studentId: search.studentId, name: search.studentName ?? '' } : null,
+    search.studentId ? { kind: 'student', studentId: search.studentId, name: carried ?? '' } : null,
   )
   const [type, setType] = useState<CreateType>('scholarship')
   const [amountText, setAmountText] = useState('')

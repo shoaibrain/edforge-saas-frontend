@@ -18,6 +18,11 @@ import { getIdToken } from '@edforge/auth'
 // - Prod: Vercel rewrite rule (vercel.json)
 const API_BASE_URL = '/api'
 
+/** A request the caller cancelled (a page left, a newer query) is not a failure (#752 ST-5). */
+function isAborted(error: unknown): boolean {
+  return axios.isCancel(error) || (error as { name?: string } | null)?.name === 'AbortError'
+}
+
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
@@ -147,7 +152,7 @@ export async function apiGet<T>(
   } catch (error: any) {
     const status = error?.response?.status
     const message = error?.response?.data?.message || error?.message || 'Unknown error'
-    console.error('[Academics API] GET FAILED', url, { status, message })
+    if (!isAborted(error)) console.error('[Academics API] GET FAILED', url, { status, message })
     throw error
   }
 }
@@ -167,7 +172,7 @@ export async function apiPost<T, B = unknown>(url: string, body?: B): Promise<T>
   } catch (error: any) {
     const status = error?.response?.status
     const message = error?.response?.data?.message || error?.message || 'Unknown error'
-    console.error('[Academics API] POST FAILED', url, { status, message })
+    if (!isAborted(error)) console.error('[Academics API] POST FAILED', url, { status, message })
     throw error
   }
 }
@@ -187,7 +192,7 @@ export async function apiPut<T, B = unknown>(url: string, body?: B): Promise<T> 
   } catch (error: any) {
     const status = error?.response?.status
     const message = error?.response?.data?.message || error?.message || 'Unknown error'
-    console.error('[Academics API] PUT FAILED', url, { status, message })
+    if (!isAborted(error)) console.error('[Academics API] PUT FAILED', url, { status, message })
     throw error
   }
 }
@@ -207,7 +212,7 @@ export async function apiPatch<T, B = unknown>(url: string, body?: B): Promise<T
   } catch (error: any) {
     const status = error?.response?.status
     const message = error?.response?.data?.message || error?.message || 'Unknown error'
-    console.error('[Academics API] PATCH FAILED', url, { status, message })
+    if (!isAborted(error)) console.error('[Academics API] PATCH FAILED', url, { status, message })
     throw error
   }
 }
@@ -227,7 +232,7 @@ export async function apiDelete<T>(url: string, body?: unknown): Promise<T> {
   } catch (error: any) {
     const status = error?.response?.status
     const message = error?.response?.data?.message || error?.message || 'Unknown error'
-    console.error('[Academics API] DELETE FAILED', url, { status, message })
+    if (!isAborted(error)) console.error('[Academics API] DELETE FAILED', url, { status, message })
     throw error
   }
 }

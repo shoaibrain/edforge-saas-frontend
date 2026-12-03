@@ -24,6 +24,7 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhol
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: { studentName: 'Asha Rai' } } }),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('@edforge/i18n', () => ({
@@ -36,7 +37,7 @@ import { CreditNoteFormPage } from '../CreditNoteFormPage'
 const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-      <CreditNoteFormPage search={{ studentId: 'st-1', studentName: 'Asha Rai' }} />
+      <CreditNoteFormPage search={{ studentId: 'st-1' }} />
     </QueryClientProvider>,
   )
 const fill = () => {

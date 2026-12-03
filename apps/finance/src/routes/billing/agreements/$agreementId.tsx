@@ -18,6 +18,7 @@
  * through End agreement (settle first, then end); a draft is cancelled.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
@@ -257,7 +258,7 @@ export default function AgreementDetailPage() {
   const owedTotal = standard.children.reduce((n, c) => n + c.owed, 0)
   const money = (n: number) => formatWhole(n)
   const takePayment = (studentId?: string, studentName?: string) =>
-    void navigate({ to: '/payments/record', search: studentId ? { studentId, studentName } : {} })
+    void navigate({ to: '/payments/record', search: studentId ? { studentId } : {}, state: carryName(studentName) })
 
   const menu: ActionsMenuItem[] = [
     { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },

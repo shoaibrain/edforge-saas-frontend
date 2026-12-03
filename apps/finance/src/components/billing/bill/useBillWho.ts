@@ -1,7 +1,7 @@
 /**
  * Who the page bills: the Who tokens, the families and grade counts the
  * field searches, and the roster when a family or a mix of grades and
- * students needs it. A link with ?studentId=&studentName= opens on that child.
+ * students needs it. A link with ?studentId= opens on that child.
  */
 import { useMemo, useState } from 'react'
 import { useEnrolledStudents, useFamiliesMembers, useGradeCounts, useSchoolFamilies } from '@edforge/finance-services'

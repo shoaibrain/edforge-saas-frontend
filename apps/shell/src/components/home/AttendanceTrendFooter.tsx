@@ -8,7 +8,8 @@ export function AttendanceTrendFooter() {
   return (
     <Link
       to="/academics/$"
-      params={{ _splat: 'classrooms?tab=attendance' }}
+      params={{ _splat: 'classrooms' }}
+      search={{ tab: 'attendance' }}
       className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
     >
       {t('homeV2.trend.viewAttendance')}

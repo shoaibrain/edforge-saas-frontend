@@ -1,6 +1,6 @@
 /**
  * Take a payment: one counter for a child or a family.
- * `?studentId=&studentName=` opens on a child, `?familyId=` on a family,
+ * `?studentId=` opens on a child, `?familyId=` on a family,
  * `?invoiceId=&amount=` on one invoice with the amount typed. Phones get the
  * one-screen counter (#717 spec §5.2) on the same URL and the same rules.
  */

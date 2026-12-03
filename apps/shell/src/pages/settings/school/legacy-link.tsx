@@ -6,6 +6,7 @@
  * not-found state, never a silent switch to some other school.
  */
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { Navigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert } from '@edforge/ui'
@@ -34,8 +35,11 @@ export default function SchoolLegacyLink() {
   const readable = availableSchools.some((s) => s.id === schoolId)
 
   useEffect(() => {
-    if (readable && activeSchoolId !== schoolId) setActiveSchool(schoolId)
-  }, [readable, activeSchoolId, schoolId, setActiveSchool])
+    if (!readable || activeSchoolId === schoolId) return
+    setActiveSchool(schoolId)
+    const school = availableSchools.find((s) => s.id === schoolId)
+    toast(t('schoolPages.switched', { name: school?.name ?? '' }), { id: 'school-switched' })
+  }, [readable, activeSchoolId, schoolId, setActiveSchool, availableSchools, t])
 
   if (!readable) {
     return (

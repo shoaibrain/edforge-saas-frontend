@@ -3,7 +3,7 @@
  * link or a refresh lands on the same month, filters and open row. Unknown
  * values are dropped rather than trusted; numbers may arrive as strings.
  * Links that exist today keep working (`status`, `agreementChainId`,
- * `agreementTitle` on Invoices; `studentId`, `studentName`, `invoiceId`,
+ * `agreementTitle` on Invoices; `studentId`, `invoiceId`,
  * `amount` on Take a payment).
  */
 import { parseMonthKey } from './calendar'
@@ -286,11 +286,10 @@ export function validateCreditNotesSearch(raw: Raw): CreditNotesSearch {
 /** New credit note: a student page links here with the student picked. */
 export interface NewCreditNoteSearch {
   studentId?: string
-  studentName?: string
 }
 
 export function validateNewCreditNoteSearch(raw: Raw): NewCreditNoteSearch {
-  return { studentId: str(raw.studentId), studentName: str(raw.studentName) }
+  return { studentId: str(raw.studentId) }
 }
 
 export interface DiscountRulesSearch {
@@ -305,9 +304,8 @@ export function validateDiscountRulesSearch(raw: Raw): DiscountRulesSearch {
 export interface RepeatsSearch {
   year?: string
   studentId?: string
-  studentName?: string
 }
 
 export function validateRepeatsSearch(raw: Raw): RepeatsSearch {
-  return { year: str(raw.year), studentId: str(raw.studentId), studentName: str(raw.studentName) }
+  return { year: str(raw.year), studentId: str(raw.studentId) }
 }

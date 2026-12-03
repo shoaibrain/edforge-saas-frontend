@@ -5,6 +5,7 @@
  * guardian) are omitted rather than fabricated.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Info, Users } from 'lucide-react'
 import { Avatar, Tooltip } from '@edforge/ui'
@@ -135,7 +136,7 @@ export function InvoiceDetailAside({
         <Link
           to="/accounts/$studentId"
           params={{ studentId: invoice.studentId }}
-          search={{ studentName: invoice.studentName }}
+          state={carryName(invoice.studentName)}
           className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[rgb(var(--state-success-fg))] transition-colors hover:bg-[rgb(var(--background-tertiary))] print:hidden"
         >
           <Users className="h-3.5 w-3.5" />

@@ -4,6 +4,7 @@
  * PDF, Take a payment, Bill, and a menu with Set previous dues and Copy link.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
@@ -127,14 +128,15 @@ export function AccountHeader({
         {canCollect && (
           <Link
             to="/payments/record"
-            search={{ studentId, studentName: name }}
+            search={{ studentId }}
+            state={carryName(name)}
             className={cn(buttonVariants({ size: 'md' }))}
           >
             <Wallet className="h-4 w-4" aria-hidden="true" />
             {t('accountPage.pay')}
           </Link>
         )}
-        <Link to="/invoices/generate" search={{ studentId, studentName: name }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+        <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
           <Receipt className="h-4 w-4" aria-hidden="true" />
           {t('accountPage.bill')}
         </Link>

@@ -10,6 +10,7 @@
  * The URL holds the state (validateAccountsSearch). Phones get PhoneAccounts:
  * server search and the students who owe, server-paged (#717 spec §5.2).
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
@@ -236,7 +237,7 @@ function DesktopStudentAccounts() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.account.studentId)}
-                onPay={() => void navigate({ to: '/payments/record', search: { studentId: selected.account.studentId, studentName: selected.name } })}
+                onPay={() => void navigate({ to: '/payments/record', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
                 onOpen={() => void navigate({ to: '/accounts/$studentId', params: { studentId: selected.account.studentId } })}
               />
             </div>

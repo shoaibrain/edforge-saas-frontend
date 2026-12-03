@@ -5,6 +5,7 @@
  * school's notes are read and this student's kept; when that read stops
  * short, the card says so.
  */
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -80,7 +81,8 @@ export function AccountCreditNotes({ schoolId, studentId, name, settings, format
       {approver && (
         <Link
           to="/credit-notes/new"
-          search={{ studentId, studentName: name }}
+          search={{ studentId }}
+          state={carryName(name)}
           className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary))]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />

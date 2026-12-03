@@ -4,6 +4,7 @@
  * manual payment's transaction id is just its payment id.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, FileText, Info, Users } from 'lucide-react'
@@ -97,7 +98,7 @@ export function ReceiptDetailAside({ receipt, status, settings, showAccountLink 
           <Link
             to="/accounts/$studentId"
             params={{ studentId: receipt.studentId }}
-            search={{ studentName: receipt.studentName }}
+            state={carryName(receipt.studentName)}
             className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-medium text-[rgb(var(--state-success-fg))] transition-colors hover:bg-[rgb(var(--background-tertiary))] print:hidden"
           >
             <Users className="h-3.5 w-3.5" />

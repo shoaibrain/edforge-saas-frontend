@@ -2859,6 +2859,7 @@
     },
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
+    "switched": "Now working in {{name}}.",
     "title": "School",
     "about": {
       "title": "About the school",

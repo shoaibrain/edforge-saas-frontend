@@ -149,12 +149,15 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
     <Popover className="relative">
       <PopoverButton
         aria-label={label}
+        aria-haspopup="dialog"
         className="ml-1 flex flex-shrink-0 items-center justify-center rounded-full md:max-lg:h-11 md:max-lg:w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
       >
         {avatar}
       </PopoverButton>
       <PopoverPanel
         anchor="bottom end"
+        role="dialog"
+        aria-label={label}
         className="z-50 w-80 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
       >
         {({ close }) => <AccountPanel close={close} />}
