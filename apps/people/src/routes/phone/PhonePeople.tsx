@@ -11,7 +11,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { AvatarStack, Button, EmptyState, GroupedList, ListRow, Meter, MobilePageFrame, Ring, useMediaQuery } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchools } from '../../hooks/useSchools'
@@ -128,7 +127,7 @@ export function PhonePeople() {
             )}
             {away.length > 0 && (
               <ListRow
-                leading={<AvatarStack people={away.map((r) => ({ name: r.name, src: avatarUrl('staff', r.id) }))} max={3} label={t('peopleOverview.phone.awayLabel', { count: away.length, n: n(away.length) })} />}
+                leading={<AvatarStack people={away.map((r) => ({ name: r.name }))} max={3} label={t('peopleOverview.phone.awayLabel', { count: away.length, n: n(away.length) })} />}
                 title={<span className="text-sm text-[rgb(var(--text-secondary))]">{awayNames.join(' · ')}</span>}
               />
             )}

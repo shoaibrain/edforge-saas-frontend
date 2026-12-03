@@ -65,7 +65,7 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
   return (
     <SettingsCard as="aside" title={t('account.page.railTitle')} description={t('account.page.railSub')}>
       <div className="flex items-center gap-3.5">
-        <Avatar size="xl" shape="circle" src={userAvatarSrc(profile, user?.id)} name={shownName} alt="" />
+        <Avatar size="xl" shape="circle" src={userAvatarSrc(profile)} name={shownName} alt="" />
         <span className="min-w-0">
           <b className="block truncate text-base font-semibold">{shownName}</b>
           <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>

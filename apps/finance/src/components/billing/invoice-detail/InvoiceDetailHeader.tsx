@@ -17,7 +17,6 @@ import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { FinanceStatusChip, ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { isPayable } from './invoice-detail-utils'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 export interface InvoiceDetailHeaderProps {
   invoice: Invoice
@@ -95,7 +94,7 @@ export function InvoiceDetailHeader({
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {invoice.studentName && (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar name={invoice.studentName} src={avatarUrl('student', invoice.studentId)} size="xs" />
+              <Avatar name={invoice.studentName} size="xs" />
               {invoice.studentName}
             </span>
           )}

@@ -2,7 +2,6 @@
 import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar } from '@edforge/ui'
 
 export interface AccountCardProps {
@@ -21,7 +20,7 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
   const figure = 'text-base font-bold tabular-nums text-[rgb(var(--text-primary))]'
   return (
     <section aria-label={k('label', { name })} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.5)] px-5 py-4">
-      <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
+      <Avatar name={name} size="lg" />
       <div className="min-w-0 flex-1">
         <Link
           to="/accounts/$studentId"

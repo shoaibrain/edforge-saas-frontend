@@ -60,7 +60,6 @@ import { AccountBand } from '../../../components/billing/student-account/Account
 import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
 
 type AccountTab = 'ledger' | 'invoices'
@@ -214,7 +213,7 @@ function DesktopStudentAccount() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
+          <Avatar name={name} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

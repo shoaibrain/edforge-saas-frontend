@@ -5,7 +5,6 @@
  */
 import type { ReactNode } from 'react'
 import { Avatar, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
@@ -31,7 +30,7 @@ export function PersonCell({ row, size = 'md', sub }: { row: Pick<PersonRow, 'id
   const line = sub ?? (teaches(row.staff.role) ? [job, row.staff.title].filter(Boolean).join(' · ') : row.staff.title || job)
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size={size} />
+      <Avatar name={row.name || '?'} size={size} />
       <span className="min-w-0">
         <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</b>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-[rgb(var(--text-tertiary))]">

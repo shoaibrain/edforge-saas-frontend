@@ -12,7 +12,6 @@ import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import { FinanceStatusChip } from '../../shared'
@@ -90,7 +89,7 @@ export function StudentIdentity({
   }
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar name={student.name} src={avatarUrl('student', studentId)} size="md" />
+      <Avatar name={student.name} size="md" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/accounts/$studentId" params={{ studentId }} className="text-base font-semibold text-[rgb(var(--text-primary))] hover:underline">

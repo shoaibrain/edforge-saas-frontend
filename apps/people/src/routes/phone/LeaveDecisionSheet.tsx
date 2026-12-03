@@ -11,7 +11,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, Button, GroupedList, ListRow, Sheet } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useStaffLeaveRequests } from '../../hooks'
 import { calendarKindOf, dayNumber, isHalfDay, isTaken, jobKey, leaveTypeKey, monthLabel, schoolMonthOf, workingDaysOff, type LeaveState, type PersonRow } from '../../lib/people'
 import { useConfirm } from '../../components/people-ui/confirm'
@@ -104,7 +103,7 @@ export function LeaveDecisionSheet({ decision, person, canDecide, busy, today, s
       closeDisabled={busy}
       title={l.staffName}
       description={job}
-      icon={<Avatar name={l.staffName || '?'} src={avatarUrl('staff', l.staffId)} size="lg" className="ring-0" />}
+      icon={<Avatar name={l.staffName || '?'} size="lg" className="ring-0" />}
       footer={footer}
     >
       <div className="flex flex-col gap-3">

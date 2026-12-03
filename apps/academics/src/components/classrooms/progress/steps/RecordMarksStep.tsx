@@ -300,7 +300,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
               return (
                 <div key={s.studentId} className="grid grid-cols-[minmax(0,2fr)_10rem_5rem_4rem_10rem] items-center gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <UserAvatar userId={s.studentId} userName={s.name} size="sm" />
+                    <UserAvatar userName={s.name} size="sm" />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</span>
                       <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{s.number}</span>

@@ -28,6 +28,8 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
 import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useSchoolProfile } from '../../../hooks/useSchool'
+import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { fullName, statusGroup, type StatusGroup } from '../../../lib/school/students'
@@ -52,6 +54,9 @@ export function PhoneStudents() {
   const status: PhoneStatus = (STATUSES as string[]).includes(search.status ?? '') ? (search.status as PhoneStatus) : 'active'
   const grade = search.grade ?? null
   const grades = useSchoolEnabledGradeOptions(schoolId || null)
+  const profile = useSchoolProfile(schoolId || null)
+  const enabledCodes = examGradeChoices(profile.data?.enabledGradeLevels)
+  const gradeCodes = enabledCodes.length > 0 ? enabledCodes.map((c) => c.value) : grades.options.map((o) => o.value)
   const perms = useResourcePermissions('students')
   const familiesOn = useCanListFamilies(schoolId)
   const families = useFamilies(schoolId, FAMILY_LIST)
@@ -181,7 +186,7 @@ export function PhoneStudents() {
             id: 'grade',
             label: t('studentsModule.phone.gradeFilter'),
             type: 'single',
-            options: [{ value: '', label: t('studentsModule.phone.allGrades') }, ...grades.options.map((o) => ({ value: o.value, label: gradeName(o.value, t) }))],
+            options: [{ value: '', label: t('studentsModule.phone.allGrades') }, ...gradeCodes.map((code) => ({ value: code, label: gradeName(code, t) }))],
           },
         ]}
         onApply={(v: FilterValue) => {

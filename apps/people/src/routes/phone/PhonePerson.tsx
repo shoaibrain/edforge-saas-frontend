@@ -13,7 +13,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { calendarKindOf, isTaken, jobKey, monthLabel, schoolMonthOf, workingDaysOff, type PersonRow, type ProfileTab, type Readiness } from '../../lib/people'
@@ -104,7 +103,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" className="ring-0" />}
+      leading={<Avatar name={row.name || '?'} size="xl" className="ring-0" />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>

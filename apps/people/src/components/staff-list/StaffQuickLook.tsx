@@ -18,7 +18,6 @@ import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-acti
 import { TodayChip } from '../people-ui/parts'
 import { Pending } from '../people-ui/kit'
 import { SOFT, tonal } from '../people-ui/tones'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const ICON = 'grid h-8 w-8 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] [&_svg]:h-4 [&_svg]:w-4'
@@ -90,7 +89,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" />
+          <Avatar name={row.name || '?'} size="xl" />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">

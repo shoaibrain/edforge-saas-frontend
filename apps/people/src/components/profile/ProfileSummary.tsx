@@ -12,7 +12,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, Tile } from '../people-ui/parts'
@@ -259,7 +258,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   const actor = rows.find((r) => r.staff.userId === e.actor.userId)
                   return (
                     <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar name={actor?.name ?? '?'} src={actor ? avatarUrl('staff', actor.id) : undefined} size="sm" />
+                      <Avatar name={actor?.name ?? '?'} size="sm" />
                       <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                       <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                     </li>

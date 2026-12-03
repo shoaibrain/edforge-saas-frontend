@@ -135,7 +135,7 @@ export function StudentQuickLook({
       className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto"
     >
       <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
-        <UserAvatar userId={student.studentId} userName={name} role="student" size="lg" />
+        <UserAvatar userName={name} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id="student-quick-look-name" ref={heading} tabIndex={-1} className="text-lg font-bold text-[rgb(var(--text-primary))] !outline-none">
             {name}

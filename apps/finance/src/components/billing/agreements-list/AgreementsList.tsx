@@ -6,7 +6,6 @@
  */
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, Pager, cn } from '@edforge/ui'
 import { dayLabel, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
 import { feeTypeLabel } from '../../shared/fee-types'
@@ -173,7 +172,7 @@ export function AgreementsList(p: AgreementsListProps) {
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="flex flex-none -space-x-2">
                         {r.kids.slice(0, 3).map((kid) => (
-                          <Avatar key={kid.studentId} name={kid.name || '?'} src={avatarUrl('student', kid.studentId)} size="sm" className="ring-2 ring-[rgb(var(--background-secondary))]" />
+                          <Avatar key={kid.studentId} name={kid.name || '?'} size="sm" className="ring-2 ring-[rgb(var(--background-secondary))]" />
                         ))}
                       </span>
                       <span className="min-w-0">

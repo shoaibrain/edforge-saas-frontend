@@ -3054,6 +3054,11 @@
   },
   "accountsList": {
     "phone": {
+      "grade": "कक्षा",
+      "allGrades": "सबै कक्षा",
+      "sort": "क्रम",
+      "sortBalance": "धेरै बाँकी पहिले",
+      "sortName": "नाम",
       "search": "नाम वा विद्यार्थी नम्बरले खोज्नुहोस्",
       "inCredit": "{{amount}} जम्मा",
       "paidUp": "चुक्ता",

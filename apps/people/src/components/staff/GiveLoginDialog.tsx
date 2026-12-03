@@ -10,7 +10,6 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Avatar, Modal, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Field, Input } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useGiveLogin, useSchools } from '../../hooks'
@@ -71,7 +70,7 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
       onClose={() => !mutation.isPending && onClose()}
       title={t('giveLogin.title', { name })}
       description={[job, staff.role && teaches(staff.role) ? staff.title : undefined, t('giveLogin.noLoginYet')].filter(Boolean).join(' · ')}
-      icon={<Avatar name={name || '?'} src={avatarUrl('staff', staff.staffId)} size="lg" />}
+      icon={<Avatar name={name || '?'} size="lg" />}
       footer={<>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
           <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={mutation.isPending}>{t('giveLogin.submit')}</button>

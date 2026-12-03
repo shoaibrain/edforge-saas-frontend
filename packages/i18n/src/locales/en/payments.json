@@ -3054,6 +3054,11 @@
   },
   "accountsList": {
     "phone": {
+      "grade": "Grade",
+      "allGrades": "Every grade",
+      "sort": "Sort by",
+      "sortBalance": "Largest balance first",
+      "sortName": "Name",
       "search": "Search by name or student number",
       "inCredit": "In credit {{amount}}",
       "paidUp": "Paid up",

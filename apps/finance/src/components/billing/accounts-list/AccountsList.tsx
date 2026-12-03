@@ -8,7 +8,6 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Pager, StackBar, Table, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { dayLabel, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
@@ -78,7 +77,7 @@ export function AccountsList(p: {
               >
                 <td className={TD}>
                   <span className="flex items-center gap-3">
-                    <Avatar name={r.name || '?'} src={avatarUrl('student', r.account.studentId)} size="md" />
+                    <Avatar name={r.name || '?'} size="md" />
                     <span className="min-w-0">
                       <b className="block truncate text-[rgb(var(--text-primary))]">{r.name || k('table.unnamed')}</b>
                       <span className="flex flex-wrap items-center gap-1 text-xs text-[rgb(var(--text-tertiary))]">

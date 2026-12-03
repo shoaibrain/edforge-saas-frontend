@@ -39,7 +39,7 @@ function GroupHead({ id, label, count, tone, children }: { id: string; label: st
 function Who({ c, sub, subId }: { c: Candidate; sub?: string; subId?: string }) {
   return (
     <>
-      <UserAvatar userId={c.studentId} userName={c.name} size="md" />
+      <UserAvatar userName={c.name} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{c.name}</span>
         {sub ? (
@@ -406,7 +406,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
               <ul className="flex flex-col gap-1.5" aria-live="polite">
                 {pickedList.map((c) => (
                   <li key={c.studentId} className="flex items-center gap-2.5 text-sm">
-                    <UserAvatar userId={c.studentId} userName={c.name} size="sm" />
+                    <UserAvatar userName={c.name} size="sm" />
                     <span className="min-w-0 flex-1">
                       <b className="font-semibold text-[rgb(var(--text-primary))]">{c.name}</b>{' '}
                       <span className="text-[rgb(var(--text-tertiary))]">· {gradeLabel(c.grade, t)}</span>

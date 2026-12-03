@@ -6,7 +6,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useStudentFamily } from '@edforge/finance-services'
 import { daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
@@ -39,7 +38,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar name={row.name || '?'} src={avatarUrl('student', row.account.studentId)} size="md" />
+            <Avatar name={row.name || '?'} size="md" />
             <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
               {[row.grade ? gradeLabel(row.grade) : '', row.onAgreement ? k('table.onAgreement') : ''].filter(Boolean).join(' · ')}
             </span>

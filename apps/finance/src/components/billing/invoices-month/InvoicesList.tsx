@@ -6,7 +6,6 @@
  */
 import { Fragment, type KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
@@ -87,7 +86,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         </td>
         <td className={TD}>
           <span className="flex items-center gap-2.5">
-            <Avatar name={inv.studentName} src={avatarUrl('student', inv.studentId)} size="sm" />
+            <Avatar name={inv.studentName} size="sm" />
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">

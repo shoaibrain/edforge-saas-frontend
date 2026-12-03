@@ -12,7 +12,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
@@ -79,7 +78,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
       returnFocus={returnFocus}
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar name={l.staffName || '?'} src={avatarUrl('staff', l.staffId)} size="xl" />
+          <Avatar name={l.staffName || '?'} size="xl" />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{l.staffName}</b>
             {person && (

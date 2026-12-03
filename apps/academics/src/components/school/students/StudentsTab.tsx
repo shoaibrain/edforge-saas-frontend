@@ -587,7 +587,7 @@ function Row({
       </TableCell>
       <TableCell className="px-3 py-2.5">
         <span className={cn('flex min-w-0 items-center gap-3', compact ? 'max-w-56' : 'max-w-xs')}>
-          <UserAvatar userId={s.studentId} userName={name} role="student" size="sm" />
+          <UserAvatar userName={name} size="sm" />
           <span className="flex min-w-0 flex-col">
             <Link
               to="/students/$studentId"

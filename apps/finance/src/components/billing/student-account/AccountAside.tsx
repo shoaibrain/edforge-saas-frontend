@@ -17,7 +17,6 @@ import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { AccountAgreementCard } from './AccountAgreementCard'
 import { AccountAgreementHistory } from './AccountAgreementHistory'
 import { AccountCreditNotes } from './AccountCreditNotes'
@@ -126,7 +125,7 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <Avatar name={name} src={avatarUrl('student', account.studentId)} size="sm" />
+          <Avatar name={name} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</p>
             {account.gradeLevel && (

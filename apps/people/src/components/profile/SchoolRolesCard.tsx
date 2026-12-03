@@ -12,7 +12,6 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { isCode, readApiError } from '@edforge/api-client/errors'
 import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useAddSchoolRole, useUserRoles } from '../../hooks'
 import { addableRoles, heldRoles, leadsAndKeepsAccounts, suggestedSignInRole, type SignInRole } from '../../lib/people'
@@ -141,7 +140,7 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
       onClose={() => !mutation.isPending && onClose()}
       title={t('profile.rolesCard.addTitle', { name })}
       description={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
-      icon={<Avatar name={name || '?'} src={avatarUrl('staff', staff.staffId)} size="lg" />}
+      icon={<Avatar name={name || '?'} size="lg" />}
       footer={
         <>
           <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>

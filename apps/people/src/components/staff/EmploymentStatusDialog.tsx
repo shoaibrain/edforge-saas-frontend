@@ -15,7 +15,6 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { Avatar, DateInput, Field, Input, Modal, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from 'lucide-react'
 import { ChoiceChip } from '../people-ui/choices'
 import { Callout, WhatHappens, type EffectKind } from '../people-ui/kit'
@@ -156,7 +155,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       onClose={close}
       title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
       description={sub}
-      icon={<Avatar name={fullName || '?'} src={avatarUrl('staff', staff.staffId)} size="lg" />}
+      icon={<Avatar name={fullName || '?'} size="lg" />}
       footer={
         <>
           {note && <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{note}</span>}

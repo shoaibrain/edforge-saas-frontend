@@ -9,7 +9,6 @@ import { CalendarPlus, Check, KeyRound, MoreHorizontal, Send } from 'lucide-reac
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { Avatar, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { jobKey, teaches, type PersonRow, type Readiness } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, TodayChip } from '../people-ui/parts'
@@ -80,7 +79,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
   return (
     <header className="flex flex-col gap-4 rounded-2xl bg-[rgb(var(--area-people-soft)/0.55)] p-5">
       <div className="flex flex-wrap items-start gap-4">
-        <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" className="h-18 w-18 rounded-2xl text-xl" />
+        <Avatar name={row.name || '?'} size="xl" className="h-18 w-18 rounded-2xl text-xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{row.name}</h1>
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">

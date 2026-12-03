@@ -38,7 +38,6 @@ import {
   useFeeStructures,
   usePaymentsOfStudents,
 } from '@edforge/finance-services'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { calendarKind, dayLabel, standingOf, termOnYear } from '../../../lib/finance'
 import { backendPending } from '../../../lib/backend-pending'
 import { formatDateDual } from '../../../utils/format-date'
@@ -280,7 +279,7 @@ export default function AgreementDetailPage() {
         <div className="flex min-w-0 flex-[1_1_520px] items-center gap-3.5">
           <span className="flex flex-none -space-x-3">
             {standard.children.slice(0, 3).map((c) => (
-              <Avatar key={c.studentId} name={c.name || '?'} src={avatarUrl('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+              <Avatar key={c.studentId} name={c.name || '?'} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
             ))}
           </span>
           <div className="min-w-0">

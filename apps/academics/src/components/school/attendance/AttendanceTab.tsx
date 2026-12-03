@@ -289,7 +289,7 @@ function DesktopAttendanceTab() {
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {absentNoReason.map((r) => (
               <li key={`${r.sectionId}:${r.studentId}`} className="flex items-center gap-2.5 text-sm">
-                <UserAvatar userId={r.studentId} userName={r.studentName ?? r.studentId} size="sm" />
+                <UserAvatar userName={r.studentName ?? r.studentId} size="sm" />
                 <span className="min-w-0">
                   <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</b>
                   <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{data.rows.find((x) => x.id === r.sectionId)?.title ?? r.courseName ?? ''}</span>
@@ -382,7 +382,7 @@ function DesktopAttendanceTab() {
               <ul className="flex flex-col gap-2.5">
                 {chronic.data.items.map((s) => (
                   <li key={s.studentId} className="flex items-center gap-3 text-sm">
-                    <UserAvatar userId={s.studentId} userName={s.studentName} size="sm" />
+                    <UserAvatar userName={s.studentName} size="sm" />
                     <span className="min-w-0 flex-1">
                       <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.studentName}</b>
                       <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">

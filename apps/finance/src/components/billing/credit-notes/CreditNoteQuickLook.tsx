@@ -5,7 +5,6 @@
  */
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, Button, QuickLookBlock, QuickLookLine, QuickLookPanel, StackBar, cn } from '@edforge/ui'
 import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import type { CreditNote } from '@edforge/types'
@@ -57,7 +56,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar name={studentName || '?'} src={avatarUrl('student', note.studentId)} size="md" />
+            <Avatar name={studentName || '?'} size="md" />
             <span className="min-w-0">
               <b className="block truncate text-[rgb(var(--text-primary))]">{studentName ?? k('table.unnamed')}</b>
               <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{note.description}</span>

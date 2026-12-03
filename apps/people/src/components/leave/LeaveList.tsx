@@ -9,7 +9,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { isHalfDay, leaveTypeKey, type LeaveRow } from '../../lib/people'
 import { Chip } from '../people-ui/parts'
 import { daysAgo } from '../staff-list/quick-action'
@@ -89,7 +88,7 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
                 >
                   <TableCell className={cn(TD, 'max-w-64')}>
                     <span className="flex items-center gap-3">
-                      <Avatar name={l.staffName || '?'} src={avatarUrl('staff', l.staffId)} size="sm" />
+                      <Avatar name={l.staffName || '?'} size="sm" />
                       <span className="min-w-0">
                         <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{l.staffName}</b>
                         {l.reason && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">“{l.reason}”</span>}
