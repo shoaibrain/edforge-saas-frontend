@@ -104,7 +104,7 @@
     "my-attendance": "मेरो उपस्थिति",
     "my-schedule": "मेरो तालिका",
     "my-assignments": "कार्यभारहरू",
-    "calendar": "विद्यालय पात्रो",
+    "calendar": "पात्रो",
 
     "children-overview": "सिंहावलोकन",
     "children-grades": "ग्रेडहरू",
@@ -115,8 +115,8 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
-    "school-year": "पात्रो र सत्र",
-    "academics-year": "शैक्षिक वर्ष",
+    "school-year": "शैक्षिक वर्ष र सत्र",
+    "academics-year": "शैक्षिक वर्ष र सत्र",
     "academics-periods": "घण्टी र बेल",
     "school-grades": "कक्षा र तह",
     "school-rooms": "कोठा र विभाग",
@@ -223,7 +223,7 @@
     "roles": "भूमिका र अनुमति",
     "schoolPage": {
       "about": "विद्यालयको बारेमा",
-      "year": "पात्रो र सत्र",
+      "year": "शैक्षिक वर्ष र सत्र",
       "grades": "कक्षा र तह",
       "rooms": "कोठा र विभाग",
       "attendance": "हाजिरी नीति",

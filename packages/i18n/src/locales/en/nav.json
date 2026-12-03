@@ -104,7 +104,7 @@
     "my-attendance": "My Attendance",
     "my-schedule": "My Schedule",
     "my-assignments": "Assignments",
-    "calendar": "School Calendar",
+    "calendar": "Calendar",
 
     "children-overview": "Overview",
     "children-grades": "Grades",
@@ -115,8 +115,8 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
-    "school-year": "Calendar & terms",
-    "academics-year": "School year",
+    "school-year": "School year & terms",
+    "academics-year": "School year & terms",
     "academics-periods": "Periods and bells",
     "school-grades": "Grades and classes",
     "school-rooms": "Rooms and departments",
@@ -224,7 +224,7 @@
     "schoolPage": {
       "overview": "School profile",
       "about": "About the school",
-      "year": "Calendar & terms",
+      "year": "School year & terms",
       "grades": "Grades and classes",
       "rooms": "Rooms and departments",
       "attendance": "Attendance policy"
