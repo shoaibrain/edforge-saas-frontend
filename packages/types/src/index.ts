@@ -43,3 +43,5 @@ export {
   type WorkspaceLockHolder,
 } from '@aibrains/shared-types'
 
+
+export { shownEmail } from './email'

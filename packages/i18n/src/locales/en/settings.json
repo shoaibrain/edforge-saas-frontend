@@ -751,7 +751,7 @@
     },
     "years": {
       "title": "Academic Years",
-      "description": "Define the temporal boundaries for all academic data.",
+      "description": "Each school year has its own dates, terms and holidays.",
       "driftTitle": "\"{{year}}\" is active but no year is designated as current.",
       "driftDescription": "Dashboards, attendance, and grades depend on a designated current year.",
       "emptyTitle": "No academic years yet",
@@ -2983,7 +2983,7 @@
       },
       "threshold": {
         "title": "Classes needed for a present day",
-        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value for now; a school setting is coming.",
+        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value.",
         "value": "{{pct}}%"
       },
       "adminOnly": "Only organization admins can change how attendance is taken.",

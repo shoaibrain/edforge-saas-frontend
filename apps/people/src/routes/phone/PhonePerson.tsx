@@ -4,6 +4,7 @@
  * M", and Records rows that push today's tabs (`?tab=`) as focused screens
  * with "‹ {name}". No tab strip.
  */
+import { shownEmail } from '@edforge/types'
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Check, MessageSquare, Phone } from 'lucide-react'
@@ -117,7 +118,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       back={back}
       trailing={menu.length ? <MoreMenu label={t('actions.more')} items={menu} /> : undefined}
     >
-      {(tel || staff.email || canRecord) && (
+      {(tel || shownEmail(staff.email) || canRecord) && (
         <div className="grid grid-cols-3 gap-2">
           {tel && (
             <a href={`tel:${tel}`} className={ACTION}>
@@ -125,8 +126,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
               {t('profile.phone.call')}
             </a>
           )}
-          {staff.email && (
-            <a href={`mailto:${staff.email}`} className={ACTION}>
+          {shownEmail(staff.email) && (
+            <a href={`mailto:${shownEmail(staff.email)}`} className={ACTION}>
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               {t('profile.phone.message')}
             </a>

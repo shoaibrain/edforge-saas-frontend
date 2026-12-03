@@ -1,17 +1,17 @@
 /**
  * Receipt header: mono receipt number + status chip, who paid and what for,
- * and the actions — Receipt PDF (the printable copy), Send to guardian, and
- * a menu with Copy link and Void payment.
+ * and the actions — Receipt PDF (the printable copy) and a menu with Copy
+ * link and Void payment.
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Ban, Link2, Send } from 'lucide-react'
+import { ArrowUpRight, Ban, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, Button, PdfAction } from '@edforge/ui'
+import { Avatar, PdfAction } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
-import { ActionsMenu, FinanceStatusChip, notifyComingSoon, type ActionsMenuItem } from '../../shared'
+import { ActionsMenu, FinanceStatusChip, type ActionsMenuItem } from '../../shared'
 import { avatarUrl } from '@edforge/ui/avatar'
 
 interface ReceiptDetailHeaderProps {
@@ -118,18 +118,6 @@ export function ReceiptDetailHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <Button
-          variant="outline"
-          onClick={() =>
-            notifyComingSoon(
-              t('asyncJobs.comingSoon.title'),
-              t('asyncJobs.comingSoon.body', { feature: t('receiptDetail.sendToGuardian') }),
-            )
-          }
-        >
-          <Send className="mr-1.5 h-4 w-4" />
-          {t('receiptDetail.sendToGuardian')}
-        </Button>
         <PdfAction
           label={t('pdf.receipt')}
           pendingLabel={t('pdf.preparing')}

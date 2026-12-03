@@ -1195,7 +1195,7 @@
     "statusIcon": "Change status",
     "invitedAgo": "Invited {{when}}, not signed in yet",
     "cover": "Classes need cover while {{name}} is away",
-    "needsBackend": "needs backend",
+    "needsBackend": "Coming soon",
     "sent": "Invite sent again to {{name}}",
     "sendFailed": "The invite could not be sent"
   },
@@ -1281,7 +1281,7 @@
     "backToStaff": "All staff",
     "edit": "Edit details",
     "readiness": "Set up {{ready}} of {{of}}",
-    "needsPolicy": "needs policy",
+    "needsPolicy": "Not set up yet",
     "fact": {
       "record": {
         "done": "ID, phone, birth date",

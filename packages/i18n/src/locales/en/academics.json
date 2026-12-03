@@ -1674,6 +1674,7 @@
         "promoteWhere": "In school settings"
       },
       "also": {
+        "attendanceNotTaken": "Attendance today · not taken yet",
         "title": "Also this time of year",
         "footer": "Cards follow the school year. Tap Edit to pin the ones you always want.",
         "attendance": "Attendance today · {{rate}}% present",
@@ -2824,7 +2825,7 @@
       "history": "History",
       "created": "Created",
       "changed": "Last changed",
-      "historyComing": "A full history of stage changes and mark edits is coming."
+      "historyComing": "Earlier stage changes and mark edits aren't listed here."
     },
     "cards": {
       "none": {
@@ -2916,6 +2917,12 @@
     }
   },
   "classrooms": {
+    "toasts": {
+      "created": "Classroom created",
+      "attendanceSaved_one": "Attendance saved for {{n}} student: {{present}} present, {{late}} late, {{absent}} absent, {{excused}} excused",
+      "attendanceSaved_other": "Attendance saved for {{n}} students: {{present}} present, {{late}} late, {{absent}} absent, {{excused}} excused",
+      "attendancePartly": "Attendance saved, but {{errors}} could not be saved: {{present}} present, {{late}} late, {{absent}} absent, {{excused}} excused"
+    },
     "phone": {
       "back": "Classrooms",
       "subtitle": "{{teacher}} · {{students}} students",

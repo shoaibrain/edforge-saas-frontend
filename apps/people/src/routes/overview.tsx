@@ -6,6 +6,7 @@
  * same roster as People › Staff, so the two pages always agree; each line
  * links to the list it counts.
  */
+import { shownEmail } from '@edforge/types'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen, CalendarClock, CalendarPlus, CalendarX, KeyRound, Lock, Mail, Phone, Plus, Send, User, UserPlus } from 'lucide-react'
@@ -96,7 +97,7 @@ function DesktopOverview() {
   const maxLoad = Math.max(1, ...counts.load)
   const firstRun = ready && rows.length === 0
   const onStaff = rows.filter((r) => r.onStaff)
-  const emails = onStaff.map((r) => r.staff.email).filter(Boolean)
+  const emails = onStaff.map((r) => shownEmail(r.staff.email)).filter(Boolean)
   const leaveType = (l: LeaveRequestResponseDto) => t(leaveTypeKey(l.leaveType, archetype))
 
   const needText = (need: Need): { title: string; sub: string } => {

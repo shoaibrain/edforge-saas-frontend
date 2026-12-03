@@ -185,7 +185,7 @@ describe('Schools hub (T2)', () => {
     expect(setup).toHaveTextContent('Sunrise English')
     const org = screen.getByRole('region', { name: 'Run your organization' })
     expect(within(org).getByRole('link', { name: 'Add a school' })).toHaveAttribute('href', '/settings/organization/schools/new')
-    expect(within(org).getAllByText('Coming')).toHaveLength(2)
+    expect(within(org).queryByText('Coming')).not.toBeInTheDocument()
   })
 
   it('a tap makes the school active and opens its Academics', () => {
