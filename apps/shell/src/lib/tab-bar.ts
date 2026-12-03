@@ -2,8 +2,9 @@
  * Phone tab bar derivation (#711 PR-3). Pure, so the RBAC matrix is unit-tested.
  *
  * Tabs are Home plus the role's home-module items that survived the same ABAC
- * filter as the sidebar (useSecureNavGroups). Five slots at most: when more
- * items are visible, the fifth slot becomes "More" and the rest move to a sheet,
+ * filter as the sidebar (useSecureNavGroups). Five slots at most, and the
+ * portrait bar keeps the last one for Account (#752 UI-24): when more items
+ * are visible, the last free slot becomes "More" and the rest move to a sheet,
  * so nothing a role can reach on desktop is lost on a phone.
  */
 import type { LucideIcon } from 'lucide-react'
@@ -28,11 +29,11 @@ function toTab(item: NavItem): TabItem | null {
   return item.href ? { id: item.id, label: item.label, href: item.href, icon: item.icon } : null
 }
 
-export function deriveTabs(home: TabItem, visibleGroups: NavItemGroup[]): TabLayout {
+export function deriveTabs(home: TabItem, visibleGroups: NavItemGroup[], slots = MAX_TABS): TabLayout {
   const items = visibleGroups.flatMap((g) => g.items).map(toTab).filter((t): t is TabItem => t !== null)
-  if (items.length <= MAX_TABS - 1) return { tabs: [home, ...items], more: [] }
-  const shown = items.slice(0, MAX_TABS - 2)
-  return { tabs: [home, ...shown], more: items.slice(MAX_TABS - 2) }
+  if (items.length <= slots - 1) return { tabs: [home, ...items], more: [] }
+  const shown = items.slice(0, slots - 2)
+  return { tabs: [home, ...shown], more: items.slice(slots - 2) }
 }
 
 function pathOf(href: string): string {
@@ -49,8 +50,7 @@ export function matchActiveTab(pathname: string, layout: TabLayout): string | nu
   const best = [...layout.tabs, ...layout.more]
     .filter(owns)
     .sort((a, b) => pathOf(b.href).length - pathOf(a.href).length)[0]
-  // A one-school admin's "Your school" opens from Today's title and has no tab of its own.
-  if (!best) return pathname === '/schools' ? 'home' : null
+  if (!best) return null
   return layout.tabs.includes(best) ? best.id : 'more'
 }
 

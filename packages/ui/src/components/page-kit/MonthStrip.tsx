@@ -123,8 +123,9 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
       <div
         role="radiogroup"
         aria-label={label}
-        className="grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${Math.max(1, months.length)}, minmax(0, 1fr))${all ? ' minmax(88px, auto)' : ''}` }}
+        // Twelve months don't fit a phone: each keeps room for its name and the strip scrolls (#752 LAY-7).
+        className="grid gap-1 overflow-x-auto"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, months.length)}, minmax(2.75rem, 1fr))${all ? ' minmax(88px, auto)' : ''}` }}
       >
         {months.map((m, i) => {
           const picked = value === m.key

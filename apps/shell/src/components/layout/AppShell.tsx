@@ -69,9 +69,14 @@ export function AppShell({ children }: AppShellProps) {
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
   const showTabBar = layout === 'phone-portrait' && showTabs
-  // A pushed page draws its own bar. In landscape the header is also the tab bar, so it stays while tabs show.
+  // Portrait has no top bar (#752 UI-24): a root page's title scrolls with the
+  // page, the avatar is the dock's Account tab, and a pushed page draws its
+  // own back row. In landscape the header is also the tab bar, so it stays
+  // while tabs show.
   const landscape = layout === 'phone-landscape'
-  const showHeader = chrome?.chrome !== 'pushed' || (landscape && showTabs)
+  const portrait = layout === 'phone-portrait'
+  const pushed = chrome?.chrome === 'pushed'
+  const showHeader = landscape && (!pushed || showTabs)
 
   const main = (
     <main
@@ -83,10 +88,12 @@ export function AppShell({ children }: AppShellProps) {
         isPhone
           ? 'pl-[var(--safe-left)] pr-[var(--safe-right)]'
           : 'rounded-[var(--shell-cp-radius)] shadow-[var(--shell-cp-shadow)]',
+        portrait && pushed && 'pt-[var(--safe-top)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
     >
+      {portrait && !pushed && <PhoneHeader landscape={false} showTabs={showTabs} chrome={chrome} />}
       {children}
       <SchoolTransitionOverlay />
     </main>

@@ -41,6 +41,14 @@ describe('deriveTabs', () => {
   })
 })
 
+describe('deriveTabs with a reserved Account slot', () => {
+  it('keeps the last slot free: Home plus three, then More', () => {
+    const { tabs, more } = deriveTabs(HOME, visible('home-parent'), 4)
+    expect(tabs.length).toBeLessThanOrEqual(4)
+    if (more.length) expect(tabs.length).toBe(3)
+  })
+})
+
 describe('matchActiveTab', () => {
   const layout = deriveTabs(HOME, visible('home'))
 
@@ -56,8 +64,8 @@ describe('matchActiveTab', () => {
     expect(matchActiveTab(path, layout)).toBe(expected)
   })
 
-  it('a one-school admin’s Your school (/schools) belongs to Today; with a Schools tab it is that tab', () => {
-    expect(matchActiveTab('/schools', layout)).toBe('home')
+  it('the Schools hub (/schools) has no tab of its own; with a Schools tab it is that tab', () => {
+    expect(matchActiveTab('/schools', layout)).toBeNull()
     const admin: TabItem[] = [HOME, { id: 'schools', label: 'Schools', href: '/schools', icon: Home }]
     expect(matchActiveTab('/schools', { tabs: admin, more: [] })).toBe('schools')
   })

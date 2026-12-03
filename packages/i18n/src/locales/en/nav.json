@@ -49,7 +49,8 @@
 
   "tabBar": {
     "label": "Main",
-    "more": "More"
+    "more": "More",
+    "account": "Account"
   },
   "sections": {
     "open": "{{module}} sections, now {{section}}"

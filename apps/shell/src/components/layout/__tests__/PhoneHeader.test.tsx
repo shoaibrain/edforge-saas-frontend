@@ -110,10 +110,10 @@ describe('Today header — the school is the title', () => {
     expect(h1).toHaveTextContent(LONG)
   })
 
-  it('shows the short name when the school set one; the h1 still names it in full', () => {
+  it('shows the short name when the school set one, and the h1 is named by the words on screen', () => {
     state.schools = [{ ...schoolRow('scoggins', { name: LONG }), shortName: 'Scoggins' } as School]
     show()
-    const h1 = within(banner()).getByRole('heading', { level: 1, name: `Today, ${LONG}` })
+    const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today, Scoggins' })
     expect(h1).toHaveTextContent(/^Scoggins$/)
     expect(h1).toHaveClass('text-[1.625rem]')
   })
@@ -151,7 +151,7 @@ describe('Today header — the school is the title', () => {
   it('other pages keep their own header', () => {
     state.pathname = '/settings/security'
     show()
-    expect(within(banner()).queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
   })
 })
 

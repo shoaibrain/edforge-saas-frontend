@@ -105,7 +105,7 @@ describe('chips, pager, strip, hero, cards, tabs', () => {
       />,
     )
     const group = screen.getByRole('radiogroup', { name: 'Terms' })
-    expect(group.getAttribute('style')).toContain('repeat(3, minmax(0, 1fr)) minmax(88px, auto)')
+    expect(group.getAttribute('style')).toContain('repeat(3, minmax(2.75rem, 1fr)) minmax(88px, auto)')
     expect(screen.getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByRole('radio', { name: 'Term 2' })).toHaveAttribute('aria-checked', 'true')
     expect(container.querySelectorAll('.h-1').length).toBe(3)
