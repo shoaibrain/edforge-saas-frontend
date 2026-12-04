@@ -376,6 +376,14 @@ const settingsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
+          id: 'school-year',
+          label: 'Calendar & terms',
+          icon: CalendarDays,
+          href: '/settings/school/year',
+          permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
           id: 'school-attendance',
           label: 'Attendance policy',
           icon: ClipboardCheck,

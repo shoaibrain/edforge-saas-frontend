@@ -2370,7 +2370,8 @@
       "twoStepOn": "दुई-चरण चालु",
       "twoStepOff": "दुई-चरण बन्द",
       "schools_one": "{{count}} विद्यालय",
-      "schools_other": "{{count}} विद्यालय"
+      "schools_other": "{{count}} विद्यालय",
+      "yearTerm": "{{year}} · सत्र {{term}}"
     },
     "unknownSchool": "एउटा विद्यालय"
   },

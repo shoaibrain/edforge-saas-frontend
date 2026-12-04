@@ -2370,7 +2370,8 @@
       "twoStepOn": "Two-step on",
       "twoStepOff": "Two-step off",
       "schools_one": "{{count}} school",
-      "schools_other": "{{count}} schools"
+      "schools_other": "{{count}} schools",
+      "yearTerm": "{{year}} · Term {{term}}"
     },
     "unknownSchool": "A school you no longer see"
   },
