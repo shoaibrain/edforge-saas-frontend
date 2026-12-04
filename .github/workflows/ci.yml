@@ -75,7 +75,7 @@ jobs:
             fi
           }
 
-          CODE="$(match '^(apps/|packages/|api/|types/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
+          CODE="$(match '^(apps/|packages/|api/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
           FULL="$(match '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig\.json|eslint\.config\.js|test-utils/)')"
           ENV_SC="$(match '^scripts/env/')"
 
