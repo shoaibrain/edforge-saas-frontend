@@ -186,7 +186,7 @@ describe('Discount rules on a phone', () => {
     setPhone()
     window.history.replaceState({ __TSR_index: 0 }, '', '/finance/configuration/discount-rules')
     renderPage()
-    const finance = await screen.findByRole('link', { name: 'module.finance' })
+    const finance = await screen.findByRole('link', { name: 'setupFrame.back' })
     expect(finance.getAttribute('href')).toBe('/finance')
     fireEvent.click(finance)
     expect(h.navigate).toHaveBeenCalledWith({ to: '/' })
