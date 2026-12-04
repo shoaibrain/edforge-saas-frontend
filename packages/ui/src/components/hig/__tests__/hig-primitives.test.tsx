@@ -16,7 +16,7 @@
  * - Every label the primitives own comes from common.hig.* in en and ne.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -306,28 +306,28 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
       </MobilePageFrame>
     )
     const { rerender, unmount } = render(
-      <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083">
+      <MobilePageFrame chrome="root" title="Finance">
         <p>overview</p>
       </MobilePageFrame>,
     )
-    expect(getPhoneChrome()).toEqual({ chrome: 'root', title: 'Finance', caption: 'Hillside School · year 2083', hideTabBar: false })
+    expect(getPhoneChrome()).toEqual({ chrome: 'root', title: 'Finance', hideTabBar: false })
 
     rerender(
-      <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083">
+      <MobilePageFrame chrome="root" title="Finance">
         {nested}
       </MobilePageFrame>,
     )
     expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Take attendance', hideTabBar: true })
 
     rerender(
-      <MobilePageFrame chrome="root" title="Finance overview" caption="Hillside School · year 2083">
+      <MobilePageFrame chrome="root" title="Finance overview">
         {nested}
       </MobilePageFrame>,
     )
     expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Take attendance' })
 
     rerender(
-      <MobilePageFrame chrome="root" title="Finance overview" caption="Hillside School · year 2083">
+      <MobilePageFrame chrome="root" title="Finance overview">
         <p>overview</p>
       </MobilePageFrame>,
     )
@@ -349,10 +349,35 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
         <p>list</p>
       </MobilePageFrame>,
     )
-    expect(getPhoneChrome()).toEqual({ chrome: undefined, title: 'Staff', caption: undefined, hideTabBar: true })
+    expect(getPhoneChrome()).toEqual({ chrome: undefined, title: 'Staff', hideTabBar: true })
   })
 
-  it('a root screen puts its trailing action in the shell header and draws no bar or title of its own', () => {
+  it('an upright root screen draws no bar, title or trailing action: the shell title stands alone (#756 §5)', () => {
+    const slot = document.createElement('span')
+    document.body.appendChild(slot)
+    act(() => setPhoneChromeSlot(slot))
+    const { container, rerender } = render(
+      <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
+    expect(container.querySelector('h1')).toBeNull()
+    expect(screen.getByText('overview')).toBeInTheDocument()
+
+    act(() => setPhoneChromeSlot(null))
+    rerender(
+      <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
+        <p>overview</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
+    expect(container.querySelector('h1')).toBeNull()
+    slot.remove()
+  })
+
+  it('on its side, a root screen puts its trailing action in the shell header, or keeps it with an sr-only h1 when there is none', () => {
+    setLandscapePhone()
     const slot = document.createElement('span')
     document.body.appendChild(slot)
     act(() => setPhoneChromeSlot(slot))
@@ -363,9 +388,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     )
     expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
     expect(container.querySelector('h1')).toBeNull()
-    expect(screen.getByText('overview')).toBeInTheDocument()
 
-    // With no shell header to hold them, the frame keeps the h1 and the action itself.
     act(() => setPhoneChromeSlot(null))
     expect(within(slot).queryByRole('button')).toBeNull()
     expect(within(container).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('sr-only')

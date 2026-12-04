@@ -22,7 +22,6 @@ import { useExamDetail } from '../../../hooks/useExamDetail'
 import { useAcademicsOverview, useCombinedAlerts } from '../../../hooks/useAcademicsOverview'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useStudentTotal } from '../../../hooks/useStudents'
-import { useSchoolProfile } from '../../../hooks/useSchool'
 import { useAttendanceSummary } from '../../../hooks/useAttendance'
 import { termContaining, daysFrom } from '../../../lib/exams/dates'
 import { weekOfTerm } from '../../../lib/overview/todo'
@@ -44,7 +43,6 @@ export function PhoneOverview({ arranging }: { arranging: boolean }) {
   const k = (key: string, o?: Record<string, unknown>) => t(`moduleOverview.phone.${key}`, o)
   const link = (to: Record<string, unknown>) => ({ href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) })
 
-  const school = useSchoolProfile(ctx.schoolId || null)
   const overview = useAcademicsOverview(ctx.schoolId || null, ctx.academicYearId || undefined)
   const canAttendance = usePermission('view', 'attendance', ctx.schoolId || undefined)
   // The day's summary carries each grade's present rate; the dashboard read drops it.
@@ -213,7 +211,6 @@ export function PhoneOverview({ arranging }: { arranging: boolean }) {
     <MobilePageFrame
       title={k('title')}
       chrome="root"
-      caption={[school.data?.name, ctx.yearLabel].filter(Boolean).join(' · ') || undefined}
       state={state}
       trailing={
         <Button variant="ghost" onClick={() => void navigate({ search: { arrange: true } as never })}>

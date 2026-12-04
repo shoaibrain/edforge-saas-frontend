@@ -1,12 +1,13 @@
 /**
  * The shell honours the chrome a page declares (#717 plan §1.3, constraint
- * C1): a root page gets the lean root header with its title and trailing
- * action, under the glass compact bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
+ * C1): a root page gets the lean root header with its title alone (its
+ * trailing action stays in the landscape bar, #759), under the glass compact
+ * bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
  * with a bottom bar hides the tab bar. A page that declares nothing keeps
  * today's header.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
@@ -82,25 +83,40 @@ describe('AppShell phone chrome', () => {
     expect(tabBar()).toBeInTheDocument()
   })
 
-  it('a root page gets its title as the h1 and its trailing action at the top of the page, with no caption and no avatar', () => {
+  it('a root page gets its title as the h1 at the top of the page, alone: no trailing action, caption or avatar (#759)', () => {
     render(
       <AppShell>
-        <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083" trailing={<button type="button">Take a payment</button>}>
+        <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
           <p>overview</p>
         </MobilePageFrame>
       </AppShell>,
     )
     const header = pageTop()
     expect(document.querySelectorAll('header')).toHaveLength(1)
-    expect(screen.queryByText('Hillside School · year 2083')).not.toBeInTheDocument()
     expect(within(header).getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument()
     // On a module's section root, the title opens the section sheet.
     expect(within(header).getByRole('button', { name: /^Finance sections, now Finance/ })).toHaveAttribute('aria-haspopup', 'dialog')
-    const slot = header.querySelector('[data-phone-bar-slot="trailing"]')!
-    expect(within(slot as HTMLElement).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
+    expect(header.querySelector('[data-phone-bar-slot="trailing"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Take a payment' })).not.toBeInTheDocument()
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(tabBar()).toBeInTheDocument()
+  })
+
+  it('in landscape a root page keeps its trailing action in the top bar', () => {
+    layout.current = 'phone-landscape'
+    setLandscapePhone()
+    render(
+      <AppShell>
+        <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
+          <p>overview</p>
+        </MobilePageFrame>
+      </AppShell>,
+    )
+    const header = screen.getByRole('banner')
+    const slot = header.querySelector('[data-phone-bar-slot="trailing"]') as HTMLElement
+    expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
+    expect(within(header).getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-layout', 'inline')
   })
 
   it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
@@ -111,7 +127,7 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    expect(within(pageTop()).getByRole('button', { name: /^Finance sections/ })).toHaveClass('text-[1.75rem]', 'leading-[2.125rem]', 'font-bold', 'tracking-[-0.02em]')
+    expect(within(pageTop()).getByRole('button', { name: /^Finance sections/ })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
     const main = screen.getByRole('main')
     const bars = main.querySelectorAll('[data-compact-bar]')
     expect(bars).toHaveLength(1)

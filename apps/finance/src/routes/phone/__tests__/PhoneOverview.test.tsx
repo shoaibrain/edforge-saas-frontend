@@ -1,9 +1,9 @@
 /**
  * Finance on a phone (#717 A3, M1): three server summaries and none of the
  * whole-school lists; collected is an amount of billed, never a percentage;
- * Needs you counts only what the server counts. The caption names the school
- * from the shell's school list (L-02), and the year's figures come from the
- * selector Today shares (L-01).
+ * Needs you counts only what the server counts. The title stands alone, with
+ * no caption line (#756 §5), and the year's figures come from the selector
+ * Today shares (L-01).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as YearMoneyModule from '../../../../../../packages/finance-services/src/utils/year-money'
@@ -62,9 +62,8 @@ vi.mock('@edforge/i18n', () => {
 
 import Overview from '../../overview'
 
-function show(schools: Array<{ id: string; name: string }> | null = [{ id: 's', name: 'Hillside School' }]) {
+function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  if (schools) client.setQueryData(['schools', 't1'], schools)
   return render(
     <QueryClientProvider client={client}>
       <Overview />
@@ -117,7 +116,8 @@ beforeEach(() => {
 describe('PhoneOverview', () => {
   it('renders the phone screen with three summary reads and none of the desktop drains', () => {
     show()
-    expect(screen.getByRole('heading', { level: 1, name: 'Finance' })).toBeTruthy()
+    // The shell's root header draws the title as the h1 (#756 §5); the frame publishes it.
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Finance' })
     expect(screen.queryByRole('region', { name: en.overviewPage.band })).toBeNull()
     expect(h.dashboardArgs.at(-1)).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
     expect(h.todayArgs.at(-1)).toEqual(['s', { from: '2026-11-22', to: '2026-11-22' }])
@@ -137,14 +137,10 @@ describe('PhoneOverview', () => {
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
-  it('captions the school and the school year, from the list the shell already loaded (L-02)', () => {
+  it('publishes a root screen whose title stands alone: no caption line (#756 §5)', () => {
     show()
-    expect(getPhoneChrome()?.caption).toBe('Hillside School · School year 2083')
-  })
-
-  it('captions the school year alone while the school list is not there', () => {
-    show(null)
-    expect(getPhoneChrome()?.caption).toBe('School year 2083')
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root' })
+    expect(getPhoneChrome()).not.toHaveProperty('caption')
   })
 
   it("shows today's total and count only", () => {

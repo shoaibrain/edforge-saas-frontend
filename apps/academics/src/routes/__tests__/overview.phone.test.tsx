@@ -1,13 +1,15 @@
 /**
  * Academics on a phone (T3, T3b, #717 B5): the year strip and the phase card
  * first (teaching: attendance by grade, the lowest named, a grade not taken
- * yet says so), the sections, and the Arrange screen with its toggle.
+ * yet says so), the sections, and the Arrange screen with its toggle. Upright,
+ * the title stands alone (#759): Edit lives in the landscape bar only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { examsApi, userAs } from '../exams/__tests__/exams-fixtures'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -80,7 +82,8 @@ afterEach(() => {
 describe('Academics on a phone (T3)', () => {
   it('leads with attendance by grade, names the lowest, and says when a grade is not taken yet', async () => {
     renderAs()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Academics' })).toBeInTheDocument()
+    // The shell's root header draws the title as the h1 (#756 §5); the frame publishes it.
+    await waitFor(() => expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Academics' }))
     expect(await screen.findByRole('region', { name: 'The school year' })).toBeInTheDocument()
     const card = await screen.findByRole('region', { name: 'Attendance today' })
     expect(await within(card).findByText(/is lowest today at 80%/)).toBeInTheDocument()
@@ -89,10 +92,10 @@ describe('Academics on a phone (T3)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('opens Arrange from Edit, and the follow switch starts on', async () => {
+  it('upright the title stands alone, with no Edit beside it (#759); Arrange opens from its address, the follow switch on', async () => {
     renderAs()
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-    expect(navigate).toHaveBeenCalledWith({ search: { arrange: true } })
+    expect(await screen.findByRole('region', { name: 'The school year' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     search.current = { arrange: true }
     renderAs()
     expect(await screen.findByRole('heading', { level: 1, name: 'Arrange Academics' })).toBeInTheDocument()
