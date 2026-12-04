@@ -6,13 +6,29 @@
  *
  * Reads: the year's exams, papers for drafts only and draft-card counts for
  * closed, generated exams, the same as the desktop list (`buildExamsView`).
+ *
+ * Upright it is the one data view (#756 §6.5): search by name, Stage and
+ * Grade filters on the loaded exams, chips, and the honest empty state.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Lock, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
-import { Button, EmptyState, GroupedList, ListRow, MobilePageFrame, PickerSheet } from '@edforge/ui'
+import {
+  Button,
+  EmptyState,
+  FilterSheet,
+  GroupedList,
+  ListFilterEmpty,
+  ListRow,
+  ListToolbar,
+  MobilePageFrame,
+  PickerSheet,
+  decodeFilters,
+  encodeFilters,
+  useListFilters,
+} from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useExamsContext } from '../../../hooks/useExamsContext'
 import { useYearExams } from '../../../hooks/useExams'
@@ -23,6 +39,7 @@ import { examAbilities } from '../../../lib/exams/abilities'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { validateExamsSearch, type ExamsSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { examGroups } from '../../../lib/phone-list-filters'
 
 const DONE = new Set(['closed', 'published'])
 
@@ -45,13 +62,21 @@ export function PhoneExams() {
   const readyIds = useMemo(() => exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
   const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
   const view = useMemo(
-    () => buildExamsView({ exams, terms: ctx.terms, draftsWithoutPapers, draftCards, search: { ...search, flag: undefined, chip: undefined, q: undefined }, today: ctx.today }),
+    () => buildExamsView({ exams, terms: ctx.terms, draftsWithoutPapers, draftCards, search: { ...search, flag: undefined, chip: undefined, q: undefined, grade: undefined, type: undefined }, today: ctx.today }),
     [exams, ctx.terms, draftsWithoutPapers, draftCards, search, ctx.today],
   )
 
-  const needs = view.rows.filter((e) => view.actionIds.has(e.examId))
-  const coming = view.rows.filter((e) => !view.actionIds.has(e.examId) && !DONE.has(e.status)).sort((a, b) => a.startDate.localeCompare(b.startDate))
-  const done = view.rows.filter((e) => !view.actionIds.has(e.examId) && DONE.has(e.status)).sort((a, b) => b.endDate.localeCompare(a.endDate))
+  // The desktop's grade and type narrow nothing here: every filter on a phone has a chip.
+  const groups = useMemo(() => examGroups(t, exams, ctx.gradeOrder, ctx.gradeLabel), [t, exams, ctx.gradeOrder, ctx.gradeLabel])
+  const value = useMemo(() => decodeFilters(search.filters), [search.filters])
+  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next) }))
+  const q = (search.q ?? '').trim().toLowerCase()
+  const searched = useMemo(() => view.rows.filter((e) => !q || e.examName.toLowerCase().includes(q)), [view.rows, q])
+  const rows = filters.filter(searched)
+
+  const needs = rows.filter((e) => view.actionIds.has(e.examId))
+  const coming = rows.filter((e) => !view.actionIds.has(e.examId) && !DONE.has(e.status)).sort((a, b) => a.startDate.localeCompare(b.startDate))
+  const done = rows.filter((e) => !view.actionIds.has(e.examId) && DONE.has(e.status)).sort((a, b) => b.endDate.localeCompare(a.endDate))
   const refused = !ctx.perms.view || readApiError(year.error).status === 403
   const state = ctx.yearLoading || year.isLoading ? 'loading' : year.isError && !refused ? 'error' : 'ready'
 
@@ -72,6 +97,7 @@ export function PhoneExams() {
   )
 
   const term = view.term
+  const listName = t('phoneLists.exams.list')
   const termLine = term ? `${term.name} · ${formatRange(term.startDate, term.endDate, 'monthDay')}` : k('allYear')
 
   return (
@@ -87,6 +113,18 @@ export function PhoneExams() {
             <Plus className="h-5 w-5" aria-hidden="true" />
           </Button>
         ) : undefined
+      }
+      accessory={
+        <ListToolbar
+          listName={listName}
+          search={search.q ?? ''}
+          onSearch={(next) => set({ q: next || undefined })}
+          debounceMs={0}
+          minChars={1}
+          chips={filters.chips}
+          onRemoveChip={filters.remove}
+          onOpenFilters={filters.openSheet}
+        />
       }
     >
       {!ctx.year ? (
@@ -104,6 +142,8 @@ export function PhoneExams() {
             <EmptyState size="card" title={t('examModule.list.empty.title')} description={t('examModule.list.empty.body')} />
           ) : view.rows.length === 0 ? (
             <EmptyState size="card" title={t('examModule.list.empty.term')} />
+          ) : rows.length === 0 ? (
+            <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
           ) : (
             <>
               {needs.length > 0 && <GroupedList header={k('needs', { value: formatNumber(needs.length) })}>{needs.map((e) => row(e, view.flagsOf.get(e.examId)))}</GroupedList>}
@@ -113,6 +153,14 @@ export function PhoneExams() {
           )}
         </>
       )}
+      <FilterSheet
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        resultCount={(draft) => filters.filter(searched, draft).length}
+      />
       <PickerSheet
         open={picking}
         onClose={() => setPicking(false)}

@@ -29,6 +29,11 @@ const pageSize = (v: unknown): PageSize | undefined => {
 /** Typed text keeps its spaces: the box shows this value back, so trimming would eat the space between two words as it is typed. */
 const typed = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined)
 const flag = (v: unknown): true | undefined => (v === true || v === 'true' || v === '1' || v === 1 ? true : undefined)
+/** A phone list's filters, one parameter (`encodeFilters`); the list reads only what its sheet offers. */
+const filterParam = (v: unknown): string | undefined => {
+  const s = str(v)
+  return s && s.length <= 500 ? s : undefined
+}
 /** `month` is a month key ("2083-08") or "all" for the whole year. */
 const month = (v: unknown): string | undefined => {
   const s = str(v)
@@ -60,6 +65,8 @@ export interface InvoicesSearch {
   /** Existing links from agreement pages. */
   agreementChainId?: string
   agreementTitle?: string
+  /** The phone list's filters. */
+  filters?: string
 }
 
 export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
@@ -81,6 +88,7 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
     status: oneOf(raw.status, INVOICE_LEGACY_STATUSES),
     agreementChainId: str(raw.agreementChainId),
     agreementTitle: str(raw.agreementTitle),
+    filters: filterParam(raw.filters),
   }
 }
 
@@ -99,6 +107,8 @@ export interface PaymentsSearch {
   sel?: string
   page?: number
   size?: PageSize
+  /** The phone list's filters. */
+  filters?: string
 }
 
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
@@ -114,6 +124,7 @@ export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
+    filters: filterParam(raw.filters),
   }
 }
 
@@ -193,6 +204,8 @@ export interface AccountsSearch {
   sel?: string
   page?: number
   size?: PageSize
+  /** The phone list's filters. */
+  filters?: string
 }
 
 export function validateAccountsSearch(raw: Raw): AccountsSearch {
@@ -206,6 +219,7 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
+    filters: filterParam(raw.filters),
   }
 }
 

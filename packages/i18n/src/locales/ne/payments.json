@@ -4478,5 +4478,30 @@
   },
   "setupFrame": {
     "back": "वित्त"
+  },
+  "phoneLists": {
+    "payments": {
+      "list": "भुक्तानी",
+      "method": "तरिका",
+      "cash": "नगद",
+      "bank": "बैंक",
+      "cheque": "चेक",
+      "online": "अनलाइन",
+      "day": "दिन",
+      "today": "आज",
+      "yesterday": "हिजो"
+    },
+    "invoices": {
+      "list": "बिल",
+      "status": "स्थिति",
+      "issued": "जारी",
+      "draft": "मस्यौदा",
+      "overdue": "म्याद नाघेको",
+      "month": "महिना"
+    },
+    "accounts": {
+      "list": "खाता",
+      "grade": "कक्षा"
+    }
   }
 }

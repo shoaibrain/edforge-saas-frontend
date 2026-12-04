@@ -63,13 +63,16 @@ describe('Leave on a phone (P5, P6)', () => {
     h.create.mockResolvedValue({ leaveId: 'new-1', staffName: 'Anita Gurung' })
   })
 
-  it('shows Waiting · N / Away now · N / All, rows without a day strip or table', () => {
+  it('lists the month’s requests, waiting first, each with its state; keeps the dock; no day strip or table', () => {
     render(<LeavePage />)
-    expect(screen.getByRole('button', { name: 'Waiting · 1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Away now · 1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Dipesh Maharjan/ })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search leave')).toBeInTheDocument()
+    const rows = screen.getAllByRole('button', { name: /Dipesh Maharjan|Anita Gurung/ })
+    expect(rows.map((r) => r.textContent?.match(/Dipesh Maharjan|Anita Gurung/)?.[0])).toEqual(['Dipesh Maharjan', 'Anita Gurung'])
+    expect(within(rows[0]).getByText('DM')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('button', { name: /Waiting · 1/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Days of the month' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', hideTabBar: false })
     expect(h.leave).toHaveBeenCalledTimes(2)
   })
 
@@ -80,6 +83,39 @@ describe('Leave on a phone (P5, P6)', () => {
     h.search = { rec: true }
     render(<LeavePage />)
     expect(getPhoneChrome()?.hideTabBar).toBe(true)
+  })
+
+  it('filters by When and Type in one sheet, counting the rows it then shows: OR within, AND across', async () => {
+    const user = userEvent.setup()
+    render(<LeavePage />)
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'When' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Away today', 'Coming up'])
+    expect(within(within(sheet).getByRole('group', { name: 'Type' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Sick', 'Personal'])
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Away today' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Coming up' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Sick' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Show 1 result' }))
+    expect(h.navigate.mock.calls.at(-1)?.[0].search(h.search)).toMatchObject({ filters: 'when:away,coming;type:sick', f: undefined, type: undefined })
+  })
+
+  it('opens an Away now link as the Away today chip, and says when nothing matches', async () => {
+    h.search = { f: 'away' }
+    const first = render(<LeavePage />)
+    expect(screen.getByRole('button', { name: /Anita Gurung/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Dipesh Maharjan/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove filter Away today' })).toBeInTheDocument()
+    first.unmount()
+    h.search = { q: 'zzz' }
+    const user = userEvent.setup()
+    render(<LeavePage />)
+    expect(screen.getByText('No leave match these filters')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(h.navigate.mock.calls.at(-1)?.[0].search(h.search)).toMatchObject({ q: undefined, filters: undefined })
   })
 
   it('approves from the decision sheet', async () => {

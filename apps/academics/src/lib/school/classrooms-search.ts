@@ -23,6 +23,9 @@ export interface ClassroomsModuleSearch {
   tgroup?: 'grade' | 'teacher'
   month?: string
   rview?: 'students'
+  /** The phone list's search and filters (`encodeFilters`). */
+  q?: string
+  filters?: string
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -47,5 +50,7 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     tgroup: opt(z.enum(['grade', 'teacher']), search.tgroup),
     month: opt(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), search.month),
     rview: opt(z.enum(['students']), search.rview),
+    q: opt(z.coerce.string().trim().min(1).max(100), search.q),
+    filters: opt(z.string().min(1).max(500), search.filters),
   }
 }

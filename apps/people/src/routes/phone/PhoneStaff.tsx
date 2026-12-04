@@ -1,23 +1,42 @@
 /**
- * P2 Staff on a phone (/people/staff, #717 plan §4 B1). Search and one filter
- * sheet (status and job), the leads' "Needs attention" rows, then the staff
+ * P2 Staff on a phone (/people/staff, #717 plan §4 B1): the people on staff
  * grouped by job family, each row with at most one exception badge. A row
  * pushes the person; `?sel=` quick looks stay on larger screens.
+ *
+ * It is the one data view (#756 §6.5): a root page upright, the toolbar,
+ * Sign-in and Role in the sheet (and Needs for a lead) over the loaded
+ * roster, so the count is the rows it then shows; chips; the honest
+ * filtered-empty state. The leads' "Needs attention" rows and the Show / Job
+ * sheet gave way to it; the People overview's links open as chips.
  */
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Button, FilterSheet, GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, SearchBar, StatusBadge, type FilterValue } from '@edforge/ui'
+import {
+  Button,
+  FilterSheet,
+  GroupedList,
+  ListFilterEmpty,
+  ListToolbar,
+  MobileCardList,
+  MobileCardRow,
+  MobilePageFrame,
+  RowInitials,
+  StatusBadge,
+  decodeFilters,
+  encodeFilters,
+  useIsPhonePortrait,
+  useListFilters,
+} from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
-import { CHIPS, FLAGS, JOB_FAMILIES, familyOf, filterRoster, jobKey, type StaffChip, type StaffSearch } from '../../lib/people'
+import { JOB_FAMILIES, familyOf, filterRoster, jobKey, type StaffSearch } from '../../lib/people'
+import { STAFF_LEGACY_CLEARED, staffFilters, staffGroups } from '../../lib/people/list-filters'
 import { rowBadge } from './badges'
 import { usePush } from './push'
-
-const FLAG_TEXT = { danger: 'text-[rgb(var(--state-danger-fg))]', warning: 'text-[rgb(var(--state-warning-fg))]' } as const
 
 export function PhoneStaff() {
   const { t, i18n } = useTranslation('people')
@@ -25,34 +44,32 @@ export function PhoneStaff() {
   const push = usePush()
   const search = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
+  const portrait = useIsPhonePortrait()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
   const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const chip: StaffChip = search.chip ?? 'staff'
-  const rows = useMemo(
-    () => filterRoster(all, { text: search.q, chip, flag: search.flag, job: search.job, sort: 'name' }),
-    [all, search.q, chip, search.flag, search.job],
-  )
-  const groups = useMemo(
-    () => JOB_FAMILIES.map((f) => ({ family: f.family, rows: rows.filter((r) => familyOf(r.staff.role) === f.family) })).filter((g) => g.rows.length > 0),
-    [rows],
-  )
+  // On staff; a search looks through everyone, as on desktop.
+  const scoped = useMemo(() => filterRoster(all, search.q ? { text: search.q, sort: 'name' } : { chip: 'staff', sort: 'name' }), [all, search.q])
   const set = (patch: Partial<StaffSearch>) =>
     void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, sel: undefined, shown: undefined, ...patch }), replace: true })
-  const filterCount = (search.chip ? 1 : 0) + (search.job ? 1 : 0) + (search.flag ? 1 : 0)
-  const attention = isLead ? FLAGS.filter((f) => counts.flags[f] > 0).slice(0, 3) : []
+  const filterGroups = useMemo(() => staffGroups(t, scoped, isLead), [t, scoped, isLead])
+  const value = useMemo(() => staffFilters(search, decodeFilters(search.filters)), [search])
+  const filters = useListFilters(filterGroups, value, (next) => set({ ...STAFF_LEGACY_CLEARED, filters: encodeFilters(next) }))
+  const rows = filters.filter(scoped)
+  const groups = JOB_FAMILIES.map((f) => ({ family: f.family, rows: rows.filter((r) => familyOf(r.staff.role) === f.family) })).filter((g) => g.rows.length > 0)
+  const listName = t('phoneLists.staff.list')
 
   if (!schoolId) return null
   const state = error ? 'error' : !ready ? 'loading' : 'ready'
   const listState = rows.length === 0 ? 'empty' : 'ready'
+  const summary = ready ? t('staffList.phone.summary', { n: n(counts.onStaff), working: n(counts.working) }) : undefined
   return (
     <MobilePageFrame
       title={t('staffList.title')}
-      chrome="pushed"
-      subtitle={ready ? t('staffList.phone.summary', { n: n(counts.onStaff), working: n(counts.working) }) : undefined}
+      chrome={portrait ? 'root' : 'pushed'}
+      subtitle={portrait ? undefined : summary}
       back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
       trailing={
         isAdmin ? (
@@ -62,47 +79,27 @@ export function PhoneStaff() {
         ) : undefined
       }
       accessory={
-        <SearchBar
-          value={search.q ?? ''}
-          onChange={(q) => set({ q: q || undefined, flag: undefined })}
-          placeholder={t('staffList.phone.search')}
+        <ListToolbar
+          listName={listName}
+          search={search.q ?? ''}
+          onSearch={(q) => set({ q: q || undefined })}
+          debounceMs={0}
           minChars={1}
-          filterCount={filterCount}
-          onOpenFilters={() => setFiltersOpen(true)}
+          chips={filters.chips}
+          onRemoveChip={filters.remove}
+          onOpenFilters={filters.openSheet}
         />
       }
       state={state}
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
-      {attention.length > 0 && !search.q && !search.flag && (
-        <GroupedList header={t('staffList.phone.attention')}>
-          {attention.map((f) => (
-            <ListRow
-              key={f}
-              title={t(`staffList.phone.flag.${f}`)}
-              value={<span className={`text-base font-semibold ${FLAG_TEXT[f === 'leftlogin' ? 'danger' : 'warning']}`}>{n(counts.flags[f])}</span>}
-              onPress={() => set({ flag: f, q: undefined })}
-            />
-          ))}
-        </GroupedList>
-      )}
+      {portrait && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
-      {search.flag && (
-        <ListRow className="rounded-xl bg-[rgb(var(--background-secondary))]" title={t(`staffList.phone.flag.${search.flag}`)} value={t('staffList.phone.clear')} onPress={() => set({ flag: undefined })} accessory="none" />
-      )}
-
-      {listState === 'empty' ? (
-        <MobileCardList
-          items={[]}
-          getKey={() => ''}
-          renderRow={() => <MobileCardRow title="" />}
-          state="empty"
-          empty={{
-            title: all.length === 0 ? t('staffList.empty.none') : search.q ? t('staffList.empty.searched', { q: search.q }) : t('staffList.empty.filtered'),
-            action: filterCount || search.q ? { label: t('staffList.empty.clear'), onPress: () => set({ q: undefined, chip: undefined, job: undefined, flag: undefined }) } : undefined,
-          }}
-        />
+      {listState === 'empty' && (filters.on || !!search.q) ? (
+        <ListFilterEmpty listName={listName} onClear={() => set({ ...STAFF_LEGACY_CLEARED, q: undefined, filters: undefined })} />
+      ) : listState === 'empty' ? (
+        <MobileCardList items={[]} getKey={() => ''} renderRow={() => <MobileCardRow title="" />} state="empty" empty={{ title: t('staffList.empty.none') }} />
       ) : (
         groups.map((g) => (
           <GroupedList key={g.family} header={t('staffList.phone.familyHeader', { family: t(`staffList.phone.family.${g.family}`), n: n(g.rows.length) })}>
@@ -111,7 +108,7 @@ export function PhoneStaff() {
               return (
                 <MobileCardRow
                   key={r.id}
-                  leading={<Avatar name={r.name || '?'} size="md" className="ring-0" />}
+                  leading={<RowInitials name={r.name} />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}
@@ -124,15 +121,12 @@ export function PhoneStaff() {
       )}
 
       <FilterSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        sections={[
-          { id: 'chip', label: t('staffList.phone.show'), type: 'single', options: CHIPS.map((c) => ({ value: c, label: t(`chips.${c}`), count: counts.chips[c] })) },
-          { id: 'job', label: t('staffList.toolbar.role'), type: 'single', options: [{ value: '', label: t('staffList.toolbar.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))] },
-        ]}
-        value={{ chip, job: search.job ?? '' }}
-        resetValue={{ chip: 'staff', job: '' }}
-        onApply={(v: FilterValue) => set({ chip: v.chip && v.chip !== 'staff' ? (v.chip as StaffChip) : undefined, job: (v.job as string) || undefined, flag: undefined })}
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        resultCount={(draft) => filters.filter(scoped, draft).length}
       />
     </MobilePageFrame>
   )

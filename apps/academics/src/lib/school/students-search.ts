@@ -20,6 +20,8 @@ export interface StudentsModuleSearch {
   sel?: string
   stage?: 'pending' | 'enrolled' | 'left' | 'finished' | 'noshow'
   year?: string
+  /** The phone list's filters, one parameter (`encodeFilters`). */
+  filters?: string
 }
 
 const SEARCH_MAX = 100
@@ -38,5 +40,6 @@ export function parseStudentsSearch(search: Record<string, unknown>): StudentsMo
     sel: opt(z.string().uuid(), search.sel),
     stage: opt(z.enum(['pending', 'enrolled', 'left', 'finished', 'noshow']), search.stage),
     year: opt(z.string().min(1).max(64), search.year),
+    filters: opt(z.string().min(1).max(500), search.filters),
   }
 }

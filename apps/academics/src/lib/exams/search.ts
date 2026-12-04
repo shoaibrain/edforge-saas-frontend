@@ -31,6 +31,8 @@ export interface ExamsSearch {
   sel?: string
   page?: number
   size?: number
+  /** The phone list's filters (`encodeFilters`). */
+  filters?: string
 }
 
 export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
@@ -46,6 +48,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
     sel: str(s.sel),
     page: int(s.page, 1, 10_000),
     size: pick(String(s.size ?? ''), ['25', '50'] as const) ? Number(s.size) : undefined,
+    filters: str(s.filters, 500),
   }
 }
 
