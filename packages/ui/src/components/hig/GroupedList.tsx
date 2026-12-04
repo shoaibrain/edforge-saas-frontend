@@ -52,7 +52,7 @@ export function GroupedList({
       {header && (
         <Heading
           id={headingId}
-          className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]"
+          className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-secondary))]"
         >
           {header}
         </Heading>
@@ -84,7 +84,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
   return (
     <div role="status" aria-label={label} className={cn('flex flex-col', className)}>
       {header && (
-        <p aria-hidden="true" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+        <p aria-hidden="true" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-secondary))]">
           {header}
         </p>
       )}

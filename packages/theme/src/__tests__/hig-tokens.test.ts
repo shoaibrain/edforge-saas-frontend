@@ -34,4 +34,13 @@ describe('HIG theme contract', () => {
     expect(reduced?.[1]).toContain('backdrop-filter: none')
     expect(CSS.indexOf('prefers-reduced-transparency')).toBeGreaterThan(CSS.indexOf('@supports ((backdrop-filter'))
   })
+
+  it('list section headers read in sentence case in phone portrait only, with the phone-portrait query (#756 §3.2)', () => {
+    const css = squash(CSS)
+    const INDEX = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../index.css'), 'utf8')
+    const portrait = squash(INDEX).match(/@custom-variant phone-portrait \{ @media ([^{]+) \{/)?.[1]
+    expect(portrait).toBeTruthy()
+    expect(css).toContain(`@media ${portrait} { .ef-hig-section-header { text-transform: none; letter-spacing: 0; } }`)
+    expect(css).toMatch(/\.ef-hig-section-header \{ text-transform: uppercase; letter-spacing: 0\.04em; \}/)
+  })
 })

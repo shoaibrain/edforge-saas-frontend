@@ -316,6 +316,15 @@ html[lang='ne'] .ef-hig-section-header {
   font-size: 0.8125rem;
   line-height: 1.5;
 }
+/* Phone portrait (#756 §3.2, boards L1–L4 and A4): list section headers read
+   in sentence case at 13 / 600. Same query as the `phone-portrait:` variant;
+   landscape, tablet and desktop keep the uppercase header (§6.8). */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
+  .ef-hig-section-header {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
 
 /* Scroll containers in task screens: momentum, no scroll chaining, no bar. */
 .ef-hig-scroll {

@@ -542,6 +542,17 @@ describe('rows and tiles (#756 §3.3)', () => {
     expect(chip.querySelector('svg')).toHaveClass('h-4', 'w-4')
   })
 
+  it('a list section header is 13 / 600 in the secondary ink in phone portrait, and the shipped 12px tertiary elsewhere (L1, L4)', () => {
+    render(
+      <GroupedList header="Grade 7 B · 34 students">
+        <MobileCardRow title="Asha K." meta="Roll 1" href="/a" />
+      </GroupedList>,
+    )
+    const header = screen.getByRole('heading', { name: 'Grade 7 B · 34 students' })
+    expect(header).toHaveClass('ef-hig-section-header', 'text-xs', 'text-[rgb(var(--text-tertiary))]', 'font-semibold', 'px-4', 'pb-1.5')
+    expect(header).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-secondary))]')
+  })
+
   it('a card row is 56 with a meta line in phone portrait and 52 without', () => {
     render(
       <GroupedList aria-label="Students">
