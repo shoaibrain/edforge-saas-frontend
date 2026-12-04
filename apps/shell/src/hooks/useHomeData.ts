@@ -374,6 +374,8 @@ export interface FinanceSummaryData {
   overdue: number
   collectionRate: number
   byFeeType?: Record<string, FeeTypeBreakdown>
+  /** The year's invoices owed, by how long past due; `minDays` 1 and up are overdue. */
+  aging: Array<{ minDays: number; count: number; amount: number }>
   recentPayments?: Array<{
     id: string
     amount: number
@@ -382,6 +384,7 @@ export interface FinanceSummaryData {
     receiptNumber?: string
     paidAt?: string
     createdAt: string
+    studentName?: string
   }>
 }
 
@@ -415,6 +418,7 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
             ])
           )
         : undefined,
+      aging: d.agingReport ?? [],
       recentPayments: d.recentPayments,
     }
   }, [query.data])
@@ -754,14 +758,14 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
  * Exam results ready to publish (#756 §6.1 Exams card and Needs you row):
  * the year's closed exams whose results are generated, the rule the Exams
  * list's "Ready to publish" uses. One read with Today's second wave, for those
- * who can see exams. Undefined until read or when the read failed.
+ * who can see exams. `data` is undefined until read, or when the read failed.
  */
 export function useExamResultsReady(
   schoolId: string | null,
   academicYearId: string | undefined,
   enabled: boolean,
-): { count: number; exam: string | null } | undefined {
-  return useQuery({
+): { data: { count: number; exam: string | null } | undefined; isLoading: boolean } {
+  const query = useQuery({
     queryKey: homeKeys.closedExams(schoolId!, academicYearId!),
     queryFn: () => getClosedExams(schoolId!, academicYearId!),
     enabled: enabled && !!schoolId && !!academicYearId,
@@ -770,7 +774,8 @@ export function useExamResultsReady(
     retry: retryTransient(2),
     retryDelay,
     select: (list) => examResultsReady(list.items ?? []),
-  }).data
+  })
+  return { data: query.data, isLoading: query.isLoading }
 }
 
 /** The key People's and Academics' own staff summary reads use, so the three share one entry. */

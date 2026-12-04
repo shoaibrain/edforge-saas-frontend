@@ -5,7 +5,7 @@ import {
   classesLeft,
   classesToday,
   examResultsReady,
-  needsYou,
+  needsYouRows,
   overdueInvoices,
   todayDeck,
   wholePercent,
@@ -105,7 +105,7 @@ describe('the card row per role (boards T1 to T4)', () => {
   })
 
   it('the teacher: up next, then their day once the timetable is known', () => {
-    expect(todayDeck('teacher', { upNext: { state: 'done' }, yourDay: { classes: 5, nextFree: '13:15' } }).map((c) => c.id)).toEqual(['upNext', 'yourDay'])
+    expect(todayDeck('teacher', { upNext: { state: 'done' }, yourDay: { classes: 5, nextFree: '13:15', lastEnd: '14:45' } }).map((c) => c.id)).toEqual(['upNext', 'yourDay'])
     expect(todayDeck('teacher', { upNext: { state: 'loading' }, yourDay: null }).map((c) => c.id)).toEqual(['upNext'])
   })
 
@@ -127,25 +127,25 @@ describe('the card row per role (boards T1 to T4)', () => {
 
 describe('Needs you, one line each (T-4)', () => {
   it('the admin: classes, sign-ins, exam results; zero or unknown rows are left out', () => {
-    expect(needsYou('admin', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2, overdueAccounts: null }).map((r) => r.id)).toEqual(['classes', 'signIns', 'examResults'])
-    expect(needsYou('admin', { classesNotMarked: null, staffCantSignIn: 0, examResults: undefined })).toEqual([])
+    expect(needsYouRows('admin', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2, overdueAccounts: null }).map((r) => r.id)).toEqual(['classes', 'signIns', 'examResults'])
+    expect(needsYouRows('admin', { classesNotMarked: null, staffCantSignIn: 0, examResults: undefined })).toEqual([])
   })
 
   it('the principal orders exam results before sign-ins', () => {
-    expect(needsYou('principal', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2 }).map((r) => r.id)).toEqual(['classes', 'examResults', 'signIns'])
+    expect(needsYouRows('principal', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2 }).map((r) => r.id)).toEqual(['classes', 'examResults', 'signIns'])
   })
 
   it('a teacher sees up to two classes by name, more as one count', () => {
     const two = [{ sectionId: 'a', name: '7 B' }, { sectionId: 'b', name: '8 A' }]
-    expect(needsYou('teacher', { myClassesNotMarked: two })).toEqual([
+    expect(needsYouRows('teacher', { myClassesNotMarked: two })).toEqual([
       { id: 'classAttendance', sectionId: 'a', name: '7 B' },
       { id: 'classAttendance', sectionId: 'b', name: '8 A' },
     ])
-    expect(needsYou('teacher', { myClassesNotMarked: [...two, { sectionId: 'c', name: '9 A' }] })).toEqual([{ id: 'classes', count: 3, mine: true }])
+    expect(needsYouRows('teacher', { myClassesNotMarked: [...two, { sectionId: 'c', name: '9 A' }] })).toEqual([{ id: 'classes', count: 3, mine: true }])
   })
 
   it('the accountant: the invoices not issued yet', () => {
-    expect(needsYou('accountant', { draftInvoices: 12, overdueAccounts: null })).toEqual([{ id: 'draftInvoices', count: 12 }])
+    expect(needsYouRows('accountant', { draftInvoices: 12, overdueAccounts: null })).toEqual([{ id: 'draftInvoices', count: 12 }])
   })
 })
 

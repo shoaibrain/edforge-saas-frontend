@@ -168,7 +168,7 @@ export type DeckCard =
   | { id: 'staffAway'; count: number }
   | { id: 'upNext'; card: UpNextCard }
   | { id: 'marks'; entered: number; total: number; className: string; exam: string }
-  | { id: 'yourDay'; classes: number; nextFree: string | null }
+  | { id: 'yourDay'; classes: number; nextFree: string | null; lastEnd: string | null }
   | { id: 'yourStudents'; back: number }
   | { id: 'takePayment'; card: TakePaymentCard }
   | { id: 'collected'; amount: number; payments: number }
@@ -198,7 +198,8 @@ export interface DeckInput {
   upNext?: UpNextCard
   /** No source yet: a teacher's marks entered per exam. */
   marks?: { entered: number; total: number; className: string; exam: string } | null
-  yourDay?: { classes: number; nextFree: string | null } | null
+  /** The teacher's classes today, when the next free period starts and when the last class ends ("HH:MM"). */
+  yourDay?: { classes: number; nextFree: string | null; lastEnd: string | null } | null
   /** No source yet: students back today after an absence. */
   studentsBack?: number | null
   takePayment?: TakePaymentCard
@@ -298,7 +299,7 @@ export interface NeedsInput {
   draftInvoices?: number | null
 }
 
-export function needsYou(persona: PhonePersona, input: NeedsInput): NeedRow[] {
+export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[] {
   return NEEDS_ORDER[persona].flatMap((kind): NeedRow[] => {
     switch (kind) {
       case 'classes': {

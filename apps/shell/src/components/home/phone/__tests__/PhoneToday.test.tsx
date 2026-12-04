@@ -1,6 +1,7 @@
 /**
- * The four phone Today homes (#717 §10.2): no greeting, the one action on the
- * moment card, read-only snapshots, money only for people who may see
+ * The four phone Today homes on a phone on its side (#717 §10.2); upright
+ * Today is PortraitToday, tested on its own. No greeting, the one action on
+ * the moment card, read-only snapshots, money only for people who may see
  * billing. Principal and admin Today follow plan A2 T1: the school's moment,
  * Also now, and this year so far with amounts only (D1).
  */

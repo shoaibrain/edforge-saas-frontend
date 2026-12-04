@@ -1,0 +1,367 @@
+/**
+ * Today on an upright phone (#756 §6.1, boards T1 to T4): each role's cards in
+ * order with the omission rules, the button repeating the remainder of its
+ * figure (T-3), one denominator per figure (T-1), Needs you one line each
+ * (T-4), an empty school's honest state with its next action, and no date
+ * line or school switcher on the page (SH-2). A phone on its side keeps the
+ * Today homes it had.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { SCHOOLS } from '@/test/personas'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
+
+const SCHOOL = SCHOOLS.scoggins.id
+const navigate = vi.hoisted(() => vi.fn())
+const data = vi.hoisted(() => ({
+  policy: undefined as string | undefined,
+  archetype: 'GENERIC' as string | null,
+  denied: new Set<string>(),
+  year: { data: { yearId: 'year-1', name: '2083-84' } as unknown, isSuccess: true, isError: false },
+  detail: {} as Record<string, unknown>,
+  staff: 6 as number | undefined,
+  exams: { count: 2, exam: 'Term 3' } as { count: number; exam: string | null } | undefined,
+  collected: null as Record<string, unknown> | null,
+  finance: null as Record<string, unknown> | null,
+  drafts: undefined as number | undefined,
+  teacherSections: [] as unknown[],
+  attendanceItems: [] as unknown[],
+  today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
+  periods: null as { items: unknown[] } | null,
+}))
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('../../../../lib/shell-context', () => ({
+  useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
+  useSchoolConfiguration: () => (data.policy ? { attendancePolicy: data.policy } : {}),
+  useTenant: () => ({ archetype: data.archetype }),
+}))
+vi.mock('@edforge/abac', () => ({
+  usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),
+  useCanAccess: () => true,
+}))
+vi.mock('@edforge/finance-services', () => ({
+  paymentKeys: { studentAccounts: (schoolId: string) => ['studentAccounts', schoolId] },
+  getStudentAccounts: vi.fn(),
+  usePaymentsSummary: (_school: string, _period: unknown, options?: { enabled?: boolean }) =>
+    options?.enabled === false ? { data: undefined, isLoading: false, isError: false } : { data: data.collected ?? undefined, isLoading: false, isError: false },
+}))
+vi.mock('../../../../hooks/useClassPeriods', () => ({
+  useClassPeriods: () => ({ data: data.periods ?? undefined, isLoading: false }),
+}))
+vi.mock('../../../../hooks/useHomeData', () => ({
+  staffSummaryKey: (schoolId: string) => ['staff', 'summary', schoolId],
+  useShortMoney: () => (amount: number) => `NPR ${amount / 100000} lakh`,
+  useHomeAcademicYear: () => data.year,
+  useTodayAttendanceDetail: () => data.detail,
+  useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
+  useExamResultsReady: (_school: string, _year: string, enabled: boolean) => ({ data: enabled ? data.exams : undefined, isLoading: false }),
+  useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null, isLoading: false }),
+  useDraftInvoiceCount: () => data.drafts,
+  useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
+  useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
+  useTodayAttendance: () => data.today,
+}))
+import { PhoneToday } from '../PhoneToday'
+
+const grade = (id: string, isComplete: boolean) => ({ sectionId: id, name: id, isComplete, keepsDailyRegister: true })
+const subject = (id: string, isComplete: boolean) => ({ sectionId: id, name: id, isComplete, keepsDailyRegister: false })
+
+/** 40 classes expected today, 38 marked: "6 B" and "9 A" are left. */
+const FORTY = [...Array.from({ length: 38 }, (_, i) => grade(`G${i}`, true)), grade('6 B', false), grade('9 A', false)]
+
+function show(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <PhoneToday persona={persona} schoolId={SCHOOL} />
+    </QueryClientProvider>,
+  )
+}
+
+const cardNames = () => within(screen.getByRole('group', { name: 'Today at a glance' })).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+const card = (name: string) => within(screen.getByRole('group', { name: 'Today at a glance' })).getByRole('heading', { level: 2, name }).closest('section') as HTMLElement
+const needs = () => within(screen.getByRole('region', { name: 'Needs you' })).getAllByRole('link')
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  setPhone()
+  vi.clearAllMocks()
+  data.policy = undefined
+  data.archetype = 'GENERIC'
+  data.denied = new Set()
+  data.year = { data: { yearId: 'year-1', name: '2083-84' }, isSuccess: true, isError: false }
+  data.detail = { status: 'ready', sections: FORTY, students: { marked: 561, enrolled: 610, rate: 91.8 }, classroomsInYear: 40 }
+  data.staff = 6
+  data.exams = { count: 2, exam: 'Term 3' }
+  data.collected = { netCollected: 184500, completed: { count: 23, amount: 184500 }, partiallyRefunded: { count: 0 } }
+  data.finance = null
+  data.drafts = undefined
+  data.periods = null
+})
+
+afterEach(() => {
+  resetViewport()
+  vi.useRealTimers()
+})
+
+describe('the page (SH-2)', () => {
+  it('is a root screen titled Today, with no date line and no school switcher of its own', () => {
+    show('admin')
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Today' })
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /school/i })).not.toBeInTheDocument()
+  })
+
+  it('a phone on its side keeps its Today home: no card row', () => {
+    setLandscapePhone()
+    data.teacherSections = []
+    show('teacher')
+    expect(screen.queryByRole('group', { name: 'Today at a glance' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the admin (T1)', () => {
+  it('shows attendance, fees, sign-ins and exams in order; the button names the classes left', () => {
+    show('admin')
+    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
+    const attendance = card('Attendance')
+    expect(within(attendance).getByText('92% present')).toBeInTheDocument()
+    expect(within(attendance).getByText('561 of 610 students · 38 of 40 classes marked')).toBeInTheDocument()
+    expect(within(attendance).getByRole('link', { name: 'See the 2 classes' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
+    expect(within(card('Fees today')).getByText(/1,?84,?500/)).toBeInTheDocument()
+    expect(within(card('Fees today')).getByText('23 payments')).toBeInTheDocument()
+    expect(within(card('Staff sign-ins')).getByText('6 staff')).toBeInTheDocument()
+    expect(within(card('Exams')).getByText('ready to publish for Term 3')).toBeInTheDocument()
+  })
+
+  it('Needs you is one line each, in the board order, and agrees with the cards', () => {
+    show('admin')
+    expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
+      ['6 staff can’t sign in', '/people'],
+      ['2 exam results ready to publish', '/academics/exams'],
+    ])
+    expect(screen.getByText('6 staff can’t sign in')).toHaveClass('truncate')
+  })
+
+  it('leaves out a card or a row with nothing to say, and keeps the rest in order', () => {
+    data.staff = 0
+    data.exams = undefined
+    show('admin')
+    expect(cardNames()).toEqual(['Attendance', 'Fees today'])
+    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance'])
+  })
+
+  it('shows no money to someone who may not see billing', () => {
+    data.denied = new Set(['billing'])
+    show('admin')
+    expect(cardNames()).toEqual(['Attendance', 'Staff sign-ins', 'Exams'])
+  })
+
+  it('with every class marked the button opens the board and Needs you leaves attendance out', () => {
+    data.detail = { ...data.detail, sections: FORTY.map((s) => ({ ...s, isComplete: true })) }
+    data.staff = 0
+    data.exams = undefined
+    show('admin')
+    expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+  })
+})
+
+describe('one denominator per figure (T-1)', () => {
+  const MIXED = [grade('7 A', true), grade('7 B', false), grade('8 A', true), subject('7 Science', false), subject('7 Maths', false), subject('8 Science', false), subject('8 Maths', false)]
+
+  it('a per-period school counts every classroom expected today', () => {
+    data.detail = { ...data.detail, sections: MIXED }
+    show('principal')
+    expect(within(card('Attendance')).getByText('561 of 610 students · 2 of 7 classes marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByRole('link', { name: 'See the 5 classes' })).toBeInTheDocument()
+  })
+
+  it('a once-a-day school counts students per day and only its register classrooms, never the subject classes', () => {
+    data.archetype = 'PABSON'
+    data.detail = { ...data.detail, sections: MIXED }
+    show('principal')
+    const attendance = card('Attendance')
+    expect(within(attendance).getByText('561 of 610 students · 2 of 3 classes marked')).toBeInTheDocument()
+    expect(within(attendance).getByRole('link', { name: 'See the 1 class' })).toBeInTheDocument()
+    expect(within(card('Not marked yet')).getByText('1 class')).toBeInTheDocument()
+    expect(needs()[0]).toHaveTextContent('1 class hasn’t taken attendance')
+  })
+
+  it("the school's own setting wins over its archetype", () => {
+    data.archetype = 'PABSON'
+    data.policy = 'per_section_granular'
+    data.detail = { ...data.detail, sections: MIXED }
+    show('principal')
+    expect(within(card('Attendance')).getByText(/2 of 7 classes marked/)).toBeInTheDocument()
+  })
+
+  it('a once-a-day school with no register classroom shows the students alone, and the button names no count', () => {
+    data.archetype = 'PABSON'
+    data.detail = { ...data.detail, sections: [subject('7 Science', false)] }
+    show('principal')
+    expect(within(card('Attendance')).getByText('561 of 610 students marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
+  })
+})
+
+describe('the principal (T2)', () => {
+  it('shows attendance, the classes not marked by name, then exams; Needs you puts exams before sign-ins', () => {
+    show('principal')
+    expect(cardNames()).toEqual(['Attendance', 'Not marked yet', 'Exams'])
+    const left = card('Not marked yet')
+    expect(within(left).getByText('2 classes')).toBeInTheDocument()
+    expect(within(left).getByText('6 B and 9 A')).toBeInTheDocument()
+    expect(within(left).getByRole('link', { name: 'See who' })).toBeInTheDocument()
+    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exam results ready to publish', '6 staff can’t sign in'])
+  })
+})
+
+describe('an empty school', () => {
+  it('with no classes says so and offers the next step, and nothing else', () => {
+    data.detail = { status: 'ready', sections: [], students: null, classroomsInYear: 0 }
+    data.staff = 0
+    data.exams = undefined
+    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 } }
+    show('admin')
+    expect(cardNames()).toEqual(['Attendance'])
+    expect(within(card('Attendance')).getByText('No classes yet')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByRole('link', { name: 'Set up classes' })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+  })
+
+  it('with no school year says so; only someone who can set it up gets the button', () => {
+    data.year = { data: null, isSuccess: true, isError: false }
+    data.detail = { status: 'loading', sections: [], students: null, classroomsInYear: null }
+    const { unmount } = show('admin')
+    expect(within(card('Attendance')).getByText('No school year')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByRole('link', { name: 'Set up the year' })).toHaveAttribute('href', '/academics/setup/year')
+    unmount()
+    data.denied = new Set(['scheduling'])
+    show('principal')
+    expect(within(card('Attendance')).queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('the teacher (T3)', () => {
+  const section = (sectionId: string, sectionName: string, courseName: string, roomNumber: string, meetings: Array<{ dayOfWeek: number; classPeriodId: string }>) => ({
+    sectionId, sectionName, courseName, roomNumber, meetings, sectionNumber: '1', courseCode: null, currentEnrollment: 34, maxEnrollment: 40, locationRoomNumber: null, isActive: true,
+  })
+  const period = (periodId: string, startTime: string, endTime: string, periodType = 'instructional', classPeriodName = periodId) => ({ periodId, startTime, endTime, periodType, classPeriodName })
+
+  beforeEach(() => {
+    // Monday 7 December 2026, 10:50 in Kathmandu.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-07T05:05:00Z'))
+    data.teacherSections = [
+      section('6a', 'Class 6 A', 'English', '8', [{ dayOfWeek: 1, classPeriodId: 'p1' }]),
+      section('7b', 'Class 7 B', 'Science', '12', [{ dayOfWeek: 1, classPeriodId: 'p2' }]),
+      section('8a', 'Class 8 A', 'Maths', '4', [{ dayOfWeek: 1, classPeriodId: 'p3' }]),
+      section('7a', 'Class 7 A', 'Science', 'Lab', [{ dayOfWeek: 1, classPeriodId: 'p6' }]),
+    ]
+    data.attendanceItems = [
+      { sectionId: '6a', name: 'Class 6 A', status: 'taken' },
+      { sectionId: '7b', name: 'Class 7 B', status: 'pending' },
+      { sectionId: '8a', name: 'Class 8 A', status: 'pending' },
+      { sectionId: '7a', name: 'Class 7 A', status: 'pending' },
+    ]
+    data.today = { status: 'ready', taken: 1, total: 4, rate: 95 }
+    data.periods = {
+      items: [
+        period('p1', '10:00', '10:45'),
+        period('p2', '10:45', '11:30'),
+        period('p3', '11:30', '12:15'),
+        period('lunch', '12:15', '13:15', 'lunch', 'Lunch'),
+        period('p5', '13:15', '14:00'),
+        period('p6', '14:00', '14:45'),
+      ],
+    }
+  })
+
+  it('puts the class on now first, with its subject, room and times, and Take attendance', () => {
+    show('teacher')
+    expect(cardNames()).toEqual(['Up next', 'Your day'])
+    const next = card('Up next')
+    expect(within(next).getByText('Class 7 B')).toBeInTheDocument()
+    expect(within(next).getByText('Science · Room 12 · 10:45 to 11:30')).toBeInTheDocument()
+    expect(within(next).getByRole('link', { name: 'Take attendance' })).toHaveAttribute('href', '/academics/classrooms/7b?tab=progress&mode=attendance')
+    expect(within(card('Your day')).getByText('4 classes')).toBeInTheDocument()
+    expect(within(card('Your day')).getByText('Next free period at 1:15')).toBeInTheDocument()
+  })
+
+  it('Needs you names only the classes that have begun; the day lists the timetable with its pills', () => {
+    show('teacher')
+    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B attendance not taken'])
+    const day = within(screen.getByRole('region', { name: 'Your day' })).getAllByRole('listitem')
+    expect(day.map((li) => li.textContent)).toEqual([
+      '10:00Class 6 A · EnglishRoom 8Taken',
+      '10:45Class 7 B · ScienceRoom 12Next',
+      '11:30Class 8 A · MathsRoom 4',
+      '12:15Lunch',
+      '1:15Free period',
+      '2:00Class 7 A · ScienceRoom Lab',
+    ])
+    expect(within(day[0]).getByText('Class 6 A · English')).toHaveClass('line-through')
+  })
+
+  it('without a timetable, up next is the first class still to mark, and there is no day to list', () => {
+    data.periods = { items: [] }
+    show('teacher')
+    expect(cardNames()).toEqual(['Up next'])
+    expect(within(card('Up next')).getByText('Class 7 B')).toBeInTheDocument()
+    expect(within(card('Up next')).getByText('Science · Room 12')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your day' })).not.toBeInTheDocument()
+    expect(needs().map((a) => a.textContent)).toEqual(['3 classes haven’t taken attendance'])
+  })
+
+  it('a teacher with no classes yet is told so', () => {
+    data.teacherSections = []
+    show('teacher')
+    expect(within(card('Up next')).getByText('No classes yet')).toBeInTheDocument()
+  })
+})
+
+describe('the accountant (T4)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-07T08:00:00Z'))
+    data.finance = {
+      year: { billed: 0, collected: 0, notDue: 0, overdue: 840000, over60: { count: 0, amount: 0 } },
+      aging: [{ minDays: 0, count: 400, amount: 0 }, { minDays: 1, count: 30, amount: 0 }, { minDays: 31, count: 10, amount: 0 }, { minDays: 61, count: 6, amount: 0 }],
+      recentPayments: [
+        { id: 'p1', amount: 12500, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0412', paidAt: '2026-12-07T04:27:00Z', createdAt: '2026-12-07T04:27:00Z', studentName: 'Asha K.' },
+        { id: 'p0', amount: 9000, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0399', paidAt: '2026-12-06T09:00:00Z', createdAt: '2026-12-06T09:00:00Z', studentName: 'Old P.' },
+      ],
+    }
+    data.drafts = 12
+  })
+
+  it('leads with Take a payment, then collected and overdue; the day lists today’s payments only', () => {
+    show('accountant')
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue'])
+    expect(within(card('Take a payment')).getByText('23 today')).toBeInTheDocument()
+    expect(within(card('Take a payment')).getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts')
+    expect(within(card('Overdue')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
+    expect(within(card('Overdue')).getByText('46 invoices, 16 more than 30 days')).toBeInTheDocument()
+    expect(needs().map((a) => a.textContent)).toEqual(['12 invoices not issued yet'])
+    const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('listitem')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
+  })
+
+  it('before the first payment the brand card says none yet and the collected card is left out', () => {
+    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 } }
+    show('accountant')
+    expect(cardNames()).toEqual(['Take a payment', 'Overdue'])
+    expect(within(card('Take a payment')).getByText('None yet')).toBeInTheDocument()
+  })
+})
