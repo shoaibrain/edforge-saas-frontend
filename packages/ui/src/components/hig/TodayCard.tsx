@@ -237,7 +237,7 @@ function TodayDeckButton({ action, variant }: { action: TodayCardAction; variant
   const Icon = action.icon
   const cls = cn(
     'mt-2.5 inline-flex h-11 items-center gap-2 self-start rounded-[22px] border-0 px-4 text-phone-subhead font-semibold no-underline active:opacity-90',
-    variant === 'brand' ? 'bg-[rgb(var(--text-on-accent))] text-[rgb(var(--today-to))]' : cn('bg-[rgb(var(--background-secondary))]', CRAYON_INK[variant]),
+    variant === 'brand' ? 'bg-[rgb(var(--text-on-accent))] text-[rgb(var(--brand-ink))]' : cn('bg-[rgb(var(--background-secondary))]', CRAYON_INK[variant]),
     focusRing,
   )
   const content = (

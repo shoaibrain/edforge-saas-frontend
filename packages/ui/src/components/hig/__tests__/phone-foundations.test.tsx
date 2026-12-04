@@ -456,7 +456,7 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
     expect(screen.getByText(/561 of 610/)).toHaveClass('text-sm', 'leading-4.75', 'min-h-9.5', 'line-clamp-2')
     const button = screen.getByRole('link', { name: 'See the 2 classes' })
-    expect(button).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-semibold', 'bg-[rgb(var(--text-on-accent))]')
+    expect(button).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-semibold', 'bg-[rgb(var(--text-on-accent))]', 'text-[rgb(var(--brand-ink))]')
     expect(card.querySelector('[aria-hidden="true"]')).toHaveClass('h-8', 'w-8', 'rounded-[10px]')
   })
 

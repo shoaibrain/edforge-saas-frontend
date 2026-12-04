@@ -412,13 +412,16 @@
   --sky-night-bottom: 230 221 251;
 
   /* Phone experience (#756 §3.1): badge fill, glass material and edge, the
-     floating shadow and the lead Today card gradient. Glass is always drawn
-     with the .ef-glass utility, which falls back to a solid surface. */
+     floating shadow, the lead Today card gradient and the ink of its white
+     button. Glass is always drawn with the .ef-glass utility, which falls
+     back to a solid surface. The gradient and the ink are the same in both
+     themes, so .dark does not redefine them. */
   --badge-bg: 180 68 63;
   --material-glass: rgba(255, 255, 255, 0.66);
   --material-glass-edge: rgba(29, 53, 51, 0.12);
   --shadow-float: 0 10px 30px rgba(29, 53, 51, 0.18), 0 1px 3px rgba(29, 53, 51, 0.08);
   --brand-gradient: linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #3f8e94 100%);
+  --brand-ink: 31 90 99;
 
   /* Elevation (ink-tinted in light) */
   --elevation-flat: none;

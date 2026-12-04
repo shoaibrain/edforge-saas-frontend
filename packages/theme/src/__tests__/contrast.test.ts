@@ -193,6 +193,14 @@ describe('phone experience tokens (#756 §3.1)', () => {
     expect(block('.dark')['brand-gradient']).toBeUndefined()
   })
 
+  it('the brand card button ink is #1F5A63 in both themes, defined once, at ≥ 4.5:1 on its white button (owner, #758)', () => {
+    expect(rgb(THEMES.light, 'brand-ink')).toEqual([0x1f, 0x5a, 0x63])
+    expect(block('.dark')['brand-ink']).toBeUndefined()
+    for (const theme of [THEMES.light, THEMES.dark]) {
+      expect(contrast(rgb(theme, 'brand-ink'), rgb(theme, 'text-on-accent'))).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('the dark badge is #CA4D46, the closest shade to the board that keeps white text at 4.5:1 (owner, #758)', () => {
     expect(rgb(THEMES.dark, 'badge-bg')).toEqual([0xca, 0x4d, 0x46])
     expect(contrast([255, 255, 255], rgb(THEMES.dark, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
