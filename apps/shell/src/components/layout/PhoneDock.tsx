@@ -139,9 +139,12 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
   const Icon = tab.icon
   const hidden = condensed && !active
   const label = tab.badge > 0 ? t('dock.needYou', { label: tab.label, n: localDigits(tab.badge, i18n.language), count: tab.badge }) : tab.label
+  const badge = tab.badge > 0 ? badgeText(tab.badge) : ''
   return (
     <Link
       to={tab.href}
+      // The dock picks the active place itself; exact keeps the router from also marking Overview on every module page.
+      activeOptions={{ exact: true }}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
       aria-hidden={hidden || undefined}
@@ -177,11 +180,13 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
             aria-hidden="true"
             data-dock-badge=""
             className={cn(
-              'absolute -top-1.75 left-3.5 h-4.5 min-w-4.5 rounded-[9px] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums',
+              'absolute -top-1.75 h-4.5 min-w-4.5 rounded-[9px] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums',
+              // At the icon's corner; a three-figure "99+" ends at the tab's edge instead, so it never covers the next tab.
+              badge.length > 2 ? '-right-2.75' : 'left-3.5',
               'bg-[rgb(var(--badge-bg))] text-[rgb(var(--text-on-accent))] ring-2 ring-[rgb(var(--background-secondary))]',
             )}
           >
-            {badgeText(tab.badge)}
+            {badge}
           </span>
         )}
       </span>

@@ -22,10 +22,12 @@ const router = vi.hoisted(() => ({ go: vi.fn(), navigate: vi.fn(), back: vi.fn()
 const trip = vi.hoisted(() => ({ returnToAccount: vi.fn((_path: string) => false) }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, onClick, ...rest }: { to: string; children: ReactNode; onClick?: (e: MouseEvent) => void }) => (
+  Link: ({ to, children, onClick, activeOptions, ...rest }: { to: string; children: ReactNode; onClick?: (e: MouseEvent) => void; activeOptions?: { exact?: boolean } }) => (
     <a
       href={to}
       {...rest}
+      // Like TanStack's Link: a fuzzy match (unless exact) marks the link current, over the caller's own aria-current.
+      {...(state.path === to || (!activeOptions?.exact && state.path.startsWith(`${to}/`)) ? { 'aria-current': 'page' as const, 'data-status': 'active' } : {})}
       onClick={(e) => {
         onClick?.(e)
         // TanStack's Link skips navigation when a handler prevented the click.
@@ -126,7 +128,12 @@ describe('Level 1', () => {
       await initI18n().changeLanguage('ne')
     })
     renderDock()
-    expect(screen.getByRole('link', { name: 'व्यक्तिहरू, १४० तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveTextContent('९९+')
+    const wide = screen.getByRole('link', { name: 'व्यक्तिहरू, १४० तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')
+    expect(wide).toHaveTextContent('९९+')
+    // A three-figure badge ends at its tab's edge; one or two figures sit at the icon's corner.
+    expect(wide).toHaveClass('-right-2.75')
+    expect(wide).not.toHaveClass('left-3.5')
+    expect(screen.getByRole('link', { name: 'शैक्षिक, ६ तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveClass('left-3.5')
     expect(screen.getByRole('link', { name: 'शैक्षिक, ६ तपाईंले हेर्नुपर्ने' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'खाता' })).toBeInTheDocument()
   })
@@ -173,6 +180,8 @@ describe('Level 2', () => {
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
     expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes, 3 need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
+    // Only the active place is current: the router's own match must not also mark Overview.
+    expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument()
     expect(document.querySelector('[data-dock="module"]')).not.toBeNull()
   })

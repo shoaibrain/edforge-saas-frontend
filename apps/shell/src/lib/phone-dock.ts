@@ -142,8 +142,18 @@ function moduleOf(path: string): DockModule | null {
   return MODULES.find((m) => owns(path, `/${m}`)) ?? null
 }
 
-/** Setup screens open pushed from the account sheet (§6.6), with the way back. */
-const SETUP = [/^\/settings(\/|$)/, /^\/academics\/setup(\/|$)/, /^\/finance\/configuration(\/|$)/, /^\/people\/(access|roles)(\/|$)/]
+/**
+ * Setup screens open pushed from the account sheet (§6.6), where the trip
+ * leads back to it. Reached any other way, each goes back to the page that
+ * owns it, the same place as the page's own back.
+ */
+const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/settings$/, '/home'],
+  [/^\/settings\//, '/settings'],
+  [/^\/academics\/setup(\/|$)/, '/academics'],
+  [/^\/finance\/configuration(\/|$)/, '/finance'],
+  [/^\/people\/(access|roles)(\/|$)/, '/people'],
+]
 
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */
 export function pushedParent(pathname: string): string | null {
@@ -153,8 +163,7 @@ export function pushedParent(pathname: string): string | null {
   if (classroom && classroom[1] !== 'create' && classroom[1] !== 'report-card') return '/academics/classrooms'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
-  if (SETUP.some((re) => re.test(path))) return '/home'
-  return null
+  return SETUP.find(([re]) => re.test(path))?.[1] ?? null
 }
 
 function allowedBy(env: DockEnv) {

@@ -106,11 +106,13 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/calendar', '/home'],
     ['admin', '/academics/calendar', '/home'],
     ['admin', '/settings', '/home'],
-    ['admin', '/settings/security', '/home'],
-    ['admin', '/academics/setup', '/home'],
-    ['admin', '/finance/configuration', '/home'],
-    ['admin', '/people/access', '/home'],
-    ['admin', '/people/roles', '/home'],
+    ['admin', '/settings/security', '/settings'],
+    ['admin', '/academics/setup/periods', '/academics'],
+    ['principal', '/academics/setup/year', '/academics'],
+    ['admin', '/finance/configuration/fee-structures', '/finance'],
+    ['accountant', '/finance/configuration', '/finance'],
+    ['admin', '/people/access', '/people'],
+    ['admin', '/people/roles', '/people'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
     expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
   })
