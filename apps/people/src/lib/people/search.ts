@@ -17,6 +17,11 @@ const isoDay = (v: unknown): string | undefined => {
   const s = str(v)
   return s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : undefined
 }
+/** A phone list's filters, one parameter (`encodeFilters`); the list reads only what its sheet offers. */
+const filterParam = (v: unknown): string | undefined => {
+  const s = str(v)
+  return s && s.length <= 500 ? s : undefined
+}
 export const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
 export const LOGIN_FILTERS = ['active', 'invited', 'none', 'disabled'] as const
 
@@ -32,6 +37,8 @@ export interface StaffSearch {
   sel?: string
   /** How many rows show: 15, then "Show N more". */
   shown?: number
+  /** The phone list's filters. */
+  filters?: string
 }
 
 export function validateStaffSearch(raw: Raw): StaffSearch {
@@ -48,6 +55,7 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
       const n = Number(str(raw.shown))
       return Number.isInteger(n) && n > 15 ? n : undefined
     })(),
+    filters: filterParam(raw.filters),
   }
 }
 
@@ -94,6 +102,8 @@ export interface LeaveSearch {
   type?: string
   job?: string
   sort?: 'asked' | 'name'
+  /** The phone list's filters. */
+  filters?: string
 }
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
@@ -108,6 +118,7 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     type: str(raw.type),
     job: str(raw.job),
     sort: oneOf(raw.sort, ['asked', 'name'] as const),
+    filters: filterParam(raw.filters),
   }
 }
 
