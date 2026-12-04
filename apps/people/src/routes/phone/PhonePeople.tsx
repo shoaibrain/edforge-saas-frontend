@@ -1,20 +1,22 @@
 /**
- * P1 People on a phone (/people, #717 plan §4 B1). Who is in today (a ring on
- * the People area colour), what needs the operator, most urgent first, the
- * teaching load, and the sections. Every figure comes from the roster the
- * desktop overview reads; today's P / L / ½ / A comes from one staff
- * attendance read, and only while the school has staff attendance on.
+ * P1 People on a phone on its side (/people, #717 plan §4 B1); upright, the
+ * overview is `PortraitPeople` (#756 board E1). Who is in today (a ring on
+ * the People area colour), what needs the operator, most urgent first, and
+ * the sections. Every figure comes from the roster the desktop overview
+ * reads; today's P / L / ½ / A comes from one staff attendance read, and only
+ * while the school has staff attendance on. The teaching load hint left with
+ * X-5.
  */
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { AvatarStack, Button, EmptyState, GroupedList, ListRow, Meter, MobilePageFrame, Ring } from '@edforge/ui'
+import { AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, Ring } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../../hooks/usePeopleData'
-import { awayToday, byUrgency, calendarKindOf, leaveTypeKey, monthLabel, needTone, needsYou, periodLoad, schoolMonthOf, type Need } from '../../lib/people'
+import { awayToday, byUrgency, calendarKindOf, leaveTypeKey, monthLabel, needTone, needsYou, schoolMonthOf, type Need } from '../../lib/people'
 import { usePush } from './push'
 
 const TONE_TEXT = { danger: 'text-[rgb(var(--state-danger-fg))]', warning: 'text-[rgb(var(--state-warning-fg))]' } as const
@@ -44,8 +46,6 @@ export function PhonePeople() {
   const staffToday = day ? marked.length : counts.onStaff
   const away = awayToday(rows)
   const needs = isLead ? byUrgency(needsYou(rows, leaves)) : []
-  const load = periodLoad(rows)
-  const bands = load?.bands ?? null
   const month = monthLabel(schoolMonthOf(today, calendarKindOf(calendar)), ne ? 'ne' : 'en').split(' ')[0]
 
   const dayLine = day
@@ -138,30 +138,6 @@ export function PhonePeople() {
                   {...needLink(need)}
                 />
               ))}
-            </GroupedList>
-          )}
-
-          {load && (
-            <GroupedList header={t('peopleOverview.phone.load')}>
-              {bands ? (
-                <>
-                  <ListRow title={<span className="font-semibold">{t('peopleOverview.phone.loadSentence', { count: bands.high, n: n(bands.high) })}</span>} />
-                  <li className="flex flex-col gap-2.5 px-4 pb-3.5 pt-1">
-                    {(['high', 'mid', 'low'] as const).map((b) => (
-                      <span key={b} className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-base">
-                        <span className="text-[rgb(var(--text-secondary))]">{t(`peopleOverview.phone.loadBand.${b}`)}</span>
-                        <Meter value={bands[b]} max={load.timetabled} tone="people" label={`${t(`peopleOverview.phone.loadBand.${b}`)}: ${n(bands[b])}`} />
-                        <b className="text-end tabular-nums">{n(bands[b])}</b>
-                      </span>
-                    ))}
-                  </li>
-                </>
-              ) : (
-                <ListRow
-                  title={<span className="font-semibold">{t('peopleOverview.phone.timetabled', { count: load.timetabled, n: n(load.timetabled), of: n(load.teachers) })}</span>}
-                  subtitle={t('peopleOverview.phone.timetabledSub')}
-                />
-              )}
             </GroupedList>
           )}
 
