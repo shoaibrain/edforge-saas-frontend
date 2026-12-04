@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useCallback } from 'react'
 import { useLocation } from '@tanstack/react-router'
+import { useSidebarModule } from './useSidebarModule'
 
 // ============================================================================
 // ROUTE FOCUS MANAGEMENT
@@ -93,26 +94,50 @@ export function useScreenReaderAnnounce() {
 }
 
 /**
- * Hook to announce route changes to screen readers
+ * Names the page on every route, the first load included (#752 A11Y-6).
+ * The tab title is the section ("Finance · EdForge"): never the page's own
+ * h1, which can be a student's name and would land in browser history. The
+ * screen-reader announcement names the page by its h1, waiting up to 5 s for
+ * one to render; the path is never read out, because it carries ids.
  */
 export function useRouteAnnouncement() {
   const location = useLocation()
   const announce = useScreenReaderAnnounce()
-  const previousPathRef = useRef(location.pathname)
+  const section = useSidebarModule().config.title
+  const previousPathRef = useRef<string | null>(null)
 
   useEffect(() => {
+    document.title = section ? `${section} · EdForge` : 'EdForge'
+  }, [section, location.pathname])
+
+  useEffect(() => {
+    const first = previousPathRef.current === null
     if (previousPathRef.current === location.pathname) return
     previousPathRef.current = location.pathname
-    // Name the page by its h1, which every page renders (#752 A11Y-6). The
-    // path is no name: it carries ids. The title follows the same name.
-    const timers = [100, 1200].map((delay, i) =>
-      setTimeout(() => {
-        const name = pageHeading()
-        if (name) document.title = `${name} · EdForge`
-        if (i === 0) announce(name ? `Navigated to ${name}` : 'Page changed')
-      }, delay),
-    )
-    return () => timers.forEach(clearTimeout)
+    if (first) return
+    let observer: MutationObserver | null = null
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const say = (name: string | null) => {
+      observer?.disconnect()
+      clearTimeout(giveUp)
+      announce(name ? `Navigated to ${name}` : 'Page changed')
+    }
+    // Let the old page's h1 go first, then take the new one as soon as it renders.
+    const settle = setTimeout(() => {
+      const name = pageHeading()
+      if (name) return say(name)
+      observer = new MutationObserver(() => {
+        const next = pageHeading()
+        if (next) say(next)
+      })
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      giveUp = setTimeout(() => say(null), 5000)
+    }, 300)
+    return () => {
+      clearTimeout(settle)
+      clearTimeout(giveUp)
+      observer?.disconnect()
+    }
   }, [location.pathname, announce])
 }
 

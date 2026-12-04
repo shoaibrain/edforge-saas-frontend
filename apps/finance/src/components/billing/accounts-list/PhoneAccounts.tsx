@@ -36,7 +36,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : who === 'owes' ? { hasOutstandingBalance: true } : {})
   const summary = useStudentAccountSummary(schoolId).data
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
-  const grades = useMemo(() => [...new Set(list.items.map((a) => a.gradeLevel).filter((g): g is string => !!g))], [list.items])
+  const grades = useMemo(() => [...new Set(list.items.map((a) => a.gradeLevel).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [list.items])
   const rows = useMemo(() => {
     const kept = grade ? list.items.filter((a) => a.gradeLevel === grade) : list.items
     return [...kept].sort((a, b) => (sort === 'name' ? nameOf(a).localeCompare(nameOf(b)) : b.balance - a.balance))
@@ -51,7 +51,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
       <span className="text-sm font-normal text-[rgb(var(--text-secondary))]">{k('paidUp')}</span>
     )
 
-  const header = searching ? undefined : summary && who === 'owes' ? k('owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : who === 'all' ? k('everyone') : undefined
+  const header = searching || grade ? undefined : summary && who === 'owes' ? k('owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : who === 'all' ? k('everyone') : undefined
 
   return (
     <>
