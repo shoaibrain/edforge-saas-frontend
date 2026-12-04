@@ -1,12 +1,15 @@
 /**
  * Discount rules page (#630), mocked at the API boundary: the rules in force
  * grouped by year, the quick look through the URL, a confirmed delete and
- * its refusals, and what someone who may not change rules sees.
+ * its refusals, and what someone who may not change rules sees. On a phone it
+ * is a pushed screen whose back reads "Account" when the account sheet opened it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { startAccountTrip } from '@edforge/config/account-sheet'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { YEARS, rule } from '../../../components/configuration/discount-rules/__tests__/discount-rule-fixture'
 
 const h = vi.hoisted(() => ({
@@ -169,5 +172,31 @@ describe('Discount rules page', () => {
     h.apiGet.mockImplementation(routeGet)
     fireEvent.click(screen.getByRole('button', { name: 'discountRules.empty.retry' }))
     expect(await screen.findByText('Two or more')).toBeTruthy()
+  })
+})
+
+describe('Discount rules on a phone', () => {
+  afterEach(() => {
+    resetViewport()
+    sessionStorage.clear()
+    delete (globalThis as Record<string, unknown>).__edforgeAccountSheet
+  })
+
+  it('is a pushed screen back to Finance, or to the page the account sheet was opened over', async () => {
+    setPhone()
+    window.history.replaceState({ __TSR_index: 0 }, '', '/finance/configuration/discount-rules')
+    renderPage()
+    const finance = await screen.findByRole('link', { name: 'module.finance' })
+    expect(finance.getAttribute('href')).toBe('/finance')
+    fireEvent.click(finance)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/' })
+    cleanup()
+
+    window.history.replaceState({ __TSR_index: 5 }, '', '/home')
+    startAccountTrip({ from: '/home', to: '/finance/configuration/discount-rules', replace: true })
+    window.history.replaceState({ __TSR_index: 5 }, '', '/finance/configuration/discount-rules')
+    renderPage()
+    const account = await screen.findByRole('link', { name: 'Account' })
+    expect(account.getAttribute('href')).toBe('/home')
   })
 })
