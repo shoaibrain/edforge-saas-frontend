@@ -48,11 +48,21 @@ import {
   Building2,
   UserCheck,
   ShieldUser,
+  Clock,
+  Presentation,
+  LayoutGrid,
+  Coins,
+  ReceiptText,
+  Shield,
+  User,
+  Bell,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
+import type { CrayonHue } from '@edforge/ui'
 import type { CalendarFlag } from '@edforge/config/calendar-flags'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
+import type { PhonePersona } from '../lib/phone-persona'
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -366,14 +376,6 @@ const settingsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          id: 'school-year',
-          label: 'Calendar & terms',
-          icon: CalendarDays,
-          href: '/settings/school/year',
-          permission: { action: 'view', resource: 'settings:school' },
-          requiresActiveSchool: true,
-        },
-        {
           id: 'school-attendance',
           label: 'Attendance policy',
           icon: ClipboardCheck,
@@ -504,7 +506,6 @@ const academicsModule: ModuleConfig = {
           href: '/calendar',
           permission: { action: 'view', resource: 'calendar' },
           requiresActiveSchool: true,
-          requiresCalendarFlag: 'calendarHomes',
         },
       ],
     },
@@ -521,7 +522,6 @@ const academicsModule: ModuleConfig = {
           href: '/academics/setup/year',
           permission: { action: 'edit', resource: 'scheduling' },
           requiresActiveSchool: true,
-          requiresCalendarFlag: 'calendarHomes',
         },
         {
           // Periods and bells (#717 PD-01): the period sets, read only for now.
@@ -531,7 +531,6 @@ const academicsModule: ModuleConfig = {
           href: '/academics/setup/periods',
           permission: { action: 'edit', resource: 'scheduling' },
           requiresActiveSchool: true,
-          requiresCalendarFlag: 'calendarHomes',
         },
         {
           id: 'school-grades',
@@ -835,6 +834,66 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   calendar: calendarModule,
 }
 
+
+// ============================================================================
+// ACCOUNT SHEET - the phone's account sheet (#760, phone spec §6.6) shows the
+// setup and settings items above, regrouped by module. It adds no link of its
+// own: each row names an item of a module group by id, with the sheet's icon.
+// ============================================================================
+
+export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'people-setup' | 'you'
+
+interface AccountSheetSource {
+  /** The crayon of the group's icon chips. */
+  tone: CrayonHue
+  module: SidebarModule
+  group: string
+  /** Item ids of that group, in the sheet's order, each with the sheet's icon. */
+  rows: [itemId: string, icon: LucideIcon][]
+}
+
+const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
+  'school-setup': {
+    tone: 'violet',
+    module: 'academics',
+    group: 'setup',
+    rows: [['academics-year', Calendar], ['academics-periods', Clock], ['school-grades', Presentation], ['school-rooms', LayoutGrid]],
+  },
+  'finance-setup': { tone: 'gold', module: 'finance', group: 'configuration', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
+  'people-setup': { tone: 'orange', module: 'people', group: 'access', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
+  you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
+}
+
+/** School leads set the school up; an accountant sets up fees; everyone else sees their own settings. */
+const ACCOUNT_SHEET_GROUPS: Record<PhonePersona, AccountSheetGroupId[]> = {
+  admin: ['school-setup', 'finance-setup', 'people-setup'],
+  principal: ['school-setup', 'finance-setup', 'people-setup'],
+  accountant: ['finance-setup', 'you'],
+  teacher: ['you'],
+}
+
+export function accountSheetTone(group: string): CrayonHue {
+  return ACCOUNT_SHEET_SOURCES[group as AccountSheetGroupId]?.tone ?? 'teal'
+}
+
+/**
+ * The account sheet's groups for a phone persona, before the sidebar's own
+ * ABAC filter (useSecureNavGroups) drops what the person may not open. A
+ * person with no phone persona sees "You".
+ */
+export function accountSheetGroups(persona: PhonePersona | null): NavItemGroup[] {
+  return (persona ? ACCOUNT_SHEET_GROUPS[persona] : (['you'] as const)).map((id) => {
+    const source = ACCOUNT_SHEET_SOURCES[id]
+    const items = SIDEBAR_MODULES[source.module].groups.find((g) => g.id === source.group)?.items ?? []
+    return {
+      id,
+      items: source.rows.flatMap(([itemId, icon]) => {
+        const item = items.find((i) => i.id === itemId)
+        return item ? [{ ...item, icon }] : []
+      }),
+    }
+  })
+}
 
 /**
  * Get module config by ID
