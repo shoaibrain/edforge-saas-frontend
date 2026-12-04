@@ -48,11 +48,18 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home’s title is the school, named "Today, {school}" for screen readers, with no greeting @phone', async ({ page }) => {
+  test('Home is titled Today upright, with no date or switcher (SH-2); on its side the school, named "Today, {school}"; no greeting @phone', async ({ page }) => {
     await page.goto('/home')
-    const title = page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today, / })
-    await expect(title).toBeVisible()
-    await expect(title).not.toHaveText(/^Today/)
+    if (isLandscape(page)) {
+      const title = page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today, / })
+      await expect(title).toBeVisible()
+      await expect(title).not.toHaveText(/^Today/)
+    } else {
+      const title = page.getByRole('banner').getByRole('heading', { level: 1, name: 'Today', exact: true })
+      await expect(title).toBeVisible()
+      await expect(page.getByRole('banner').getByRole('button')).toHaveCount(0)
+      await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
+    }
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
     await expect(page.locator('[data-page="phone-today"]')).toBeVisible()
   })
@@ -110,10 +117,14 @@ test.describe('Phone chrome — teacher', () => {
 test.describe('Phone chrome — accountant', () => {
   test.use({ role: 'Accountant' })
 
-  test('the accountant’s Home opens on the counter search @phone', async ({ page }) => {
+  test('the accountant’s Home opens on taking a payment: the lead card upright, the counter search on its side @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Payments/, /Accounts/])
-    await expect(page.getByRole('searchbox', { name: 'Find a student by name or number' })).toBeVisible()
+    if (isLandscape(page)) {
+      await expect(page.getByRole('searchbox', { name: 'Find a student by name or number' })).toBeVisible()
+    } else {
+      await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts')
+    }
   })
 })
 

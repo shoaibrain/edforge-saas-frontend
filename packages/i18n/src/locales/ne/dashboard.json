@@ -166,6 +166,106 @@
       "justNow": "भर्खरै",
       "toFollowUp": "पछ्याउनुपर्ने",
       "late": "ढिलो"
+    },
+    "deck": {
+      "label": "आज एक नजरमा",
+      "noSchool": "बिदा",
+      "attendance": {
+        "label": "हाजिरी",
+        "present": "{{rate}}% उपस्थित",
+        "noneMarked": "हाजिरी बाँकी",
+        "caption": "{{enrolled}} मध्ये {{marked}} विद्यार्थी · {{total}} मध्ये {{taken}} कक्षाको हाजिरी भयो",
+        "captionStudents": "{{enrolled}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो",
+        "captionClasses": "{{total}} मध्ये {{taken}} कक्षाको हाजिरी भयो",
+        "quiet": "आज केही छैन",
+        "noClasses": "कक्षा छैन",
+        "noClassesCaption": "हाजिरी लिन सुरु गर्न तह र कक्षाहरू थप्नुहोस्।",
+        "setUpClasses": "कक्षा मिलाउनुहोस्",
+        "noYear": "शैक्षिक वर्ष छैन",
+        "noYearCaption": "हाजिरी र शुल्क सुरु गर्न यो वर्षका मितिहरू राख्नुहोस्।",
+        "setUpYear": "वर्ष मिलाउनुहोस्"
+      },
+      "fees": {
+        "label": "आजको शुल्क",
+        "action": "वित्त खोल्नुहोस्"
+      },
+      "signIns": {
+        "label": "कर्मचारी लगइन",
+        "figure_one": "{{n}} कर्मचारी",
+        "figure_other": "{{n}} कर्मचारी",
+        "caption": "अझै लगइन गर्न सक्दैनन्, त्यसैले हाजिरी लिन सक्दैनन्",
+        "action": "निम्तो पठाउनुहोस्"
+      },
+      "exams": {
+        "label": "परीक्षा",
+        "figure_one": "{{n}} नतिजा",
+        "figure_other": "{{n}} नतिजा",
+        "caption": "प्रकाशित गर्न तयार",
+        "captionExam": "{{exam}} को, प्रकाशित गर्न तयार",
+        "action": "हेर्नुहोस्"
+      },
+      "notMarked": {
+        "label": "हाजिरी बाँकी",
+        "figure_one": "{{n}} कक्षा",
+        "figure_other": "{{n}} कक्षा",
+        "two": "{{a}} र {{b}}",
+        "three": "{{a}}, {{b}} र {{c}}",
+        "more": "{{a}}, {{b}} र अरू {{n}}",
+        "action": "कुन कुन, हेर्नुहोस्"
+      },
+      "upNext": {
+        "label": "अर्को कक्षा",
+        "room": "कोठा {{room}}",
+        "time": "{{start}} देखि {{end}}",
+        "open": "कक्षा खोल्नुहोस्",
+        "allMarked": "सबै भयो"
+      },
+      "yourDay": {
+        "label": "तपाईंको दिन",
+        "figure_one": "{{n}} कक्षा",
+        "figure_other": "{{n}} कक्षा",
+        "nextFree": "अर्को खाली घण्टी {{time}} मा",
+        "lastEnds": "अन्तिम कक्षा {{time}} मा सकिन्छ",
+        "action": "समय तालिका हेर्नुहोस्"
+      },
+      "takePayment": {
+        "label": "भुक्तानी लिनुहोस्",
+        "figure": "आज {{n}}",
+        "none": "अहिलेसम्म छैन",
+        "caption": "नाम, रोल नम्बर वा अभिभावकको फोनले विद्यार्थी खोज्नुहोस्",
+        "action": "विद्यार्थी खोज्नुहोस्"
+      },
+      "collected": {
+        "action": "भुक्तानीहरू हेर्नुहोस्"
+      },
+      "overdue": {
+        "label": "म्याद नाघेको",
+        "invoices_one": "{{n}} बिल",
+        "invoices_other": "{{n}} बिल",
+        "over30": "{{invoices}}, {{n}} तीस दिनभन्दा बढी",
+        "action": "खाताहरू हेर्नुहोस्"
+      }
+    },
+    "needs": {
+      "title": "तपाईंले हेर्नुपर्ने",
+      "loading": "तपाईंले हेर्नुपर्ने कुरा जाँच्दै",
+      "classes_one": "{{n}} कक्षाको हाजिरी लिइएको छैन",
+      "classes_other": "{{n}} कक्षाको हाजिरी लिइएको छैन",
+      "classAttendance": "{{name}} को हाजिरी लिइएको छैन",
+      "signIns_one": "{{n}} कर्मचारी लगइन गर्न सक्दैनन्",
+      "signIns_other": "{{n}} कर्मचारी लगइन गर्न सक्दैनन्",
+      "examResults_one": "{{n}} परीक्षाको नतिजा प्रकाशित गर्न तयार",
+      "examResults_other": "{{n}} परीक्षाको नतिजा प्रकाशित गर्न तयार",
+      "draftInvoices_one": "{{n}} बिल अझै जारी भएको छैन",
+      "draftInvoices_other": "{{n}} बिल अझै जारी भएको छैन"
+    },
+    "day": {
+      "title": "तपाईंको दिन",
+      "classTitle": "{{name}} · {{subject}}",
+      "free": "खाली घण्टी",
+      "taken": "लिइयो",
+      "next": "अर्को",
+      "notTaken": "लिइएन"
     }
   },
   "homeV2": {
