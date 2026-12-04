@@ -20,7 +20,7 @@ The screens behind [`../../edforge-phone-experience.md`](../../edforge-phone-exp
 
 ## Boards
 
-`P` is the phase in the spec's §8 and the matching sub-issue of #756.
+`P` is the phase in the spec's §8 and the matching sub-issue of #756. Issues: P0 #758, P1 #759, P2 #760, P3 #761, P4 #762, P5 #763, P6 #764, P7 #765, P8 #766, P9 #767, P10 #768.
 
 | ID | Board | Who | Route | PNG | P |
 | --- | --- | --- | --- | --- | --- |

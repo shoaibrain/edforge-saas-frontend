@@ -369,21 +369,21 @@ Reuse these; extend them, and do not fork them.
 
 ## 8. Phases
 
-One sub-issue of #756 per phase. P0 comes first. P1 and P2 can run in parallel after it. P3 to P8 need P0 and P1; P5, P7 and P8 also need P4. P9 runs last over everything; P10 is design work and can start any time.
+One sub-issue of #756 per phase; each issue is the full brief for its phase. P0 comes first. P1 and P2 can run in parallel after it. P3 to P8 need P0 and P1; P5, P7 and P8 also need P4. P9 runs last over everything; P10 is design work and can start any time.
 
 | Phase | What | Needs | Done when |
 | --- | --- | --- | --- |
-| **P0** | Foundations: tokens (§3.1), the lean page frame and compact bar (§5), `ListToolbar` and the filter sheet anatomy, the Today card variant, avatar overlap | — | Primitives match §3 and have unit tests; contrast pairs pass in both themes; no desktop change |
-| **P1** | The dock: `deriveDock` with a test per row of §4.2; glass capsule, levels, badges, account circle, module switcher, scroll condense, press and hold, reduced motion | P0 | D1 to D6 and D8 match; the dock unit tests cover every persona × route row |
-| **P2** | Account sheet and Settings regrouping | P0 | A4 matches; setup pages open from it; "Switch" only with more than one school |
-| **P3** | Today per role | P0, P1 | T1 to T5 match; T-1, T-3, T-4 and T-7 are closed |
-| **P4** | One data view on all nine lists | P0, P1 | L1 to L4 match; every list in §6.5 has its groups; the empty state works |
-| **P5** | Academics: overview, lists per role, the section sheet removed | P1, P4 | A1 to A3, A5 and A6 match; A-1, C-2, E-2, SH-3, SH-4 and CU-1 are closed |
-| **P6** | Pushed screen pattern on the classroom | P1 | D7 matches; no blank frame (SH-5); toasts clear the bar (SH-6) |
-| **P7** | Finance | P1, P4 | F1 to F3 and D5 match; F-2 is closed |
-| **P8** | People | P1, P4 | E1 and E2 match; PE-1 leads Needs you; no "Coming soon" |
-| **P9** | Parity, dark mode, accessibility, Nepali | P1 to P8 | Every board compared in light and dark (§10); VoiceOver pass; 44 pt; reduced motion and transparency; `ne` strings fit |
-| **P10** | Student and parent portals: design round 2 | — | The owner approves new boards; then build issues are filed |
+| **P0** (#758) | Foundations: tokens (§3.1), the lean page frame and compact bar (§5), `ListToolbar` and the filter sheet anatomy, the Today card variant, avatar overlap | — | Primitives match §3 and have unit tests; contrast pairs pass in both themes; no desktop change |
+| **P1** (#759) | The dock: `deriveDock` with a test per row of §4.2; glass capsule, levels, badges, account circle, module switcher, scroll condense, press and hold, reduced motion | P0 | D1 to D6 and D8 match; the dock unit tests cover every persona × route row |
+| **P2** (#760) | Account sheet and Settings regrouping | P0 | A4 matches; setup pages open from it; "Switch" only with more than one school |
+| **P3** (#761) | Today per role | P0, P1 | T1 to T5 match; T-1, T-3, T-4 and T-7 are closed |
+| **P4** (#762) | One data view on all nine lists | P0, P1 | L1 to L4 match; every list in §6.5 has its groups; the empty state works |
+| **P5** (#763) | Academics: overview, lists per role, the section sheet removed | P1, P4 | A1 to A3, A5 and A6 match; A-1, C-2, E-2, SH-3, SH-4 and CU-1 are closed |
+| **P6** (#764) | Pushed screen pattern on the classroom | P1 | D7 matches; no blank frame (SH-5); toasts clear the bar (SH-6) |
+| **P7** (#765) | Finance | P1, P4 | F1 to F3 and D5 match; F-2 is closed |
+| **P8** (#766) | People | P1, P4 | E1 and E2 match; PE-1 leads Needs you; no "Coming soon" |
+| **P9** (#767) | Parity, dark mode, accessibility, Nepali | P1 to P8 | Every board compared in light and dark (§10); VoiceOver pass; 44 pt; reduced motion and transparency; `ne` strings fit |
+| **P10** (#768) | Student and parent portals: design round 2 | — | The owner approves new boards; then build issues are filed |
 
 ## 9. Decisions for the owner
 
