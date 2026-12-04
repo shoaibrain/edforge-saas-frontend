@@ -1,7 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
-  - "types/packages/*"
 
 # Supply-chain hardening (pnpm ≥ 10.16 + 10.26)
 # Refuses to install any npm version younger than 7 days (10080 minutes).
@@ -26,4 +25,3 @@ allowBuilds:
   esbuild: true        # registers native platform binary; vite depends on it
   msw: true            # copies mockServiceWorker.js into the project; needed for browser request mocking
   core-js: false       # postinstall prints a funding banner only; no functional impact
-  es5-ext: false       # postinstall prints a sponsorship banner only; no functional impact
