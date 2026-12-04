@@ -192,4 +192,9 @@ describe('phone experience tokens (#756 §3.1)', () => {
     expect(ROOT['brand-gradient']).toBe('linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #3f8e94 100%)')
     expect(block('.dark')['brand-gradient']).toBeUndefined()
   })
+
+  it('the dark badge is #CA4D46, the closest shade to the board that keeps white text at 4.5:1 (owner, #758)', () => {
+    expect(rgb(THEMES.dark, 'badge-bg')).toEqual([0xca, 0x4d, 0x46])
+    expect(contrast([255, 255, 255], rgb(THEMES.dark, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
+  })
 })
