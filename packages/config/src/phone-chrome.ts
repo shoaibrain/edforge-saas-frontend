@@ -17,11 +17,6 @@
  * handler that changes between renders is swapped in place without telling
  * the listeners: only what the dock draws (label, icon, enabled) notifies.
  *
- * A pushed screen also declares its primary action and at most one secondary
- * here (#756 §4.2), so the dock can show them without knowing the screen. A
- * handler that changes between renders is swapped in place without telling
- * the listeners: only what the dock draws (label, icon, enabled) notifies.
- *
  * State lives on `globalThis`, so the shell and every remote see one stack
  * even if a remote ever bundles its own copy of this module.
  */
