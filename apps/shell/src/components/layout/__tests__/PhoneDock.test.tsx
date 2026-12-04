@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   canGoBack: false,
 }))
 const router = vi.hoisted(() => ({ go: vi.fn(), navigate: vi.fn(), back: vi.fn(), preload: vi.fn() }))
+const trip = vi.hoisted(() => ({ returnToAccount: vi.fn((_path: string) => false) }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, onClick, ...rest }: { to: string; children: ReactNode; onClick?: (e: MouseEvent) => void }) => (
@@ -49,8 +50,9 @@ vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.coun
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
 vi.mock('../PhoneAccountSheet', () => ({
-  PhoneAccountSheet: ({ open, label }: { open: boolean; label: string }) => (open ? <div role="dialog" aria-label={label} /> : null),
+  PhoneAccountSheet: ({ open, label }: { open: boolean; label: string }) => (open ? <div role="dialog" aria-label={label} /> : <div data-account-sheet="" hidden />),
 }))
+vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<object>()), returnToAccount: trip.returnToAccount }))
 
 import { TabBar } from '../TabBar'
 import { PhoneDock } from '../PhoneDock'
@@ -346,6 +348,36 @@ describe('Pushed', () => {
     chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take, enabled: false } })
     renderDock()
     expect(screen.getByRole('button', { name: 'Take attendance' })).toBeDisabled()
+  })
+})
+
+describe('The account sheet is there on every level (#760)', () => {
+  it.each([
+    ['Level 1', '/home', {}],
+    ['Level 2', '/academics', {}],
+    ['pushed', '/academics/setup/periods', {}],
+    ['hidden', '/finance/payments/record', {}],
+  ])('%s keeps one sheet mounted, so a set-up row or "‹ Account" can open it', (_level, path, search) => {
+    at(path, ADMIN, { search })
+    renderDock()
+    expect(document.querySelectorAll('[data-account-sheet]')).toHaveLength(1)
+  })
+
+  it('on the sheet’s trip, the pushed dock’s back is "‹ Account": the opener with the sheet, not history', () => {
+    at('/academics/setup/periods', ADMIN, { canGoBack: true })
+    trip.returnToAccount.mockReturnValueOnce(true)
+    renderDock()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(trip.returnToAccount).toHaveBeenCalledWith('/academics/setup/periods')
+    expect(router.back).not.toHaveBeenCalled()
+    expect(router.navigate).not.toHaveBeenCalled()
+  })
+
+  it('reached any other way, a setup page goes back through history', () => {
+    at('/academics/setup/periods', ADMIN, { canGoBack: true })
+    renderDock()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(router.back).toHaveBeenCalledTimes(1)
   })
 })
 

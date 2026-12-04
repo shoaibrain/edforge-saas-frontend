@@ -25,6 +25,7 @@ import { IconChip, Sheet, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
+import { returnToAccount } from '@edforge/config/account-sheet'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
@@ -39,6 +40,11 @@ import type { NavItemGroup } from '../../config/sidebar-modules'
 import { PhoneAccountSheet } from './PhoneAccountSheet'
 
 const NO_GROUPS: NavItemGroup[] = []
+
+interface AccountControl {
+  open: boolean
+  onOpen: () => void
+}
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
 const CIRCLE = cn('ef-glass ef-glass-edge pointer-events-auto grid h-13.5 w-13.5 flex-none place-items-center rounded-full shadow-[var(--shadow-float)]', FOCUS)
 /** No callout or text selection on a long press; the menu is suppressed per element. */
@@ -252,31 +258,27 @@ function Capsule({ label, tabs, activeId, condensed, expand, children }: {
 }
 
 /** The account circle: the person's initials; it opens the account sheet (settings, school, sign out). */
-function AccountCircle({ condensed }: { condensed: boolean }) {
+/** The account circle: it opens the one account sheet the dock keeps mounted (see `PhoneDock`). */
+function AccountCircle({ condensed, account }: { condensed: boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
-  const [open, setOpen] = useState(false)
   if (!user) return null
-  const name = user.displayName || user.name
   return (
-    <>
-      <button
-        type="button"
-        aria-label={t('tabBar.account')}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-hidden={condensed || undefined}
-        tabIndex={condensed ? -1 : undefined}
-        data-condensed={condensed || undefined}
-        onClick={() => setOpen(true)}
-        className={cn(CIRCLE, 'ef-dock-account ml-auto')}
-      >
-        <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]">
-          {monogramOf(name)}
-        </span>
-      </button>
-      <PhoneAccountSheet open={open} onClose={() => setOpen(false)} label={t('userMenu.label', { name })} />
-    </>
+    <button
+      type="button"
+      aria-label={t('tabBar.account')}
+      aria-haspopup="dialog"
+      aria-expanded={account.open}
+      aria-hidden={condensed || undefined}
+      tabIndex={condensed ? -1 : undefined}
+      data-condensed={condensed || undefined}
+      onClick={account.onOpen}
+      className={cn(CIRCLE, 'ef-dock-account ml-auto')}
+    >
+      <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]">
+        {monogramOf(user.displayName || user.name)}
+      </span>
+    </button>
   )
 }
 
@@ -394,7 +396,13 @@ function PushedDock({ parent }: { parent: string }) {
   const chrome = usePhoneChrome()
   const primary = chrome?.chrome === 'pushed' ? chrome.primaryAction : undefined
   const secondary = chrome?.chrome === 'pushed' ? chrome.secondaryAction : undefined
-  const back = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: parent }))
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // On the account sheet's trip the dock's back is the page's "‹ Account": the opener, with the sheet again (#760).
+  const back = () => {
+    if (returnToAccount(pathname)) return
+    if (router.history.canGoBack()) router.history.back()
+    else void navigate({ to: parent })
+  }
   return (
     <>
       <button type="button" aria-label={t('dock.back')} onClick={back} className={cn(CIRCLE, 'text-[rgb(var(--text-primary))]')}>
@@ -441,7 +449,7 @@ function PushedDock({ parent }: { parent: string }) {
 }
 
 /** Students and parents: their portal tabs, More, and the account circle, in the same glass. */
-function PortalDock({ pathname, condensed, expand }: { pathname: string; condensed: boolean; expand: () => void }) {
+function PortalDock({ pathname, condensed, expand, account }: { pathname: string; condensed: boolean; expand: () => void; account: AccountControl }) {
   const { t } = useTranslation('nav')
   const { tabs, more, layout } = useTabLayout(MAX_TABS - 1)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -467,7 +475,7 @@ function PortalDock({ pathname, condensed, expand }: { pathname: string; condens
           </button>
         )}
       </Capsule>
-      <AccountCircle condensed={condensed} />
+      <AccountCircle condensed={condensed} account={account} />
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={t('tabBar.more')} padded={false}>
         <ul className="pb-2">
           {more.map((item) => {
@@ -514,8 +522,15 @@ export function PhoneDock() {
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
   const [condensed, expand] = useDockCondensed(keeps, pathname)
+  // One account sheet on every level, hidden dock included: a module's set-up row and a setup
+  // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
+  const [accountOpen, setAccountOpen] = useState(false)
+  const account = useMemo<AccountControl>(() => ({ open: accountOpen, onOpen: () => setAccountOpen(true) }), [accountOpen])
+  const sheet = user ? (
+    <PhoneAccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} label={t('userMenu.label', { name: user.displayName || user.name })} />
+  ) : null
 
-  if (model.level === 'hidden') return null
+  if (model.level === 'hidden') return sheet
 
   const views = (places: DockPlace[]): TabView[] => places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))
 
@@ -527,7 +542,7 @@ export function PhoneDock() {
       {model.level === 'root' && (
         <>
           <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} condensed={condensed} expand={expand} />
-          <AccountCircle condensed={condensed} />
+          <AccountCircle condensed={condensed} account={account} />
         </>
       )}
       {model.level === 'module' && (
@@ -543,7 +558,8 @@ export function PhoneDock() {
         </>
       )}
       {model.level === 'pushed' && <PushedDock parent={model.parent} />}
-      {model.level === 'portal' && <PortalDock pathname={pathname} condensed={condensed} expand={expand} />}
+      {model.level === 'portal' && <PortalDock pathname={pathname} condensed={condensed} expand={expand} account={account} />}
+      {sheet}
     </div>
   )
 }
