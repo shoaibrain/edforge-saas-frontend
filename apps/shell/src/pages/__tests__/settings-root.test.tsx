@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { setPhone, resetViewport } from '../../../../../test-utils/phone'
+import { setPhone, setLandscapePhone, resetViewport } from '../../../../../test-utils/phone'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
@@ -110,6 +110,13 @@ describe('Settings root — phone', () => {
     for (const gone of ['/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/settings/school/year', '/finance/configuration/fee-structures']) {
       expect(hrefs).not.toContain(gone)
     }
+  })
+
+  it('held sideways, the school year stays in Settings: only portrait moves it to the account sheet (#760)', () => {
+    state.layout = 'phone-landscape'
+    setLandscapePhone()
+    renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
+    expect(rowLinks().map((a) => a.getAttribute('href'))).toContain('/settings/school/year')
   })
 
   it('opens with the person, shows live previews, and flags two-step off', () => {
