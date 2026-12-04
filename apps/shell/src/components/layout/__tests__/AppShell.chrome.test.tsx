@@ -1,13 +1,13 @@
 /**
  * The shell honours the chrome a page declares (#717 plan §1.3, constraint
- * C1): a root page gets the root header with its caption, title and trailing
- * action; a pushed page draws its own bar and the shell header goes; a page
+ * C1): a root page gets the lean root header with its title and trailing
+ * action, under the glass compact bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
  * with a bottom bar hides the tab bar. A page that declares nothing keeps
  * today's header.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
@@ -82,7 +82,7 @@ describe('AppShell phone chrome', () => {
     expect(tabBar()).toBeInTheDocument()
   })
 
-  it('a root page gets its caption, its title as the h1 and its trailing action at the top of the page, with no avatar', () => {
+  it('a root page gets its title as the h1 and its trailing action at the top of the page, with no caption and no avatar', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083" trailing={<button type="button">Take a payment</button>}>
@@ -92,7 +92,7 @@ describe('AppShell phone chrome', () => {
     )
     const header = pageTop()
     expect(document.querySelectorAll('header')).toHaveLength(1)
-    expect(within(header).getByText('Hillside School · year 2083')).toBeInTheDocument()
+    expect(screen.queryByText('Hillside School · year 2083')).not.toBeInTheDocument()
     expect(within(header).getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument()
     // On a module's section root, the title opens the section sheet.
     expect(within(header).getByRole('button', { name: /^Finance sections, now Finance/ })).toHaveAttribute('aria-haspopup', 'dialog')
@@ -101,6 +101,57 @@ describe('AppShell phone chrome', () => {
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(tabBar()).toBeInTheDocument()
+  })
+
+  it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
+    render(
+      <AppShell>
+        <MobilePageFrame chrome="root" title="Finance">
+          <p>overview</p>
+        </MobilePageFrame>
+      </AppShell>,
+    )
+    expect(within(pageTop()).getByRole('button', { name: /^Finance sections/ })).toHaveClass('text-[1.75rem]', 'leading-[2.125rem]', 'font-bold', 'tracking-[-0.02em]')
+    const main = screen.getByRole('main')
+    const bars = main.querySelectorAll('[data-compact-bar]')
+    expect(bars).toHaveLength(1)
+    const bar = bars[0] as HTMLElement
+    expect(bar.compareDocumentPosition(pageTop()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bar).toHaveAttribute('data-collapsed', 'false')
+    expect(bar).not.toHaveClass('ef-glass')
+    act(() => {
+      main.scrollTop = 28
+      main.dispatchEvent(new Event('scroll'))
+    })
+    expect(bar).toHaveAttribute('data-collapsed', 'false')
+    act(() => {
+      main.scrollTop = 29
+      main.dispatchEvent(new Event('scroll'))
+    })
+    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    expect(bar).toHaveClass('ef-glass', 'ef-glass-hairline')
+    expect(within(bar).getByText('Finance')).toHaveClass('opacity-100')
+  })
+
+  it('above a root page’s sticky toolbar the bar keeps its glass but drops its hairline (L4)', () => {
+    render(
+      <AppShell>
+        <MobilePageFrame chrome="root" title="Students" accessory={<input aria-label="Search students" />}>
+          <p>list</p>
+        </MobilePageFrame>
+      </AppShell>,
+    )
+    const main = screen.getByRole('main')
+    act(() => {
+      main.scrollTop = 120
+      main.dispatchEvent(new Event('scroll'))
+    })
+    const bar = main.querySelector('[data-compact-bar]') as HTMLElement
+    expect(bar).toHaveClass('ef-glass')
+    expect(bar).not.toHaveClass('ef-glass-hairline')
+    const toolbar = main.querySelector('[data-accessory]') as HTMLElement
+    expect(toolbar).toHaveAttribute('data-stuck', 'true')
+    expect(toolbar).toHaveClass('ef-glass', 'ef-glass-hairline')
   })
 
   it('a pushed page draws its own bar: the shell header goes, the tab bar stays', () => {

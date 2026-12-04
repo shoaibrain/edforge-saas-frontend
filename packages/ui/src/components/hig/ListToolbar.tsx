@@ -1,0 +1,122 @@
+/**
+ * ListToolbar — the one data view's toolbar for every phone list (#756 §6.5,
+ * boards L1 to L4): the search field (flex 1, 44 high) with a 44 × 44 filter
+ * button beside it, and the applied filters as removable chips below. With
+ * filters on, the button turns tint-soft and carries a count badge in the
+ * tint. Pass it as MobilePageFrame's `accessory`: the frame makes it stick
+ * under the compact bar and gives it the glass and the hairline when stuck.
+ *
+ * ListFilterEmpty is the list's honest empty state when filters leave nothing
+ * (L3): "No {list} match these filters" and "Clear filters". It never goes blank.
+ */
+import { SlidersHorizontal } from 'lucide-react'
+import { cn, focusRing } from '../../utils'
+import { RemovableFilterChips, type RemovableChip } from '../page-kit/FilterChips'
+import { SearchBar, type SearchBarProps } from './SearchBar'
+import { useHigLabels } from './labels'
+
+export interface ListToolbarProps {
+  /** The list's name in running text, lower case and plural: "students". Fills "Search {list}". */
+  listName: string
+  /** The committed search text. */
+  search: string
+  /** Called after the SearchBar's debounce. */
+  onSearch: (value: string) => void
+  /** Overrides "Search {list}" when the list searches something more specific. */
+  placeholder?: string
+  inputMode?: SearchBarProps['inputMode']
+  debounceMs?: number
+  minChars?: number
+  /** The applied filters, one chip each (see `appliedFilters`). */
+  chips: readonly RemovableChip[]
+  onRemoveChip: (id: string) => void
+  /** Opens the FilterSheet. */
+  onOpenFilters: () => void
+  className?: string
+}
+
+export function ListToolbar({
+  listName,
+  search,
+  onSearch,
+  placeholder,
+  inputMode,
+  debounceMs,
+  minChars,
+  chips,
+  onRemoveChip,
+  onOpenFilters,
+  className,
+}: ListToolbarProps) {
+  const labels = useHigLabels()
+  const count = chips.length
+  return (
+    <div className={cn('flex flex-col', className)}>
+      <div className="flex items-center gap-2">
+        <SearchBar
+          value={search}
+          onChange={onSearch}
+          placeholder={placeholder ?? labels.searchList(listName)}
+          inputMode={inputMode}
+          debounceMs={debounceMs}
+          minChars={minChars}
+          className="min-w-0 flex-1"
+        />
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={count > 0 ? labels.filtersOn(count) : labels.filters}
+          data-filters-on={count > 0 ? 'true' : 'false'}
+          onClick={onOpenFilters}
+          className={cn(
+            'relative grid h-11 w-11 flex-none place-items-center rounded-xl border-0',
+            count > 0
+              ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+              : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+            focusRing,
+          )}
+        >
+          <SlidersHorizontal aria-hidden="true" strokeWidth={2.2} className="h-5 w-5" />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -end-[5px] -top-1.25 h-4.5 min-w-4.5 rounded-[9px] bg-[rgb(var(--tint))] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums text-[rgb(var(--background-secondary))] shadow-[0_0_0_2px_rgb(var(--background-primary))]"
+            >
+              {count}
+            </span>
+          )}
+        </button>
+      </div>
+      <RemovableFilterChips
+        chips={chips}
+        onRemove={onRemoveChip}
+        removeLabel={labels.removeFilter}
+        label={labels.filters}
+        className="-mx-4 px-4"
+      />
+    </div>
+  )
+}
+
+export interface ListFilterEmptyProps {
+  /** The list's name in running text, lower case and plural: "classes". */
+  listName: string
+  onClear: () => void
+  className?: string
+}
+
+export function ListFilterEmpty({ listName, onClear, className }: ListFilterEmptyProps) {
+  const labels = useHigLabels()
+  return (
+    <div role="status" className={cn('mx-8 mt-12 text-center', className)}>
+      <p className="m-0 text-phone-body font-semibold leading-snug text-[rgb(var(--text-primary))]">{labels.noMatches(listName)}</p>
+      <button
+        type="button"
+        onClick={onClear}
+        className={cn('mt-3 h-11 rounded-[22px] border-0 bg-[rgb(var(--tint-soft))] px-4.5 text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]', focusRing)}
+      >
+        {labels.clearFilters}
+      </button>
+    </div>
+  )
+}

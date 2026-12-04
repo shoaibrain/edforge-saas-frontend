@@ -12,11 +12,26 @@
  * The shell also registers the element its root header keeps for the page's
  * trailing action, so the page can portal into it.
  *
+ * A pushed screen also declares its primary action and at most one secondary
+ * here (#756 §4.2), so the dock can show them without knowing the screen. A
+ * handler that changes between renders is swapped in place without telling
+ * the listeners: only what the dock draws (label, icon, enabled) notifies.
+ *
  * State lives on `globalThis`, so the shell and every remote see one stack
  * even if a remote ever bundles its own copy of this module.
  */
+import type { ComponentType } from 'react'
 
 export type PhoneChromeKind = 'root' | 'pushed'
+
+export interface PhoneChromeAction {
+  /** What the action does, in plain words: "Take attendance". Also the secondary circle's accessible name. */
+  label: string
+  icon?: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+  onPress: () => void
+  /** @default true */
+  enabled?: boolean
+}
 
 export interface PhoneChrome {
   /** Absent: the shell keeps its own header for the route, as before C1. */
@@ -25,6 +40,12 @@ export interface PhoneChrome {
   /** The root header's line above the title: "Hillside School · year 2083". */
   caption?: string
   hideTabBar: boolean
+  /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
+  accessory?: boolean
+  /** Pushed screens: the one action the dock shows as its pill. */
+  primaryAction?: PhoneChromeAction
+  /** Pushed screens: at most one secondary action, a circle beside the pill. */
+  secondaryAction?: PhoneChromeAction
 }
 
 export interface PhoneChromeHandle {
@@ -54,8 +75,21 @@ function notify(): void {
   store().listeners.forEach((listener) => listener())
 }
 
+function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.label === b.label && a.icon === b.icon && (a.enabled ?? true) === (b.enabled ?? true)
+}
+
 function same(a: PhoneChrome, b: PhoneChrome): boolean {
-  return a.chrome === b.chrome && a.title === b.title && a.caption === b.caption && a.hideTabBar === b.hideTabBar
+  return (
+    a.chrome === b.chrome &&
+    a.title === b.title &&
+    a.caption === b.caption &&
+    a.hideTabBar === b.hideTabBar &&
+    (a.accessory ?? false) === (b.accessory ?? false) &&
+    sameAction(a.primaryAction, b.primaryAction) &&
+    sameAction(a.secondaryAction, b.secondaryAction)
+  )
 }
 
 export function publishPhoneChrome(value: PhoneChrome): PhoneChromeHandle {
@@ -64,9 +98,9 @@ export function publishPhoneChrome(value: PhoneChrome): PhoneChromeHandle {
   notify()
   return {
     update: (next) => {
-      if (same(entry.value, next)) return
+      const quiet = same(entry.value, next)
       entry.value = next
-      notify()
+      if (!quiet) notify()
     },
     release: () => {
       const { stack } = store()

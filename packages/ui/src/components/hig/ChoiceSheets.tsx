@@ -1,16 +1,18 @@
 /**
  * FilterSheet and PickerSheet — the two list sheets every module needs
- * (#717 spec §3.4, §10.5). Both are bottom sheets with full-bleed rows, a
- * check on the chosen option, and Android back closing them.
+ * (#717 spec §3.4, §10.5). Both are bottom sheets and Android back closes them.
  *
- * FilterSheet keeps a draft and calls `onApply` once with the whole thing, so
- * filtering costs one request per Apply, not per tap. PickerSheet picks one
- * value and closes (paper, class, leave type, opt-in fee).
+ * FilterSheet is the list data view's sheet (#756 §6.5, board L1): a grabber,
+ * "Reset · Filters · Done", each group a label over wrapping 44px chips, and
+ * "Show N results" with N counted live from the draft. It keeps a draft and
+ * calls `onApply` once with the whole thing (Done or Show), so filtering costs
+ * one request per apply, not per tap; the scrim and back close without
+ * applying. PickerSheet picks one value from full-bleed rows and closes
+ * (paper, class, leave type, opt-in fee).
  */
 import { useId, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
-import { cn, focusRingInset } from '../../utils'
-import { Button } from '../Button'
+import { cn, focusRing, focusRingInset } from '../../utils'
 import { Sheet } from '../Sheet'
 import { SearchBar } from './SearchBar'
 import { useHigLabels } from './labels'
@@ -86,18 +88,28 @@ export interface FilterSheetProps {
   title?: string
   sections: readonly FilterSheetSection[]
   value: Readonly<FilterValue>
-  /** Called once with the whole draft. */
+  /** Called once with the whole draft, by Done or "Show N results". */
   onApply: (value: FilterValue) => void
   /** The values Reset returns the draft to. @default {} */
   resetValue?: Readonly<FilterValue>
-  /** When known for the current draft, the button reads "Show 42 results". */
-  resultCount?: number
+  /**
+   * The results the draft would show: a number known for the current draft,
+   * or a function of the draft, so "Show N results" counts live as chips
+   * change. It must be the count the list will show (#756 §11).
+   */
+  resultCount?: number | ((draft: Readonly<FilterValue>) => number)
 }
+
+const CHIP = 'inline-flex h-11 items-center gap-1.5 rounded-[22px] border-0 px-4 text-phone-subhead font-medium'
+const CHIP_ON = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]'
+const CHIP_OFF = 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]'
+const SHEET_TEXT_BUTTON = 'h-11 rounded-lg border-0 bg-transparent px-2.5 text-phone-body text-[rgb(var(--tint))]'
 
 export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount }: FilterSheetProps) {
   const labels = useHigLabels()
   const [draft, setDraft] = useState<FilterValue>(() => ({ ...value }))
   const baseId = useId()
+  const heading = title ?? labels.filters
 
   // A fresh draft every time the sheet opens (state adjusted during render).
   const [wasOpen, setWasOpen] = useState(open)
@@ -120,54 +132,72 @@ export function FilterSheet({ open, onClose, title, sections, value, onApply, re
     onClose()
   }
 
+  const count = typeof resultCount === 'function' ? resultCount(draft) : resultCount
+
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={title ?? labels.filters}
+      ariaLabel={heading}
       padded={false}
+      bodyLayout="fill"
       closeOnBack
       closeLabel={labels.close}
-      footer={
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="lg" onClick={() => setDraft({ ...resetValue })}>
-            {labels.reset}
-          </Button>
-          <Button size="lg" className="flex-1" onClick={apply}>
-            {resultCount !== undefined ? labels.showResults(resultCount) : labels.apply}
-          </Button>
-        </div>
-      }
+      className={cn(
+        'max-h-[80dvh] [--sheet-max-h:80dvh] [--sheet-radius:28px] !bg-[rgb(var(--background-primary))]',
+        '[&_.ef-sheet-handle]:!mb-0.5 [&_.ef-sheet-handle]:!h-1.25 [&_.ef-sheet-handle]:!w-9 [&_.ef-sheet-handle]:!bg-[rgb(var(--separator))]',
+      )}
     >
-      <div className="flex flex-col gap-4 py-3">
+      <div className="flex flex-none items-center justify-between px-2">
+        <button type="button" onClick={() => setDraft({ ...resetValue })} className={cn(SHEET_TEXT_BUTTON, focusRingInset)}>
+          {labels.reset}
+        </button>
+        <h2 className="m-0 text-phone-body font-semibold text-[rgb(var(--text-primary))]">{heading}</h2>
+        <button type="button" onClick={apply} className={cn(SHEET_TEXT_BUTTON, 'font-semibold', focusRingInset)}>
+          {labels.done}
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-1">
         {sections.map((section) => {
           const headingId = `${baseId}-${section.id}`
           const selected = draft[section.id]
           const isChecked = (v: string) => (Array.isArray(selected) ? selected.includes(v) : selected === v)
           return (
-            <section key={section.id} aria-labelledby={headingId} className="flex flex-col">
-              <h3 id={headingId} className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+            <section key={section.id} aria-labelledby={headingId}>
+              <h3 id={headingId} className="m-0 mb-2 mt-3.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
                 {section.label}
               </h3>
-              <ul
-                role={section.type === 'single' ? 'radiogroup' : 'group'}
-                aria-labelledby={headingId}
-                className="m-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] p-0"
-              >
-                {section.options.map((option) => (
-                  <OptionRow
-                    key={option.value}
-                    option={option}
-                    role={section.type === 'single' ? 'radio' : 'checkbox'}
-                    checked={isChecked(option.value)}
-                    onSelect={() => toggle(section, option.value)}
-                  />
-                ))}
-              </ul>
-              {section.footer && <p className="m-0 px-4 pt-1.5 text-xs leading-snug text-[rgb(var(--text-tertiary))]">{section.footer}</p>}
+              <div role={section.type === 'single' ? 'radiogroup' : 'group'} aria-labelledby={headingId} className="flex flex-wrap gap-2">
+                {section.options.map((option) => {
+                  const on = isChecked(option.value)
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role={section.type === 'single' ? 'radio' : 'checkbox'}
+                      aria-checked={on}
+                      onClick={() => toggle(section, option.value)}
+                      className={cn(CHIP, on ? CHIP_ON : CHIP_OFF, focusRing)}
+                    >
+                      {on && <Check aria-hidden="true" strokeWidth={2.6} className="h-4 w-4 flex-none" />}
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
+              {section.footer && <p className="m-0 pt-1.5 text-xs leading-snug text-[rgb(var(--text-tertiary))]">{section.footer}</p>}
             </section>
           )
         })}
+      </div>
+      <div className="flex-none px-4 pb-[max(34px,var(--safe-bottom))] pt-4">
+        <button
+          type="button"
+          onClick={apply}
+          className={cn('h-13 w-full rounded-[26px] border-0 bg-[rgb(var(--tint))] text-phone-body font-semibold text-[rgb(var(--on-tint))] active:bg-[rgb(var(--tint-pressed))]', focusRing)}
+        >
+          {count !== undefined ? labels.showResults(count) : labels.apply}
+        </button>
       </div>
     </Sheet>
   )

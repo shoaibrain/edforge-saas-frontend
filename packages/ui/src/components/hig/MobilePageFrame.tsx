@@ -1,19 +1,24 @@
 /**
  * MobilePageFrame — the frame of every phone screen in a module
- * (#717 spec §3.1). On tablet and desktop it renders `desktopHeader` and the
- * children unchanged, so a module adopts it without touching its desktop
- * layout.
+ * (#717 spec §3.1, #756 §5). On tablet and desktop it renders `desktopHeader`
+ * and the children unchanged, so a module adopts it without touching its
+ * desktop layout.
  *
- * Phone: the grouped page background, an optional sticky 44px back row
- * ("‹ Students"), a 30px large title that scrolls away (its compact copy then
- * fades into the back row), a sticky accessory (search, segments), the content,
- * and the bottom bar (StickySaveBar) last. Bars inside it must not sit under an
- * ancestor with overflow or transform, or `sticky` stops working.
+ * Phone, upright (#756 §5, boards D3, D7, L4): the grouped page background;
+ * the glass compact bar (CompactBar), which on a pushed screen carries
+ * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
+ * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
+ * the bar; a sticky accessory (the list toolbar) that takes the glass and the
+ * hairline when stuck; the content; the bottom bar (StickySaveBar) last.
+ * A phone on its side keeps the 44px back row and the 30px title. Bars inside
+ * it must not sit under an ancestor with overflow or transform, or `sticky`
+ * stops working.
  *
  * `chrome` tells the shell which kind of screen this is (#717 plan §1.3), so a
- * page never shows the shell header above its own bar.
+ * page never shows the shell header above its own bar. A pushed screen also
+ * publishes its primary action, and at most one secondary, for the dock.
  */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft } from 'lucide-react'
 import {
@@ -21,11 +26,14 @@ import {
   publishPhoneChrome,
   subscribePhoneChrome,
   type PhoneChrome,
+  type PhoneChromeAction,
   type PhoneChromeHandle,
   type PhoneChromeKind,
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
-import { useIsPhone } from '../../hooks/useBreakpoint'
+import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { scrollContainerOf, useScrolledPast } from '../../hooks/useScrolledPast'
+import { CompactBar } from './CompactBar'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -84,6 +92,13 @@ export interface MobilePageFrameProps {
   state?: 'ready' | 'loading' | 'error'
   onRetry?: () => void
   errorTitle?: string
+  /**
+   * Pushed screens: the one action the dock shows as its pill ("Take
+   * attendance"), and at most one secondary circle. Published through
+   * `@edforge/config/phone-chrome`; the frame draws neither.
+   */
+  primaryAction?: PhoneChromeAction
+  secondaryAction?: PhoneChromeAction
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -112,6 +127,22 @@ function usePublishedChrome(value: PhoneChrome | null) {
   )
 }
 
+/** The compact bar fills with glass once the page scrolls past this (#756 §5). */
+export const COMPACT_BAR_THRESHOLD = 28
+
+/** True when `ref`'s element starts at the very top of its scroll container (no shell header above it). */
+function useAtScrollTop(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [atTop, setAtTop] = useState(true)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!enabled || !el) return
+    const container = scrollContainerOf(el)
+    const offset = el.getBoundingClientRect().top - (container?.getBoundingClientRect().top ?? 0) + (container?.scrollTop ?? 0)
+    setAtTop(offset < 1)
+  }, [ref, enabled])
+  return atTop
+}
+
 export function MobilePageFrame({
   title,
   chrome: chromeProp,
@@ -127,32 +158,51 @@ export function MobilePageFrame({
   state = 'ready',
   onRetry,
   errorTitle,
+  primaryAction,
+  secondaryAction,
   desktopHeader,
   className,
   children,
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
+  const portrait = useIsPhonePortrait()
   const labels = useHigLabels()
   const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const [collapsed, setCollapsed] = useState(false)
+  const topRef = useRef<HTMLSpanElement>(null)
+  const [collapsedRow, setCollapsedRow] = useState(false)
   const root = chrome === 'root'
+  const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
   usePublishedChrome(
     isPhone && (chrome !== undefined || hideTabBar !== undefined)
-      ? { chrome, title, caption, hideTabBar: hideTabBar ?? bottomBar !== undefined }
+      ? {
+          chrome,
+          title,
+          caption,
+          hideTabBar: hideTabBar ?? bottomBar !== undefined,
+          accessory: accessory !== undefined || undefined,
+          primaryAction: pushed ? primaryAction : undefined,
+          secondaryAction: pushed ? secondaryAction : undefined,
+        }
       : null,
   )
   // The shell's root header keeps a slot for `trailing` and shows the title as the h1.
   const slot = useSyncExternalStore(subscribePhoneChrome, getPhoneChromeSlot, () => null)
+  // Upright: one rule for the bar, the title and the toolbar (#756 §5). A root
+  // screen's title is in the shell header above the frame, so it measures the
+  // pane's own scroll; a frame that draws its title measures from its top.
+  const collapsed = useScrolledPast(topRef, COMPACT_BAR_THRESHOLD, root ? 'container' : 'element', isPhone && portrait)
+  const atTop = useAtScrollTop(topRef, isPhone && portrait && !root && !pushed)
 
+  // On its side the phone keeps the back row, whose compact title follows the large one.
   useEffect(() => {
     const el = titleRef.current
-    if (!isPhone || !large || !el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setCollapsed(!entry.isIntersecting), { threshold: 0 })
+    if (!isPhone || portrait || !large || !el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setCollapsedRow(!entry.isIntersecting), { threshold: 0 })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [isPhone, large])
+  }, [isPhone, portrait, large])
 
   if (!isPhone) {
     return (
@@ -160,6 +210,92 @@ export function MobilePageFrame({
         {desktopHeader}
         {children}
       </>
+    )
+  }
+
+  const body = (
+    <div className="flex flex-1 flex-col gap-5 px-4 pb-8 pt-3">
+      {state === 'error' ? (
+        <ErrorState
+          size="card"
+          title={errorTitle}
+          action={onRetry ? <Button variant="secondary" onClick={onRetry}>{labels.tryAgain}</Button> : undefined}
+        />
+      ) : state === 'loading' ? (
+        <div aria-busy="true" className="flex flex-col gap-3">
+          <span className="sr-only" role="status">
+            {labels.loading}
+          </span>
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} aria-hidden="true" className="h-15 animate-pulse rounded-xl bg-[rgb(var(--background-secondary))]" />
+          ))}
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  )
+
+  if (portrait) {
+    return (
+      <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
+        <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
+        {pushed ? (
+          <CompactBar title={title} collapsed={collapsed || !large} back={back} hairline={!accessory} trailing={trailing} />
+        ) : (
+          !root && large && <CompactBar title={title} collapsed={collapsed} overlay hairline={!accessory} />
+        )}
+
+        {root && slot ? (
+          trailing && createPortal(trailing, slot)
+        ) : pushed && large ? (
+          <div className="flex items-start gap-3 px-4 pt-1">
+            {leading && <div className="flex-none">{leading}</div>}
+            <div className="min-w-0 flex-1">
+              {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
+              <h1 ref={titleRef} className="m-0 mt-0.5 text-phone-title2 font-bold leading-8 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+                {title}
+              </h1>
+            </div>
+          </div>
+        ) : large ? (
+          <div
+            className={cn('flex items-start gap-3 px-4 pb-2', atTop ? 'pt-[calc(var(--safe-top)+4px)]' : 'pt-1')}
+          >
+            {leading && <div className="flex-none">{leading}</div>}
+            <div className="min-w-0 flex-1">
+              <h1 ref={titleRef} className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+                {title}
+              </h1>
+              {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
+            </div>
+            {trailing && <div className="flex-none pt-0.5">{trailing}</div>}
+          </div>
+        ) : (
+          <>
+            <h1 className="sr-only">{title}</h1>
+            {!pushed && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
+          </>
+        )}
+
+        {accessory && (
+          <div
+            data-accessory=""
+            data-stuck={collapsed ? 'true' : 'false'}
+            className={cn(
+              'sticky top-[calc(var(--safe-top)+44px)] z-20 px-4',
+              'transition-[background-color,box-shadow,padding] duration-200 ease-out motion-reduce:transition-none',
+              collapsed ? 'ef-glass ef-glass-hairline pb-2 pt-1.5' : 'pb-1 pt-0',
+            )}
+          >
+            {accessory}
+          </div>
+        )}
+
+        {body}
+
+        {bottomBar}
+      </div>
     )
   }
 
@@ -178,7 +314,7 @@ export function MobilePageFrame({
           className={cn(
             'sticky top-0 z-20 grid h-11 grid-cols-[1fr_auto_1fr] items-center bg-[rgb(var(--background-primary)/0.92)] px-1 backdrop-blur',
             'border-b transition-colors',
-            collapsed ? 'border-[rgb(var(--border-primary)/0.15)]' : 'border-transparent',
+            collapsedRow ? 'border-[rgb(var(--border-primary)/0.15)]' : 'border-transparent',
           )}
         >
           {back.href !== undefined ? (
@@ -204,7 +340,7 @@ export function MobilePageFrame({
             aria-hidden="true"
             className={cn(
               'max-w-[50vw] truncate text-base font-semibold text-[rgb(var(--text-primary))] transition-opacity motion-reduce:transition-none',
-              collapsed || !large ? 'opacity-100' : 'opacity-0',
+              collapsedRow || !large ? 'opacity-100' : 'opacity-0',
             )}
           >
             {title}
@@ -237,26 +373,7 @@ export function MobilePageFrame({
         <div className={cn('sticky z-10 bg-[rgb(var(--background-primary))] px-4 py-2', back && !root ? 'top-11' : 'top-0')}>{accessory}</div>
       )}
 
-      <div className="flex flex-1 flex-col gap-5 px-4 pb-8 pt-3">
-        {state === 'error' ? (
-          <ErrorState
-            size="card"
-            title={errorTitle}
-            action={onRetry ? <Button variant="secondary" onClick={onRetry}>{labels.tryAgain}</Button> : undefined}
-          />
-        ) : state === 'loading' ? (
-          <div aria-busy="true" className="flex flex-col gap-3">
-            <span className="sr-only" role="status">
-              {labels.loading}
-            </span>
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={i} aria-hidden="true" className="h-15 animate-pulse rounded-xl bg-[rgb(var(--background-secondary))]" />
-            ))}
-          </div>
-        ) : (
-          children
-        )}
-      </div>
+      {body}
 
       {bottomBar}
     </div>

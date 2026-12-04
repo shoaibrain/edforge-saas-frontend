@@ -3,7 +3,18 @@
  */
 
 import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+// The phone type scale (packages/theme base.css). Unknown to twMerge, it reads as a colour and gets dropped.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [
+        { text: ['phone-footnote', 'phone-subhead', 'phone-body', 'phone-title3', 'phone-title2', 'phone-title1', 'phone-figure'] },
+      ],
+    },
+  },
+})
 
 /**
  * Merge Tailwind CSS classes with clsx

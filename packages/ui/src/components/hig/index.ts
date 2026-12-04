@@ -17,9 +17,12 @@ export {
   type StatusChoiceTone,
 } from './StatusChoice'
 export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from './AvatarStack'
-export { TodayCard, type TodayCardProps, type TodayCardAction } from './TodayCard'
-export { MobilePageFrame, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
+export { TodayCard, TodayCardRow, PageDots, type TodayCardProps, type TodayCardAction, type TodayCardRowProps, type PageDotsProps } from './TodayCard'
+export { MobilePageFrame, COMPACT_BAR_THRESHOLD, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
+export { CompactBar, COMPACT_BAR_HEIGHT, type CompactBarProps, type CompactBarBack } from './CompactBar'
 export { SearchBar, type SearchBarProps } from './SearchBar'
+export { ListToolbar, ListFilterEmpty, type ListToolbarProps, type ListFilterEmptyProps } from './ListToolbar'
+export { applyFilters, appliedFilters, removeFilter, type AppliedFilter, type FilterMatchers } from './filters'
 export {
   FilterSheet,
   PickerSheet,
@@ -39,10 +42,10 @@ export {
 } from './FormSection'
 export { showHigToast, useHigToast, type HigToastOptions } from './toast'
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner'
-export { markColor, type AreaTone, type StatusTone, type MarkTone } from './tones'
+export { markColor, type AreaTone, type StatusTone, type MarkTone, type CrayonHue } from './tones'
 export { StatusSteps, type StatusStepsProps } from './StatusSteps'
 export { Meter, type MeterProps } from './Meter'
 export { Sparkline, type SparklineProps } from './Sparkline'
-export { AreaTile, type AreaTileProps } from './AreaTile'
+export { AreaTile, OverviewTile, StatTile, type AreaTileProps, type OverviewTileProps, type StatTileProps } from './AreaTile'
 export { useChartColors } from '../../hooks/useChartColors'
 export { lateSeverity, lateLabel, type LateSeverity, type LateLabelT } from '../../lib/severity'

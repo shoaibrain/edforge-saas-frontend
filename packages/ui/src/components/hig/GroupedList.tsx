@@ -1,12 +1,16 @@
 /**
  * GroupedList + ListRow — the inset grouped list of Settings, record details
- * and pickers (#717 spec §3.2). Values match the shipped Settings root so
- * module lists and Settings read as one app.
+ * and pickers (#717 spec §3.2). On a phone they take the phone experience's
+ * values (#756 §3.3): radius 16, rows min 52 (56 with a subtitle or an
+ * avatar), padding 8 / 14, a 0.5px hairline between rows, and a 30px
+ * crayon icon chip when the row names its tone. Tablet and desktop keep the
+ * shipped Settings values.
  */
 import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
+import { CRAYON_FILL, type CrayonHue } from './tones'
 
 // ---------------------------------------------------------------------------
 // GroupedList
@@ -55,8 +59,8 @@ export function GroupedList({
       )}
       <ul
         className={cn(
-          'm-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))] p-0',
-          variant === 'inset' && 'overflow-hidden rounded-xl',
+          'm-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))] p-0 phone:divide-y-[0.5px]',
+          variant === 'inset' && 'overflow-hidden rounded-xl phone:rounded-2xl',
         )}
       >
         {children}
@@ -152,6 +156,8 @@ export interface ListRowProps {
   subtitle?: ReactNode
   /** A monochrome lucide icon in the 32px neutral tile … */
   icon?: LucideIcon
+  /** … in a crayon chip instead (30px, radius 8, white 16px icon at stroke 2.2): Needs you, setup groups. */
+  iconTone?: CrayonHue
   /** … or an Avatar (initials or school photo) instead of the icon. */
   leading?: ReactNode
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
@@ -178,6 +184,7 @@ export function ListRow({
   title,
   subtitle,
   icon: Icon,
+  iconTone,
   leading,
   value,
   status,
@@ -202,12 +209,24 @@ export function ListRow({
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))]',
-          subtitle || disabledReason ? 'min-h-15' : 'min-h-12',
+          'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] phone:px-3.5',
+          subtitle || disabledReason ? 'min-h-15 phone:min-h-14' : leading ? 'min-h-12 phone:min-h-14' : 'min-h-12 phone:min-h-13',
           disabled && 'cursor-not-allowed',
         )}
       >
-        {Icon ? (
+        {Icon && iconTone ? (
+          <span
+            aria-hidden="true"
+            data-tone={iconTone}
+            className={cn(
+              /* allow-hardcoded-color: white icon on the saturated crayon chip in both themes, as AreaTile */
+              'grid h-7.5 w-7.5 flex-none place-items-center rounded-lg text-white',
+              CRAYON_FILL[iconTone],
+            )}
+          >
+            <Icon strokeWidth={2.2} className="h-4 w-4" />
+          </span>
+        ) : Icon ? (
           <span
             aria-hidden="true"
             className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
@@ -220,14 +239,14 @@ export function ListRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              'block text-base leading-snug',
+              'block text-base leading-snug phone:text-phone-subhead',
               selected && 'font-semibold text-[rgb(var(--tint-ink))]',
               destructive && 'text-[rgb(var(--state-danger-fg))]',
             )}
           >
             {title}
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{subtitle}</span>}
+          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote">{subtitle}</span>}
           {disabled && disabledReason && (
             <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
           )}
@@ -236,7 +255,7 @@ export function ListRow({
           <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
         )}
         {status && (
-          <StatusBadge tone={status.tone} size="sm" className="flex-none">
+          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
             {status.label}
           </StatusBadge>
         )}
