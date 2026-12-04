@@ -9,6 +9,9 @@ export function NotFound() {
   const { t: tCommon } = useTranslation('common')
   const { t: tNav } = useTranslation('nav')
   useEffect(endAppStart, [])
+  useEffect(() => {
+    document.title = `${t('notFound.title')} · EdForge`
+  }, [t])
 
   const handleGoBack = () => {
     if (window.history.length > 1) {

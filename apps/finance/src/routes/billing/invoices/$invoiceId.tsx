@@ -169,7 +169,7 @@ export default function InvoiceDetailPage() {
     <MobilePageFrame
       title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
       titleDisplay="hidden"
-      back={{ label: t('invoiceDetail.backToInvoices'), onPress: () => void navigate({ to: '/invoices' }) }}
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
     >
       <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
         {/* Back nav; on a phone the frame's back row does this */}

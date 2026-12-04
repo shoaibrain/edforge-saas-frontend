@@ -17,6 +17,14 @@ import type { AccountsSearch } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 
 type Who = 'owes' | 'all'
+/** Pre-primary grades first, in school order, then numbered grades in order. */
+const PRE = ['PG', 'NUR', 'ECD', 'LKG', 'UKG', 'PPC', 'PK', 'K']
+const gradeRank = (g: string) => {
+  const pre = PRE.indexOf(g.toUpperCase())
+  if (pre >= 0) return pre
+  return /^\d+$/.test(g) ? 100 + Number(g) : 1000
+}
+const byGrade = (a: string, b: string) => gradeRank(a) - gradeRank(b) || a.localeCompare(b)
 type Sort = 'balance' | 'name'
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -36,7 +44,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : who === 'owes' ? { hasOutstandingBalance: true } : {})
   const summary = useStudentAccountSummary(schoolId).data
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
-  const grades = useMemo(() => [...new Set(list.items.map((a) => a.gradeLevel).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [list.items])
+  const grades = useMemo(() => [...new Set(list.items.map((a) => a.gradeLevel).filter((g): g is string => !!g))].sort(byGrade), [list.items])
   const rows = useMemo(() => {
     const kept = grade ? list.items.filter((a) => a.gradeLevel === grade) : list.items
     return [...kept].sort((a, b) => (sort === 'name' ? nameOf(a).localeCompare(nameOf(b)) : b.balance - a.balance))
