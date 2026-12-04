@@ -4475,5 +4475,30 @@
       "failed_other": "{{count}} not in this school"
     },
     "error": "The assignment could not be saved. Try again."
+  },
+  "phoneLists": {
+    "payments": {
+      "list": "payments",
+      "method": "Method",
+      "cash": "Cash",
+      "bank": "Bank",
+      "cheque": "Cheque",
+      "online": "Online",
+      "day": "Day",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "invoices": {
+      "list": "invoices",
+      "status": "Status",
+      "issued": "Issued",
+      "draft": "Draft",
+      "overdue": "Overdue",
+      "month": "Month"
+    },
+    "accounts": {
+      "list": "accounts",
+      "grade": "Grade"
+    }
   }
 }

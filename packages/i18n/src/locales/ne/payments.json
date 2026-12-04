@@ -4475,5 +4475,30 @@
       "failed_other": "{{count}} यो विद्यालयमा छैनन्"
     },
     "error": "तोकाइ सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्।"
+  },
+  "phoneLists": {
+    "payments": {
+      "list": "भुक्तानी",
+      "method": "तरिका",
+      "cash": "नगद",
+      "bank": "बैंक",
+      "cheque": "चेक",
+      "online": "अनलाइन",
+      "day": "दिन",
+      "today": "आज",
+      "yesterday": "हिजो"
+    },
+    "invoices": {
+      "list": "बिल",
+      "status": "स्थिति",
+      "issued": "जारी",
+      "draft": "मस्यौदा",
+      "overdue": "म्याद नाघेको",
+      "month": "महिना"
+    },
+    "accounts": {
+      "list": "खाता",
+      "grade": "कक्षा"
+    }
   }
 }

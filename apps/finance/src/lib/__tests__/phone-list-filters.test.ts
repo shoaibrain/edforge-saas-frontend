@@ -1,0 +1,96 @@
+/**
+ * The Finance phone lists' filter groups (#762, spec §6.5): the groups each
+ * list offers, OR within a group and AND across groups, the count equal to
+ * the rows the list then shows, and older links read as chips.
+ */
+import { describe, expect, it } from 'vitest'
+import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
+import type { Invoice, Payment, StudentAccount } from '@edforge/types'
+import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups } from '../phone-list-filters'
+
+const t = (key: string) => key.split('.').pop() ?? key
+const ids = <T,>(groups: FilterGroup<T>[]) => filterSections(groups).map((s) => [s.id, s.options.map((o) => o.value)])
+const run = <T,>(rows: T[], groups: FilterGroup<T>[], value: FilterValue) => applyFilters(rows, value, filterMatchers(groups))
+
+const TZ = 'Asia/Kathmandu'
+const pay = (id: string, gateway: string, paidAt: string) => ({ id, gateway, paidAt, createdAt: `${paidAt}T05:00:00Z`, amount: 100, status: 'completed' }) as unknown as Payment
+
+describe('Payments', () => {
+  const rows = [pay('a', 'cash', '2026-11-22'), pay('b', 'bank_transfer', '2026-11-22'), pay('c', 'cheque', '2026-11-21'), pay('d', 'cash', '2026-11-20')]
+  const groups = (payments = rows, inView = (_: string) => true) => paymentGroups(t, { payments, timeZone: TZ, today: '2026-11-22', yesterday: '2026-11-21', inView })
+
+  it('Method (Cash, Bank, Cheque) · Day (Today, Yesterday); OR within, AND across', () => {
+    const g = groups()
+    expect(ids(g)).toEqual([
+      ['method', ['cash', 'bank_transfer', 'cheque']],
+      ['day', ['today', 'yesterday']],
+    ])
+    expect(run(rows, g, { method: ['cash', 'cheque'] }).map((p) => p.id)).toEqual(['a', 'c', 'd'])
+    expect(run(rows, g, { day: ['today', 'yesterday'] }).map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(run(rows, g, { method: ['cash', 'cheque'], day: ['today'] }).map((p) => p.id)).toEqual(['a'])
+  })
+
+  it('offers Online only when some came in online, and a day only when it is in the month on screen', () => {
+    expect(ids(groups([...rows, pay('e', 'esewa', '2026-11-22')]))[0][1]).toContain('online')
+    expect(ids(groups(rows, (day) => day.startsWith('2026-10')))).toEqual([['method', ['cash', 'bank_transfer', 'cheque']]])
+  })
+
+  it('reads a desktop method link as the Method chip, and the phone’s own filters first', () => {
+    expect(paymentFilters({ method: 'cheque' }, {})).toEqual({ method: ['cheque'] })
+    expect(paymentFilters({ method: 'cheque', filters: 'day:today' }, { day: ['today'] })).toEqual({ day: ['today'] })
+    expect(paymentFilters({}, {})).toEqual({})
+  })
+})
+
+const inv = (id: string, status: string, dueDate: string, amountDue: number) =>
+  ({ id, status, dueDate, issuedDate: '2026-10-01', amountDue, grandTotal: amountDue || 100, amountPaid: 0 }) as unknown as Invoice
+const NOV = { year: 2026, month: 11 }
+const DEC = { year: 2026, month: 12 }
+const JAN = { year: 2027, month: 1 }
+
+describe('Invoices', () => {
+  const rows = [inv('late', 'issued', '2026-11-10', 500), inv('open', 'partially_paid', '2026-12-10', 300), inv('draft', 'draft', '2026-12-15', 200), inv('paid', 'paid', '2026-11-01', 0)]
+  const g = invoiceGroups(t, { invoices: rows, months: [NOV, DEC, JAN], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
+
+  it('Status (Issued, Draft, Overdue) · Month (only months with invoices due, one at a time)', () => {
+    expect(ids(g)).toEqual([
+      ['status', ['issued', 'draft', 'overdue']],
+      ['month', ['2026-11', '2026-12']],
+    ])
+    expect(filterSections(g)[1].type).toBe('single')
+  })
+
+  it('Issued is open and not yet late, Overdue is late; OR within, AND across', () => {
+    expect(run(rows, g, { status: ['issued'] }).map((i) => i.id)).toEqual(['open'])
+    expect(run(rows, g, { status: ['overdue'] }).map((i) => i.id)).toEqual(['late'])
+    expect(run(rows, g, { status: ['issued', 'overdue', 'draft'] }).map((i) => i.id)).toEqual(['late', 'open', 'draft'])
+    expect(run(rows, g, { status: ['issued', 'draft'], month: '2026-12' }).map((i) => i.id)).toEqual(['open', 'draft'])
+    expect(run(rows, g, { month: '2026-11' }).map((i) => i.id)).toEqual(['late', 'paid'])
+  })
+
+  it('reads older links as chips: Late, Drafts, a status, a month', () => {
+    expect(invoiceFilters({ late: true, month: 'all' }, {})).toEqual({ status: ['overdue'] })
+    expect(invoiceFilters({ flag: 'drafts' }, {})).toEqual({ status: ['draft'] })
+    expect(invoiceFilters({ chip: 'open' }, {})).toEqual({ status: ['issued', 'overdue'] })
+    expect(invoiceFilters({ status: 'partially_paid', month: '2026-12' }, {})).toEqual({ status: ['issued'], month: '2026-12' })
+    expect(invoiceFilters({ late: true, filters: 'month:2026-11' }, { month: ['2026-11'] })).toEqual({ month: ['2026-11'] })
+  })
+})
+
+const account = (id: string, gradeLevel?: string) => ({ id, gradeLevel, balance: 100 }) as unknown as StudentAccount
+
+describe('Accounts', () => {
+  it('Grade from the loaded accounts, in school order, when there are two or more', () => {
+    const rows = [account('a', '10'), account('b', 'LKG'), account('c', '2'), account('d', '2'), account('e')]
+    const g = accountGroups(t, rows, (code) => `Grade ${code}`)
+    expect(ids(g)).toEqual([['grade', ['LKG', '2', '10']]])
+    expect(run(rows, g, { grade: ['2', 'LKG'] }).map((a) => a.id)).toEqual(['b', 'c', 'd'])
+    expect(ids(accountGroups(t, [account('a', '5'), account('b', '5')], String))).toEqual([])
+    expect(['UKG', '1', 'NUR'].sort(byGrade)).toEqual(['NUR', 'UKG', '1'])
+  })
+
+  it('reads a desktop grade link as the Grade chip', () => {
+    expect(accountFilters({ grade: '5' }, {})).toEqual({ grade: ['5'] })
+    expect(accountFilters({ grade: '5', filters: 'grade:6' }, { grade: ['6'] })).toEqual({ grade: ['6'] })
+  })
+})
