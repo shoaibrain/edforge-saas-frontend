@@ -20,7 +20,9 @@ import { tenantService } from '@/services/tenant.service'
 import { edOrgKeys } from '@/hooks/useEducationOrgs'
 import { orgLabelKeys } from '@/lib/settings/org-labels'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
+import { PABSON_NEW_SCHOOL, gradesInRange } from '@/lib/settings/archetype-options'
 import {
+  conflictField,
   transformWizardDataToDto,
   getDefaultGradeRange,
   getDefaultSchoolDays,
@@ -35,8 +37,8 @@ import { LocationContactStep } from './steps/LocationContactStep'
 import { OrganizationStep } from './steps/OrganizationStep'
 import { ReviewStep } from './steps/ReviewStep'
 
-/** Memoize on archetype and `t`: Zod schemas are rebuilt only when either changes. */
-function buildSchoolWizardSteps(archetype: string | null, t: Translate): WizardStep[] {
+/** Memoize on archetype, `t` and the codes in use: Zod schemas are rebuilt only when one changes. */
+function buildSchoolWizardSteps(archetype: string | null, t: Translate, takenCodes: readonly string[]): WizardStep[] {
   const labels = orgLabelKeys(archetype === 'PABSON')
   return [
     {
@@ -44,7 +46,7 @@ function buildSchoolWizardSteps(archetype: string | null, t: Translate): WizardS
       title: t('wizard.steps.basic.title'),
       description: t('wizard.steps.basic.description'),
       icon: Building2,
-      schema: makeBasicInfoSchema(archetype, t),
+      schema: makeBasicInfoSchema(archetype, t, takenCodes),
       component: BasicInfoStep,
     },
     {
@@ -131,6 +133,12 @@ function schoolToWizardData(school: SchoolResponseDto): Record<string, unknown> 
   }
 }
 
+const CONFLICT_MESSAGE = {
+  schoolCode: 'wizard.validation.schoolCodeTaken',
+  shortName: 'wizard.errors.shortNameTaken',
+  emisSchoolCode: 'wizard.errors.governmentIdTaken',
+} as const
+
 interface SchoolWizardProps {
   onCancel: () => void
   onSuccess: () => void
@@ -142,23 +150,28 @@ interface SchoolWizardProps {
 export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: SchoolWizardProps) {
   const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
-  const { resolvedSettings, workspaceConfirmedAt } = useShell()
+  const { resolvedSettings, workspaceConfirmedAt, availableSchools } = useShell()
   const { archetype } = useTenant()
   const queryClient = useQueryClient()
   const isEditMode = !!school
 
-  const steps = useMemo(() => buildSchoolWizardSteps(archetype, t), [archetype, t])
+  const takenCodes = useMemo(
+    () => (availableSchools ?? []).filter((s) => s.id !== school?.schoolId && s.code).map((s) => s.code),
+    [availableSchools, school?.schoolId],
+  )
+  const steps = useMemo(() => buildSchoolWizardSteps(archetype, t, takenCodes), [archetype, t, takenCodes])
 
   const initialData = useMemo(
     () => {
       if (school) {
         return schoolToWizardData(school)
       }
-      const defaultRange = getDefaultGradeRange('high')
+      const isPabson = archetype === 'PABSON'
+      const defaultRange = isPabson ? { start: PABSON_NEW_SCHOOL.gradeStart, end: PABSON_NEW_SCHOOL.gradeEnd } : getDefaultGradeRange('high')
       // PABSON schools are in Nepal, so the address form opens in Nepal's shape.
-      const defaultCountry = archetype === 'PABSON' ? 'NPL' : 'USA'
+      const defaultCountry = isPabson ? 'NPL' : 'USA'
       return {
-        schoolType: 'high',
+        schoolType: isPabson ? PABSON_NEW_SCHOOL.schoolType : 'high',
         'gradeRange.start': defaultRange.start,
         'gradeRange.end': defaultRange.end,
         'address.country': defaultCountry,
@@ -171,13 +184,27 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
     [initialLeaId, school, archetype, resolvedSettings.calendarSystem],
   )
 
+  // The server enables every catalog grade between the first and last, Pre-K and Kindergarten included; a PABSON school keeps only its own.
+  const keepArchetypeGrades = async (created: unknown, range: { start: string; end: string } | undefined) => {
+    const schoolId = (created as { schoolId?: string; id?: string } | undefined)?.schoolId ?? (created as { id?: string } | undefined)?.id
+    if (archetype !== 'PABSON' || !schoolId || !range) return
+    const grades = gradesInRange(archetype, range.start, range.end)
+    if (grades.length === 0) return
+    try {
+      await tenantService.patchSchoolGradeLevels(schoolId, { enabledGradeLevels: grades })
+    } catch {
+      toast.warning(t('wizard.toasts.gradesNotTrimmed'))
+    }
+  }
+
   const handleSubmit = async (data: Record<string, unknown>): Promise<void | WizardSubmitResult> => {
     try {
       const dto = transformWizardDataToDto(data)
       if (isEditMode && school) {
         await tenantService.updateSchool(school.schoolId, dto)
       } else {
-        await tenantService.createSchool(dto)
+        const created = await tenantService.createSchool(dto)
+        await keepArchetypeGrades(created, dto.gradeRange)
       }
       // The school switcher reads ['schools', tenantId]; the Organization page reads the hierarchy.
       queryClient.invalidateQueries({ queryKey: ['schools', user?.tenantId] })
@@ -188,6 +215,13 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
       const errorData = (error as { response?: { data?: Record<string, unknown> } })?.response?.data
       // The identity service sends this code as `errorCode`, not `code`.
       const errorCode = readApiError(error).code ?? errorData?.errorCode
+
+      const conflict = conflictField((error as { response?: { status?: number } })?.response?.status, errorCode)
+      if (conflict) {
+        const msg = t(CONFLICT_MESSAGE[conflict])
+        toast.error(msg)
+        return { serverErrors: { [conflict]: msg }, targetStepIndex: STEP_INDEX_BASIC }
+      }
 
       if (errorCode === 'EMIS_CODE_REQUIRED') {
         const msg = t('wizard.validation.governmentIdRequired')

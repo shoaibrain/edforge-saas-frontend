@@ -23,6 +23,7 @@ import type { SchoolStatus } from '@edforge/types'
 import { monthTitle, monthsBetween, type CalendarSystem } from '@/components/calendar'
 import { DeleteDialog, StatusDialog, statusChoices, useDeleteSchool, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
 import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
+import { inSetupOrder } from '@/lib/settings/activation-order'
 import { termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
@@ -181,8 +182,9 @@ function ThisYear({ school, schoolId }: { school: SchoolRecord; schoolId: string
   )
 }
 
-function GetItReady({ schoolId, isAdmin }: { schoolId: string; isAdmin: boolean }) {
+function GetItReady({ schoolId, name, isAdmin }: { schoolId: string; name: string; isAdmin: boolean }) {
   const { t } = useTranslation('settings')
+  const [confirming, setConfirming] = useState(false)
   const language = useLanguage()
   const navigate = useNavigate()
   const requirements = useQuery({
@@ -191,7 +193,7 @@ function GetItReady({ schoolId, isAdmin }: { schoolId: string; isAdmin: boolean 
     staleTime: 30 * 1000,
   })
   const activate = useSchoolStatusMove(schoolId)
-  const steps = (requirements.data?.requirements ?? []).map((r) => ({ key: r.key, done: r.met === true }))
+  const steps = inSetupOrder(requirements.data?.requirements ?? []).map((r) => ({ key: r.key, done: r.met === true }))
   const label = (key: string) => t(`schoolProfile.requirements.${key in REQUIREMENT_STEP ? key : 'other'}`)
   const next = steps.find((s) => !s.done)
   const done = steps.filter((s) => s.done).length
@@ -200,7 +202,7 @@ function GetItReady({ schoolId, isAdmin }: { schoolId: string; isAdmin: boolean 
     <div className="flex flex-col gap-3">
       <GroupedList
         header={t('schoolPages.overview.ready.title')}
-        footer={t('schoolPages.overview.ready.sub', { done: localDigits(String(done), language), total: localDigits(String(steps.length), language) })}
+        footer={t(next ? 'schoolPages.overview.ready.sub' : 'schoolPages.overview.ready.subDone', { done: localDigits(String(done), language), total: localDigits(String(steps.length), language) })}
       >
         {steps.map((s) => (
           <ListRow
@@ -226,11 +228,20 @@ function GetItReady({ schoolId, isAdmin }: { schoolId: string; isAdmin: boolean 
           {t('schoolPages.overview.ready.next', { step: label(next.key) })}
         </Button>
       ) : isAdmin ? (
-        <Button size="lg" disabled={!requirements.data.canActivate} isLoading={activate.isPending} onClick={() => activate.mutate('active' as SchoolStatus)}>
+        <Button size="lg" disabled={!requirements.data.canActivate} onClick={() => setConfirming(true)}>
           {t('schoolProfile.setup.activate')}
         </Button>
       ) : (
         <p className="m-0 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('schoolProfile.setup.adminOpens')}</p>
+      )}
+      {confirming && (
+        <StatusDialog
+          move={'active' as SchoolStatus}
+          name={name}
+          busy={activate.isPending}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => activate.mutate('active' as SchoolStatus, { onSuccess: () => setConfirming(false) })}
+        />
       )}
     </div>
   )
@@ -331,7 +342,7 @@ export function PhoneSchoolOverview() {
         <>
           <Identity school={school} />
           <Counts school={school} isAdmin={page.isAdmin} />
-          {school.status === 'setup' ? <GetItReady schoolId={schoolId} isAdmin={page.isAdmin} /> : <ThisYear school={school} schoolId={schoolId} />}
+          {school.status === 'setup' ? <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} /> : <ThisYear school={school} schoolId={schoolId} />}
           <Areas school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
           {page.isAdmin && <PauseOrClose school={school} schoolId={schoolId} />}
         </>

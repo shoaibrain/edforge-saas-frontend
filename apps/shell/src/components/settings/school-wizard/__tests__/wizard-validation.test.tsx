@@ -27,7 +27,8 @@ const mocks = vi.hoisted(() => ({
   },
   createSchool: vi.fn(),
   updateSchool: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn() },
+  patchSchoolGradeLevels: vi.fn(),
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
 
 vi.mock('@/lib/shell-context', () => ({
@@ -41,7 +42,7 @@ vi.mock('@/stores/auth.store', () => ({
   useAuthStore: (select: (s: { user: { tenantId: string } }) => unknown) => select({ user: { tenantId: 'tenant-test' } }),
 }))
 vi.mock('@/services/tenant.service', () => ({
-  tenantService: { createSchool: mocks.createSchool, updateSchool: mocks.updateSchool },
+  tenantService: { createSchool: mocks.createSchool, updateSchool: mocks.updateSchool, patchSchoolGradeLevels: mocks.patchSchoolGradeLevels },
 }))
 vi.mock('@/hooks/useEducationOrgs', () => ({
   edOrgKeys: { hierarchy: () => ['edorg', 'hierarchy'] },
@@ -110,6 +111,7 @@ beforeEach(async () => {
   mocks.wizardProps = null
   mocks.createSchool.mockReset()
   mocks.updateSchool.mockReset()
+  mocks.patchSchoolGradeLevels.mockReset()
   mocks.toast.success.mockReset()
   mocks.toast.error.mockReset()
   await i18n.changeLanguage('en')
@@ -291,6 +293,41 @@ describe('create payload', () => {
     expect(sent.emisSchoolCode).toBe('310123456')
     expect(onSuccess).toHaveBeenCalled()
     expect(mocks.toast.success).toHaveBeenCalledWith(i18n.t('settings:wizard.toasts.created'))
+  })
+
+  it('opens a PABSON school as a private school from Playgroup to Grade 10, and keeps only those grades', async () => {
+    mocks.archetype = 'PABSON'
+    mocks.createSchool.mockResolvedValue({ schoolId: 'school-1' })
+    renderWithQuery(<SchoolWizard onCancel={vi.fn()} onSuccess={vi.fn()} />)
+    const props = mocks.wizardProps!
+    expect(props.initialData).toMatchObject({ schoolType: 'private', 'gradeRange.start': 'PG', 'gradeRange.end': '10' })
+    await act(async () => {
+      await props.onSubmit({ ...props.initialData, name: 'Sunrise School', schoolCode: 'SUN', emisSchoolCode: '310123456', 'gradeRange.start': 'NUR' })
+    })
+    expect(mocks.patchSchoolGradeLevels).toHaveBeenCalledWith('school-1', {
+      enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+    })
+  })
+
+  it('leaves a GENERIC school the grades the server sets', async () => {
+    mocks.createSchool.mockResolvedValue({ schoolId: 'school-1' })
+    renderWithQuery(<SchoolWizard onCancel={vi.fn()} onSuccess={vi.fn()} />)
+    const props = mocks.wizardProps!
+    await act(async () => {
+      await props.onSubmit({ ...props.initialData, name: 'Sunrise School', schoolCode: 'SUN' })
+    })
+    expect(mocks.patchSchoolGradeLevels).not.toHaveBeenCalled()
+  })
+
+  it('puts a duplicate school code on the code field in Step 1', async () => {
+    mocks.createSchool.mockRejectedValue({ response: { status: 409, data: { message: 'A school with this code already exists' } } })
+    renderWithQuery(<SchoolWizard onCancel={vi.fn()} onSuccess={vi.fn()} />)
+    const props = mocks.wizardProps!
+    let result: unknown
+    await act(async () => {
+      result = await props.onSubmit({ ...props.initialData, name: 'Sunrise School', schoolCode: 'SUN' })
+    })
+    expect(result).toEqual({ serverErrors: { schoolCode: i18n.t('settings:wizard.validation.schoolCodeTaken') }, targetStepIndex: 0 })
   })
 
   it('maps the server refusal for a missing ID to Step 1 in the user language', async () => {

@@ -1,6 +1,7 @@
 {
   "academicSubjects": {
     "general_knowledge": "General Knowledge",
+    "nepali": "Nepali (national language)",
     "moral_education": "Moral Education",
     "computer_science": "Computer Science",
     "early_literacy": "Rhymes & Reading",
@@ -1089,7 +1090,7 @@
       "steps": {
         "subject": {
           "title": "Subject and grades",
-          "description": "Start here. The subject sets the Ed-Fi subject area, and the grades decide who can join."
+          "description": "Start here. The subject names the course on report cards, and the grades decide who can join."
         },
         "name": {
           "title": "Name and code",
@@ -1107,13 +1108,12 @@
       "fields": {
         "subject": "Subject",
         "subjectPlaceholder": "Choose a subject",
-        "edfiArea": "Ed-Fi subject area: {{area}} (set automatically)",
         "curriculum": "Curriculum",
         "curriculumHelp": "Defaults from your school's governance profile. Change it only for a parallel track such as IGCSE or IB MYP.",
         "grades": "Grades",
         "gradesHelp": "Your school's own grade levels.",
         "gradesNoteTitle": "Only students in these grades can join this course.",
-        "gradesNoteBody": "Every section or classroom made from it takes students from these grades only, and Ed-Fi reports count them under the same grades.",
+        "gradesNoteBody": "Every section or classroom made from it takes students from these grades only, and reports count them under the same grades.",
         "name": "Course name",
         "namePlaceholder": "e.g. Computer Science",
         "nameHelp": "2–200 characters. Teachers, students and families see it.",
@@ -1121,7 +1121,7 @@
         "codeSuggested": "Suggested from the subject and grades.",
         "codeCustom": "Your own code.",
         "suggestAgain": "Suggest again",
-        "codeLocked": "The code identifies this course in Ed-Fi, sections and past report cards, so it can't change.",
+        "codeLocked": "The code identifies this course in sections and past report cards, so it can't change.",
         "codeTaken": "{{code}} is already used by {{name}}.",
         "useFreeCode": "Use {{code}}",
         "duplicateTitle": "This looks like a course you already have.",
@@ -1130,6 +1130,7 @@
         "courseType": "Course type",
         "credits": "Credits",
         "creditsHelp": "0–12. Counts toward GPA and report-card totals.",
+        "creditsHelpHours": "0–12. The subject's credit hours in the curriculum.",
         "creditType": "Credit type",
         "creditTypeHelp": "Only the credit types this course type allows.",
         "periods": "Periods a week",
@@ -1164,7 +1165,6 @@
         "noChanges": "Nothing changed yet.",
         "was": "was",
         "now": "now",
-        "record": "Ed-Fi record",
         "create": "Create course",
         "save": "Save changes",
         "cancel": "Cancel",
@@ -1179,7 +1179,7 @@
         "codeFormat": "Code uses only letters, numbers, - and _ (2–20)",
         "codeTaken": "Code {{code}} is already used in this school",
         "codeFree": "Code {{code}} is free in this school",
-        "codeFixed": "Code is fixed (Ed-Fi key)",
+        "codeFixed": "Code is fixed",
         "gradesPending": "Pick at least one grade",
         "bandOutside": "Outside the subject's band: {{grades}}",
         "rangesOk": "Credits and periods are in range",
@@ -1253,7 +1253,8 @@
       "makeInactive": "Make inactive",
       "print": "Print",
       "facts": "Course facts",
-      "credits": "credit hours",
+      "creditHours_one": "credit hour",
+      "creditHours_other": "credit hours",
       "periods": "periods a week",
       "classes_one": "class",
       "classes_other": "classes",
@@ -1261,7 +1262,7 @@
       "students_other": "students",
       "exams_one": "exam this year",
       "exams_other": "exams this year",
-      "area": "Subject area {{area}}",
+      "area": "Subject: {{area}}",
       "tabs": {
         "label": "Course",
         "about": "About",
@@ -3162,6 +3163,8 @@
       "fields": {
         "course": "Course",
         "coursePlaceholder": "Choose a course",
+        "noCourses": "No courses yet.",
+        "addCourse": "Add a course",
         "periodsPerWeek": "Periods a week: {{count}}",
         "year": "Academic year",
         "currentYear": "{{name}} (current)",
@@ -3189,6 +3192,8 @@
         "languageHelp": "The language lessons are taught in, such as an English-medium classroom.",
         "teacherOfRecord": "Teacher of record",
         "teacherPlaceholder": "Choose a teacher",
+        "noStaff": "No staff yet.",
+        "addStaff": "Add staff",
         "teacherOfRecordHelp": "Takes attendance and signs marks for this classroom.",
         "load": "Teaches {{periods}} periods a week with this classroom (limit {{limit}}).",
         "loadOver": "Would teach {{periods}} periods a week, over the {{limit}}-period limit.",
@@ -3245,7 +3250,8 @@
         "suggest": "Suggest free times",
         "help": "Click a free period to place this classroom; click it again to remove it. Arrow keys move around the timetable.",
         "noPeriodsTitle": "No class periods yet",
-        "noPeriodsBody": "Set up the school's bell schedule first, then come back to place this classroom's periods."
+        "noPeriodsBody": "Set up the school's bell schedule first, then come back to place this classroom's periods.",
+        "setUpPeriods": "Set up periods"
       },
       "summary": {
         "label": "Summary",

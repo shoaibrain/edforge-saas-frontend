@@ -55,6 +55,23 @@ describe('Course details (wave 4)', () => {
     expect(screen.getByRole('button', { name: /Edit course/ })).toBeInTheDocument()
   })
 
+  it('shows the curriculum, subject and credit hours in words, not raw values', async () => {
+    apiGet.mockImplementation(
+      examsApi((url) => {
+        if (url === '/academics/courses/c-math') return { ...COURSES[0], courseName: 'Nepali', academicSubject: 'nepali', subjectArea: 'world_languages', curriculumRef: 'CDC_NCF_2076', credits: 1, courseType: 'required' }
+        if (url === '/academics/sections') return { items: [], hasMore: false }
+        return undefined
+      }),
+    )
+    renderAs()
+    expect(await screen.findByRole('heading', { name: 'Nepali' })).toBeInTheDocument()
+    expect(screen.getByText('CDC National Curriculum Framework 2076')).toBeInTheDocument()
+    expect(screen.queryByText('CDC_NCF_2076')).not.toBeInTheDocument()
+    expect(screen.getByText('credit hour')).toBeInTheDocument()
+    expect(screen.getByText(/^Subject: Nepali/)).toBeInTheDocument()
+    expect(screen.queryByText(/World Languages/)).not.toBeInTheDocument()
+  })
+
   it('keeps ?tab=sections working and lists the classes', async () => {
     search.current = { tab: 'sections' }
     renderAs()

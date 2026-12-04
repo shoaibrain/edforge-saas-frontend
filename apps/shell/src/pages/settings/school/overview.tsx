@@ -2,7 +2,8 @@
  * School overview (`/settings/school`, SS16): the header's school at a glance.
  * - Identity: logo tile, name, status, code · type · place, and counts of
  *   students, staff and classes from the hierarchy ("—" when not served).
- * - An open school: the year as a YearStrip with Term N of M, Today and school
+ * - An open school: for organization admins, the next steps (first course,
+ *   staff, classroom, student and fee) until each exists; then the year as a YearStrip with Term N of M, Today and school
  *   days to go, then four facts (school days, holidays, exam weeks, school day
  *   hours). A school setting up: "Get it ready", the activation checklist with
  *   one Next button, in place of the year.
@@ -12,7 +13,7 @@
  *
  * Phones get the grouped school page in `phone/PhoneSchoolOverview` (G3).
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpen, Building2, CheckCircle2, ChevronRight, Circle, ClipboardCheck, History, Info, Palette, type LucideIcon } from 'lucide-react'
@@ -24,7 +25,9 @@ import type { HierarchyNode } from '@aibrains/shared-types'
 import type { SchoolStatus } from '@edforge/types'
 import { YearStrip, type CalendarSystem } from '@/components/calendar'
 import { SettingsCard } from '@/components/settings/SettingsShared'
-import { SchoolStatusActions, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
+import { SchoolStatusActions, StatusDialog, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
+import { NextSteps } from '@/components/settings/school/NextSteps'
+import { inSetupOrder } from '@/lib/settings/activation-order'
 import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
 import { examWeeks, termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
 import { monogramOf } from '@/lib/shell-people'
@@ -199,8 +202,9 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
 /** "2083", never a generated slug. */
 const yearLabel = (year: { name?: string; startDate?: string; endDate?: string }, calendar: CalendarSystem) => academicYearLabel(year, calendar) || year.name || ''
 
-function GetItReady({ schoolId, isAdmin, language }: { schoolId: string; isAdmin: boolean; language: string }) {
+function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; name: string; isAdmin: boolean; language: string }) {
   const { t } = useTranslation('settings')
+  const [confirming, setConfirming] = useState(false)
   const requirements = useQuery({
     queryKey: ['activationRequirements', schoolId],
     queryFn: () => tenantService.getActivationRequirements(schoolId),
@@ -208,12 +212,12 @@ function GetItReady({ schoolId, isAdmin, language }: { schoolId: string; isAdmin
   })
   const activate = useSchoolStatusMove(schoolId)
   // The server says which steps this school's archetype needs; show exactly those.
-  const steps = (requirements.data?.requirements ?? []).map((r) => ({ key: r.key, done: r.met === true }))
+  const steps = inSetupOrder(requirements.data?.requirements ?? []).map((r) => ({ key: r.key, done: r.met === true }))
   const label = (key: string) => t(`schoolProfile.requirements.${KNOWN_REQUIREMENTS.has(key) ? key : 'other'}`)
   const next = steps.find((s) => !s.done)
   const done = steps.filter((s) => s.done).length
   return (
-    <SettingsCard title={t('schoolPages.overview.ready.title')} description={requirements.data ? t('schoolPages.overview.ready.sub', { done: localDigits(String(done), language), total: localDigits(String(steps.length), language) }) : undefined}>
+    <SettingsCard title={t('schoolPages.overview.ready.title')} description={requirements.data ? t(next ? 'schoolPages.overview.ready.sub' : 'schoolPages.overview.ready.subDone', { done: localDigits(String(done), language), total: localDigits(String(steps.length), language) }) : undefined}>
       <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
         {steps.map((s, i) => (
           <li key={s.key} className={cn('flex items-center gap-2.5', s.done && 'text-[rgb(var(--text-secondary))]')}>
@@ -238,11 +242,20 @@ function GetItReady({ schoolId, isAdmin, language }: { schoolId: string; isAdmin
           {t('schoolPages.overview.ready.next', { step: label(next.key) })}
         </Link>
       ) : isAdmin ? (
-        <Button className="self-start" disabled={!requirements.data?.canActivate} isLoading={activate.isPending} onClick={() => activate.mutate('active' as SchoolStatus)}>
+        <Button className="self-start" disabled={!requirements.data?.canActivate} onClick={() => setConfirming(true)}>
           {t('schoolProfile.setup.activate')}
         </Button>
       ) : (
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('schoolProfile.setup.adminOpens')}</p>
+      )}
+      {confirming && (
+        <StatusDialog
+          move={'active' as SchoolStatus}
+          name={name}
+          busy={activate.isPending}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => activate.mutate('active' as SchoolStatus, { onSuccess: () => setConfirming(false) })}
+        />
       )}
     </SettingsCard>
   )
@@ -339,9 +352,12 @@ function DesktopSchoolOverview() {
         <>
           <Identity school={school} isAdmin={page.isAdmin} language={language} />
           {school.status === 'setup' ? (
-            <GetItReady schoolId={schoolId} isAdmin={page.isAdmin} language={language} />
+            <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} language={language} />
           ) : (
-            <ThisYear school={school} schoolId={schoolId} language={language} />
+            <>
+              {page.isAdmin && school.status === 'active' && <NextSteps schoolId={schoolId} language={language} />}
+              <ThisYear school={school} schoolId={schoolId} language={language} />
+            </>
           )}
           <Areas school={school} schoolId={schoolId} isAdmin={page.isAdmin} language={language} />
           {page.isAdmin && <SchoolStatusActions schoolId={schoolId} name={school.name} status={school.status as SchoolStatus} />}

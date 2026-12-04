@@ -32,6 +32,8 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { cn } from '@/lib/utils'
 import { SettingsCard, SettingsEyebrow, SettingsLine, SettingsRow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { SchoolPageFrame, useSchoolPage } from '@/pages/settings/school/useSchoolPage'
+import { useArchetype } from '@/lib/settings/archetype'
+import { gradeCodesFor } from '@/lib/settings/archetype-options'
 
 // ============================================================================
 // CATALOG GROUPING (display only — code identity is what's persisted)
@@ -82,6 +84,15 @@ function GradeLevels({ schoolId, school }: { schoolId: string; school: School })
 
   const initial = useMemo(() => new Set<string>(school.enabledGradeLevels ?? []), [school.enabledGradeLevels])
   const [selected, setSelected] = useState<Set<string>>(initial)
+  const archetype = useArchetype()
+  // The archetype's own grades, plus any the school already has so none is hidden while enabled.
+  const bands = useMemo(() => {
+    const codes = gradeCodesFor(archetype)
+    return BANDS.map((band) => ({ id: band.id, codes: band.codes.filter((code) => !codes || codes.includes(code) || initial.has(code)) })).filter(
+      (band) => band.codes.length > 0,
+    )
+  }, [archetype, initial])
+  const offered = bands.reduce((n, band) => n + band.codes.length, 0)
 
   const isDirty = useMemo(() => {
     if (selected.size !== initial.size) return true
@@ -125,10 +136,10 @@ function GradeLevels({ schoolId, school }: { schoolId: string; school: School })
       <SettingsCard
         title={t('schoolPages.grades.cardTitle')}
         description={t('schoolPages.grades.cardSub')}
-        footer={t('schoolPages.grades.picked', { count: selected.size, total: GRADE_LEVEL_OPTIONS.length })}
+        footer={t('schoolPages.grades.picked', { count: selected.size, total: offered })}
       >
         <div>
-          {BANDS.map((band) => (
+          {bands.map((band) => (
             <SettingsRow
               key={band.id}
               stacked

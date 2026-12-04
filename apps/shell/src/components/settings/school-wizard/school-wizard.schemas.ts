@@ -4,8 +4,9 @@
  */
 
 import { z } from 'zod'
+import { NEPAL_PROVINCE_DISTRICTS, validatePhoneForCountry } from '@aibrains/shared-types'
 import { fieldRequirement } from '@edforge/archetype'
-import { ORDERED_GRADES, validateSchoolTypeGradeRange, getCountryConfig } from './school-wizard.utils'
+import { ORDERED_GRADES, SCHOOL_CODE_PATTERN, validateSchoolTypeGradeRange, getCountryConfig } from './school-wizard.utils'
 import { addressFieldLabel, schoolTypeLabel, type Translate } from './school-wizard.labels'
 
 /**
@@ -23,9 +24,10 @@ const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private
  * Required-ness comes from the archetype feature matrix, so a governance body
  * that needs the Government school ID is a data change, not a code change.
  */
-export function makeBasicInfoSchema(archetype: string | null, t: Translate) {
+export function makeBasicInfoSchema(archetype: string | null, t: Translate, takenCodes: readonly string[] = []) {
   const governmentIdRequired = fieldRequirement('emisSchoolCode', archetype) === 'required'
   const isPabson = archetype === 'PABSON'
+  const taken = new Set(takenCodes.map((code) => code.toUpperCase()))
 
   return z
     .object({
@@ -36,7 +38,9 @@ export function makeBasicInfoSchema(archetype: string | null, t: Translate) {
       schoolCode: z
         .string({ required_error: t('wizard.validation.schoolCodeLength') })
         .min(2, t('wizard.validation.schoolCodeLength'))
-        .max(10, t('wizard.validation.schoolCodeLength')),
+        .max(10, t('wizard.validation.schoolCodeLength'))
+        .regex(SCHOOL_CODE_PATTERN, t('wizard.validation.schoolCodeChars'))
+        .refine((code) => !taken.has(code.toUpperCase()), t('wizard.validation.schoolCodeTaken')),
       emisSchoolCode: z
         .string()
         .optional()
@@ -106,6 +110,32 @@ export function makeLocationContactSchema(t: Translate) {
         path: ['address.street1'],
       }),
     )
+    .superRefine((data, ctx) => {
+      const value = (key: string) => String((data as Record<string, unknown>)[key] ?? '').trim()
+      const country = value('address.country') || 'USA'
+      const phone = value('phone').replace(/[\s-]/g, '')
+      if (phone && !validatePhoneForCountry(phone, country)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('wizard.validation.phone'), path: ['phone'] })
+      }
+      if (country !== 'NPL') return
+      const ward = value('address.wardNumber')
+      if (ward && !(/^\d{1,2}$/.test(ward) && Number(ward) >= 1 && Number(ward) <= NEPAL_MAX_WARD)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('wizard.validation.ward', { max: NEPAL_MAX_WARD }), path: ['address.wardNumber'] })
+      }
+      const district = value('address.district')
+      const province = value('address.province')
+      if (district && province && !NEPAL_PROVINCE_DISTRICTS[province]?.includes(district)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('wizard.validation.provinceMismatch', { district }), path: ['address.province'] })
+      }
+    })
+}
+
+/** The most wards any Nepal municipality has (Pokhara Metropolitan City). */
+const NEPAL_MAX_WARD = 33
+
+/** The province a Nepal district is in. */
+export function provinceOfDistrict(district: string): string | undefined {
+  return Object.entries(NEPAL_PROVINCE_DISTRICTS).find(([, districts]) => districts.includes(district))?.[0]
 }
 
 function requiredAddressFields(data: Record<string, unknown>) {

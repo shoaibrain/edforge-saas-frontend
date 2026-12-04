@@ -12,7 +12,7 @@
  * UX — four wasted steps before the server 400).
  */
 import { describe, it, expect } from 'vitest'
-import { makeBasicInfoSchema } from '../school-wizard.schemas'
+import { makeBasicInfoSchema, makeLocationContactSchema, provinceOfDistrict } from '../school-wizard.schemas'
 
 const t = (key: string) => key
 
@@ -112,5 +112,39 @@ describe('makeBasicInfoSchema(archetype)', () => {
       })
       expect(result.success).toBe(false)
     })
+  })
+})
+
+describe('school code', () => {
+  const schema = makeBasicInfoSchema('GENERIC', t, ['RIV'])
+  it('takes only A–Z and 0–9', () => {
+    expect(schema.safeParse({ ...baseValid, schoolCode: 'Qशजमव' }).success).toBe(false)
+    expect(schema.safeParse({ ...baseValid, schoolCode: 'SUN2' }).success).toBe(true)
+  })
+  it('refuses a code another school uses', () => {
+    const result = schema.safeParse({ ...baseValid, schoolCode: 'RIV' })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((i) => i.message)).toContain('wizard.validation.schoolCodeTaken')
+  })
+})
+
+describe('makeLocationContactSchema (Nepal)', () => {
+  const schema = makeLocationContactSchema(t)
+  const nepal = { 'address.country': 'NPL', 'address.street1': 'Lakeside', 'address.district': 'Kaski', 'address.province': 'Gandaki' }
+  const messages = (data: Record<string, unknown>) => {
+    const result = schema.safeParse(data)
+    return result.success ? [] : result.error.issues.map((i) => i.message)
+  }
+  it('accepts a consistent address', () => {
+    expect(messages({ ...nepal, 'address.wardNumber': '5', phone: '+977 9800000000' })).toEqual([])
+  })
+  it('refuses a district outside the province, a ward over the limit and a short phone', () => {
+    expect(messages({ ...nepal, 'address.district': 'Kathmandu', 'address.province': 'Koshi' })).toContain('wizard.validation.provinceMismatch')
+    expect(messages({ ...nepal, 'address.wardNumber': '99' })).toContain('wizard.validation.ward')
+    expect(messages({ ...nepal, phone: '123' })).toContain('wizard.validation.phone')
+  })
+  it('finds the province of a district', () => {
+    expect(provinceOfDistrict('Kathmandu')).toBe('Bagmati')
+    expect(provinceOfDistrict('Nowhere')).toBeUndefined()
   })
 })

@@ -29,6 +29,7 @@ import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
 import { useIsPabson } from '@/lib/settings/archetype'
 import { orgLabelKeys } from '@/lib/settings/org-labels'
+import { schoolTypesFor } from '@/lib/settings/archetype-options'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { SettingsCard, SettingsEyebrow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { cn } from '@/lib/utils'
@@ -213,7 +214,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
                 value={profile.schoolType || null}
                 disabled={!canEdit}
                 onChange={(v) => v && setProfile((p) => ({ ...p, schoolType: v }))}
-                options={SCHOOL_TYPES.map((v) => ({ value: v, label: t(`schoolProfile.types.${v}`) }))}
+                options={schoolTypesFor(SCHOOL_TYPES, isPabson ? 'PABSON' : null, profile.schoolType).map((v) => ({ value: v, label: t(`schoolProfile.types.${v}`) }))}
               />
             </Field>
             {text('website', t('schoolProfile.fields.website'), { type: 'url' })}

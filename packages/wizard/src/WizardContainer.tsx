@@ -4,7 +4,7 @@
  * Main container for multi-step wizard forms.
  */
 
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { WizardProvider, useWizard } from './WizardContext'
 import { WizardProgress, WizardProgressCompact } from './WizardProgress'
@@ -16,7 +16,27 @@ function WizardStepContainer() {
   const { currentStep, currentStepData, formData, updateData, goToNext, goToBack, errors, clearError, steps } = useWizard()
 
   const StepComponent = currentStepData.component
+  const stepRef = useRef<HTMLDivElement>(null)
+  const shownErrors = useRef<Set<string>>(new Set())
   const isFirst = currentStep === 0
+
+  // A refused Continue or submit moves focus to the first field in error. Only new errors move it:
+  // clearing one while typing must not pull focus away.
+  useEffect(() => {
+    const keys = Object.keys(errors)
+    const fresh = keys.some((key) => !shownErrors.current.has(key))
+    shownErrors.current = new Set(keys)
+    if (!fresh) return
+    const focusFirstError = () => {
+      const field = stepRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      field?.focus()
+      return !!field
+    }
+    if (focusFirstError()) return
+    // After a submit refusal the step it names may still be animating in.
+    const timer = window.setTimeout(focusFirstError, 400)
+    return () => window.clearTimeout(timer)
+  }, [errors, currentStep])
   const isLast = currentStep === steps.length - 1
 
   const variants = {
@@ -45,6 +65,7 @@ function WizardStepContainer() {
         exit="exit"
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="w-full"
+        ref={stepRef}
       >
         <StepComponent
           data={formData}
