@@ -2,10 +2,10 @@ name: CI
 
 # Lean, Cost-Effective PR Gates (DR-035):
 # - Docs-only PRs skip pnpm/Vitest completely.
-# - Code PRs & main pushes run affected typecheck, lint, and Vitest (--changed)
-#   in ~2–4 min (staying inside GitHub Pro's free private-repo minutes).
-# - Full 4,600-test Vitest + Playwright E2E run on Google Cloud Build
-#   (cloudbuild.yaml) or on-demand via workflow_dispatch / Colab QA notebook.
+# - PRs are gated by Google Cloud Build's fe-pr-full-suite (cloudbuild.yaml):
+#   full typecheck, lint, Vitest and Playwright E2E. Actions does not repeat it.
+# - Main pushes run affected typecheck, lint, and Vitest (--changed); the full
+#   suite runs on-demand via workflow_dispatch / Colab QA notebook.
 
 on:
   pull_request:
@@ -120,7 +120,7 @@ jobs:
     name: typecheck · lint · test
     runs-on: ubuntu-24.04
     needs: detect-changes
-    if: needs.detect-changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' && needs.detect-changes.outputs.code == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
