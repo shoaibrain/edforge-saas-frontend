@@ -138,6 +138,9 @@ function TeacherTodayCards({ schoolId }: { schoolId: string }) {
   const yearId = year.data?.yearId
   const mine = useHomeTeacherSections(schoolId, yearId)
   const attendance = useSectionAttendanceItems(schoolId, yearId)
+  // The same overview and classroom reads, for each classroom's register flag.
+  const detail = useTodayAttendanceDetail(schoolId, yearId)
+  const mode = useAttendanceMode()
   const today = useTodayAttendance(schoolId, yearId)
   // The bell schedule with the first wave, not after the sections: one small read, cached.
   const periods = useClassPeriods(schoolId)
@@ -145,7 +148,11 @@ function TeacherTodayCards({ schoolId }: { schoolId: string }) {
   const content = useMemo((): TodayContent => {
     const loading = mine.isLoading || (mine.sections.length > 0 && (attendance.isLoading || periods.isLoading))
     // Today's roll, only when the overview answered: its failure lists classrooms with no status.
-    const roll = new Map<string, RollState>(today.status === 'ready' ? attendance.sections.map((s) => [s.sectionId, s.status]) : [])
+    // A once-a-day school takes it in the register classrooms only, so a subject teacher has none (T-1);
+    // with no classroom marked as one, the overview's own list stands.
+    const register = new Set(detail.sections.filter((s) => s.keepsDailyRegister === true).map((s) => s.sectionId))
+    const due = (id: string) => mode !== 'daily_presence' || register.size === 0 || register.has(id)
+    const roll = new Map<string, RollState>(today.status === 'ready' ? attendance.sections.filter((s) => due(s.sectionId)).map((s) => [s.sectionId, s.status]) : [])
     const sections: DaySection[] = mine.sections.map((s) => ({
       sectionId: s.sectionId,
       name: classroomName(s),
@@ -199,7 +206,7 @@ function TeacherTodayCards({ schoolId }: { schoolId: string }) {
           )
         : []
     return { cards, needs, day: { title: t('phoneToday.day.title'), items } }
-  }, [mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, periods.isLoading, periods.data, today.status, weekday, now, t, num])
+  }, [mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
 
   return <TodayBody {...content} abilities={NO_SETUP} />
 }

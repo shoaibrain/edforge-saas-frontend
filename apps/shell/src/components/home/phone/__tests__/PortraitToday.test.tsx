@@ -323,6 +323,15 @@ describe('the teacher (T3)', () => {
     expect(needs().map((a) => a.textContent)).toEqual(['3 classes haven’t taken attendance'])
   })
 
+  it('on a once-a-day school only the class teacher takes the register: a subject class opens, it does not take', () => {
+    data.archetype = 'PABSON'
+    data.detail = { ...data.detail, sections: [grade('8a', false), subject('7b', false), subject('7a', false)] }
+    show('teacher')
+    expect(within(card('Up next')).getByText('Class 7 B')).toBeInTheDocument()
+    expect(within(card('Up next')).getByRole('link', { name: 'Open class' })).toHaveAttribute('href', '/academics/classrooms/7b')
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+  })
+
   it('a teacher with no classes yet is told so', () => {
     data.teacherSections = []
     show('teacher')
