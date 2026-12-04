@@ -7,6 +7,7 @@
  */
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
+import { CRAYON_SURFACE, type CrayonHue } from './tones'
 
 export interface AvatarStackPerson {
   name: string
@@ -22,8 +23,13 @@ export interface AvatarStackProps {
   total?: number
   /** @default 'sm' (32px). `md` is 40px. */
   size?: 'sm' | 'md'
-  /** The surface the stack sits on, for the separating ring. @default 'surface' */
-  on?: 'surface' | 'today'
+  /** The surface the stack sits on, for the separating ring: a card, a Today card, or the page itself. @default 'surface' */
+  on?: 'surface' | 'today' | 'page'
+  /**
+   * Crayon faces in this order, for the initials of people without a photo
+   * (the classroom header, board D7). Without it, faces are neutral.
+   */
+  tones?: readonly CrayonHue[]
   /** Accessible name, e.g. "41 students". The faces themselves are decorative. */
   label: string
   className?: string
@@ -38,29 +44,53 @@ const OVERLAP = {
 const RING = {
   surface: 'ring-2 ring-[rgb(var(--background-secondary))]',
   today: 'ring-2 ring-[rgb(var(--today-to))]',
+  page: 'ring-2 ring-[rgb(var(--background-primary))]',
 }
 
-export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface', label, className }: AvatarStackProps) {
+const FACE = { sm: 'h-8 w-8', md: 'h-10 w-10' } as const
+
+function initialsOf(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface', tones, label, className }: AvatarStackProps) {
   const shown = people.slice(0, max)
   const rest = (total ?? people.length) - shown.length
   return (
     <span role="img" aria-label={label} className={cn('flex items-center', className)}>
-      {shown.map((person, i) => (
-        <Avatar
-          key={`${person.name}-${i}`}
-          name={person.name}
-          src={person.src}
-          alt=""
-          size={size}
-          className={cn(RING[on], i > 0 && OVERLAP[size], 'text-xs')}
-        />
-      ))}
+      {shown.map((person, i) => {
+        const tone = tones?.length && !person.src ? tones[i % tones.length] : undefined
+        return tone ? (
+          <span
+            key={`${person.name}-${i}`}
+            aria-hidden="true"
+            className={cn('inline-grid flex-none place-items-center rounded-full', FACE[size], CRAYON_SURFACE[tone], RING[on], i > 0 && OVERLAP[size])}
+          >
+            <span className="text-2xs font-bold">{initialsOf(person.name) || '?'}</span>
+          </span>
+        ) : (
+          <Avatar
+            key={`${person.name}-${i}`}
+            name={person.name}
+            src={person.src}
+            alt=""
+            size={size}
+            className={cn(RING[on], i > 0 && OVERLAP[size], 'text-xs')}
+          />
+        )
+      })}
       {rest > 0 && (
         <span
           aria-hidden="true"
           className={cn(
             'inline-grid place-items-center rounded-full text-xs font-semibold',
-            size === 'md' ? 'h-10 w-10' : 'h-8 w-8',
+            FACE[size],
             OVERLAP[size],
             RING[on],
             on === 'today'
@@ -68,7 +98,7 @@ export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface
               : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
           )}
         >
-          +{rest}
+          {tones?.length ? <span className="text-2xs font-bold">+{rest}</span> : `+${rest}`}
         </span>
       )}
     </span>

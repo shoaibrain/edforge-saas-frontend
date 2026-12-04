@@ -1,0 +1,175 @@
+/**
+ * What the classroom's pushed screen shows on a phone (spec #756 §6.3, board
+ * D7): its header, its three groups and whether the dock offers Take
+ * attendance and Enter marks.
+ *
+ * Every read but one is keyed by the classroom alone, so they all start in the
+ * first frame, beside each other, while the section itself is still on its
+ * way (seeded from the list: SH-5). Each shares its cache with the page that
+ * owns it (People, Classwork, Progress, the attendance step, the classroom
+ * form), so opening those next reads nothing again. The one read that waits
+ * is the students' attendance over the last 30 days, which needs the roster's
+ * ids; People reads the same keys.
+ */
+import { useContext, useMemo } from 'react'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { CourseResponseDto, SectionResponseDto } from '@aibrains/shared-types'
+import { ABACContext } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
+import { courseKeys, useCourse } from '../../../hooks/useCourses'
+import { useSectionRoster } from '../../../hooks/useSections'
+import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
+import { attendanceKeys } from '../../../hooks/useAttendance'
+import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { useClassworkItems } from '../../../hooks/useClasswork'
+import { useGradingPeriods } from '../../../hooks/useSchool'
+import { useSectionGrades } from '../../../hooks/useGrades'
+import { staffKeys } from '../../../hooks/useStaff'
+import { getOwnStaffId } from '../../../services/staff.service'
+import { getAttendanceStudentTrends, type AttendanceOverviewResponse, type AttendanceStatus, type StudentAttendanceTrend } from '../../../services/academics.service'
+import { summarizeByBucket } from '../../attendance/attendanceStatus'
+import { sortGradeCodes } from '../../../schemas/course.form'
+import { meetingsOf } from '../../../lib/classroom-rules'
+import type { ProgressPeriod } from '../../../lib/progress'
+import {
+  MONTH_DAYS,
+  currentTopic,
+  dayIdOf,
+  findCached,
+  monthAttendance,
+  periodToday,
+  takenToday,
+  termMarks,
+  termOf,
+  timetableOf,
+  type PeriodToday,
+  type Timetable,
+} from '../../../lib/classroom-glance'
+
+/** The student-trends endpoint reads at most 50 ids a call. */
+const TREND_CHUNK = 50
+
+export interface ClassroomGlance {
+  /** The course's first grade code ("7"), null when it has none; undefined while it loads. */
+  grade: string | null | undefined
+  /** The person teaches here (teacher of record or co-teacher). */
+  teaches: boolean
+  /** The person is the teacher of record. */
+  isClassTeacher: boolean
+  /** Names for the faces, in roster order; undefined while the roster loads, empty when it fails. */
+  names: string[] | undefined
+  /** Today: marked, not marked, or not known yet (null). */
+  taken: boolean | null
+  /** Students marked present today, once today's marks are in. */
+  presentToday: number | undefined
+  /** Undefined while the school's periods load. */
+  period: PeriodToday | undefined
+  /** Null when the classroom has no topic; undefined while classwork loads. */
+  topic: string | null | undefined
+  /** Undefined while a classroom saved with one period waits for the school's days. */
+  timetable: Timetable | undefined
+  /** The term marks are entered for; undefined while the terms load. */
+  term: { id: string; name: string | null } | null | undefined
+  /** Undefined while the marks or the roster load; null when they could not be read. */
+  marks: { entered: number; total: number; allFinal: boolean } | null | undefined
+  /** Undefined while the students' attendance loads; null when it could not be read. */
+  month: { rate: number | null; absent3: number } | null | undefined
+}
+
+type CachedOverview = readonly [readonly unknown[], AttendanceOverviewResponse | undefined]
+
+/** Today's marked count from the attendance overview the class list already read, if it did. */
+export function seededRecorded(overviews: readonly CachedOverview[], today: string, sectionId: string): number | undefined {
+  for (const [key, data] of overviews) {
+    // attendanceKeys.overview(schoolId, yearId, date): the date is the key's last part.
+    if (key[key.length - 1] !== today || !data) continue
+    const row = data.sectionCompletion?.sections?.find((s) => s.sectionId === sectionId)
+    if (row) return row.recordedCount
+  }
+  return undefined
+}
+
+export function useClassroomGlance(section: SectionResponseDto, schoolId: string): ClassroomGlance {
+  const client = useQueryClient()
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+  const userId = useContext(ABACContext)?.user?.id
+  const sectionId = section.sectionId
+  const on = !!schoolId
+
+  // Header: the grade comes from the course, which the class list usually holds already.
+  const listedCourse = useMemo(
+    () => (section.courseId ? findCached<CourseResponseDto>(client.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
+    [client, section.courseId],
+  )
+  const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: on && !!section.courseId && !listedCourse })
+  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
+  const roster = useSectionRoster({ sectionId, schoolId, enabled: on })
+
+  // Today.
+  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: today, enabled: on })
+  const seed = useMemo(
+    () => seededRecorded(client.getQueriesData<AttendanceOverviewResponse>({ queryKey: [...attendanceKeys.all, 'overview', schoolId] }), today, sectionId),
+    [client, schoolId, today, sectionId],
+  )
+  const periods = useSchoolClassPeriods(schoolId, on)
+  // A classroom saved with one period and no days meets in it on every school day.
+  const onePeriod = !section.meetings?.length && !!section.classPeriodId
+  const schoolDays = useSchoolDays(schoolId, on && onePeriod)
+  const meetings = meetingsOf(section, schoolDays.days)
+  const classwork = useClassworkItems(sectionId, schoolId, on)
+
+  // Progress.
+  const terms = useGradingPeriods(schoolId, section.academicYearId, on)
+  const grades = useSectionGrades(sectionId, { schoolId }, on)
+  const ids = useMemo(() => (roster.data?.students ?? []).map((s) => s.studentId).sort(), [roster.data])
+  const chunks = useMemo(() => {
+    const out: string[][] = []
+    for (let i = 0; i < ids.length; i += TREND_CHUNK) out.push(ids.slice(i, i + TREND_CHUNK))
+    return out
+  }, [ids])
+  // The same keys as People's: one read serves both.
+  const from = addIsoDays(today, -MONTH_DAYS)
+  const trends = useQueries({
+    queries: chunks.map((chunk) => ({
+      queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, today],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, today, signal),
+      enabled: on,
+      staleTime: 10 * 60 * 1000,
+    })),
+  })
+
+  const staffId = own.data ?? null
+  const courseData = listedCourse ?? course.data
+  const students = roster.data?.students
+  const marked = records.data
+  const term = terms.isSuccess ? termOf((terms.data ?? []) as ProgressPeriod[], today, section.academicYearId) : terms.isError ? null : undefined
+  let month: ClassroomGlance['month']
+  if (roster.isError || trends.some((q) => q.isError)) month = null
+  else if (roster.isSuccess && trends.every((q) => q.isSuccess)) {
+    const merged: Record<string, StudentAttendanceTrend> = {}
+    for (const q of trends) Object.assign(merged, q.data)
+    month = monthAttendance(merged, ids)
+  }
+
+  return {
+    grade: courseData ? sortGradeCodes(courseData.gradeLevels ?? [])[0] ?? null : course.isLoading ? undefined : null,
+    teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
+    isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
+    names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
+    taken: takenToday(marked, seed),
+    presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : undefined,
+    period: periods.isSuccess && !schoolDays.isLoading ? periodToday(meetings, periods.data?.items ?? [], dayIdOf(today)) : periods.isError ? { kind: 'unset' } : undefined,
+    topic: classwork.isSuccess ? currentTopic(classwork.data) : classwork.isError ? null : undefined,
+    timetable: schoolDays.isLoading ? undefined : timetableOf(meetings),
+    term,
+    marks:
+      term === null || grades.isError || roster.isError
+        ? null
+        : term && grades.isSuccess && students
+          ? termMarks(grades.data?.grades ?? [], term.id, students.map((s) => s.studentId))
+          : undefined,
+    month,
+  }
+}

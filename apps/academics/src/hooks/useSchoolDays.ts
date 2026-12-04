@@ -23,12 +23,13 @@ interface SchoolConfiguration {
  * server's own default so the timetable matches the server's school-hours
  * check. `hours` are the configuration's start and end times, which that
  * check holds every class period to; null when the school has none.
+ * `enabled: false` reads nothing (`isLoading` stays false).
  */
-export function useSchoolDays(schoolId: string): { days: DayId[]; hours: SchoolHours | null; isLoading: boolean } {
+export function useSchoolDays(schoolId: string, enabled = true): { days: DayId[]; hours: SchoolHours | null; isLoading: boolean } {
   const query = useQuery<SchoolConfiguration, Error>({
     queryKey: ['schools', schoolId, 'configuration', 'schoolDays'],
     queryFn: () => apiGet<SchoolConfiguration>(`/schools/${schoolId}/configuration`),
-    enabled: !!schoolId,
+    enabled: enabled && !!schoolId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
