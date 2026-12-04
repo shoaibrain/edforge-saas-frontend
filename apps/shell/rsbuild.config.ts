@@ -104,7 +104,7 @@ export default defineConfig({
   tools: {
     rspack: (config) => {
       // Ensure Rspack can resolve workspace packages from the monorepo root node_modules
-      // (fixes pnpm symlink resolution on Vercel for packages in types/packages/*)
+      // (fixes pnpm symlink resolution on Vercel)
       const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
       config.resolve = {
         ...config.resolve,

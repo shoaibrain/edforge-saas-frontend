@@ -20,9 +20,9 @@ debt).
 | `apps/edfi` | `@edforge/edfi` | removed |
 | `apps/messages` | `@edforge/messages` | removed |
 
-> Note: `types/packages/edfi-ts-models` (`@edforge/edfi-ts-models`) is a **real,
-> in-use shared package** (Ed-Fi TS schema projections consumed by academics) and
-> is **unrelated** to the removed `apps/edfi` MFE. It was not touched.
+> Note: `types/packages/edfi-ts-models` (`@edforge/edfi-ts-models`), the generated
+> Ed-Fi TS models, was unrelated to the removed `apps/edfi` MFE. Nothing imported it,
+> so it was removed separately in 2026-12.
 
 ### Recovery anchor
 
