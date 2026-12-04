@@ -18,6 +18,15 @@
   }
 }
 
+/* `phone-portrait:` — a phone held upright: `phone:` minus `phone-landscape:`,
+   the same as useIsPhonePortrait() in @edforge/ui. The #756 sizes use it, so
+   phone landscape keeps its look (#756 §6.8). */
+@custom-variant phone-portrait {
+  @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
+    @slot;
+  }
+}
+
 /* `phone-landscape:` — a phone on its side (useShellLayout's 'phone-landscape'). */
 @custom-variant phone-landscape {
   @media (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {

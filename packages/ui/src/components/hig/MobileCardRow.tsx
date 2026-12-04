@@ -66,19 +66,19 @@ export function MobileCardRow({
         href={control ? undefined : href}
         onPress={control ? undefined : onPress}
         className={cn(
-          'flex min-h-15 w-full min-w-0 flex-1 items-center gap-3 py-2.5 text-[rgb(var(--text-primary))] phone:py-2',
-          meta || leading ? 'phone:min-h-14' : 'phone:min-h-13',
-          selectable ? 'ps-2 pe-4 phone:pe-3.5' : 'px-4 phone:px-3.5',
+          'flex min-h-15 w-full min-w-0 flex-1 items-center gap-3 py-2.5 text-[rgb(var(--text-primary))] phone-portrait:py-2',
+          meta || leading ? 'phone-portrait:min-h-14' : 'phone-portrait:min-h-13',
+          selectable ? 'ps-2 pe-4 phone-portrait:pe-3.5' : 'px-4 phone-portrait:px-3.5',
           control && 'pe-2',
         )}
       >
         {leading && <span className="flex-none">{leading}</span>}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block text-base font-semibold leading-snug phone:text-phone-subhead phone:font-normal">{title}</span>
-          {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote">{meta}</span>}
+          <span className="line-clamp-2 block text-base font-semibold leading-snug phone-portrait:text-phone-subhead phone-portrait:font-normal">{title}</span>
+          {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote">{meta}</span>}
         </span>
         {trailing !== undefined && trailing !== null && (
-          <span className="flex-none text-end text-base font-semibold tabular-nums phone:text-phone-subhead">{trailing}</span>
+          <span className="flex-none text-end text-base font-semibold tabular-nums phone-portrait:text-phone-subhead">{trailing}</span>
         )}
         {pressable && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />}
       </Pressable>

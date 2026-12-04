@@ -513,19 +513,19 @@ describe('Today card variants (#756 §6.1, T1)', () => {
 // ---------------------------------------------------------------------------
 
 describe('AvatarStack (A-5)', () => {
-  it('overlaps faces and the remainder by 4px, so initials are never clipped', () => {
+  it('overlaps faces and the remainder by 4px in phone portrait, so initials are never clipped; landscape keeps 10px', () => {
     render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
     const stack = screen.getByRole('img', { name: '34 students' })
     const [first, second, rest] = Array.from(stack.children)
     expect(first.className).not.toMatch(/-ms-/)
-    expect(second).toHaveClass('-ms-1')
-    expect(rest).toHaveClass('-ms-1')
+    expect(second).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
+    expect(rest).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
     expect(rest).toHaveTextContent('+32')
   })
 })
 
 describe('rows and tiles (#756 §3.3)', () => {
-  it('a grouped list is radius 16 with 0.5px hairlines on phones, and the shipped values elsewhere', () => {
+  it('a grouped list is radius 16 with 0.5px hairlines in phone portrait, and the shipped values elsewhere', () => {
     render(
       <GroupedList aria-label="Needs you">
         <ListRow title="2 classes haven’t taken attendance" icon={GraduationCap} iconTone="violet" href="/c" />
@@ -533,16 +533,16 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const list = screen.getByRole('list')
-    expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
+    expect(list).toHaveClass('rounded-xl', 'phone-portrait:rounded-2xl', 'phone-portrait:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-3.5', 'py-2')
-    expect(person).toHaveClass('phone:min-h-14')
+    expect(needs).toHaveClass('min-h-12', 'phone-portrait:min-h-13', 'phone-portrait:px-3.5', 'py-2')
+    expect(person).toHaveClass('phone-portrait:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')
     expect(chip.querySelector('svg')).toHaveClass('h-4', 'w-4')
   })
 
-  it('a card row is 56 with a meta line on phones and 52 without', () => {
+  it('a card row is 56 with a meta line in phone portrait and 52 without', () => {
     render(
       <GroupedList aria-label="Students">
         <MobileCardRow title="Asha K." meta="Roll 1" href="/a" />
@@ -550,18 +550,33 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const [withMeta, without] = screen.getAllByRole('link')
-    expect(withMeta).toHaveClass('phone:min-h-14', 'phone:px-3.5')
-    expect(without).toHaveClass('phone:min-h-13')
-    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone:text-phone-subhead')
+    expect(withMeta).toHaveClass('phone-portrait:min-h-14', 'phone-portrait:px-3.5')
+    expect(without).toHaveClass('phone-portrait:min-h-13')
+    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone-portrait:text-phone-subhead')
   })
 
-  it('a status pill is padding 4 9 and fully rounded on phones', () => {
+  it('a status pill is padding 4 9 and fully rounded in phone portrait', () => {
     render(
       <GroupedList aria-label="Classes">
         <ListRow title="7 B" status={{ tone: 'warning', label: 'Not taken' }} />
       </GroupedList>,
     )
-    expect(screen.getByText('Not taken')).toHaveClass('phone:rounded-full', 'phone:px-2.25', 'phone:py-1')
+    expect(screen.getByText('Not taken')).toHaveClass('phone-portrait:rounded-full', 'phone-portrait:px-2.25', 'phone-portrait:py-1')
+  })
+
+  it('keeps every #756 row size out of phone landscape (§6.8): no row class uses the phone: variant', () => {
+    setLandscapePhone()
+    render(
+      <GroupedList aria-label="Mixed">
+        <ListRow title="7 B" subtitle="Grade 7" icon={GraduationCap} iconTone="violet" status={{ tone: 'warning', label: 'Not taken' }} href="/c" />
+        <MobileCardRow title="Asha K." meta="Roll 1" trailing="Rs 1,200" href="/a" />
+      </GroupedList>,
+    )
+    render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
+    const all = [screen.getByRole('list'), ...Array.from(document.body.querySelectorAll('*'))]
+    const leaked = all.flatMap((el) => Array.from(el.classList).filter((c) => c.startsWith('phone:')))
+    expect(leaked).toEqual([])
+    expect(screen.getByRole('list')).toHaveClass('rounded-xl', 'divide-y')
   })
 
   it('an overview tile is min 128 high, padding 14, radius 20, and opens its place', () => {
