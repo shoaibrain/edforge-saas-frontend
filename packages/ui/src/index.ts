@@ -230,6 +230,7 @@ export {
   useSheetNavigation,
   type SheetProps,
   type SheetHeight,
+  type SheetAppearance,
   type SheetNavigation,
 } from './components/Sheet'
 

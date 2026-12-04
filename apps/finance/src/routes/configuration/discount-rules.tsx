@@ -25,6 +25,7 @@ import { DiscountRuleQuickLook } from '../../components/configuration/discount-r
 import { DeleteDiscountRuleDialog } from '../../components/configuration/discount-rules/DeleteDiscountRuleDialog'
 import { yearGroups } from '../../components/configuration/discount-rules/discount-rule-model'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
+import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 export default function DiscountRulesPage() {
   const { t, i18n } = useTranslation('payments')
@@ -62,8 +63,7 @@ export default function DiscountRulesPage() {
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
+    <SetupFrame title={k('title')}>
       <DiscountRulesBand
         rules={current ? rules.filter((r) => r.academicYearId === current.yearId) : rules}
         yearName={current ? labelOf(current) : undefined}
@@ -129,6 +129,6 @@ export default function DiscountRulesPage() {
           onClose={() => setDeleting(null)}
         />
       )}
-    </div>
+    </SetupFrame>
   )
 }

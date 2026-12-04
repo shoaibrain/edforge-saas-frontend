@@ -83,6 +83,7 @@
   },
   "hig": {
     "back": "Back",
+    "account": "Account",
     "close": "Close",
     "filters": "Filters",
     "filtersCount_one": "Filters · {{count}}",

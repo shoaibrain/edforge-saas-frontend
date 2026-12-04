@@ -2,12 +2,12 @@
  * Periods and bells (`/academics/setup/periods`, PD-01/PD-02, plan §3.3): the
  * header school's period sets, read only. Desktop is N5 (DesktopPeriods),
  * phones a grouped list per set (PhonePeriods). Shown to people who can change
- * the school's schedule (`scheduling:edit`). While `calendarHomes` is off the
- * route keeps today's home, the old planner's school day step.
+ * the school's schedule (`scheduling:edit`). Opened from the phone account
+ * sheet, its back reads "‹ Account" and returns there (#760).
  */
 import { useMemo, type ReactNode } from 'react'
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { useCalendarFlag, usePermission } from '@edforge/abac'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { usePermission } from '@edforge/abac'
 import { Button, InlineAlert, MobilePageFrame } from '@edforge/ui'
 import { useActiveSchool } from '@/lib/shell-context'
 import { useShellLayout } from '@/hooks/useShellLayout'
@@ -17,15 +17,9 @@ import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsS
 import { allowLegacyPlanner } from '../year/search'
 import type { PeriodsSearch } from './search'
 import { buildPeriodSets, possibleOverlaps, schoolHours, type SourcePeriod, type SourceSchedule } from './sets'
-import { usePeriodText, type PeriodsProps } from './view'
+import { usePeriodText, usePeriodsBack, type PeriodsProps } from './view'
 import { DesktopPeriods } from './DesktopPeriods'
 import { PhonePeriods } from './PhonePeriods'
-
-export default function PeriodsAndBellsPage() {
-  const homes = useCalendarFlag('calendarHomes')
-  if (!homes) return <Navigate to="/settings/school/year" search={{ step: 'day' }} replace />
-  return <Gate />
-}
 
 function usePhone() {
   const layout = useShellLayout()
@@ -34,8 +28,9 @@ function usePhone() {
 
 function Frame({ phone, children }: { phone: boolean; children: ReactNode }) {
   const { t } = usePeriodText()
+  const back = usePeriodsBack()
   return phone ? (
-    <MobilePageFrame chrome="pushed" title={t('periods.title')} back={{ label: t('periods.back'), href: '/academics' }}>
+    <MobilePageFrame chrome="pushed" title={t('periods.title')} back={back}>
       {children}
     </MobilePageFrame>
   ) : (
@@ -45,7 +40,7 @@ function Frame({ phone, children }: { phone: boolean; children: ReactNode }) {
   )
 }
 
-function Gate() {
+export default function PeriodsAndBellsPage() {
   const { t } = usePeriodText()
   const phone = usePhone()
   const { activeSchoolId } = useActiveSchool()
@@ -69,6 +64,7 @@ const listOf = <T,>(data: unknown): T[] => {
 
 function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }) {
   const { t } = usePeriodText()
+  const back = usePeriodsBack()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as PeriodsSearch
   const canOpenSettings = usePermission('view', 'settings:school', schoolId)
@@ -84,7 +80,7 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
   const partial = !!periodsQuery.error || !!bellsQuery.error
   if (loading) {
     return phone ? (
-      <MobilePageFrame chrome="pushed" title={t('periods.title')} back={{ label: t('periods.back'), href: '/academics' }} state="loading">
+      <MobilePageFrame chrome="pushed" title={t('periods.title')} back={back} state="loading">
         {null}
       </MobilePageFrame>
     ) : (

@@ -15,7 +15,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
-import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch, useAccountBack } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Theme } from '@/stores/theme.store'
@@ -70,7 +70,7 @@ function PhonePreferencesList() {
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
   const preferences = usePreferencesQuery()
-  const back = useSettingsBack()
+  const back = useAccountBack(useSettingsBack())
   const [saved, setSaved] = useState(false)
   const [picking, setPicking] = useState(false)
   // The tapped language, shown at once while its strings load (L-15); it lapses when i18n moves.

@@ -83,6 +83,21 @@ describe('Sheet', () => {
     expect(sheetPanel()!.getAttribute('data-height')).toBe('auto')
   })
 
+  it('takes the grouped appearance on request and keeps the default otherwise', () => {
+    const { rerender } = render(
+      <Sheet open onClose={() => {}} ariaLabel="Account" appearance="grouped">
+        <p>rows</p>
+      </Sheet>,
+    )
+    expect(sheetPanel()?.dataset.appearance).toBe('grouped')
+    rerender(
+      <Sheet open onClose={() => {}} ariaLabel="Account">
+        <p>rows</p>
+      </Sheet>,
+    )
+    expect(sheetPanel()?.dataset.appearance).toBeUndefined()
+  })
+
   it('uses ariaLabel when there is no visible title (shell chrome sheets)', () => {
     render(
       <Sheet open onClose={() => {}} ariaLabel="Account" padded={false}>

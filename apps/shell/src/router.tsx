@@ -49,6 +49,7 @@ import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
 import { loadAppModule, type AppModuleName } from './lib/app-modules'
 import { onNavigateApp } from '@edforge/config/school-context-channel'
+import { keepAccountTripOn } from '@edforge/config/account-sheet'
 
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
@@ -1157,6 +1158,9 @@ export const router = createRouter({
 // A signed-in cold load keeps the index.html loader up until a route renders
 // something other than an app-start loader (the app, sign-in, an error page).
 router.subscribe('onRendered', settleAppStart)
+
+// Leaving a setup page the account sheet opened ends its "‹ Account" trip (#760, CA-6).
+router.subscribe('onResolved', ({ toLocation }) => keepAccountTripOn(toLocation.pathname))
 
 // A remote leaves its root through the shell's router (#717 rule P10).
 onNavigateApp(({ to, replace }) => void router.navigate({ href: to, replace }))

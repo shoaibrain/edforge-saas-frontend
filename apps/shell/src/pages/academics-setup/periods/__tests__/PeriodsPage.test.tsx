@@ -4,31 +4,26 @@
  * naming, clock order, school hours from the sets, possible overlaps in words,
  * days only where a bell schedule names them and never grades, phones at 390
  * and 360, Nepali labels, the old planner for writes, and only
- * `scheduling:edit` opens it (flag on); flag off sends the route back to the
- * old planner's school day step.
+ * `scheduling:edit` opens it. Opened from the phone account sheet, its back
+ * reads "Account" (#760).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
+import { startAccountTrip } from '@edforge/config/account-sheet'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS } from './fixtures'
 
-const flags = vi.hoisted(() => ({ homes: true }))
 const perms = vi.hoisted(() => ({ edit: true, settings: true }))
-const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), redirected: null as null | { to: string; search: unknown } }))
+const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
 vi.mock('@edforge/abac', () => ({
-  useCalendarFlag: () => flags.homes,
   usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : false),
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
-  Navigate: ({ to, search }: { to: string; search: unknown }) => {
-    nav.redirected = { to, search }
-    return null
-  },
 }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
 
@@ -59,30 +54,23 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  flags.homes = true
   perms.edit = true
   perms.settings = true
   nav.search = {}
-  nav.redirected = null
   serve()
   setDesktop({ width: 1440, height: 900 })
 })
 
 afterEach(async () => {
   resetViewport()
+  sessionStorage.clear()
+  delete (globalThis as Record<string, unknown>).__edforgeAccountSheet
   await initI18n().changeLanguage('en')
 })
 
 const setButton = (name: string) => within(screen.getByRole('list', { name: 'Period sets' })).getByRole('button', { name: new RegExp(`^${name}`) })
 
-describe('flag and permission', () => {
-  it('sends the route to the old planner school day step while calendarHomes is off, reading nothing', () => {
-    flags.homes = false
-    renderPage()
-    expect(nav.redirected).toEqual({ to: '/settings/school/year', search: { step: 'day' } })
-    expect(svc.getClassPeriods).not.toHaveBeenCalled()
-  })
-
+describe('permission', () => {
   it('refuses people who cannot change the schedule, and reads nothing', () => {
     perms.edit = false
     renderPage()
@@ -199,6 +187,20 @@ describe('phones', () => {
     expect(titles[2]).toBe('Recess11:30 to 11:4515 min')
     expect(screen.getByRole('region', { name: 'No set' })).toBeInTheDocument()
     expect(screen.getByText('Lower P3 (11:35 to 12:15) and Upper P3 (11:45 to 12:30) share time')).toBeInTheDocument()
+  })
+
+  it('goes back to Academics, or to Account when opened from the account sheet', async () => {
+    setPhone()
+    window.history.replaceState({ __TSR_index: 0 }, '', '/academics/setup/periods')
+    const { unmount } = renderPage()
+    expect(await screen.findByRole('link', { name: 'Academics' })).toHaveAttribute('href', '/academics')
+    unmount()
+
+    window.history.replaceState({ __TSR_index: 4 }, '', '/home')
+    startAccountTrip({ from: '/home', to: '/academics/setup/periods', replace: true })
+    window.history.replaceState({ __TSR_index: 4 }, '', '/academics/setup/periods')
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Account' })).toHaveAttribute('href', '/home')
   })
 })
 

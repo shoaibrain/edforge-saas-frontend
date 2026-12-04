@@ -85,7 +85,7 @@ beforeEach(async () => {
 afterEach(() => resetViewport())
 
 describe('Settings root — phone', () => {
-  it('an organization admin gets exactly ten rows in You, This school, Organization and Activity log', () => {
+  it('an organization admin gets exactly nine rows in You, This school, Organization and Activity log', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
@@ -95,7 +95,6 @@ describe('Settings root — phone', () => {
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
-      '/settings/school/year',
       '/settings/school/attendance',
       '/settings/branding',
       '/settings/workspace',
@@ -108,7 +107,7 @@ describe('Settings root — phone', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     const hrefs = rowLinks().map((a) => a.getAttribute('href'))
     expect(new Set(hrefs).size).toBe(hrefs.length)
-    for (const gone of ['/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/finance/configuration/fee-structures']) {
+    for (const gone of ['/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/settings/school/year', '/finance/configuration/fee-structures']) {
       expect(hrefs).not.toContain(gone)
     }
   })
