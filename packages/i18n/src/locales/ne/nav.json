@@ -261,7 +261,21 @@
     "finance": "वित्त",
     "schools": "विद्यालयहरू",
     "payments": "भुक्तानी",
-    "accounts": "खाताहरू"
+    "accounts": "खाताहरू",
+    "overview": "सिंहावलोकन",
+    "exams": "परीक्षाहरू",
+    "invoices": "इनभ्वाइसहरू",
+    "staff": "कर्मचारी",
+    "leave": "बिदा",
+    "attendance": "हाजिरी"
+  },
+  "dock": {
+    "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
+    "needYou_other": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
+    "lead": "आजमा फर्कनुहोस्। मोड्युल बदल्न थिचिराख्नुहोस्",
+    "back": "पछाडि",
+    "switcher": "यहाँ जानुहोस्",
+    "sections": "{{module}} का खण्डहरू"
   },
   "accountSheet": {
     "phone": {

@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest'
+import type { PhonePersona } from '../phone-persona'
+import { deriveDock, dockNavGroups, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+
+type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
+
+function dock(path: string, persona: PhonePersona | null, search: Record<string, unknown> = {}, counts?: DockCounts, env?: DockEnv) {
+  return deriveDock(path, search, persona, counts, env)
+}
+
+const ids = (model: DockModel) => ('places' in model ? model.places.map((p) => p.id) : [])
+
+describe('deriveDock: spec §4.2, one row per persona and route', () => {
+  it.each([
+    ['admin', '/home'],
+    ['principal', '/home'],
+    ['admin', '/'],
+  ] as const)('%s at %s: Level 1, Today, Academics, People, Finance, Today active', (persona, path) => {
+    const model = dock(path, persona)
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['home', 'academics', 'people', 'finance'])
+    expect((model as Level<'root'>).activeId).toBe('home')
+  })
+
+  it.each([
+    ['admin', '/academics', 'academics:overview'],
+    ['principal', '/academics', 'academics:overview'],
+    ['admin', '/academics/students', 'academics:students'],
+    ['admin', '/academics/students/stu-1', 'academics:students'],
+    ['principal', '/academics/classrooms', 'academics:classes'],
+    ['admin', '/academics/exams', 'academics:exams'],
+    ['admin', '/academics/exams/exam-1', 'academics:exams'],
+    ['admin', '/academics/curriculum', 'academics:overview'],
+    ['principal', '/academics/curriculum/grade-5', 'academics:overview'],
+  ] as const)('%s at %s: Level 2 Academics, %s active', (persona, path, active) => {
+    const model = dock(path, persona) as Level<'module'>
+    expect(model.level).toBe('module')
+    expect(model.module).toBe('academics')
+    expect(ids(model)).toEqual(['academics:overview', 'academics:students', 'academics:classes', 'academics:exams'])
+    expect(model.activeId).toBe(active)
+  })
+
+  it.each([
+    ['admin', '/finance', 'finance:overview'],
+    ['principal', '/finance/payments', 'finance:payments'],
+    ['admin', '/finance/invoices', 'finance:invoices'],
+    ['admin', '/finance/invoices/inv-9', 'finance:invoices'],
+    ['admin', '/finance/accounts', 'finance:accounts'],
+    ['principal', '/finance/accounts/acc-1', 'finance:accounts'],
+  ] as const)('%s at %s: Level 2 Finance, %s active', (persona, path, active) => {
+    const model = dock(path, persona) as Level<'module'>
+    expect(model.level).toBe('module')
+    expect(model.module).toBe('finance')
+    expect(ids(model)).toEqual(['finance:overview', 'finance:payments', 'finance:invoices', 'finance:accounts'])
+    expect(model.activeId).toBe(active)
+  })
+
+  it.each([
+    ['admin', '/people', 'people:overview'],
+    ['principal', '/people/staff', 'people:staff'],
+    ['admin', '/people/staff/st-1', 'people:staff'],
+    ['admin', '/people/leave', 'people:leave'],
+  ] as const)('%s at %s: Level 2 People, %s active', (persona, path, active) => {
+    const model = dock(path, persona) as Level<'module'>
+    expect(model.level).toBe('module')
+    expect(model.module).toBe('people')
+    expect(ids(model)).toEqual(['people:overview', 'people:staff', 'people:leave', 'people:attendance'])
+    expect(model.activeId).toBe(active)
+  })
+
+  it.each([
+    ['/home', 'home'],
+    ['/academics/classrooms', 'classes'],
+    ['/academics/students', 'students'],
+    ['/academics/students/stu-1', 'students'],
+    ['/academics', null],
+    ['/academics/exams', null],
+    ['/finance', null],
+    ['/schools', null],
+  ] as const)('teacher at %s: Level 1 Today, Classes, Students; %s active; never a module level', (path, active) => {
+    const model = dock(path, 'teacher') as Level<'root'>
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['home', 'classes', 'students'])
+    expect(model.activeId).toBe(active)
+  })
+
+  it.each([
+    ['/home', 'home'],
+    ['/finance/payments', 'payments'],
+    ['/finance/accounts', 'accounts'],
+    ['/finance/accounts/acc-1', 'accounts'],
+    ['/finance', null],
+    ['/finance/invoices', null],
+  ] as const)('accountant at %s: Level 1 Today, Payments, Accounts; %s active; never a module level', (path, active) => {
+    const model = dock(path, 'accountant') as Level<'root'>
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['home', 'payments', 'accounts'])
+    expect(model.activeId).toBe(active)
+  })
+
+  it.each([
+    ['admin', '/academics/classrooms/cls-1', '/academics/classrooms'],
+    ['teacher', '/academics/classrooms/cls-1', '/academics/classrooms'],
+    ['accountant', '/academics/classrooms/cls-1', '/academics/classrooms'],
+    [null, '/academics/classrooms/cls-1', '/academics/classrooms'],
+    ['principal', '/calendar', '/home'],
+    ['admin', '/academics/calendar', '/home'],
+    ['admin', '/settings', '/home'],
+    ['admin', '/settings/security', '/home'],
+    ['admin', '/academics/setup', '/home'],
+    ['admin', '/finance/configuration', '/home'],
+    ['admin', '/people/access', '/home'],
+    ['admin', '/people/roles', '/home'],
+  ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
+    expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
+  })
+
+  it.each([
+    ['/academics/classrooms/cls-1', { mode: 'attendance' }],
+    ['/academics/classrooms/cls-1', { mode: 'marks' }],
+    ['/academics/exams/exam-1', { tab: 'marks' }],
+    ['/finance/payments/record', {}],
+    ['/people/attendance', {}],
+    ['/academics/students/new', {}],
+    ['/academics/classrooms/create', {}],
+    ['/people/staff/st-1/edit', {}],
+  ] as const)('any persona on the task screen %s %o: hidden', (path, search) => {
+    for (const persona of ['admin', 'principal', 'teacher', 'accountant', null] as const) {
+      expect(dock(path, persona, search)).toEqual({ level: 'hidden' })
+    }
+  })
+})
+
+describe('deriveDock rules', () => {
+  it('the active place is the longest prefix: Students owns its records, not Overview', () => {
+    expect((dock('/academics/students/stu-1/guardians', 'admin') as Level<'module'>).activeId).toBe('academics:students')
+    expect((dock('/finance/payments/history', 'admin') as Level<'module'>).activeId).toBe('finance:payments')
+  })
+
+  it('a module route outside its four places makes Overview active', () => {
+    for (const [path, overview] of [
+      ['/academics/curriculum', 'academics:overview'],
+      ['/academics/timetable', 'academics:overview'],
+      ['/academics/subjects', 'academics:overview'],
+      ['/finance/fee-structures', 'finance:overview'],
+      ['/finance/reports', 'finance:overview'],
+      ['/people/departments', 'people:overview'],
+    ] as const) {
+      expect((dock(path, 'admin') as Level<'module'>).activeId).toBe(overview)
+    }
+  })
+
+  it('a classroom list sibling (create, report card) is not a pushed record', () => {
+    expect(pushedParent('/academics/classrooms/report-card')).toBeNull()
+    expect(dock('/academics/classrooms/report-card', 'admin').level).toBe('module')
+    expect(pushedParent('/academics/classrooms')).toBeNull()
+  })
+
+  it('a trailing slash changes nothing', () => {
+    expect(dock('/academics/students/', 'admin')).toEqual(dock('/academics/students', 'admin'))
+    expect(dock('', 'admin')).toEqual(dock('/home', 'admin'))
+  })
+
+  it('an admin outside every module (the Schools hub) is on Level 1 with no place active', () => {
+    const model = dock('/schools', 'admin') as Level<'root'>
+    expect(model.level).toBe('root')
+    expect(model.activeId).toBeNull()
+  })
+
+  it('the open keyboard, or a screen that asks, hides the dock', () => {
+    expect(dock('/home', 'admin', {}, {}, { keyboardOpen: true })).toEqual({ level: 'hidden' })
+    expect(dock('/academics/students', 'admin', {}, {}, { hideTabBar: true })).toEqual({ level: 'hidden' })
+    expect(dock('/academics/classrooms/cls-1', 'teacher', {}, {}, { keyboardOpen: true })).toEqual({ level: 'hidden' })
+  })
+
+  it('students and parents keep their portal dock', () => {
+    expect(dock('/home', null)).toEqual({ level: 'portal' })
+    expect(dock('/academics/grades', null)).toEqual({ level: 'portal' })
+  })
+
+  it('the switcher lists Today and the modules, with no badges', () => {
+    const model = dock('/academics/students', 'principal', {}, { classesNotMarked: 3, staffCantSignIn: 2 }) as Level<'module'>
+    expect(model.switcher.map((p) => p.id)).toEqual(['home', 'academics', 'people', 'finance'])
+    expect(model.switcher.every((p) => p.badge === 0)).toBe(true)
+  })
+})
+
+describe('deriveDock badges', () => {
+  const counts = { classesNotMarked: 4, staffCantSignIn: 6, invoicesToIssue: 2, examsToPublish: 1, accountsOverdue30: 9 }
+  const badges = (model: DockModel) => Object.fromEntries(('places' in model ? model.places : []).map((p) => [p.id, p.badge]))
+
+  it('Level 1 of a school lead carries each module its count; Today has none', () => {
+    expect(badges(dock('/home', 'admin', {}, counts))).toEqual({ home: 0, academics: 4, people: 6, finance: 9 })
+  })
+
+  it('the active place never carries its badge', () => {
+    expect(badges(dock('/academics/classrooms', 'admin', {}, counts))).toEqual({
+      'academics:overview': 0,
+      'academics:students': 0,
+      'academics:classes': 0,
+      'academics:exams': 1,
+    })
+    expect(badges(dock('/people', 'admin', {}, counts))['people:staff']).toBe(6)
+    expect(badges(dock('/people/staff', 'admin', {}, counts))['people:staff']).toBe(0)
+  })
+
+  it('an unknown count draws nothing, and a negative one is never drawn', () => {
+    expect(badges(dock('/home', 'principal'))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: -2 }))).toEqual({ home: 0, classes: 0, students: 0 })
+  })
+
+  it('a teacher sees their own classes not marked on Classes', () => {
+    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0 })
+  })
+
+  it('Finance and Invoices take their counts on Level 2', () => {
+    expect(badges(dock('/finance', 'admin', {}, counts))).toEqual({
+      'finance:overview': 0,
+      'finance:payments': 0,
+      'finance:invoices': 2,
+      'finance:accounts': 9,
+    })
+  })
+})
+
+describe('deriveDock and the sidebar ABAC filter', () => {
+  /** What `useSecureNavGroups(dockNavGroups(persona))` leaves, as the dock reads it. */
+  const allowedExcept = (persona: PhonePersona, hidden: string[]) =>
+    new Set(dockNavGroups(persona).flatMap((g) => g.items.map((i) => i.id)).filter((id) => !hidden.includes(id)))
+
+  it('a principal without billing sees no Finance place, and no Finance in the switcher', () => {
+    const allowed = allowedExcept('principal', ['finance', 'finance:overview', 'finance:payments', 'finance:invoices', 'finance:accounts'])
+    expect(ids(dock('/home', 'principal', {}, {}, { allowed }))).toEqual(['home', 'academics', 'people'])
+    const model = dock('/academics', 'principal', {}, {}, { allowed }) as Level<'module'>
+    expect(model.switcher.map((p) => p.id)).toEqual(['home', 'academics', 'people'])
+  })
+
+  it('a module place the role cannot open is left out of Level 2', () => {
+    const allowed = allowedExcept('admin', ['academics:exams'])
+    expect(ids(dock('/academics', 'admin', {}, {}, { allowed }))).toEqual(['academics:overview', 'academics:students', 'academics:classes'])
+  })
+
+  it('staff attendance needs the school feature: without it, People has three places', () => {
+    const allowed = allowedExcept('admin', ['people:attendance'])
+    expect(ids(dock('/people/leave', 'admin', {}, {}, { allowed }))).toEqual(['people:overview', 'people:staff', 'people:leave'])
+  })
+
+  it('a module with no place the role may open falls back to Level 1', () => {
+    const allowed = allowedExcept('admin', ['finance', 'finance:overview', 'finance:payments', 'finance:invoices', 'finance:accounts'])
+    const model = dock('/finance/payments', 'admin', {}, {}, { allowed }) as Level<'root'>
+    expect(model.level).toBe('root')
+    expect(model.activeId).toBeNull()
+  })
+
+  it('a teacher without the students permission keeps Today alone', () => {
+    const allowed = allowedExcept('teacher', ['classes', 'students'])
+    expect(ids(dock('/home', 'teacher', {}, {}, { allowed }))).toEqual(['home'])
+  })
+})
+
+describe('dockNavGroups', () => {
+  it('hands every place of the persona to the sidebar filter, gated like the sidebar items', () => {
+    const lead = dockNavGroups('admin')[0].items
+    expect(lead.map((i) => i.id)).toEqual([
+      'home',
+      'academics',
+      'people',
+      'finance',
+      'academics:overview',
+      'academics:students',
+      'academics:classes',
+      'academics:exams',
+      'finance:overview',
+      'finance:payments',
+      'finance:invoices',
+      'finance:accounts',
+      'people:overview',
+      'people:staff',
+      'people:leave',
+      'people:attendance',
+    ])
+    expect(lead.find((i) => i.id === 'people:attendance')).toMatchObject({ requiresSchoolFeature: 'staffAttendance', requiresActiveSchool: true })
+    expect(lead.find((i) => i.id === 'finance:invoices')?.permission).toEqual({ action: 'view', resource: 'billing' })
+    expect(lead.find((i) => i.id === 'home')?.permission).toBeUndefined()
+    expect(dockNavGroups('teacher')[0].items.map((i) => i.id)).toEqual(['home', 'classes', 'students'])
+    expect(dockNavGroups('accountant')[0].items.map((i) => i.id)).toEqual(['home', 'payments', 'accounts'])
+  })
+
+  it('returns one stable array per persona, since the filter memoizes on it', () => {
+    expect(dockNavGroups('principal')).toBe(dockNavGroups('principal'))
+    expect(dockNavGroups('principal')).not.toBe(dockNavGroups('admin'))
+  })
+})
