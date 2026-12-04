@@ -422,6 +422,7 @@ export function RecordPaymentDrawer({
             <Input
               id="record-payment-amount"
               inputMode="decimal"
+              onFocus={(e) => e.currentTarget.select()}
               autoComplete="off"
               prefix={
                 <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">

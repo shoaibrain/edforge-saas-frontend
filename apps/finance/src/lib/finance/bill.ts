@@ -179,10 +179,17 @@ export function monthLastDay(m: CalendarMonth, kind: CalendarKind): string {
 
 export type DuePreset = 'in15' | 'in30' | 'monthEnd'
 
-export function dueDateOf(preset: DuePreset, schoolToday: string, kind: CalendarKind): string {
+/** The month "month end" means: the first month billed when it is later than today's (#752 FIN-12), else today's. */
+export function dueMonthOf(schoolToday: string, kind: CalendarKind, periods: readonly BillingPeriod[] = []): CalendarMonth {
+  const today = monthOf(schoolToday, kind)
+  const first = periods[0]?.kind === 'month' ? periods[0].month : undefined
+  return first && first.year * 12 + first.month > today.year * 12 + today.month ? first : today
+}
+
+export function dueDateOf(preset: DuePreset, schoolToday: string, kind: CalendarKind, periods: readonly BillingPeriod[] = []): string {
   if (preset === 'in15') return addIsoDays(schoolToday, 15)
   if (preset === 'in30') return addIsoDays(schoolToday, 30)
-  return monthLastDay(monthOf(schoolToday, kind), kind)
+  return monthLastDay(dueMonthOf(schoolToday, kind, periods), kind)
 }
 
 // ── Extra copies of a fee ───────────────────────────────────────────────────

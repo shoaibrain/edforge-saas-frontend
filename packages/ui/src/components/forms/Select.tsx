@@ -23,7 +23,7 @@ const selectButtonVariants = cva(
   {
     variants: {
       size: {
-        sm: 'min-h-8 rounded-lg px-3 py-1.5 text-sm',
+        sm: 'min-h-8 phone:min-h-11 rounded-lg px-3 py-1.5 text-sm',
         md: 'min-h-10 phone:min-h-11 rounded-lg px-3 py-2.5 text-sm',
         lg: 'min-h-12 rounded-xl px-4 py-3 text-base',
       },

@@ -193,6 +193,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
             <Input
               id="phone-counter-amount"
               inputMode="decimal"
+              onFocus={(e) => e.currentTarget.select()}
               enterKeyHint="done"
               value={p.received}
               onChange={(e) => p.setReceived(e.target.value)}

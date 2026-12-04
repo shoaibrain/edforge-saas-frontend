@@ -14,6 +14,7 @@ import {
   calendarKind,
   defaultPick,
   dueDateOf,
+  dueMonthOf,
   labelsOf,
   looksLikeTest,
   monthOf,
@@ -68,7 +69,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const periodKind: PeriodKind = pick?.kind === 'months' ? 'month' : pick?.kind ?? 'term'
 
   const [preset, setPreset] = useState<DuePreset>('in30')
-  const dueDate = dueDateOf(preset, today, calendar)
+  const dueDate = dueDateOf(preset, today, calendar, periods)
   const [showEarlier, setShowEarlier] = useState(true)
   const [notes, setNotes] = useState('')
   const invoiceSettings = { academicYear: year?.name ?? '', dueDate, notes, includeBalanceBroughtForward: showEarlier }
@@ -195,6 +196,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     calendar,
     today,
     todayMonth: monthOf(today, calendar),
+    dueMonth: dueMonthOf(today, calendar, periods),
     year,
     yearLabel,
     yearsLoading: yearsQuery.isLoading,
