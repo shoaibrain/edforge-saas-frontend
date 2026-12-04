@@ -163,17 +163,20 @@ interface UseSectionOptions {
   sectionId: string
   schoolId: string
   enabled?: boolean
+  /** Shown while the section loads, e.g. the row a list already holds (phone spike SH-5). Never cached as the detail. */
+  placeholderData?: SectionWave1
 }
 
 /**
  * Hook to fetch a single section by ID
  */
-export function useSection({ sectionId, schoolId, enabled = true }: UseSectionOptions) {
+export function useSection({ sectionId, schoolId, enabled = true, placeholderData }: UseSectionOptions) {
   return useQuery<SectionWave1, Error>({
     queryKey: sectionKeys.detail(sectionId),
     queryFn: () => getSection(sectionId, schoolId),
     enabled: enabled && !!sectionId && !!schoolId,
     staleTime: 5 * 60 * 1000,
+    placeholderData,
   })
 }
 
