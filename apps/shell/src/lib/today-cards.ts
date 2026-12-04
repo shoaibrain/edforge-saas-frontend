@@ -1,0 +1,344 @@
+/**
+ * The phone's Today per role (#756 §6.1, boards T1 to T4). Pure, so the card
+ * sets, their order, the omission rules and the denominators are unit-tested.
+ *
+ * - Each role has a fixed order of cards. The first is the brand card and is
+ *   never left out: on a quiet day it says so.
+ * - Any other card whose data is missing or zero is left out, and the cards
+ *   after it keep their order. A card whose source does not exist yet takes
+ *   `null` and so never shows (see the phase report for the backend gaps).
+ * - One denominator per figure (T-1). The share present is over the students
+ *   marked today: a count per student per day from the server, never a sum
+ *   of classroom seats. "Classes" are the classes expected to take attendance
+ *   today under the school's policy. A once-a-day school (`daily_presence`)
+ *   counts the classrooms that keep the daily register, its grade sections,
+ *   never its subject classrooms; when none is marked as one, the class count
+ *   is not known and is not shown.
+ * - A button that names a count repeats the remainder of the figure it sits
+ *   under (T-3): "See the 2 classes" under "38 of 40 classes marked".
+ */
+import { getArchetypeAttendanceDefaults, type AttendancePolicy } from '@aibrains/shared-types'
+import type { PhonePersona } from './phone-persona'
+
+// ---------------------------------------------------------------------------
+// Attendance: the policy and its denominators (T-1)
+// ---------------------------------------------------------------------------
+
+/**
+ * The school's attendance mode with no request of its own: the school's own
+ * setting (school configuration), else its archetype's default (the tenant).
+ * Both come with the first wave.
+ */
+export function attendanceMode(schoolSetting: unknown, archetype: string | null | undefined): AttendancePolicy {
+  if (schoolSetting === 'daily_presence' || schoolSetting === 'per_section_granular') return schoolSetting
+  return getArchetypeAttendanceDefaults(archetype ?? undefined).mode
+}
+
+/** A classroom expected to take attendance today, as the attendance overview reports it. */
+export interface TodaySection {
+  sectionId: string
+  name: string
+  isComplete: boolean
+  keepsDailyRegister?: boolean
+}
+
+export interface ClassCount {
+  /** Classes whose whole roster is marked. */
+  taken: number
+  /** Classes expected to take attendance today under the policy. */
+  total: number
+  /** The classes still to mark, by name. */
+  notMarked: Array<{ sectionId: string; name: string }>
+}
+
+/**
+ * The classes expected to take attendance today under the school's policy.
+ * Per-period schools count every classroom expected today; a once-a-day
+ * school counts only the classrooms that keep the daily register. Null when
+ * a once-a-day school has not marked any classroom as one: the count is then
+ * not known, and the subject classrooms must not stand in for it.
+ */
+export function classesToday(sections: readonly TodaySection[], mode: AttendancePolicy): ClassCount | null {
+  const counted = mode === 'daily_presence' ? sections.filter((s) => s.keepsDailyRegister === true) : sections
+  if (counted.length === 0 && sections.length > 0) return null
+  const notMarked = counted.filter((s) => !s.isComplete).map((s) => ({ sectionId: s.sectionId, name: s.name }))
+  return { taken: counted.length - notMarked.length, total: counted.length, notMarked }
+}
+
+/** Students marked today out of those enrolled, and the share present among those marked. */
+export interface StudentCount {
+  marked: number
+  enrolled: number
+  /** Present among the students marked; null until someone is marked. */
+  rate: number | null
+}
+
+/** "92%": a whole percentage that never rounds up to 100 or down to 0. */
+export function wholePercent(rate: number): number {
+  const whole = Math.round(rate)
+  if (whole >= 100 && rate < 100) return 99
+  if (whole <= 0 && rate > 0) return 1
+  return Math.min(100, Math.max(0, whole))
+}
+
+export type AttendanceCard =
+  | { state: 'loading' }
+  /** The school has no current school year. */
+  | { state: 'no_year' }
+  | { state: 'no_school' }
+  | { state: 'unavailable' }
+  /** The year has no classrooms yet. */
+  | { state: 'no_classes' }
+  /** No classroom is expected to take attendance today and nobody is marked. */
+  | { state: 'quiet' }
+  | { state: 'open'; students: StudentCount | null; classes: ClassCount | null }
+
+export interface AttendanceInput {
+  status: 'loading' | 'refused' | 'failed' | 'no_school' | 'ready'
+  /** The current year was read and there is none. */
+  yearMissing: boolean
+  /** Open classrooms in the year; null while unknown. */
+  classroomsInYear: number | null
+  sections: readonly TodaySection[]
+  students: StudentCount | null
+  mode: AttendancePolicy
+}
+
+/** The admin's and the principal's brand card. */
+export function attendanceCard(input: AttendanceInput): AttendanceCard {
+  // Setting up comes first: a school with no year or no classrooms has nothing else to show.
+  if (input.yearMissing) return { state: 'no_year' }
+  if (input.classroomsInYear === 0) return { state: 'no_classes' }
+  switch (input.status) {
+    case 'loading':
+      return { state: 'loading' }
+    case 'refused':
+    case 'failed':
+      return { state: 'unavailable' }
+    case 'no_school':
+      return { state: 'no_school' }
+  }
+  if (input.sections.length === 0 && !(input.students && input.students.marked > 0)) return { state: 'quiet' }
+  return { state: 'open', students: input.students, classes: classesToday(input.sections, input.mode) }
+}
+
+/** The classes a "See the N classes" button names: the remainder of the classes figure; null when it names none. */
+export function classesLeft(card: AttendanceCard): number | null {
+  if (card.state !== 'open' || !card.classes) return null
+  const left = card.classes.total - card.classes.taken
+  return left > 0 ? left : null
+}
+
+// ---------------------------------------------------------------------------
+// The other brand cards
+// ---------------------------------------------------------------------------
+
+export type UpNextCard =
+  | { state: 'loading' }
+  | { state: 'no_classes' }
+  | { state: 'no_school' }
+  /** Nothing left to take today. */
+  | { state: 'done' }
+  | {
+      state: 'next'
+      sectionId: string
+      name: string
+      subject: string | null
+      room: string | null
+      /** "HH:MM", when the timetable is known. */
+      start: string | null
+      end: string | null
+      /** The class is expected to take attendance today and has not: the button takes it. */
+      take: boolean
+    }
+
+export type TakePaymentCard = { state: 'loading' } | { state: 'unavailable' } | { state: 'ready'; payments: number }
+
+// ---------------------------------------------------------------------------
+// The card row
+// ---------------------------------------------------------------------------
+
+export type DeckCard =
+  | { id: 'attendance'; card: AttendanceCard }
+  | { id: 'fees'; collected: number; payments: number }
+  | { id: 'signIns'; staff: number }
+  | { id: 'exams'; results: number; exam: string | null }
+  | { id: 'comingUp'; date: string; title: string }
+  | { id: 'notMarked'; classes: ClassCount['notMarked'] }
+  | { id: 'staffAway'; count: number }
+  | { id: 'upNext'; card: UpNextCard }
+  | { id: 'marks'; entered: number; total: number; className: string; exam: string }
+  | { id: 'yourDay'; classes: number; nextFree: string | null }
+  | { id: 'yourStudents'; back: number }
+  | { id: 'takePayment'; card: TakePaymentCard }
+  | { id: 'collected'; amount: number; payments: number }
+  | { id: 'overdue'; amount: number; invoices: number; over30: number }
+  | { id: 'dueWeek'; amount: number; invoices: number }
+
+export type DeckId = DeckCard['id']
+
+/** Each role's cards, in order; the first is the brand card (boards T1 to T4). */
+export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
+  admin: ['attendance', 'fees', 'signIns', 'exams', 'comingUp'],
+  principal: ['attendance', 'notMarked', 'exams', 'staffAway', 'comingUp'],
+  teacher: ['upNext', 'marks', 'yourDay', 'yourStudents'],
+  accountant: ['takePayment', 'collected', 'overdue', 'dueWeek'],
+}
+
+/** What the cards are made from. `null` or absent: not known, so the card is left out. */
+export interface DeckInput {
+  attendance?: AttendanceCard
+  feesToday?: { collected: number; payments: number } | null
+  staffCantSignIn?: number | null
+  examResults?: { count: number; exam: string | null } | null
+  /** No source yet: the calendar is not part of Today's reads. */
+  comingUp?: { date: string; title: string } | null
+  /** No source yet: staff on leave or not signed in today. */
+  staffAway?: number | null
+  upNext?: UpNextCard
+  /** No source yet: a teacher's marks entered per exam. */
+  marks?: { entered: number; total: number; className: string; exam: string } | null
+  yourDay?: { classes: number; nextFree: string | null } | null
+  /** No source yet: students back today after an absence. */
+  studentsBack?: number | null
+  takePayment?: TakePaymentCard
+  collectedToday?: { amount: number; payments: number } | null
+  overdue?: { amount: number; invoices: number; over30: number } | null
+  /** No source yet: invoices falling due in the next seven days. */
+  dueThisWeek?: { amount: number; invoices: number } | null
+}
+
+const positive = (n: number | null | undefined): n is number => typeof n === 'number' && n > 0
+
+function candidate(id: DeckId, input: DeckInput): DeckCard | null {
+  switch (id) {
+    case 'attendance':
+      return { id, card: input.attendance ?? { state: 'loading' } }
+    case 'upNext':
+      return { id, card: input.upNext ?? { state: 'loading' } }
+    case 'takePayment':
+      return { id, card: input.takePayment ?? { state: 'loading' } }
+    case 'fees':
+      return input.feesToday && positive(input.feesToday.payments) ? { id, ...input.feesToday } : null
+    case 'signIns':
+      return positive(input.staffCantSignIn) ? { id, staff: input.staffCantSignIn } : null
+    case 'exams':
+      return input.examResults && positive(input.examResults.count) ? { id, results: input.examResults.count, exam: input.examResults.exam } : null
+    case 'comingUp':
+      return input.comingUp ? { id, ...input.comingUp } : null
+    case 'notMarked': {
+      const card = input.attendance
+      const left = card?.state === 'open' ? card.classes?.notMarked ?? [] : []
+      return left.length > 0 ? { id, classes: left } : null
+    }
+    case 'staffAway':
+      return positive(input.staffAway) ? { id, count: input.staffAway } : null
+    case 'marks':
+      return input.marks && input.marks.total > input.marks.entered ? { id, ...input.marks } : null
+    case 'yourDay':
+      return input.yourDay && positive(input.yourDay.classes) ? { id, ...input.yourDay } : null
+    case 'yourStudents':
+      return positive(input.studentsBack) ? { id, back: input.studentsBack } : null
+    case 'collected':
+      return input.collectedToday && positive(input.collectedToday.amount) ? { id, ...input.collectedToday } : null
+    case 'overdue':
+      return input.overdue && positive(input.overdue.amount) ? { id, ...input.overdue } : null
+    case 'dueWeek':
+      return input.dueThisWeek && positive(input.dueThisWeek.amount) ? { id, ...input.dueThisWeek } : null
+  }
+}
+
+/** The role's card row: its cards in order, the brand card always first, the rest only with data. */
+export function todayDeck(persona: PhonePersona, input: DeckInput): DeckCard[] {
+  return DECK_ORDER[persona].flatMap((id) => {
+    const card = candidate(id, input)
+    return card ? [card] : []
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Needs you: one line each (T-4)
+// ---------------------------------------------------------------------------
+
+export type NeedRow =
+  /** The school's classes still to mark (admin, principal), or a teacher's when there are more than two. */
+  | { id: 'classes'; count: number; mine: boolean }
+  /** A teacher's class still to mark, named. */
+  | { id: 'classAttendance'; sectionId: string; name: string }
+  | { id: 'signIns'; count: number }
+  | { id: 'overdueAccounts'; count: number }
+  | { id: 'examResults'; count: number }
+  | { id: 'marksLeft'; className: string; left: number }
+  | { id: 'draftInvoices'; count: number }
+
+type NeedKind = 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'marksLeft' | 'draftInvoices'
+
+/** Each role's Needs you rows, in order (boards T1 to T4). */
+export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
+  admin: ['classes', 'signIns', 'overdueAccounts', 'examResults'],
+  principal: ['classes', 'examResults', 'signIns'],
+  teacher: ['classes', 'marksLeft'],
+  accountant: ['overdueAccounts', 'draftInvoices'],
+}
+
+/** A teacher sees each class to mark by name up to this many; more read as one count. */
+export const NAMED_CLASSES = 2
+
+export interface NeedsInput {
+  /** The school's classes still to mark today under its policy; null when not known. */
+  classesNotMarked?: number | null
+  /** A teacher's own classes still to mark today. */
+  myClassesNotMarked?: Array<{ sectionId: string; name: string }> | null
+  staffCantSignIn?: number | null
+  /** No source yet: the server counts overdue invoices, not accounts. */
+  overdueAccounts?: number | null
+  examResults?: number | null
+  /** No source yet. */
+  marksLeft?: { className: string; left: number } | null
+  draftInvoices?: number | null
+}
+
+export function needsYou(persona: PhonePersona, input: NeedsInput): NeedRow[] {
+  return NEEDS_ORDER[persona].flatMap((kind): NeedRow[] => {
+    switch (kind) {
+      case 'classes': {
+        if (persona !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
+        const mine = input.myClassesNotMarked ?? []
+        if (mine.length > NAMED_CLASSES) return [{ id: 'classes', count: mine.length, mine: true }]
+        return mine.map((c) => ({ id: 'classAttendance' as const, sectionId: c.sectionId, name: c.name }))
+      }
+      case 'signIns':
+        return positive(input.staffCantSignIn) ? [{ id: 'signIns', count: input.staffCantSignIn }] : []
+      case 'overdueAccounts':
+        return positive(input.overdueAccounts) ? [{ id: 'overdueAccounts', count: input.overdueAccounts }] : []
+      case 'examResults':
+        return positive(input.examResults) ? [{ id: 'examResults', count: input.examResults }] : []
+      case 'marksLeft':
+        return input.marksLeft && positive(input.marksLeft.left) ? [{ id: 'marksLeft', ...input.marksLeft }] : []
+      case 'draftInvoices':
+        return positive(input.draftInvoices) ? [{ id: 'draftInvoices', count: input.draftInvoices }] : []
+    }
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Exams and money
+// ---------------------------------------------------------------------------
+
+/** Results ready to publish: closed exams whose results are generated (the Exams list's "Ready to publish"). */
+export function examResultsReady(
+  exams: ReadonlyArray<{ examName: string; status: string; resultGenerationStatus?: string }>,
+): { count: number; exam: string | null } {
+  const ready = exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated')
+  const names = new Set(ready.map((e) => e.examName))
+  return { count: ready.length, exam: names.size === 1 ? ready[0].examName : null }
+}
+
+/** Overdue invoices and those more than 30 days overdue, from the year's aging buckets. */
+export function overdueInvoices(aging: ReadonlyArray<{ minDays: number; count: number }>): { invoices: number; over30: number } {
+  const overdue = aging.filter((b) => b.minDays >= 1)
+  return {
+    invoices: overdue.reduce((n, b) => n + b.count, 0),
+    over30: overdue.filter((b) => b.minDays > 30).reduce((n, b) => n + b.count, 0),
+  }
+}
