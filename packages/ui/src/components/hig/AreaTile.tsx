@@ -71,7 +71,9 @@ export interface OverviewTileProps {
   className?: string
 }
 
-/** A module overview tile (#756 §3.3, board A1): two per row, min 128 high, padding 14, radius 20. It opens its place. */
+/**
+ * A module overview tile (#756 §3.3, board A1): two per row, min 128 high, padding 14, radius 20. It opens its place.
+ */
 export function OverviewTile({ tone, icon: Icon, label, figure, note, noteTone, href, onPress, className }: OverviewTileProps) {
   const cls = cn(
     'box-border flex min-h-32 flex-col items-start gap-1.5 rounded-[20px] border-0 bg-[rgb(var(--background-secondary))] p-3.5 text-left text-[rgb(var(--text-primary))] no-underline',
@@ -135,7 +137,9 @@ const FIGURE_TONE: Record<FigureTone, string> = {
   success: 'text-[rgb(var(--state-success-fg))]',
 }
 
-/** A stat tile, the spec's "stat card" (#756 §3.3, boards F1, E1): padding 14, radius 20, the figure at 22 / 28. */
+/**
+ * A stat tile, the spec's "stat card" (#756 §3.3, boards F1, E1): padding 14, radius 20, the figure at 22 / 28.
+ */
 export function StatTile({ label, figure, figureTone, note, className }: StatTileProps) {
   return (
     <div className={cn('rounded-[20px] bg-[rgb(var(--background-secondary))] p-3.5', className)}>

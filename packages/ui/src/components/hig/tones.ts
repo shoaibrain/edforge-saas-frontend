@@ -14,7 +14,9 @@ export function markColor(tone: MarkTone): string {
   return AREAS.includes(tone) ? `rgb(var(--area-${tone}-mark))` : `rgb(var(--state-${tone}-mark))`
 }
 
-/** The crayon box (#756 §3.1): area icon chips, Today cards, setup groups. Never on the dock, titles or buttons (D1). */
+/**
+ * The crayon box (#756 §3.1): area icon chips, Today cards, setup groups. Never on the dock, titles or buttons (D1).
+ */
 export type CrayonHue = 'teal' | 'orange' | 'violet' | 'gold' | 'blue' | 'red'
 
 /** The saturated crayon, for icon chips under a white icon. */

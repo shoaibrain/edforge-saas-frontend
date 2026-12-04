@@ -127,7 +127,9 @@ function usePublishedChrome(value: PhoneChrome | null) {
   )
 }
 
-/** The compact bar fills with glass once the page scrolls past this (#756 §5). */
+/**
+ * The compact bar fills with glass once the page scrolls past this (#756 §5).
+ */
 export const COMPACT_BAR_THRESHOLD = 28
 
 /** True when `ref`'s element starts at the very top of its scroll container (no shell header above it). */

@@ -52,7 +52,9 @@ function subscribeLandscape(callback: () => void): () => void {
   return () => query.removeEventListener('change', callback)
 }
 
-/** A phone held upright: the phone experience's glass bars and lean titles (#756 scope). Landscape keeps its inline bar. */
+/**
+ * A phone held upright: the phone experience's glass bars and lean titles (#756 scope). Landscape keeps its inline bar.
+ */
 export function useIsPhonePortrait(): boolean {
   const phone = useIsPhone()
   const landscape = useSyncExternalStore(subscribeLandscape, () => window.matchMedia(PHONE_LANDSCAPE_QUERY).matches, () => false)
