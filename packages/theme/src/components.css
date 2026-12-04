@@ -15,6 +15,38 @@
   border: 1px solid rgb(var(--border-primary) / 0.5);
 }
 
+/* Phone glass (#756 §3.1): the material of the compact bar, the stuck list
+   toolbar and the dock. Without backdrop-filter, or when the person asks for
+   less transparency, it is the solid cell surface at 94 %. */
+.ef-glass {
+  background-color: rgb(var(--background-secondary) / 0.94);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-glass {
+    background-color: var(--material-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass {
+    background-color: rgb(var(--background-secondary) / 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The 0.5px glass edge: under a bar, and around a floating capsule. */
+.ef-glass-hairline {
+  box-shadow: 0 0.5px 0 var(--material-glass-edge);
+}
+
+.ef-glass-edge {
+  border: 0.5px solid var(--material-glass-edge);
+}
+
 /* Themed surface */
 .surface {
   background-color: rgb(var(--background-secondary));
@@ -283,6 +315,15 @@ html[lang='ne'] .ef-hig-section-header {
   letter-spacing: 0;
   font-size: 0.8125rem;
   line-height: 1.5;
+}
+/* Phone portrait (#756 §3.2, boards L1–L4 and A4): list section headers read
+   in sentence case at 13 / 600. Same query as the `phone-portrait:` variant;
+   landscape, tablet and desktop keep the uppercase header (§6.8). */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
+  .ef-hig-section-header {
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 
 /* Scroll containers in task screens: momentum, no scroll chaining, no bar. */

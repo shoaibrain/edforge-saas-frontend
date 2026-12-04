@@ -89,6 +89,15 @@ const PAIRS: [fg: string, bg: string][] = [
   ['area-people-ink', 'area-people-soft'],
   ['on-state-warning-mark', 'state-warning-mark'],
   ['on-state-danger-mark', 'state-danger-mark'],
+  // Phone experience (#756 §3.1): the active dock pill and filter chips, and every
+  // crayon's ink on its soft fill (Today cards, the account sheet's groups).
+  ['tint-ink', 'tint-soft'],
+  ['crayon-teal-ink', 'crayon-teal-soft'],
+  ['crayon-orange-ink', 'crayon-orange-soft'],
+  ['crayon-violet-ink', 'crayon-violet-soft'],
+  ['crayon-gold-ink', 'crayon-gold-soft'],
+  ['crayon-blue-ink', 'crayon-blue-soft'],
+  ['crayon-red-ink', 'crayon-red-soft'],
 ]
 
 /** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
@@ -119,6 +128,15 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
 
   it.each(['area-academics-tile', 'area-finance-tile', 'area-people-tile'])('a white icon on --%s meets non-text contrast (≥ 3:1)', (tile) => {
     expect(contrast([255, 255, 255], rgb(theme, tile))).toBeGreaterThanOrEqual(3)
+  })
+
+  it('white badge text on --badge-bg meets WCAG AA (≥ 4.5:1)', () => {
+    expect(contrast([255, 255, 255], rgb(theme, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('defines the glass material, its edge and the floating shadow', () => {
+    for (const token of ['material-glass', 'material-glass-edge']) expect(theme[token]).toMatch(/^rgba\(/)
+    expect(theme['shadow-float']).toMatch(/rgba\(/)
   })
 
   it('defines the level and sequential chart scales', () => {
@@ -158,5 +176,33 @@ describe('approved tint values (#711)', () => {
   it('light #2B6F7A, dark #5FB0B5', () => {
     expect(rgb(THEMES.light, 'tint')).toEqual([0x2b, 0x6f, 0x7a])
     expect(rgb(THEMES.dark, 'tint')).toEqual([0x5f, 0xb0, 0xb5])
+  })
+})
+
+describe('phone experience tokens (#756 §3.1)', () => {
+  it('glass is the boards’ material in each theme', () => {
+    expect(THEMES.light['material-glass']).toBe('rgba(255, 255, 255, 0.66)')
+    expect(THEMES.dark['material-glass']).toBe('rgba(30, 43, 40, 0.62)')
+    expect(THEMES.light['material-glass-edge']).toBe('rgba(29, 53, 51, 0.12)')
+    expect(THEMES.dark['material-glass-edge']).toBe('rgba(228, 237, 232, 0.12)')
+  })
+
+  it('the light badge is #B4443F; the lead card gradient is one value for both themes', () => {
+    expect(rgb(THEMES.light, 'badge-bg')).toEqual([0xb4, 0x44, 0x3f])
+    expect(ROOT['brand-gradient']).toBe('linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #3f8e94 100%)')
+    expect(block('.dark')['brand-gradient']).toBeUndefined()
+  })
+
+  it('the brand card button ink is #1F5A63 in both themes, defined once, at ≥ 4.5:1 on its white button (owner, #758)', () => {
+    expect(rgb(THEMES.light, 'brand-ink')).toEqual([0x1f, 0x5a, 0x63])
+    expect(block('.dark')['brand-ink']).toBeUndefined()
+    for (const theme of [THEMES.light, THEMES.dark]) {
+      expect(contrast(rgb(theme, 'brand-ink'), rgb(theme, 'text-on-accent'))).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('the dark badge is #CA4D46, the closest shade to the board that keeps white text at 4.5:1 (owner, #758)', () => {
+    expect(rgb(THEMES.dark, 'badge-bg')).toEqual([0xca, 0x4d, 0x46])
+    expect(contrast([255, 255, 255], rgb(THEMES.dark, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
   })
 })

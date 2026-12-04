@@ -1,7 +1,9 @@
 /**
  * AvatarStack — overlapping faces with a "+N" (#717 spec §10.5): the class on
  * a Today card, staff away, families to follow up. Faces are the school's
- * photo or initials (P9); never a third-party avatar service.
+ * photo or initials (P9); never a third-party avatar service. In phone portrait
+ * faces overlap by 4px, so initials are never clipped (#756 §6.3, A-5);
+ * landscape keeps the old overlap (§6.8).
  */
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
@@ -27,6 +29,12 @@ export interface AvatarStackProps {
   className?: string
 }
 
+// Portrait overlap is 4px (#756 A-5); landscape keeps the pre-#756 overlap.
+const OVERLAP = {
+  sm: '-ms-2.5 phone-portrait:-ms-1',
+  md: '-ms-3 phone-portrait:-ms-1',
+} as const
+
 const RING = {
   surface: 'ring-2 ring-[rgb(var(--background-secondary))]',
   today: 'ring-2 ring-[rgb(var(--today-to))]',
@@ -44,7 +52,7 @@ export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface
           src={person.src}
           alt=""
           size={size}
-          className={cn(RING[on], i > 0 && (size === 'md' ? '-ms-3' : '-ms-2.5'), 'text-xs')}
+          className={cn(RING[on], i > 0 && OVERLAP[size], 'text-xs')}
         />
       ))}
       {rest > 0 && (
@@ -52,7 +60,8 @@ export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface
           aria-hidden="true"
           className={cn(
             'inline-grid place-items-center rounded-full text-xs font-semibold',
-            size === 'md' ? 'h-10 w-10 -ms-3' : 'h-8 w-8 -ms-2.5',
+            size === 'md' ? 'h-10 w-10' : 'h-8 w-8',
+            OVERLAP[size],
             RING[on],
             on === 'today'
               ? 'bg-[rgb(var(--today-ink)/0.18)] text-[rgb(var(--today-ink))]'

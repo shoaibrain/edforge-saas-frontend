@@ -104,7 +104,14 @@
     "undo": "Undo",
     "offline": "No internet. Your work is kept on this phone.",
     "loading": "Loading",
-    "stepDone": "done"
+    "stepDone": "done",
+    "done": "Done",
+    "filtersOn_one": "Filters, {{count}} on",
+    "filtersOn_other": "Filters, {{count}} on",
+    "removeFilter": "Remove filter {{name}}",
+    "searchList": "Search {{list}}",
+    "noMatches": "No {{list}} match these filters",
+    "clearFilters": "Clear filters"
   },
   "calendar": {
     "today": "Today",

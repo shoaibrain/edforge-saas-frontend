@@ -12,10 +12,10 @@
  * stays near 11% of a 400px-tall screen with 44px targets. A pushed page keeps
  * only the tabs there, since it draws its own bar.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
-import { Sheet } from '@edforge/ui'
+import { COMPACT_BAR_THRESHOLD, CompactBar, Sheet, useScrolledPast } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
@@ -120,9 +120,10 @@ function RootTitle({ title, compact }: { title: string; compact: boolean }) {
   const { t } = useTranslation('nav')
   const sections = useSections()
   const [open, setOpen] = useState(false)
+  // The lean large title of every root screen (#756 §3.2): 28 / 34, 700, −0.02em.
   const text = compact
     ? 'truncate text-base font-semibold'
-    : 'text-[1.625rem] font-bold leading-[1.15] tracking-[-0.02em] break-words'
+    : 'text-[1.75rem] font-bold leading-[2.125rem] tracking-[-0.02em] break-words'
 
   if (!sections) {
     return <h1 className={cn('m-0 min-w-0 text-[rgb(var(--text-primary))]', text)}>{title}</h1>
@@ -204,15 +205,13 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         </header>
       )
     }
+    // Nothing above the title (#756 §5): the caption line is gone; the compact bar floats over it.
     return (
       <header
         aria-label={t('globalHeader')}
-        className="flex flex-none items-end gap-1 bg-[var(--shell-page-bg)] pb-1.5 pt-[calc(var(--safe-top)+0.625rem)] pl-[max(1.25rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]"
+        className="flex flex-none items-end gap-1 bg-[var(--shell-page-bg)] pb-2 pt-[calc(var(--safe-top)+0.25rem)] pl-[max(1rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]"
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {chrome.caption && (
-            <span className="text-[0.8125rem] font-medium text-[rgb(var(--text-secondary))]">{chrome.caption}</span>
-          )}
+        <div className="flex min-w-0 flex-1 flex-col">
           <RootTitle title={chrome.title} compact={false} />
         </div>
         <TrailingSlot />
@@ -231,5 +230,26 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
       {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}
       {landscape ? <UserMenu variant="sheet" /> : <span aria-hidden="true" className="w-11 flex-none" />}
     </header>
+  )
+}
+
+/**
+ * The glass compact bar over a root screen and Today (#756 §5, board D3): the
+ * first thing in the scrolling pane, floating over the large title. It fills
+ * with glass and shows the title once the pane scrolls past 28, and drops its
+ * hairline when the page's list toolbar is stuck under it (L4). Pushed pages
+ * and pages that draw their own title bring their own bar.
+ */
+export function PhoneCompactBar({ chrome }: { chrome: PhoneChrome | null }) {
+  const { t } = useTranslation('nav')
+  const onHome = usePathname().replace(/\/+$/, '') === '/home'
+  const top = useRef<HTMLSpanElement>(null)
+  const title = chrome?.chrome === 'root' ? chrome.title : onHome && !chrome ? t('phoneTabs.today') : null
+  const collapsed = useScrolledPast(top, COMPACT_BAR_THRESHOLD, 'container', title !== null)
+  return (
+    <>
+      <span ref={top} aria-hidden="true" className="block h-0" />
+      {title !== null && <CompactBar title={title} collapsed={collapsed} overlay hairline={!chrome?.accessory} />}
+    </>
   )
 }

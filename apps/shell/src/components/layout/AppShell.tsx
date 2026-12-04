@@ -4,7 +4,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useKeyboardOpen } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
-import { PhoneHeader } from './PhoneHeader'
+import { PhoneCompactBar, PhoneHeader } from './PhoneHeader'
 import { TabBar } from './TabBar'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
@@ -69,9 +69,9 @@ export function AppShell({ children }: AppShellProps) {
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
   const showTabBar = layout === 'phone-portrait' && showTabs
-  // Portrait has no top bar (#752 UI-24): a root page's title scrolls with the
-  // page, the avatar is the dock's Account tab, and a pushed page draws its
-  // own back row. In landscape the header is also the tab bar, so it stays
+  // Portrait has no fixed top bar (#752 UI-24): a root page's title scrolls
+  // under the glass compact bar (#756 §5), the avatar is the dock's Account
+  // tab, and a pushed page draws its own bar, safe area included. In landscape the header is also the tab bar, so it stays
   // while tabs show.
   const landscape = layout === 'phone-landscape'
   const portrait = layout === 'phone-portrait'
@@ -88,11 +88,11 @@ export function AppShell({ children }: AppShellProps) {
         isPhone
           ? 'pl-[var(--safe-left)] pr-[var(--safe-right)]'
           : 'rounded-[var(--shell-cp-radius)] shadow-[var(--shell-cp-shadow)]',
-        portrait && pushed && 'pt-[var(--safe-top)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
     >
+      {portrait && !pushed && <PhoneCompactBar chrome={chrome} />}
       {portrait && !pushed && <PhoneHeader landscape={false} showTabs={showTabs} chrome={chrome} />}
       {children}
       <SchoolTransitionOverlay />

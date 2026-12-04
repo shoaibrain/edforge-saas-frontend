@@ -4,12 +4,19 @@
  * area's ink, an area tile beside the eyebrow, the ring or sparkline in the
  * area colour, and at most one action as a filled tint button. On a phone on
  * its side the card stays within half the screen's height (TD-12).
+ *
+ * With `variant`, it is a card in the phone Today row (#756 §6.1, board T1):
+ * 280 × 212, radius 26, a 32px chip and the label, the figure at 32 / 38, a
+ * caption always two lines high, and a 44px pill button. `brand` is the lead
+ * card on the brand gradient with white text and a white button; a crayon is
+ * its soft fill and ink, a crayon chip and a cell-coloured button. Put the
+ * cards in a TodayCardRow, which snaps and shows the page dots.
  */
-import type { ElementType, MouseEvent, ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { AvatarStack, type AvatarStackProps } from './AvatarStack'
-import type { AreaTone } from './tones'
+import { CRAYON_FILL, CRAYON_INK, CRAYON_SURFACE, type AreaTone, type CrayonHue } from './tones'
 
 export interface TodayCardAction {
   label: string
@@ -19,6 +26,13 @@ export interface TodayCardAction {
 }
 
 export interface TodayCardProps {
+  /**
+   * The phone Today row's card (#756 §6.1): `brand` for the lead card, a
+   * crayon for the rest. Then `eyebrow` is the label beside the chip, `title`
+   * the figure, `subtitle` the two-line caption; `area`, `pill`, `visual`,
+   * `people` and `children` are not drawn.
+   */
+  variant?: 'brand' | CrayonHue
   /** The area the moment belongs to: its soft surface, ink and tile. @default 'academics' */
   area?: AreaTone
   /** The area tile's icon, beside the eyebrow. */
@@ -60,7 +74,11 @@ const TILE: Record<AreaTone, string> = {
   people: 'bg-[rgb(var(--area-people-tile))]',
 }
 
-export function TodayCard({
+export function TodayCard(props: TodayCardProps) {
+  return props.variant ? <TodayDeckCard {...props} variant={props.variant} /> : <TodayMomentCard {...props} />
+}
+
+function TodayMomentCard({
   area = 'academics',
   icon: Icon,
   eyebrow,
@@ -164,5 +182,151 @@ function TodayCardButton({ action }: { action: TodayCardAction }) {
     <button type="button" onClick={action.onPress} className={cls}>
       {content}
     </button>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// The phone Today row (#756 §6.1, §3.3)
+// ---------------------------------------------------------------------------
+
+const CARD_WIDTH = 280
+const CARD_GAP = 12
+
+function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingLevel = 2, action, className }: TodayCardProps & { variant: 'brand' | CrayonHue }) {
+  const Heading: ElementType = headingLevel === 1 ? 'h1' : 'h2'
+  const brand = variant === 'brand'
+  return (
+    <section
+      data-variant={variant}
+      className={cn(
+        'box-border flex h-53 w-70 flex-none snap-start flex-col rounded-[26px] px-4 pb-3.5 pt-4',
+        brand ? 'bg-[image:var(--brand-gradient)] text-[rgb(var(--text-on-accent))]' : CRAYON_SURFACE[variant],
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2.5">
+        {Icon && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              /* allow-hardcoded-color: white icon on the saturated crayon chip in both themes, as AreaTile */
+              'grid h-8 w-8 flex-none place-items-center rounded-[10px] text-white',
+              brand ? 'bg-[rgb(var(--text-on-accent)/0.2)]' : CRAYON_FILL[variant],
+            )}
+          >
+            <Icon strokeWidth={2.2} className="h-4.5 w-4.5" />
+          </span>
+        )}
+        {eyebrow && <span className="min-w-0 truncate text-phone-subhead font-semibold">{eyebrow}</span>}
+      </div>
+      <Heading className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Heading>
+      <p
+        className={cn(
+          'm-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75',
+          brand ? 'text-[rgb(var(--text-on-accent)/0.88)]' : 'text-inherit',
+        )}
+      >
+        {subtitle}
+      </p>
+      {action && <TodayDeckButton action={action} variant={variant} />}
+    </section>
+  )
+}
+
+function TodayDeckButton({ action, variant }: { action: TodayCardAction; variant: 'brand' | CrayonHue }) {
+  const Icon = action.icon
+  const cls = cn(
+    'mt-2.5 inline-flex h-11 items-center gap-2 self-start rounded-[22px] border-0 px-4 text-phone-subhead font-semibold no-underline active:opacity-90',
+    variant === 'brand' ? 'bg-[rgb(var(--text-on-accent))] text-[rgb(var(--brand-ink))]' : cn('bg-[rgb(var(--background-secondary))]', CRAYON_INK[variant]),
+    focusRing,
+  )
+  const content = (
+    <>
+      {Icon && <Icon aria-hidden="true" className="h-4.5 w-4.5" />}
+      {action.label}
+    </>
+  )
+  if (action.href !== undefined) {
+    const onClick = action.onPress
+      ? (e: MouseEvent<HTMLAnchorElement>) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault()
+          action.onPress?.()
+        }
+      : undefined
+    return (
+      <a href={action.href} onClick={onClick} className={cls}>
+        {content}
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={action.onPress} className={cls}>
+      {content}
+    </button>
+  )
+}
+
+export interface PageDotsProps {
+  count: number
+  /** The card in view, from 0. */
+  active: number
+  className?: string
+}
+
+/** Page dots under the Today row: 7px, the active one 18px wide in the tint, gap 6; width and colour change over 250 ms. */
+export function PageDots({ count, active, className }: PageDotsProps) {
+  if (count < 2) return null
+  return (
+    <div aria-hidden="true" className={cn('flex justify-center gap-1.5 pb-1 pt-2.5', className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          data-active={i === active ? 'true' : 'false'}
+          className={cn(
+            'h-1.75 rounded-full transition-[width,background-color] duration-[250ms] ease-out motion-reduce:transition-none',
+            i === active ? 'w-4.5 bg-[rgb(var(--tint))]' : 'w-1.75 bg-[rgb(var(--separator))]',
+          )}
+        />
+      ))}
+    </div>
+  )
+}
+
+export interface TodayCardRowProps {
+  /** Today cards with a `variant`, the brand card first. */
+  children: ReactNode
+  /** Accessible name of the row, e.g. "Today". */
+  label: string
+  className?: string
+}
+
+/** The Today card row: scrolls sideways and snaps each card to the start, with the next card peeking, and the page dots below. */
+export function TodayCardRow({ children, label, className }: TodayCardRowProps) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const count = Children.toArray(children).length
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const onScroll = () => setActive(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / (CARD_WIDTH + CARD_GAP)))))
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [count])
+
+  return (
+    <div className={className}>
+      <div
+        ref={scroller}
+        role="group"
+        aria-label={label}
+        className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+        <span aria-hidden="true" className="w-1 flex-none" />
+      </div>
+      <PageDots count={count} active={active} />
+    </div>
   )
 }

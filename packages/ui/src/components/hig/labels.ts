@@ -26,6 +26,16 @@ export interface HigLabels {
   undo: string
   offline: string
   loading: string
+  done: string
+  /** The filter button's name while filters are on: "Filters, 2 on". */
+  filtersOn: (count: number) => string
+  /** A chip's remove button: "Remove filter Absent today". */
+  removeFilter: (name: string) => string
+  /** The list toolbar's placeholder: "Search students". */
+  searchList: (list: string) => string
+  /** The empty state of a filtered list: "No students match these filters". */
+  noMatches: (list: string) => string
+  clearFilters: string
 }
 
 export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
@@ -51,6 +61,12 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       undo: t('hig.undo', { defaultValue: 'Undo' }),
       offline: t('hig.offline', { defaultValue: 'No internet. Your work is kept on this phone.' }),
       loading: t('hig.loading', { defaultValue: 'Loading' }),
+      done: t('hig.done', { defaultValue: 'Done' }),
+      filtersOn: (count: number) => t('hig.filtersOn', { count, defaultValue: 'Filters, {{count}} on' }),
+      removeFilter: (name: string) => t('hig.removeFilter', { name, defaultValue: 'Remove filter {{name}}' }),
+      searchList: (list: string) => t('hig.searchList', { list, defaultValue: 'Search {{list}}' }),
+      noMatches: (list: string) => t('hig.noMatches', { list, defaultValue: 'No {{list}} match these filters' }),
+      clearFilters: t('hig.clearFilters', { defaultValue: 'Clear filters' }),
       ...overrides,
     }),
     [t, overrides],
