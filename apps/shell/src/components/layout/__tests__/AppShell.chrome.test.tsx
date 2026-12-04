@@ -81,6 +81,8 @@ describe('AppShell phone chrome', () => {
     expect(within(header).getByRole('button', { name: /^Finance sections/ })).toBeInTheDocument()
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(tabBar()).toBeInTheDocument()
+    // The floating dock never covers the end of the page.
+    expect(screen.getByRole('main')).toHaveClass('pb-32')
   })
 
   it('a root page gets its title as the h1 at the top of the page, alone: no trailing action, caption or avatar (#759)', () => {
@@ -193,6 +195,7 @@ describe('AppShell phone chrome', () => {
     )
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(tabBar()).not.toBeInTheDocument()
+    expect(screen.getByRole('main')).not.toHaveClass('pb-32')
   })
 
   it('in landscape a pushed page keeps only the inline tabs in the top bar', () => {

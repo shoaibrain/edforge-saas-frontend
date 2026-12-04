@@ -30,11 +30,11 @@ const MAIN_STYLE: CSSProperties = {
 }
 
 /**
- * One navigation system per layout (#711 §5): phones get the app bar + tab bar
- * (portrait) or one top bar with inline tabs (landscape); tablets the 68px
- * rail; desktops the 240px sidebar. The content pane is always #main-content.
- * `data-tab-bar` tells bottom bars in the content that the tab bar already
- * clears the home indicator.
+ * One navigation system per layout (#711 §5): phones get the floating dock
+ * (portrait, #756 §4) or one top bar with inline tabs (landscape); tablets the
+ * 68px rail; desktops the 240px sidebar. The content pane is always
+ * #main-content. In portrait the dock floats over the content, which scrolls
+ * underneath with 128px at its end so the last row clears the dock.
  */
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
 
@@ -70,9 +70,9 @@ export function AppShell({ children }: AppShellProps) {
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
   const showTabBar = layout === 'phone-portrait' && showTabs
   // Portrait has no fixed top bar (#752 UI-24): a root page's title scrolls
-  // under the glass compact bar (#756 §5), the avatar is the dock's Account
-  // tab, and a pushed page draws its own bar, safe area included. In landscape the header is also the tab bar, so it stays
-  // while tabs show.
+  // under the glass compact bar (#756 §5), the account circle sits in the
+  // dock, and a pushed page draws its own bar, safe area included. In
+  // landscape the header is also the tab bar, so it stays while tabs show.
   const landscape = layout === 'phone-landscape'
   const portrait = layout === 'phone-portrait'
   const pushed = chrome?.chrome === 'pushed'
@@ -88,6 +88,9 @@ export function AppShell({ children }: AppShellProps) {
         isPhone
           ? 'pl-[var(--safe-left)] pr-[var(--safe-right)]'
           : 'rounded-[var(--shell-cp-radius)] shadow-[var(--shell-cp-shadow)]',
+        // Room under the last row for the floating dock (#756 §4.1); a page frame's grouped background runs on under it.
+        showTabBar && 'pb-32',
+        showTabBar && chrome && 'bg-[var(--shell-page-bg)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
@@ -104,9 +107,8 @@ export function AppShell({ children }: AppShellProps) {
   const rail = layout === 'tablet'
   return (
     <div
-      className={isPhone ? 'flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
+      className={isPhone ? 'relative flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
       style={isPhone ? undefined : DESKTOP_STYLE}
-      data-tab-bar={isPhone && showTabBar ? 'visible' : undefined}
     >
       <SkipLink targetId="main-content" />
       {isPhone ? (
