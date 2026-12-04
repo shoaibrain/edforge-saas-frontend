@@ -5,9 +5,9 @@
  * number. Drafts are the server's count for the year (`draftTotals`).
  * Cheques waiting to clear stay out until the server knows (edforge#1505).
  */
-import type { AgreementListItem, FeeStructure } from '@edforge/types'
+import type { AgreementListItem, DashboardSummary, FeeStructure } from '@edforge/types'
 import { academicYearLabel } from '@edforge/date-utils'
-import { appliesToGrade, feeGroupOf, looksLikeTest, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
+import { appliesToGrade, feeGroupOf, looksLikeTest, monthKey, monthOf, owedByAge, perBill, standingOf, type CalendarKind } from '../../lib/finance'
 import { collapseFees } from '../billing/generate-invoice/catalog'
 import type { AccountRow } from '../billing/accounts-list/accounts-view'
 import type { OverviewInvoice } from './overview-view'
@@ -80,4 +80,29 @@ export function needsYou(input: {
   if (next && !fees.some((f) => f.academicYearId === next.yearId)) out.push({ id: 'nextYear', count: 0, money: 0, extra: { year: academicYearLabel(next, kind === 'bs' ? 'bikram_sambat' : 'gregorian'), yearId: next.yearId } })
 
   return out.sort((a, b) => b.money - a.money)
+}
+
+export type PhoneNeedId = 'late30' | 'drafts'
+
+export interface PhoneNeed {
+  id: PhoneNeedId
+  /** Invoices: the year's summary counts invoices, not accounts. */
+  count: number
+}
+
+/**
+ * Needs you on the phone's overview (#756 §6.4, board F1), one line each, in
+ * the board's order: what is more than 30 days late first (the module's lead
+ * item, §4.5), then the drafts not issued yet. Only what the year's dashboard
+ * summary counts, so the phone reads none of the whole-school lists the rows
+ * above need. The server counts invoices per age, not accounts, so the lead
+ * row counts invoices until it ages accounts (edforge#1494). A row with
+ * nothing to count is left out.
+ */
+export function phoneNeedsYou(summary: Pick<DashboardSummary, 'agingReport' | 'draftTotals'>): PhoneNeed[] {
+  const rows: PhoneNeed[] = [
+    { id: 'late30', count: owedByAge(summary).over30.invoices },
+    { id: 'drafts', count: summary.draftTotals?.count ?? 0 },
+  ]
+  return rows.filter((row) => row.count > 0)
 }
