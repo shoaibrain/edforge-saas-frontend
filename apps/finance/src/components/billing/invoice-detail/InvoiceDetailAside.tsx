@@ -5,6 +5,7 @@
  * guardian) are omitted rather than fabricated.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Info, Users } from 'lucide-react'
 import { Avatar, Tooltip } from '@edforge/ui'
@@ -17,7 +18,6 @@ import { bsSubOf } from './invoice-detail-utils'
 import { InvoiceActivityTimeline } from './InvoiceActivityTimeline'
 import { AuditTrailCard } from '../audit/AuditTrailCard'
 import type { ReactNode } from 'react'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 export interface InvoiceDetailAsideProps {
   /** Active school; enables the server audit trail card (FIN-4.9). */
@@ -125,7 +125,7 @@ export function InvoiceDetailAside({
       {/* Student */}
       <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-          <Avatar name={invoice.studentName} src={avatarUrl('student', invoice.studentId)} size="sm" />
+          <Avatar name={invoice.studentName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
               {invoice.studentName}
@@ -135,7 +135,7 @@ export function InvoiceDetailAside({
         <Link
           to="/accounts/$studentId"
           params={{ studentId: invoice.studentId }}
-          search={{ studentName: invoice.studentName }}
+          state={carryName(invoice.studentName)}
           className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[rgb(var(--state-success-fg))] transition-colors hover:bg-[rgb(var(--background-tertiary))] print:hidden"
         >
           <Users className="h-3.5 w-3.5" />

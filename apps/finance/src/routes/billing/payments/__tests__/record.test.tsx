@@ -28,6 +28,7 @@ const h = vi.hoisted(() => ({
   family: null as null | { family: { id: string; name: string; primaryContact: { name: string } }; siblings: Array<{ studentId: string; studentName: string }> },
   invoice: undefined as unknown,
   search: {} as Record<string, string>,
+  carried: undefined as string | undefined,
   pdf: vi.fn(),
   today: { data: undefined as unknown, isError: false, refetch: vi.fn() },
   todayArgs: [] as unknown[][],
@@ -59,7 +60,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => h.search, useNavigate: () => h.navigate, Link: ({ children, params }: { children: ReactNode; params?: { paymentId?: string } }) => <a href={`/payments/${params?.paymentId ?? ''}/receipt`}>{children}</a> }))
+vi.mock('@tanstack/react-router', () => ({ useSearch: () => h.search, useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: { studentName: h.carried } } }), useNavigate: () => h.navigate, Link: ({ children, params }: { children: ReactNode; params?: { paymentId?: string } }) => <a href={`/payments/${params?.paymentId ?? ''}/receipt`}>{children}</a> }))
 vi.mock('@edforge/i18n', () => {
   const t = (key: string, options: Record<string, unknown> = {}) => {
     const parts = key.split('.')
@@ -90,7 +91,8 @@ beforeEach(() => {
   h.payables = {}
   h.family = null
   h.invoice = undefined
-  h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+  h.search = { studentId: ELDER }
+  h.carried = 'Asha Thakur'
   h.today = { data: undefined, isError: false, refetch: vi.fn() }
   h.todayArgs = []
   h.history = []

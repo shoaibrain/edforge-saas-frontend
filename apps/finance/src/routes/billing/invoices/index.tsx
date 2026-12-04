@@ -8,6 +8,7 @@
  * `lib/finance`; the URL holds the view. Route: /finance/invoices.
  * Phones get PhoneInvoices (#717 A3, M3).
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -154,7 +155,7 @@ function DesktopInvoices() {
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const actions = useInvoiceActions(schoolId, money)
   const accountLink = (inv: Pick<Invoice, 'studentId' | 'studentName'>) =>
-    void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, search: { studentName: inv.studentName } })
+    void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })
 
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
   const pickedRows = [...allInvoices, ...elsewhere].filter((i) => picked.has(i.id))
@@ -342,7 +343,7 @@ function DesktopInvoices() {
                     onClose={() => set({ sel: undefined })}
                     returnFocus={() => focusRow(quick.id)}
                     onTakePayment={() =>
-                      void navigate({ to: '/payments/record', search: { studentId: quick.studentId, studentName: quick.studentName, invoiceId: quick.id } })
+                      void navigate({ to: '/payments/record', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
                     }
                     onViewAccount={() => accountLink(quick)}
                     onOpen={() => openPage(quick)}

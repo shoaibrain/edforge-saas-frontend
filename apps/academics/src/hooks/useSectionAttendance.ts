@@ -123,11 +123,11 @@ export function useRecordBulkSectionAttendance() {
       // Tardy is attending, but a teacher who just marked someone tardy expects to see it named.
       const b = summarizeByBucket(variables.records.map((r) => r.status))
       const tardy = variables.records.filter((r) => r.status === 'late').length
-      const breakdown = `${b.present - tardy} present, ${tardy} tardy, ${b.absent} absent, ${b.excused} excused`
+      const counts = { present: b.present - tardy, late: tardy, absent: b.absent, excused: b.excused }
       if (result.errors.length > 0) {
-        toast.warning(`Attendance saved with ${result.errors.length} error(s) — ${breakdown}`)
+        toast.warning(String(i18n.t('academics:classrooms.toasts.attendancePartly', { ...counts, errors: result.errors.length })))
       } else {
-        toast.success(`Attendance recorded for ${result.totalProcessed} students (${breakdown})`)
+        toast.success(String(i18n.t('academics:classrooms.toasts.attendanceSaved', { ...counts, count: result.totalProcessed, n: result.totalProcessed })))
       }
     },
     onError: (error, variables) => {

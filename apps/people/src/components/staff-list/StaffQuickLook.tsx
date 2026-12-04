@@ -4,6 +4,7 @@
  * the four set-up steps as bars; what needs doing; Message, Open full profile
  * and the status change.
  */
+import { shownEmail } from '@edforge/types'
 import { useMemo, type ReactNode } from 'react'
 import { Mail, Phone, RefreshCw, Send, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -17,7 +18,6 @@ import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-acti
 import { TodayChip } from '../people-ui/parts'
 import { Pending } from '../people-ui/kit'
 import { SOFT, tonal } from '../people-ui/tones'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const ICON = 'grid h-8 w-8 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] [&_svg]:h-4 [&_svg]:w-4'
@@ -80,8 +80,8 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
               <Phone aria-hidden="true" />
             </a>
           )}
-          {row.staff.email && (
-            <a href={`mailto:${row.staff.email}`} className={cn(ICON, SOFT.neutral)} aria-label={t('staffLook.email', { name: row.name })}>
+          {shownEmail(row.staff.email) && (
+            <a href={`mailto:${shownEmail(row.staff.email)}`} className={cn(ICON, SOFT.neutral)} aria-label={t('staffLook.email', { name: row.name })}>
               <Mail aria-hidden="true" />
             </a>
           )}
@@ -89,7 +89,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" />
+          <Avatar name={row.name || '?'} size="xl" />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">
@@ -102,8 +102,8 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       footer={
         <div className="-mx-5 -mb-4 flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-3">
-          {row.staff.email && (
-            <a href={`mailto:${row.staff.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+          {shownEmail(row.staff.email) && (
+            <a href={`mailto:${shownEmail(row.staff.email)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
               <Send className="h-4 w-4" aria-hidden="true" />
               {t('staffLook.message')}
             </a>

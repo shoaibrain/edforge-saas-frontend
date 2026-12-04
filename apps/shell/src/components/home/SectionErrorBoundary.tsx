@@ -81,7 +81,7 @@ export class SectionErrorBoundary extends Component<Props, State> {
           {/* Ticket 4.3: debug mode — show error stack */}
           {DEBUG && this.state.error && (
             <details className="w-full max-w-lg text-left mt-2">
-              <summary className="text-xs cursor-pointer text-[rgb(var(--text-disabled))]">
+              <summary className="text-xs cursor-pointer text-[rgb(var(--text-tertiary))]">
                 Error details (debug mode)
               </summary>
               <pre className="mt-1 p-2 rounded text-xs overflow-x-auto max-h-32 font-mono bg-[rgb(var(--background-tertiary))] text-[rgb(var(--state-danger-fg))]">

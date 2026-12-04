@@ -5,6 +5,7 @@
  * live figure.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { List } from 'lucide-react'
 import { Table, cn } from '@edforge/ui'
@@ -65,7 +66,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
                       <Link
                         to="/accounts/$studentId"
                         params={{ studentId: row.studentId }}
-                        search={row.studentName ? { studentName: row.studentName } : undefined}
+                        state={carryName(row.studentName)}
                         className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
                       >
                         {who}
@@ -78,7 +79,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
                 <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
                   {format(row.amount)}
                 </td>
-                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-disabled))]">—</td>
+                <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-tertiary))]">—</td>
                 <td className="px-4 py-3" />
               </tr>
             ),
@@ -126,7 +127,7 @@ function InvoiceShareRow({
           <Link
             to="/accounts/$studentId"
             params={{ studentId }}
-            search={{ studentName }}
+            state={carryName(studentName)}
             className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
           >
             {studentName}

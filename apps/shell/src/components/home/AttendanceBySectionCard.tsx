@@ -152,7 +152,7 @@ export function AttendanceBySectionCard({
       {/* Ticket 2.5: Empty state for no academic year */}
       {!isLoading && !academicYearId ? (
         <div className="flex flex-col items-center gap-2 py-8">
-          <Settings className="w-5 h-5 text-[rgb(var(--text-disabled))]" />
+          <Settings className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
           <p className="text-sm text-center text-[rgb(var(--text-tertiary))]">
             {t('homeV2.attendance.noAcademicYear')}
           </p>
@@ -257,7 +257,7 @@ export function AttendanceBySectionCard({
                           {fmt(section.studentCount)}
                         </span>
                       ) : (
-                        <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
+                        <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                       )}
                     </td>
                     <td
@@ -271,7 +271,7 @@ export function AttendanceBySectionCard({
                           {fmt(section.recordedCount)}/{fmt(section.studentCount)}
                         </span>
                       ) : (
-                        <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
+                        <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                       )}
                     </td>
                     {/* Ticket 2.2: Rate cell with color coding */}
@@ -290,7 +290,7 @@ export function AttendanceBySectionCard({
                           {fmt(rate)}%
                         </span>
                       ) : (
-                        <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
+                        <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                       )}
                     </td>
                     <td

@@ -43,6 +43,8 @@ const svc = vi.hoisted(() => ({
   deleteSchool: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
+const progress = vi.hoisted(() => ({ hasFirstRecord: vi.fn() }))
+vi.mock('@/services/school-progress.service', async (original) => ({ ...(await original<object>()), hasFirstRecord: progress.hasFirstRecord }))
 
 import SchoolOverviewPage from '../overview'
 
@@ -77,6 +79,7 @@ beforeEach(() => {
     { id: 'p2', name: 'Second term', sequence: 2, startDate: '2026-07-16', endDate: '2026-10-15', examStartDate: '2026-10-05', examEndDate: '2026-10-15' },
     { id: 'p3', name: 'Third term', sequence: 3, startDate: '2026-10-16', endDate: '2027-04-13' },
   ])
+  progress.hasFirstRecord.mockResolvedValue(true)
   svc.getSchoolConfiguration.mockResolvedValue({ startTime: '10:00', endTime: '16:00', attendancePolicy: 'daily_presence' })
   svc.getActivationRequirements.mockResolvedValue({
     canActivate: false,
@@ -150,17 +153,53 @@ describe('School overview', () => {
     })
     renderPage(PERSONAS.genericOrgAdmin)
     const ready = await screen.findByRole('region', { name: 'Get it ready' })
-    expect(await within(ready).findByText('2 of 2 done. Finish these, then open the school.')).toBeInTheDocument()
+    expect(await within(ready).findByText('All done. Activate the school when you are ready.')).toBeInTheDocument()
     expect(within(ready).getAllByRole('listitem')).toHaveLength(2)
     expect(within(ready).queryByRole('link')).not.toBeInTheDocument()
     expect(within(ready).getByRole('button', { name: 'Activate school' })).toBeEnabled()
   })
 
-  it('sends Next to the School year step that meets the first open requirement', async () => {
+  it('lists the steps in the order the School year page meets them, opening the year first', async () => {
     svc.getSchool.mockResolvedValue(SCHOOL('setup'))
     renderPage(PERSONAS.orgAdmin)
     const ready = await screen.findByRole('region', { name: 'Get it ready' })
-    expect(await within(ready).findByRole('link', { name: 'Next: Add at least 4 terms' })).toBeInTheDocument()
+    await within(ready).findByText('1 of 5 done. Finish these, then open the school.')
+    expect(within(ready).getAllByRole('listitem').map((li) => li.textContent?.replace(/^(Done|To do): \d\. /, ''))).toEqual([
+      'Open a school year',
+      'Mark a school year as current',
+      'Add at least 4 terms',
+      'Make the school calendar',
+      'Set a bell schedule',
+    ])
+    expect(within(ready).getByRole('link', { name: 'Next: Open a school year' })).toBeInTheDocument()
+  })
+
+  it('asks before activating, and activates only on confirm', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    svc.getActivationRequirements.mockResolvedValue({ canActivate: true, archetype: 'GENERIC', requirements: [{ key: 'academic_year_active', met: true }] })
+    svc.transitionSchoolStatus.mockResolvedValue({})
+    renderPage(PERSONAS.genericOrgAdmin)
+    const ready = await screen.findByRole('region', { name: 'Get it ready' })
+    expect(await within(ready).findByText('All done. Activate the school when you are ready.')).toBeInTheDocument()
+    fireEvent.click(within(ready).getByRole('button', { name: 'Activate school' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(svc.transitionSchoolStatus).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Activate' }))
+    await vi.waitFor(() => expect(svc.transitionSchoolStatus).toHaveBeenCalledWith('school-sm', 'active'))
+  })
+
+  it('once open, shows the next steps from what exists, with Next to the first missing one', async () => {
+    progress.hasFirstRecord.mockImplementation(async (step: string) => step === 'courses')
+    renderPage(PERSONAS.orgAdmin)
+    const steps = await screen.findByRole('region', { name: 'Next steps' })
+    expect(within(steps).getByText('1 of 5 done')).toBeInTheDocument()
+    expect(within(steps).getByRole('link', { name: 'Next: Add staff' })).toHaveAttribute('href', '/people/staff/new')
+  })
+
+  it('hides the next steps once every first record exists', async () => {
+    renderPage(PERSONAS.orgAdmin)
+    await screen.findByRole('heading', { name: 'School year 2083' })
+    expect(screen.queryByRole('region', { name: 'Next steps' })).not.toBeInTheDocument()
   })
 
   it('says so when the person may not view the school’s settings, and reads nothing', async () => {

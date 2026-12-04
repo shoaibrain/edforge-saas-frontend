@@ -116,11 +116,11 @@ export function AttendanceTrendChart({
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-1.5">
         <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--crayon-teal))]" />
-        <span className="text-xs text-[rgb(var(--text-disabled))]">{t('moduleOverview.attendanceTrend.actual')}</span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('moduleOverview.attendanceTrend.actual')}</span>
       </div>
       <div className="flex items-center gap-1.5">
         <div style={{ width: 8, height: 0, borderTop: `1px dashed ${colors.threshold}` }} />
-        <span className="text-xs text-[rgb(var(--text-disabled))]">{t('moduleOverview.attendanceTrend.target', { value: THRESHOLD })}</span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('moduleOverview.attendanceTrend.target', { value: THRESHOLD })}</span>
       </div>
       {summary && (
         <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">
@@ -218,7 +218,7 @@ export function AttendanceTrendChart({
           <h3 className="text-sm font-medium text-[rgb(var(--text-secondary))]">
             {t('moduleOverview.attendanceTrend.title')}
           </h3>
-          <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+          <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
             {t('moduleOverview.attendanceTrend.subtitle')}
           </p>
         </div>

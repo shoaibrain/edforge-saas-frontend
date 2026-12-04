@@ -12,7 +12,6 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Button, EmptyState, GroupedList, MobileCardList, MobileCardRow, MobilePageFrame, PickerSheet, SegmentedControl, StatusBadge } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../../hooks/usePeopleData'
 import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthOf, shiftMonth, type LeaveSearch, type LeaveState } from '../../lib/people'
@@ -133,7 +132,7 @@ export function PhoneLeave() {
             return (
               <MobileCardRow
                 key={l.leaveId}
-                leading={<Avatar name={l.staffName || '?'} src={avatarUrl('staff', l.staffId)} size="md" className="ring-0" />}
+                leading={<Avatar name={l.staffName || '?'} size="md" className="ring-0" />}
                 title={l.staffName}
                 meta={
                   <>

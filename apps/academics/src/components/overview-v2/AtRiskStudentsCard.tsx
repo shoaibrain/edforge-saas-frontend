@@ -2,16 +2,14 @@
  * AtRiskStudentsCard — V2
  *
  * Shows top 5 at-risk students sorted by worst attendance rate.
- * Each student has an avatar picture from /avatar/v1/… (with initials fallback),
+ * Each student shows their initials (#752 UI-06),
  * name, grade, absent days, rate in semantic color, and a mini progress bar.
  */
 
-import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { AnimatedProgressBar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import type { AttendanceAlert } from '../../hooks/useAcademicsOverview'
 
 interface AtRiskStudentsCardProps {
@@ -71,37 +69,15 @@ function hashColor(name: string): string {
   return palette[Math.abs(hash) % palette.length]
 }
 
-function StudentAvatar({ name, studentId }: { name: string; studentId: string }) {
-  const [imgError, setImgError] = useState(false)
-  const src = avatarUrl('student', studentId)
-  const initials = getInitials(name)
-  const bg = hashColor(name)
-
-  if (imgError || !src) {
-    return (
-      <div
-        // allow-presentation-style: per-student deterministic avatar color
-        className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold text-[rgb(var(--action-primary-fg))]"
-        style={{ background: bg }}
-      >
-        {initials}
-      </div>
-    )
-  }
-
+function StudentAvatar({ name }: { name: string }) {
   return (
-    <img
-      src={src}
-      alt={name}
-      width={30}
-      height={30}
-      loading="lazy"
-      decoding="async"
-      // allow-presentation-style: per-student avatar bg shows behind the loading image
-      className="w-8 h-8 rounded-full flex-shrink-0"
-      style={{ background: bg, maxWidth: 30, maxHeight: 30 }}
-      onError={() => setImgError(true)}
-    />
+    <div
+      // allow-presentation-style: per-student deterministic avatar color
+      className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold text-[rgb(var(--action-primary-fg))]"
+      style={{ background: hashColor(name) }}
+    >
+      {getInitials(name)}
+    </div>
   )
 }
 
@@ -130,12 +106,12 @@ export function AtRiskStudentsCard({
               const absentLabel = t('moduleOverview.atRisk.absent', { count: student.absentDays })
               return (
                 <div key={student.studentId} className="flex items-center gap-3">
-                  <StudentAvatar name={student.studentName} studentId={student.studentId} />
+                  <StudentAvatar name={student.studentName} />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate text-[rgb(var(--text-secondary))]">
                       {student.studentName}
                     </p>
-                    <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+                    <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
                       {gradeLabel ? t('moduleOverview.atRisk.gradeAbsent', { grade: gradeLabel, absent: absentLabel }) : absentLabel}
                     </p>
                   </div>

@@ -4,6 +4,7 @@
  * PDF, Take a payment, Bill, and a menu with Set previous dues and Copy link.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,7 +18,6 @@ import { schoolDateOptions } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 function Dot() {
   return <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function AccountHeader({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
+      <Avatar name={name} size="lg" />
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
@@ -127,14 +127,15 @@ export function AccountHeader({
         {canCollect && (
           <Link
             to="/payments/record"
-            search={{ studentId, studentName: name }}
+            search={{ studentId }}
+            state={carryName(name)}
             className={cn(buttonVariants({ size: 'md' }))}
           >
             <Wallet className="h-4 w-4" aria-hidden="true" />
             {t('accountPage.pay')}
           </Link>
         )}
-        <Link to="/invoices/generate" search={{ studentId, studentName: name }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+        <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
           <Receipt className="h-4 w-4" aria-hidden="true" />
           {t('accountPage.bill')}
         </Link>

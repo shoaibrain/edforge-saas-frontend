@@ -263,7 +263,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         dueAd={adShort(p.dueDate, lang)}
         preset={p.preset}
         onPreset={p.setPreset}
-        monthName={monthName(p.todayMonth, p.calendar, lang)}
+        monthName={monthName(p.dueMonth, p.calendar, lang)}
         showEarlier={p.showEarlier}
         onShowEarlier={p.setShowEarlier}
         total={money(total)}

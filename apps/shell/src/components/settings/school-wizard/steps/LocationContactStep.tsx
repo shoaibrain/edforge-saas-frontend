@@ -11,6 +11,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { WizardStepProps } from '@edforge/wizard'
 import { AnimatedInput, AnimatedSelect } from './BasicInfoStep'
 import { getCountryConfig } from '../school-wizard.utils'
+import { provinceOfDistrict } from '../school-wizard.schemas'
 import { addressFieldLabel, addressOptionLabel, calendarTypeOptions, countryOptions } from '../school-wizard.labels'
 
 export function LocationContactStep({ data, updateData, errors, clearError }: WizardStepProps) {
@@ -28,6 +29,14 @@ export function LocationContactStep({ data, updateData, errors, clearError }: Wi
   const countries = useMemo(() => countryOptions(t), [t])
   const calendarTypes = useMemo(() => calendarTypeOptions(t), [t])
 
+  // A district is in one province, so picking it fills the province.
+  const handleDistrict = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const province = country === 'NPL' ? provinceOfDistrict(e.target.value) : undefined
+    updateData({ 'address.district': e.target.value, ...(province ? { 'address.province': province } : {}) })
+    clearError('address.district')
+    if (province) clearError('address.province')
+  }
+
   const renderAddressFields = () =>
     countryConfig.addressFields
       .filter((f) => f.key !== 'country')
@@ -35,17 +44,16 @@ export function LocationContactStep({ data, updateData, errors, clearError }: Wi
         const key = `address.${field.key}`
         const label = addressFieldLabel(t, field.key, field.label)
         if (field.type === 'select' && field.options) {
+          const options = field.options.map((o) => ({ value: o.value, label: addressOptionLabel(t, field.key, o) }))
+          if (field.key === 'district') options.sort((a, b) => a.label.localeCompare(b.label))
           return (
             <AnimatedSelect
               key={field.key}
               id={`address-${field.key}`}
               label={label}
               value={(data[key] as string) || ''}
-              onChange={handleChange(key)}
-              options={[
-                { value: '', label: t('wizard.location.choose') },
-                ...field.options.map((o) => ({ value: o.value, label: addressOptionLabel(t, field.key, o) })),
-              ]}
+              onChange={field.key === 'district' ? handleDistrict : handleChange(key)}
+              options={[{ value: '', label: t('wizard.location.choose') }, ...options]}
               error={errors[key]}
             />
           )

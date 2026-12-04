@@ -93,10 +93,9 @@ const generateInvoicesRoute = createRoute({
     component: GenerateInvoicesPage,
     validateSearch: (
         search: Record<string, unknown>,
-    ): { mode?: 'batch'; studentId?: string; studentName?: string } => ({
+    ): { mode?: 'batch'; studentId?: string } => ({
         mode: search.mode === 'batch' ? 'batch' : undefined,
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
-        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
     }),
 })
 
@@ -133,9 +132,8 @@ const recordPaymentRoute = createRoute({
     // payment drawer); `invoiceId` + `amount` pay one known invoice.
     validateSearch: (
         search: Record<string, unknown>,
-    ): { studentId?: string; studentName?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
+    ): { studentId?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
-        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
         familyId: typeof search.familyId === 'string' ? search.familyId : undefined,
         invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
         amount:
@@ -170,17 +168,16 @@ const accountsRoute = createRoute({
 })
 
 // One student's account, keyed by the student: every page that links here
-// knows the student, not all know the account id. `studentName` names a
-// student who has no account at this school yet.
+// knows the student, not all know the account id. A name carried in history
+// state names a student who has no account at this school yet.
 const accountDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/accounts/$studentId',
     component: StudentAccountPage,
     validateSearch: (
         search: Record<string, unknown>,
-    ): { tab?: 'invoices'; studentName?: string } => ({
+    ): { tab?: 'invoices' } => ({
         tab: search.tab === 'invoices' ? 'invoices' : undefined,
-        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
     }),
 })
 

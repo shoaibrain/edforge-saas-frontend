@@ -361,7 +361,7 @@ function RollRow({
       )}
     >
       <span className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-        <UserAvatar userId={student.studentId} userName={student.name} size="sm" />
+        <UserAvatar userName={student.name} size="sm" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
           <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{student.number}</span>

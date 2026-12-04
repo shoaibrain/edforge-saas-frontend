@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useAuthStore } from '../stores/auth.store'
 import { usersService, type UserResponseDto } from '../services/users.service'
 
@@ -15,21 +14,16 @@ export function useCurrentUserProfile() {
 }
 
 /**
- * The signed-in user's picture: their own `avatarUrl` if set, else the one
- * generated for their linked staff record (so the header matches the staff
- * roster), else for their user id. Undefined while the profile loads, so the
- * header does not swap pictures once it arrives.
+ * The signed-in user's own picture if they set one; otherwise undefined and
+ * the avatar shows initials, like every other person in the app (#752 UI-06).
  */
 export function useCurrentUserAvatar(): string | undefined {
   const userId = useAuthStore((s) => s.user?.id)
   const { data, isPending, isError } = useCurrentUserProfile()
   if (!userId || (isPending && !isError)) return undefined
-  return userAvatarSrc(data, userId)
+  return userAvatarSrc(data)
 }
 
-export function userAvatarSrc(
-  profile: Pick<UserResponseDto, 'avatarUrl' | 'staffId' | 'userId'> | undefined,
-  fallbackUserId?: string,
-): string | undefined {
-  return profile?.avatarUrl || avatarUrl('user', profile?.staffId || profile?.userId || fallbackUserId)
+export function userAvatarSrc(profile: Pick<UserResponseDto, 'avatarUrl'> | undefined): string | undefined {
+  return profile?.avatarUrl || undefined
 }

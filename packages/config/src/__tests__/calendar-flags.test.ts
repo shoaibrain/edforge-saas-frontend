@@ -3,9 +3,9 @@ import { internalTenantIds } from '../acad-flags'
 import { CALENDAR_UI_FLAGS, isCalendarFlagOn, withCalendarFlagOverrides, type CalendarFlagMap } from '../calendar-flags'
 
 describe('calendar flags (FL-01)', () => {
-  it('ships calendarHomes off, so every tenant keeps today\'s routes', () => {
-    expect(CALENDAR_UI_FLAGS.calendarHomes).toBe('off')
-    expect(isCalendarFlagOn('calendarHomes', 't-1', ['t-1'])).toBe(false)
+  it('ships calendarHomes on: the calendar and the school year live in Academics (#752 UI-25)', () => {
+    expect(CALENDAR_UI_FLAGS.calendarHomes).toBe('all')
+    expect(isCalendarFlagOn('calendarHomes', 't-1', [])).toBe(true)
   })
 
   it('internal turns it on only for the tenants in the env', () => {
@@ -21,12 +21,12 @@ describe('calendar flags (FL-01)', () => {
   })
 
   it('applies dev/e2e overrides outside production only', () => {
-    const raw = JSON.stringify({ calendarHomes: 'all', other: 'all' })
+    const raw = JSON.stringify({ calendarHomes: 'off', other: 'all' })
     const dev = withCalendarFlagOverrides(raw, false)
-    expect(dev.calendarHomes).toBe('all')
+    expect(dev.calendarHomes).toBe('off')
     expect('other' in dev).toBe(false)
     expect(withCalendarFlagOverrides(raw, true)).toBe(CALENDAR_UI_FLAGS)
-    expect(withCalendarFlagOverrides(JSON.stringify({ calendarHomes: 'maybe' }), false).calendarHomes).toBe('off')
+    expect(withCalendarFlagOverrides(JSON.stringify({ calendarHomes: 'maybe' }), false).calendarHomes).toBe('all')
     expect(withCalendarFlagOverrides('{nope', false)).toBe(CALENDAR_UI_FLAGS)
     expect(withCalendarFlagOverrides('[]', false)).toBe(CALENDAR_UI_FLAGS)
     expect(withCalendarFlagOverrides(undefined, false)).toBe(CALENDAR_UI_FLAGS)

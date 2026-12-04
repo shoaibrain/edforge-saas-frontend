@@ -47,7 +47,7 @@ describe('AccountCreditNotes', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/credit-notes?sel=cn-live', '/credit-notes?sel=cn-done'])
     expect(screen.getByText(/creditNotes.student.left .*Rs 1200/)).toBeTruthy()
     expect(h.apiGet).toHaveBeenLastCalledWith('/finance/schools/school-1/credit-notes', { limit: 100, cursor: 'p2' })
-    expect(screen.getByRole('link', { name: 'creditNotes.new' }).getAttribute('href')).toBe('/credit-notes/new?studentId=st-1&studentName=Asha+Rai')
+    expect(screen.getByRole('link', { name: 'creditNotes.new' }).getAttribute('href')).toBe('/credit-notes/new?studentId=st-1')
   })
 
   it('says when the student has none, and when the read stopped short', async () => {

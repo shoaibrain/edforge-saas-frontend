@@ -15,7 +15,6 @@ import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, StickySaveBar } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useApproveLeave, useCreateLeaveRequest } from '../../hooks/useStaff'
@@ -111,7 +110,7 @@ export function PhoneRecordLeave() {
           value={
             person ? (
               <span className="inline-flex items-center gap-2 text-base text-[rgb(var(--text-primary))]">
-                <Avatar name={person.name} src={avatarUrl('staff', person.id)} size="sm" className="ring-0" />
+                <Avatar name={person.name} size="sm" className="ring-0" />
                 {person.name}
               </span>
             ) : (

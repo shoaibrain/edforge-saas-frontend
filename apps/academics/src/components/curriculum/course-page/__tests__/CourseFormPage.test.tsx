@@ -345,10 +345,21 @@ describe('CourseFormPage, create', () => {
   it('limits credit types to the course type', async () => {
     const user = userEvent.setup()
     renderPage({ mode: 'create' })
-    await user.click(screen.getByRole('radio', { name: /^AP/ }))
+    await user.click(screen.getByRole('radio', { name: /^Elective/ }))
     await user.click(screen.getByRole('button', { name: /^Credit type/ }))
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
-    expect(options).toEqual(['AP'])
+    expect(options).toEqual(['Academic', 'Elective'])
+  })
+
+  it('offers a PABSON school no Honors, AP, IB or dual enrollment, no US curricula and no Ed-Fi record', async () => {
+    const user = userEvent.setup()
+    renderPage({ mode: 'create' })
+    for (const name of [/^Honors/, /^AP/, /^IB/, /^Dual Enrollment/]) expect(screen.queryByRole('radio', { name })).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^Required/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Curriculum/ }))
+    const curricula = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(curricula.some((c) => /TEKS|Common Core/.test(c ?? ''))).toBe(false)
+    expect(screen.queryByText(/Ed-Fi/)).not.toBeInTheDocument()
   })
 })
 

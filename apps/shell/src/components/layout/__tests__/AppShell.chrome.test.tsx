@@ -49,6 +49,8 @@ vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your accou
 import { AppShell } from '../AppShell'
 
 const tabBar = () => screen.queryByRole('navigation', { name: 'Main' })
+/** Portrait has no top bar: the shell's header is the first thing in the scrolling page. */
+const pageTop = () => screen.getByRole('main').querySelector('header') as HTMLElement
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -65,7 +67,7 @@ afterEach(() => {
 })
 
 describe('AppShell phone chrome', () => {
-  it('a page that declares nothing keeps today’s header and tab bar', () => {
+  it('in portrait a page that declares nothing gets its section menu at the top of the page, not a fixed bar, and no avatar', () => {
     render(
       <AppShell>
         <MobilePageFrame title="Payments">
@@ -73,13 +75,14 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    const header = screen.getByRole('banner')
+    const header = pageTop()
+    expect(document.querySelectorAll('header')).toHaveLength(1)
     expect(within(header).getByRole('button', { name: /^Finance sections/ })).toBeInTheDocument()
-    expect(within(header).getByRole('button', { name: 'Your account' })).toBeInTheDocument()
+    expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(tabBar()).toBeInTheDocument()
   })
 
-  it('a root page gets its caption, its title as the h1, its trailing action, then the account button', () => {
+  it('a root page gets its caption, its title as the h1 and its trailing action at the top of the page, with no avatar', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance" caption="Hillside School · year 2083" trailing={<button type="button">Take a payment</button>}>
@@ -87,14 +90,15 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    const header = screen.getByRole('banner')
+    const header = pageTop()
+    expect(document.querySelectorAll('header')).toHaveLength(1)
     expect(within(header).getByText('Hillside School · year 2083')).toBeInTheDocument()
     expect(within(header).getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument()
     // On a module's section root, the title opens the section sheet.
     expect(within(header).getByRole('button', { name: /^Finance sections, now Finance/ })).toHaveAttribute('aria-haspopup', 'dialog')
     const slot = header.querySelector('[data-phone-bar-slot="trailing"]')!
     expect(within(slot as HTMLElement).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
-    expect(within(header).getByRole('button', { name: 'Your account' })).toBeInTheDocument()
+    expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(tabBar()).toBeInTheDocument()
   })

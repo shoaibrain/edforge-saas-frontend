@@ -335,6 +335,16 @@ export function getCreditTypeLabel(value: string): string {
   return option?.label ?? value
 }
 
+export function getCurriculumLabel(value: string): string {
+  return CURRICULUM_OPTIONS.find((o) => o.value === value)?.label ?? value
+}
+
+/** The course's own subject (Nepali, EPH); the Ed-Fi rollup only for older courses that have none. */
+export function getCourseSubjectLabel(course: { academicSubject?: string | null; subjectArea?: string | null }): string {
+  if (course.academicSubject) return getAcademicSubjectLabel(course.academicSubject)
+  return course.subjectArea ? getSubjectAreaLabel(course.subjectArea) : '—'
+}
+
 export function getDurationLabel(value: string): string {
   const option = DURATION_OPTIONS.find((o) => o.value === value)
   return option?.label ?? value

@@ -4,6 +4,7 @@
  * Slide-over drawer showing teacher profile and assigned sections.
  */
 
+import { shownEmail } from '@edforge/types'
 import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -124,10 +125,10 @@ export function TeacherDetailDrawer({ member, onClose }: TeacherDetailDrawerProp
                 <h5 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                   {t('teachersModule.drawer.contactInformation')}
                 </h5>
-                {member.email && (
+                {shownEmail(member.email) && (
                   <div className="flex items-center gap-3 text-sm">
                     <Mail className="w-4 h-4 text-text-tertiary" />
-                    <span className="text-text-primary">{member.email}</span>
+                    <span className="text-text-primary">{shownEmail(member.email)}</span>
                   </div>
                 )}
                 {member.phone && (

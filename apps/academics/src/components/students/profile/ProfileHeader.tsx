@@ -2,7 +2,7 @@
  * ProfileHeader Component
  *
  * Compact profile header aligned with the Staff Detail page pattern.
- * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
+ * - Initials avatar with rounded-xl shape and status indicator dot
  * - Name, metadata row with dot dividers, the status in the roster's words,
  *   and whether the student has a login
  * - Three-dot dropdown for Edit, enrollment, Give login, Move to another
@@ -14,7 +14,6 @@ import { useState } from 'react'
 import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, UserX } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { statusGroup, type StatusGroup } from '../../../lib/school/students'
 import { StudentStatusBadge } from '../../school/students/StudentStatusBadge'
 import type { StudentProfileWave1 } from '../../../types/wave1'
@@ -177,7 +176,6 @@ export function ProfileHeader({
         <Avatar
           size="xl"
           name={student.fullName}
-          src={avatarUrl('student', student.studentId)}
           shape="circle"
           className="w-16 h-16 ring-4 ring-[rgb(var(--border-inverse))] dark:ring-[rgb(var(--background-primary))] shadow-sm bg-[rgb(var(--background-secondary))]"
         />

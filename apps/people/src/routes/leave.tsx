@@ -20,7 +20,6 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
 import { useApproveLeave, useCancelLeave, useCreateLeaveRequest, useRejectLeave } from '../hooks/useStaff'
@@ -247,7 +246,7 @@ function DesktopLeave() {
               <span className="flex -space-x-1">
                 {board.awayIds.slice(0, 6).map((id) => {
                   const p = personOf(id)
-                  return <Avatar key={id} name={p?.name ?? '?'} src={avatarUrl('staff', id)} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                  return <Avatar key={id} name={p?.name ?? '?'} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
                 })}
               </span>
             )}

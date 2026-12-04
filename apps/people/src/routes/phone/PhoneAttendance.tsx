@@ -17,7 +17,6 @@ import { readApiError } from '@edforge/api-client/errors'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { Avatar, Button, EmptyState, GroupedList, MobileCardRow, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
 import { parseApiError } from '../../services/people.service'
@@ -178,7 +177,7 @@ export function PhoneAttendance() {
               key={l.row.id}
               leading={
                 <span className="relative block">
-                  <Avatar name={l.row.name || '?'} src={avatarUrl('staff', l.row.id)} size="md" className="ring-0" />
+                  <Avatar name={l.row.name || '?'} size="md" className="ring-0" />
                   {l.status === 'absent' && !l.leave && <i aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 block h-3.5 w-3.5 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-danger-mark))]" />}
                 </span>
               }

@@ -53,7 +53,8 @@ function SchoolTitle({ compact }: { compact: boolean }) {
     return <h1 className={cn('m-0 min-w-0 text-[rgb(var(--text-primary))]', text)}>{tNav('phoneTabs.today')}</h1>
   }
 
-  const label = t('phone.today.titleLabel', { school: name })
+  // The accessible names carry the words on screen, the short name when there is one (#752 UI-05).
+  const label = t('phone.today.titleLabel', { school: shown })
   const action = schools.length >= 2 ? 'switch' : isTenantAdmin ? 'school' : null
   if (!action) {
     return (
@@ -70,7 +71,7 @@ function SchoolTitle({ compact }: { compact: boolean }) {
         <button
           type="button"
           aria-haspopup={action === 'switch' ? 'dialog' : undefined}
-          aria-label={t(action === 'switch' ? 'phone.today.chooseSchool' : 'phone.today.openSchool', { school: name })}
+          aria-label={t(action === 'switch' ? 'phone.today.chooseSchool' : 'phone.today.openSchool', { school: shown })}
           onClick={() => (action === 'switch' ? setOpen(true) : void navigate({ to: '/schools' }))}
           className={cn(
             '-ms-1 flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-start text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]',
@@ -172,7 +173,7 @@ export function LiveAttendanceStrip({ schoolId }: { schoolId: string }) {
   )
 }
 
-/** The header on `/home`: date caption, the school as the title, the live strip, the avatar. */
+/** The header on `/home`: date caption, the school as the title, the live strip; in landscape also the tabs and the avatar. */
 export function TodayHeader({ landscape, showTabs, headerLabel }: { landscape: boolean; showTabs: boolean; headerLabel: string }) {
   const { i18n } = useTranslation()
   const settings = useSettings()
@@ -207,7 +208,6 @@ export function TodayHeader({ landscape, showTabs, headerLabel }: { landscape: b
           <span className="text-[0.8125rem] font-medium text-[rgb(var(--text-secondary))]">{date}</span>
           <SchoolTitle compact={false} />
         </div>
-        <UserMenu variant="sheet" />
       </div>
       {live && activeSchoolId && <LiveAttendanceStrip schoolId={activeSchoolId} />}
     </header>

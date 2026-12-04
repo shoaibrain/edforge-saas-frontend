@@ -36,15 +36,14 @@ vi.mock('../../../../lib/api', () => ({
   apiPut: vi.fn(),
   apiDelete: vi.fn(),
 }))
+const COURSES = [
+  { courseId: 'c-sci', courseCode: 'NCF-SCI-G7', courseName: 'Science 7', gradeLevels: ['7'], periodsPerWeek: 6, isActive: true },
+  { courseId: 'c-eng', courseCode: 'NCF-ENG-G68', courseName: 'English', gradeLevels: ['6', '7', '8'], isActive: true },
+  { courseId: 'c-old', courseCode: 'OLD-1', courseName: 'Retired course', gradeLevels: ['7'], isActive: false },
+]
+let courseList = COURSES
 vi.mock('../../../../hooks/useCourses', () => ({
-  useAllSchoolCourses: () => ({
-    courses: [
-      { courseId: 'c-sci', courseCode: 'NCF-SCI-G7', courseName: 'Science 7', gradeLevels: ['7'], periodsPerWeek: 6, isActive: true },
-      { courseId: 'c-eng', courseCode: 'NCF-ENG-G68', courseName: 'English', gradeLevels: ['6', '7', '8'], isActive: true },
-      { courseId: 'c-old', courseCode: 'OLD-1', courseName: 'Retired course', gradeLevels: ['7'], isActive: false },
-    ],
-    isLoading: false,
-  }),
+  useAllSchoolCourses: () => ({ courses: courseList, isLoading: false }),
 }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: (_school: string, yearId?: string) => ({
@@ -133,10 +132,19 @@ describe('ClassroomFormPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     flags = {}
+    courseList = COURSES
     schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
+  })
+
+  it('offers to add a course when the school has none', async () => {
+    courseList = []
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await user.click(screen.getByRole('button', { name: 'Add a course' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/curriculum/create' })
   })
 
   it('starts in the current year and checks the draft on the server once a course is chosen', async () => {

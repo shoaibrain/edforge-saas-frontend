@@ -31,7 +31,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
     n ? (
       <span className="font-mono text-xs tabular-nums">{format(n)}</span>
     ) : (
-      <span className="text-[rgb(var(--text-disabled))]">—</span>
+      <span className="text-[rgb(var(--text-tertiary))]">—</span>
     )
 
   return (

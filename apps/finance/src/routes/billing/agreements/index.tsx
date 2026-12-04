@@ -5,6 +5,7 @@
  * look beside it. Every figure comes from the school's agreements through
  * `lib/finance`; the URL holds the view. Route: /finance/agreements.
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -176,11 +177,11 @@ export default function AgreementsListPage() {
                 onOpen={() => void navigate({ to: '/agreements/$agreementId', params: { agreementId: selected.agreement.id } })}
                 onPay={() => {
                   const kid = selected.kids[0]
-                  void navigate({ to: '/payments/record', search: kid ? { studentId: kid.studentId, studentName: kid.name } : {} })
+                  void navigate({ to: '/payments/record', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}
                 onBill={() => {
                   const kid = selected.kids[0]
-                  void navigate({ to: '/invoices/generate', search: kid ? { studentId: kid.studentId, studentName: kid.name } : {} })
+                  void navigate({ to: '/invoices/generate', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}
               />
             </div>

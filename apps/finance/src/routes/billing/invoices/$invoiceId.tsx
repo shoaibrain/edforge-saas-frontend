@@ -11,7 +11,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { Skeleton } from '@edforge/ui'
+import { MobilePageFrame, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -166,201 +166,207 @@ export default function InvoiceDetailPage() {
     : ((payments as { items?: Payment[] } | undefined)?.items ?? [])
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-6">
-      {/* Back nav */}
-      <button
-        onClick={() => navigate({ to: '/invoices' })}
-        className="flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('invoiceDetail.backToInvoices')}
-      </button>
+    <MobilePageFrame
+      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
+      titleDisplay="hidden"
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+    >
+      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
+        {/* Back nav; on a phone the frame's back row does this */}
+        <button
+          onClick={() => navigate({ to: '/invoices' })}
+          className="phone:hidden flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('invoiceDetail.backToInvoices')}
+        </button>
 
-      {generated && (
-        <GeneratedBanner
-          generated={generated}
-          onDismiss={() =>
-            void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
+        {generated && (
+          <GeneratedBanner
+            generated={generated}
+            onDismiss={() =>
+              void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
+            }
+          />
+        )}
+
+        <InvoiceStateBanner invoice={invoice} settings={settings} />
+
+        <InvoiceDetailHeader
+          invoice={invoice}
+          schoolId={schoolId ?? ''}
+          onIssue={() => handleIssue()}
+          issuePending={issueMutation.isPending}
+          onCancel={() => setShowCancelDialog(true)}
+          onAdjustCharge={
+            adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
+          }
+          onApplyCreditNote={
+            adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
+          }
+          onRecordPayment={() => setRecordPaymentOpen(true)}
+          onSendReminder={() =>
+            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
           }
         />
-      )}
 
-      <InvoiceStateBanner invoice={invoice} settings={settings} />
-
-      <InvoiceDetailHeader
-        invoice={invoice}
-        schoolId={schoolId ?? ''}
-        onIssue={() => handleIssue()}
-        issuePending={issueMutation.isPending}
-        onCancel={() => setShowCancelDialog(true)}
-        onAdjustCharge={
-          adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
-        }
-        onApplyCreditNote={
-          adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
-        }
-        onRecordPayment={() => setRecordPaymentOpen(true)}
-        onSendReminder={() =>
-          backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
-        }
-      />
-
-      <InvoiceSummaryBand
-        invoice={invoice}
-        payments={paymentsList}
-        settings={settings}
-        format={format}
-      />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-4">
-          <InvoiceLineItemsCard invoice={invoice} format={format} />
-          <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
-          <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
-          <InvoicePaymentsCard
-            invoice={invoice}
-            payments={paymentsList}
-            onRecordPayment={() => setRecordPaymentOpen(true)}
-            settings={settings}
-            format={format}
-          />
-          {invoice.notes && (
-            <section className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
-              <FileText className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />
-              <span>{invoice.notes}</span>
-            </section>
-          )}
-        </div>
-        <InvoiceDetailAside
-          schoolId={schoolId ?? undefined}
+        <InvoiceSummaryBand
           invoice={invoice}
           payments={paymentsList}
           settings={settings}
           format={format}
         />
-      </div>
 
-      {/* Cancel Invoice Dialog */}
-      <AnimatePresence>
-        {showCancelDialog && (
-          <CancelInvoiceDialog
-            // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
-            invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
-            invoiceId={invoice.id}
-            amountPaid={invoice.amountPaid ?? 0}
-            heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
-            heldPaymentsLoading={payments === undefined}
-            format={format}
-            isPending={cancelMutation.isPending}
-            approverOnly={invoice.status === 'overdue' && !approver}
-            onConfirm={handleConfirmCancel}
-            onClose={() => setShowCancelDialog(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {coversDraft && schoolId && (
-          <AgreementCoversDraftDialog
-            schoolId={schoolId}
-            agreementId={coversDraft.agreementId}
-            onIssueAnyway={(reason) => handleIssue(reason)}
-            isIssuing={issueMutation.isPending}
-            onClose={() => setCoversDraft(null)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Adjust charge (FIN-5.9) */}
-      <AnimatePresence>
-        {adjustOpen && (
-          <AdjustChargeDialog
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-4">
+            <InvoiceLineItemsCard invoice={invoice} format={format} />
+            <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
+            <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
+            <InvoicePaymentsCard
+              invoice={invoice}
+              payments={paymentsList}
+              onRecordPayment={() => setRecordPaymentOpen(true)}
+              settings={settings}
+              format={format}
+            />
+            {invoice.notes && (
+              <section className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
+                <FileText className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />
+                <span>{invoice.notes}</span>
+              </section>
+            )}
+          </div>
+          <InvoiceDetailAside
+            schoolId={schoolId ?? undefined}
             invoice={invoice}
+            payments={paymentsList}
+            settings={settings}
             format={format}
-            isPending={adjustMutation.isPending}
-            keyRef={adjustKeyRef}
-            onConfirm={async (data) => {
-              await adjustMutation.mutateAsync({ invoiceId: invoice.id, data })
-              adjustKeyRef.current = null
-              toast.success(t('adjustCharge.success', { amount: format(data.amount) }))
-              setAdjustOpen(false)
+          />
+        </div>
+
+        {/* Cancel Invoice Dialog */}
+        <AnimatePresence>
+          {showCancelDialog && (
+            <CancelInvoiceDialog
+              // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
+              invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
+              invoiceId={invoice.id}
+              amountPaid={invoice.amountPaid ?? 0}
+              heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
+              heldPaymentsLoading={payments === undefined}
+              format={format}
+              isPending={cancelMutation.isPending}
+              approverOnly={invoice.status === 'overdue' && !approver}
+              onConfirm={handleConfirmCancel}
+              onClose={() => setShowCancelDialog(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {coversDraft && schoolId && (
+            <AgreementCoversDraftDialog
+              schoolId={schoolId}
+              agreementId={coversDraft.agreementId}
+              onIssueAnyway={(reason) => handleIssue(reason)}
+              isIssuing={issueMutation.isPending}
+              onClose={() => setCoversDraft(null)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Adjust charge (FIN-5.9) */}
+        <AnimatePresence>
+          {adjustOpen && (
+            <AdjustChargeDialog
+              invoice={invoice}
+              format={format}
+              isPending={adjustMutation.isPending}
+              keyRef={adjustKeyRef}
+              onConfirm={async (data) => {
+                await adjustMutation.mutateAsync({ invoiceId: invoice.id, data })
+                adjustKeyRef.current = null
+                toast.success(t('adjustCharge.success', { amount: format(data.amount) }))
+                setAdjustOpen(false)
+              }}
+              onClose={() => setAdjustOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {applyOpen && schoolId && (
+          <ApplyCreditNoteDialog
+            schoolId={schoolId}
+            target={{ from: 'invoice', invoice }}
+            today={today}
+            dates={schoolDateOptions(settings, i18n.language)}
+            money={format}
+            isPending={applyCredit.isPending}
+            onConfirm={async (request) => {
+              await applyCredit.mutateAsync(request)
+              toast.success(t('creditNotes.apply.success', { amount: format(request.amount), invoice: invoice.invoiceNumber }))
+              setApplyOpen(false)
             }}
-            onClose={() => setAdjustOpen(false)}
+            onClose={() => setApplyOpen(false)}
           />
         )}
-      </AnimatePresence>
 
-      {applyOpen && schoolId && (
-        <ApplyCreditNoteDialog
-          schoolId={schoolId}
-          target={{ from: 'invoice', invoice }}
-          today={today}
-          dates={schoolDateOptions(settings, i18n.language)}
-          money={format}
-          isPending={applyCredit.isPending}
-          onConfirm={async (request) => {
-            await applyCredit.mutateAsync(request)
-            toast.success(t('creditNotes.apply.success', { amount: format(request.amount), invoice: invoice.invoiceNumber }))
-            setApplyOpen(false)
-          }}
-          onClose={() => setApplyOpen(false)}
-        />
-      )}
+        {/* Record Payment drawer */}
+        {schoolId && (
+          <RecordPaymentDrawer
+            open={recordPaymentOpen}
+            onClose={() => setRecordPaymentOpen(false)}
+            invoice={invoice}
+            schoolId={schoolId}
+          />
+        )}
 
-      {/* Record Payment drawer */}
-      {schoolId && (
-        <RecordPaymentDrawer
-          open={recordPaymentOpen}
-          onClose={() => setRecordPaymentOpen(false)}
-          invoice={invoice}
-          schoolId={schoolId}
-        />
-      )}
-
-      {/* Print-friendly styles */}
-      <style>{`
-        @media print {
-          nav, header, aside,
-          [data-sidebar], [data-topbar], [data-shell-header] {
-            display: none !important;
+        {/* Print-friendly styles */}
+        <style>{`
+          @media print {
+            nav, header, aside,
+            [data-sidebar], [data-topbar], [data-shell-header] {
+              display: none !important;
+            }
+            .print\\:hidden {
+              display: none !important;
+            }
+            body {
+              background: white !important;
+              color: black !important;
+              font-size: 12pt;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            * {
+              box-shadow: none !important;
+            }
+            main, [data-content], .p-6 {
+              padding: 0 !important;
+              margin: 0 !important;
+              max-width: 100% !important;
+            }
+            table {
+              border-collapse: collapse;
+            }
+            th, td {
+              border: 1px solid #d1d5db !important;
+              padding: 6px 10px !important;
+            }
+            h1, h2, h3, p, span, td, th {
+              color: black !important;
+            }
+            .rounded-full {
+              border: 1px solid #9ca3af !important;
+            }
+            @page {
+              margin: 1.5cm;
+            }
           }
-          .print\\:hidden {
-            display: none !important;
-          }
-          body {
-            background: white !important;
-            color: black !important;
-            font-size: 12pt;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          * {
-            box-shadow: none !important;
-          }
-          main, [data-content], .p-6 {
-            padding: 0 !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-          }
-          table {
-            border-collapse: collapse;
-          }
-          th, td {
-            border: 1px solid #d1d5db !important;
-            padding: 6px 10px !important;
-          }
-          h1, h2, h3, p, span, td, th {
-            color: black !important;
-          }
-          .rounded-full {
-            border: 1px solid #9ca3af !important;
-          }
-          @page {
-            margin: 1.5cm;
-          }
-        }
-      `}</style>
-    </div>
+        `}</style>
+      </div>
+    </MobilePageFrame>
   )
 }
 

@@ -11,6 +11,7 @@
  * TenantAdmin and the school's leaders see readiness, logins and the flags;
  * other staff see the directory. Status changes and logins are TenantAdmin's.
  */
+import { shownEmail } from '@edforge/types'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -109,7 +110,7 @@ function DesktopStaff() {
 
   const toCsv = (list: readonly PersonRow[]) => {
     const head = ['Name', 'Staff ID', 'Job', 'Job title', 'Email', 'Phone', 'Today', 'Classrooms', 'Students', 'Set up', 'Login']
-    const body = list.map((r) => [r.name, r.staff.staffUniqueId, r.staff.role, r.staff.title ?? '', r.staff.email, r.staff.phone ?? '', r.today.kind, r.teaching.classrooms.length, r.teaching.students, `${r.ready}/${r.readyOf}`, r.login])
+    const body = list.map((r) => [r.name, r.staff.staffUniqueId, r.staff.role, r.staff.title ?? '', shownEmail(r.staff.email) ?? '', r.staff.phone ?? '', r.today.kind, r.teaching.classrooms.length, r.teaching.students, `${r.ready}/${r.readyOf}`, r.login])
     const csv = [head, ...body].map((line) => line.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -159,7 +160,7 @@ function DesktopStaff() {
   const addStaff = isAdmin && (
     <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>
   )
-  const emails = checkedRows.map((r) => r.staff.email).filter(Boolean) as string[]
+  const emails = checkedRows.map((r) => shownEmail(r.staff.email)).filter(Boolean) as string[]
   return (
     <div className="flex flex-col gap-5 p-6 pb-24">
       <h1 className="sr-only">{t('staffList.title')}</h1>

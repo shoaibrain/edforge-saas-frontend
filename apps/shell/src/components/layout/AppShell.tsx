@@ -36,6 +36,8 @@ const MAIN_STYLE: CSSProperties = {
  * `data-tab-bar` tells bottom bars in the content that the tab bar already
  * clears the home indicator.
  */
+const DESKTOP_STYLE = { transition: 'background 0.3s' }
+
 export function AppShell({ children }: AppShellProps) {
   const layout = useShellLayout()
   const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
@@ -67,9 +69,14 @@ export function AppShell({ children }: AppShellProps) {
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
   const showTabBar = layout === 'phone-portrait' && showTabs
-  // A pushed page draws its own bar. In landscape the header is also the tab bar, so it stays while tabs show.
+  // Portrait has no top bar (#752 UI-24): a root page's title scrolls with the
+  // page, the avatar is the dock's Account tab, and a pushed page draws its
+  // own back row. In landscape the header is also the tab bar, so it stays
+  // while tabs show.
   const landscape = layout === 'phone-landscape'
-  const showHeader = chrome?.chrome !== 'pushed' || (landscape && showTabs)
+  const portrait = layout === 'phone-portrait'
+  const pushed = chrome?.chrome === 'pushed'
+  const showHeader = landscape && (!pushed || showTabs)
 
   const main = (
     <main
@@ -81,38 +88,45 @@ export function AppShell({ children }: AppShellProps) {
         isPhone
           ? 'pl-[var(--safe-left)] pr-[var(--safe-right)]'
           : 'rounded-[var(--shell-cp-radius)] shadow-[var(--shell-cp-shadow)]',
+        portrait && pushed && 'pt-[var(--safe-top)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
     >
+      {portrait && !pushed && <PhoneHeader landscape={false} showTabs={showTabs} chrome={chrome} />}
       {children}
       <SchoolTransitionOverlay />
     </main>
   )
 
-  if (isPhone) {
-    return (
-      <div className="flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]" data-tab-bar={showTabBar ? 'visible' : undefined}>
-        <SkipLink targetId="main-content" />
-        {showHeader && <PhoneHeader landscape={landscape} showTabs={showTabs} chrome={chrome} />}
-        <div className="min-h-0 flex-1">{main}</div>
-        {showTabBar && <TabBar layout="bar" />}
-      </div>
-    )
-  }
-
+  // One tree for every layout, so crossing a breakpoint (a resize, a tablet
+  // turning) keeps the page mounted and its form state (#752 LAY-11).
   const rail = layout === 'tablet'
   return (
-    <div className="h-dvh overflow-hidden bg-[var(--shell-page-bg)]" style={{ transition: 'background 0.3s' }}>
+    <div
+      className={isPhone ? 'flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
+      style={isPhone ? undefined : DESKTOP_STYLE}
+      data-tab-bar={isPhone && showTabBar ? 'visible' : undefined}
+    >
       <SkipLink targetId="main-content" />
-      <Header rail={rail} />
-      <Sidebar rail={rail} />
+      {isPhone ? (
+        showHeader && <PhoneHeader landscape={landscape} showTabs={showTabs} chrome={chrome} />
+      ) : (
+        <>
+          <Header rail={rail} />
+          <Sidebar rail={rail} />
+        </>
+      )}
       <div
-        className={`flex flex-col h-dvh pt-[var(--shell-topbar-h)] ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`}
+        className={
+          isPhone
+            ? 'min-h-0 flex-1'
+            : `flex flex-col h-dvh pt-[var(--shell-topbar-h)] ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
+        }
       >
-        {/* Body wrap — padding creates the inset gap */}
-        <div className="flex-1 min-h-0 pt-0 px-[var(--shell-cp-gap)] pb-[var(--shell-cp-gap)]">{main}</div>
+        <div className={isPhone ? 'h-full' : 'flex-1 min-h-0 pt-0 px-[var(--shell-cp-gap)] pb-[var(--shell-cp-gap)]'}>{main}</div>
       </div>
+      {showTabBar && <TabBar layout="bar" />}
     </div>
   )
 }

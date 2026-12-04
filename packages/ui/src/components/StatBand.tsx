@@ -295,7 +295,7 @@ function Segment({ metric }: { metric: StatMetric }) {
       </div>
 
       {/* value row + inline micro-viz */}
-      <div className="mt-3 flex items-baseline gap-2.5">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <span
           className={cn(
             'font-semibold leading-none tabular-nums tracking-tight',

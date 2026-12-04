@@ -52,7 +52,7 @@ function StudentHead({ name, number, studentId, open, onOpen, t, left }: {
 }) {
   const body = (
     <>
-      <UserAvatar userId={studentId} userName={name} size="sm" />
+      <UserAvatar userName={name} size="sm" />
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
         {number && <span className="truncate font-mono text-xs font-normal text-[rgb(var(--text-tertiary))]">{number}</span>}

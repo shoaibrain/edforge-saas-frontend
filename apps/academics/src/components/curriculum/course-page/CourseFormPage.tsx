@@ -36,7 +36,6 @@ import {
   LockedValue,
   OptionCardGroup,
   SummaryRail,
-  SummaryRecord,
   type ChipOption,
   type ErrorSummaryItem,
   type FormStepState,
@@ -57,7 +56,6 @@ import {
   getCourseTypeLabel,
   getCreditTypeLabel,
   getDurationLabel,
-  getSubjectAreaLabel,
   type CourseFormData,
 } from '../../../schemas/course.form'
 import {
@@ -67,6 +65,7 @@ import {
   isGradeInList,
   suggestCourseCode,
 } from '../../../lib/course-rules'
+import { courseTypesFor, curriculaFor } from '../../../lib/curriculum/archetype-options'
 import { evaluateCourseChecks } from '../../../lib/course-checks'
 import { courseIssueText, courseRefusal } from '../../../lib/course-rule-messages'
 import { useAllSchoolCourses, useCreateCourse, useUpdateCourse } from '../../../hooks/useCourses'
@@ -486,19 +485,6 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                     </>
                   ) : undefined
                 }
-                recordTitle={tp('summary.record')}
-                record={
-                  <SummaryRecord
-                    rows={[
-                      { term: 'CourseCode', value: values.courseCode || '—' },
-                      { term: 'CourseTitle', value: values.courseName?.trim() || '—' },
-                      { term: 'AcademicSubject', value: subjectArea ? getSubjectAreaLabel(subjectArea) : '—' },
-                      { term: 'OfferedGradeLevels', value: values.gradeLevels?.length ? values.gradeLevels.join(', ') : '—' },
-                      { term: 'CourseLevelCharacteristic', value: values.courseType ? getCourseTypeLabel(values.courseType) : '—' },
-                      { term: 'MaximumAvailableCredits', value: values.credits !== undefined ? String(values.credits) : '—' },
-                    ]}
-                  />
-                }
                 actions={
                   <>
                     <Button type="submit" isLoading={saving} disabled={saving}>
@@ -537,16 +523,11 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                     options={ACADEMIC_SUBJECT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
                     required
                   />
-                  {subjectArea && (
-                    <p className="mt-1.5 text-xs text-[rgb(var(--text-tertiary))]">
-                      {tp('fields.edfiArea', { area: getSubjectAreaLabel(subjectArea) })}
-                    </p>
-                  )}
                 </div>
                 <SelectField
                   name="curriculumRef"
                   label={tp('fields.curriculum')}
-                  options={CURRICULUM_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                  options={curriculaFor(CURRICULUM_OPTIONS, archetype, initialValues.curriculumRef).map((o) => ({ value: o.value, label: o.label }))}
                   helperText={tp('fields.curriculumHelp')}
                   clearable
                 />
@@ -668,7 +649,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                   value={values.courseType}
                   invalid={fieldHasError('courseType')}
                   describedBy={fieldHasError('courseType') ? 'courseType-error' : undefined}
-                  options={COURSE_TYPE_OPTIONS.map((o) => ({
+                  options={courseTypesFor(COURSE_TYPE_OPTIONS, archetype, initialValues.courseType).map((o) => ({
                     value: o.value,
                     title: o.label,
                     hint: tp(`courseTypeHints.${o.value}`),
@@ -684,7 +665,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                 )}
               </div>
               <div className="grid gap-4 md:grid-cols-3">
-                <TextField name="credits" type="number" label={tp('fields.credits')} helperText={tp('fields.creditsHelp')} required />
+                <TextField name="credits" type="number" label={tp('fields.credits')} helperText={tp(archetype === 'PABSON' ? 'fields.creditsHelpHours' : 'fields.creditsHelp')} required />
                 <SelectField
                   name="creditType"
                   label={tp('fields.creditType')}

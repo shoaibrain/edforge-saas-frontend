@@ -30,7 +30,7 @@ import {
   type UseFormReturn,
 } from '@edforge/forms'
 import { Button, ChangeDiff, CheckList, DateInput, ErrorSummary, FormStep, GuidedFormLayout, InlineAlert, LockedValue, SummaryRail, WeekGrid, type ErrorSummaryItem, type FormStepState, type WeekBusyCell, type WeekGridPeriod, ConfirmSheet } from '@edforge/ui'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { ArrowLeft, DoorOpen, Lightbulb, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
 import {
   CO_TEACHER_ROLES,
@@ -177,10 +177,10 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
-  const { courses } = useAllSchoolCourses(schoolId)
+  const { courses, isLoading: coursesLoading } = useAllSchoolCourses(schoolId)
   const { data: years = [] } = useAcademicYears(schoolId)
   const yearLabel = useYearLabel()
-  const { data: staffData } = useSchoolStaff(schoolId)
+  const { data: staffData, isSuccess: staffLoaded } = useSchoolStaff(schoolId)
   const { data: roomData } = useSchoolLocations(schoolId)
   const { data: periodData } = useSchoolClassPeriods(schoolId)
   const { days, hours } = useSchoolDays(schoolId)
@@ -686,6 +686,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   label={tp('fields.course')}
                   placeholder={tp('fields.coursePlaceholder')}
                   options={activeCourses.map((c) => ({ value: c.courseId, label: `${c.courseName} · ${c.courseCode}` }))}
+                  emptyMessage={tp('fields.noCourses')}
+                  emptyAction={coursesLoading ? undefined : { label: tp('fields.addCourse'), onSelect: () => leave(() => navigate({ to: '/curriculum/create' })) }}
                   helperText={
                     course
                       ? [
@@ -855,6 +857,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   label={tp('fields.teacherOfRecord')}
                   placeholder={tp('fields.teacherPlaceholder')}
                   options={staffOptions}
+                  emptyMessage={tp('fields.noStaff')}
+                  emptyAction={staffLoaded ? { label: tp('fields.addStaff'), onSelect: () => leave(() => navigateApp('/people/staff/new')) } : undefined}
                   helperText={tp('fields.teacherOfRecordHelp')}
                   required
                 />
@@ -954,7 +958,10 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
               {gridPeriods.length === 0 ? (
                 <InlineAlert variant="warning" title={tp('week.noPeriodsTitle')}>
-                  {tp('week.noPeriodsBody')}
+                  {tp('week.noPeriodsBody')}{' '}
+                  <button type="button" className="font-semibold underline" onClick={() => leave(() => navigateApp('/academics/setup/periods'))}>
+                    {tp('week.setUpPeriods')}
+                  </button>
                 </InlineAlert>
               ) : (
                 <WeekGrid

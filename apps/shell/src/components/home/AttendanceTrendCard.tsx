@@ -110,7 +110,7 @@ export function AttendanceTrendCard({
       {/* Actual swatch */}
       <div className="flex items-center gap-1.5">
         <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--tint))]" />
-        <span className="text-xs text-[rgb(var(--text-disabled))]">
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">
           {t('homeV2.trend.actual')}
         </span>
       </div>
@@ -123,7 +123,7 @@ export function AttendanceTrendCard({
             borderTop: `1px dashed ${colors.threshold}`,
           }}
         />
-        <span className="text-xs text-[rgb(var(--text-disabled))]">
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">
           {t('homeV2.trend.target', { target })}
         </span>
       </div>
@@ -161,6 +161,7 @@ export function AttendanceTrendCard({
             <AreaChart
               data={chartData}
               margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
+              accessibilityLayer={false}
             >
               <defs>
                 <linearGradient id="v2AttGradient" x1="0" y1="0" x2="0" y2="1">
@@ -181,7 +182,8 @@ export function AttendanceTrendCard({
                 interval="preserveStartEnd"
               />
               <YAxis
-                domain={[40, 110]}
+                domain={[40, 100]}
+                ticks={[40, 60, 80, 100]}
                 tick={{ fontSize: 10, fill: colors.tick }}
                 tickLine={false}
                 axisLine={false}
@@ -241,7 +243,7 @@ export function AttendanceTrendCard({
           <h3 className="text-sm font-medium text-[rgb(var(--text-secondary))]">
             {t('homeV2.trend.attendanceTrend')}
           </h3>
-          <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+          <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
             {t('homeV2.trend.rollingAverage')}
           </p>
         </div>

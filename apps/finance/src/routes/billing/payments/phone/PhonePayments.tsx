@@ -134,7 +134,14 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
 
   const row = (p: Payment) => {
     const voided = isVoided(p)
-    const meta = [p.receiptNumber, methodWord(p), num(timeOf(paymentMoment(p), timeZone)), isPartRefunded(p) ? k('refunded') : '', twins.has(p.id) ? k('twice') : ''].filter(Boolean).join(' · ')
+    const details = [methodWord(p), num(timeOf(paymentMoment(p), timeZone)), isPartRefunded(p) ? k('refunded') : '', twins.has(p.id) ? k('twice') : ''].filter(Boolean).join(' · ')
+    // The receipt number gets its own line so it is never cut mid-number (#752 UI-12).
+    const meta = (
+      <>
+        <span className="block truncate">{details}</span>
+        {p.receiptNumber && <span className="block font-mono text-xs">{p.receiptNumber}</span>}
+      </>
+    )
     return (
       <MobileCardRow
         key={p.id}
@@ -208,7 +215,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
                 header={
                   <span className="flex items-baseline justify-between gap-3">
                     <span>{dayTitle(d.day)}</span>
-                    <span className="tabular-nums">{formatWhole(d.totals.kept)}</span>
+                    <span className="tabular-nums">{d.payments.every(isVoided) ? t('receiptDetail.state.voided') : formatWhole(d.totals.kept)}</span>
                   </span>
                 }
               >

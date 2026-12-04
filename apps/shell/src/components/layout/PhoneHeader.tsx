@@ -1,13 +1,13 @@
 /**
- * Phone chrome above the content (#711 PR-3, #717 §10.3, plan §1.3).
+ * Phone chrome at the top of a page (#711 PR-3, #717 §10.3, plan §1.3).
  *
- * Portrait: a 52px app bar. Home is a root header whose title is the school
- * (TodayHeader); a module shows its section title menu; a Settings page shows
- * "‹ Settings". The avatar
- * opens the account sheet, which holds the school switcher.
+ * Portrait: no fixed bar (#752 UI-24). AppShell renders this at the top of the
+ * scrolling page, so it scrolls away. Home is a root header whose title is the
+ * school (TodayHeader); a module shows its section title menu; a Settings page
+ * shows "‹ Settings". The avatar is the dock's Account tab.
  * A page that declares `chrome: 'root'` gets the root header instead: its
- * caption, its large title (the section menu on a module's section root), its
- * one trailing action in `[data-phone-bar-slot="trailing"]`, then the avatar.
+ * caption, its large title (the section menu on a module's section root) and
+ * its one trailing action in `[data-phone-bar-slot="trailing"]`.
  * Landscape: one 44px bar that also carries the tabs inline, so the chrome
  * stays near 11% of a 400px-tall screen with 44px targets. A pushed page keeps
  * only the tabs there, since it draws its own bar.
@@ -173,6 +173,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
   const pathname = usePathname().replace(/\/+$/, '')
   const onSettingsPage = moduleId === 'settings' && pathname !== '/settings'
   const onHome = pathname === '/home'
+  const sections = useSections()
   const bar = cn(
     'flex flex-none items-center gap-1 bg-[var(--shell-page-bg)] pt-[var(--safe-top)] pl-[max(0.5rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]',
     landscape ? 'h-[calc(44px+var(--safe-top))]' : 'h-[calc(52px+var(--safe-top))]',
@@ -215,10 +216,11 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
           <RootTitle title={chrome.title} compact={false} />
         </div>
         <TrailingSlot />
-        <UserMenu variant="sheet" />
       </header>
     )
   }
+
+  if (!landscape && !onSettingsPage && !sections) return null
 
   return (
     <header aria-label={t('globalHeader')} className={bar}>
@@ -227,7 +229,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         <SectionMenu compact={landscape} />
       </div>
       {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}
-      <UserMenu variant="sheet" />
+      {landscape ? <UserMenu variant="sheet" /> : <span aria-hidden="true" className="w-11 flex-none" />}
     </header>
   )
 }

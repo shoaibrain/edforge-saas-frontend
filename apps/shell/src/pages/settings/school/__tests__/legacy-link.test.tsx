@@ -19,6 +19,9 @@ vi.mock('@/lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate')], activeSchoolId: state.active, setActiveSchool }),
 }))
 
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast }))
+
 import SchoolLegacyLink, { schoolPageFor } from '../legacy-link'
 
 beforeAll(initSchoolPagesI18n)
@@ -43,6 +46,7 @@ describe('Old school links', () => {
   it('switches the header to the linked school before going on', () => {
     render(<SchoolLegacyLink />)
     expect(setActiveSchool).toHaveBeenCalledWith('school-sm')
+    expect(toast).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('to')).not.toBeInTheDocument()
   })
 

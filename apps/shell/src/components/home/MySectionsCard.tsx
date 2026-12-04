@@ -49,7 +49,7 @@ export function MySectionsCard({ sections, totalStudents, isLoading, bare }: MyS
         <SectionsSkeleton />
       ) : sections.length === 0 ? (
         <div className="py-8 text-center">
-          <BookOpen className="w-8 h-8 mx-auto mb-2 text-[rgb(var(--text-disabled))]" />
+          <BookOpen className="w-8 h-8 mx-auto mb-2 text-[rgb(var(--text-tertiary))]" />
           <p className="text-sm text-[rgb(var(--text-tertiary))]">
             {t('homeV2.teacher.noSectionsAssigned')}
           </p>
@@ -97,7 +97,8 @@ export function MySectionsCard({ sections, totalStudents, isLoading, bare }: MyS
                 <div className="flex items-center gap-1.5 ml-3 flex-shrink-0">
                   <Link
                     to="/academics/$"
-                    params={{ _splat: `classrooms/${section.sectionId}?tab=attendance` }}
+                    params={{ _splat: `classrooms/${section.sectionId}` }}
+                    search={{ tab: 'progress', mode: 'attendance' }}
                     className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[rgb(var(--state-warning-fg))]"
                     title={t('homeV2.teacher.takeAttendance')}
                     aria-label={`Take attendance for ${classroomName(section)}`}
@@ -106,7 +107,8 @@ export function MySectionsCard({ sections, totalStudents, isLoading, bare }: MyS
                   </Link>
                   <Link
                     to="/academics/$"
-                    params={{ _splat: `classrooms/${section.sectionId}?tab=gradebook` }}
+                    params={{ _splat: `classrooms/${section.sectionId}` }}
+                    search={{ tab: 'progress' }}
                     className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[rgb(var(--text-secondary))]"
                     title={t('homeV2.teacher.enterGrades')}
                     aria-label={`Enter grades for ${classroomName(section)}`}

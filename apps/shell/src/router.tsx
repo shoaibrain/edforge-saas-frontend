@@ -21,7 +21,7 @@ import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
-import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
+import { AppStartLoader, endAppStart, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { RouteError } from './components/layout/RouteError'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -746,6 +746,7 @@ const settingsOrgSchoolCreateRoute = createRoute({
 // ============================================================================
 
 function RemoteModuleError({ error, reset }: ErrorComponentProps) {
+  useEffect(endAppStart, [])
   const isDeploymentError = error && (
     error.name === 'ChunkLoadError' ||
     error.message.toLowerCase().includes('loading chunk') ||
@@ -918,6 +919,7 @@ const analyticsRoute = createRoute({
 // ============================================================================
 
 function PortalPageError({ error, reset }: ErrorComponentProps) {
+  useEffect(endAppStart, [])
   const { t } = useTranslation('errors')
 
   return (

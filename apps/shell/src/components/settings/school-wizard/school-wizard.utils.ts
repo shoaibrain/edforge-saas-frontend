@@ -29,6 +29,17 @@ export function fieldPathToStepIndex(path: string): number {
   return STEP_INDEX_BASIC
 }
 
+/**
+ * The field a 409 from POST /schools is about: the short name and the
+ * Government school ID carry an `errorCode`; a duplicate school code has none.
+ */
+export function conflictField(status: number | undefined, errorCode: unknown): 'schoolCode' | 'shortName' | 'emisSchoolCode' | null {
+  if (status !== 409) return null
+  if (errorCode === 'SHORT_NAME_DUPLICATE') return 'shortName'
+  if (errorCode === 'DUPLICATE_IEMIS_CODE') return 'emisSchoolCode'
+  return 'schoolCode'
+}
+
 /** Normalise a Zod error `path` (array of string/number) to a dotted string. */
 export function flattenZodPath(path: unknown): string {
   if (!Array.isArray(path)) return typeof path === 'string' ? path : ''
@@ -69,6 +80,10 @@ export function getDefaultSchoolDays(calendarSystem: string): number[] {
 
 const SKIP_WORDS = new Set(['the', 'of', 'and', 'for', 'in', 'at', 'a', 'an'])
 
+/** School codes are A–Z and 0–9: they go into student IDs and receipt numbers. */
+export const SCHOOL_CODE_PATTERN = /^[A-Z0-9]+$/
+
+/** Initials of the name's Latin words; '' when it has none (a name written in Devanagari), so the person types one. */
 export function generateSchoolCode(name: string): string {
   if (!name || !name.trim()) return 'XX'
 
@@ -76,7 +91,9 @@ export function generateSchoolCode(name: string): string {
   const words = name
     .replace(/-/g, ' ')
     .split(/\s+/)
+    .map((w) => w.replace(/[^A-Za-z0-9]/g, ''))
     .filter((w) => w.length > 0)
+  if (words.length === 0) return ''
 
   const significantWords = words.filter((w) => !SKIP_WORDS.has(w.toLowerCase()))
   const sourceWords = significantWords.length > 0 ? significantWords : words

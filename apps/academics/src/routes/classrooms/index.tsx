@@ -16,7 +16,6 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
 import { Button, Tabs, useIsPhone } from '@edforge/ui'
@@ -111,7 +110,7 @@ function ClassroomsPage() {
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
       <h1 className="sr-only">{t('classrooms.pageTitle')}</h1>
 
-      <div className="flex items-end gap-3 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-3">
+      <div className="flex flex-col-reverse gap-2 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:flex-row sm:items-end sm:gap-3 sm:px-6">
         <Tabs
           className="min-w-0 flex-1"
           variant="line"
@@ -121,7 +120,7 @@ function ClassroomsPage() {
           aria-label={t('classrooms.aria.tabs')}
         />
         {schedPerms.create && (
-          <Button size="sm" className="mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
+          <Button size="sm" className="shrink-0 self-end sm:mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t('school.classrooms.newClassroom')}
           </Button>
@@ -129,14 +128,7 @@ function ClassroomsPage() {
       </div>
 
       <div className="p-6 min-h-128" role="tabpanel" aria-label={activeTabLabel}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
-          >
+        <div key={activeTab}>
             {activeTab === 'classrooms' && (
               <TabErrorBoundary tabName={t('school.tabs.classrooms')}>
                 <ClassroomsTab />
@@ -160,8 +152,7 @@ function ClassroomsPage() {
                 <AttendanceTab />
               </TabErrorBoundary>
             )}
-          </motion.div>
-        </AnimatePresence>
+        </div>
       </div>
     </div>
   )

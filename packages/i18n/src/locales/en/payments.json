@@ -805,10 +805,6 @@
       "cancel": "Cancel",
       "close": "Close"
     },
-    "comingSoon": {
-      "title": "Coming soon",
-      "body": "{{feature}} isn’t available yet — we’ll let you know the moment it ships."
-    },
     "statements": {
       "title": "Send statements",
       "progress": "Sending statements",
@@ -1388,7 +1384,6 @@
     "paymentFor": "Payment for",
     "shareCount": "{{count}} item",
     "shareCount_other": "{{count}} items",
-    "sendToGuardian": "Send to guardian",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
     "moreActions": "More actions",
@@ -2062,7 +2057,7 @@
   },
   "bill": {
     "title": "Bill students",
-    "subtitle": "One child or the whole school. Fees are matched to each student. The server refuses a second one-time or annual fee in a year; any other repeat is flagged under Review repeats.",
+    "subtitle": "One child or the whole school. Fees are matched to each student. A one-time or annual fee is billed once a year; any other repeat is flagged under Review repeats.",
     "selectSchool": "Pick a school to bill its students.",
     "cancel": "Cancel",
     "labelsCount": "{{count}} months",
@@ -2245,8 +2240,8 @@
       "due": "Due {{date}} · {{ad}} · in {{days}} days",
       "less": "less {{amount}}",
       "note": "Add a note for guardians",
-      "channelOne": "Once issued, the guardian sees it in the parent app and gets it by their chosen channel.",
-      "channelMany": "Once issued, each guardian sees their child's invoice in the parent app and gets it by their chosen channel.",
+      "channelOne": "Once issued, the invoice is on the student's account. Print it or download the PDF to give to the guardian.",
+      "channelMany": "Once issued, each invoice is on its student's account. Print them or download the PDFs to give to guardians.",
       "stackHead_one": "{{count}} new invoice",
       "stackHead_other": "{{count}} new invoices",
       "stackSub": "{{label}} · one per student",
@@ -3059,6 +3054,11 @@
   },
   "accountsList": {
     "phone": {
+      "grade": "Grade",
+      "allGrades": "Every grade",
+      "sort": "Sort by",
+      "sortBalance": "Largest balance first",
+      "sortName": "Name",
       "search": "Search by name or student number",
       "inCredit": "In credit {{amount}}",
       "paidUp": "Paid up",
@@ -3281,7 +3281,7 @@
       "label": "Billed from these fees",
       "unit": "this year · {{pct}}% paid",
       "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
-      "estimate": "Paid per fee is an estimate until the server allocates payments to fees"
+      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees"
     },
     "flags": {
       "label": "Tidy up",
@@ -3400,7 +3400,7 @@
       "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
       "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
       "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
-      "noteQuarterly": "Quarterly bills 4 times a year. Billing by the school's own terms needs the backend (edforge#1515).",
+      "noteQuarterly": "Quarterly bills 4 times a year.",
       "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
       "noteRetired": "Retired: no new bills. Every bill it made stays.",
       "price": "Change price",
@@ -3594,7 +3594,7 @@
     },
     "diff": "{{sign}}{{amount}} · {{sign}}{{pct}}%",
     "from": "From",
-    "fromHelp": "The first day of a month not billed yet, so no bill mixes two prices. A later month needs the backend (edforge#1512).",
+    "fromHelp": "The first day of a month not billed yet, so no bill mixes two prices.",
     "fromMonth": "{{month}} 1",
     "nextBills": "next bills",
     "why": "Why",
@@ -3620,7 +3620,7 @@
     "blocks": {
       "amount": "Enter a new price above 0",
       "reason": "Say why in at least 5 characters",
-      "later": "A price from {{month}} 1 needs the backend. Pick the next bills, or wait for edforge#1512.",
+      "later": "A new price can't start on {{month}} 1 yet. Pick the next bills.",
       "billedAhead_one": "1 invoice is already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
       "billedAhead_other": "{{count}} invoices are already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
       "inactive": "This fee is retired. Bring it back first."
@@ -3791,7 +3791,7 @@
       "link": "Fee structures →",
       "aria": "{{paid}} paid of {{billed}} billed, {{pct}}%",
       "of": "{{paid}} of {{billed}}",
-      "estimate": "Paid per fee is an estimate until the server allocates payments to fees",
+      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees",
       "none": "Nothing billed yet",
       "loading": "Loading…"
     },
@@ -3828,7 +3828,7 @@
       "online": "Paid online",
       "close": "Close my drawer",
       "payments": "Today's payments →",
-      "drawer": "Cash that should be in the drawer: {{amount}} (cash taken less cash refunded today). Names of who took each payment come with edforge#1507."
+      "drawer": "Cash that should be in the drawer: {{amount}} (cash taken less cash refunded today)."
     },
     "latest": {
       "title": "Latest",

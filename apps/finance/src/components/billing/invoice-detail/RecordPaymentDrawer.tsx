@@ -21,6 +21,7 @@
  *    is a new payment.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -421,6 +422,7 @@ export function RecordPaymentDrawer({
             <Input
               id="record-payment-amount"
               inputMode="decimal"
+              onFocus={(e) => e.currentTarget.select()}
               autoComplete="off"
               prefix={
                 <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">
@@ -456,7 +458,8 @@ export function RecordPaymentDrawer({
               onClick={() =>
                 navigate({
                   to: '/payments/record',
-                  search: { studentId: invoice.studentId, studentName: invoice.studentName },
+                  search: { studentId: invoice.studentId },
+                  state: carryName(invoice.studentName),
                 })
               }
               className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"

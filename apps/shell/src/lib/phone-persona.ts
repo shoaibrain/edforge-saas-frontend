@@ -3,12 +3,12 @@
  * routing rules are unit-tested.
  *
  * A phone shows each staff role its own 3–4 daily places and no Settings tab:
- * Settings lives in the account sheet behind the avatar. Students and parents
+ * Settings lives in the account sheet behind the dock's Account tab. Students and parents
  * keep their portal tabs (out of scope for this programme). Desktop and tablet
  * keep the full sidebar.
  */
 import type { LucideIcon } from 'lucide-react'
-import { Building2, CircleDollarSign, GraduationCap, Home, Presentation, ReceiptText, UsersRound, Wallet } from 'lucide-react'
+import { CircleDollarSign, GraduationCap, Home, Presentation, ReceiptText, UsersRound, Wallet } from 'lucide-react'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 
@@ -46,24 +46,22 @@ interface PersonaTab {
 
 const TODAY: PersonaTab = { id: 'home', labelKey: 'today', href: '/home', icon: Home }
 
+const SCHOOL_LEAD: PersonaTab[] = [
+  TODAY,
+  { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
+  { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
+  { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
+]
+
 const TABS: Record<PhonePersona, PersonaTab[]> = {
   teacher: [
     TODAY,
     { id: 'classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'students' } },
     { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
   ],
-  principal: [
-    TODAY,
-    { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
-    { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
-    { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
-  ],
-  admin: [
-    TODAY,
-    { id: 'schools', labelKey: 'schools', href: '/schools', icon: Building2 },
-    { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
-    { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
-  ],
+  principal: SCHOOL_LEAD,
+  // The Schools hub opens from the account sheet's school row (#752 UI-24).
+  admin: SCHOOL_LEAD,
   accountant: [
     TODAY,
     { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: ReceiptText, permission: { action: 'view', resource: 'billing' } },
@@ -73,15 +71,12 @@ const TABS: Record<PhonePersona, PersonaTab[]> = {
 
 /**
  * The persona's tabs as one nav group, so they pass the sidebar's own ABAC
- * filter (useSecureNavGroups). `label` is the `nav:phoneTabs` key. An admin
- * with one school has nothing to choose between, so gets the principal's
- * tabs; the Schools hub needs two or more (#717 §11.7).
+ * filter (useSecureNavGroups). `label` is the `nav:phoneTabs` key.
  */
-export function personaTabGroup(persona: PhonePersona, schoolCount: number): NavItemGroup {
-  const tabs = persona === 'admin' && schoolCount < 2 ? TABS.principal : TABS[persona]
+export function personaTabGroup(persona: PhonePersona): NavItemGroup {
   return {
     id: `phone-${persona}`,
-    items: tabs.map((tab) => ({ id: tab.id, label: tab.labelKey, href: tab.href, icon: tab.icon, permission: tab.permission })),
+    items: TABS[persona].map((tab) => ({ id: tab.id, label: tab.labelKey, href: tab.href, icon: tab.icon, permission: tab.permission })),
   }
 }
 

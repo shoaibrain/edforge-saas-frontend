@@ -8,6 +8,7 @@
  * the prototype-matched toolbar.
  */
 
+import { shownEmail } from '@edforge/types'
 import { useMemo } from 'react'
 import { Mail, Users } from 'lucide-react'
 import {
@@ -104,7 +105,7 @@ export function TeacherTable({
         accessorKey: 'email',
         header: t('tables.teachers.columns.email'),
         cell: ({ row }) => {
-          const email = row.original.email
+          const email = shownEmail(row.original.email)
           return email ? (
             <span className="flex items-center gap-1.5 text-text-secondary">
               <Mail className="w-3.5 h-3.5 text-text-tertiary" />

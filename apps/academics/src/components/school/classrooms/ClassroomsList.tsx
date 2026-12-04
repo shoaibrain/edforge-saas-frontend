@@ -62,7 +62,7 @@ export function ClassroomsList({
           {g.label && (
             <div role="row" className="flex min-w-max items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
               <span role="columnheader" className="flex items-center gap-2">
-                {g.staffId && <UserAvatar userId={g.staffId} userName={g.label} role="staff" size="sm" />}
+                {g.staffId && <UserAvatar userName={g.label} size="sm" />}
                 <span>{t('school.classrooms.groupHead', { name: g.label, count: g.rows.length })}</span>
                 <span className="font-medium text-[rgb(var(--text-tertiary))]">{t('school.classrooms.groupSeats', { count: g.enrolled })}</span>
               </span>

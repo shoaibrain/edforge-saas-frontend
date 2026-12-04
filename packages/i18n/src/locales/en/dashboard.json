@@ -66,10 +66,7 @@
       "figuresFirst": "Today's figures show for the first {{n}} schools.",
       "noMatch": "No school matches “{{query}}”",
       "runOrganization": "Run your organization",
-      "addSchool": "Add a school",
-      "planCurriculum": "Plan one curriculum for every school",
-      "shareFees": "Share fee structures across schools",
-      "coming": "Coming"
+      "addSchool": "Add a school"
     },
     "school": {
       "settings": "School settings",

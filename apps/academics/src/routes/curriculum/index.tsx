@@ -12,7 +12,6 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { Button, Tabs } from '@edforge/ui'
@@ -64,7 +63,7 @@ export function CurriculumModule() {
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
       <h1 className="sr-only">{t('school.curriculum.title')}</h1>
 
-      <div className="flex items-end gap-3 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-3">
+      <div className="flex flex-col-reverse gap-2 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:flex-row sm:items-end sm:gap-3 sm:px-6">
         <Tabs
           className="min-w-0 flex-1"
           variant="line"
@@ -74,7 +73,7 @@ export function CurriculumModule() {
           aria-label={t('school.curriculum.title')}
         />
         {activeTab === 'courses' && coursePerms.create && (
-          <Button size="sm" className="mb-2" onClick={() => navigate({ to: '/curriculum/create' })}>
+          <Button size="sm" className="shrink-0 self-end sm:mb-2" onClick={() => navigate({ to: '/curriculum/create' })}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t('curriculumModule.actions.addCourse')}
           </Button>
@@ -82,14 +81,7 @@ export function CurriculumModule() {
       </div>
 
       <div className="min-h-128 p-6" role="tabpanel" aria-label={activeTabLabel}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
-          >
+        <div key={activeTab}>
             {activeTab === 'courses' && (
               <TabErrorBoundary tabName={t('curriculumModule.tabs.courses')}>
                 <CoursesTab />
@@ -105,8 +97,7 @@ export function CurriculumModule() {
                 <StandardsTab />
               </TabErrorBoundary>
             )}
-          </motion.div>
-        </AnimatePresence>
+        </div>
       </div>
     </div>
   )

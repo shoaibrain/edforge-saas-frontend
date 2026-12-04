@@ -6,6 +6,7 @@
  * repeats itself (edforge B12). Route: /finance/invoices/repeats; a student
  * account links here with `studentId` to show that child only.
  */
+import { useCarriedName } from '@edforge/config/carried-name'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -43,6 +44,7 @@ export default function RepeatsPage() {
   const canCancel = usePermission('edit', 'billing', schoolId)
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
 
+  const carried = useCarriedName()
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
@@ -84,7 +86,7 @@ export default function RepeatsPage() {
     setPicked(new Set())
     void navigate({ to: '/invoices/repeats', search: { year: search.year }, replace: true })
   }
-  const studentName = search.studentName ?? k('student.unnamed')
+  const studentName = carried ?? invoices[0]?.studentName ?? k('student.unnamed')
   const pick = canCancel
     ? (pair: RepeatPair, on: boolean) =>
         setPicked((prev) => {

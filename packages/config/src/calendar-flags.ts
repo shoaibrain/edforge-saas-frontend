@@ -12,7 +12,7 @@ import type { AcadFlagState } from './acad-flags'
 export type CalendarFlagState = AcadFlagState
 
 export const CALENDAR_UI_FLAGS = {
-  calendarHomes: 'off',
+  calendarHomes: 'all',
 } as const satisfies Record<string, CalendarFlagState>
 
 export type CalendarFlag = keyof typeof CALENDAR_UI_FLAGS

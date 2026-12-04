@@ -72,7 +72,7 @@ export function NewAgreementSide({ m, money, lang }: { m: NewAgreement; money: (
         <ul className="py-2" aria-label={t('agreement.form.summary.checks')}>
           {checks.map((c) => (
             <li key={c.label} className="flex items-start gap-2.5 px-4 py-1.5 text-sm">
-              <span className={cn('mt-0.5 grid h-4 w-4 flex-none place-items-center rounded-full', c.ok ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-disabled))]')} aria-hidden="true">
+              <span className={cn('mt-0.5 grid h-4 w-4 flex-none place-items-center rounded-full', c.ok ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
                 {c.ok ? <Check className="h-3 w-3" /> : <Circle className="h-3.5 w-3.5" />}
               </span>
               <span className={c.ok ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}>{c.label}</span>

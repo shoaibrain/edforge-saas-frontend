@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { PhoneStudents } from '../PhoneStudents'
 
 let search: Record<string, unknown> = {}
+let enabledGradeLevels: string[] | undefined
 const navigate = vi.fn()
 const useStudents = vi.fn()
 
@@ -20,6 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => ({ data: { enabledGradeLevels } }) }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudents: (o: unknown) => useStudents(o), useStudentTotal: () => ({ data: 3 }) }))
 vi.mock('../../../../hooks/useFamily', () => ({
   useCanListFamilies: () => true,
@@ -32,6 +34,7 @@ describe('Students on a phone', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     search = {}
+    enabledGradeLevels = undefined
     window.matchMedia = vi.fn((query: string) => ({
       matches: query.includes('max-width: 767px'),
       media: query,
@@ -84,5 +87,16 @@ describe('Students on a phone', () => {
     expect(navigate).not.toHaveBeenCalled()
     await user.click(within(sheet).getByRole('button', { name: 'Apply' }))
     expect(navigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers only the grades the school runs, its own codes included', async () => {
+    enabledGradeLevels = ['NUR', 'LKG', '1']
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    const grades = within(within(sheet).getByRole('radiogroup', { name: 'Grade' })).getAllByRole('radio')
+    expect(grades).toHaveLength(4)
+    expect(within(sheet).queryByRole('radio', { name: 'Grade 6' })).not.toBeInTheDocument()
   })
 })

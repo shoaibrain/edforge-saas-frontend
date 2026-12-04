@@ -26,6 +26,7 @@ const h = vi.hoisted(() => ({
   pdf: vi.fn(),
   payables: {} as Record<string, { openInvoices: unknown[]; previousBalanceRemaining: number }>,
   search: {} as Record<string, string>,
+  carried: undefined as string | undefined,
   account: null as null | Record<string, unknown>,
   found: [] as unknown[],
   todayArgs: [] as unknown[][],
@@ -61,6 +62,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => h.search,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: { studentName: h.carried } } }),
   useNavigate: () => h.navigate,
   useRouter: () => ({ history: { canGoBack: () => false, back: vi.fn() } }),
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
@@ -92,7 +94,8 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.share.mockReset()
   h.payables = { [STUDENT]: { openInvoices: [inv('inv-a', '2026-09-01', 4000), inv('inv-b', '2026-12-01', 6000)], previousBalanceRemaining: 0 } }
-  h.search = { studentId: STUDENT, studentName: 'Asha Thakur' }
+  h.search = { studentId: STUDENT }
+  h.carried = 'Asha Thakur'
   h.account = { id: 'acc-1', studentId: STUDENT, studentName: 'Asha Thakur', balance: 10000, lastPaymentDate: null }
   h.found = []
   h.todayArgs = []

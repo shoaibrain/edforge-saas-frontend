@@ -240,7 +240,7 @@ export function FinanceSummaryCard({
           {t('homeV2.finance.financialOverview')}
         </h3>
         {!isLoading && !isError && (
-          <span className="text-xs text-[rgb(var(--text-disabled))]">
+          <span className="text-xs text-[rgb(var(--text-tertiary))]">
             {t('homeV2.kpi.collected', { rate: formatRate(collectionRate, i18n.language) })}
           </span>
         )}

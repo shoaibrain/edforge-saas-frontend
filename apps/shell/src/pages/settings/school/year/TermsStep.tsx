@@ -9,6 +9,9 @@ import { tenantService } from '@/services/tenant.service'
 import type { GradingPeriod } from '@/services/tenant.service'
 import { DateInput, Field, InlineAlert, Input, Select } from '@edforge/ui'
 import { calendarKeys, useCreateAcademicSession } from '@/hooks/useCalendar'
+import { createAcademicSession } from '@/services/calendar.service'
+import { useArchetype } from '@/lib/settings/archetype'
+import { pabsonTermDates } from '@/lib/settings/pabson-terms'
 import { TermActions } from '@/components/settings/academic-setup/TermActions'
 import { UnpairedGradingPeriods } from '@/components/settings/academic-setup/UnpairedGradingPeriods'
 import { humanize } from '@/lib/role-matrix'
@@ -64,43 +67,17 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
   const gradingPeriods = Array.isArray(gradingPeriodsData) ? gradingPeriodsData : []
   const unpairedGradingPeriods = gradingPeriods.filter(gp => !sessions.some(s => pairsWith(s, gp)))
 
-  // Sprint S2.10 — PABSON 4-term template pre-fill. Saves operators the
-  // tedium of manually creating + naming each of 4 standard quarters.
-  // Visible only when the AY exists, no sessions configured yet, and the
-  // tenant is PABSON archetype (isNepal). The "Apply template" button
-  // bulk-creates 4 quarter-based sessions in one click.
+  const archetype = useArchetype()
+  // Only organization admins can read the archetype; for a principal the school's locale stands in.
+  const offersPabsonTemplate = archetype ? archetype === 'PABSON' : isNepal
+  const queryClient = useQueryClient()
   const [isTemplateApplying, setIsTemplateApplying] = useState(false)
   const pabsonTemplate = useMemo(() => {
-    if (!activeYear?.startDate || !activeYear?.endDate) return null
-    // Split the AY into 4 equal quarters by calendar date.
-    const start = new Date(activeYear.startDate + 'T12:00:00Z')
-    const end = new Date(activeYear.endDate + 'T12:00:00Z')
-    const totalMs = end.getTime() - start.getTime()
-    const quarterMs = totalMs / 4
-    const segments: Array<{ name: string; descriptor: string; beginDate: string; endDate: string }> = []
-    const labels = [
-      { name: 'First Term (Baisakh–Asar)', descriptor: 'first_quarter' },
-      { name: 'Second Term (Shrawan–Ashwin)', descriptor: 'second_quarter' },
-      { name: 'Third Term (Kartik–Poush)', descriptor: 'third_quarter' },
-      { name: 'Fourth Term (Magh–Chaitra)', descriptor: 'fourth_quarter' },
-    ]
-    for (let i = 0; i < 4; i++) {
-      const segStart = new Date(start.getTime() + i * quarterMs)
-      const segEndRaw = new Date(start.getTime() + (i + 1) * quarterMs)
-      // Last term ends exactly on AY endDate; intermediate terms end the
-      // day BEFORE the next term begins (no overlap, no gap).
-      const segEnd = i === 3 ? end : new Date(segEndRaw.getTime() - 24 * 60 * 60 * 1000)
-      segments.push({
-        name: labels[i].name,
-        descriptor: labels[i].descriptor,
-        beginDate: segStart.toISOString().split('T')[0],
-        endDate: segEnd.toISOString().split('T')[0],
-      })
-    }
-    return segments
-  }, [activeYear?.startDate, activeYear?.endDate])
+    const dates = pabsonTermDates(activeYear?.startDate ?? '', activeYear?.endDate ?? '')
+    return dates?.map((term) => ({ ...term, name: t(`academicSetup.sessions.pabsonTemplate.terms.${term.key}`) })) ?? null
+  }, [activeYear?.startDate, activeYear?.endDate, t])
 
-  const showPabsonTemplate = isNepal && sessions.length === 0 && pabsonTemplate
+  const showPabsonTemplate = offersPabsonTemplate && sessions.length === 0 && pabsonTemplate
 
   const handleApplyTemplate = async () => {
     if (!pabsonTemplate || !activeYear?.id || isTemplateApplying) return
@@ -108,28 +85,21 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
     setFormError(null)
     try {
       for (const seg of pabsonTemplate) {
-        await new Promise<void>((resolve, reject) => {
-          createSession.mutate(
-            {
-              sessionName: seg.name,
-              termDescriptor: seg.descriptor as any,
-              beginDate: seg.beginDate,
-              endDate: seg.endDate,
-              academicYearId: activeYear.id,
-            },
-            {
-              onSuccess: () => resolve(),
-              onError: (e: any) => reject(e),
-            },
-          )
+        await createAcademicSession(schoolId, {
+          sessionName: seg.name,
+          termDescriptor: seg.descriptor,
+          beginDate: seg.beginDate,
+          endDate: seg.endDate,
+          academicYearId: activeYear.id,
         })
       }
-      toast.success(t('academicSetup.sessions.templateApplied'))
+      toast.success(t('academicSetup.sessions.templateApplied', { count: pabsonTemplate.length }))
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || t('academicSetup.sessions.templateApplyFailed')
       setFormError(msg)
       toast.error(t('academicSetup.sessions.templateApplyStopped', { message: msg }))
     } finally {
+      void queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
       setIsTemplateApplying(false)
     }
   }
@@ -203,11 +173,6 @@ export function TermsStep({ schoolId, activeYear, sessions, isNepal, calendarSys
 
       <InlineAlert variant="info" className="mb-3">{t('academicSetup.sessions.hint')}</InlineAlert>
 
-      {/* Sprint S2.10 — PABSON 4-term template pre-fill.
-          Shown only when (a) school is on PABSON archetype (isNepal) and
-          (b) no sessions have been created yet. Saves operators the
-          tedium of manually creating + naming each of the 4 standard
-          PABSON quarters. */}
       {showPabsonTemplate && (
         <div className="bg-[rgb(var(--tint-soft)/0.5)] border border-[rgb(var(--tint)/0.25)] rounded-xl p-3.5 mb-3">
           <div className="flex items-start justify-between gap-3 mb-2.5">

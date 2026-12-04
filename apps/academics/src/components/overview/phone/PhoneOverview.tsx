@@ -191,7 +191,7 @@ export function PhoneOverview({ arranging }: { arranging: boolean }) {
   const row = (card: OverviewCard) => {
     switch (card) {
       case 'attendance':
-        return <ListRow key={card} title={summary && summary.totalStudents > 0 ? k('also.attendance', { rate: formatNumber(Math.round(summary.attendanceRate)) }) : k('attendance.title')} subtitle={lowest ? attendanceSentence : undefined} {...link({ to: '/classrooms', search: { tab: 'attendance' } })} />
+        return <ListRow key={card} title={summary && summary.totalStudents > 0 ? ((summary.totalRecorded ?? summary.present + summary.absent + summary.late + summary.excused) > 0 ? k('also.attendance', { rate: formatNumber(Math.round(summary.attendanceRate)) }) : k('also.attendanceNotTaken')) : k('attendance.title')} subtitle={lowest ? attendanceSentence : undefined} {...link({ to: '/classrooms', search: { tab: 'attendance' } })} />
       case 'marks':
         return current ? (
           <ListRow key={card} title={marks.pct !== null ? k('marks.entered', { name: current.examName, pct: formatNumber(marks.pct) }) : current.examName} subtitle={marksLine} {...link({ to: '/exams/$examId', params: { examId: current.examId }, search: {} })} />

@@ -47,7 +47,8 @@ export interface MobilePageFrameProps {
    * `root`: the shell header shows `caption`, the title as the page's h1, and
    * `trailing`; the frame draws no bar or title (`subtitle` is not drawn).
    * `pushed`: the frame draws its own bar and the shell header hides.
-   * Absent: the shell keeps its own header, as before.
+   * Absent: `pushed` when `back` is set (#752 UI-14: one bar per screen),
+   * otherwise the shell keeps its own header.
    */
   chrome?: PhoneChromeKind
   /** Root screens: the line above the shell's large title, e.g. "Hillside School · year 2083". */
@@ -113,7 +114,7 @@ function usePublishedChrome(value: PhoneChrome | null) {
 
 export function MobilePageFrame({
   title,
-  chrome,
+  chrome: chromeProp,
   caption,
   hideTabBar,
   titleDisplay = 'large',
@@ -132,6 +133,7 @@ export function MobilePageFrame({
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
   const labels = useHigLabels()
+  const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [collapsed, setCollapsed] = useState(false)
   const root = chrome === 'root'

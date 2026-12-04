@@ -26,7 +26,7 @@ import { getCourse } from '../../../services/academics.service'
 import { getStandardsCoverage } from '../../../services/standards.service'
 import { goalGroups, withStandards, withoutStandard, type GoalFilter } from '../../../lib/curriculum/learning-goals'
 import { gradeListLabel } from '../../../lib/exams/grades'
-import { getCourseTypeLabel, getDurationLabel, getSubjectAreaLabel } from '../../../schemas/course.form'
+import { getCourseSubjectLabel, getCourseTypeLabel, getCurriculumLabel, getDurationLabel } from '../../../schemas/course.form'
 import { CourseStandardsPicker } from '../course-page/CourseStandardsPicker'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
@@ -99,7 +99,7 @@ export function CourseDetailView({ course: dto, schoolId, tab, onTab, onToggleAc
             <span className="mb-2 inline-flex rounded-md bg-[rgb(var(--background-secondary)/0.7)] px-2 py-0.5 font-mono text-xs font-semibold">{course.courseCode}</span>
             <h1 className="text-3xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{course.courseName}</h1>
             <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-              {k('line', { requirement: course.requirement ? k(`requirement.${course.requirement}`) : getCourseTypeLabel(course.courseType), subject: getSubjectAreaLabel(course.subjectArea), grades: grades || '—', year: yearLabel })}
+              {k('line', { requirement: course.requirement ? k(`requirement.${course.requirement}`) : getCourseTypeLabel(course.courseType), subject: getCourseSubjectLabel(course), grades: grades || '—', year: yearLabel })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -119,12 +119,12 @@ export function CourseDetailView({ course: dto, schoolId, tab, onTab, onToggleAc
       <FactsLine
         label={k('facts')}
         items={[
-          { value: formatNumber(course.credits ?? 0), label: k('credits') },
+          { value: formatNumber(course.credits ?? 0), label: k('creditHours', { count: course.credits ?? 0 }) },
           ...(course.periodsPerWeek ? [{ value: formatNumber(course.periodsPerWeek), label: k('periods') }] : []),
           { value: formatNumber(sections.length), label: k('classes', { count: sections.length }) },
           { value: formatNumber(students), label: k('students', { count: students }) },
           { value: exams.isLoading ? '—' : formatNumber(exams.exams.length), label: k('exams', { count: exams.exams.length }) },
-          { label: k('area', { area: getSubjectAreaLabel(course.subjectArea) }) },
+          { label: k('area', { area: getCourseSubjectLabel(course) }) },
         ]}
       />
 
@@ -154,10 +154,10 @@ function CourseAbout({ course: dto, exams, examPapers, canEdit, language }: { co
   const objectives = (course as { objectives?: string[] }).objectives ?? []
   const materials = ((course as { textbooks?: Array<{ title?: string } | string> }).textbooks ?? []).map((m) => (typeof m === 'string' ? m : (m.title ?? '')))
   const rows: Array<[string, string]> = [
-    [k('subject'), getSubjectAreaLabel(course.subjectArea)],
+    [k('subject'), getCourseSubjectLabel(course)],
     [k('requirement'), course.requirement ? t(`curriculumModule.detailW4.requirement.${course.requirement}`) : '—'],
     [k('type'), getCourseTypeLabel(course.courseType)],
-    [k('curriculum'), (course as { curriculumRef?: string }).curriculumRef ?? '—'],
+    [k('curriculum'), course.curriculumRef ? getCurriculumLabel(course.curriculumRef) : '—'],
     [k('duration'), course.typicalDuration ? getDurationLabel(course.typicalDuration) : '—'],
     [k('code'), course.courseCode],
     [k('grades'), gradeListLabel(course.gradeLevels ?? []) || '—'],

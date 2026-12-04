@@ -84,7 +84,7 @@ export function RecentActivityFeed({ items, isLoading, bare }: RecentActivityFee
             <p className="text-xs leading-snug text-[rgb(var(--text-tertiary))]">
               {item.text}
             </p>
-            <p className="text-xs mt-0.5 text-[rgb(var(--text-disabled))]">
+            <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
               {item.timestamp}
             </p>
           </div>

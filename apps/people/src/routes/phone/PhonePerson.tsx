@@ -4,6 +4,7 @@
  * M", and Records rows that push today's tabs (`?tab=`) as focused screens
  * with "‹ {name}". No tab strip.
  */
+import { shownEmail } from '@edforge/types'
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Check, MessageSquare, Phone } from 'lucide-react'
@@ -12,7 +13,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { calendarKindOf, isTaken, jobKey, monthLabel, schoolMonthOf, workingDaysOff, type PersonRow, type ProfileTab, type Readiness } from '../../lib/people'
@@ -103,7 +103,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar name={row.name || '?'} src={avatarUrl('staff', row.id)} size="xl" className="ring-0" />}
+      leading={<Avatar name={row.name || '?'} size="xl" className="ring-0" />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>
@@ -117,7 +117,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       back={back}
       trailing={menu.length ? <MoreMenu label={t('actions.more')} items={menu} /> : undefined}
     >
-      {(tel || staff.email || canRecord) && (
+      {(tel || shownEmail(staff.email) || canRecord) && (
         <div className="grid grid-cols-3 gap-2">
           {tel && (
             <a href={`tel:${tel}`} className={ACTION}>
@@ -125,8 +125,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
               {t('profile.phone.call')}
             </a>
           )}
-          {staff.email && (
-            <a href={`mailto:${staff.email}`} className={ACTION}>
+          {shownEmail(staff.email) && (
+            <a href={`mailto:${shownEmail(staff.email)}`} className={ACTION}>
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               {t('profile.phone.message')}
             </a>

@@ -3,13 +3,14 @@
  */
 
 import { motion } from 'framer-motion'
-import { CheckCircle2, MapPin, Building2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, MapPin, Building2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import type { WizardStepProps } from '@edforge/wizard'
 import { useLocalEducationAgencies } from '@/hooks/useEducationOrgs'
 import { useTenant } from '@/lib/shell-context'
 import { orgLabelKeys } from '@/lib/settings/org-labels'
 import { getCountryConfig } from '../school-wizard.utils'
+import { provinceOfDistrict } from '../school-wizard.schemas'
 import {
   addressOptionLabel,
   calendarTypeLabel,
@@ -70,10 +71,17 @@ export function ReviewStep({ data }: WizardStepProps) {
     .addressFields.filter((f) => f.key !== 'country')
     .map((f) => {
       const value = str(`address.${f.key}`)
-      return value ? addressOptionLabel(t, f.key, { value, label: value }) : ''
+      if (!value) return ''
+      if (f.key === 'wardNumber') return t('wizard.review.ward', { ward: value })
+      return addressOptionLabel(t, f.key, { value, label: value })
     })
     .filter(Boolean)
     .join(', ')
+
+  const district = str('address.district')
+  const province = str('address.province')
+  const expectedProvince = country === 'NPL' && district ? provinceOfDistrict(district) : undefined
+  const provinceMismatch = !!expectedProvince && !!province && expectedProvince !== province
 
   const leaId = str('localEducationAgencyId')
   const leaName = leaId ? leaList?.items?.find((lea) => lea.id === leaId)?.nameOfInstitution : undefined
@@ -106,6 +114,13 @@ export function ReviewStep({ data }: WizardStepProps) {
         />
         {leaId && <SummaryField label={t(labels.local)} value={leaName ?? '—'} />}
       </SummarySection>
+
+      {provinceMismatch && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          {t('wizard.validation.provinceMismatch', { district })}
+        </p>
+      )}
 
       <SummarySection title={t('wizard.steps.location.title')} icon={MapPin} isEmpty={!hasLocation} emptyText={emptyText}>
         <SummaryField label={t('wizard.location.addressHeading')} value={addressLine} />

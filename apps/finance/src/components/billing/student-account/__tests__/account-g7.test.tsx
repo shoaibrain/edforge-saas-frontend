@@ -38,7 +38,7 @@ describe('AccountRepeats', () => {
   it('names the fees and links to Review repeats for this child, not the same-fee flag on Invoices', () => {
     render(<AccountRepeats repeats={{ fees: [{ name: 'Admission Fee' }] as never, count: 4, owed: 73200, invoiceIds: ['a', 'b'] }} studentId="stu-1" name="Aahil Ansari" money={money} />)
     expect(screen.getByText(/accountPage\.repeats\.title/)).toHaveTextContent('Admission Fee')
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/invoices/repeats?studentId=stu-1&studentName=Aahil+Ansari')
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/invoices/repeats?studentId=stu-1')
   })
 
   it('says nothing when no fee was billed twice', () => {

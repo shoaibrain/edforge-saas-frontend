@@ -8,7 +8,7 @@
 import { forwardRef, type ReactNode, type Ref } from 'react'
 import { Controller, useFormContext, type RegisterOptions } from 'react-hook-form'
 import { type LucideIcon } from 'lucide-react'
-import { Select } from '@edforge/ui/forms'
+import { Select, type SelectProps } from '@edforge/ui/forms'
 import { getNestedError } from '../utils'
 
 export interface SelectOption {
@@ -50,6 +50,10 @@ export interface SelectFieldProps {
   selectClassName?: string
   /** Validation rules */
   rules?: RegisterOptions
+  /** Text inside the list when there are no options */
+  emptyMessage?: string
+  /** Where the missing options are made, offered under an empty picker */
+  emptyAction?: SelectProps['emptyAction']
 }
 
 export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
@@ -68,6 +72,8 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
       className,
       selectClassName,
       rules,
+      emptyMessage,
+      emptyAction,
     },
     ref
   ) => {
@@ -97,6 +103,8 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
             error={errorMessage}
             disabled={disabled}
             clearable={clearable}
+            emptyMessage={emptyMessage}
+            emptyAction={emptyAction}
             placeholder={placeholder}
             value={(field.value as string | undefined) || null}
             onChange={(nextValue: string | null) => field.onChange(nextValue ?? emptyValue)}

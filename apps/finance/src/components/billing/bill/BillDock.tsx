@@ -37,7 +37,7 @@ export function BillDock(p: BillDockProps) {
           <span className="mr-2 text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('due')}</span>
           <b className="text-[rgb(var(--text-primary))]">{p.due}</b> <span className="text-[rgb(var(--text-secondary))]">{p.dueAd}</span>
         </p>
-        <div role="radiogroup" aria-label={k('due')} className="flex rounded-xl bg-[rgb(var(--crayon-teal-soft)/0.5)] p-1">
+        <div role="radiogroup" aria-label={k('due')} className="flex max-w-full flex-wrap rounded-xl bg-[rgb(var(--crayon-teal-soft)/0.5)] p-1">
           {presets.map((o) => (
             <button
               key={o.id}
@@ -53,8 +53,8 @@ export function BillDock(p: BillDockProps) {
         </div>
         <Switch checked={p.showEarlier} onChange={p.onShowEarlier} label={k('earlier')} size="sm" />
       </div>
-      <div className="ml-auto flex min-w-0 flex-none items-center gap-3">
-        <div className="min-w-0 max-w-sm text-right text-sm">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
+        <div className="min-w-0 max-w-sm flex-1 text-right text-sm">
           <p className="font-bold tabular-nums text-[rgb(var(--text-primary))]">{p.total}</p>
           <p className={cn('truncate', p.blocked ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')} title={p.blocked ?? p.sub}>
             {p.blocked ?? p.sub}

@@ -20,6 +20,7 @@
  * Take a payment (#717 spec §5.2).
  */
 
+import { useCarriedName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
@@ -59,7 +60,6 @@ import { AccountBand } from '../../../components/billing/student-account/Account
 import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
 
 type AccountTab = 'ledger' | 'invoices'
@@ -100,9 +100,9 @@ function PageSkeleton() {
 export default function StudentAccountPage() {
   const isPhone = useIsPhone()
   const { studentId } = useParams({ strict: false }) as { studentId: string }
-  const search = useSearch({ strict: false }) as { studentName?: string }
+  const carried = useCarriedName()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  if (isPhone && schoolId) return <PhoneAccount key={`${schoolId}:${studentId}`} schoolId={schoolId} studentId={studentId} studentName={search.studentName} />
+  if (isPhone && schoolId) return <PhoneAccount key={`${schoolId}:${studentId}`} schoolId={schoolId} studentId={studentId} studentName={carried} />
   return <DesktopStudentAccount />
 }
 
@@ -110,7 +110,8 @@ function DesktopStudentAccount() {
   const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
   const { studentId } = useParams({ strict: false }) as { studentId: string }
-  const search = useSearch({ strict: false }) as { tab?: AccountTab; studentName?: string }
+  const search = useSearch({ strict: false }) as { tab?: AccountTab }
+  const carried = useCarriedName()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
   const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -207,12 +208,12 @@ function DesktopStudentAccount() {
     }
     const found = student.data
     const foundName = found?.fullName || [found?.firstName, found?.lastName].filter(Boolean).join(' ')
-    const name = search.studentName ?? (foundName || invoices[0]?.studentName) ?? t('studentAccount.page.unknownStudent')
+    const name = carried ?? (foundName || invoices[0]?.studentName) ?? t('studentAccount.page.unknownStudent')
     return (
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
+          <Avatar name={name} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

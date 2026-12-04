@@ -18,6 +18,7 @@
  * through End agreement (settle first, then end); a draft is cancelled.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
@@ -37,7 +38,6 @@ import {
   useFeeStructures,
   usePaymentsOfStudents,
 } from '@edforge/finance-services'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { calendarKind, dayLabel, standingOf, termOnYear } from '../../../lib/finance'
 import { backendPending } from '../../../lib/backend-pending'
 import { formatDateDual } from '../../../utils/format-date'
@@ -257,7 +257,7 @@ export default function AgreementDetailPage() {
   const owedTotal = standard.children.reduce((n, c) => n + c.owed, 0)
   const money = (n: number) => formatWhole(n)
   const takePayment = (studentId?: string, studentName?: string) =>
-    void navigate({ to: '/payments/record', search: studentId ? { studentId, studentName } : {} })
+    void navigate({ to: '/payments/record', search: studentId ? { studentId } : {}, state: carryName(studentName) })
 
   const menu: ActionsMenuItem[] = [
     { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },
@@ -279,7 +279,7 @@ export default function AgreementDetailPage() {
         <div className="flex min-w-0 flex-[1_1_520px] items-center gap-3.5">
           <span className="flex flex-none -space-x-3">
             {standard.children.slice(0, 3).map((c) => (
-              <Avatar key={c.studentId} name={c.name || '?'} src={avatarUrl('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+              <Avatar key={c.studentId} name={c.name || '?'} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
             ))}
           </span>
           <div className="min-w-0">

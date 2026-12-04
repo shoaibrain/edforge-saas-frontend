@@ -11,7 +11,6 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Button, FilterSheet, GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, SearchBar, StatusBadge, type FilterValue } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { CHIPS, FLAGS, JOB_FAMILIES, familyOf, filterRoster, jobKey, type StaffChip, type StaffSearch } from '../../lib/people'
@@ -112,7 +111,7 @@ export function PhoneStaff() {
               return (
                 <MobileCardRow
                   key={r.id}
-                  leading={<Avatar name={r.name || '?'} src={avatarUrl('staff', r.id)} size="md" className="ring-0" />}
+                  leading={<Avatar name={r.name || '?'} size="md" className="ring-0" />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}

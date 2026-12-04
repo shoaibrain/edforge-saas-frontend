@@ -6,6 +6,7 @@
  */
 
 import { useEffect } from 'react'
+import { i18n } from '@edforge/i18n'
 import {
   useQuery,
   useQueries,
@@ -233,7 +234,7 @@ export function useCreateSection() {
     mutationFn: (data) => createSection(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
-      toast.success('Section created successfully')
+      toast.success(String(i18n.t('academics:classrooms.toasts.created')))
     },
     onError: (error) => {
       const parsed = parseApiError(error)

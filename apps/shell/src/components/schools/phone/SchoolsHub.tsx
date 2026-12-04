@@ -208,8 +208,6 @@ export function SchoolsHub() {
           href="/settings/organization/schools/new"
           onPress={() => void navigate({ to: '/settings/organization/schools/new', search: { leaId: undefined } as never })}
         />
-        <ListRow title={t('phone.schools.planCurriculum')} status={{ tone: 'neutral', label: t('phone.schools.coming') }} />
-        <ListRow title={t('phone.schools.shareFees')} status={{ tone: 'neutral', label: t('phone.schools.coming') }} />
       </GroupedList>
     </MobilePageFrame>
   )

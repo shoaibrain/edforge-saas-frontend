@@ -37,7 +37,10 @@ import type {
 
 export async function getStateEducationAgency(): Promise<SeaResponseDto | null> {
   try {
-    return await apiGet<SeaResponseDto>('/education-organizations/sea')
+    const res = await apiGet<SeaResponseDto | { item: null }>('/education-organizations/sea')
+    // An unset SEA is 200 { item: null } since edforge#1608 (ST-4); older servers answer 404.
+    if (res && typeof res === 'object' && 'item' in res && res.item === null) return null
+    return res as SeaResponseDto
   } catch (error: any) {
     if (error?.response?.status === 404) return null
     throw error

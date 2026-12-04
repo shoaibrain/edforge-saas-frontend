@@ -94,6 +94,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
             id="take-payment-amount"
             autoFocus
             inputMode="decimal"
+            onFocus={(e) => e.currentTarget.select()}
             value={p.received}
             onChange={(e) => p.onReceived(e.target.value)}
             placeholder={k('placeholder')}

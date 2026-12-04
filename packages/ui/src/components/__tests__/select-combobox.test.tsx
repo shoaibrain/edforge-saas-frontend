@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Combobox, Select, type SelectOption } from '../forms'
 
 const schoolOptions: SelectOption[] = [
@@ -118,6 +118,24 @@ describe('Select', () => {
     const trigger = screen.getByRole('button', { name: /Calendar system/ })
     expect(trigger.getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByRole('alert').textContent).toBe('Calendar system is required')
+  })
+})
+
+describe('Select emptyAction', () => {
+  it('offers the action under an empty picker and runs it', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<Select label="Course" value={null} onChange={() => {}} options={[]} emptyAction={{ label: 'Add a course', onSelect }} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add a course' }))
+    expect(onSelect).toHaveBeenCalledOnce()
+  })
+
+  it('hides the action once there are options, or while they load', () => {
+    const { rerender } = render(<Select label="Course" value={null} onChange={() => {}} options={schoolOptions} emptyAction={{ label: 'Add a course', onSelect: () => {} }} />)
+    expect(screen.queryByRole('button', { name: 'Add a course' })).toBeNull()
+    rerender(<Select label="Course" value={null} onChange={() => {}} options={[]} loading emptyAction={{ label: 'Add a course', onSelect: () => {} }} />)
+    expect(screen.queryByRole('button', { name: 'Add a course' })).toBeNull()
   })
 })
 

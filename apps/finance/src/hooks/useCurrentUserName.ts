@@ -18,7 +18,9 @@ export function useCurrentUserName(): string | null {
     let cancelled = false
     void getIdTokenPayload().then((payload) => {
       if (cancelled || !payload) return
-      setName(payload.name ?? payload.preferred_username ?? payload.email ?? null)
+      // A name, never the sign-in email: "Received by" is printed on the receipt (#752 FIN-7).
+      const full = [payload.given_name, payload.family_name].filter(Boolean).join(' ')
+      setName(payload.name || full || null)
     })
     return () => {
       cancelled = true

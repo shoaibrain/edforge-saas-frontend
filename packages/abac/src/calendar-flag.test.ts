@@ -10,11 +10,11 @@ const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(ABACContext.Provider, { value: { user, activeSchoolId: null } }, children)
 
 describe('useCalendarFlag', () => {
-  it('keeps calendarHomes off for a signed-in tenant while the flag ships off', () => {
-    expect(renderHook(() => useCalendarFlag('calendarHomes'), { wrapper }).result.current).toBe(false)
+  it('turns calendarHomes on for a signed-in tenant now that it ships to all (#752 UI-25)', () => {
+    expect(renderHook(() => useCalendarFlag('calendarHomes'), { wrapper }).result.current).toBe(true)
   })
 
-  it('is off with no signed-in user', () => {
-    expect(renderHook(() => useCalendarFlag('calendarHomes')).result.current).toBe(false)
+  it('is on with no signed-in user too, since an all flag needs no tenant', () => {
+    expect(renderHook(() => useCalendarFlag('calendarHomes')).result.current).toBe(true)
   })
 })

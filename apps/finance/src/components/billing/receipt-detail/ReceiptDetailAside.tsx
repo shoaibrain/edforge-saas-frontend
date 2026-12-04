@@ -4,6 +4,7 @@
  * manual payment's transaction id is just its payment id.
  */
 
+import { carryName } from '@edforge/config/carried-name'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, FileText, Info, Users } from 'lucide-react'
@@ -16,7 +17,6 @@ import { FinanceStatusChip } from '../../shared'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
-import { avatarUrl } from '@edforge/ui/avatar'
 
 interface ReceiptDetailAsideProps {
   receipt: Receipt
@@ -78,7 +78,7 @@ export function ReceiptDetailAside({ receipt, status, settings, showAccountLink 
 
       <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-          <Avatar name={receipt.studentName} src={avatarUrl('student', receipt.studentId)} size="sm" />
+          <Avatar name={receipt.studentName} size="sm" />
           <p className="min-w-0 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{receipt.studentName}</p>
         </div>
         {receipt.studentNumber && (
@@ -97,7 +97,7 @@ export function ReceiptDetailAside({ receipt, status, settings, showAccountLink 
           <Link
             to="/accounts/$studentId"
             params={{ studentId: receipt.studentId }}
-            search={{ studentName: receipt.studentName }}
+            state={carryName(receipt.studentName)}
             className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-medium text-[rgb(var(--state-success-fg))] transition-colors hover:bg-[rgb(var(--background-tertiary))] print:hidden"
           >
             <Users className="h-3.5 w-3.5" />

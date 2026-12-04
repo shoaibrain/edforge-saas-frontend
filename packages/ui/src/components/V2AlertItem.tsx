@@ -104,7 +104,7 @@ export function V2AlertItem({
         >
           {title}
         </p>
-        <p className="text-xs mt-0.5 truncate text-[rgb(var(--text-disabled))]">
+        <p className="text-xs mt-0.5 truncate text-[rgb(var(--text-tertiary))]">
           {subtitle}
         </p>
       </div>

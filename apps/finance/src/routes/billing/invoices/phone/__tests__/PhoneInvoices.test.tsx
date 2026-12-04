@@ -106,7 +106,8 @@ describe('PhoneInvoices', () => {
   it("a row opens the student's account", () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('link', { name: /Bina Rana/ }))
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'stu-0410' }, search: { studentName: 'Bina Rana' } })
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'stu-0410' }, state: expect.any(Function) })
+    expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Bina Rana' })
   })
 
   it('says when nothing falls in the month, and when the invoices fail to load', () => {

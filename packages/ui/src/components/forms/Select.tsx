@@ -23,7 +23,7 @@ const selectButtonVariants = cva(
   {
     variants: {
       size: {
-        sm: 'min-h-8 rounded-lg px-3 py-1.5 text-sm',
+        sm: 'min-h-8 phone:min-h-11 rounded-lg px-3 py-1.5 text-sm',
         md: 'min-h-10 phone:min-h-11 rounded-lg px-3 py-2.5 text-sm',
         lg: 'min-h-12 rounded-xl px-4 py-3 text-base',
       },
@@ -39,6 +39,12 @@ const selectButtonVariants = cva(
   }
 )
 
+/** Shown under an empty picker: where the missing options are made. */
+export interface SelectEmptyAction {
+  label: string
+  onSelect: () => void
+}
+
 export interface SelectProps
   extends Omit<FieldProps, 'children' | 'controlId' | 'onChange'>,
     VariantProps<typeof selectButtonVariants> {
@@ -50,6 +56,7 @@ export interface SelectProps
   clearable?: boolean
   loading?: boolean
   emptyMessage?: string
+  emptyAction?: SelectEmptyAction
   leadingIcon?: ReactNode
   buttonClassName?: string
   optionsClassName?: string
@@ -66,6 +73,7 @@ interface SelectControlProps
       | 'clearable'
       | 'loading'
       | 'emptyMessage'
+      | 'emptyAction'
       | 'leadingIcon'
       | 'buttonClassName'
       | 'optionsClassName'
@@ -88,6 +96,7 @@ const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
       clearable = false,
       loading = false,
       emptyMessage = 'No options available.',
+      emptyAction,
       disabled,
       invalid,
       size,
@@ -206,6 +215,18 @@ const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
               ))
             )}
           </ListboxOptions>
+          {emptyAction && !loading && options.length === 0 ? (
+            <button
+              type="button"
+              onClick={emptyAction.onSelect}
+              className={cn(
+                'mt-1.5 rounded text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline',
+                focusRing
+              )}
+            >
+              {emptyAction.label}
+            </button>
+          ) : null}
         </div>
       </Listbox>
     )

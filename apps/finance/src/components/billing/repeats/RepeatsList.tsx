@@ -3,9 +3,9 @@
  * its period and status, what is paid on it, and what happens to it (kept,
  * can be cancelled, or stays and why). A pair's box picks its unpaid copies.
  */
+import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import { statusPillClass } from '../../shared/finance-status'
@@ -95,11 +95,11 @@ export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: Repeat
                   <th scope="rowgroup" colSpan={5} className="px-3 py-2 text-left text-sm font-normal">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <Avatar name={pair.studentName} src={avatarUrl('student', pair.studentId)} size="sm" />
+                        <Avatar name={pair.studentName} size="sm" />
                         <Link
                           to="/accounts/$studentId"
                           params={{ studentId: pair.studentId }}
-                          search={{ studentName: pair.studentName }}
+                          state={carryName(pair.studentName)}
                           className="truncate font-semibold text-[rgb(var(--text-primary))] hover:underline"
                         >
                           {pair.studentName}

@@ -185,7 +185,7 @@ export function ExportPreflight({
               </p>
             ))}
             {count > previewRows.length && (
-              <p className="pl-5 pt-0.5 text-[rgb(var(--text-disabled))]">
+              <p className="pl-5 pt-0.5 text-[rgb(var(--text-tertiary))]">
                 {t('asyncJobs.pdfExportShared.morePdfs', { count: count - previewRows.length })}
               </p>
             )}

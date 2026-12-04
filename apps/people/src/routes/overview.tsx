@@ -6,6 +6,7 @@
  * same roster as People › Staff, so the two pages always agree; each line
  * links to the list it counts.
  */
+import { shownEmail } from '@edforge/types'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen, CalendarClock, CalendarPlus, CalendarX, KeyRound, Lock, Mail, Phone, Plus, Send, User, UserPlus } from 'lucide-react'
@@ -15,7 +16,6 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants, cn } from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { JOB_FAMILIES, addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needTone, needsYou, teaches, workingDaysOff, type ComingUp, type Need, type PersonRow, type StaffFlag } from '../lib/people'
@@ -96,7 +96,7 @@ function DesktopOverview() {
   const maxLoad = Math.max(1, ...counts.load)
   const firstRun = ready && rows.length === 0
   const onStaff = rows.filter((r) => r.onStaff)
-  const emails = onStaff.map((r) => r.staff.email).filter(Boolean)
+  const emails = onStaff.map((r) => shownEmail(r.staff.email)).filter(Boolean)
   const leaveType = (l: LeaveRequestResponseDto) => t(leaveTypeKey(l.leaveType, archetype))
 
   const needText = (need: Need): { title: string; sub: string } => {
@@ -357,7 +357,7 @@ function DesktopOverview() {
                     const subject = rows.find((r) => r.id === e.subject.staffId || (e.subject.userId && r.staff.userId === e.subject.userId))
                     return (
                       <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                        <Avatar name={subject?.name ?? '?'} src={subject ? avatarUrl('staff', subject.id) : undefined} size="sm" />
+                        <Avatar name={subject?.name ?? '?'} size="sm" />
                         <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                         <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                       </li>

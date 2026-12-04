@@ -18,7 +18,8 @@ vi.mock('@/lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn()
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const SCHOOL = 'school-hill'
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
+const tenant = vi.hoisted(() => ({ archetype: null as string | null }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => tenant }))
 const auth = { user: null as UserIdentity | null }
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (select: (s: typeof auth) => unknown) => select(auth) }))
 
@@ -56,6 +57,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  tenant.archetype = null
 })
 
 describe('Grade levels page', () => {
@@ -71,6 +73,26 @@ describe('Grade levels page', () => {
     expect(screen.queryByText(/Early Childhood Development/)).not.toBeInTheDocument()
     expect(screen.getByText('2 of 20 picked')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith(`/schools/${SCHOOL}`)
+  })
+
+  it('offers a PABSON school its own early years, not Pre-K, Kindergarten or the reporting bands', async () => {
+    tenant.archetype = 'PABSON'
+    serveSchool(['PG', '1'])
+    renderPage(PRINCIPAL)
+
+    expect(await screen.findByLabelText('Playgroup')).toBeChecked()
+    for (const hidden of ['PK', 'K', 'ECD', 'PPC']) {
+      expect(screen.queryByLabelText(gradeLabel(i18n.getFixedT('en', 'settings'), hidden))).not.toBeInTheDocument()
+    }
+    expect(screen.getAllByRole('checkbox')).toHaveLength(16)
+    expect(screen.getByText('2 of 16 picked')).toBeInTheDocument()
+  })
+
+  it('still shows a hidden grade a PABSON school already has', async () => {
+    tenant.archetype = 'PABSON'
+    serveSchool(['K', '1'])
+    renderPage(PRINCIPAL)
+    expect(await screen.findByLabelText(gradeLabel(i18n.getFixedT('en', 'settings'), 'K'))).toBeChecked()
   })
 
   it('keeps the reporting names behind a "How these are reported" button', async () => {

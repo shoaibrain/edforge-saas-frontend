@@ -8,6 +8,7 @@
  * offered without `onRemoved` (a closed classroom). Reason chips stay hidden
  * until the server stores a reason (shoaibrain/edforge#1246).
  */
+import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -146,7 +147,7 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
-      <UserAvatar userId={guardian.guardianId ?? `${studentId}-guardian`} userName={name} size="sm" />
+      <UserAvatar userName={name} size="sm" />
       <span className="min-w-0 flex-1">
         <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>{' '}
         <span className="text-[rgb(var(--text-tertiary))]">
@@ -353,7 +354,7 @@ export function StudentPanel({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate({ to: '/classrooms/report-card', search: { studentId: row.studentId, studentName: row.name } as never })}
+            onClick={() => navigate({ to: '/classrooms/report-card', search: { studentId: row.studentId } as never, state: carryName(row.name) })}
           >
             {t('classrooms.people.panel.reportCard')}
           </Button>

@@ -4,6 +4,7 @@
  * how it spreads oldest first, and recording it in as many requests as the
  * receipt plan needs, each with its own idempotency key kept on retry.
  */
+import { useCarriedName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
@@ -38,7 +39,6 @@ export type ManualMethod = Exclude<PaymentMethod, 'online'>
 
 export interface PaySearch {
   studentId?: string
-  studentName?: string
   familyId?: string
   invoiceId?: string
   amount?: string
@@ -56,6 +56,7 @@ export interface PayResult {
  * today" reads the payer's account instead.
  */
 export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
+  const carried = useCarriedName()
   const { t, i18n } = useTranslation('payments')
   const { formatWhole } = useCurrency(useFinanceSettings(), { platformLanguage: i18n.language })
   const money = (n: number) => formatWhole(n)
@@ -67,7 +68,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     search.familyId
       ? [{ kind: 'family', familyId: search.familyId, name: '' }]
       : search.studentId
-        ? [{ kind: 'student', studentId: search.studentId, name: search.studentName ?? '' }]
+        ? [{ kind: 'student', studentId: search.studentId, name: carried ?? '' }]
         : [],
   )
   // A link to one invoice opens on its student with only that invoice ticked.

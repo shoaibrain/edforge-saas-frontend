@@ -751,7 +751,7 @@
     },
     "years": {
       "title": "Academic Years",
-      "description": "Define the temporal boundaries for all academic data.",
+      "description": "Each school year has its own dates, terms and holidays.",
       "driftTitle": "\"{{year}}\" is active but no year is designated as current.",
       "driftDescription": "Dashboards, attendance, and grades depend on a designated current year.",
       "emptyTitle": "No academic years yet",
@@ -767,13 +767,19 @@
       "title": "Sessions & Terms",
       "descriptionPrefix": "Define semesters, trimesters, or quarters within",
       "hint": "Terms divide the year into grading periods, such as First Term or Q1. Students get a report card for each term.",
-      "templateApplied": "PABSON 4-term template applied — 4 sessions created",
+      "templateApplied": "PABSON template applied: {{count}} terms created",
       "templateApplyFailed": "Template apply failed",
       "templateApplyStopped": "Template apply stopped: {{message}}",
       "createFailed": "Failed to create session",
       "pabsonTemplate": {
         "title": "PABSON 4-term template",
-        "description": "One click creates the standard PABSON 4-quarter structure aligned to the BS calendar. You can edit names or dates afterward. Skip this if your school uses a different rhythm."
+        "description": "One click creates the four PABSON terms, each three BS months long and starting on the 1st of its first month. You can edit names or dates afterward. Skip this if your school uses a different rhythm.",
+        "terms": {
+          "first": "First Term (Baishakh–Ashadh)",
+          "second": "Second Term (Shrawan–Ashwin)",
+          "third": "Third Term (Kartik–Poush)",
+          "fourth": "Fourth Term (Magh–Chaitra)"
+        }
       },
       "cardTitle": "{{year}} Sessions",
       "configuredCount": "{{count}} sessions configured",
@@ -2395,7 +2401,7 @@
       "active": {
         "menu": "Activate",
         "title": "Activate {{name}}?",
-        "body": "It becomes an active school, using its current school year.",
+        "body": "Staff can start using it: classes, attendance and fees run in its current school year. You can pause it later, but it cannot go back to setting up.",
         "confirm": "Activate",
         "done": "The school is active."
       },
@@ -2585,18 +2591,22 @@
     },
     "toasts": {
       "created": "School created",
+      "gradesNotTrimmed": "School created, but its grades could not be set. Check them on the Grades page.",
       "updated": "School saved",
       "fixFields_one": "{{count}} field needs fixing",
       "fixFields_other": "{{count}} fields need fixing"
     },
     "errors": {
-      "fieldRejected": "This wasn't accepted. Check it and try again."
+      "fieldRejected": "This wasn't accepted. Check it and try again.",
+      "shortNameTaken": "Another school already uses this short name. Choose a different one.",
+      "governmentIdTaken": "This Government school ID belongs to another school. Check the number."
     },
     "optional": "Optional",
     "basic": {
       "name": {
         "label": "School name",
-        "placeholder": "e.g. Sunrise Secondary School"
+        "placeholder": "e.g. Sunrise Secondary School",
+        "inUse": "Another school already has this name. Add the place or branch so people can tell them apart."
       },
       "shortName": {
         "label": "Short name",
@@ -2606,7 +2616,7 @@
       "schoolCode": {
         "label": "School code",
         "placeholder": "e.g. SSS",
-        "help": "2 to 10 letters or numbers. You can't change it after the school is created."
+        "help": "2 to 10 letters A–Z or numbers 0–9. You can't change it after the school is created."
       },
       "schoolType": {
         "label": "School type"
@@ -2707,11 +2717,14 @@
       "heading": "Check the school's details",
       "lead": "Make sure everything is right before you create the school.",
       "notProvided": "Not added. You can add it later.",
-      "gradeRange": "{{first}} to {{last}}"
+      "gradeRange": "{{first}} to {{last}}",
+      "ward": "Ward {{ward}}"
     },
     "validation": {
       "nameLength": "Enter a school name of 2 to 100 characters.",
       "schoolCodeLength": "Enter a school code of 2 to 10 characters.",
+      "schoolCodeChars": "Use only the letters A–Z and the numbers 0–9.",
+      "schoolCodeTaken": "Another school already uses this code. Choose a different one.",
       "schoolType": "Choose a school type.",
       "gradeStart": "Choose the lowest grade.",
       "gradeEnd": "Choose the highest grade.",
@@ -2720,8 +2733,11 @@
       "governmentIdRequired": "Enter the Government school ID.",
       "governmentIdFormat": "The Government school ID must be exactly 9 digits.",
       "email": "Enter an email address like office@example.com.",
+      "phone": "Enter a full phone number, with only digits after any country code.",
       "website": "Enter the full web address, starting with https://",
       "addressIncomplete": "Fill in all of these to save the address: {{fields}}.",
+      "ward": "Enter a ward number from 1 to {{max}}.",
+      "provinceMismatch": "{{district}} is not in this province. Pick the district again to set the province.",
       "governmentIdFormatRange": "The Government school ID must be 8 to 10 digits."
     }
   },
@@ -2859,6 +2875,7 @@
     },
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
+    "switched": "Now working in {{name}}.",
     "title": "School",
     "about": {
       "title": "About the school",
@@ -2897,8 +2914,20 @@
       "ready": {
         "title": "Get it ready",
         "sub": "{{done}} of {{total}} done. Finish these, then open the school.",
+        "subDone": "All done. Activate the school when you are ready.",
         "step": "{{n}}.",
         "next": "Next: {{step}}"
+      },
+      "nextSteps": {
+        "title": "Next steps",
+        "sub": "{{done}} of {{total}} done",
+        "steps": {
+          "courses": "Add a course",
+          "staff": "Add staff",
+          "classrooms": "Make a classroom",
+          "students": "Enrol students",
+          "fees": "Set your fees"
+        }
       },
       "areas": {
         "label": "This school's settings",
@@ -2982,7 +3011,7 @@
       },
       "threshold": {
         "title": "Classes needed for a present day",
-        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value for now; a school setting is coming.",
+        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value.",
         "value": "{{pct}}%"
       },
       "adminOnly": "Only organization admins can change how attendance is taken.",

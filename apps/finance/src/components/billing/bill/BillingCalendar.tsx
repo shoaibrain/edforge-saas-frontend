@@ -64,10 +64,10 @@ export function BillingCalendar({ year, terms, months, pick, onPick }: BillingCa
                 disabled={term.state === 'billed'}
                 onClick={() => onPick({ kind: 'term', termId: term.key })}
                 style={{ gridColumn: `span ${Math.max(1, term.span)}` }}
-                className={cn(SLOT, 'min-w-0 truncate px-3 py-2 text-sm', term.state === 'billed' ? BILLED : on ? ON : OFF)}
+                className={cn(SLOT, 'min-w-0 px-3 py-2 text-sm phone:px-1.5 phone:text-xs', term.state === 'billed' ? BILLED : on ? ON : OFF)}
               >
-                <b className="text-[rgb(var(--text-primary))]">{term.name}</b>{' '}
-                <span className={term.state === 'now' ? 'font-semibold text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-secondary))]'}>
+                <b className="text-[rgb(var(--text-primary))] phone:block">{term.name}</b>{' '}
+                <span className={cn('phone:block', term.state === 'now' ? 'font-semibold text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-secondary))]')}>
                   {term.state === 'later' || term.state === 'open' ? term.range : stateWord(term.state)}
                 </span>
               </button>

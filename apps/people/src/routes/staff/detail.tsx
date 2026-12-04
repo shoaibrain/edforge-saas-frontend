@@ -8,6 +8,7 @@
  * - Role assignment management
  */
 
+import { shownEmail } from '@edforge/types'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -372,7 +373,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="space-y-1">
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">Email</span>
-                            <p className="text-sm text-[rgb(var(--text-primary))]">{staff.email || '—'}</p>
+                            <p className="text-sm text-[rgb(var(--text-primary))]">{shownEmail(staff.email) ?? '—'}</p>
                         </div>
                         {staff.phone && (
                             <div className="space-y-1">
