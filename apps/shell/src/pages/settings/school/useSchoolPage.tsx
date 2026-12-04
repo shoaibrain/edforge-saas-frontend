@@ -9,11 +9,11 @@ import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { InlineAlert } from '@edforge/ui'
+import { InlineAlert, type MobilePageBack } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
-import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
+import { SettingsFrame, SettingsFrameSkeleton } from '@/components/settings/SettingsShared'
 
 export interface SchoolPage {
   schoolId: string | null
@@ -42,43 +42,46 @@ export function useSchoolPage(): SchoolPage {
 /**
  * The shared frame for a school page: no school picked, loading, or a school
  * that can't be read each get their own state; otherwise the page renders.
+ * `back` makes it a pushed screen on a phone (SettingsFrame).
  */
 export function SchoolPageFrame({
   page,
   title,
   lead,
+  back,
   children,
 }: {
   page: SchoolPage
   title: string
   lead?: ReactNode
+  back?: MobilePageBack
   children: (school: SchoolRecord, schoolId: string) => ReactNode
 }) {
   const { t } = useTranslation('settings')
   if (!page.schoolId) {
     return (
-      <SettingsFrame title={title} width="narrow">
+      <SettingsFrame title={title} width="narrow" back={back}>
         <InlineAlert variant="info">{t('schoolPages.noSchool')}</InlineAlert>
       </SettingsFrame>
     )
   }
   if (!page.canView) {
     return (
-      <SettingsFrame title={title} width="narrow">
+      <SettingsFrame title={title} width="narrow" back={back}>
         <InlineAlert variant="info">{t('schoolPages.noAccess')}</InlineAlert>
       </SettingsFrame>
     )
   }
-  if (page.isLoading) return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
+  if (page.isLoading) return <SettingsFrameSkeleton title={title} back={back} />
   if (page.error || !page.school) {
     return (
-      <SettingsFrame title={title} width="narrow">
+      <SettingsFrame title={title} width="narrow" back={back}>
         <InlineAlert variant="warning">{t('schoolPages.notFound')}</InlineAlert>
       </SettingsFrame>
     )
   }
   return (
-    <SettingsFrame title={title} lead={lead}>
+    <SettingsFrame title={title} lead={lead} back={back}>
       {children(page.school, page.schoolId)}
     </SettingsFrame>
   )

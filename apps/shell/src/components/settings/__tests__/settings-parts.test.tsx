@@ -29,9 +29,12 @@ import {
 import { LanguagePicker } from '../LanguagePicker'
 import { ReceiptPreview } from '../ReceiptPreview'
 import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 afterEach(() => {
   resetPendingBackendForTest()
+  resetViewport()
   vi.restoreAllMocks()
 })
 
@@ -58,6 +61,25 @@ describe('Settings parts', () => {
     const heading = screen.getByRole('heading', { level: 1, name: 'Preferences' })
     expect(heading).toHaveClass('sr-only')
     expect(screen.getByText('How EdForge looks and reads for you.')).toBeInTheDocument()
+  })
+
+  it('frame with a back: a pushed screen on a phone, with no module switch (#760); the page elsewhere', () => {
+    const page = (
+      <SettingsFrame title="Sign-in and security" lead="Your password and devices." back={{ label: 'Account', href: '/home' }}>
+        <p>body</p>
+      </SettingsFrame>
+    )
+    const { unmount } = render(page)
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).toHaveClass('sr-only')
+    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
+    unmount()
+
+    setPhone()
+    render(page)
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).not.toHaveClass('sr-only')
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/home')
+    expect(screen.getByText('Your password and devices.')).toBeInTheDocument()
+    expect(getPhoneChrome()?.chrome).toBe('pushed')
   })
 
   it('card: its title names the region; a foot line sits under the body', () => {

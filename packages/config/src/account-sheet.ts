@@ -8,10 +8,11 @@
  *
  * A setup row in the sheet records a trip before it navigates: the page the
  * sheet was opened over (the opener), its history entry, and the setup page.
- * While the person stays on that page (or below it), the page's back reads
- * "‹ Account", and it goes back to the opener's own history entry and shows
- * the sheet there again. Leaving the page any other way ends the trip, so the
- * same page reached from anywhere else keeps its usual back. Nothing here
+ * On that page the back reads "‹ Account", and it goes back to the opener's
+ * own history entry and shows the sheet there again. A page below it keeps
+ * its own back (Settings › Your profile goes back to Settings), and the trip
+ * holds while the person stays there. Leaving any other way ends the trip, so
+ * the same page reached from anywhere else keeps its usual back. Nothing here
  * guesses: the trip is written at the tap and read by path and history index.
  *
  * State lives on `globalThis`, so the shell and every remote share one copy;
@@ -118,10 +119,12 @@ export function currentHistoryIndex(): number | null {
   return typeof index === 'number' ? index : null
 }
 
+const pathOf = (pathname: string) => pathname.replace(/\/+$/, '') || '/'
+
 /** True when `pathname` is `base` or a page below it. */
 function within(base: string, pathname: string): boolean {
-  const path = pathname.replace(/\/+$/, '') || '/'
-  const root = base.replace(/\/+$/, '') || '/'
+  const path = pathOf(pathname)
+  const root = pathOf(base)
   return path === root || path.startsWith(`${root}/`)
 }
 
@@ -136,10 +139,13 @@ export function startAccountTrip({ from, to, replace }: { from: string; to: stri
   writeTrip(index === null ? null : { from, to, toIndex: replace ? index : index + 1 })
 }
 
-/** The trip the page at `pathname` is on, or null when it was not opened from the sheet. */
+/**
+ * The trip of the setup page at `pathname`, or null when it was not opened
+ * from the sheet. A page below the setup page gets null: its back is its parent.
+ */
 export function accountTripFor(pathname: string): AccountTrip | null {
   const trip = readTrip()
-  if (!trip || !within(trip.to, pathname)) return null
+  if (!trip || pathOf(trip.to) !== pathOf(pathname)) return null
   const index = currentHistoryIndex()
   return index !== null && index >= trip.toIndex ? trip : null
 }

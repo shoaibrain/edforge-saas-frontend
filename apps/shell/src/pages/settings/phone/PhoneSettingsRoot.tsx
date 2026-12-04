@@ -8,7 +8,7 @@
  * status. Footers say what each group controls and who it affects.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Avatar, GroupedList, ListRow, MobilePageFrame } from '@edforge/ui'
+import { Avatar, GroupedList, ListRow, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -95,7 +95,7 @@ export function PhoneSettingsRoot() {
   const groups = phoneGroups(useSecureNavGroups(getModuleConfig('settings').groups))
   const previews = useSettingsPreviews(new Set(groups.flatMap((g) => g.items.map((i) => i.id))))
   const footerOf = useGroupFooter()
-  const back = useBack(tNav('phoneTabs.today'), '/home')
+  const back = useAccountBack(useBack(tNav('phoneTabs.today'), '/home'))
 
   return (
     <MobilePageFrame chrome="pushed" hideTabBar={false} back={back} title={t('root.title')}>

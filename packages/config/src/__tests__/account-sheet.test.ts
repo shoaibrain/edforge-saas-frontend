@@ -81,16 +81,22 @@ describe('the trip from a setup row', () => {
     expect(accountTripFor('/people/roles')?.toIndex).toBe(4)
   })
 
-  it('holds on the setup page and the pages below it, nowhere else', () => {
-    push('/academics', 2)
-    startAccountTrip({ from: '/academics', to: '/academics/setup/year', replace: true })
-    replace('/academics/setup/year', 2)
-    expect(accountTripFor('/academics/setup/year')).not.toBeNull()
-    expect(accountTripFor('/academics/setup/year/')).not.toBeNull()
-    push('/academics/setup/year/2083', 3)
-    expect(accountTripFor('/academics/setup/year/2083')).not.toBeNull()
-    expect(accountTripFor('/academics/setup/years')).toBeNull()
-    expect(accountTripFor('/academics')).toBeNull()
+  it('reads on the setup page alone, and holds while the person is on a page below it', () => {
+    push('/home', 2)
+    startAccountTrip({ from: '/home', to: '/settings', replace: true })
+    replace('/settings', 2)
+    expect(accountTripFor('/settings')).not.toBeNull()
+    expect(accountTripFor('/settings/')).not.toBeNull()
+    expect(accountTripFor('/settingsx')).toBeNull()
+    push('/settings/account', 3)
+    // Your profile goes back to Settings, not to the opener.
+    expect(accountTripFor('/settings/account')).toBeNull()
+    keepAccountTripOn('/settings/account')
+    push('/settings', 4)
+    keepAccountTripOn('/settings')
+    expect(accountTripFor('/settings')).not.toBeNull()
+    keepAccountTripOn('/home')
+    expect(accountTripFor('/settings')).toBeNull()
   })
 
   it('does not hold on an older entry of the same page', () => {

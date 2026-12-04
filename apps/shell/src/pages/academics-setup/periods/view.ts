@@ -1,5 +1,6 @@
 /** Props and words both layouts of Periods and bells share. */
 import { useTranslation } from '@edforge/i18n'
+import { useAccountBack } from '@edforge/ui'
 import { localDigits, periodClock, weekdayName } from '@edforge/date-utils'
 import { clockOf, type PeriodSet, type PossibleOverlap, type SetRow } from './sets'
 
@@ -13,6 +14,12 @@ export interface PeriodsProps {
   openOldPlanner: (() => void) | null
   /** Class periods or bell schedules failed to load; the rest still shows. */
   partial: boolean
+}
+
+/** "‹ Academics", or "‹ Account" when the phone account sheet opened the page. */
+export function usePeriodsBack() {
+  const { t } = useTranslation('calendar')
+  return useAccountBack({ label: t('periods.back'), href: '/academics' })
 }
 
 export function usePeriodText() {

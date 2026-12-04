@@ -1,12 +1,13 @@
 /**
  * Parts every phone Settings page shares (#717 plan §4 A1): the back button
- * that routes inside the app, the school monogram tile, and the frame of a
+ * that routes inside the app (and a setup page's, which reads "‹ Account" when
+ * the account sheet opened it), the school monogram tile, and the frame of a
  * "This school" page with its no-school, loading and can't-read states.
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, MobilePageFrame, type MobilePageBack, type MobilePageFrameProps } from '@edforge/ui'
+import { InlineAlert, MobilePageFrame, useAccountBack, type MobilePageBack, type MobilePageFrameProps } from '@edforge/ui'
 import { monogramOf } from '@/lib/shell-people'
 import { cn } from '@/lib/utils'
 import type { SchoolRecord } from '@/services/tenant.service'
@@ -21,6 +22,11 @@ export function useBack(label: string, to: string, search?: Record<string, unkno
 export function useSettingsBack(): MobilePageBack {
   const { t } = useTranslation('settings')
   return useBack(t('root.back'), '/settings')
+}
+
+/** A setup page's back: its parent, or "‹ Account" on the account sheet's trip (spike CA-6). */
+export function useSetupBack(label: string, to: string): MobilePageBack {
+  return useAccountBack(useBack(label, to))
 }
 
 /** The school's monogram on a neutral tile: 32px in a row, 56px beside a title. */
