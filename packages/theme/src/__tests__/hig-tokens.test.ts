@@ -22,4 +22,16 @@ describe('HIG theme contract', () => {
     expect(ne?.[1]).toContain('text-transform: none')
     expect(ne?.[1]).toContain('letter-spacing: 0')
   })
+
+  it('glass falls back to the solid cell at 94 % without backdrop-filter and under reduced transparency', () => {
+    const css = squash(CSS)
+    expect(css).toMatch(/\.ef-glass \{ background-color: rgb\(var\(--background-secondary\) \/ 0\.94\); \}/)
+    const supported = css.match(/@supports \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{ \.ef-glass \{([^}]*)\}/)
+    expect(supported?.[1]).toContain('background-color: var(--material-glass)')
+    expect(supported?.[1]).toContain('backdrop-filter: blur(22px) saturate(180%)')
+    const reduced = css.match(/@media \(prefers-reduced-transparency: reduce\) \{ \.ef-glass \{([^}]*)\}/)
+    expect(reduced?.[1]).toContain('background-color: rgb(var(--background-secondary) / 0.94)')
+    expect(reduced?.[1]).toContain('backdrop-filter: none')
+    expect(CSS.indexOf('prefers-reduced-transparency')).toBeGreaterThan(CSS.indexOf('@supports ((backdrop-filter'))
+  })
 })

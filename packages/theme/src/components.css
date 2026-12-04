@@ -15,6 +15,38 @@
   border: 1px solid rgb(var(--border-primary) / 0.5);
 }
 
+/* Phone glass (#756 §3.1): the material of the compact bar, the stuck list
+   toolbar and the dock. Without backdrop-filter, or when the person asks for
+   less transparency, it is the solid cell surface at 94 %. */
+.ef-glass {
+  background-color: rgb(var(--background-secondary) / 0.94);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-glass {
+    background-color: var(--material-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass {
+    background-color: rgb(var(--background-secondary) / 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The 0.5px glass edge: under a bar, and around a floating capsule. */
+.ef-glass-hairline {
+  box-shadow: 0 0.5px 0 var(--material-glass-edge);
+}
+
+.ef-glass-edge {
+  border: 0.5px solid var(--material-glass-edge);
+}
+
 /* Themed surface */
 .surface {
   background-color: rgb(var(--background-secondary));

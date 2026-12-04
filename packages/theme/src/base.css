@@ -402,6 +402,15 @@
   --sky-night-top: 201 189 240;
   --sky-night-bottom: 230 221 251;
 
+  /* Phone experience (#756 §3.1): badge fill, glass material and edge, the
+     floating shadow and the lead Today card gradient. Glass is always drawn
+     with the .ef-glass utility, which falls back to a solid surface. */
+  --badge-bg: 180 68 63;
+  --material-glass: rgba(255, 255, 255, 0.66);
+  --material-glass-edge: rgba(29, 53, 51, 0.12);
+  --shadow-float: 0 10px 30px rgba(29, 53, 51, 0.18), 0 1px 3px rgba(29, 53, 51, 0.08);
+  --brand-gradient: linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #3f8e94 100%);
+
   /* Elevation (ink-tinted in light) */
   --elevation-flat: none;
   --elevation-raised: 0 1px 2px rgba(29, 53, 51, 0.06), 0 1px 3px rgba(29, 53, 51, 0.05);
@@ -602,6 +611,12 @@
   --sky-evening-bottom: 35 31 51;
   --sky-night-top: 42 36 70;
   --sky-night-bottom: 28 26 46;
+
+  /* The boards' #d0605a gives white 3.8:1; this is its nearest shade at 4.5:1 (asked on #758). */
+  --badge-bg: 202 77 70;
+  --material-glass: rgba(30, 43, 40, 0.62);
+  --material-glass-edge: rgba(228, 237, 232, 0.12);
+  --shadow-float: 0 12px 34px rgba(0, 0, 0, 0.5);
 
   /* Elevation (ink-tinted in light) */
   --elevation-flat: none;
