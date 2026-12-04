@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, useRef } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -35,6 +35,7 @@ import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
+import { useToastOffset } from './hooks/useToastOffset'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
@@ -167,6 +168,31 @@ function ThemeSync() {
 }
 
 // ============================================================================
+// TOASTER
+// ============================================================================
+
+/**
+ * The app's one toaster. On a phone held upright its toasts sit above the
+ * dock or the screen's bottom bar, never over them (#756 SH-6).
+ */
+function ShellToaster() {
+  const box = useRef<HTMLDivElement>(null)
+  const offset = useToastOffset(box)
+  return (
+    <div ref={box} className="contents">
+      <Toaster
+        position="bottom-right"
+        richColors
+        closeButton
+        toastOptions={{ duration: 4000, className: 'font-sans' }}
+        offset={offset}
+        mobileOffset={offset}
+      />
+    </div>
+  )
+}
+
+// ============================================================================
 // ROOT LAYOUT
 // ============================================================================
 
@@ -177,12 +203,7 @@ function RootLayout() {
   return (
     <ShellProvider>
       <ThemeSync />
-      <Toaster
-        position="bottom-right"
-        richColors
-        closeButton
-        toastOptions={{ duration: 4000, className: 'font-sans' }}
-      />
+      <ShellToaster />
       <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
         <Outlet />
       </Suspense>
