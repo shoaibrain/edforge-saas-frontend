@@ -1,0 +1,157 @@
+/**
+ * The filter groups of the Academics phone lists (#756 §6.5, P4 #762). One
+ * declaration per list feeds the sheet, the chips, the rows and the live
+ * count, so "Show N results" is what the list then shows. OR within a group,
+ * AND across groups (`applyFilters`).
+ *
+ * What the API cannot answer yet is left out rather than faked:
+ * - Students › Class runs on the server's one `gradeLevel`, so it is by
+ *   grade and one at a time; Students › Status (Absent today, Fee overdue,
+ *   Back today) needs per-student parameters the list endpoint lacks.
+ * - Classes (teacher) › Needs › Marks left needs a per-classroom marks count.
+ */
+import type { ExamResponseDto } from '@aibrains/shared-types'
+import type { FilterGroup, FilterValue } from '@edforge/ui'
+
+type T = (key: string, options?: Record<string, unknown>) => string
+
+// ---------------------------------------------------------------------------
+// Students
+// ---------------------------------------------------------------------------
+
+export interface StudentLike {
+  currentGradeLevel?: string | null
+}
+
+/** Class: the school's grades, one at a time (the list filters on the server). */
+export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code: string) => string): FilterGroup<StudentLike>[] {
+  return [
+    {
+      id: 'class',
+      label: t('phoneLists.students.class'),
+      type: 'single',
+      options: grades.map((g) => ({ value: g, label: gradeLabel(g) })),
+      match: (s, grade) => (s.currentGradeLevel ?? '') === grade,
+    },
+  ]
+}
+
+/** The server parameters a Students value asks for. */
+export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string } {
+  const v = value.class
+  const grade = Array.isArray(v) ? v[0] : v
+  return grade ? { gradeLevel: grade } : {}
+}
+
+// ---------------------------------------------------------------------------
+// Classes
+// ---------------------------------------------------------------------------
+
+export interface ClassRowLike {
+  grade: string
+  /** Students marked today; null while the day's overview is unknown. */
+  recorded: number | null
+  /** Meets on the school's today (see `whenItMeets`). */
+  meetsToday: boolean
+  /** Meets on a later day this week. */
+  meetsLater: boolean
+}
+
+/**
+ * When a classroom meets this week, from its timetable days (0 Sunday to 6
+ * Saturday) and the school's weekday. A classroom saved with one period for
+ * every day has no days and meets every day, as on the desktop list.
+ */
+export function whenItMeets(days: readonly number[], weekday: number): Pick<ClassRowLike, 'meetsToday' | 'meetsLater'> {
+  if (days.length === 0) return { meetsToday: true, meetsLater: weekday < 6 }
+  return { meetsToday: days.includes(weekday), meetsLater: days.some((d) => d > weekday) }
+}
+
+/** No one has marked a classroom that meets today. */
+const notTaken = (r: ClassRowLike) => r.recorded === 0 && r.meetsToday
+const taken = (r: ClassRowLike) => (r.recorded ?? 0) > 0
+
+/** Admin and principal: Attendance (Not taken, Taken) · Grade. */
+export function classLeadGroups(t: T, rows: readonly ClassRowLike[], grades: readonly string[], gradeLabel: (code: string) => string): FilterGroup<ClassRowLike>[] {
+  const known = rows.some((r) => r.recorded !== null)
+  return [
+    {
+      id: 'attendance',
+      label: t('phoneLists.classes.attendance'),
+      options: known
+        ? [
+            { value: 'not', label: t('phoneLists.classes.notTaken') },
+            { value: 'taken', label: t('phoneLists.classes.taken') },
+          ]
+        : [],
+      match: (r, o) => (o === 'not' ? notTaken(r) : taken(r)),
+    },
+    {
+      id: 'grade',
+      label: t('phoneLists.classes.grade'),
+      options: grades.length > 1 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
+      match: (r, g) => r.grade === g,
+    },
+  ]
+}
+
+/** Teacher: When (Today, Rest of the week) · Needs (Attendance not taken). */
+export function classTeacherGroups(t: T, rows: readonly ClassRowLike[]): FilterGroup<ClassRowLike>[] {
+  const known = rows.some((r) => r.recorded !== null)
+  return [
+    {
+      id: 'when',
+      label: t('phoneLists.classes.when'),
+      options: [
+        { value: 'today', label: t('phoneLists.classes.today') },
+        { value: 'week', label: t('phoneLists.classes.restOfWeek') },
+      ],
+      match: (r, o) => (o === 'today' ? r.meetsToday : r.meetsLater),
+    },
+    {
+      id: 'needs',
+      label: t('phoneLists.classes.needs'),
+      options: known ? [{ value: 'attendance', label: t('phoneLists.classes.attendanceNotTaken') }] : [],
+      match: notTaken,
+    },
+  ]
+}
+
+// ---------------------------------------------------------------------------
+// Exams
+// ---------------------------------------------------------------------------
+
+/** Each stage's exam status: one status per row (E-2). Drafts and scheduled exams are in no stage yet. */
+const STAGE: Record<string, ExamResponseDto['status']> = { ready: 'closed', marking: 'in_progress', published: 'published' }
+
+/** Stage (Ready to publish, Entering marks, Published) · Grade. */
+export function examGroups(
+  t: T,
+  exams: readonly Pick<ExamResponseDto, 'gradeLevels'>[],
+  gradeOrder: readonly string[],
+  gradeLabel: (code: string) => string,
+): FilterGroup<Pick<ExamResponseDto, 'status' | 'gradeLevels'>>[] {
+  const rank = (g: string) => {
+    const i = gradeOrder.indexOf(g)
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const grades = [...new Set(exams.flatMap((e) => e.gradeLevels ?? []))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }))
+  return [
+    {
+      id: 'stage',
+      label: t('phoneLists.exams.stage'),
+      options: [
+        { value: 'ready', label: t('phoneLists.exams.ready') },
+        { value: 'marking', label: t('phoneLists.exams.marking') },
+        { value: 'published', label: t('phoneLists.exams.published') },
+      ],
+      match: (e, stage) => e.status === STAGE[stage],
+    },
+    {
+      id: 'grade',
+      label: t('phoneLists.exams.grade'),
+      options: grades.length > 1 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
+      match: (e, g) => (e.gradeLevels ?? []).includes(g),
+    },
+  ]
+}

@@ -7010,5 +7010,31 @@
       "remove": "हटाउनुहोस्",
       "keep": "राख्नुहोस्"
     }
+  },
+  "phoneLists": {
+    "students": {
+      "list": "विद्यार्थी",
+      "class": "कक्षा"
+    },
+    "classes": {
+      "list": "कक्षाहरू",
+      "attendance": "हाजिरी",
+      "notTaken": "लिइएको छैन",
+      "taken": "लिइयो",
+      "grade": "कक्षा",
+      "when": "कहिले",
+      "today": "आज",
+      "restOfWeek": "यो हप्ताका बाँकी दिन",
+      "needs": "बाँकी काम",
+      "attendanceNotTaken": "हाजिरी लिइएको छैन"
+    },
+    "exams": {
+      "list": "परीक्षा",
+      "stage": "चरण",
+      "ready": "प्रकाशित गर्न तयार",
+      "marking": "अङ्क भर्दै",
+      "published": "प्रकाशित",
+      "grade": "कक्षा"
+    }
   }
 }

@@ -1,7 +1,12 @@
 /**
  * The student list on a phone (/students, #717 spec §5.3). One server-paged
- * query (25 at a time, with the search, grade and status the person picked),
+ * query (25 at a time, with the search and the class the person picked),
  * rows grouped by grade, "Show 25 more", and a tap through to the student.
+ *
+ * Upright it is the one data view (#756 §6.5): the root title, the toolbar
+ * pinned under the compact bar, the filter sheet with a live count, chips,
+ * and "No students match these filters". The filters run on the server, so
+ * the sheet counts a draft with one debounced total request.
  *
  * The desktop list drains every page and adds rates, rosters, families and
  * the duplicate scan for its checks band, export and bulk actions. A phone
@@ -10,16 +15,21 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import {
-  Avatar,
   Button,
   FilterSheet,
   GroupedList,
+  ListFilterEmpty,
   ListRow,
+  ListToolbar,
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
-  SearchBar,
-  StatusBadge,
+  RowInitials,
+  decodeFilters,
+  encodeFilters,
+  sameFilters,
+  useIsPhonePortrait,
+  useListFilters,
   type FilterValue,
 } from '@edforge/ui'
 import { House, Plus, UserPlus } from 'lucide-react'
@@ -32,15 +42,15 @@ import { useSchoolProfile } from '../../../hooks/useSchool'
 import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { fullName, statusGroup, type StatusGroup } from '../../../lib/school/students'
+import { studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
+import { fullName } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
 import { FAMILY_LIST } from './phone/PhoneFamilies'
 
 const PAGE = 25
-type PhoneStatus = 'active' | 'pending' | 'suspended' | 'all'
-const STATUSES: PhoneStatus[] = ['active', 'pending', 'suspended', 'all']
-const STATUS_TONE: Partial<Record<StatusGroup, 'warning' | 'danger' | 'neutral'>> = { pending: 'warning', suspended: 'danger', left: 'neutral' }
+/** The phone list is the school's current students; waiting ones are under Records › Enrollments. */
+const STATUS = 'active' as const
 
 export function PhoneStudents() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -48,34 +58,37 @@ export function PhoneStudents() {
   const router = useRouter()
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as StudentsModuleSearch
-  const [query, setQuery] = useState(search.q ?? '')
-  const term = useDebounce(query.trim(), 300)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const status: PhoneStatus = (STATUSES as string[]).includes(search.status ?? '') ? (search.status as PhoneStatus) : 'active'
-  const grade = search.grade ?? null
+  const portrait = useIsPhonePortrait()
+  const term = search.q ?? ''
   const grades = useSchoolEnabledGradeOptions(schoolId || null)
   const profile = useSchoolProfile(schoolId || null)
-  const enabledCodes = examGradeChoices(profile.data?.enabledGradeLevels)
-  const gradeCodes = enabledCodes.length > 0 ? enabledCodes.map((c) => c.value) : grades.options.map((o) => o.value)
+  const gradeCodes = useMemo(() => {
+    const enabled = examGradeChoices(profile.data?.enabledGradeLevels)
+    return enabled.length > 0 ? enabled.map((c) => c.value) : grades.options.map((o) => o.value)
+  }, [profile.data?.enabledGradeLevels, grades.options])
   const perms = useResourcePermissions('students')
   const familiesOn = useCanListFamilies(schoolId)
   const families = useFamilies(schoolId, FAMILY_LIST)
   const waiting = useStudentTotal(schoolId, { status: 'pending' })
 
-  const list = useStudents({
-    schoolId,
-    filters: {
-      ...(term.length >= 2 ? { searchTerm: term } : {}),
-      ...(grade ? { gradeLevel: grade } : {}),
-      ...(status !== 'all' ? { status } : {}),
-    },
-    sort: 'grade',
-    limit: PAGE,
-  })
+  const setSearch = (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
+  const value = useMemo(() => decodeFilters(search.filters), [search.filters])
+  const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => gradeName(code, t)), [t, gradeCodes])
+  const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next) }))
+  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v), status: STATUS })
+
+  const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE })
   const students = useMemo(() => (list.data?.pages ?? []).flatMap((p) => p.items), [list.data])
   const total = list.data?.pages[0]?.total
 
-  const groups = useMemo(() => {
+  // The sheet's live count: the applied value reuses the list's total; a draft asks once per pause.
+  const [draft, setDraft] = useState<FilterValue>({})
+  const settled = useDebounce(draft, 300)
+  const draftTotal = useStudentTotal(schoolId, serverFilters(settled), { enabled: filters.open && !sameFilters(settled, filters.value) })
+  const resultCount = (d: Readonly<FilterValue>) =>
+    sameFilters(d, filters.value) ? total ?? undefined : sameFilters(d, settled) && !draftTotal.isFetching ? draftTotal.data ?? undefined : undefined
+
+  const byGrade = useMemo(() => {
     const out: Array<{ grade: string; rows: typeof students }> = []
     for (const s of students) {
       const g = s.currentGradeLevel ?? ''
@@ -86,8 +99,6 @@ export function PhoneStudents() {
     return out
   }, [students])
 
-  const setSearch = (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
-  const filterCount = (grade ? 1 : 0) + (status !== 'active' ? 1 : 0)
   const open = (id: string) => {
     const to = { to: '/students/$studentId', params: { studentId: id } } as const
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
@@ -100,10 +111,13 @@ export function PhoneStudents() {
   const gradeLabel = (code: string) => (code ? gradeName(code, t) : t('studentsModule.phone.noGrade'))
 
   const state = list.isLoading ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
+  const narrowed = filters.on || term.length >= 2
+  const listName = t('phoneLists.students.list')
 
   return (
     <MobilePageFrame
       title={t('studentsModule.phone.title')}
+      chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
       trailing={
         perms.create ? (
@@ -113,12 +127,13 @@ export function PhoneStudents() {
         ) : undefined
       }
       accessory={
-        <SearchBar
-          value={query}
-          onChange={setQuery}
-          placeholder={t('studentsModule.phone.search')}
-          filterCount={filterCount}
-          onOpenFilters={() => setFiltersOpen(true)}
+        <ListToolbar
+          listName={listName}
+          search={term}
+          onSearch={(q) => setSearch({ q: q || undefined })}
+          chips={filters.chips}
+          onRemoveChip={filters.remove}
+          onOpenFilters={filters.openSheet}
         />
       }
     >
@@ -134,29 +149,28 @@ export function PhoneStudents() {
       {total != null && state === 'ready' && (
         <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentsModule.phone.total', { count: total, value: formatNumber(total) })}</p>
       )}
-      {state !== 'ready' ? (
+      {state === 'empty' && narrowed ? (
+        <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined })} />
+      ) : state !== 'ready' ? (
         <MobileCardList
           items={[]}
           getKey={() => ''}
           renderRow={() => <MobileCardRow title="" />}
           state={state}
-          empty={{ title: t('studentsModule.phone.emptyTitle'), body: filterCount > 0 || term ? t('studentsModule.phone.emptyFiltered') : undefined }}
+          empty={{ title: t('studentsModule.phone.emptyTitle') }}
           onRetry={() => void list.refetch()}
         />
       ) : (
-        groups.map((g, i) => (
+        byGrade.map((g, i) => (
           <GroupedList key={`${g.grade}-${i}`} header={gradeLabel(g.grade)}>
             {g.rows.map((s) => {
-              const group = statusGroup(s.status)
-              const tone = STATUS_TONE[group]
               const name = fullName(s)
               return (
                 <MobileCardRow
                   key={s.studentId}
-                  leading={<Avatar name={name} size="md" className="ring-0" />}
+                  leading={<RowInitials name={name} />}
                   title={name}
                   meta={[gradeLabel(s.currentGradeLevel ?? ''), s.studentNumber ? t('studentsModule.phone.number', { number: s.studentNumber }) : ''].filter(Boolean).join(' · ')}
-                  trailing={tone ? <StatusBadge tone={tone}>{t(`school.students.status.${group}`)}</StatusBadge> : undefined}
                   {...open(s.studentId)}
                 />
               )
@@ -176,25 +190,13 @@ export function PhoneStudents() {
       )}
 
       <FilterSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        value={{ status, grade: grade ?? '' }}
-        resetValue={{ status: 'active', grade: '' }}
-        sections={[
-          { id: 'status', label: t('studentsModule.phone.statusFilter'), type: 'single', options: STATUSES.map((s) => ({ value: s, label: t(`studentsModule.phone.status.${s}`) })) },
-          {
-            id: 'grade',
-            label: t('studentsModule.phone.gradeFilter'),
-            type: 'single',
-            options: [{ value: '', label: t('studentsModule.phone.allGrades') }, ...gradeCodes.map((code) => ({ value: code, label: gradeName(code, t) }))],
-          },
-        ]}
-        onApply={(v: FilterValue) => {
-          const nextStatus = String(v.status ?? 'active') as PhoneStatus
-          const nextGrade = String(v.grade ?? '')
-          setSearch({ status: nextStatus === 'active' ? undefined : (nextStatus as StudentsModuleSearch['status']), grade: nextGrade || undefined })
-          setFiltersOpen(false)
-        }}
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        onDraftChange={setDraft}
+        resultCount={resultCount}
       />
     </MobilePageFrame>
   )

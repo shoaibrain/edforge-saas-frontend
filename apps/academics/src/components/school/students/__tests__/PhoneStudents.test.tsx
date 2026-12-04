@@ -1,13 +1,22 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+/**
+ * Students on a phone: one server-paged list grouped by grade, and the one
+ * data view (#756 §6.5, P4): the toolbar, the Class filter in the sheet with
+ * a live count from one debounced total request, chips, and the honest
+ * filtered-empty state.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { PhoneStudents } from '../PhoneStudents'
 
 let search: Record<string, unknown> = {}
 let enabledGradeLevels: string[] | undefined
 const navigate = vi.fn()
 const useStudents = vi.fn()
+const useStudentTotal = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -22,48 +31,54 @@ vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edfo
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
 vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => ({ data: { enabledGradeLevels } }) }))
-vi.mock('../../../../hooks/useStudents', () => ({ useStudents: (o: unknown) => useStudents(o), useStudentTotal: () => ({ data: 3 }) }))
+vi.mock('../../../../hooks/useStudents', () => ({
+  useStudents: (o: unknown) => useStudents(o),
+  useStudentTotal: (...a: unknown[]) => useStudentTotal(...a),
+}))
 vi.mock('../../../../hooks/useFamily', () => ({
   useCanListFamilies: () => true,
   useFamilies: () => ({ data: { items: Array.from({ length: 4 }, (_, i) => ({ id: `f${i}` })), hasMore: false }, isError: false }),
 }))
 
-const student = (id: string, first: string, grade: string, status = 'active') => ({ studentId: id, firstName: first, lastName: 'Rai', currentGradeLevel: grade, studentNumber: `00${id}`, status })
+const student = (id: string, first: string, grade: string) => ({ studentId: id, firstName: first, lastName: 'Rai', currentGradeLevel: grade, studentNumber: `00${id}`, status: 'active' })
+const page = (items: ReturnType<typeof student>[], total = items.length) => ({
+  isLoading: false,
+  isError: false,
+  hasNextPage: total > items.length,
+  isFetchingNextPage: false,
+  fetchNextPage: vi.fn(),
+  refetch: vi.fn(),
+  data: { pages: [{ items, total }] },
+})
+/** The search a navigate call wrote, from the page's current search. */
+const wrote = (call = navigate.mock.calls.at(-1)) => (call?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search(search)
 
 describe('Students on a phone', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
   beforeEach(() => {
     vi.clearAllMocks()
+    setPhone()
     search = {}
     enabledGradeLevels = undefined
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia
-    useStudents.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      hasNextPage: true,
-      isFetchingNextPage: false,
-      fetchNextPage: vi.fn(),
-      refetch: vi.fn(),
-      data: { pages: [{ items: [student('1', 'Asha', '5'), student('2', 'Bina', '5', 'pending'), student('3', 'Chandra', '6')], total: 42 }] },
-    })
+    useStudents.mockReturnValue(page([student('1', 'Asha', '5'), student('2', 'Bina', '5'), student('3', 'Chandra', '6')], 42))
+    // Waiting enrolments: 3. A draft of Grade 6: 7.
+    useStudentTotal.mockImplementation((_school: string, f: { status?: string; gradeLevel?: string }) => ({
+      data: f.status === 'pending' ? 3 : f.gradeLevel === '6' ? 7 : undefined,
+      isFetching: false,
+    }))
   })
+  afterEach(() => resetViewport())
 
-  it('asks for one page of 25 and groups rows by grade, three fields at most', () => {
+  it('asks for one page of 25 and groups rows by grade: initials, name, grade and number', () => {
     render(<PhoneStudents />)
     expect(useStudents).toHaveBeenCalledWith(expect.objectContaining({ limit: 25, sort: 'grade', filters: { status: 'active' } }))
     expect(screen.getByText('42 students')).toBeInTheDocument()
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Asha Rai')).toBeInTheDocument()
+    expect(within(five).getAllByText('BR')[0]).toHaveAttribute('aria-hidden', 'true')
     expect(within(five).getByText('Grade 5 · No. 001')).toBeInTheDocument()
-    expect(within(five).getByText('Pending')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Chandra Rai/ })).toHaveAttribute('href', '/academics/students/3')
     expect(screen.getByRole('button', { name: 'Show 25 more' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -78,25 +93,66 @@ describe('Students on a phone', () => {
     expect(within(records).getByText('3 waiting')).toBeInTheDocument()
   })
 
-  it('filters in one sheet and applies once', async () => {
+  it('searches on the server from two letters, under "Search students"', () => {
+    search = { q: 'as' }
+    render(<PhoneStudents />)
+    expect(screen.getByPlaceholderText('Search students')).toBeInTheDocument()
+    expect(useStudents).toHaveBeenCalledWith(expect.objectContaining({ filters: { searchTerm: 'as', status: 'active' } }))
+  })
+
+  it('counts a draft with one debounced total request, and applies once', async () => {
     const user = userEvent.setup()
     render(<PhoneStudents />)
     await user.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    // The applied value is the list itself: its total, no extra request.
+    expect(within(sheet).getByRole('button', { name: 'Show 42 results' })).toBeInTheDocument()
+    expect(useStudentTotal).not.toHaveBeenCalledWith('school-1', expect.anything(), { enabled: true })
     await user.click(within(sheet).getByRole('radio', { name: 'Grade 6' }))
+    expect(within(sheet).getByRole('button', { name: 'Apply' })).toBeInTheDocument()
+    expect(await within(sheet).findByRole('button', { name: 'Show 7 results' }, { timeout: 2000 })).toBeInTheDocument()
+    expect(useStudentTotal).toHaveBeenCalledWith('school-1', { gradeLevel: '6', status: 'active' }, { enabled: true })
     expect(navigate).not.toHaveBeenCalled()
-    await user.click(within(sheet).getByRole('button', { name: 'Apply' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Show 7 results' }))
     expect(navigate).toHaveBeenCalledTimes(1)
+    expect(wrote()).toEqual({ filters: 'class:6' })
   })
 
-  it('offers only the grades the school runs, its own codes included', async () => {
+  it('runs an applied class on the server, shows it as a chip, and the chip takes it off', async () => {
+    search = { filters: 'class:6' }
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    expect(useStudents).toHaveBeenCalledWith(expect.objectContaining({ filters: { gradeLevel: '6', status: 'active' } }))
+    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove filter Grade 6' }))
+    expect(wrote()).toEqual({ filters: undefined })
+  })
+
+  it('says so when the filters leave nothing, and Clear filters clears the search too', async () => {
+    search = { q: 'zz', filters: 'class:6' }
+    useStudents.mockReturnValue(page([]))
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    expect(screen.getByText('No students match these filters')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(wrote()).toEqual({ q: undefined, filters: undefined })
+  })
+
+  it('an empty school is not a filtered list', () => {
+    useStudents.mockReturnValue(page([]))
+    render(<PhoneStudents />)
+    expect(screen.getByText('No students here yet')).toBeInTheDocument()
+    expect(screen.queryByText('No students match these filters')).not.toBeInTheDocument()
+  })
+
+  it('offers only the grades the school runs, its own codes included, one at a time', async () => {
     enabledGradeLevels = ['NUR', 'LKG', '1']
     const user = userEvent.setup()
     render(<PhoneStudents />)
     await user.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = await screen.findByRole('dialog', { name: 'Filters' })
-    const grades = within(within(sheet).getByRole('radiogroup', { name: 'Grade' })).getAllByRole('radio')
-    expect(grades).toHaveLength(4)
+    const grades = within(within(sheet).getByRole('radiogroup', { name: 'Class' })).getAllByRole('radio')
+    expect(grades).toHaveLength(3)
     expect(within(sheet).queryByRole('radio', { name: 'Grade 6' })).not.toBeInTheDocument()
   })
 })
