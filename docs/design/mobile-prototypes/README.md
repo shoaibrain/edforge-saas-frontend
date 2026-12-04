@@ -1,5 +1,7 @@
 # EdForge mobile prototypes (revision 2)
 
+> **Newer round:** the phone shell approved on 4 Dec 2026 (glass dock, lean headers, Today per role, one list data view) is in [`phone-shell/`](phone-shell/README.md), with its spec in [`../edforge-phone-experience.md`](../edforge-phone-experience.md) (epic #756). Where they conflict with the boards below, the newer round wins.
+
 Static exports of the phone prototypes behind [`../edforge-apple-hig-system.md`](../edforge-apple-hig-system.md) §10.
 
 - `screens/`: PNG renders at 2×.
