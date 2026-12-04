@@ -139,7 +139,8 @@ function TeacherTodayCards({ schoolId }: { schoolId: string }) {
   const mine = useHomeTeacherSections(schoolId, yearId)
   const attendance = useSectionAttendanceItems(schoolId, yearId)
   const today = useTodayAttendance(schoolId, yearId)
-  const periods = useClassPeriods(schoolId, mine.sections.length > 0)
+  // The bell schedule with the first wave, not after the sections: one small read, cached.
+  const periods = useClassPeriods(schoolId)
 
   const content = useMemo((): TodayContent => {
     const loading = mine.isLoading || (mine.sections.length > 0 && (attendance.isLoading || periods.isLoading))
