@@ -263,23 +263,40 @@
     "accounts": "खाताहरू"
   },
   "accountSheet": {
-    "phone": {
-      "themeState": {
-        "light": "उज्यालो",
-        "dark": "अँध्यारो",
-        "system": "यो यन्त्र अनुसार"
-      },
-      "holdHint": "फेरि यो यन्त्र अनुसार बनाउन थिचिराख्नुहोस्।"
-    },
+    "title": "तपाईंको खाता",
+    "school": "विद्यालय",
+    "yourSchool": "तपाईंको विद्यालय",
     "switch": "बदल्नुहोस्",
+    "switchSchool": "विद्यालय बदल्नुहोस्",
     "workAt_one": "तपाईं {{n}} विद्यालयमा काम गर्नुहुन्छ",
     "workAt_other": "तपाईं {{n}} विद्यालयमा काम गर्नुहुन्छ",
-    "orgSchools_one": "{{n}} विद्यालय",
-    "orgSchools_other": "{{n}} विद्यालय",
-    "display": "भाषा र अँध्यारो मोड",
-    "darkMode": "अँध्यारो मोड",
-    "security": "साइन इन र सुरक्षा",
-    "footer": "अँध्यारो मोड यो फोनमा मात्र लागू हुन्छ। भाषा तपाईंको खातामा सुरक्षित हुन्छ, त्यसैले अरू उपकरणमा पनि त्यही भाषा देखिन्छ।",
+    "orgSchools_one": "तपाईंको संस्थामा {{n}} विद्यालय",
+    "orgSchools_other": "तपाईंको संस्थामा {{n}} विद्यालय",
+    "groups": {
+      "school-setup": "विद्यालय सेटअप",
+      "finance-setup": "वित्त सेटअप",
+      "people-setup": "व्यक्ति सेटअप",
+      "you": "तपाईं"
+    },
+    "rows": {
+      "academics-year": "शैक्षिक वर्ष र सत्र",
+      "academics-periods": "घण्टी र बेल",
+      "school-grades": "कक्षा र तह",
+      "school-rooms": "कोठा र विभाग",
+      "fee-structures": "शुल्क संरचना",
+      "discount-rules": "छुट नियम",
+      "users-access": "प्रयोगकर्ता र पहुँच",
+      "rbac-security": "भूमिकाहरू",
+      "my-account": "प्रोफाइल",
+      "security": "साइन-इन र सुरक्षा",
+      "preferences": "सूचनाहरू"
+    },
+    "display": "रूप र भाषा",
+    "appearanceValue": {
+      "light": "उज्यालो",
+      "dark": "अँध्यारो",
+      "system": "स्वचालित"
+    },
     "back": "खाता"
   },
   "themeSystem": "यो उपकरण",

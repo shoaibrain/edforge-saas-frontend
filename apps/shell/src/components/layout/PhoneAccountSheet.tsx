@@ -1,36 +1,76 @@
 /**
- * The phone account sheet behind the avatar (#717 spec §10.3): profile, the
- * school switcher, EN/ने and dark mode, the Settings rows and sign out. It
- * sizes to its content. Tablet and desktop keep the avatar popover.
+ * The phone account sheet (#760, phone spec §6.6, board A4): configuration,
+ * one tap from anywhere, and nothing that is daily navigation.
+ *
+ * - "Your account" with the role, and Done.
+ * - The school, with Switch only when there is more than one school.
+ * - Setup grouped by module, each group in its crayon: School, Finance and
+ *   People setup for school leads; Finance setup and "You" for an
+ *   accountant; "You" for everyone else. The rows are the modules' own items
+ *   (config/sidebar-modules), filtered by the sidebar's ABAC rules.
+ * - Appearance and language, then sign out alone in its group.
+ *
+ * A setup row records the trip back to the page under the sheet before it
+ * navigates (`@edforge/config/account-sheet`), so the page's "‹ Account"
+ * returns there with the sheet showing (spike CA-6). Anything may ask for
+ * the sheet through that channel; the mounted sheet takes the request.
+ *
+ * Opened by the dock's account circle (and the avatar of the landscape bar)
+ * with `open`; tablet and desktop keep the avatar popover.
  */
-import { useContext, useId, useRef, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { CalendarDays, ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
-import { Avatar, GroupedList, ListRow, Sheet, useSheetNavigation } from '@edforge/ui'
+import { forwardRef, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft, Moon, School, Settings, type LucideIcon, type LucideProps } from 'lucide-react'
+import { GroupedList, ListRow, Sheet, focusRingInset, useHigLabels, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
-import { localDigits } from '@edforge/date-utils'
-import { ABACContext, can, useCalendarFlag } from '@edforge/abac'
+import { academicYearLabel, localDigits } from '@edforge/date-utils'
+import {
+  clearAccountSheetRequest,
+  isAccountSheetRequested,
+  startAccountTrip,
+  subscribeAccountSheet,
+} from '@edforge/config/account-sheet'
 import { useAuthStore } from '../../stores/auth.store'
-import { useThemeStore } from '../../stores/theme.store'
-import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
+import { useThemeStore, type Theme } from '../../stores/theme.store'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
-import { roleLineOf } from '../../lib/shell-people'
-import { cn } from '../../lib/utils'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
-import { isPortalOnly } from '../../lib/calendar/access'
-import { Monogram, SchoolChoiceList } from './SchoolSwitcher'
+import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
+import { useSettings } from '../../lib/shell-context'
+import { monogramOf, roleLineOf } from '../../lib/shell-people'
+import { phonePersona } from '../../lib/phone-persona'
+import { notificationsCardEnabled } from '../../lib/settings/preferences'
+import { currentAcademicYearKey, type getCurrentAcademicYear } from '../../services/home.service'
+import { accountSheetGroups, accountSheetTone, type NavItem } from '../../config/sidebar-modules'
+import { cn } from '../../lib/utils'
+import { SchoolChoiceList } from './SchoolSwitcher'
 
 const LANGUAGES: { id: SupportedLanguage; short: string; nameKey: string }[] = [
   { id: 'en', short: 'EN', nameKey: 'languageEnglish' },
   { id: 'ne', short: 'ने', nameKey: 'languageNepali' },
 ]
 
-function LanguagePill() {
+/** Tap order of Appearance: Light, Dark, Automatic (this device), then Light again. */
+const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
+
+/** The Language row's chip: the Devanagari "अ" in place of an icon. */
+const LanguageGlyph = forwardRef<SVGSVGElement, LucideProps>(function LanguageGlyph({ className }, ref) {
+  return (
+    <svg ref={ref} viewBox="0 0 16 16" aria-hidden="true" className={className}>
+      <text x="8" y="8" dominantBaseline="central" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">
+        अ
+      </text>
+    </svg>
+  )
+}) as LucideIcon
+
+/** EN | ने, the board's compact segmented control; each segment keeps a 44px tap area. */
+function LanguageControl() {
   const { t, i18n } = useTranslation('nav')
   const saveLanguage = useSaveLanguage()
   const current = normalizePlatformLanguage(i18n.language)
   return (
-    <div role="group" aria-label={t('language')} className="flex h-11 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+    <div role="group" aria-label={t('language')} className="flex rounded-[9px] bg-[rgb(var(--background-tertiary))] p-0.5">
       {LANGUAGES.map((lang) => {
         const on = current === lang.id
         return (
@@ -42,10 +82,9 @@ function LanguagePill() {
             aria-label={t(lang.nameKey)}
             onClick={() => !on && saveLanguage(lang.id)}
             className={cn(
-              'min-w-11 rounded-lg px-3 text-base font-semibold transition-colors motion-reduce:transition-none',
-              on
-                ? 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-primary))] shadow-sm'
-                : 'text-[rgb(var(--text-secondary))]',
+              "relative rounded-[7px] border-0 px-2.5 py-1.25 text-phone-footnote font-semibold leading-4 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
+              on ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-sm' : 'bg-transparent text-[rgb(var(--text-secondary))]',
+              focusRingInset,
             )}
           >
             {lang.short}
@@ -56,135 +95,141 @@ function LanguagePill() {
   )
 }
 
-/**
- * Light or dark (XC-04). The icon shows the current state: the sun or moon,
- * with a small device mark while it follows this device. One tap flips to the
- * opposite of what shows now; press and hold returns to this device.
- */
-function DarkModeToggle() {
-  const { t } = useTranslation('nav')
-  const theme = useThemeStore((s) => s.theme)
-  const resolvedTheme = useThemeStore((s) => s.resolvedTheme)
-  const setTheme = useThemeStore((s) => s.setTheme)
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const held = useRef(false)
-  const stateId = useId()
-  const dark = resolvedTheme === 'dark'
-  const icon = 'absolute h-5.5 w-5.5 transition-all duration-300 ease-out motion-reduce:transition-none'
-  const cancel = () => {
-    if (hold.current) clearTimeout(hold.current)
-    hold.current = null
-  }
-  return (
-    <button
-      type="button"
-      aria-pressed={dark}
-      aria-label={t('accountSheet.darkMode')}
-      aria-describedby={stateId}
-      onPointerDown={() => {
-        held.current = false
-        cancel()
-        hold.current = setTimeout(() => {
-          held.current = true
-          setTheme('system')
-        }, 550)
-      }}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onContextMenu={(e) => e.preventDefault()}
-      onClick={() => {
-        if (held.current) {
-          held.current = false
-          return
-        }
-        setTheme(dark ? 'light' : 'dark')
-      }}
-      className="relative grid h-11 w-11 select-none place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]"
-    >
-      <Sun aria-hidden="true" className={cn(icon, dark ? 'rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100')} />
-      <Moon aria-hidden="true" className={cn(icon, dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0')} />
-      {theme === 'system' && (
-        <Smartphone aria-hidden="true" data-follows-device="" className="absolute bottom-1 end-1 h-3 w-3 text-[rgb(var(--text-secondary))]" />
-      )}
-      <span id={stateId} className="sr-only">
-        {t(`accountSheet.phone.themeState.${theme}`)}. {t('accountSheet.phone.holdHint')}
-      </span>
-    </button>
-  )
+/** A trailing value at the board's 15 / tertiary, inside the row's own value slot. */
+function RowValue({ children }: { children: string }) {
+  return <span className="text-[rgb(var(--text-tertiary))] phone-portrait:text-phone-subhead">{children}</span>
 }
+
+type CurrentYear = Awaited<ReturnType<typeof getCurrentAcademicYear>>
 
 function AccountView({ close, showSchools }: { close: () => void; showSchools: () => void }) {
   const { t, i18n } = useTranslation('nav')
+  const labels = useHigLabels()
   const navigate = useNavigate()
+  const opener = useLocation()
   const sheetNav = useSheetNavigation()
   const logout = useAuthStore((s) => s.logout)
-  const avatarSrc = useCurrentUserAvatar()
-  const { user, schools, activeSchool, activeSchoolId, isTenantAdmin, roleLabel } = useSchoolChoices()
-  const calendarHomes = useCalendarFlag('calendarHomes')
-  const abac = useContext(ABACContext)
+  const theme = useThemeStore((s) => s.theme)
+  const setTheme = useThemeStore((s) => s.setTheme)
+  const settings = useSettings()
+  const { user, schools, activeSchool, activeSchoolId, isTenantAdmin } = useSchoolChoices()
+  const persona = phonePersona(user, activeSchoolId)
+  const groups = useSecureNavGroups(useMemo(() => accountSheetGroups(persona), [persona]))
+  // The shell context already loads the current year; read its cache entry, never fetch.
+  const year = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(activeSchoolId ?? ''), enabled: false }).data
 
   if (!user) return null
-  const showCalendar =
-    calendarHomes &&
-    !!abac &&
-    !!activeSchoolId &&
-    can(user, { action: 'view', resource: 'calendar', schoolId: activeSchoolId }, abac) &&
-    !isPortalOnly(user, activeSchoolId)
-  // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01).
+  const language = i18n.language
+  const lead = persona === 'admin' || persona === 'principal'
+  // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01),
+  // and the trip lets the page's "‹ Account" come back here (CA-6).
   const go = (to: string) => () => {
+    startAccountTrip({ from: opener.href, to, replace: sheetNav.replace })
     sheetNav.closeForNavigation()
     void navigate({ to, replace: sheetNav.replace })
   }
-  const canSwitch = isTenantAdmin || schools.length > 1
-  const counted = { count: schools.length, n: localDigits(schools.length, i18n.language) }
+  const canSwitch = schools.length > 1
+  const counted = { count: schools.length, n: localDigits(schools.length, language) }
   const schoolLine = isTenantAdmin
     ? t('accountSheet.orgSchools', counted)
-    : schools.length > 1
+    : canSwitch
       ? t('accountSheet.workAt', counted)
-      : activeSchool && roleLabel(activeSchool.id)
+      : t('accountSheet.yourSchool')
+  const yearLabel = year ? localDigits(academicYearLabel(year, settings.calendarSystem) || year.name, language) : undefined
+  const rowLabel = (item: NavItem) =>
+    item.id === 'preferences' && !notificationsCardEnabled() ? t('preferences') : t(`accountSheet.rows.${item.id}`)
 
   return (
-    <div className="flex flex-col gap-6 px-4 pb-4 pt-1">
-      <GroupedList aria-label={t('profile')}>
-        <ListRow
-          leading={<Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />}
-          title={<b className="font-semibold">{user.displayName || user.name}</b>}
-          subtitle={roleLineOf(user, activeSchoolId, activeSchool?.name, t)}
-          href="/settings/account"
-          onPress={go('/settings/account')}
-        />
-        {activeSchool && (
-          <ListRow
-            leading={<Monogram name={activeSchool.name} />}
-            title={activeSchool.name}
-            subtitle={schoolLine}
-            value={canSwitch ? <span className="font-semibold text-[rgb(var(--tint-ink))]">{t('accountSheet.switch')}</span> : undefined}
-            onPress={canSwitch ? showSchools : undefined}
-          />
-        )}
-      </GroupedList>
-
-      <section aria-labelledby="account-sheet-display" className="flex flex-col">
-        <h2 id="account-sheet-display" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
-          {t('accountSheet.display')}
-        </h2>
-        <div className="flex items-center gap-3 px-1">
-          <LanguagePill />
-          <DarkModeToggle />
+    <div className="flex flex-col gap-5 pb-10">
+      <header className="flex items-center gap-3 px-4 pt-3">
+        <span
+          aria-hidden="true"
+          className="grid h-13 w-13 flex-none place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-lg font-bold text-[rgb(var(--tint-ink))]"
+        >
+          {monogramOf(user.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-xl font-bold leading-6 text-[rgb(var(--text-primary))]">{t('accountSheet.title')}</h2>
+          <p className="m-0 truncate text-sm text-[rgb(var(--text-secondary))]">{roleLineOf(user, activeSchoolId, undefined, t)}</p>
         </div>
-      </section>
+        <button
+          type="button"
+          onClick={close}
+          className={cn('h-11 flex-none rounded-lg border-0 bg-transparent px-1.5 text-phone-body font-semibold text-[rgb(var(--tint))]', focusRingInset)}
+        >
+          {labels.done}
+        </button>
+      </header>
 
-      {showCalendar && (
-        <GroupedList aria-label={t('sidebar.calendar')}>
-          <ListRow icon={CalendarDays} title={t('sidebar.calendar')} href="/calendar" onPress={go('/calendar')} />
+      {activeSchool && (
+        <GroupedList aria-label={t('accountSheet.school')} className="-mt-1.5 mx-4">
+          <ListRow
+            leading={
+              <span
+                aria-hidden="true"
+                className={cn(
+                  /* allow-hardcoded-color: white icon on the saturated crayon chip in both themes, as ListRow's chips */
+                  'grid h-8 w-8 place-items-center rounded-[9px] bg-[rgb(var(--crayon-teal))] text-white',
+                )}
+              >
+                <School strokeWidth={2} className="h-4.5 w-4.5" />
+              </span>
+            }
+            title={<span className="font-semibold">{activeSchool.name}</span>}
+            subtitle={<span className="text-[rgb(var(--text-tertiary))]">{schoolLine}</span>}
+            control={
+              canSwitch ? (
+                <button
+                  type="button"
+                  onClick={showSchools}
+                  aria-label={t('accountSheet.switchSchool')}
+                  className={cn('h-11 rounded-lg border-0 bg-transparent px-1 text-phone-subhead font-medium text-[rgb(var(--tint))]', focusRingInset)}
+                >
+                  {t('accountSheet.switch')}
+                </button>
+              ) : undefined
+            }
+          />
         </GroupedList>
       )}
 
-      <GroupedList header={t('settings')} footer={t('accountSheet.footer')}>
-        <ListRow title={t('accountSheet.security')} href="/settings/security" onPress={go('/settings/security')} />
-        <ListRow title={t('preferences')} href="/settings/preferences" onPress={go('/settings/preferences')} />
-        <ListRow title={t('userMenu.allSettings')} href="/settings" onPress={go('/settings')} />
+      {groups.map((group) => (
+        <GroupedList key={group.id} header={t(`accountSheet.groups.${group.id}`)} headingLevel={3} className="mx-4">
+          {group.items.map((item) => (
+            <ListRow
+              key={item.id}
+              icon={item.icon}
+              iconTone={accountSheetTone(group.id)}
+              title={rowLabel(item)}
+              value={item.id === 'academics-year' && yearLabel ? <RowValue>{yearLabel}</RowValue> : undefined}
+              href={item.href}
+              onPress={go(item.href!)}
+            />
+          ))}
+        </GroupedList>
+      ))}
+
+      <GroupedList aria-label={t('accountSheet.display')} className="mx-4">
+        <ListRow
+          icon={Moon}
+          iconTone="blue"
+          title={t('appearance')}
+          value={
+            <span aria-live="polite">
+              <RowValue>{t(`accountSheet.appearanceValue.${theme}`)}</RowValue>
+            </span>
+          }
+          accessory="none"
+          onPress={() => setTheme(NEXT_THEME[theme])}
+        />
+        <ListRow icon={LanguageGlyph} iconTone="orange" title={t('language')} control={<LanguageControl />} />
       </GroupedList>
+
+      {lead && (
+        <GroupedList aria-label={t('userMenu.allSettings')} className="mx-4">
+          <ListRow icon={Settings} iconTone="teal" title={t('userMenu.allSettings')} href="/settings" onPress={go('/settings')} />
+        </GroupedList>
+      )}
 
       <button
         type="button"
@@ -192,7 +237,10 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
           close()
           void logout()
         }}
-        className="min-h-12 w-full rounded-xl bg-[rgb(var(--background-secondary))] text-base font-medium text-[rgb(var(--state-danger-fg))] active:bg-[rgb(var(--background-tertiary))]"
+        className={cn(
+          'mx-4 min-h-13 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] text-phone-subhead font-semibold text-[rgb(var(--state-danger-fg))] active:bg-[rgb(var(--background-tertiary))]',
+          focusRingInset,
+        )}
       >
         {t('signOut')}
       </button>
@@ -222,20 +270,43 @@ function SchoolsView({ back, close }: { back: () => void; close: () => void }) {
   )
 }
 
+/**
+ * True while this sheet shows a request made through the account sheet
+ * channel (a setup page's "‹ Account", a module's set-up row). The first
+ * mounted sheet takes each request, so exactly one sheet opens.
+ */
+function useRequestedOpen(): [boolean, () => void] {
+  const requested = useSyncExternalStore(subscribeAccountSheet, isAccountSheetRequested, () => false)
+  const [taken, setTaken] = useState(false)
+  useEffect(() => {
+    // Another sheet may have taken it already in this same commit.
+    if (!requested || !isAccountSheetRequested()) return
+    clearAccountSheetRequest()
+    setTaken(true)
+  }, [requested])
+  return [taken, () => setTaken(false)]
+}
+
 export function PhoneAccountSheet({ open, onClose, label }: { open: boolean; onClose: () => void; label: string }) {
+  const [requested, release] = useRequestedOpen()
+  const shown = open || requested
   const [view, setView] = useState<'account' | 'schools'>('account')
-  const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) {
-    setWasOpen(open)
-    if (open) setView('account')
+  const [wasShown, setWasShown] = useState(shown)
+  if (shown !== wasShown) {
+    setWasShown(shown)
+    if (shown) setView('account')
+  }
+  const close = () => {
+    release()
+    onClose()
   }
 
   return (
-    <Sheet open={open} onClose={onClose} ariaLabel={label} padded={false} closeOnBack>
+    <Sheet open={shown} onClose={close} ariaLabel={label} padded={false} closeOnBack height="full" appearance="grouped">
       {view === 'schools' ? (
-        <SchoolsView back={() => setView('account')} close={onClose} />
+        <SchoolsView back={() => setView('account')} close={close} />
       ) : (
-        <AccountView close={onClose} showSchools={() => setView('schools')} />
+        <AccountView close={close} showSchools={() => setView('schools')} />
       )}
     </Sheet>
   )
