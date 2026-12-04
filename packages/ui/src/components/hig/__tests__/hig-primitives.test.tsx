@@ -494,11 +494,9 @@ describe('SearchBar', () => {
     expect(onChange).toHaveBeenLastCalledWith('')
   })
 
-  it('offers Filters with a count', () => {
-    const onOpenFilters = vi.fn()
-    render(<SearchBar value="" onChange={vi.fn()} placeholder="Search" filterCount={2} onOpenFilters={onOpenFilters} />)
-    fireEvent.click(screen.getByRole('button', { name: /Filters · 2/ }))
-    expect(onOpenFilters).toHaveBeenCalled()
+  it('is the search field alone: the filter button lives in the ListToolbar', () => {
+    render(<SearchBar value="" onChange={vi.fn()} placeholder="Search" />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
 
@@ -604,7 +602,7 @@ describe('Nepali', () => {
     await i18n.changeLanguage('ne')
     render(
       <>
-        <SearchBar value="क" onChange={vi.fn()} placeholder="खोज्नुहोस्" onOpenFilters={vi.fn()} />
+        <SearchBar value="क" onChange={vi.fn()} placeholder="खोज्नुहोस्" />
         <MobileCardList
           items={[{ id: '1' }]}
           getKey={(r) => r.id}
@@ -617,7 +615,6 @@ describe('Nepali', () => {
         />
       </>,
     )
-    expect(screen.getByRole('button', { name: /फिल्टर/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'खोज खाली गर्नुहोस्' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'थप 25 देखाउनुहोस्' })).toBeInTheDocument()
   })

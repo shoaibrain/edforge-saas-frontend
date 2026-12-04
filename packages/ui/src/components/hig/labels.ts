@@ -12,7 +12,6 @@ export interface HigLabels {
   account: string
   close: string
   filters: string
-  filtersCount: (count: number) => string
   clear: string
   reset: string
   apply: string
@@ -48,7 +47,6 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       account: t('hig.account', { defaultValue: 'Account' }),
       close: t('hig.close', { defaultValue: 'Close' }),
       filters: t('hig.filters', { defaultValue: 'Filters' }),
-      filtersCount: (count: number) => t('hig.filtersCount', { count, defaultValue: 'Filters · {{count}}' }),
       clear: t('hig.clear', { defaultValue: 'Clear' }),
       reset: t('hig.reset', { defaultValue: 'Reset' }),
       apply: t('hig.apply', { defaultValue: 'Apply' }),
