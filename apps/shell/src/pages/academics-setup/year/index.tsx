@@ -2,15 +2,15 @@
  * School year (`/academics/setup/year`, SY-01, plan §3.2): the header's
  * school's year, read-only for now. Desktop is the N4 planner (DesktopPlanner),
  * phones the G5 months by term (PhonePlanner). Shown to people who can change
- * the school's schedule (`scheduling:edit`). While `calendarHomes` is off the
- * route keeps today's home, the old planner in Settings.
+ * the school's schedule (`scheduling:edit`). Opened from the phone account
+ * sheet, its back reads "‹ Account" and returns there (#760).
  */
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useCalendarFlag, usePermission } from '@edforge/abac'
+import { usePermission } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
-import { InlineAlert, MobilePageFrame } from '@edforge/ui'
+import { InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useActiveSchool } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
@@ -24,9 +24,7 @@ import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
 
 export default function SchoolYearPlannerPage() {
-  const homes = useCalendarFlag('calendarHomes')
   const search = useSearch({ strict: false }) as YearSearch
-  if (!homes) return <Navigate to="/settings/school/year" search={{ step: search.panel }} replace />
   return <Planner search={search} />
 }
 
@@ -37,11 +35,12 @@ function Planner({ search }: { search: YearSearch }) {
   const { activeSchoolId } = useActiveSchool()
   const canEdit = usePermission('edit', 'scheduling', activeSchoolId ?? undefined)
   const title = t('year.title')
+  const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
   const message = !activeSchoolId ? t('year.noSchool') : !canEdit ? t('year.noAccess') : null
   if (message) {
     return phone ? (
-      <MobilePageFrame chrome="pushed" title={title} back={{ label: t('year.back'), href: '/academics' }}>
+      <MobilePageFrame chrome="pushed" title={title} back={back}>
         <InlineAlert variant="info">{message}</InlineAlert>
       </MobilePageFrame>
     ) : (
@@ -63,7 +62,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
   const title = t('year.title')
-  const back = { label: t('year.back'), href: '/academics' }
+  const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
   if (data.isLoading || data.error || !data.year) {
     const alert = data.error ? t('year.loadFailed') : t('year.noYears')

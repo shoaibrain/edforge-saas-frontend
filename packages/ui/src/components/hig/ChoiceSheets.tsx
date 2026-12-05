@@ -143,10 +143,8 @@ export function FilterSheet({ open, onClose, title, sections, value, onApply, re
       bodyLayout="fill"
       closeOnBack
       closeLabel={labels.close}
-      className={cn(
-        'max-h-[80dvh] [--sheet-max-h:80dvh] [--sheet-radius:28px] !bg-[rgb(var(--background-primary))]',
-        '[&_.ef-sheet-handle]:!mb-0.5 [&_.ef-sheet-handle]:!h-1.25 [&_.ef-sheet-handle]:!w-9 [&_.ef-sheet-handle]:!bg-[rgb(var(--separator))]',
-      )}
+      appearance="grouped"
+      className="max-h-[80dvh] [--sheet-max-h:80dvh]"
     >
       <div className="flex flex-none items-center justify-between px-2">
         <button type="button" onClick={() => setDraft({ ...resetValue })} className={cn(SHEET_TEXT_BUTTON, focusRingInset)}>

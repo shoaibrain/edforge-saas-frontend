@@ -83,6 +83,7 @@
   },
   "hig": {
     "back": "पछाडि",
+    "account": "खाता",
     "close": "बन्द गर्नुहोस्",
     "filters": "फिल्टर",
     "filtersCount_one": "फिल्टर · {{count}}",

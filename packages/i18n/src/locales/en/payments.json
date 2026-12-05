@@ -4477,5 +4477,8 @@
       "failed_other": "{{count}} not in this school"
     },
     "error": "The assignment could not be saved. Try again."
+  },
+  "setupFrame": {
+    "back": "Finance"
   }
 }

@@ -199,6 +199,20 @@
   max-height: none;
 }
 
+/* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background
+   under inset cards, a 28px radius and the slim 36 x 5 grabber. */
+.ef-sheet[data-appearance='grouped'] {
+  --sheet-radius: 28px;
+  background: rgb(var(--background-primary));
+}
+
+.ef-sheet[data-appearance='grouped'] .ef-sheet-handle {
+  width: 36px;
+  height: 5px;
+  margin-bottom: 2px;
+  background: rgb(var(--separator));
+}
+
 /* Grab zone: the handle (and the header when present) start a swipe. */
 .ef-sheet-grab {
   flex-shrink: 0;

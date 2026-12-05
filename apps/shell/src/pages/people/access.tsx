@@ -7,7 +7,7 @@
  * (`?person=<id>`); Invite a person creates an account and opens its drawer.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download, LayoutGrid, List, Search, ShieldX, UserCog, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
@@ -21,6 +21,7 @@ import {
   EmptyState,
   IconButton,
   InlineAlert,
+  MobilePageFrame,
   PageHeader,
   PageShell,
   PillSelect,
@@ -29,6 +30,8 @@ import {
   SelectionContextBar,
   SERVER_SEARCH_DEBOUNCE_MS,
   normalizeServerSearch,
+  useIsPhone,
+  type MobilePageBack,
   type SelectionAction,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
@@ -61,6 +64,7 @@ import {
 } from '@/lib/users-access'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { useAuthStore } from '@/stores/auth.store'
+import { useSetupBack } from '@/pages/settings/phone/shared'
 
 export default function PeopleSettingsPage() {
   const { t: translate, i18n } = useTranslation('settings')
@@ -70,6 +74,8 @@ export default function PeopleSettingsPage() {
   const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
+  const { t: tNav } = useTranslation('nav')
+  const back = useSetupBack(tNav('module.people'), '/people')
   const view = search.view === 'cards' ? 'cards' : 'list'
 
   // GET /users answers only a TenantAdmin
@@ -261,8 +267,7 @@ export default function PeopleSettingsPage() {
   const selecting = view === 'list' && selectedUsers.length > 0
 
   return (
-    <PageShell as="div" variant="settings" className="flex flex-col gap-5">
-      <h1 className="sr-only">{t('usersAccess.title')}</h1>
+    <AccessFrame title={t('usersAccess.title')} back={back}>
 
       <PageHeader
         mode="pagebar"
@@ -457,6 +462,24 @@ export default function PeopleSettingsPage() {
       {bulk?.action === 'disable' && (
         <BulkDisableDialog users={bulk.users} currentUserId={currentUserId} t={t} onClose={() => setBulk(null)} onDone={() => setSelected(new Set())} />
       )}
+    </AccessFrame>
+  )
+}
+
+/** Desktop: the settings page. Phone: a pushed screen with no module switch (spike Y-5). */
+function AccessFrame({ title, back, children }: { title: string; back: MobilePageBack; children: ReactNode }) {
+  const phone = useIsPhone()
+  if (phone) {
+    return (
+      <MobilePageFrame chrome="pushed" title={title} back={back}>
+        {children}
+      </MobilePageFrame>
+    )
+  }
+  return (
+    <PageShell as="div" variant="settings" className="flex flex-col gap-5">
+      <h1 className="sr-only">{title}</h1>
+      {children}
     </PageShell>
   )
 }

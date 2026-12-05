@@ -30,6 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
+  useNavigate: () => vi.fn(),
 }))
 vi.mock('@/stores/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }),

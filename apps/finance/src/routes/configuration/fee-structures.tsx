@@ -33,6 +33,7 @@ import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../components/shared/chip-styles'
+import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 
 
@@ -107,15 +108,14 @@ export default function FeeStructuresPage() {
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
   if (feesQuery.isError || invoicesQuery.isError) {
     return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
+      <SetupFrame title={k('title')}>
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
             <button type="button" className="font-semibold underline" onClick={() => { void feesQuery.refetch(); void invoicesQuery.refetch() }}>{k('empty.retry')}</button>
           </span>
         </InlineAlert>
-      </div>
+      </SetupFrame>
     )
   }
 
@@ -139,8 +139,7 @@ export default function FeeStructuresPage() {
   )
 
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
+    <SetupFrame title={k('title')}>
       <FeesBand
         view={view}
         search={search}
@@ -264,6 +263,6 @@ export default function FeeStructuresPage() {
           }}
         />
       )}
-    </div>
+    </SetupFrame>
   )
 }

@@ -69,6 +69,14 @@ export function useSheetNavigation(): SheetNavigation {
 
 export type SheetHeight = 'auto' | 'full'
 
+/**
+ * `default`: the cell-coloured sheet with the 40px handle.
+ * `grouped`: the phone experience's grouped sheet (#756 §6.5, §6.6): the
+ * grouped page background under inset cards, a 28px radius and the slim
+ * 36 × 5 grabber. The filter sheet and the account sheet use it.
+ */
+export type SheetAppearance = 'default' | 'grouped'
+
 export interface SheetProps {
   open: boolean
   /** Called on Esc, scrim tap, close button, or a dismissing swipe. */
@@ -89,6 +97,8 @@ export interface SheetProps {
    * @default 'auto'
    */
   height?: SheetHeight
+  /** @default 'default' */
+  appearance?: SheetAppearance
   /** Pinned footer below the scrolling body; clears the home indicator. */
   footer?: ReactNode
   /**
@@ -144,6 +154,7 @@ export function Sheet({
   icon,
   headerActions,
   height = 'auto',
+  appearance = 'default',
   footer,
   showCloseButton = true,
   closeLabel = 'Close',
@@ -208,6 +219,7 @@ export function Sheet({
             ref={panelRef}
             data-sheet=""
             data-height={height}
+            data-appearance={appearance === 'grouped' ? 'grouped' : undefined}
             className={cn('ef-sheet', className)}
           >
             {/* Grab zone: handle + header start a swipe-to-dismiss. */}

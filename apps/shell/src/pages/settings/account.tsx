@@ -32,12 +32,13 @@ import {
   SettingsCard,
   SettingsEyebrow,
   SettingsFrame,
+  SettingsFrameSkeleton,
   SettingsLine,
-  SettingsSkeleton,
   SettingsSplit,
   UnsavedChangesBar,
   WaitingOnBackend,
 } from '@/components/settings/SettingsShared'
+import { useSetupBack } from './phone/shared'
 import { usersService, type UpdateUserDto, type UserResponseDto } from '@/services/users.service'
 
 function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownName: string }) {
@@ -183,6 +184,7 @@ function AddressFields() {
 
 export default function AccountPage() {
   const { t } = useTranslation('settings')
+  const back = useSetupBack(t('root.back'), '/settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
   const { data: profile, isLoading, isError, refetch } = useCurrentUserProfile()
@@ -217,11 +219,11 @@ export default function AccountPage() {
     if (Object.keys(patch).length > 0) save.mutate(patch)
   }
 
-  if (isLoading) return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
+  if (isLoading) return <SettingsFrameSkeleton title={t('account.page.title')} back={back} />
 
   if (isError || !profile) {
     return (
-      <SettingsFrame title={t('account.page.title')}>
+      <SettingsFrame title={t('account.page.title')} back={back}>
         <SettingsCard title={t('account.error.loadTitle')} description={t('account.error.loadDescription')}>
           <Button variant="outline" className="self-start" onClick={() => void refetch()}>
             {t('common.tryAgain')}
@@ -232,7 +234,7 @@ export default function AccountPage() {
   }
 
   return (
-    <SettingsFrame title={t('account.page.title')} lead={t('account.page.lead')}>
+    <SettingsFrame title={t('account.page.title')} lead={t('account.page.lead')} back={back}>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4.5">
           <SettingsSplit rail={<ProfileRail profile={profile} shownName={shownName} />}>

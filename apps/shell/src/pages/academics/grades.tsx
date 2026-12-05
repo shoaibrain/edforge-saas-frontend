@@ -32,6 +32,7 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { cn } from '@/lib/utils'
 import { SettingsCard, SettingsEyebrow, SettingsLine, SettingsRow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { SchoolPageFrame, useSchoolPage } from '@/pages/settings/school/useSchoolPage'
+import { useSetupBack } from '@/pages/settings/phone/shared'
 import { useArchetype } from '@/lib/settings/archetype'
 import { gradeCodesFor } from '@/lib/settings/archetype-options'
 
@@ -69,9 +70,11 @@ function orderByCatalog(selected: Set<string>): string[] {
 
 export default function SchoolGradesPage() {
   const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
   const page = useSchoolPage()
+  const back = useSetupBack(tNav('module.academics'), '/academics')
   return (
-    <SchoolPageFrame page={page} title={t('schoolPages.grades.title')} lead={t('schoolPages.grades.lead')}>
+    <SchoolPageFrame page={page} back={back} title={t('schoolPages.grades.title')} lead={t('schoolPages.grades.lead')}>
       {(school, schoolId) => <GradeLevels key={schoolId} schoolId={schoolId} school={school} />}
     </SchoolPageFrame>
   )

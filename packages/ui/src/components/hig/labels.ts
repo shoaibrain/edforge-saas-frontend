@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next'
  */
 export interface HigLabels {
   back: string
+  /** The back of a setup page opened from the account sheet: "‹ Account". */
+  account: string
   close: string
   filters: string
   filtersCount: (count: number) => string
@@ -43,6 +45,7 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
   return useMemo(
     () => ({
       back: t('hig.back', { defaultValue: 'Back' }),
+      account: t('hig.account', { defaultValue: 'Account' }),
       close: t('hig.close', { defaultValue: 'Close' }),
       filters: t('hig.filters', { defaultValue: 'Filters' }),
       filtersCount: (count: number) => t('hig.filtersCount', { count, defaultValue: 'Filters · {{count}}' }),
