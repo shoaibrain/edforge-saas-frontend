@@ -16,6 +16,7 @@ import type { FilterGroup, FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
 import { isPartRefunded } from '../components/billing/payments-month/payment-view'
 import {
+  daysPastDue,
   invoiceMonthKey,
   isLate,
   isVoided,
@@ -113,27 +114,36 @@ export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): Fi
 // Invoices
 // ---------------------------------------------------------------------------
 
-type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'paid' | 'written_off'
+type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'over30' | 'paid' | 'written_off'
+
+/** Days past due after which an invoice counts as "more than 30 days" late, as the server's aging buckets do (31 and up). */
+const OVER_DAYS = 30
 
 /**
- * Status (Issued, Draft, Overdue, Paid; Written off when some invoice is, or
- * the link asks for it) · Month (the months with invoices due, one at a time).
- * Cancelled invoices are on no list (`isListed`), so they have no option.
+ * Status (Issued, Draft, Overdue, Paid; Overdue more than 30 days and Written
+ * off when some invoice is, or the link asks for it) · Month (the months with
+ * invoices due, one at a time). "More than 30 days" is the overview's Needs
+ * you row: an open invoice still owing, due more than 30 days before the
+ * school's today. Cancelled invoices are on no list (`isListed`), so they have
+ * no option.
  */
 export function invoiceGroups(
   t: T,
   args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string; value?: FilterValue },
 ): FilterGroup<Invoice>[] {
   const due = new Set(args.invoices.map((i) => invoiceMonthKey(i, 'due', args.calendar)))
-  const writtenOff = args.invoices.some((i) => i.status === 'written_off') || picked(args.value ?? {}, 'status').includes('written_off')
-  const statuses: InvoiceStatusOption[] = ['issued', 'draft', 'overdue', 'paid', ...(writtenOff ? (['written_off'] as const) : [])]
   const statusMatch: Record<InvoiceStatusOption, (i: Invoice) => boolean> = {
     issued: (i) => statusChip(i.status) === 'open' && !isLate(i, args.today),
     draft: (i) => i.status === 'draft',
     overdue: (i) => isLate(i, args.today),
+    over30: (i) => isLate(i, args.today) && daysPastDue(i.dueDate, args.today) > OVER_DAYS,
     paid: (i) => i.status === 'paid',
     written_off: (i) => i.status === 'written_off',
   }
+  const asked = picked(args.value ?? {}, 'status')
+  // The rarer statuses are offered when an invoice has them, or the link asks, so a link always shows its chip.
+  const offered = (s: InvoiceStatusOption) => asked.includes(s) || args.invoices.some(statusMatch[s])
+  const statuses: InvoiceStatusOption[] = ['issued', 'draft', 'overdue', ...(offered('over30') ? (['over30'] as const) : []), 'paid', ...(offered('written_off') ? (['written_off'] as const) : [])]
   return [
     {
       id: 'status',

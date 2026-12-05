@@ -17,6 +17,9 @@ import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/schoo
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import type * as AccountSheet from '@edforge/config/account-sheet'
 import en from '@edforge/i18n/locales/en/payments.json'
+import { applyFilters, decodeFilters, filterMatchers } from '@edforge/ui'
+import type { Invoice } from '@edforge/types'
+import { invoiceGroups } from '../../../lib/phone-list-filters'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -186,9 +189,44 @@ describe('PortraitOverview', () => {
     const rows = within(needs).getAllByRole('link')
     expect(rows.map((r) => r.textContent)).toEqual(['51 invoices overdue more than 30 days', '7 invoices not issued yet'])
     fireEvent.click(rows[0])
-    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:overdue' } })
+    expect(rows[0].getAttribute('href')).toBe('/finance/invoices?filters=status:over30')
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:over30' } })
     fireEvent.click(rows[1])
     expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:draft' } })
+  })
+
+  it('counts as many invoices more than 30 days late as its link then lists', () => {
+    // The year's invoices as Invoices loads them: 4 more than 30 days late, 10 from 1 to 30 days late, 3 not due.
+    const inv = (id: string, dueDate: string, status = 'issued') =>
+      ({ id, status, dueDate, issuedDate: '2026-07-01', amountDue: 100, grandTotal: 100, amountPaid: 0 }) as unknown as Invoice
+    const invoices = [
+      ...['2026-10-21', '2026-10-01', '2026-09-15', '2026-08-01'].map((d, n) => inv(`o${n}`, d, n === 1 ? 'partially_paid' : 'issued')),
+      ...Array.from({ length: 10 }, (_, n) => inv(`u${n}`, `2026-11-${String(12 + n).padStart(2, '0')}`)),
+      ...['2026-11-25', '2026-12-10', '2027-01-10'].map((d, n) => inv(`n${n}`, d)),
+    ]
+    // The server's buckets for the same invoices.
+    h.dashboard = {
+      data: {
+        ...SUMMARY,
+        agingReport: [
+          { label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 300 },
+          { label: '1-30 days', minDays: 1, maxDays: 30, count: 10, amount: 1000 },
+          { label: '31-60 days', minDays: 31, maxDays: 60, count: 2, amount: 200 },
+          { label: '61-90 days', minDays: 61, maxDays: 90, count: 1, amount: 100 },
+          { label: '90+ days', minDays: 91, maxDays: null, count: 1, amount: 100 },
+        ],
+      },
+      isError: false,
+      refetch: vi.fn(),
+    }
+    show()
+    const row = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')[0]
+    const count = Number(/^(\d+) invoices overdue more than 30 days$/.exec(row.textContent ?? '')?.[1])
+    expect(count).toBe(4)
+    fireEvent.click(row)
+    const { filters } = (h.navigate.mock.lastCall?.[0] as { search: { filters: string } }).search
+    const groups = invoiceGroups((k) => k, { invoices, months: [], calendar: 'ad', today: '2026-11-22', monthLabel: () => '' })
+    expect(applyFilters(invoices, decodeFilters(filters), filterMatchers(groups))).toHaveLength(count)
   })
 
   it("titles today's takings with the amount and lists today's three latest kept payments, each opening its receipt", () => {

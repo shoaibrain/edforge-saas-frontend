@@ -4512,6 +4512,7 @@
       "issued": "Issued",
       "draft": "Draft",
       "overdue": "Overdue",
+      "over30": "Overdue more than 30 days",
       "paid": "Paid",
       "written_off": "Written off",
       "month": "Month"
