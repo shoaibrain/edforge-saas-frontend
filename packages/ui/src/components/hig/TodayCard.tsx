@@ -220,7 +220,8 @@ function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingL
             <Icon strokeWidth={2.2} className="h-4.5 w-4.5" />
           </span>
         )}
-        {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold">{eyebrow}</Heading>}
+        {/* text-inherit: the base h2 rule would paint the label text-primary on the card's gradient or fill. */}
+        {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold text-inherit">{eyebrow}</Heading>}
       </div>
       <Figure className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Figure>
       <p className="m-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75 text-inherit">{subtitle}</p>
