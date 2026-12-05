@@ -53,6 +53,11 @@ function interpolate(template: string, options?: TranslateOptions): string {
   })
 }
 
+/** A key's English text whatever the active language: the bundled English strings. */
+export function englishText(key: string, options?: TranslateOptions): string {
+  return interpolate(lookupFallback(key, options) ?? key, options)
+}
+
 export function useAcademicsI18n() {
   const { t: rawT, i18n } = useTranslation('academics')
   const locale = normalizeLocaleCode(i18n.language) as LocaleCode

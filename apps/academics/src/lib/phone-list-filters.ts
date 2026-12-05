@@ -6,8 +6,12 @@
  *
  * What the API cannot answer yet is left out rather than faked:
  * - Students › Class runs on the server's one `gradeLevel`, so it is by
- *   grade and one at a time; Students › Status (Absent today, Fee overdue,
- *   Back today) needs per-student parameters the list endpoint lacks.
+ *   grade and one at a time; Students › Status runs on its one `status`
+ *   (Suspended, All; Active by default). Absent today, Fee overdue and Back
+ *   today need per-student parameters the list endpoint lacks.
+ * - A teacher's Students (A6) lists their classes' rosters, so Class is each
+ *   class and Status is Absent today, from the classes' marks for today.
+ *   Back today needs the day a student was last away.
  * - Classes (teacher) › Needs › Marks left needs a per-classroom marks count.
  */
 import type { ExamResponseDto } from '@aibrains/shared-types'
@@ -21,9 +25,18 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 export interface StudentLike {
   currentGradeLevel?: string | null
+  status?: string
 }
 
-/** Class: the school's grades, one at a time (the list filters on the server). */
+/**
+ * The Status choices the list endpoint can answer with its one `status`:
+ * Suspended, and All (no status). Active is the default and has no chip.
+ * Left spans four statuses (inactive, withdrawn, transferred, graduated), so
+ * it waits for the endpoint to take more than one.
+ */
+const STUDENT_STATUSES = ['suspended', 'all'] as const
+
+/** Class: the school's grades, one at a time · Status (the list filters on the server). */
 export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code: string) => string): FilterGroup<StudentLike>[] {
   return [
     {
@@ -33,14 +46,53 @@ export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code
       options: grades.map((g) => ({ value: g, label: gradeLabel(g) })),
       match: (s, grade) => (s.currentGradeLevel ?? '') === grade,
     },
+    {
+      id: 'status',
+      label: t('phoneLists.students.status'),
+      type: 'single',
+      options: STUDENT_STATUSES.map((v) => ({ value: v, label: t(`school.students.status.${v}`) })),
+      match: (s, status) => status === 'all' || s.status === status,
+    },
   ]
 }
 
-/** The server parameters a Students value asks for. */
-export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string } {
-  const v = value.class
-  const grade = Array.isArray(v) ? v[0] : v
-  return grade ? { gradeLevel: grade } : {}
+/** The Status a legacy `?status=` link asks for, as the phone's filter value; Active and the rest are the default. */
+export function legacyStudentStatus(status: string | undefined): string | undefined {
+  return (STUDENT_STATUSES as readonly string[]).includes(status ?? '') ? status : undefined
+}
+
+/** The server parameters a Students value asks for: the school's active students unless Status says otherwise. */
+export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string; status?: 'active' | 'suspended' } {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const grade = one(value.class)
+  const status = one(value.status)
+  return {
+    ...(grade ? { gradeLevel: grade } : {}),
+    ...(status === 'all' ? {} : { status: status === 'suspended' ? 'suspended' : 'active' }),
+  }
+}
+
+export interface TaughtStudentLike {
+  classId: string
+  absent: boolean
+}
+
+/** A teacher's Students: Class (each of their classes) · Status (Absent today, once a class has marks today). */
+export function teacherStudentGroups(t: T, classes: ReadonlyArray<{ id: string; label: string }>, marksToday: boolean): FilterGroup<TaughtStudentLike>[] {
+  return [
+    {
+      id: 'class',
+      label: t('phoneLists.students.class'),
+      options: classes.map((c) => ({ value: c.id, label: c.label })),
+      match: (s, id) => s.classId === id,
+    },
+    {
+      id: 'status',
+      label: t('phoneLists.students.status'),
+      options: marksToday ? [{ value: 'absent', label: t('phoneLists.students.absentToday') }] : [],
+      match: (s) => s.absent,
+    },
+  ]
 }
 
 // ---------------------------------------------------------------------------
@@ -55,20 +107,31 @@ export interface ClassRowLike {
   meetsToday: boolean
   /** Meets on a later day this week. */
   meetsLater: boolean
+  /** Due to take attendance today (the server's register policy); `meetsToday` when not given. */
+  due?: boolean
 }
 
 /**
- * When a classroom meets this week, from its timetable days (0 Sunday to 6
- * Saturday) and the school's weekday. A classroom saved with one period for
- * every day has no days and meets every day, as on the desktop list.
+ * A classroom's timetable days (0 Sunday to 6 Saturday): the days of its
+ * weekly meetings. A classroom saved with one period and no days meets in it
+ * on every school day, as the classroom page reads it (`meetingsOf`). With
+ * neither, its timetable is unset: it meets on no day the phone can name.
  */
+export function timetableDays(
+  section: { meetings?: ReadonlyArray<{ dayOfWeek: number }> | null; classPeriodId?: string | null },
+  schoolDays: readonly number[],
+): number[] {
+  if (section.meetings?.length) return [...new Set(section.meetings.map((m) => m.dayOfWeek))].sort((a, b) => a - b)
+  return section.classPeriodId ? [...schoolDays] : []
+}
+
+/** Whether a classroom with these timetable days (`timetableDays`) meets on the school's weekday, and later this week. */
 export function whenItMeets(days: readonly number[], weekday: number): Pick<ClassRowLike, 'meetsToday' | 'meetsLater'> {
-  if (days.length === 0) return { meetsToday: true, meetsLater: weekday < 6 }
   return { meetsToday: days.includes(weekday), meetsLater: days.some((d) => d > weekday) }
 }
 
-/** No one has marked a classroom that meets today. */
-const notTaken = (r: ClassRowLike) => r.recorded === 0 && r.meetsToday
+/** No one has marked a classroom due today. */
+const notTaken = (r: ClassRowLike) => r.recorded === 0 && (r.due ?? r.meetsToday)
 const taken = (r: ClassRowLike) => (r.recorded ?? 0) > 0
 
 /** Admin and principal: Attendance (Not taken, Taken) · Grade. */

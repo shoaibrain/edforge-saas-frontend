@@ -6,7 +6,8 @@
  */
 
 import { useMemo, useEffect, useRef } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { seedFrom, shellKeys } from '../lib/shell-cache'
 import { usePermission } from '@edforge/abac'
 import { retryTransient } from '@edforge/api-client/errors'
 import { addIsoDays, schoolToday, useSchoolToday } from '@edforge/date-utils'
@@ -98,8 +99,11 @@ export function useAcademicsOverview(
   const canViewEnrollment = usePermission('view', 'enrollment', schoolId ?? undefined)
 
   // Primary: unified dashboard overview endpoint (1 call instead of 3)
+  const client = useQueryClient()
   const dashboard = useQuery<DashboardOverviewResponse, Error>({
     queryKey: overviewKeys.dashboardOverview(schoolId!, academicYearId!, today),
+    // Today's read of the same overview, when the shell made it.
+    ...seedFrom<DashboardOverviewResponse>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
     queryFn: () => getDashboardOverview(schoolId!, academicYearId!, today),
     enabled,
     staleTime: 60 * 1000,

@@ -5,12 +5,16 @@
  *
  * Upright it is the one data view (#756 §6.5): the root title, the toolbar
  * pinned under the compact bar, the filter sheet with a live count, chips,
- * and "No students match these filters". The filters run on the server, so
- * the sheet counts a draft with one debounced total request.
+ * and "No students match these filters". The filters (Class, Status) run on
+ * the server, so the sheet counts a draft with one debounced total request.
  *
  * The desktop list drains every page and adds rates, rosters, families and
  * the duplicate scan for its checks band, export and bulk actions. A phone
  * budget rules that out (P6), so those stay on larger screens.
+ *
+ * Upright, a teacher (anyone who does not lead the school) sees their own
+ * classes instead (board A6, `TeacherStudents`); one who teaches no class
+ * sees this list.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
@@ -33,7 +37,7 @@ import {
   type FilterValue,
 } from '@edforge/ui'
 import { House, Plus, UserPlus } from 'lucide-react'
-import { useResourcePermissions } from '@edforge/abac'
+import { useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
 import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
@@ -42,17 +46,23 @@ import { useSchoolProfile } from '../../../hooks/useSchool'
 import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
+import { legacyStudentStatus, studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
 import { fullName } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
 import { FAMILY_LIST } from './phone/PhoneFamilies'
+import { TeacherStudents } from './phone/TeacherStudents'
 
 const PAGE = 25
-/** The phone list is the school's current students; waiting ones are under Records › Enrollments. */
-const STATUS = 'active' as const
 
 export function PhoneStudents() {
+  const portrait = useIsPhonePortrait()
+  const lead = useIsSchoolLead(useActiveSchoolId() || null)
+  return portrait && !lead ? <TeacherStudents fallback={<SchoolStudents />} /> : <SchoolStudents />
+}
+
+/** The school's students, server-paged. */
+function SchoolStudents() {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const router = useRouter()
@@ -72,19 +82,30 @@ export function PhoneStudents() {
   const waiting = useStudentTotal(schoolId, { status: 'pending' })
 
   const setSearch = (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
-  const value = useMemo(() => decodeFilters(search.filters), [search.filters])
+  // The school's active students by default; Status asks for suspended or every student. An old `?status=` link lands on it.
+  const legacyStatus = legacyStudentStatus(search.status)
+  const value = useMemo(() => {
+    const decoded = decodeFilters(search.filters)
+    return legacyStatus && decoded.status === undefined ? { ...decoded, status: legacyStatus } : decoded
+  }, [search.filters, legacyStatus])
   const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => gradeName(code, t)), [t, gradeCodes])
-  const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next) }))
-  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v), status: STATUS })
+  const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next), status: undefined }))
+  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v) })
 
-  const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE })
+  // A class in the link is only offered once the grades are known: until then the list waits, rather than reading every student first.
+  const held = value.class !== undefined && (profile.isLoading || grades.isLoading)
+  const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE, enabled: !held })
   const students = useMemo(() => (list.data?.pages ?? []).flatMap((p) => p.items), [list.data])
   const total = list.data?.pages[0]?.total
 
-  // The sheet's live count: the applied value reuses the list's total; a draft asks once per pause.
+  // The sheet's live count: the applied value reuses the list's total; a draft asks once per pause, once the pause has caught up with it.
   const [draft, setDraft] = useState<FilterValue>({})
   const settled = useDebounce(draft, 300)
-  const draftTotal = useStudentTotal(schoolId, serverFilters(settled), { enabled: filters.open && !sameFilters(settled, filters.value) })
+  const draftTotal = useStudentTotal(schoolId, serverFilters(settled), { enabled: filters.open && sameFilters(settled, draft) && !sameFilters(settled, filters.value) })
+  const openSheet = () => {
+    setDraft(filters.value)
+    filters.openSheet()
+  }
   const resultCount = (d: Readonly<FilterValue>) =>
     sameFilters(d, filters.value) ? total ?? undefined : sameFilters(d, settled) && !draftTotal.isFetching ? draftTotal.data ?? undefined : undefined
 
@@ -110,7 +131,7 @@ export function PhoneStudents() {
   const familyCount = families.data ? `${formatNumber(families.data.items.length)}${families.data.hasMore ? '+' : ''}` : undefined
   const gradeLabel = (code: string) => (code ? gradeName(code, t) : t('studentsModule.phone.noGrade'))
 
-  const state = list.isLoading ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
+  const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
   const listName = t('phoneLists.students.list')
 
@@ -133,7 +154,7 @@ export function PhoneStudents() {
           onSearch={(q) => setSearch({ q: q || undefined })}
           chips={filters.chips}
           onRemoveChip={filters.remove}
-          onOpenFilters={filters.openSheet}
+          onOpenFilters={openSheet}
         />
       }
     >
@@ -150,7 +171,7 @@ export function PhoneStudents() {
         <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentsModule.phone.total', { count: total, value: formatNumber(total) })}</p>
       )}
       {state === 'empty' && narrowed ? (
-        <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined })} />
+        <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined, status: undefined })} />
       ) : state !== 'ready' ? (
         <MobileCardList
           items={[]}

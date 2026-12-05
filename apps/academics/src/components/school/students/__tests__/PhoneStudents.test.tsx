@@ -1,9 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * Students on a phone: one server-paged list grouped by grade, and the one
- * data view (#756 §6.5, P4): the toolbar, the Class filter in the sheet with
- * a live count from one debounced total request, chips, and the honest
- * filtered-empty state.
+ * data view (#756 §6.5, P4): the toolbar, the Class and Status filters in the
+ * sheet with a live count from one debounced total request, chips, and the
+ * honest filtered-empty state.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -14,6 +14,7 @@ import { PhoneStudents } from '../PhoneStudents'
 
 let search: Record<string, unknown> = {}
 let enabledGradeLevels: string[] | undefined
+let profileLoading = false
 const navigate = vi.fn()
 const useStudents = vi.fn()
 const useStudentTotal = vi.fn()
@@ -27,10 +28,11 @@ vi.mock('@tanstack/react-router', () => ({
     }),
   }),
 }))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }) }))
+// A school lead: a teacher's own classes are TeacherStudents.test.tsx.
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }), useIsSchoolLead: () => true }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
-vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => ({ data: { enabledGradeLevels } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => (profileLoading ? { data: undefined, isLoading: true } : { data: { enabledGradeLevels }, isLoading: false }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (o: unknown) => useStudents(o),
   useStudentTotal: (...a: unknown[]) => useStudentTotal(...a),
@@ -62,6 +64,7 @@ describe('Students on a phone', () => {
     setPhone()
     search = {}
     enabledGradeLevels = undefined
+    profileLoading = false
     useStudents.mockReturnValue(page([student('1', 'Asha', '5'), student('2', 'Bina', '5'), student('3', 'Chandra', '6')], 42))
     // Waiting enrolments: 3. A draft of Grade 6: 7.
     useStudentTotal.mockImplementation((_school: string, f: { status?: string; gradeLevel?: string }) => ({
@@ -115,7 +118,7 @@ describe('Students on a phone', () => {
     expect(navigate).not.toHaveBeenCalled()
     await user.click(within(sheet).getByRole('button', { name: 'Show 7 results' }))
     expect(navigate).toHaveBeenCalledTimes(1)
-    expect(wrote()).toEqual({ filters: 'class:6' })
+    expect(wrote()).toEqual({ filters: 'class:6', status: undefined })
   })
 
   it('runs an applied class on the server, shows it as a chip, and the chip takes it off', async () => {
@@ -125,7 +128,48 @@ describe('Students on a phone', () => {
     expect(useStudents).toHaveBeenCalledWith(expect.objectContaining({ filters: { gradeLevel: '6', status: 'active' } }))
     expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove filter Grade 6' }))
-    expect(wrote()).toEqual({ filters: undefined })
+    expect(wrote()).toEqual({ filters: undefined, status: undefined })
+  })
+
+  it('finds suspended students: Status runs on the server, an old ?status= link lands on it, and Active has no chip', async () => {
+    search = { status: 'suspended' }
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { status: 'suspended' } }))
+    await user.click(screen.getByRole('button', { name: 'Remove filter Suspended' }))
+    // Back to the default, and the old parameter goes with it.
+    expect(wrote()).toEqual({ filters: undefined, status: undefined })
+    await user.click(screen.getByRole('button', { name: /^Filters/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('radiogroup', { name: 'Status' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Suspended', 'All'])
+  })
+
+  it('All lists every student: no status is sent', () => {
+    search = { filters: 'status:all' }
+    render(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ filters: {} }))
+    expect(screen.getByRole('button', { name: 'Remove filter All' })).toBeInTheDocument()
+  })
+
+  it('holds the list until the grades are known when the link names a class, so it never reads every student first', () => {
+    search = { filters: 'class:6' }
+    profileLoading = true
+    const { rerender } = render(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+    profileLoading = false
+    rerender(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, filters: { gradeLevel: '6', status: 'active' } }))
+  })
+
+  it('opening the sheet on an applied class asks for no other total', async () => {
+    search = { filters: 'class:6' }
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    await user.click(screen.getByRole('button', { name: 'Filters, 1 on' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(sheet).getByRole('button', { name: 'Show 42 results' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 400))
+    expect(useStudentTotal).not.toHaveBeenCalledWith('school-1', expect.anything(), { enabled: true })
   })
 
   it('says so when the filters leave nothing, and Clear filters clears the search too', async () => {
@@ -135,7 +179,7 @@ describe('Students on a phone', () => {
     render(<PhoneStudents />)
     expect(screen.getByText('No students match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(wrote()).toEqual({ q: undefined, filters: undefined })
+    expect(wrote()).toEqual({ q: undefined, filters: undefined, status: undefined })
   })
 
   it('an empty school is not a filtered list', () => {
