@@ -36,6 +36,7 @@ import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import type { MarkSheet, MarkChip } from './useMarkSheet'
 import { MarkPartsSheet } from './MarkPartsSheet'
+import { scrollToField } from './scroll-to-field'
 
 type Segment = Extract<MarkChip, 'todo' | 'done' | 'check'>
 const SEGMENTS: Segment[] = ['todo', 'done', 'check']
@@ -98,7 +99,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
     }
     const el = fieldFor(next.e.enrollmentId)
     el?.focus()
-    el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    scrollToField(el)
   }
 
   const pickPaper = (v: string) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); sheet.setChip('todo') })

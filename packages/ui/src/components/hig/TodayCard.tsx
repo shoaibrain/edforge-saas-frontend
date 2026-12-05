@@ -223,14 +223,7 @@ function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingL
         {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold">{eyebrow}</Heading>}
       </div>
       <Figure className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Figure>
-      <p
-        className={cn(
-          'm-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75',
-          brand ? 'text-[rgb(var(--text-on-accent)/0.88)]' : 'text-inherit',
-        )}
-      >
-        {subtitle}
-      </p>
+      <p className="m-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75 text-inherit">{subtitle}</p>
       {action && <TodayDeckButton action={action} variant={variant} />}
     </section>
   )

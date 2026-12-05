@@ -283,7 +283,7 @@ export function ListRow({
           >
             {title}
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote">{subtitle}</span>}
+          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
           {disabled && disabledReason && (
             <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
           )}
