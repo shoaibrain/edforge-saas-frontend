@@ -200,12 +200,8 @@ describe('deriveDock badges', () => {
   })
 
   it('the active place never carries its badge', () => {
-    expect(badges(dock('/academics/classrooms', 'admin', {}, counts))).toEqual({
-      'academics:overview': 0,
-      'academics:students': 0,
-      'academics:classes': 0,
-      'academics:exams': 1,
-    })
+    expect(badges(dock('/academics', 'admin', {}, counts))['academics:classes']).toBe(4)
+    expect(badges(dock('/academics/classrooms', 'admin', {}, counts))['academics:classes']).toBe(0)
     expect(badges(dock('/people', 'admin', {}, counts))['people:staff']).toBe(6)
     expect(badges(dock('/people/staff', 'admin', {}, counts))['people:staff']).toBe(0)
   })
@@ -218,14 +214,44 @@ describe('deriveDock badges', () => {
   it('a teacher sees their own classes not marked on Classes', () => {
     expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0 })
   })
+})
 
-  it('Finance and Invoices take their counts on Level 2', () => {
-    expect(badges(dock('/finance', 'admin', {}, counts))).toEqual({
-      'finance:overview': 0,
-      'finance:payments': 0,
-      'finance:invoices': 2,
-      'finance:accounts': 9,
-    })
+describe('deriveDock badges: one figure per module on both levels (§4.5, #777 QA P-1, P-2)', () => {
+  const badges = (model: DockModel) => Object.fromEntries(('places' in model ? model.places : []).map((p) => [p.id, p.badge]))
+  const level1 = (counts: DockCounts) => badges(dock('/home', 'principal', {}, counts))
+  const level2 = (path: string, counts: DockCounts) => badges(dock(path, 'principal', {}, counts))
+
+  it('the lead item moves to its place on Level 2, and no other place in the module carries one', () => {
+    const counts = { classesNotMarked: 4, examsToPublish: 10 }
+    expect(level1(counts).academics).toBe(4)
+    expect(level2('/academics', counts)).toEqual({ 'academics:overview': 0, 'academics:students': 0, 'academics:classes': 4, 'academics:exams': 0 })
+  })
+
+  it('with every class marked, the next item leads on both levels', () => {
+    const counts = { classesNotMarked: 0, examsToPublish: 10 }
+    expect(level1(counts).academics).toBe(10)
+    expect(level2('/academics', counts)).toEqual({ 'academics:overview': 0, 'academics:students': 0, 'academics:classes': 0, 'academics:exams': 10 })
+  })
+
+  it('a lead item the shell cannot know yet leaves the module with no badge on either level, not the next item', () => {
+    const counts = { examsToPublish: 10 }
+    expect(level1(counts).academics).toBe(0)
+    expect(Object.values(level2('/academics', counts)).every((n) => n === 0)).toBe(true)
+  })
+
+  it('a place the role may not open is passed over', () => {
+    const allowed = new Set(dockNavGroups('principal').flatMap((g) => g.items.map((i) => i.id)).filter((id) => id !== 'academics:classes'))
+    expect(badges(dock('/home', 'principal', {}, { examsToPublish: 10 }, { allowed })).academics).toBe(10)
+  })
+
+  it('Finance: accounts overdue more than 30 days has no source yet, so neither level shows draft invoices instead', () => {
+    const counts = { invoicesToIssue: 213 }
+    expect(level1(counts).finance).toBe(0)
+    expect(Object.values(level2('/finance', counts)).every((n) => n === 0)).toBe(true)
+    // Once the count exists, Accounts leads, then drafts once nobody is overdue.
+    expect(level2('/finance', { accountsOverdue30: 9, invoicesToIssue: 213 })).toMatchObject({ 'finance:accounts': 9, 'finance:invoices': 0 })
+    expect(level2('/finance', { accountsOverdue30: 0, invoicesToIssue: 213 })).toMatchObject({ 'finance:accounts': 0, 'finance:invoices': 213 })
+    expect(level1({ accountsOverdue30: 0, invoicesToIssue: 213 }).finance).toBe(213)
   })
 })
 

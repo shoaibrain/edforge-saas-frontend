@@ -27,12 +27,12 @@ import {
   useTodayAttendanceDetail,
 } from '../../../hooks/useHomeData'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
-import { useSchoolConfiguration, useSettings, useTenant } from '../../../lib/shell-context'
+import { useSettings } from '../../../lib/shell-context'
+import { useAttendanceMode } from '../../../hooks/useAttendanceMode'
 import { classroomName } from '../../../services/home.service'
 import type { PhonePersona } from '../../../lib/phone-persona'
 import {
   attendanceCard,
-  attendanceMode,
   classesLeft,
   needsYouRows,
   overdueInvoices,
@@ -68,13 +68,6 @@ function TodayBody({ cards, settled, needs, day, abilities }: TodayContent & { a
 }
 
 const NO_SETUP: DeckAbilities = { setUpYear: false, setUpClasses: false }
-
-/** The school's attendance policy, read with the first wave: the school's own setting, else its archetype's default. */
-function useAttendanceMode() {
-  const config = useSchoolConfiguration() as { attendancePolicy?: unknown } | null
-  const { archetype } = useTenant()
-  return attendanceMode(config?.attendancePolicy, archetype)
-}
 
 /** The principal and the admin (T1, T2). */
 function LeaderToday({ persona, schoolId }: { persona: 'admin' | 'principal'; schoolId: string }) {
