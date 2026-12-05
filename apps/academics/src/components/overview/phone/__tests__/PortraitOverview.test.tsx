@@ -45,8 +45,8 @@ const classes = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('../../../school/classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => classes.current }))
 const overview = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => overview.current }))
-const exams = vi.hoisted(() => ({ current: undefined as unknown }))
-vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: exams.current }) }))
+const exams = vi.hoisted(() => ({ current: undefined as unknown, isLoading: false, isError: false }))
+vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: exams.current, isLoading: exams.isLoading, isError: exams.isError }) }))
 vi.mock('../../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     isLoading: false,
@@ -91,7 +91,9 @@ describe('Academics overview on an upright phone (A1)', () => {
     vi.clearAllMocks()
     setPhone()
     classes.current = baseClasses
-    overview.current = { totalEnrolled: 610, enrollmentByGradeLevel: { NUR: 20, '6': 70, '9': 33, '10': 40 } }
+    overview.current = { totalEnrolled: 610, enrollmentByGradeLevel: { NUR: 20, '6': 70, '9': 33, '10': 40 }, isLoading: false }
+    exams.isLoading = false
+    exams.isError = false
     exams.current = {
       items: [
         { examId: 'e1', status: 'closed', resultGenerationStatus: 'generated' },
@@ -139,12 +141,30 @@ describe('Academics overview on an upright phone (A1)', () => {
 
   it('says nothing it does not know: no figures before the reads, no grades before the day', () => {
     classes.current = { ...baseClasses, dayKnown: false, loading: true, byGrade: undefined }
-    overview.current = { totalEnrolled: null, enrollmentByGradeLevel: null }
+    overview.current = { totalEnrolled: null, enrollmentByGradeLevel: null, isLoading: true }
     exams.current = undefined
+    exams.isLoading = true
     render(<PortraitOverview />)
     expect(screen.queryByText('0')).not.toBeInTheDocument()
+    // Still reading: no dash either.
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
     expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Attendance by grade' })).not.toBeInTheDocument()
+  })
+
+  it('says a figure it cannot know is not available, rather than waiting for ever', () => {
+    // No enrolment:view, or the dashboard and its fallback failed: read, and no figure.
+    overview.current = { totalEnrolled: null, enrollmentByGradeLevel: null, isLoading: false }
+    // The year's exams were refused.
+    exams.current = undefined
+    exams.isError = true
+    render(<PortraitOverview />)
+    for (const name of [/Students/, /Exams/]) {
+      const tile = screen.getByRole('link', { name })
+      expect(within(tile).getByText('—')).toBeInTheDocument()
+      expect(within(tile).getByText('Not available')).toBeInTheDocument()
+    }
+    expect(within(screen.getByRole('link', { name: /Exams/ })).queryByText(/results ready/)).not.toBeInTheDocument()
   })
 
   it('on a day the school is closed, lists no grade as not taken', () => {

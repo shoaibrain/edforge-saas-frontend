@@ -10,7 +10,9 @@
  * reads where the shell made them: the year's classrooms and courses, the
  * day's attendance overview (`usePhoneClasses`); the dashboard overview's
  * enrolment; the year's exams; the school's grades. Each figure shows only
- * what its read returns: no zero stands in for a figure not yet known.
+ * what its read returns: a quiet bar while it is being read, a dash once it
+ * cannot be known (no permission, or the read failed), and no zero standing
+ * in for either.
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
@@ -32,6 +34,16 @@ import { gradeName } from '../../school/curriculum/labels'
 /** A figure still being read: a quiet bar, never a zero. */
 function Pending() {
   return <span aria-hidden="true" className="inline-block h-6 w-12 rounded-md bg-[rgb(var(--track))] align-middle" />
+}
+
+/** A figure that cannot be known: a dash, said as "Not available". */
+function Unknown({ label }: { label: string }) {
+  return (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{label}</span>
+    </>
+  )
 }
 
 export function PortraitOverview() {
@@ -75,6 +87,10 @@ export function PortraitOverview() {
   }
 
   const n = (v: number) => formatNumber(v)
+  const unknown = <Unknown label={k('unavailable')} />
+  // Until the year is known the reads that need it have not started: still pending.
+  const studentsFigure = overview.totalEnrolled !== null ? n(overview.totalEnrolled) : classes.yearsLoading || overview.isLoading ? <Pending /> : unknown
+  const examsFigure = ready !== null ? n(ready) : classes.yearsLoading || exams.isLoading ? <Pending /> : unknown
   const notMarked = classes.dayKnown ? classesByDay(classes.sections).notMarked.length : null
   const classesNote: { note?: ReactNode; tone?: 'warning' } =
     notMarked === null || !classes.schoolDay || classes.sections.length === 0
@@ -91,7 +107,7 @@ export function PortraitOverview() {
             tone="violet"
             icon={GraduationCap}
             label={k('students')}
-            figure={overview.totalEnrolled !== null ? n(overview.totalEnrolled) : <Pending />}
+            figure={studentsFigure}
             {...link('/students')}
           />
         )}
@@ -109,7 +125,7 @@ export function PortraitOverview() {
             tone="blue"
             icon={ClipboardCheck}
             label={k('exams')}
-            figure={ready !== null ? n(ready) : <Pending />}
+            figure={examsFigure}
             note={ready !== null ? k('resultsReady', { count: ready }) : undefined}
             noteTone={ready ? 'info' : undefined}
             {...link('/exams')}
