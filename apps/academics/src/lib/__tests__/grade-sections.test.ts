@@ -37,6 +37,31 @@ describe('sectionLetter', () => {
   it('does not split a two-digit grade', () => {
     expect(sectionLetter('10A', '1')).toBe('10A')
   })
+
+  // The grade's display names, as the curriculum labels give them in en and ne.
+  const NAMES: Record<string, string[]> = { NUR: ['Nursery', 'नर्सरी'], LKG: ['Lower KG', 'एलकेजी'], UKG: ['Upper KG', 'युकेजी'] }
+  it.each([
+    ['Nursery A', 'NUR', 'A'],
+    ['NUR A', 'NUR', 'A'],
+    ['नर्सरी A', 'NUR', 'A'],
+    ['Lower KG B', 'LKG', 'B'],
+    ['LKG B', 'LKG', 'B'],
+    ['एलकेजी B', 'LKG', 'B'],
+    ['Upper KG - A', 'UKG', 'A'],
+    ['UKG Section A', 'UKG', 'A'],
+    ['युकेजी A', 'UKG', 'A'],
+  ])('a pre-primary section written with the grade’s name or code: %s in %s → %s', (identifier, grade, letter) => {
+    expect(sectionLetter(identifier, grade, '', NAMES[grade])).toBe(letter)
+  })
+
+  it('puts a section written with the grade’s name and one written with its code together', () => {
+    const out = gradeSections(
+      [row({ id: 'n1', grade: 'NUR', identifier: 'Nursery A', subject: 'English' }), row({ id: 'n2', grade: 'NUR', identifier: 'NUR A', subject: 'Maths' })],
+      rank,
+      (g) => NAMES[g] ?? [],
+    )
+    expect(out.map((s) => [s.key, s.classroomIds])).toEqual([['NUR|A', ['n1', 'n2']]])
+  })
 })
 
 describe('dayState', () => {
@@ -123,9 +148,8 @@ describe('gradeSections', () => {
 })
 
 describe('attendanceByGrade', () => {
-  const sections = gradeSections([row({ id: 'a', grade: '9', recorded: 0 })], rank)
-
   it('is the share present among the students marked, and "Not taken" with no marks, never 0 %', () => {
+    const due = gradeSections([row({ id: 'a', grade: '9', recorded: 0 }), row({ id: 'b', grade: '6', recorded: 0 }), row({ id: 'c', grade: '1', recorded: 0 })], rank)
     const out = attendanceByGrade({
       grades: ['Nursery', '1', '4', '6', '9'],
       enrolled: { Nursery: 20, '1': 30, '4': 25, '6': 35, '9': 33 },
@@ -135,7 +159,7 @@ describe('attendanceByGrade', () => {
         '4': { total: 25, present: 10, absent: 2, rate: 40 },
         '6': { total: 35, present: 0, absent: 0, rate: 0 },
       },
-      sections,
+      sections: due,
       schoolDay: true,
     })
     expect(out).toEqual([
@@ -156,6 +180,18 @@ describe('attendanceByGrade', () => {
       schoolDay: true,
     })
     expect(out.map((g) => (g.state === 'rate' ? g.rate : null))).toEqual([99, 1])
+  })
+
+  it('says "Not taken" only for a grade with a section due today; one with nothing due has no figure', () => {
+    const out = attendanceByGrade({
+      grades: ['4', '6', '9'],
+      enrolled: { '4': 25, '6': 35, '9': 33 },
+      byGrade: {},
+      // Grade 6's only classroom is not due today; grade 4 has no classroom at all.
+      sections: gradeSections([row({ id: 'a', grade: '9', recorded: 0 }), row({ id: 'b', grade: '6', recorded: 0, due: false })], rank),
+      schoolDay: true,
+    })
+    expect(out).toEqual([{ grade: '9', state: 'notTaken' }])
   })
 
   it('says nothing of unmarked grades on a day the school is closed', () => {

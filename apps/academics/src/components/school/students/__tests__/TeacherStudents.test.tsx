@@ -79,6 +79,7 @@ const TAUGHT: PhoneClasses = {
   staffId: 'staff-me',
   staffLoading: false,
   loading: false,
+  error: false,
   yearsLoading: false,
   hasYear: true,
 }

@@ -121,7 +121,7 @@ export function useSections({
 export function useAllSchoolSections(
   schoolId: string,
   academicYearId: string | undefined,
-): { sections: SectionResponseDto[]; isLoading: boolean } {
+): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean } {
   const query = useSections({
     schoolId,
     filters: { academicYearId, isActive: true },
@@ -132,7 +132,7 @@ export function useAllSchoolSections(
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage }
+  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage, isError: query.isError }
 }
 
 /**

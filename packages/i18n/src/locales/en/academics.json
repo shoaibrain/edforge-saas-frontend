@@ -1739,7 +1739,8 @@
         "rate": "{{value}}%",
         "gradeRate": "{{grade}}: {{rate}}% present",
         "gradeNotTaken": "{{grade}}: attendance not taken",
-        "setup": "School year, periods, grades and rooms are set up in Settings"
+        "setup": "School year, periods, grades and rooms are set up in Settings",
+        "unavailable": "Not available"
       }
     }
   },
