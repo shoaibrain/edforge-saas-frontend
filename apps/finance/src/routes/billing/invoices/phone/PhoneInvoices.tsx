@@ -16,6 +16,8 @@
  * F3): the invoice knows its due date, so the whole balance is overdue.
  */
 import { carryName } from '@edforge/config/carried-name'
+import { navigateApp } from '@edforge/config/school-context-channel'
+import { useIsSchoolAccountant } from '@edforge/abac'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -64,6 +66,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const { label: labelOf } = useYearLabel()
   const portrait = useIsPhonePortrait()
+  // Upright, Invoices is a Finance place for a leader but not for the accountant: Today opens it
+  // pushed, so their page goes back to Today, as their dock does (#777 QA A-2).
+  const pushedFromToday = useIsSchoolAccountant(schoolId) && portrait
 
   const set = (patch: Partial<InvoicesSearch>) =>
     void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
@@ -131,9 +136,13 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        chrome={portrait ? 'root' : 'pushed'}
+        chrome={portrait && !pushedFromToday ? 'root' : 'pushed'}
         title={t('invoices.title')}
-        back={{ label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }}
+        back={
+          pushedFromToday
+            ? { label: k('backToday'), href: '/home', onPress: () => navigateApp('/home') }
+            : { label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }
+        }
         subtitle={portrait ? undefined : summary}
         accessory={
           <ListToolbar

@@ -44,3 +44,6 @@ export { isConcessionApprover, useIsConcessionApprover, useIsTenantAdmin } from 
 
 // School-wide reads kept to TenantAdmin and the school's Principal or VicePrincipal
 export { isSchoolLead, useIsSchoolLead } from './school-lead'
+
+// The phone's accountant persona, for a remote laying out a screen the way the shell's dock does
+export { isSchoolAccountant, useIsSchoolAccountant } from './school-accountant'

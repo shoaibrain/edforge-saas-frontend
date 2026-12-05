@@ -1651,6 +1651,7 @@
   "invoicesMonth": {
     "phone": {
       "back": "Finance",
+      "backToday": "Today",
       "dueIn": "Due in {{month}}",
       "allYear": "All of {{year}}",
       "changeMonth": "Change month, now {{month}}",

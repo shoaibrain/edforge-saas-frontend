@@ -1651,6 +1651,7 @@
   "invoicesMonth": {
     "phone": {
       "back": "वित्त",
+      "backToday": "आज",
       "dueIn": "{{month}} मा तिर्नुपर्ने",
       "allYear": "पूरै {{year}}",
       "changeMonth": "महिना बदल्नुहोस्, अहिले {{month}}",

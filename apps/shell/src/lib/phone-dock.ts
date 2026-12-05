@@ -7,8 +7,9 @@
  * Level 2 (`module`): inside Academics, Finance or People, for the admin and
  * principal: the lead circle (to Today; hold it for the module switcher) and
  * the module's four places.
- * Pushed (`pushed`): a record or setup screen: the lead circle goes back, and
- * the screen's own action (published by MobilePageFrame) fills the rest.
+ * Pushed (`pushed`): a record or setup screen, and the accountant's Invoices:
+ * the lead circle goes back, and the screen's own action (published by
+ * MobilePageFrame) fills the rest.
  * Hidden: task screens (`isTaskScreen`), the open keyboard, or a screen that
  * asks.
  */
@@ -166,6 +167,9 @@ export function pushedParent(pathname: string): string | null {
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
 }
 
+/** The accountant's Invoices: a screen pushed from Today, not a place in their dock. */
+const ACCOUNTANT_INVOICES = '/finance/invoices'
+
 function allowedBy(env: DockEnv) {
   return (def: PlaceDef) => !env.allowed || env.allowed.has(def.id)
 }
@@ -197,6 +201,8 @@ export function deriveDock(
   const parent = pushedParent(path)
   if (parent) return { level: 'pushed', parent }
   if (!persona) return { level: 'portal' }
+  // Invoices is not one of the accountant's places: Today's "invoices not issued yet" opens it pushed (#777 QA A-2).
+  if (persona === 'accountant' && path === ACCOUNTANT_INVOICES) return { level: 'pushed', parent: TODAY.href }
 
   const allowed = allowedBy(env)
   const lead = persona === 'admin' || persona === 'principal'
