@@ -58,10 +58,13 @@ const room = (sectionId: string, courseId: string, sectionName: string, courseNa
   meetings: meetings.map(([dayOfWeek, classPeriodId]) => ({ dayOfWeek, classPeriodId })),
   ...extra,
 })
+// Classrooms a test adds to the school's.
+const more = vi.hoisted(() => ({ rooms: [] as object[] }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({
     isLoading: false,
     sections: [
+      ...more.rooms,
       room('sci-7a', 'sci7', 'Science 7A', 'Science', '7A', ['staff-1', 'Teacher One'], [[2, 'p1']], { currentEnrollment: 34 }),
       room('math-7a', 'math7', 'Maths 7A', 'Maths', 'A', ['staff-me', 'Teacher Me'], [[2, 'p1']], { roomNumber: '12' }),
       room('reg-6b', 'c6', 'Class 6 B', 'Class 6', 'B', ['staff-3', 'Teacher Three'], [[2, 'p1']], { keepsDailyRegister: true }),
@@ -79,6 +82,7 @@ vi.mock('../../../../hooks/useCourses', () => ({
       { courseId: 'c6', gradeLevels: ['6'] },
       { courseId: 'sci9', gradeLevels: ['9'] },
       { courseId: 'm8', gradeLevels: ['8'] },
+      { courseId: 'en10', gradeLevels: ['10'] },
     ],
   }),
 }))
@@ -119,6 +123,7 @@ describe('Classes on an upright phone', () => {
     setPhone()
     search = {}
     day.instructional = true
+    more.rooms = []
   })
   afterEach(() => resetViewport())
 
@@ -210,6 +215,17 @@ describe('Classes on an upright phone', () => {
     expect(within(week).getByRole('link', { name: /Class 9 B · Science/ })).toHaveTextContent('Mon, Wed')
     // Only their own classes.
     expect(screen.queryByText(/6 B/)).not.toBeInTheDocument()
+  })
+
+  it('a teacher’s Rest of the week shows only that group: a class that meets every day stays under Today (#777 T-1)', async () => {
+    // English 10A meets every school day, today included.
+    more.rooms = [room('en-10a', 'en10', 'English 10A', 'English', '10A', ['staff-me', 'Teacher Me'], [0, 1, 2, 3, 4, 5].map((d) => [d, 'p1'] as [number, string]))]
+    search = { filters: 'when:week' }
+    show(TEACHER)
+    const week = await screen.findByRole('region', { name: 'Rest of the week' })
+    expect(within(week).getAllByRole('link').map((r) => r.querySelector('span span')?.textContent)).toEqual(['Class 9 B · Science'])
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Class 10 A/)).not.toBeInTheDocument()
   })
 
   it('a teacher filters by When and Needs', async () => {

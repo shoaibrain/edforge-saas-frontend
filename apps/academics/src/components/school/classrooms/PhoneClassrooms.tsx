@@ -91,7 +91,7 @@ export function PhoneClassrooms() {
   const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows
   const gradesHere = useMemo(() => sortGradeCodes([...new Set(items.map((r) => r.grade).filter(Boolean))]), [items])
   const groupsDef = useMemo<FilterGroup<ClassRowLike>[]>(
-    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => digits(gradeName(g, t))) : classTeacherGroups(t, items)),
+    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => digits(gradeName(g, t))) : classTeacherGroups(t, items, view === 'mine')),
     [lead, view, t, items, gradesHere, digits],
   )
   const set = (patch: Partial<ClassroomsModuleSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
