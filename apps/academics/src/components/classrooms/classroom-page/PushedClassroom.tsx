@@ -158,6 +158,8 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
               <Value warn>{t('classrooms.pushed.notTaken')}</Value>
             ) : glance.taken && glance.presentToday !== undefined ? (
               <Value>{t('classrooms.pushed.present', { present: n(glance.presentToday), total: n(count) })}</Value>
+            ) : glance.attendanceFailed ? (
+              <Value>—</Value>
             ) : (
               <Pending />
             )

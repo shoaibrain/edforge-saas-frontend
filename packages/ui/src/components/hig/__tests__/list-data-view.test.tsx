@@ -107,6 +107,23 @@ describe('filter groups and the URL', () => {
     expect(result.current.on).toBe(false)
     expect(result.current.filter(KIDS)).toHaveLength(4)
   })
+
+  it('a search that narrows an applied option out of its group keeps the option, its chip and its filter', () => {
+    const onChange = vi.fn()
+    const classOnly = (options: FilterGroup<Kid>['options']) => [{ ...GROUPS[0], options }]
+    const { result, rerender } = renderHook(({ groups, value }: { groups: FilterGroup<Kid>[]; value: FilterValue }) => useListFilters(groups, value, onChange), {
+      initialProps: { groups: classOnly(GROUPS[0].options), value: { class: ['7A'] } as FilterValue },
+    })
+    expect(result.current.chips.map((c) => c.label)).toEqual(['Grade 7 A'])
+    // The search leaves only 7 B rows, so the list offers no Class options at all.
+    rerender({ groups: classOnly([]), value: { class: ['7A'] } })
+    expect(result.current.value).toEqual({ class: ['7A'] })
+    expect(result.current.chips.map((c) => c.label)).toEqual(['Grade 7 A'])
+    expect(result.current.filter(KIDS.filter((k) => k.cls === '7B'))).toEqual([])
+    // An option the list never offered (a stale link) is still dropped.
+    rerender({ groups: classOnly([]), value: { class: ['12Z'] } })
+    expect(result.current.on).toBe(false)
+  })
 })
 
 describe('FilterSheet for a server-counted list', () => {
