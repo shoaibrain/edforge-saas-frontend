@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQueries, useQuery } from '@tanstack/react-query'
 import type { ExamResponseDto } from '@aibrains/shared-types'
+import type * as SectionsModule from '../../../../hooks/useSections'
 import { MarksTab } from '../MarksTab'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../../hooks/useExamDetail'
@@ -19,7 +20,7 @@ vi.mock('../../../../hooks/useExamRosterPage', () => ({
 }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save: vi.fn(), saving: false }) }))
 vi.mock('../../../../hooks/useSections', async () => {
-  const actual = await vi.importActual<typeof import('../../../../hooks/useSections')>('../../../../hooks/useSections')
+  const actual = await vi.importActual<typeof SectionsModule>('../../../../hooks/useSections')
   return {
     ...actual,
     useSections: () => useQuery({ queryKey: ['sections'], queryFn: async () => ({ pages: [{ items: [{ sectionId: 'sec1', sectionName: '9 A' }] }] }) }),

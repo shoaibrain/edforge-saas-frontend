@@ -55,7 +55,7 @@ export interface HeroContext {
 }
 
 /** The hero's one sentence: an i18n key under `examModule.hero.sentence` and its values. */
-export function heroSentence(exam: Pick<ExamResponseDto, 'status' | 'startDate' | 'endDate' | 'resultGenerationStatus' | 'updatedAt'>, ctx: HeroContext): { key: string; values: Record<string, unknown> } {
+export function heroSentence(exam: Pick<ExamResponseDto, 'status' | 'startDate' | 'endDate' | 'resultGenerationStatus' | 'updatedAt' | 'publishedAt'>, ctx: HeroContext): { key: string; values: Record<string, unknown> } {
   switch (exam.status) {
     case 'draft':
       return { key: 'draft', values: {} }
