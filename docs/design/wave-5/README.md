@@ -9,6 +9,10 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 | P-2 List board: Students and Payments | S5 (D4, Q9, L-5) | [`prototypes/P-2-list-board/`](prototypes/P-2-list-board/README.md) | Round 1, for review |
 | P-3 Module overviews | S6 (L-1…L-4, D1, Q3) | [`prototypes/P-3-module-overviews/`](prototypes/P-3-module-overviews/README.md) | Round 1, for review |
 | P-4 Navigation grammar and tablet breakpoint | S6 (D1, Q3, “New: tablet”, L-4) | [`prototypes/P-4-navigation/`](prototypes/P-4-navigation/README.md) | Round 1, for review |
+| P-5 Roll call and marks | S6 (Q6, Q7, desktop roll call and marks entry) | [`prototypes/P-5-roll-call-and-marks/`](prototypes/P-5-roll-call-and-marks/README.md) | Round 1, for review |
+| P-6 Schools overview | S6 (Q5, W3-I, HIG §11.7) | [`prototypes/P-6-schools-overview/`](prototypes/P-6-schools-overview/README.md) | Round 1, for review |
+
+P-7 is not drawn: it waits for #768 (P10 portals).
 
 ## How every prototype is shown
 
@@ -26,4 +30,4 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 
 ## Sources
 
-`prototypes/_build/` generates everything from one source per prototype (`p8.mjs`, `p1.mjs`, …; `shared.mjs` holds the sample figures every prototype quotes, one figure per fact): the canvas artboards (`canvas/project/`), `index.html`, the boards and the fold measurements. `kit.mjs` holds the tokens, icons, dock, sidebar and list primitives every prototype shares, so the same component looks the same on every board.
+`prototypes/_build/` generates everything from one source per prototype (`p8.mjs`, `p1.mjs` … `p6.mjs`; `shared.mjs` holds the sample figures every prototype quotes, one figure per fact): the canvas artboards (`canvas/project/`), `index.html`, the boards and the fold measurements. `kit.mjs` holds the tokens, icons, dock, sidebar and list primitives every prototype shares, so the same component looks the same on every board. `overviews.mjs` and `nav.mjs` hold the screens more than one prototype draws (module overviews, Classes, the account sheet, Accounts).
