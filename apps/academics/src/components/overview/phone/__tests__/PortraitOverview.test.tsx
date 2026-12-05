@@ -2,8 +2,9 @@
 /**
  * Academics on an upright phone (board A1): four tiles that open their
  * places, "Attendance by grade" with a share present over the students marked
- * and "Not taken" (never 0 %) for a grade with no marks, and the setup row
- * that opens the account sheet. A figure not read yet shows no zero.
+ * and "Not taken" (never 0 %) for a grade with a section due and no marks,
+ * and the setup row that opens the account sheet. A figure not read yet
+ * shows no zero.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -136,10 +137,10 @@ describe('Academics overview on an upright phone (A1)', () => {
       // 25 of the 30 marked, not of the 70 enrolled.
       'Grade 6: 83% present',
       'Grade 9: attendance not taken',
-      'Grade 10: attendance not taken',
+      // Grade 10 has students but no classroom due today: no figure, not "Not taken".
     ])
     expect(within(list).queryByText('0%')).not.toBeInTheDocument()
-    expect(within(list).getAllByText('Not taken')).toHaveLength(2)
+    expect(within(list).getAllByText('Not taken')).toHaveLength(1)
   })
 
   it('says nothing it does not know: no figures before the reads, no grades before the day', () => {
