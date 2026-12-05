@@ -79,18 +79,36 @@ export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): Fi
 // Invoices
 // ---------------------------------------------------------------------------
 
-/** Status (Issued, Draft, Overdue) · Month (the months with invoices due, one at a time). */
+/** A filter value's options, whether the group takes one or several. */
+const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].flat()
+
+type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'paid' | 'written_off'
+
+/**
+ * Status (Issued, Draft, Overdue, Paid; Written off when some invoice is, or
+ * the link asks for it) · Month (the months with invoices due, one at a time).
+ * Cancelled invoices are on no list (`isListed`), so they have no option.
+ */
 export function invoiceGroups(
   t: T,
-  args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string },
+  args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string; value?: FilterValue },
 ): FilterGroup<Invoice>[] {
   const due = new Set(args.invoices.map((i) => invoiceMonthKey(i, 'due', args.calendar)))
+  const writtenOff = args.invoices.some((i) => i.status === 'written_off') || picked(args.value ?? {}, 'status').includes('written_off')
+  const statuses: InvoiceStatusOption[] = ['issued', 'draft', 'overdue', 'paid', ...(writtenOff ? (['written_off'] as const) : [])]
+  const statusMatch: Record<InvoiceStatusOption, (i: Invoice) => boolean> = {
+    issued: (i) => statusChip(i.status) === 'open' && !isLate(i, args.today),
+    draft: (i) => i.status === 'draft',
+    overdue: (i) => isLate(i, args.today),
+    paid: (i) => i.status === 'paid',
+    written_off: (i) => i.status === 'written_off',
+  }
   return [
     {
       id: 'status',
       label: t('phoneLists.invoices.status'),
-      options: (['issued', 'draft', 'overdue'] as const).map((s) => ({ value: s, label: t(`phoneLists.invoices.${s}`) })),
-      match: (i, s) => (s === 'draft' ? i.status === 'draft' : s === 'overdue' ? isLate(i, args.today) : statusChip(i.status) === 'open' && !isLate(i, args.today)),
+      options: statuses.map((s) => ({ value: s, label: t(`phoneLists.invoices.${s}`) })),
+      match: (i, s) => statusMatch[s as InvoiceStatusOption]?.(i) ?? false,
     },
     {
       id: 'month',
@@ -102,16 +120,22 @@ export function invoiceGroups(
   ]
 }
 
-/** The legacy parameters an invoice link may carry, read as statuses. */
-const LEGACY_STATUS: Record<string, string[]> = {
+/**
+ * The legacy parameters an invoice link may carry, read as statuses. A
+ * cancelled invoice is on no list, so `status=cancelled` has nothing to show
+ * and opens the year as it is, with no chip.
+ */
+const LEGACY_STATUS: Record<string, InvoiceStatusOption[]> = {
   draft: ['draft'],
   issued: ['issued'],
   partially_paid: ['issued'],
   overdue: ['overdue'],
   open: ['issued', 'overdue'],
+  paid: ['paid'],
+  written_off: ['written_off'],
 }
 
-/** The phone's filters, or what an older link asks for (Late, Drafts, a status, a month). */
+/** The phone's filters, or what an older link asks for (Late, Drafts, a status such as Paid, a month). */
 export function invoiceFilters(search: InvoicesSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
   const status = new Set<string>([

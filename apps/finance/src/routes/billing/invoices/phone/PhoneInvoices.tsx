@@ -7,7 +7,7 @@
  * desktop: there they mean duplicate copies.
  *
  * It is the one data view (#756 §6.5): a root page upright, the toolbar,
- * Status (Issued, Draft, Overdue) and Month in the sheet over the year's
+ * Status (Issued, Draft, Overdue, Paid) and Month in the sheet over the year's
  * loaded invoices (so the count is the rows it then shows), chips, and the
  * honest filtered-empty state. The month picker and All / Late / Paid became
  * the sheet's Month and Status; older links (Late, Drafts) open as chips.
@@ -79,11 +79,11 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all' }, view: 'due', calendar, schoolToday, signals }),
     [invoices, months, search.year, search.q, calendar, schoolToday, signals],
   )
-  const groups = useMemo(
-    () => invoiceGroups(t, { invoices: view.rows, months, calendar, today: schoolToday, monthLabel: (m) => `${monthName(m, calendar, lang)} ${num(m.year)}` }),
-    [t, view.rows, months, calendar, schoolToday, lang, num],
-  )
   const value = useMemo(() => invoiceFilters(search, decodeFilters(search.filters)), [search])
+  const groups = useMemo(
+    () => invoiceGroups(t, { invoices: view.rows, months, calendar, today: schoolToday, monthLabel: (m) => `${monthName(m, calendar, lang)} ${num(m.year)}`, value }),
+    [t, view.rows, months, calendar, schoolToday, lang, num, value],
+  )
   const filters = useListFilters(groups, value, (next) => set({ ...INVOICE_LEGACY_CLEARED, filters: encodeFilters(next), sel: undefined }))
   const rows = filters.filter(view.rows)
 

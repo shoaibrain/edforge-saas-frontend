@@ -58,12 +58,23 @@ describe('Invoices', () => {
   const rows = [inv('late', 'issued', '2026-11-10', 500), inv('open', 'partially_paid', '2026-12-10', 300), inv('draft', 'draft', '2026-12-15', 200), inv('paid', 'paid', '2026-11-01', 0)]
   const g = invoiceGroups(t, { invoices: rows, months: [NOV, DEC, JAN], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
 
-  it('Status (Issued, Draft, Overdue) · Month (only months with invoices due, one at a time)', () => {
+  it('Status (Issued, Draft, Overdue, Paid) · Month (only months with invoices due, one at a time)', () => {
     expect(ids(g)).toEqual([
-      ['status', ['issued', 'draft', 'overdue']],
+      ['status', ['issued', 'draft', 'overdue', 'paid']],
       ['month', ['2026-11', '2026-12']],
     ])
     expect(filterSections(g)[1].type).toBe('single')
+  })
+
+  it('Paid lists the paid invoices; Written off is offered when some invoice is, or the link asks for it', () => {
+    expect(run(rows, g, { status: ['paid'] }).map((i) => i.id)).toEqual(['paid'])
+    const off = [...rows, inv('off', 'written_off', '2026-11-05', 0)]
+    const withOff = invoiceGroups(t, { invoices: off, months: [NOV, DEC, JAN], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
+    expect(ids(withOff)[0][1]).toEqual(['issued', 'draft', 'overdue', 'paid', 'written_off'])
+    expect(run(off, withOff, { status: ['written_off'] }).map((i) => i.id)).toEqual(['off'])
+    expect(run(off, withOff, { status: ['paid', 'written_off'] }).map((i) => i.id)).toEqual(['paid', 'off'])
+    const asked = invoiceGroups(t, { invoices: rows, months: [NOV], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}`, value: { status: ['written_off'] } })
+    expect(ids(asked)[0][1]).toContain('written_off')
   })
 
   it('Issued is open and not yet late, Overdue is late; OR within, AND across', () => {
@@ -74,11 +85,17 @@ describe('Invoices', () => {
     expect(run(rows, g, { month: '2026-11' }).map((i) => i.id)).toEqual(['late', 'paid'])
   })
 
-  it('reads older links as chips: Late, Drafts, a status, a month', () => {
+  it('reads older links as chips: Late, Drafts, a status (Paid and Written off too), a month', () => {
     expect(invoiceFilters({ late: true, month: 'all' }, {})).toEqual({ status: ['overdue'] })
     expect(invoiceFilters({ flag: 'drafts' }, {})).toEqual({ status: ['draft'] })
     expect(invoiceFilters({ chip: 'open' }, {})).toEqual({ status: ['issued', 'overdue'] })
     expect(invoiceFilters({ status: 'partially_paid', month: '2026-12' }, {})).toEqual({ status: ['issued'], month: '2026-12' })
+    expect(invoiceFilters({ chip: 'paid' }, {})).toEqual({ status: ['paid'] })
+    expect(invoiceFilters({ status: 'paid' }, {})).toEqual({ status: ['paid'] })
+    expect(invoiceFilters({ chip: 'written_off' }, {})).toEqual({ status: ['written_off'] })
+    expect(invoiceFilters({ status: 'written_off' }, {})).toEqual({ status: ['written_off'] })
+    // A cancelled invoice is on no list: nothing to narrow to, so no chip.
+    expect(invoiceFilters({ status: 'cancelled' }, {})).toEqual({})
     expect(invoiceFilters({ late: true, filters: 'month:2026-11' }, { month: ['2026-11'] })).toEqual({ month: ['2026-11'] })
   })
 })

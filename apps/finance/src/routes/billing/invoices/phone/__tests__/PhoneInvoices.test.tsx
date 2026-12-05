@@ -8,6 +8,9 @@
  * group, AND across), older Late and Drafts links read as chips, and the
  * filtered-empty state.
  *
+ * Status also offers Paid, and an older Paid link (`chip` or `status`) opens
+ * on the paid invoices with a Paid chip.
+ *
  * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
  * not due yet stays in primary ink, and on its side the phone keeps both plain.
  */
@@ -133,7 +136,7 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = screen.getByRole('dialog', { name: 'Filters' })
-    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue'])
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue', 'Paid'])
     expect(within(within(sheet).getByRole('radiogroup', { name: 'Month' })).getAllByRole('radio').map((c) => c.textContent)).toEqual(['November 2026', 'December 2026'])
     expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Overdue' }))
@@ -159,6 +162,17 @@ describe('PhoneInvoices', () => {
     expect(screen.getByText('Esha Gurung')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Draft' }))
     expect(navigatedSearch()).toMatchObject({ filters: undefined, flag: undefined })
+  })
+
+  it('opens an older Paid link with a Paid chip and only the paid invoices', () => {
+    for (const search of [{ chip: 'paid' }, { status: 'paid' }]) {
+      h.search = search
+      const { unmount } = render(<InvoicesPage />)
+      expect(names()).toHaveLength(1)
+      expect(screen.getByText('Nisha Bhandari')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Remove filter Paid' })).toBeTruthy()
+      unmount()
+    }
   })
 
   it("a row opens the student's account", () => {

@@ -4515,6 +4515,8 @@
       "issued": "जारी",
       "draft": "मस्यौदा",
       "overdue": "म्याद नाघेको",
+      "paid": "तिरिएको",
+      "written_off": "मिनाहा",
       "month": "महिना"
     },
     "accounts": {

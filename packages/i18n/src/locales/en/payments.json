@@ -4515,6 +4515,8 @@
       "issued": "Issued",
       "draft": "Draft",
       "overdue": "Overdue",
+      "paid": "Paid",
+      "written_off": "Written off",
       "month": "Month"
     },
     "accounts": {
