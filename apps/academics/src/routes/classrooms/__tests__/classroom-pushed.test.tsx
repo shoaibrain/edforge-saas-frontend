@@ -7,7 +7,7 @@
  * renders is the first frame.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { schoolToday } from '@edforge/date-utils'
@@ -27,6 +27,8 @@ let search: Record<string, unknown> = {}
 let canTake = true
 let flags: Record<string, boolean> = {}
 let canGrade = false
+/** When set, reading today's section attendance fails. */
+let recordsFail = false
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ sectionId: SECTION }),
@@ -44,10 +46,10 @@ vi.mock('@edforge/date-utils', async () => ({
   useSchoolDate: () => ({ format: (day: string) => `day ${day}` }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-// Nothing answers: every read the test does not seed stays pending.
+// Nothing answers: every read the test does not seed stays pending, unless a test makes today's attendance fail.
 vi.mock('../../../lib/api', () => ({
   api: {},
-  apiGet: () => new Promise(() => {}),
+  apiGet: (path: string) => (recordsFail && path === '/academics/section-attendance' ? Promise.reject(new Error('unavailable')) : new Promise(() => {})),
   apiPost: vi.fn(),
   apiPatch: vi.fn(),
   apiPut: vi.fn(),
@@ -183,6 +185,18 @@ describe('"Take attendance" in the dock', () => {
   it('is not offered while today is not known yet', () => {
     renderPage()
     expect(primary()).toBeUndefined()
+  })
+
+  it('when today’s marks cannot be read, the row stops waiting and the pill is not guessed', async () => {
+    recordsFail = true
+    try {
+      renderPage({ detail: listed })
+      const row = screen.getByText('Attendance').closest('[data-list-row], li, button') as HTMLElement
+      expect(await within(row).findByText('—')).toBeInTheDocument()
+      expect(primary()).toBeUndefined()
+    } finally {
+      recordsFail = false
+    }
   })
 
   it('is not offered without permission to take attendance', () => {

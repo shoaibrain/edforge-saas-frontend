@@ -1,8 +1,13 @@
 /**
- * P5 Leave on a phone (/people/leave, #717 plan §4 B1): the BS month, Waiting ·
- * N / Away now · N / All, a row per request, and the decision sheet on tap.
- * No day strip, no all-caps weekdays, BS dates only (PE-06). The same leave
- * reads as the desktop board, so the counts agree.
+ * P5 Leave on a phone (/people/leave, #717 plan §4 B1): the BS month, a row per
+ * request (waiting ones first, each with its state), and the decision sheet on
+ * tap. No day strip, no all-caps weekdays, BS dates only (PE-06). The same
+ * leave reads as the desktop board, so the counts agree.
+ *
+ * It is the one data view (#756 §6.5): a root page upright that keeps the dock,
+ * the toolbar, When (Away today, Coming up) and Type in the sheet over the
+ * month's loaded requests, so the count is the rows it then shows; chips; the
+ * honest filtered-empty state. Waiting / Away now / All gave way to it.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -11,16 +16,32 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Button, EmptyState, GroupedList, MobileCardList, MobileCardRow, MobilePageFrame, PickerSheet, SegmentedControl, StatusBadge } from '@edforge/ui'
+import {
+  Button,
+  EmptyState,
+  FilterSheet,
+  GroupedList,
+  ListFilterEmpty,
+  ListToolbar,
+  MobileCardList,
+  MobileCardRow,
+  MobilePageFrame,
+  PickerSheet,
+  RowInitials,
+  StatusBadge,
+  decodeFilters,
+  encodeFilters,
+  useIsPhonePortrait,
+  useListFilters,
+} from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../../hooks/usePeopleData'
 import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthOf, shiftMonth, type LeaveSearch, type LeaveState } from '../../lib/people'
+import { LEAVE_LEGACY_CLEARED, leaveFilters, leaveGroups } from '../../lib/people/list-filters'
 import { LeaveDecisionSheet } from './LeaveDecisionSheet'
 import { useLeaveDecisions } from './decisions'
 import { usePush } from './push'
 
-const SEGMENTS = ['wait', 'away', 'all'] as const
-type Segment = (typeof SEGMENTS)[number]
 const STATE_TONE: Record<LeaveState, 'warning' | 'success' | 'neutral'> = { wait: 'warning', ok: 'success', away: 'neutral', taken: 'neutral', no: 'neutral', cancelled: 'neutral' }
 
 export function PhoneLeave() {
@@ -31,6 +52,7 @@ export function PhoneLeave() {
   const schoolId = useActiveSchoolId()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
+  const portrait = useIsPhonePortrait()
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format, formatRange } = useSchoolDate()
   const kind = calendarKindOf(calendar)
@@ -47,14 +69,26 @@ export function PhoneLeave() {
     if (!inWindow) for (const l of monthQuery.data?.items ?? []) byId.set(l.leaveId, l)
     return [...byId.values()]
   }, [windowQuery.data, monthQuery.data, inWindow])
-  const segment: Segment = search.f === 'away' || search.f === 'all' ? search.f : 'wait'
   const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
-  const board = useMemo(() => buildLeaveBoard({ leaves, month, today, schoolDays, chip: segment, jobOf }), [leaves, month, today, schoolDays, segment, jobOf])
+  const board = useMemo(() => buildLeaveBoard({ leaves, month, today, schoolDays, chip: 'all', jobOf }), [leaves, month, today, schoolDays, jobOf])
+  // Waiting requests first, then by start; a search by name or reason.
+  const q = (search.q ?? '').trim().toLowerCase()
+  const scoped = useMemo(
+    () =>
+      [...board.rows]
+        .sort((a, b) => Number(b.state === 'wait') - Number(a.state === 'wait'))
+        .filter((r) => !q || `${r.leave.staffName} ${r.leave.reason ?? ''}`.toLowerCase().includes(q)),
+    [board.rows, q],
+  )
   const decisions = useLeaveDecisions()
   const [monthsOpen, setMonthsOpen] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  const groups = useMemo(() => leaveGroups(t, scoped, { today, archetype }), [t, scoped, today, archetype])
+  const value = useMemo(() => leaveFilters(search, decodeFilters(search.filters)), [search])
+  const filters = useListFilters(groups, value, (next) => set({ ...LEAVE_LEGACY_CLEARED, filters: encodeFilters(next), sel: undefined }))
+  const rows = filters.filter(scoped)
   const selected = search.sel ? board.rows.find((r) => r.leave.leaveId === search.sel) ?? null : null
   const personOf = (staffId: string) => roster.rows.find((r) => r.id === staffId)
   const monthName = (m = month) => monthLabel(m, ne ? 'ne' : 'en')
@@ -73,7 +107,7 @@ export function PhoneLeave() {
   const back = { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
   if (!isLead) {
     return (
-      <MobilePageFrame chrome="pushed" title={t('leaveBoard.title')} back={back}>
+      <MobilePageFrame chrome={portrait ? 'root' : 'pushed'} title={t('leaveBoard.title')} back={back}>
         <EmptyState size="card" title={t('leaveBoard.leadsOnly')} />
       </MobilePageFrame>
     )
@@ -81,19 +115,22 @@ export function PhoneLeave() {
 
   const failed = windowQuery.isError || (!inWindow && monthQuery.isError)
   const loading = !windowQuery.isSuccess || (!inWindow && !monthQuery.isSuccess)
-  const state = failed ? 'error' : loading ? 'loading' : board.rows.length === 0 ? 'empty' : 'ready'
+  const state = failed ? 'error' : loading ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  const listName = t('phoneLists.leave.list')
+  const monthButton = (
+    <button type="button" onClick={() => setMonthsOpen(true)} className="inline-flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-base font-medium text-[rgb(var(--tint))]">
+      {monthName()}
+      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      <span className="sr-only">{t('leaveBoard.phone.pickMonth')}</span>
+    </button>
+  )
   const range = (a: string, b: string) => (a.slice(0, 10) === b.slice(0, 10) ? format(a, 'monthDay') : formatRange(a, b, 'monthDay'))
 
   return (
-    <MobilePageFrame chrome="pushed"
+    <MobilePageFrame
+      chrome={portrait ? 'root' : 'pushed'}
       title={t('leaveBoard.title')}
-      subtitle={
-        <button type="button" onClick={() => setMonthsOpen(true)} className="inline-flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-base font-medium text-[rgb(var(--tint))]">
-          {monthName()}
-          <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">{t('leaveBoard.phone.pickMonth')}</span>
-        </button>
-      }
+      subtitle={portrait ? undefined : monthButton}
       back={back}
       trailing={
         isAdmin ? (
@@ -103,15 +140,22 @@ export function PhoneLeave() {
         ) : undefined
       }
       accessory={
-        <SegmentedControl
-          aria-label={t('chips.label')}
-          value={segment}
-          onChange={(v) => set({ f: v === 'wait' ? undefined : (v as Segment), sel: undefined })}
-          tabs={SEGMENTS.map((s) => ({ id: s, label: s === 'all' ? t('leaveBoard.chips.all') : t('leaveBoard.phone.segment', { what: t(`leaveBoard.chips.${s}`), n: n(board.chips[s]) }) }))}
+        <ListToolbar
+          listName={listName}
+          search={search.q ?? ''}
+          onSearch={(next) => set({ q: next || undefined, sel: undefined })}
+          debounceMs={0}
+          minChars={1}
+          chips={filters.chips}
+          onRemoveChip={filters.remove}
+          onOpenFilters={filters.openSheet}
         />
       }
     >
-      {state !== 'ready' ? (
+      {portrait && monthButton}
+      {state === 'empty' && (filters.on || !!q) ? (
+        <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
+      ) : state !== 'ready' ? (
         <MobileCardList
           items={[]}
           getKey={() => ''}
@@ -122,17 +166,17 @@ export function PhoneLeave() {
             void windowQuery.refetch()
             if (!inWindow) void monthQuery.refetch()
           }}
-          empty={{ title: segment === 'wait' ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered') }}
+          empty={{ title: t('leaveBoard.empty.filtered') }}
         />
       ) : (
         <GroupedList aria-label={t('leaveBoard.table.caption')}>
-          {board.rows.map((r) => {
+          {rows.map((r) => {
             const l = r.leave
             const rooms = personOf(l.staffId)?.teaching.classrooms.length ?? 0
             return (
               <MobileCardRow
                 key={l.leaveId}
-                leading={<Avatar name={l.staffName || '?'} size="md" className="ring-0" />}
+                leading={<RowInitials name={l.staffName} />}
                 title={l.staffName}
                 meta={
                   <>
@@ -140,7 +184,7 @@ export function PhoneLeave() {
                     {r.state === 'wait' && rooms > 0 && <span className="block truncate text-[rgb(var(--state-warning-fg))]">{t('leaveBoard.phone.cover', { count: rooms, n: n(rooms) })}</span>}
                   </>
                 }
-                trailing={segment === 'all' ? <StatusBadge tone={STATE_TONE[r.state]} size="sm">{t(`leaveBoard.state.${r.state}`)}</StatusBadge> : undefined}
+                trailing={<StatusBadge tone={STATE_TONE[r.state]} size="sm">{t(`leaveBoard.state.${r.state}`)}</StatusBadge>}
                 onPress={() => set({ sel: l.leaveId })}
               />
             )
@@ -160,6 +204,14 @@ export function PhoneLeave() {
         onApprove={() => selected && decisions.approve(selected, () => set({ sel: undefined }))}
         onTurnDown={(reason) => selected && decisions.turnDown(selected, reason, () => set({ sel: undefined }))}
         onCancel={(reason) => selected && decisions.cancel(selected, reason, () => set({ sel: undefined }))}
+      />
+      <FilterSheet
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        resultCount={(draft) => filters.filter(scoped, draft).length}
       />
       <PickerSheet
         open={monthsOpen}

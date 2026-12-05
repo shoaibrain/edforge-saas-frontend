@@ -1,11 +1,12 @@
 /**
- * SearchBar — the phone search field with an optional Filters button
- * (#717 spec §3.4). It keeps its own draft and calls `onChange` after the
- * debounce, only for empty text or at least `minChars` characters, so a
- * module's server search sends one request per pause, not per keystroke.
+ * SearchBar — the phone search field (#717 spec §3.4). A list puts it in its
+ * ListToolbar, beside the one filter button (#756 §6.5). It keeps its own
+ * draft and calls `onChange` after the debounce, only for empty text or at
+ * least `minChars` characters, so a module's server search sends one request
+ * per pause, not per keystroke.
  */
 import { useEffect, useId, useRef, useState } from 'react'
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { SERVER_SEARCH_DEBOUNCE_MS, SERVER_SEARCH_MIN_CHARS } from '../data-table/hooks/useServerSearch'
 import { useHigLabels } from './labels'
@@ -23,9 +24,6 @@ export interface SearchBarProps {
   minChars?: number
   /** `search` (default) or `numeric` for roll and receipt numbers. */
   inputMode?: 'search' | 'numeric'
-  /** When set, a "Filters" button sits at the trailing edge, with this count when above zero. */
-  filterCount?: number
-  onOpenFilters?: () => void
   autoFocus?: boolean
   /** Accessible name when the placeholder is not enough. Defaults to the placeholder. */
   'aria-label'?: string
@@ -39,8 +37,6 @@ export function SearchBar({
   debounceMs = SERVER_SEARCH_DEBOUNCE_MS,
   minChars = SERVER_SEARCH_MIN_CHARS,
   inputMode = 'search',
-  filterCount,
-  onOpenFilters,
   autoFocus,
   'aria-label': ariaLabel,
   className,
@@ -79,8 +75,6 @@ export function SearchBar({
     inputRef.current?.focus()
   }
 
-  const showFilters = onOpenFilters !== undefined
-
   return (
     <div role="search" className={cn('flex items-center gap-2', className)}>
       <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl bg-[rgb(var(--background-tertiary))] ps-3">
@@ -113,19 +107,6 @@ export function SearchBar({
           </button>
         )}
       </div>
-      {showFilters && (
-        <button
-          type="button"
-          onClick={onOpenFilters}
-          className={cn(
-            'flex h-11 flex-none items-center gap-1.5 rounded-xl border-0 bg-transparent px-2 text-base font-medium text-[rgb(var(--tint))]',
-            focusRingInset,
-          )}
-        >
-          <SlidersHorizontal aria-hidden="true" className="h-4.5 w-4.5" />
-          {filterCount && filterCount > 0 ? labels.filtersCount(filterCount) : labels.filters}
-        </button>
-      )}
     </div>
   )
 }

@@ -147,6 +147,40 @@ export function Pressable({ href, onPress, disabled, className, children, ...ari
 }
 
 // ---------------------------------------------------------------------------
+// RowInitials
+// ---------------------------------------------------------------------------
+
+/** "Bibek Thapa" → "BT": the first letter of the first two words. */
+function initialsOf(name: string): string {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+  return Array.from(letters).slice(0, 2).join('').toUpperCase() || '?'
+}
+
+/**
+ * A person in a list row: initials only, never a photo. Upright on a phone it
+ * is the 36px `--background-tertiary` circle with 13 / 700 initials (#756
+ * §3.3, F9); elsewhere it keeps the 40px Avatar the rows had.
+ */
+export function RowInitials({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid h-10 w-10 flex-none select-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
+        'phone-portrait:h-9 phone-portrait:w-9 phone-portrait:text-phone-footnote phone-portrait:font-bold',
+        className,
+      )}
+    >
+      {initialsOf(name)}
+    </span>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // ListRow
 // ---------------------------------------------------------------------------
 
@@ -161,6 +195,8 @@ export interface ListRowProps {
   iconTone?: CrayonHue
   /** … or an Avatar (initials or school photo) instead of the icon. */
   leading?: ReactNode
+  /** … or the person's initials in the row's 36px circle (`RowInitials`), from their name. */
+  initials?: string
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
   value?: ReactNode
   /** Semantic status chip. Never colour without a word. */
@@ -192,6 +228,7 @@ export function ListRow({
   icon: Icon,
   iconTone,
   leading,
+  initials,
   value,
   status,
   accessory,
@@ -217,7 +254,7 @@ export function ListRow({
         aria-current={selected ? 'true' : undefined}
         className={cn(
           'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] phone-portrait:px-3.5',
-          subtitle || disabledReason ? 'min-h-15 phone-portrait:min-h-14' : leading ? 'min-h-12 phone-portrait:min-h-14' : 'min-h-12 phone-portrait:min-h-13',
+          subtitle || disabledReason ? 'min-h-15 phone-portrait:min-h-14' : leading || initials ? 'min-h-12 phone-portrait:min-h-14' : 'min-h-12 phone-portrait:min-h-13',
           disabled && 'cursor-not-allowed',
         )}
       >
@@ -230,8 +267,10 @@ export function ListRow({
           >
             <Icon className="h-4.5 w-4.5" />
           </span>
+        ) : leading ? (
+          <span className="flex-none">{leading}</span>
         ) : (
-          leading && <span className="flex-none">{leading}</span>
+          initials !== undefined && <RowInitials name={initials} />
         )}
         <span className="min-w-0 flex-1">
           <span

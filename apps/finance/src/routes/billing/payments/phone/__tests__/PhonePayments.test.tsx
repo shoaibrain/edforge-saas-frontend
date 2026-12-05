@@ -1,12 +1,17 @@
 /**
  * Payments on a phone (#717 A3, M2): the month's total from the server and
  * its method split, the payments by day with each day's total, a neutral
- * Voided badge, filters, and a row that opens its receipt. No table.
+ * Voided badge, and a row that opens its receipt. No table.
+ *
+ * The one data view (#756 §6.5, P4): the toolbar, Method and Day in the sheet
+ * with a live count of the rows it then shows (OR within a group, AND across),
+ * chips, a desktop `method` link read as a chip, and the filtered-empty state.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
+import type * as I18n from '@edforge/i18n'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -52,7 +57,11 @@ const pay = (id: string, receipt: string, name: string, at: string, amount: numb
   id, receiptNumber: receipt, studentName: name, amount, gateway: 'cash', status: 'completed', paidAt: at.slice(0, 10), createdAt: at, refunds: [], metadata: {}, ...extra,
 })
 
-beforeAll(() => setPhone())
+beforeAll(async () => {
+  setPhone()
+  const { initI18n } = await vi.importActual<typeof I18n>('@edforge/i18n')
+  await initI18n().changeLanguage('en')
+})
 afterAll(() => resetViewport())
 beforeEach(() => {
   cleanup()
@@ -77,7 +86,7 @@ const navigatedSearch = () => {
 describe('PhonePayments', () => {
   it('renders the phone list, not the desktop table, with the month total from the server', () => {
     render(<PaymentsPage />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Payments' })).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search payments')).toBeTruthy()
     expect(document.querySelector('table')).toBeNull()
     expect(h.exportCsv).not.toHaveBeenCalled()
     expect(h.summaryCalls).toHaveLength(1)
@@ -90,6 +99,7 @@ describe('PhonePayments', () => {
     const today = screen.getByRole('region', { name: /Today/ })
     expect(today.textContent).toMatch(/NPR 15,500/)
     expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
+    expect(within(today).getByText('RS').getAttribute('aria-hidden')).toBe('true')
     expect(within(today).getByText(/^Cash · \d\d:\d\d$/)).toBeTruthy()
     expect(within(today).getByText('R-1182').className).toContain('block')
     const earlier = screen.getByRole('region', { name: /November 20, 2026/ })
@@ -104,18 +114,37 @@ describe('PhonePayments', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'p1' } })
   })
 
-  it('filters by method through the filter sheet', () => {
+  it('filters by Method and Day in one sheet, counting the rows it then shows', () => {
     render(<PaymentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /Filters/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Cheque' }))
-    fireEvent.click(screen.getByRole('button', { name: /Apply|Show/ }))
-    expect(navigatedSearch()).toMatchObject({ method: 'cheque', flag: undefined })
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'Method' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Cash', 'Bank', 'Cheque'])
+    expect(within(within(sheet).getByRole('group', { name: 'Day' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Today', 'Yesterday'])
+    expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Cash' }))
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Cheque' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Today' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show 1 result' }))
+    expect(navigatedSearch()).toMatchObject({ filters: 'method:cash,cheque;day:today', method: undefined, flag: undefined })
+  })
+
+  it('reads a desktop method link as a chip, and the chip takes it off', () => {
+    h.search = { method: 'cheque' }
+    render(<PaymentsPage />)
+    expect(screen.getByText('Sunita Lama')).toBeTruthy()
+    expect(screen.queryByText('Rohan Shrestha')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Cheque' }))
+    expect(navigatedSearch()).toMatchObject({ filters: undefined, method: undefined })
   })
 
   it('says when nothing matches, and when the payments fail to load', () => {
     h.search = { q: 'nobody' }
     const { unmount } = render(<PaymentsPage />)
-    expect(screen.getByText(en.paymentsMonth.empty.filters)).toBeTruthy()
+    expect(screen.getByText('No payments match these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(navigatedSearch()).toMatchObject({ q: undefined, filters: undefined })
     unmount()
     h.search = {}
     h.history = { isLoading: false, isError: true }

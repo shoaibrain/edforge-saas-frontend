@@ -288,8 +288,11 @@ export function MobilePageFrame({
             data-stuck={collapsed ? 'true' : 'false'}
             className={cn(
               'sticky top-[calc(var(--safe-top)+44px)] z-20 px-4',
-              'transition-[background-color,box-shadow,padding] duration-200 ease-out motion-reduce:transition-none',
-              collapsed ? 'ef-glass ef-glass-hairline pb-2 pt-1.5' : 'pb-1 pt-0',
+              'transition-[background-color,box-shadow,padding,margin] duration-200 ease-out motion-reduce:transition-none',
+              // Stuck, it takes 6 above and 8 below (L4); the margins give the
+              // 10 back, so the rows under it never move when the glass comes
+              // in at 28 px (F1).
+              collapsed ? 'ef-glass ef-glass-hairline -mb-1 -mt-1.5 pb-2 pt-1.5' : 'mb-0 mt-0 pb-1 pt-0',
             )}
           >
             {accessory}

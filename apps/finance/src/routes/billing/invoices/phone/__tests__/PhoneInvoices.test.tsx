@@ -1,12 +1,18 @@
 /**
- * Invoices on a phone (#717 A3, M3): the month's count and what is still
- * owed, All / Late / Paid, days late amber under 60 and red from 60, and a
- * row that opens the student's account. No table, no repeats row.
+ * Invoices on a phone (#717 A3, M3): the count and what is still owed, days
+ * late amber under 60 and red from 60, and a row that opens the student's
+ * account. No table, no repeats row.
+ *
+ * The one data view (#756 §6.5, P4): Status (Issued, Draft, Overdue) and
+ * Month in the sheet with a live count of the rows it then shows (OR within a
+ * group, AND across), older Late and Drafts links read as chips, and the
+ * filtered-empty state.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
+import type * as I18n from '@edforge/i18n'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -51,7 +57,11 @@ const inv = (id: string, name: string, due: string, total: number, paid: number,
   issuedDate: '2026-11-01', dueDate: due, grandTotal: total, amountPaid: paid, amountDue: total - paid, lineItems: [], academicYear: '2083', createdAt: '2026-11-01T00:00:00Z', ...extra,
 })
 
-beforeAll(() => setPhone())
+beforeAll(async () => {
+  setPhone()
+  const { initI18n } = await vi.importActual<typeof I18n>('@edforge/i18n')
+  await initI18n().changeLanguage('en')
+})
 afterAll(() => resetViewport())
 beforeEach(() => {
   cleanup()
@@ -63,6 +73,8 @@ beforeEach(() => {
     inv('0410', 'Bina Rana', '2026-11-10', 1500, 0),
     inv('0397', 'Pratik Sah', '2026-11-01', 4000, 0),
     inv('0388', 'Nisha Bhandari', '2026-11-20', 5500, 5500),
+    inv('0420', 'Dev Thapa', '2026-12-10', 3000, 0),
+    inv('0421', 'Esha Gurung', '2026-12-15', 2000, 0, { status: 'draft' }),
   ]
 })
 
@@ -71,15 +83,17 @@ const navigatedSearch = () => {
   return call.search({})
 }
 
+const names = () => screen.queryAllByRole('link').map((a) => a.textContent ?? '')
+
 describe('PhoneInvoices', () => {
-  it('renders the phone list with the month summary, and none of the desktop reads', () => {
+  it('renders the year’s invoices on a phone with what is still owed, and none of the desktop reads', () => {
     render(<InvoicesPage />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search invoices')).toBeTruthy()
     expect(document.querySelector('table')).toBeNull()
     expect(h.desktopOnly).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: /Change month, now Due in November 2026/ })).toBeTruthy()
-    expect(screen.getByText(/3 invoices · NPR .* still owed/)).toBeTruthy()
+    expect(screen.getByText(/5 invoices · NPR 8,500 still owed/)).toBeTruthy()
     expect(screen.queryByText(/repeat/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Change month/ })).toBeNull()
   })
 
   it('shows days late in the late colours: amber under 60 days', () => {
@@ -97,10 +111,36 @@ describe('PhoneInvoices', () => {
     expect(screen.getByText('82 days late').className).toContain('state-danger-fg')
   })
 
-  it('Late narrows the list through the URL', () => {
+  it('filters by Status and Month in one sheet, counting the rows it then shows', () => {
     render(<InvoicesPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Late · 2' }))
-    expect(navigatedSearch()).toMatchObject({ late: true, chip: undefined })
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue'])
+    expect(within(within(sheet).getByRole('radiogroup', { name: 'Month' })).getAllByRole('radio').map((c) => c.textContent)).toEqual(['November 2026', 'December 2026'])
+    expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Overdue' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Issued' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'December 2026' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show 1 result' }))
+    expect(navigatedSearch()).toMatchObject({ filters: 'status:overdue,issued;month:2026-12', late: undefined, flag: undefined, month: undefined })
+  })
+
+  it('opens an older Late link and a Drafts link on the same rows, each as a chip', () => {
+    h.search = { late: true, month: 'all' }
+    const { unmount } = render(<InvoicesPage />)
+    // Late first, the latest first.
+    expect(names().map((n) => n.match(/Pratik Sah|Bina Rana|Nisha|Dev|Esha/)?.[0])).toEqual(['Pratik Sah', 'Bina Rana'])
+    expect(screen.getByRole('button', { name: 'Remove filter Overdue' })).toBeTruthy()
+    unmount()
+    h.search = { flag: 'drafts' }
+    render(<InvoicesPage />)
+    expect(names()).toHaveLength(1)
+    expect(screen.getByText('Esha Gurung')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Draft' }))
+    expect(navigatedSearch()).toMatchObject({ filters: undefined, flag: undefined })
   })
 
   it("a row opens the student's account", () => {
@@ -110,11 +150,19 @@ describe('PhoneInvoices', () => {
     expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Bina Rana' })
   })
 
-  it('says when nothing falls in the month, and when the invoices fail to load', () => {
+  it('says when there are no invoices, when filters leave none, and when they fail to load', () => {
     h.rows = []
-    const { unmount } = render(<InvoicesPage />)
-    expect(screen.getByText(/No invoices fall in November/)).toBeTruthy()
-    unmount()
+    const first = render(<InvoicesPage />)
+    expect(screen.getByText(/No invoices fall in/)).toBeTruthy()
+    first.unmount()
+    h.rows = [inv('0410', 'Bina Rana', '2026-11-10', 1500, 0)]
+    h.search = { filters: 'status:draft' }
+    const second = render(<InvoicesPage />)
+    expect(screen.getByText('No invoices match these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(navigatedSearch()).toMatchObject({ q: undefined, filters: undefined })
+    second.unmount()
+    h.search = {}
     h.year = { isLoading: false, isError: true }
     render(<InvoicesPage />)
     expect(screen.getByText(en.invoicesMonth.error.title)).toBeTruthy()
