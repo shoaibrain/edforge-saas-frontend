@@ -128,6 +128,7 @@
   "tableHeaders": {
     "number": "#",
     "class": "कक्षा",
+    "student": "विद्यार्थी",
     "subject": "विषय",
     "teacher": "शिक्षक",
     "grade": "ग्रेड",

@@ -10,7 +10,8 @@ import type { StudentGradesResponse } from '../../../services/academics.service'
 
 const grades = vi.hoisted(() => ({ current: undefined as unknown }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({ studentId: 'student-1' }) }))
-vi.mock('@edforge/config/carried-name', () => ({ useCarriedName: () => 'Test Student' }))
+const carried = vi.hoisted(() => ({ current: 'Test Student' as string | null }))
+vi.mock('@edforge/config/carried-name', () => ({ useCarriedName: () => carried.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'year-1' } }),
@@ -25,9 +26,17 @@ const course = (over: Record<string, unknown>) => ({ gradeId: 'g', studentId: 's
 
 beforeEach(() => {
   grades.current = undefined
+  carried.current = 'Test Student'
 })
 
 describe('ReportCardPage', () => {
+  it('names the student "Student" when no name was carried, never a raw key (#779 QA)', () => {
+    carried.current = null
+    render(<ReportCardPage />)
+    expect(screen.queryByText(/tableHeaders\./)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Student/).length).toBeGreaterThan(0)
+  })
+
   it('renders a course with no scores and no GPA summary without crashing', () => {
     grades.current = { studentId: 'student-1', grades: [course({ gradeId: 'g1', courseName: 'Science' })] } as unknown as StudentGradesResponse
     render(<ReportCardPage />)
