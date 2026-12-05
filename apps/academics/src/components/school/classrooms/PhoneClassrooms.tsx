@@ -80,8 +80,8 @@ export function PhoneClassrooms() {
 
   const sectionOf = useMemo(() => new Map(data.sections.flatMap((s) => s.classroomIds.map((id) => [id, s] as const))), [data.sections])
   const mine = useMemo<MineRow[]>(() => data.rows.filter((r) => r.mine).map((r) => ({ ...r, letter: sectionOf.get(r.id)?.letter ?? '' })), [data.rows, sectionOf])
-  // On its side the list keeps its own reading of today: what meets today, whatever the register policy.
-  const listRows = useMemo(() => data.rows.map(({ due: _due, ...r }) => r), [data.rows])
+  // On its side too, what is due is what Today counts (`due`).
+  const listRows = data.rows
   const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows
   const gradesHere = useMemo(() => sortGradeCodes([...new Set(items.map((r) => r.grade).filter(Boolean))]), [items])
   const groupsDef = useMemo<FilterGroup<ClassRowLike>[]>(
@@ -200,8 +200,8 @@ export function PhoneClassrooms() {
               title={r.title}
               meta={[r.teacher, studentsLine(r.students)].filter(Boolean).join(' · ')}
               trailing={
-                // A classroom that does not meet today owes no register, so it is not "Not taken".
-                r.recorded === null || (r.recorded === 0 && !r.meetsToday) ? undefined : r.recorded > 0 ? (
+                // A classroom not due today owes no register, so it is not "Not taken".
+                r.recorded === null || (r.recorded === 0 && !r.due) ? undefined : r.recorded > 0 ? (
                   <StatusBadge tone={r.recorded >= r.students ? 'success' : 'warning'}>{t('classrooms.phone.ofMarked', { recorded: n(r.recorded), total: n(r.students) })}</StatusBadge>
                 ) : (
                   <StatusBadge tone="warning">{t('classrooms.phone.notTakenShort')}</StatusBadge>

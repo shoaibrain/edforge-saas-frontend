@@ -9,8 +9,10 @@
  * Today's read of the same day.
  *
  * The day is known once the overview answered with its classrooms. "Due"
- * follows the server's register policy (`expected`); a day the calendar says
- * the school is closed has nothing due.
+ * is what Today counts: the server's `expected` when the overview gives it,
+ * whatever the saved timetable says (a classroom with no saved days can be
+ * due); the timetable only when it does not. A day the calendar says the
+ * school is closed has nothing due.
  */
 import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -113,7 +115,7 @@ export function usePhoneClasses(): PhoneClasses {
           students: s.currentEnrollment ?? 0,
           recorded: marks ? mark?.recordedCount ?? 0 : null,
           meetsToday,
-          due: meetsToday && mark?.expected !== false,
+          due: schoolDay && (mark?.expected ?? when.meetsToday),
           meetsLater: when.meetsLater,
           register: s.keepsDailyRegister === true,
           mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
