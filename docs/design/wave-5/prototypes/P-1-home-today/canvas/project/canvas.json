@@ -1,0 +1,242 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T22:29:13Z"
+ },
+ "title": "P-1 · Home = Today, widened (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "today-admin-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Organization admin · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-admin-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Organization admin · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-admin-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Organization admin · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-principal-ph.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Principal · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-principal-tb.dc.html": {
+   "x": 455,
+   "y": 1420,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Principal · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-principal-dt.dc.html": {
+   "x": 1355,
+   "y": 1420,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Principal · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-teacher-ph.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 375,
+   "h": 812,
+   "title": "3 · Teacher · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-teacher-tb.dc.html": {
+   "x": 455,
+   "y": 2840,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · Teacher · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-teacher-dt.dc.html": {
+   "x": 1355,
+   "y": 2840,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · Teacher · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-accountant-ph.dc.html": {
+   "x": 0,
+   "y": 4260,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Accountant · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-accountant-tb.dc.html": {
+   "x": 455,
+   "y": 4260,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Accountant · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-accountant-dt.dc.html": {
+   "x": 1355,
+   "y": 4260,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Accountant · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-done-ph.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 375,
+   "h": 812,
+   "title": "5 · Principal, after every class has marked · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-done-tb.dc.html": {
+   "x": 455,
+   "y": 5680,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · Principal, after every class has marked · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "today-done-dt.dc.html": {
+   "x": 1355,
+   "y": 5680,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · Principal, after every class has marked · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "today-admin-ph.dc.html",
+  "today-admin-tb.dc.html",
+  "today-admin-dt.dc.html",
+  "today-principal-ph.dc.html",
+  "today-principal-tb.dc.html",
+  "today-principal-dt.dc.html",
+  "today-teacher-ph.dc.html",
+  "today-teacher-tb.dc.html",
+  "today-teacher-dt.dc.html",
+  "today-accountant-ph.dc.html",
+  "today-accountant-tb.dc.html",
+  "today-accountant-dt.dc.html",
+  "today-done-ph.dc.html",
+  "today-done-tb.dc.html",
+  "today-done-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-1 · Home = Today, widened (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-1 · Desktop and tablet Home = the phone’s Today, widened. Same cards per role, same Needs you, one home per figure. Honest attendance headline: “212 of 610 marked” until every class has marked; “94% present” only after.",
+   "size": "m",
+   "fill": "teal"
+  },
+  "why-today-admin": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "1 · Organization admin\n\nAdmin: Attendance (brand), Fees today, Staff sign-ins, Exams; Coming up as a card on phone and tablet, as the list on desktop. Each card’s button opens the place that owns the figure. Sidebar = the dock’s Level-1 places with the same badges.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-today-principal": {
+   "x": 2715,
+   "y": 1420,
+   "w": 520,
+   "text": "2 · Principal\n\nPrincipal: Attendance, Not marked yet, Exams, Staff away, Coming up. One denominator per figure: “26 classes” on the card, in Needs you and on the button.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-today-teacher": {
+   "x": 2715,
+   "y": 2840,
+   "w": 520,
+   "text": "3 · Teacher\n\nTeacher: Up next, Marks to enter, Your day, Your students, then Needs you and Your day. Three places only (Today, Classes, Students): a simpler app, not the admin app with things hidden.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-today-accountant": {
+   "x": 2715,
+   "y": 4260,
+   "w": 520,
+   "text": "4 · Accountant\n\nAccountant: Take a payment (brand), Collected today, Overdue, Due this week; Needs you and Just now. Today replaces the admin home and the Finance overview for this role. “Overdue NPR 32.6 lakh” is the Finance overview’s figure, to the rupee.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-today-done": {
+   "x": 2715,
+   "y": 5680,
+   "w": 520,
+   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 573 of 610 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-05T22:29:13Z"
+  }
+ ]
+}

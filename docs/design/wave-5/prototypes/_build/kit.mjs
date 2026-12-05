@@ -157,7 +157,7 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .fchip.on{background:var(--tsoft);color:var(--tink);box-shadow:inset 0 0 0 1.5px var(--tint)}
 .dock{position:absolute;left:0;right:0;bottom:0;padding:0 10px max(28px,0px);display:flex;align-items:center;gap:10px;z-index:10}
 .tb .dock{justify-content:center;gap:14px}
-.cap{display:flex;align-items:center;padding:4px;gap:2px;border-radius:30px;background:var(--glass);backdrop-filter:blur(22px) saturate(180%);border:.5px solid var(--glassb);box-shadow:var(--shadow)}
+.capsule{display:flex;align-items:center;padding:4px;gap:2px;border-radius:30px;background:var(--glass);backdrop-filter:blur(22px) saturate(180%);border:.5px solid var(--glassb);box-shadow:var(--shadow)}
 .tab{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:46px;height:50px;padding:0 11px;color:var(--tx2);border-radius:26px}
 .tab.on{background:var(--tsoft);color:var(--tink);padding:0 12px;font-weight:600}
 .tab .bd{position:absolute;top:2px;left:26px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
@@ -367,9 +367,9 @@ function dock(nav) {
       .join('')
   const inModule = nav.persona === 'admin' && nav.module && nav.module !== 'today' && L2[nav.module]
   if (inModule) {
-    return `<div class="dock">${A(L.today, 'circ', icon('left', 24, 2.2), 'aria-label="Today"')}<div class="cap">${tabs(L2[nav.module], nav.module)}</div></div>`
+    return `<div class="dock">${A(L.today, 'circ', icon('left', 24, 2.2), 'aria-label="Today"')}<div class="capsule">${tabs(L2[nav.module], nav.module)}</div></div>`
   }
-  return `<div class="dock"><div class="cap">${tabs(L1[nav.persona || 'admin'])}</div>${A(L.account, 'circ acct', `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
+  return `<div class="dock"><div class="capsule">${tabs(L1[nav.persona || 'admin'])}</div>${A(L.account, 'circ acct', `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
 }
 
 function sidebar(nav) {

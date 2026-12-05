@@ -1,0 +1,470 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T22:31:09Z"
+ },
+ "title": "P-2 · List board: Students + Payments (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "students-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Students · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Students · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Students · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "students-summary-ph.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Summary opened · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-summary-tb.dc.html": {
+   "x": 455,
+   "y": 1420,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Summary opened · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-summary-dt.dc.html": {
+   "x": 1355,
+   "y": 1420,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Summary opened · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "students-filter-ph.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 375,
+   "h": 812,
+   "title": "3 · Filters · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-filter-tb.dc.html": {
+   "x": 455,
+   "y": 2840,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · Filters · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-filter-dt.dc.html": {
+   "x": 1355,
+   "y": 2840,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · Filters · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "students-filtered-ph.dc.html": {
+   "x": 0,
+   "y": 4260,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Filtered (Fee overdue) · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-filtered-tb.dc.html": {
+   "x": 455,
+   "y": 4260,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Filtered (Fee overdue) · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-filtered-dt.dc.html": {
+   "x": 1355,
+   "y": 4260,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Filtered (Fee overdue) · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "students-empty-ph.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 375,
+   "h": 812,
+   "title": "5 · No match · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-empty-tb.dc.html": {
+   "x": 455,
+   "y": 5680,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · No match · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-empty-dt.dc.html": {
+   "x": 1355,
+   "y": 5680,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · No match · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "student-ph.dc.html": {
+   "x": 0,
+   "y": 7100,
+   "w": 375,
+   "h": 812,
+   "title": "6 · A row opens the record · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "student-tb.dc.html": {
+   "x": 455,
+   "y": 7100,
+   "w": 820,
+   "h": 1180,
+   "title": "6 · A row opens the record · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "student-dt.dc.html": {
+   "x": 1355,
+   "y": 7100,
+   "w": 1280,
+   "h": 800,
+   "title": "6 · A row opens the record · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "payments-ph.dc.html": {
+   "x": 0,
+   "y": 8520,
+   "w": 375,
+   "h": 812,
+   "title": "7 · Payments · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-tb.dc.html": {
+   "x": 455,
+   "y": 8520,
+   "w": 820,
+   "h": 1180,
+   "title": "7 · Payments · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-dt.dc.html": {
+   "x": 1355,
+   "y": 8520,
+   "w": 1280,
+   "h": 800,
+   "title": "7 · Payments · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "payments-summary-ph.dc.html": {
+   "x": 0,
+   "y": 9940,
+   "w": 375,
+   "h": 812,
+   "title": "8 · Summary opened · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-summary-tb.dc.html": {
+   "x": 455,
+   "y": 9940,
+   "w": 820,
+   "h": 1180,
+   "title": "8 · Summary opened · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-summary-dt.dc.html": {
+   "x": 1355,
+   "y": 9940,
+   "w": 1280,
+   "h": 800,
+   "title": "8 · Summary opened · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "payments-filter-ph.dc.html": {
+   "x": 0,
+   "y": 11360,
+   "w": 375,
+   "h": 812,
+   "title": "9 · Filters · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-filter-tb.dc.html": {
+   "x": 455,
+   "y": 11360,
+   "w": 820,
+   "h": 1180,
+   "title": "9 · Filters · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-filter-dt.dc.html": {
+   "x": 1355,
+   "y": 11360,
+   "w": 1280,
+   "h": 800,
+   "title": "9 · Filters · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "payments-filtered-ph.dc.html": {
+   "x": 0,
+   "y": 12780,
+   "w": 375,
+   "h": 812,
+   "title": "10 · Filtered (Cash, Today) · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-filtered-tb.dc.html": {
+   "x": 455,
+   "y": 12780,
+   "w": 820,
+   "h": 1180,
+   "title": "10 · Filtered (Cash, Today) · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payments-filtered-dt.dc.html": {
+   "x": 1355,
+   "y": 12780,
+   "w": 1280,
+   "h": 800,
+   "title": "10 · Filtered (Cash, Today) · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "receipt-ph.dc.html": {
+   "x": 0,
+   "y": 14200,
+   "w": 375,
+   "h": 812,
+   "title": "11 · A row opens the receipt · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "receipt-tb.dc.html": {
+   "x": 455,
+   "y": 14200,
+   "w": 820,
+   "h": 1180,
+   "title": "11 · A row opens the receipt · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "receipt-dt.dc.html": {
+   "x": 1355,
+   "y": 14200,
+   "w": 1280,
+   "h": 800,
+   "title": "11 · A row opens the receipt · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "students-ph.dc.html",
+  "students-tb.dc.html",
+  "students-dt.dc.html",
+  "students-summary-ph.dc.html",
+  "students-summary-tb.dc.html",
+  "students-summary-dt.dc.html",
+  "students-filter-ph.dc.html",
+  "students-filter-tb.dc.html",
+  "students-filter-dt.dc.html",
+  "students-filtered-ph.dc.html",
+  "students-filtered-tb.dc.html",
+  "students-filtered-dt.dc.html",
+  "students-empty-ph.dc.html",
+  "students-empty-tb.dc.html",
+  "students-empty-dt.dc.html",
+  "student-ph.dc.html",
+  "student-tb.dc.html",
+  "student-dt.dc.html",
+  "payments-ph.dc.html",
+  "payments-tb.dc.html",
+  "payments-dt.dc.html",
+  "payments-summary-ph.dc.html",
+  "payments-summary-tb.dc.html",
+  "payments-summary-dt.dc.html",
+  "payments-filter-ph.dc.html",
+  "payments-filter-tb.dc.html",
+  "payments-filter-dt.dc.html",
+  "payments-filtered-ph.dc.html",
+  "payments-filtered-tb.dc.html",
+  "payments-filtered-dt.dc.html",
+  "receipt-ph.dc.html",
+  "receipt-tb.dc.html",
+  "receipt-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-2 · List board: Students + Payments (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-2 · The list board. Summary line + disclosure, search with the filter button beside it, chips, toolbar pinned while scrolling, rows that are real links, server paging at 25. Card rows on phone and tablet, table on desktop, same fields and URL keys.",
+   "size": "m",
+   "fill": "teal"
+  },
+  "why-students": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "1 · Students\n\nTitle + Admit student; “598 active students · 14 absent today” + Summary; search + filter button; 25 rows; paging. Replaces the 46-call, 20,550 px page with ≈ 25 rows from one paged read.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-students-summary": {
+   "x": 2715,
+   "y": 1420,
+   "w": 520,
+   "text": "2 · Summary opened\n\nThe band’s figures (by grade, joined, left, fees overdue) move behind “Summary”: an inline panel on every width. Rows stay where they were.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-students-filter": {
+   "x": 2715,
+   "y": 2840,
+   "w": 520,
+   "text": "3 · Filters\n\nThe same groups on every width: Class, Status, Show. OR within a group, AND across. “Show 9 results” counts live. A popover on desktop, a sheet on tablet and phone.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-students-filtered": {
+   "x": 2715,
+   "y": 4260,
+   "w": 520,
+   "text": "4 · Filtered (Fee overdue)\n\nThe filter button turns tint with a count; the chip removes the filter; the summary line restates the population (“9 of 598 active students · fee overdue”).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-students-empty": {
+   "x": 2715,
+   "y": 5680,
+   "w": 520,
+   "text": "5 · No match\n\nNever blank: names the cause and offers “Clear filters”.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-student": {
+   "x": 2715,
+   "y": 7100,
+   "w": 520,
+   "text": "6 · A row opens the record\n\nRows are links to the student’s page: pushed with “‹ Students” on phone and tablet, a full page on desktop. Take a payment is the record’s action.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-payments": {
+   "x": 2715,
+   "y": 8520,
+   "w": 520,
+   "text": "7 · Payments\n\nTitle + Take a payment (now visible on phone too, X5); “Mangsir: NPR 18,42,500 · 412 payments” + Summary; rows grouped by BS day on phone and tablet, a When column on desktop. Server paged, no /payments drain.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-payments-summary": {
+   "x": 2715,
+   "y": 9940,
+   "w": 520,
+   "text": "8 · Summary opened\n\nMethod split and the day strip, behind Summary instead of above the list (the desktop band’s month strip).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-payments-filter": {
+   "x": 2715,
+   "y": 11360,
+   "w": 520,
+   "text": "9 · Filters\n\nMethod, Day, Class.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-payments-filtered": {
+   "x": 2715,
+   "y": 12780,
+   "w": 520,
+   "text": "10 · Filtered (Cash, Today)\n\nChip, count on the button, and the summary line restates what is shown.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-receipt": {
+   "x": 2715,
+   "y": 14200,
+   "w": 520,
+   "text": "11 · A row opens the receipt\n\nThe receipt is a real URL (it is sent to guardians, Q1: never moves).",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-05T22:31:09Z"
+  }
+ ]
+}

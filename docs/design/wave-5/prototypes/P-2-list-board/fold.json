@@ -1,0 +1,332 @@
+[
+ {
+  "id": "students",
+  "title": "1 · Students",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 256,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 218,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 246,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-summary",
+  "title": "2 · Summary opened",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 503,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 358,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 386,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-filter",
+  "title": "3 · Filters",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 256,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 218,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 246,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-filtered",
+  "title": "4 · Filtered (Fee overdue)",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 273,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 234,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 262,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-empty",
+  "title": "5 · No match",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 244,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 234,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 222,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "student",
+  "title": "6 · A row opens the record",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 222,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 88,
+    "titleVisible": true,
+    "firstRow": 212,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 196,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments",
+  "title": "7 · Payments",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 292,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 48,
+    "titleVisible": true,
+    "firstRow": 254,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 246,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-summary",
+  "title": "8 · Summary opened",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 540,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 48,
+    "titleVisible": true,
+    "firstRow": 486,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 479,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-filter",
+  "title": "9 · Filters",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 292,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 48,
+    "titleVisible": true,
+    "firstRow": 254,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 246,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-filtered",
+  "title": "10 · Filtered (Cash, Today)",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 280,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 48,
+    "titleVisible": true,
+    "firstRow": 270,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 262,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "receipt",
+  "title": "11 · A row opens the receipt",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 88,
+    "titleVisible": true,
+    "firstRow": 170,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   }
+  ]
+ }
+]

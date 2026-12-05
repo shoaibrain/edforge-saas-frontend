@@ -5,6 +5,8 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 | Prototype | Gates | Folder | Status |
 | --- | --- | --- | --- |
 | P-8 New-year planner with writes | S4 (live by 2027-03-15) | [`prototypes/P-8-year-planner/`](prototypes/P-8-year-planner/README.md) | Round 1, for review |
+| P-1 Home = Today, widened | S1 (D3, Q7) | [`prototypes/P-1-home-today/`](prototypes/P-1-home-today/README.md) | Round 1, for review |
+| P-2 List board: Students and Payments | S2 (D4, L-5) | [`prototypes/P-2-list-board/`](prototypes/P-2-list-board/README.md) | Round 1, for review |
 
 ## How every prototype is shown
 
@@ -22,4 +24,4 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 
 ## Sources
 
-`prototypes/_build/` generates everything from one source per prototype (`p8.mjs`, …): the canvas artboards (`canvas/project/`), `index.html`, the boards and the fold measurements. `kit.mjs` holds the tokens, icons, dock, sidebar and list primitives every prototype shares, so the same component looks the same on every board.
+`prototypes/_build/` generates everything from one source per prototype (`p8.mjs`, `p1.mjs`, …; `shared.mjs` holds the sample figures every prototype quotes, one figure per fact): the canvas artboards (`canvas/project/`), `index.html`, the boards and the fold measurements. `kit.mjs` holds the tokens, icons, dock, sidebar and list primitives every prototype shares, so the same component looks the same on every board.
