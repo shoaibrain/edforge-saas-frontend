@@ -5,8 +5,8 @@
  *
  * Upright it is the one data view (#756 §6.5): the root title, the toolbar
  * pinned under the compact bar, the filter sheet with a live count, chips,
- * and "No students match these filters". The filters run on the server, so
- * the sheet counts a draft with one debounced total request.
+ * and "No students match these filters". The filters (Class, Status) run on
+ * the server, so the sheet counts a draft with one debounced total request.
  *
  * The desktop list drains every page and adds rates, rosters, families and
  * the duplicate scan for its checks band, export and bulk actions. A phone
@@ -42,15 +42,13 @@ import { useSchoolProfile } from '../../../hooks/useSchool'
 import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
+import { legacyStudentStatus, studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
 import { fullName } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
 import { FAMILY_LIST } from './phone/PhoneFamilies'
 
 const PAGE = 25
-/** The phone list is the school's current students; waiting ones are under Records › Enrollments. */
-const STATUS = 'active' as const
 
 export function PhoneStudents() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -72,10 +70,15 @@ export function PhoneStudents() {
   const waiting = useStudentTotal(schoolId, { status: 'pending' })
 
   const setSearch = (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
-  const value = useMemo(() => decodeFilters(search.filters), [search.filters])
+  // The school's active students by default; Status asks for suspended or every student. An old `?status=` link lands on it.
+  const legacyStatus = legacyStudentStatus(search.status)
+  const value = useMemo(() => {
+    const decoded = decodeFilters(search.filters)
+    return legacyStatus && decoded.status === undefined ? { ...decoded, status: legacyStatus } : decoded
+  }, [search.filters, legacyStatus])
   const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => gradeName(code, t)), [t, gradeCodes])
-  const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next) }))
-  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v), status: STATUS })
+  const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next), status: undefined }))
+  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v) })
 
   const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE })
   const students = useMemo(() => (list.data?.pages ?? []).flatMap((p) => p.items), [list.data])
@@ -150,7 +153,7 @@ export function PhoneStudents() {
         <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentsModule.phone.total', { count: total, value: formatNumber(total) })}</p>
       )}
       {state === 'empty' && narrowed ? (
-        <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined })} />
+        <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined, status: undefined })} />
       ) : state !== 'ready' ? (
         <MobileCardList
           items={[]}

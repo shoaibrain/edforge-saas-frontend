@@ -6,8 +6,9 @@
  *
  * What the API cannot answer yet is left out rather than faked:
  * - Students › Class runs on the server's one `gradeLevel`, so it is by
- *   grade and one at a time; Students › Status (Absent today, Fee overdue,
- *   Back today) needs per-student parameters the list endpoint lacks.
+ *   grade and one at a time; Students › Status runs on its one `status`
+ *   (Suspended, All; Active by default). Absent today, Fee overdue and Back
+ *   today need per-student parameters the list endpoint lacks.
  * - Classes (teacher) › Needs › Marks left needs a per-classroom marks count.
  */
 import type { ExamResponseDto } from '@aibrains/shared-types'
@@ -21,9 +22,18 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 export interface StudentLike {
   currentGradeLevel?: string | null
+  status?: string
 }
 
-/** Class: the school's grades, one at a time (the list filters on the server). */
+/**
+ * The Status choices the list endpoint can answer with its one `status`:
+ * Suspended, and All (no status). Active is the default and has no chip.
+ * Left spans four statuses (inactive, withdrawn, transferred, graduated), so
+ * it waits for the endpoint to take more than one.
+ */
+const STUDENT_STATUSES = ['suspended', 'all'] as const
+
+/** Class: the school's grades, one at a time · Status (the list filters on the server). */
 export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code: string) => string): FilterGroup<StudentLike>[] {
   return [
     {
@@ -33,14 +43,30 @@ export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code
       options: grades.map((g) => ({ value: g, label: gradeLabel(g) })),
       match: (s, grade) => (s.currentGradeLevel ?? '') === grade,
     },
+    {
+      id: 'status',
+      label: t('phoneLists.students.status'),
+      type: 'single',
+      options: STUDENT_STATUSES.map((v) => ({ value: v, label: t(`school.students.status.${v}`) })),
+      match: (s, status) => status === 'all' || s.status === status,
+    },
   ]
 }
 
-/** The server parameters a Students value asks for. */
-export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string } {
-  const v = value.class
-  const grade = Array.isArray(v) ? v[0] : v
-  return grade ? { gradeLevel: grade } : {}
+/** The Status a legacy `?status=` link asks for, as the phone's filter value; Active and the rest are the default. */
+export function legacyStudentStatus(status: string | undefined): string | undefined {
+  return (STUDENT_STATUSES as readonly string[]).includes(status ?? '') ? status : undefined
+}
+
+/** The server parameters a Students value asks for: the school's active students unless Status says otherwise. */
+export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string; status?: 'active' | 'suspended' } {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const grade = one(value.class)
+  const status = one(value.status)
+  return {
+    ...(grade ? { gradeLevel: grade } : {}),
+    ...(status === 'all' ? {} : { status: status === 'suspended' ? 'suspended' : 'active' }),
+  }
 }
 
 // ---------------------------------------------------------------------------

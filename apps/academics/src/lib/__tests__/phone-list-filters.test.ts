@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
 import type { ExamResponseDto } from '@aibrains/shared-types'
-import { classLeadGroups, classTeacherGroups, examGroups, studentGroups, studentServerFilters, timetableDays, whenItMeets, type ClassRowLike } from '../phone-list-filters'
+import { classLeadGroups, classTeacherGroups, examGroups, legacyStudentStatus, studentGroups, studentServerFilters, timetableDays, whenItMeets, type ClassRowLike } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const label = (g: string) => `Grade ${g}`
@@ -16,11 +16,25 @@ const run = <T,>(rows: T[], groups: FilterGroup<T>[], value: FilterValue) => app
 describe('Students', () => {
   it('offers Class by the school’s grades, one at a time, and sends it as the server’s gradeLevel', () => {
     const groups = studentGroups(t, ['5', '6', '7'], label)
-    expect(ids(groups)).toEqual([['class', ['5', '6', '7']]])
-    expect(filterSections(groups)[0].type).toBe('single')
-    expect(studentServerFilters({ class: '6' })).toEqual({ gradeLevel: '6' })
-    expect(studentServerFilters({ class: ['7'] })).toEqual({ gradeLevel: '7' })
-    expect(studentServerFilters({})).toEqual({})
+    expect(ids(groups)).toEqual([
+      ['class', ['5', '6', '7']],
+      ['status', ['suspended', 'all']],
+    ])
+    expect(filterSections(groups).map((g) => g.type)).toEqual(['single', 'single'])
+    expect(studentServerFilters({ class: '6' })).toEqual({ gradeLevel: '6', status: 'active' })
+    expect(studentServerFilters({ class: ['7'] })).toEqual({ gradeLevel: '7', status: 'active' })
+  })
+
+  it('lists active students by default, and suspended or every student when Status says so', () => {
+    expect(studentServerFilters({})).toEqual({ status: 'active' })
+    expect(studentServerFilters({ status: 'suspended' })).toEqual({ status: 'suspended' })
+    expect(studentServerFilters({ status: 'all', class: '5' })).toEqual({ gradeLevel: '5' })
+    // An old ?status= link: what the phone can show is kept, the rest is the default.
+    expect(legacyStudentStatus('suspended')).toBe('suspended')
+    expect(legacyStudentStatus('all')).toBe('all')
+    expect(legacyStudentStatus('active')).toBeUndefined()
+    expect(legacyStudentStatus('left')).toBeUndefined()
+    expect(legacyStudentStatus(undefined)).toBeUndefined()
   })
 })
 
