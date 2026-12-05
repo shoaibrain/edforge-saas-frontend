@@ -291,8 +291,11 @@ export function MobilePageFrame({
               'transition-[background-color,box-shadow,padding,margin] duration-200 ease-out motion-reduce:transition-none',
               // Stuck, it takes 6 above and 8 below (L4); the margins give the
               // 10 back, so the rows under it never move when the glass comes
-              // in at 28 px (F1).
-              collapsed ? 'ef-glass ef-glass-hairline -mb-1 -mt-1.5 pb-2 pt-1.5' : 'mb-0 mt-0 pb-1 pt-0',
+              // in at 28 px (F1). The 6 above is kept at rest too, paid back by
+              // the same margin: sticky pins the padding edge, so the field sits
+              // 6 below it in both states and does not drop when it pins (QA 8).
+              '-mt-1.5 pt-1.5',
+              collapsed ? 'ef-glass ef-glass-hairline -mb-1 pb-2' : 'mb-0 pb-1',
             )}
           >
             {accessory}

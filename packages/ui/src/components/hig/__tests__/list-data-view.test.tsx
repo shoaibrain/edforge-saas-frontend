@@ -10,6 +10,8 @@
  *   turns off again on a second tap.
  * - F1: the stuck toolbar's 6 / 8 padding is paid back by margins, so the
  *   rows under it never move when the glass comes in.
+ * - QA 8: the 6 above is there at rest too, so the field keeps its offset
+ *   from the toolbar's edge and does not drop when the toolbar pins.
  * - F9: a person in a row is a 36px initials circle upright on a phone.
  * - F10: list rows carry no chevron upright on a phone.
  */
@@ -173,7 +175,7 @@ describe('the sticky toolbar never moves the rows (F1)', () => {
       </div>,
     )
     const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveClass('mt-0', 'mb-0', 'pt-0', 'pb-1')
+    expect(toolbar).toHaveClass('-mt-1.5', 'mb-0', 'pt-1.5', 'pb-1')
     act(() => {
       y = 200
       const pane = screen.getByTestId('pane')
@@ -184,6 +186,53 @@ describe('the sticky toolbar never moves the rows (F1)', () => {
     // 6 above and 8 below, minus 6 and 4 of margin: the same 4 px in the flow as at rest.
     expect(toolbar).toHaveClass('pt-1.5', 'pb-2', '-mt-1.5', '-mb-1')
     expect(toolbar.className).toContain('transition-[background-color,box-shadow,padding,margin]')
+  })
+})
+
+describe('the search field does not drop when the toolbar pins (QA 8)', () => {
+  // The spacing classes the frame puts on the toolbar, in px.
+  const PX: Record<string, number> = { '0': 0, '1': 4, '1.5': 6, '2': 8 }
+  const spacing = (el: HTMLElement) => {
+    const read = (side: 'mt' | 'pt' | 'pb' | 'mb') => {
+      const hit = [...el.classList].find((c) => new RegExp(`^-?${side}-[0-9.]+$`).test(c))
+      if (!hit) return 0
+      const value = PX[hit.replace(/^-?\w+-/, '')]
+      return hit.startsWith('-') ? -value : value
+    }
+    return { mt: read('mt'), pt: read('pt'), pb: read('pb'), mb: read('mb') }
+  }
+
+  it('keeps the field the same distance from the pinned edge, and the rows still', () => {
+    let y = 0
+    const real = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-frame-top')) return { top: -y, bottom: -y, left: 0, right: 0, width: 0, height: 0, x: 0, y: -y, toJSON: () => ({}) } as DOMRect
+      return real.call(this)
+    })
+    const { container } = render(
+      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+        <MobilePageFrame title="Students" accessory={<span>toolbar</span>}>
+          <p>list</p>
+        </MobilePageFrame>
+      </div>,
+    )
+    const toolbar = container.querySelector('[data-accessory]') as HTMLElement
+    expect(toolbar).toHaveAttribute('data-stuck', 'false')
+    const rest = spacing(toolbar)
+    act(() => {
+      y = 200
+      const pane = screen.getByTestId('pane')
+      pane.scrollTop = 200
+      pane.dispatchEvent(new Event('scroll'))
+    })
+    expect(toolbar).toHaveAttribute('data-stuck', 'true')
+    const stuck = spacing(toolbar)
+    // Sticky pins the toolbar's edge; the field sits its top padding below it.
+    expect(stuck.pt).toBe(6)
+    expect(rest.pt).toBe(stuck.pt)
+    // In the flow the field starts where it did, and the rows under it do not move (F1).
+    expect(rest.mt + rest.pt).toBe(stuck.mt + stuck.pt)
+    expect(rest.mt + rest.pt + rest.pb + rest.mb).toBe(stuck.mt + stuck.pt + stuck.pb + stuck.mb)
   })
 })
 
