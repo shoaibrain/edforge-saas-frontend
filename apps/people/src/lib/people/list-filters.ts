@@ -113,11 +113,25 @@ export const STAFF_LEGACY_CLEARED = { flag: undefined, login: undefined, job: un
 /** Coming up: approved or asked for, starting after today. */
 const comingUp = (r: LeaveRow, today: string) => (r.state === 'ok' || r.state === 'wait') && r.leave.startDate.slice(0, 10) > today
 
-/** When (Away today, Coming up) · Type (the types in the month, in the school's order, as the school names them). */
-export function leaveGroups(t: T, rows: readonly LeaveRow[], args: { today: string; archetype: string | null }): FilterGroup<LeaveRow>[] {
+/**
+ * When (Away today, Coming up) · Type (the types in the month, in the school's
+ * order, as the school names them) · Role (Teachers, Office, as on Staff, from
+ * the roster's job for each request; each offered when some request has it),
+ * so an older `job=` link keeps its narrowing as a chip.
+ */
+export function leaveGroups(
+  t: T,
+  rows: readonly LeaveRow[],
+  args: { today: string; archetype: string | null; jobOf?: (staffId: string) => string | undefined },
+): FilterGroup<LeaveRow>[] {
   const order = offeredLeaveTypes(args.archetype) as string[]
   const rank = (type: string) => (order.includes(type) ? order.indexOf(type) : order.length)
   const types = [...new Set(rows.map((r) => r.leave.leaveType as string))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  const family = (r: LeaveRow) => {
+    const job = args.jobOf?.(r.leave.staffId)
+    return job ? familyOf(job) : undefined
+  }
+  const roles = (['teachers', 'office'] as const).filter((o) => rows.some((r) => family(r) === ROLE_FAMILY[o]))
   return [
     {
       id: 'when',
@@ -134,15 +148,23 @@ export function leaveGroups(t: T, rows: readonly LeaveRow[], args: { today: stri
       options: types.length > 1 ? types.map((type) => ({ value: type, label: t(leaveTypeKey(type, args.archetype)) })) : [],
       match: (r, type) => r.leave.leaveType === type,
     },
+    {
+      id: 'role',
+      label: t('phoneLists.staff.role'),
+      options: roles.map((o) => ({ value: o, label: t(`phoneLists.staff.${o}`) })),
+      match: (r, o) => family(r) === ROLE_FAMILY[o as keyof typeof ROLE_FAMILY],
+    },
   ]
 }
 
-/** The phone's filters, or what an older link asks for (Away now, a type). */
+/** The phone's filters, or what an older link asks for (Away now, a type, a job). */
 export function leaveFilters(search: LeaveSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
+  const family = search.job ? familyOf(search.job) : undefined
   return {
     ...(search.f === 'away' ? { when: ['away'] } : {}),
     ...(search.type ? { type: [search.type] } : {}),
+    ...(family === 'teaching' ? { role: ['teachers'] } : family === 'office' ? { role: ['office'] } : {}),
   }
 }
 

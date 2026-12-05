@@ -61,7 +61,7 @@ describe('Staff', () => {
   })
 })
 
-const row = (id: string, state: LeaveState, leaveType: string, startDate: string) => ({ leave: { leaveId: id, leaveType, startDate } as LeaveRequestResponseDto, state, days: 1, overlaps: 0 }) as LeaveRow
+const row = (id: string, state: LeaveState, leaveType: string, startDate: string) => ({ leave: { leaveId: id, staffId: id, leaveType, startDate } as LeaveRequestResponseDto, state, days: 1, overlaps: 0 }) as LeaveRow
 
 describe('Leave', () => {
   const today = '2026-12-01'
@@ -87,5 +87,16 @@ describe('Leave', () => {
     expect(leaveFilters({ f: 'away' }, {})).toEqual({ when: ['away'] })
     expect(leaveFilters({ f: 'wait', type: 'sick' }, {})).toEqual({ type: ['sick'] })
     expect(leaveFilters({ f: 'away', filters: 'type:sick' }, { type: ['sick'] })).toEqual({ type: ['sick'] })
+  })
+
+  it('keeps a job link’s narrowing as a Role chip, read from the roster’s job for each request', () => {
+    const jobs: Record<string, string> = { away: 'teacher', wait: 'admin_staff', ok: 'teacher', past: 'accountant' }
+    const g = leaveGroups(t, rows, { today, archetype: null, jobOf: (id) => jobs[id] })
+    expect(ids(g)[2]).toEqual(['role', ['teachers', 'office']])
+    expect(leaveFilters({ job: 'teacher' }, {})).toEqual({ role: ['teachers'] })
+    expect(leaveFilters({ job: 'admin_staff', f: 'away' }, {})).toEqual({ when: ['away'], role: ['office'] })
+    expect(run(rows, g, leaveFilters({ job: 'teacher' }, {})).map((r) => r.leave.leaveId)).toEqual(['away', 'ok'])
+    // Without the roster's jobs there is nothing to offer, so nothing narrows.
+    expect(ids(leaveGroups(t, rows, { today, archetype: null })).map(([id]) => id)).toEqual(['when', 'type'])
   })
 })
