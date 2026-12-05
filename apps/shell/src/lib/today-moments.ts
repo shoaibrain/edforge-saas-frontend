@@ -12,10 +12,14 @@
  * There is no marking cutoff in the school settings, so "open" lasts until
  * every class is marked.
  */
+import { encodeFilters } from '@edforge/ui'
 import type { TodayAttendance } from '../hooks/useHomeData'
 
 /** Where "See the classes" lands: Classrooms › Attendance. */
 export const ATTENDANCE_BOARD_HREF = '/academics/classrooms?tab=attendance'
+
+/** Where "N invoices not issued yet" lands: Invoices filtered to Draft, the place it names (§6.1). */
+export const DRAFT_INVOICES_HREF = `/finance/invoices?filters=${encodeFilters({ status: ['draft'] })}`
 
 /** Where "Take attendance" lands: the classroom's roll. */
 export const classAttendanceHref = (sectionId: string) => `/academics/classrooms/${sectionId}?tab=progress&mode=attendance`

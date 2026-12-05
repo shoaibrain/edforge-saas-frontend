@@ -10,7 +10,7 @@ import { ClipboardCheck, FileText, KeyRound, Presentation, type LucideIcon } fro
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
-import { ATTENDANCE_BOARD_HREF, classAttendanceHref } from '../../../lib/today-moments'
+import { ATTENDANCE_BOARD_HREF, DRAFT_INVOICES_HREF, classAttendanceHref } from '../../../lib/today-moments'
 import { cn } from '../../../lib/utils'
 import { useGo, useNum } from './hooks'
 
@@ -45,7 +45,7 @@ function useNeedView(): (row: NeedRow) => NeedView | null {
       case 'examResults':
         return { key: 'examResults', text: t('phoneToday.needs.examResults', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
       case 'draftInvoices':
-        return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: '/finance/invoices' }
+        return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }
       // No source yet (see today-cards): never built, so never drawn.
       case 'overdueAccounts':
       case 'marksLeft':
