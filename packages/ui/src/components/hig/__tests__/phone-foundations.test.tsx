@@ -370,7 +370,8 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(on).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-medium', 'bg-[rgb(var(--tint-soft))]', 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]')
     expect(on.querySelector('svg')).not.toBeNull()
     const off = within(status).getByRole('checkbox', { name: 'Fee overdue' })
-    expect(off).toHaveClass('bg-[rgb(var(--background-secondary))]', 'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]')
+    // The hairline ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5).
+    expect(off).toHaveClass('bg-[rgb(var(--background-secondary))]', 'shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]')
     expect(off.querySelector('svg')).toBeNull()
   })
 
@@ -456,7 +457,8 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
     const card = figure.closest('section')!
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
-    expect(screen.getByText(/561 of 610/)).toHaveClass('text-sm', 'leading-4.75', 'min-h-9.5', 'line-clamp-2')
+    // White like the figure, at 4.5:1 on every stop of the gradient (spec §9, F8).
+    expect(screen.getByText(/561 of 610/)).toHaveClass('text-sm', 'leading-4.75', 'min-h-9.5', 'line-clamp-2', 'text-inherit')
     const button = screen.getByRole('link', { name: 'See the 2 classes' })
     expect(button).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-semibold', 'bg-[rgb(var(--text-on-accent))]', 'text-[rgb(var(--brand-ink))]')
     expect(card.querySelector('[aria-hidden="true"]')).toHaveClass('h-8', 'w-8', 'rounded-[10px]')
@@ -634,11 +636,11 @@ describe('Nepali', () => {
       </>,
     )
     expect(screen.getByRole('searchbox', { name: 'विद्यार्थी खोज्नुहोस्' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'फिल्टर, 1 लागू' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'फिल्टर, १ लागू' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'फिल्टर हटाउनुहोस्: आज अनुपस्थित' })).toBeInTheDocument()
     expect(screen.getByText('यी फिल्टरसँग मिल्ने विद्यार्थी छैनन्')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'फिल्टर हटाउनुहोस्' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'भयो' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '4 नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '४ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 })

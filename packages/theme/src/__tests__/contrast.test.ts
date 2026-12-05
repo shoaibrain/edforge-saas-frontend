@@ -189,8 +189,14 @@ describe('phone experience tokens (#756 §3.1)', () => {
 
   it('the light badge is #B4443F; the lead card gradient is one value for both themes', () => {
     expect(rgb(THEMES.light, 'badge-bg')).toEqual([0xb4, 0x44, 0x3f])
-    expect(ROOT['brand-gradient']).toBe('linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #3f8e94 100%)')
+    expect(ROOT['brand-gradient']).toBe('linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #398187 100%)')
     expect(block('.dark')['brand-gradient']).toBeUndefined()
+  })
+
+  it('white text on the lead card is at 4.5:1 at every stop of its gradient, so anywhere along it (spec §9)', () => {
+    const stops = [...ROOT['brand-gradient'].matchAll(/#([0-9a-f]{6})/gi)].map(([, hex]) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number])
+    expect(stops).toHaveLength(3)
+    for (const stop of stops) expect(contrast(rgb(THEMES.light, 'text-on-accent'), stop)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('the brand card button ink is #1F5A63 in both themes, defined once, at ≥ 4.5:1 on its white button (owner, #758)', () => {

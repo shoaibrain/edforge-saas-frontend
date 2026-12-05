@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { localDigits } from '@edforge/date-utils'
 
 /**
  * Every word the HIG primitives show on their own. Read from the `common`
@@ -7,6 +8,8 @@ import { useTranslation } from 'react-i18next'
  * module gets en/ne for free and can still override one label per call site.
  */
 export interface HigLabels {
+  /** A count in the language's digits ("३" in Nepali), for badges. */
+  number: (n: number) => string
   back: string
   /** The back of a setup page opened from the account sheet: "‹ Account". */
   account: string
@@ -40,9 +43,11 @@ export interface HigLabels {
 }
 
 export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const lang = i18n.language
   return useMemo(
     () => ({
+      number: (n: number) => localDigits(n, lang),
       back: t('hig.back', { defaultValue: 'Back' }),
       account: t('hig.account', { defaultValue: 'Account' }),
       close: t('hig.close', { defaultValue: 'Close' }),
@@ -50,8 +55,8 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       clear: t('hig.clear', { defaultValue: 'Clear' }),
       reset: t('hig.reset', { defaultValue: 'Reset' }),
       apply: t('hig.apply', { defaultValue: 'Apply' }),
-      showResults: (count: number) => t('hig.showResults', { count, defaultValue: 'Show {{count}} results' }),
-      showMore: (count: number) => t('hig.showMore', { count, defaultValue: 'Show {{count}} more' }),
+      showResults: (count: number) => t('hig.showResults', { count, n: localDigits(count, lang), defaultValue: 'Show {{n}} results' }),
+      showMore: (count: number) => t('hig.showMore', { count, n: localDigits(count, lang), defaultValue: 'Show {{n}} more' }),
       search: t('hig.search', { defaultValue: 'Search' }),
       clearSearch: t('hig.clearSearch', { defaultValue: 'Clear search' }),
       saved: t('hig.saved', { defaultValue: 'Saved' }),
@@ -63,13 +68,13 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       offline: t('hig.offline', { defaultValue: 'No internet. Your work is kept on this phone.' }),
       loading: t('hig.loading', { defaultValue: 'Loading' }),
       done: t('hig.done', { defaultValue: 'Done' }),
-      filtersOn: (count: number) => t('hig.filtersOn', { count, defaultValue: 'Filters, {{count}} on' }),
+      filtersOn: (count: number) => t('hig.filtersOn', { count, n: localDigits(count, lang), defaultValue: 'Filters, {{n}} on' }),
       removeFilter: (name: string) => t('hig.removeFilter', { name, defaultValue: 'Remove filter {{name}}' }),
       searchList: (list: string) => t('hig.searchList', { list, defaultValue: 'Search {{list}}' }),
       noMatches: (list: string) => t('hig.noMatches', { list, defaultValue: 'No {{list}} match these filters' }),
       clearFilters: t('hig.clearFilters', { defaultValue: 'Clear filters' }),
       ...overrides,
     }),
-    [t, overrides],
+    [t, lang, overrides],
   )
 }

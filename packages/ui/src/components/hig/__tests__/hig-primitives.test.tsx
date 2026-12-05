@@ -655,6 +655,6 @@ describe('Nepali', () => {
       </>,
     )
     expect(screen.getByRole('button', { name: 'खोज खाली गर्नुहोस्' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'थप 25 देखाउनुहोस्' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'थप २५ देखाउनुहोस्' })).toBeInTheDocument()
   })
 })

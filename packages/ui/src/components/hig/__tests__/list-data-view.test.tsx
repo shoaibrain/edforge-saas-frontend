@@ -16,10 +16,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { initI18n } from '@edforge/i18n'
+import { i18n, initI18n } from '@edforge/i18n'
 import {
   FilterSheet,
   GroupedList,
+  ListToolbar,
   ListRow,
   MobileCardRow,
   MobilePageFrame,
@@ -197,6 +198,8 @@ describe('rows (F9, F10)', () => {
     )
     expect(screen.getByText('A')).toBeInTheDocument()
     expect(screen.getByText('?')).toBeInTheDocument()
+    // A row's subtitle is 13 in tertiary ink upright, as on the boards.
+    expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
     const circle = screen.getByText('BT')
     expect(circle).toHaveAttribute('aria-hidden', 'true')
     expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote', 'phone-portrait:font-bold')
@@ -220,5 +223,26 @@ describe('rows (F9, F10)', () => {
       </GroupedList>,
     )
     expect(document.querySelector('[data-row-chevron]')).toHaveClass('phone-portrait:hidden')
+  })
+})
+
+describe('counts in Nepali', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('the filter button, its badge and "Show N results" use Nepali digits', async () => {
+    await i18n.changeLanguage('ne')
+    const sections = filterSections(GROUPS)
+    const chips = Array.from({ length: 12 }, (_, i) => ({ id: `class:${i}`, label: `Class ${i}` }))
+    render(
+      <>
+        <ListToolbar listName="students" search="" onSearch={vi.fn()} chips={chips} onRemoveChip={vi.fn()} onOpenFilters={vi.fn()} />
+        <FilterSheet open onClose={vi.fn()} sections={sections} value={{}} onApply={vi.fn()} resultCount={42} />
+      </>,
+    )
+    const button = screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })
+    expect(button).toHaveTextContent('१२')
+    expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 })

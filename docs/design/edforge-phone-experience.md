@@ -399,6 +399,15 @@ The defaults are what the boards show. Change them only on the owner's word.
 | D6 | `/people/attendance` is a task screen today (dock hidden) but a People place in the boards. | The day list is a place; marking a person in or out opens the task screen. |
 | D7 | Surface tint: the boards' page background is the design system's `#f3faef` (light mint); production is `#F2F4F3` (neutral). | Production tokens. Parity tolerates this one surface difference unless the owner adopts the design-system values. |
 
+**White text at 4.5:1.** Where a board colour puts white text below 4.5:1, production uses the closest shade that reaches it, as the owner ruled for the badge on #758:
+
+| Where | Board | Production | White on it |
+| --- | --- | --- | --- |
+| Dark badge | `#d0605a` (3.82:1) | `#ca4d46` | 4.50:1 |
+| Lead card gradient's end stop | `#3f8e94` (3.81:1) | `#398187` | 4.50:1 |
+
+The lead card's caption is white, like its figure; the boards' 88 % white measured about 4.0:1 under the end of the caption.
+
 ## 10. Visual parity check
 
 Each phase PR, before review:
