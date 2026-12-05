@@ -7,10 +7,14 @@
  * A row opens its receipt.
  *
  * Upright it is the one data view (#756 §6.5): a root page with the toolbar,
- * Method, Day and To check (twice, part refunded, voided) in the sheet over
- * the month's loaded payments (so the count is the rows it then shows), chips,
- * and the honest filtered-empty state. A desktop `method` or `flag` link opens
- * as a chip.
+ * Method, Day, Month and To check (twice, part refunded, voided) in the sheet
+ * over the loaded payments (so the count is the rows it then shows), chips,
+ * and the honest filtered-empty state. A desktop `method`, `flag` or `month`
+ * link opens as a chip. Board F2 has no month control, so upright the month
+ * is the sheet's Month, as on Invoices (#777 QA 11a); the line above the list
+ * says what the server counted for that month (or the year): the payments
+ * received, so voided ones listed with their badge are not in it (QA 6c). On
+ * its side the phone keeps the month picker.
  * Its rows are board F2's: the day's name over each group, and one line under
  * the name, "Grade 6 · RCP-0412 · Cash". The method always shows whole (#777
  * QA 4): the grade gives way first, then any refunded or twice flag, and only
@@ -46,7 +50,7 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../../hooks/useSchoolTo
 import { useYearLabel } from '../../../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
 import { paymentStudentLine, paymentTargetLabel } from '../../../../lib/payment-targets'
-import { calendarKind, dayLabel, groupByDay, isVoided, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type MethodTotals, type PaymentMethod, type PaymentsSearch } from '../../../../lib/finance'
+import { calendarKind, dayLabel, groupByDay, isVoided, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, paymentMonthKey, receivedOf, withPageReset, yearMonths, type MethodTotals, type PaymentMethod, type PaymentsSearch } from '../../../../lib/finance'
 import { paymentFilters, paymentGroups, phoneMethodLabel } from '../../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { UNKNOWN_GRADE } from '../../../../components/billing/generate-invoice/selection'
@@ -85,9 +89,11 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
   const currentMonthKey = monthKey(monthOf(schoolToday, calendar))
   const effective: PaymentsSearch = useMemo(() => {
+    // Upright the month is a filter in the sheet, so the list holds every payment loaded (#777 QA 11a).
+    if (portrait) return { ...search, month: 'all' }
     if (search.month) return search
     return { ...search, month: months.some((m) => monthKey(m) === currentMonthKey) ? currentMonthKey : 'all' }
-  }, [search, months, currentMonthKey])
+  }, [search, months, currentMonthKey, portrait])
 
   const who = (p: Payment) => paymentStudentLine(p, t) ?? '—'
   const twins = useMemo(() => paymentTwins(all), [all])
@@ -108,15 +114,18 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     [all, months, effective, calendar, timeZone, schoolToday, twins],
   )
 
-  const period = view.picked ? monthsPeriod([view.picked.month], calendar, year) : monthsPeriod(months, calendar, year)
+  const value = useMemo(() => paymentFilters(search, decodeFilters(search.filters), portrait), [search, portrait])
+  // Upright, the month the summary counts is the Month chip's; on its side, the picker's.
+  const chosenMonth = portrait ? [value.month ?? []].flat()[0] : undefined
+  const pickedMonth = portrait ? (view.months.find((m) => m.key === chosenMonth) ?? null) : view.picked
+  const period = pickedMonth ? monthsPeriod([pickedMonth.month], calendar, year) : monthsPeriod(months, calendar, year)
   const summary = usePaymentsSummary(schoolId, period, { enabled: !!period })
   const received = settingsReady && summary.data ? receivedOf(summary.data) : null
-  const totals: MethodTotals = view.picked?.totals ?? view.year
+  const totals: MethodTotals = pickedMonth?.totals ?? view.year
   const split = METHODS.filter((m) => totals[m] > 0).map((m) => `${t(`paymentsMonth.methods.${m}`)} ${formatShort(totals[m])}`)
 
   const yesterday = addIsoDays(schoolToday, -1)
   const scoped = useMemo(() => view.days.flatMap((d) => d.payments), [view.days])
-  const value = useMemo(() => paymentFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(
     () =>
       paymentGroups(t, {
@@ -124,13 +133,21 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         timeZone,
         today: schoolToday,
         yesterday,
-        inView: (day) => !view.picked || view.searching || monthKey(monthOf(day, calendar)) === view.picked.key,
+        inView: (day) => !pickedMonth || view.searching || monthKey(monthOf(day, calendar)) === pickedMonth.key,
         twins,
         value,
+        ...(portrait
+          ? {
+              months: months.map((m) => ({ key: monthKey(m), label: `${monthName(m, calendar, lang)} ${num(m.year)}` })),
+              monthOf: (p: Payment) => paymentMonthKey(p, timeZone, calendar),
+            }
+          : {}),
       }),
-    [t, scoped, timeZone, schoolToday, yesterday, view.picked, view.searching, calendar, twins, value],
+    [t, scoped, timeZone, schoolToday, yesterday, pickedMonth, view.searching, calendar, twins, value, portrait, months, lang, num],
   )
-  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), method: undefined, flag: undefined, sel: undefined }))
+  const filters = useListFilters(groups, value, (next) =>
+    set({ filters: encodeFilters(next), method: undefined, flag: undefined, sel: undefined, ...(portrait ? { month: undefined } : {}) }),
+  )
   const rows = filters.filter(scoped)
 
   // Back to the first 25 rows whenever what is listed changes.
@@ -225,6 +242,15 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     </span>
   )
 
+  // Upright there is no picker (F2): the line says what the server counted, received payments, and for when.
+  const periodName = pickedMonth ? `${monthName(pickedMonth.month, calendar, lang)} ${num(pickedMonth.month.year)}` : year ? labelOf(year) : ''
+  const counted = received && (
+    <span className="text-[rgb(var(--text-secondary))]">
+      {k('received', { amount: formatShort(received.net), count: received.count, period: periodName })}
+      {split.length > 0 && ` · ${split.join(', ')}`}
+    </span>
+  )
+
   return (
     <>
       <OfflineBanner />
@@ -248,7 +274,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {portrait && <div className="text-sm">{month}</div>}
+        {portrait && counted && <div className="text-sm">{counted}</div>}
         {listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, method: undefined, flag: undefined, sel: undefined })} />
         ) : listState === 'ready' ? (

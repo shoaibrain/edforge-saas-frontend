@@ -96,8 +96,45 @@ describe('PhonePayments', () => {
     expect(document.querySelector('table')).toBeNull()
     expect(h.exportCsv).not.toHaveBeenCalled()
     expect(h.summaryCalls).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /Change month, now November 2026/ })).toBeTruthy()
-    expect(screen.getByText(/15,500 from 3 payments · Cash .*, Bank transfer .*, Cheque /)).toBeTruthy()
+    // Upright there is no month picker (F2): the month is the sheet's (#777 QA 11a), and the line says what it counts (QA 6c).
+    expect(screen.queryByRole('button', { name: /Change month/ })).toBeNull()
+    expect(screen.getByText(/15,500 from 3 payments received in 2083 · Cash .*, Bank transfer .*, Cheque /)).toBeTruthy()
+  })
+
+  it('upright, the month is a single-choice Month group in the sheet; the list and the count span the year until one is chosen (#777 QA 11a)', () => {
+    h.rows = [...h.rows, pay('p5', 'R-1101', 'Test Student', '2026-10-05T05:00:00Z', 4000)]
+    render(<PaymentsPage />)
+    expect(screen.getByText('R-1101')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    const month = within(sheet).getByRole('radiogroup', { name: 'Month' })
+    expect(within(month).getAllByRole('radio').map((c) => c.textContent)).toEqual(['October 2026', 'November 2026'])
+    expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
+    fireEvent.click(within(month).getByRole('radio', { name: 'November 2026' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show 4 results' }))
+    expect(navigatedSearch()).toMatchObject({ filters: 'month:2026-11', month: undefined })
+  })
+
+  it('upright, a month link opens as the Month chip, and the summary counts that month', () => {
+    h.rows = [...h.rows, pay('p5', 'R-1101', 'Test Student', '2026-10-05T05:00:00Z', 4000)]
+    h.search = { month: '2026-11' }
+    render(<PaymentsPage />)
+    expect(screen.getByRole('button', { name: 'Remove filter November 2026' })).toBeTruthy()
+    expect(screen.queryByText('R-1101')).toBeNull()
+    expect(screen.getByText(/from 3 payments received in November 2026/)).toBeTruthy()
+    expect(h.summaryCalls.at(-1)?.[1]).toMatchObject({ from: '2026-11-01' })
+  })
+
+  it('on its side, keeps the month picker', () => {
+    setLandscapePhone()
+    try {
+      render(<PaymentsPage />)
+      expect(screen.getByRole('button', { name: /Change month, now November 2026/ })).toBeTruthy()
+      expect(screen.getByText(/15,500 from 3 payments · Cash/)).toBeTruthy()
+    } finally {
+      setPhone()
+    }
   })
 
   it("upright, groups the payments under the day's name alone, each row one line of grade, receipt and method (F2)", () => {
