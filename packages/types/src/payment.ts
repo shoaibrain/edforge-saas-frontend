@@ -290,6 +290,26 @@ export interface DashboardSummary {
   draftTotals: { count: number; amount: number }
   /** A number of completed payments per gateway, not money. */
   paymentsByGateway: Record<string, number>
+  /**
+   * Today's collections in the school's timezone, whatever the filters:
+   * completed and partly refunded payments, net of refunds. `byMethod` is
+   * money per gateway key. The server has sent it since edforge #1552; the
+   * shared schema doesn't list it, so it stays optional here.
+   */
+  cashToday?: {
+    /** The school's today, YYYY-MM-DD. */
+    date: string
+    total: number
+    paymentCount: number
+    byMethod: Record<string, number>
+    lastPaymentAt: string | null
+  }
+  /**
+   * Money of the same completed payments, under the same gateway keys as
+   * `paymentsByGateway`. Covers the summary's filtered period, not today.
+   * Absent on older servers.
+   */
+  paymentsByGatewayAmount?: Record<string, number>
   byFeeType: Array<{
     feeType: string
     invoiceCount: number
@@ -300,9 +320,30 @@ export interface DashboardSummary {
     label: string
     minDays: number
     maxDays: number | null
+    /** Invoices in the bucket. */
     count: number
     amount: number
+    /** Distinct student accounts in the bucket. Absent on older servers. */
+    accountCount?: number
   }>
+  /**
+   * Open invoices due from today through six days ahead (school timezone)
+   * that are not yet overdue. Sits beside `agingReport`, not inside it.
+   * Absent on older servers.
+   */
+  agingDueNext7Days?: {
+    from: string
+    to: string
+    count: number
+    accountCount: number
+    amount: number
+  }
+  /**
+   * Distinct student accounts with an open invoice more than 30 days past
+   * due as of `asOf` (the school's today). The date filters don't narrow it;
+   * previous dues are not counted. Absent on older servers.
+   */
+  overdueAccounts?: { over30: number; asOf: string }
   monthlyCollections: Array<{
     month: string
     collected: number
@@ -327,6 +368,8 @@ export interface DashboardSummary {
     /** Optional: present once the server resolves payment targets here too. */
     studentName?: string
     targets?: PaymentTarget[]
+    /** The grade snapshotted on the payment; older payments don't have it. */
+    gradeLevel?: string
   }>
   recentInvoices: Array<{
     id: string

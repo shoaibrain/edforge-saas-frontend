@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   attendanceCard,
   attendanceMode,
+  cashBankSplit,
   classesLeft,
   classesToday,
+  dueWeekOf,
+  effectiveAttendanceMode,
   examResultsReady,
   needsYouRows,
   overdueInvoices,
@@ -32,6 +35,13 @@ describe('the attendance policy, without a request', () => {
     expect(attendanceMode(undefined, 'PABSON')).toBe('daily_presence')
     expect(attendanceMode(null, 'GENERIC')).toBe('per_section_granular')
     expect(attendanceMode('nonsense', null)).toBe('per_section_granular')
+  })
+
+  it("prefers the overview's effectiveMode when sent, else the inferred mode", () => {
+    expect(effectiveAttendanceMode('daily_presence', 'per_section_granular')).toBe('daily_presence')
+    expect(effectiveAttendanceMode('per_section_granular', 'daily_presence')).toBe('per_section_granular')
+    expect(effectiveAttendanceMode(undefined, 'daily_presence')).toBe('daily_presence')
+    expect(effectiveAttendanceMode('per_period', 'per_section_granular')).toBe('per_section_granular')
   })
 })
 
@@ -113,10 +123,20 @@ describe('the card row per role (boards T1 to T4)', () => {
     const deck = todayDeck('accountant', {
       takePayment: { state: 'ready', payments: 23 },
       collectedToday: { amount: 184500, payments: 23 },
-      overdue: { amount: 840000, invoices: 46, over30: 6 },
+      overdue: { amount: 840000, invoices: 46, accountsOver30: 6 },
       dueThisWeek: null,
     })
     expect(deck.map((c) => c.id)).toEqual(['takePayment', 'collected', 'overdue'])
+  })
+
+  it('the accountant: due this week, from the summary, only with money due', () => {
+    const due = dueWeekOf({ from: '2026-12-05', to: '2026-12-11', count: 14, accountCount: 12, amount: 96000 })
+    expect(due).toEqual({ amount: 96000, invoices: 14, accounts: 12 })
+    const deck = todayDeck('accountant', { takePayment: { state: 'ready', payments: 0 }, dueThisWeek: due })
+    expect(deck.at(-1)).toEqual({ id: 'dueWeek', amount: 96000, invoices: 14, accounts: 12 })
+    expect(dueWeekOf(undefined)).toBeNull()
+    const none = dueWeekOf({ from: '2026-12-05', to: '2026-12-11', count: 0, accountCount: 0, amount: 0 })
+    expect(todayDeck('accountant', { takePayment: { state: 'ready', payments: 0 }, dueThisWeek: none }).map((c) => c.id)).toEqual(['takePayment'])
   })
 
   it('the brand card always leads, even with nothing else to show (an empty school)', () => {
@@ -126,7 +146,8 @@ describe('the card row per role (boards T1 to T4)', () => {
 })
 
 describe('Needs you, one line each (T-4)', () => {
-  it('the admin: classes, sign-ins, exam results; zero or unknown rows are left out', () => {
+  it('the admin: classes, sign-ins, accounts overdue, exam results; zero or unknown rows are left out', () => {
+    expect(needsYouRows('admin', { classesNotMarked: 2, staffCantSignIn: 6, overdueAccounts: 4, examResults: 2 }).map((r) => r.id)).toEqual(['classes', 'signIns', 'overdueAccounts', 'examResults'])
     expect(needsYouRows('admin', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2, overdueAccounts: null }).map((r) => r.id)).toEqual(['classes', 'signIns', 'examResults'])
     expect(needsYouRows('admin', { classesNotMarked: null, staffCantSignIn: 0, examResults: undefined })).toEqual([])
   })
@@ -144,8 +165,13 @@ describe('Needs you, one line each (T-4)', () => {
     expect(needsYouRows('teacher', { myClassesNotMarked: [...two, { sectionId: 'c', name: '9 A' }] })).toEqual([{ id: 'classes', count: 3, mine: true }])
   })
 
-  it('the accountant: the invoices not issued yet', () => {
+  it('the accountant: accounts more than 30 days overdue, then the invoices not issued yet', () => {
     expect(needsYouRows('accountant', { draftInvoices: 12, overdueAccounts: null })).toEqual([{ id: 'draftInvoices', count: 12 }])
+    expect(needsYouRows('accountant', { draftInvoices: 12, overdueAccounts: 5 })).toEqual([
+      { id: 'overdueAccounts', count: 5 },
+      { id: 'draftInvoices', count: 12 },
+    ])
+    expect(needsYouRows('accountant', { overdueAccounts: 0 })).toEqual([])
   })
 })
 
@@ -160,13 +186,30 @@ describe('exams and money', () => {
     expect(examResultsReady([...exams, { examName: 'Unit 2', status: 'closed', resultGenerationStatus: 'generated' }])).toEqual({ count: 2, exam: null })
   })
 
-  it('overdue invoices and those more than 30 days overdue, from the aging buckets', () => {
+  it('overdue invoices, from the aging buckets', () => {
     const aging = [
       { minDays: 0, count: 400 },
       { minDays: 1, count: 30 },
       { minDays: 31, count: 10 },
       { minDays: 61, count: 6 },
     ]
-    expect(overdueInvoices(aging)).toEqual({ invoices: 46, over30: 16 })
+    expect(overdueInvoices(aging)).toBe(46)
+  })
+})
+
+describe('the cash and bank split of today’s collection (T4, #1611)', () => {
+  const today = '2026-12-07'
+  const day = (byMethod: Record<string, number>, date = today) => ({ date, byMethod })
+
+  it('cash is cash; bank is every other gateway', () => {
+    expect(cashBankSplit(day({ cash: 112000, bank_transfer: 50000, cheque: 22500 }), today, 184500)).toEqual({ cash: 112000, bank: 72500 })
+    expect(cashBankSplit(day({ cash: 1000.1, esewa: 200.2 }), today, 1200.3)).toEqual({ cash: 1000.1, bank: 200.2 })
+    expect(cashBankSplit(day({ bank_transfer: 5000 }), today, 5000)).toEqual({ cash: 0, bank: 5000 })
+  })
+
+  it('none without the figure, for another day, or when it disagrees with the collected total', () => {
+    expect(cashBankSplit(undefined, today, 5000)).toBeNull()
+    expect(cashBankSplit(day({ cash: 5000 }, '2026-12-06'), today, 5000)).toBeNull()
+    expect(cashBankSplit(day({ cash: 4000 }), today, 5000)).toBeNull()
   })
 })

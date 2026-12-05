@@ -166,6 +166,13 @@ export interface StudentAccount {
   // unreachable, so always fall back to `studentName` / render grade as "—".
   studentFullName?: string
   gradeLevel?: string
+  // List only, read-time from the school's open invoices (edforge#1612).
+  // `overdueAmount`: the part of the open invoices past due today (school
+  // timezone); `openInvoiceCount`: invoices that still owe money. Previous
+  // dues stay in `openingBalanceRemaining`. Absent from an older server and
+  // when the server could not read the invoices: never read absent as 0.
+  overdueAmount?: number
+  openInvoiceCount?: number
 }
 
 /**

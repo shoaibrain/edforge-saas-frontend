@@ -16,7 +16,6 @@ import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
-import { Pending } from '../people-ui/kit'
 import { SOFT, tonal } from '../people-ui/tones'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
@@ -63,7 +62,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
     })
   }
   if ((row.today.kind === 'leave' || row.today.kind === 'long') && row.teaching.classrooms.length > 0) {
-    todos.push({ id: 'cover', text: <>{t('staffLook.cover', { name: row.staff.firstName })} <Pending>{t('staffLook.needsBackend')}</Pending></> })
+    todos.push({ id: 'cover', text: t('staffLook.cover', { name: row.staff.firstName }) })
   }
   if (row.waiting) todos.push({ id: 'waiting', text: t('staffLook.waiting', { dates: format(row.waiting.startDate, 'monthDay') }) })
 

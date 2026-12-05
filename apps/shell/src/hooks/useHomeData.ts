@@ -45,7 +45,7 @@ import {
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
 import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
-import { classesToday, examResultsReady } from '../lib/today-cards'
+import { classesToday, effectiveAttendanceMode, examResultsReady } from '../lib/today-cards'
 import type { AttendancePolicy } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -376,7 +376,11 @@ export interface FinanceSummaryData {
   collectionRate: number
   byFeeType?: Record<string, FeeTypeBreakdown>
   /** The year's invoices owed, by how long past due; `minDays` 1 and up are overdue. */
-  aging: Array<{ minDays: number; count: number; amount: number }>
+  aging: Array<{ minDays: number; count: number; amount: number; accountCount?: number }>
+  /** Student accounts more than 30 days overdue (`overdueAccounts.over30`). Absent from older servers. */
+  accountsOver30?: number
+  /** Open invoices falling due in the school's next seven days (`agingDueNext7Days`). Absent from older servers. */
+  dueNext7Days?: DashboardSummary['agingDueNext7Days']
   recentPayments?: Array<{
     id: string
     amount: number
@@ -387,6 +391,8 @@ export interface FinanceSummaryData {
     createdAt: string
     studentName?: string
   }>
+  /** Today's collections by gateway; see `DashboardSummary.cashToday`. Absent from older servers. */
+  cashToday?: DashboardSummary['cashToday']
 }
 
 /**
@@ -420,7 +426,10 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
           )
         : undefined,
       aging: d.agingReport ?? [],
+      accountsOver30: d.overdueAccounts?.over30,
+      dueNext7Days: d.agingDueNext7Days,
       recentPayments: d.recentPayments,
+      cashToday: d.cashToday,
     }
   }, [query.data])
 
@@ -652,6 +661,8 @@ export interface TodayAttendanceDetail {
   students: { marked: number; enrolled: number; rate: number | null } | null
   /** The year's open classrooms; null until read, or when the read failed. */
   classroomsInYear: number | null
+  /** The policy the overview says it counted the day under; undefined until read, or from an older server. */
+  effectiveMode?: AttendancePolicy
 }
 
 /**
@@ -667,7 +678,8 @@ export function useTodayAttendanceDetail(
   return useMemo(() => {
     const { status } = readTodayAttendance(data, error, isError, sections)
     const classroomsInYear = classrooms.data ? classrooms.data.length : null
-    if (status !== 'ready' || !sections) return { status, sections: [], students: null, classroomsInYear }
+    const effectiveMode = data?.effectiveMode
+    if (status !== 'ready' || !sections) return { status, sections: [], students: null, classroomsInYear, effectiveMode }
     const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
     const named = sections.map((s) => {
       const room = byId.get(s.sectionId)
@@ -682,7 +694,7 @@ export function useTodayAttendanceDetail(
     const students = summary && summary.totalStudents > 0
       ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary) }
       : null
-    return { status, sections: named, students, classroomsInYear }
+    return { status, sections: named, students, classroomsInYear, effectiveMode }
   }, [data, error, isError, sections, classrooms.data])
 }
 
@@ -737,9 +749,10 @@ export function useSectionAttendanceItems(
  * policy (T-1): a once-a-day school counts only its register classrooms.
  * `school`: the leader's count, unknown when a once-a-day school has marked
  * no classroom as one, as Today's own figure is; `mine`: only the teacher's
- * own, as the teacher's Today keeps them.
+ * own, as the teacher's Today keeps them. `inferred` is the school's mode
+ * as the shell infers it; the overview's own `effectiveMode` wins when sent.
  */
-export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, mode: AttendancePolicy): number | undefined {
+export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, inferred: AttendancePolicy): number | undefined {
   const today = schoolToday(useSettings().timezone)
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const yearId = year?.yearId
@@ -750,6 +763,7 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     if (!schoolId || !whose) return undefined
     const due = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)
     if (readTodayAttendance(overview.data, overview.error, overview.isError, due).status !== 'ready' || !due) return undefined
+    const mode = effectiveAttendanceMode(overview.data?.effectiveMode, inferred)
     const rooms = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
     // Only the count is used, so no name is needed.
     const sections = due.map((s) => ({ ...s, name: '', keepsDailyRegister: s.keepsDailyRegister ?? rooms.get(s.sectionId)?.keepsDailyRegister }))
@@ -760,7 +774,7 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     const counted = mode === 'daily_presence' && register.length > 0 ? register : sections
     const own = new Set(mine.items.map((s) => s.sectionId))
     return counted.filter((s) => !s.isComplete && own.has(s.sectionId)).length
-  }, [schoolId, whose, mode, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+  }, [schoolId, whose, inferred, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
 }
 
 /**
@@ -834,6 +848,18 @@ export function useDraftInvoiceCount(schoolId: string | null, enabled: boolean):
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
   return enabled ? summary?.draftTotals?.count : undefined
+}
+
+/**
+ * Student accounts with an open invoice more than 30 days past due
+ * (`overdueAccounts.over30`), from the same cached dashboard summary as
+ * `useDraftInvoiceCount`. No request of its own; unknown until Today has read
+ * the summary, and from a server that doesn't send the figure.
+ */
+export function useAccountsOverdue30Count(schoolId: string | null, enabled: boolean): number | undefined {
+  const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
+  const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
+  return enabled ? summary?.overdueAccounts?.over30 : undefined
 }
 
 // ============================================================================

@@ -145,6 +145,33 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(within(list).getAllByText('Not taken')).toHaveLength(1)
   })
 
+  it('takes which grades are marked from the summary’s count when it has one (#1612 B6)', () => {
+    // Grade 9 A's classroom has marks, but none counts for the school day; Nursery's count says it is marked.
+    classes.current = {
+      ...baseClasses,
+      sections: READY.map((s) => (s.key === '9|A' ? { ...s, recorded: 20, today: 'taken' as const } : s)),
+      byGrade: {
+        NUR: { total: 20, present: 19, absent: 1, rate: 95, recordedCount: 20 },
+        '6': { total: 70, present: 25, absent: 5, rate: 36, recordedCount: 30 },
+        '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 0 },
+      },
+    }
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    expect(within(list).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Nursery: 95% present',
+      'Grade 6: 83% present',
+      'Grade 9: attendance not taken',
+    ])
+  })
+
+  it('without the summary’s count, a grade whose section has marks is not called "Not taken"', () => {
+    classes.current = { ...baseClasses, sections: READY.map((s) => (s.key === '9|A' ? { ...s, recorded: 20, today: 'taken' as const } : s)) }
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    expect(within(list).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual(['Nursery: 95% present', 'Grade 6: 83% present'])
+  })
+
   it('says nothing it does not know: no figures before the reads, no grades before the day', () => {
     classes.current = { ...baseClasses, dayKnown: false, loading: true, byGrade: undefined }
     overview.current = { totalEnrolled: null, enrollmentByGradeLevel: null, isLoading: true }

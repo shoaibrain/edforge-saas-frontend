@@ -13,7 +13,16 @@
  *
  * "Not taken" is said only where it is known (A-1, §11): the day's overview
  * answered, it is a school day, and the section or grade has no marks.
+ *
+ * The policy comes from the server when the overview names it
+ * (`effectiveMode`, #1611 T-1). Under `per_section_granular` every meeting
+ * classroom keeps its own register, so a section is marked only once each of
+ * its classrooms due today has marks. Under `daily_presence`, and when the
+ * overview does not name a policy, the first classroom to mark sets the day.
  */
+
+/** The school's attendance policy, as the day's overview names it. */
+export type AttendanceMode = 'daily_presence' | 'per_section_granular'
 
 /** A classroom as the phone's Classes list reads it. */
 export interface ClassroomRow {
@@ -35,6 +44,8 @@ export interface ClassroomRow {
   students: number
   /** Students marked today; null while the day's overview is unknown. */
   recorded: number | null
+  /** Students recorded as attending today, when the overview counts them (`presentCount`). */
+  present?: number
   /** Meets on the school's today, and the school is open. */
   meetsToday: boolean
   /** Due to take attendance today: it meets, and the server's register policy expects it. */
@@ -72,6 +83,12 @@ export interface GradeSection {
   students: number
   /** The most students marked today in any of its classrooms; null while unknown. */
   recorded: number | null
+  /**
+   * Students recorded as attending today in the classroom holding the
+   * section's marks (the one `recorded` counts), when the overview counts
+   * them. Never summed over its classrooms: they share their students.
+   */
+  present?: number
   meetsToday: boolean
   due: boolean
   meetsLater: boolean
@@ -126,12 +143,27 @@ export function dayState(recorded: number | null, due: boolean): DayState {
 }
 
 /**
+ * A grade section's day. Under `per_section_granular` a classroom due today
+ * with no marks keeps the section "not taken", whatever its other
+ * classrooms have; otherwise as `dayState`.
+ */
+function sectionDay(rows: readonly ClassroomRow[], recorded: number | null, due: boolean, mode: AttendanceMode | undefined): DayState {
+  if (mode === 'per_section_granular' && recorded !== null && rows.some((r) => r.due && r.recorded === 0)) return 'notTaken'
+  return dayState(recorded, due)
+}
+
+/**
  * The grade sections of a year's classrooms, in grade order (`gradeRank`),
  * then by letter. A classroom whose course has no grade stands alone.
  * `gradeNames` gives a grade's display names, so a section written with the
  * grade's name joins the one written with its code.
  */
-export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: string) => number, gradeNames: (grade: string) => readonly string[] = () => []): GradeSection[] {
+export function gradeSections(
+  rows: readonly ClassroomRow[],
+  gradeRank: (grade: string) => number,
+  gradeNames: (grade: string) => readonly string[] = () => [],
+  mode?: AttendanceMode,
+): GradeSection[] {
   const groups = new Map<string, { grade: string; letter: string; rows: ClassroomRow[] }>()
   for (const r of rows) {
     const grade = r.grades && r.grades.length > 1 ? namedGrade(r.identifier, r.grades, r.subject, gradeNames) : r.grade
@@ -150,7 +182,8 @@ export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: 
     const due = rows.some((r) => r.due)
     const register = rows.find((r) => r.register)
     const marked = [...rows].sort((a, b) => (b.recorded ?? 0) - (a.recorded ?? 0))[0]
-    const open = register ?? (marked && (marked.recorded ?? 0) > 0 ? marked : rows[0])
+    const holder = marked && (marked.recorded ?? 0) > 0 ? marked : undefined
+    const open = register ?? holder ?? rows[0]
     const teachers = [...new Set(rows.map((r) => r.teacher).filter(Boolean))]
     const teacherIds = [...new Set(rows.map((r) => r.teacherId))]
     const sole = !register && teacherIds.length === 1 && !!teacherIds[0] ? rows[0] : null
@@ -167,10 +200,11 @@ export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: 
       classroomIds: rows.map((r) => r.id),
       students: Math.max(...rows.map((r) => r.students)),
       recorded,
+      ...(holder?.present !== undefined && { present: holder.present }),
       meetsToday: rows.some((r) => r.meetsToday),
       due,
       meetsLater: rows.some((r) => r.meetsLater),
-      today: dayState(recorded, due),
+      today: sectionDay(rows, recorded, due, mode),
     })
   }
   const rank = (s: GradeSection) => (s.grade ? gradeRank(s.grade) : Number.MAX_SAFE_INTEGER)
@@ -201,6 +235,8 @@ export interface GradeTally {
   present: number
   absent: number
   rate: number
+  /** Students of the grade with a mark today; 0 means none yet (#1612 B6). Absent on older servers. */
+  recordedCount?: number
 }
 
 export type GradeDay =
@@ -222,6 +258,10 @@ export const LOW_GRADE_RATE = 88
  * no figure today and is left out: on a day the school is closed, when none
  * of its sections is due (or it has no classroom), and when its sections
  * have marks the summary did not count by grade.
+ *
+ * Whether a grade has marks is the server's word when the summary gives it
+ * (`recordedCount`): above 0 it is marked, 0 it has none, whatever its
+ * sections say. Only without it are the sections' marks the guess.
  */
 export function attendanceByGrade(input: {
   grades: readonly string[]
@@ -234,10 +274,12 @@ export function attendanceByGrade(input: {
   const listed = input.grades.filter((g) => (input.enrolled?.[g] ?? 0) > 0 || byGrade[g] !== undefined)
   return listed.flatMap((grade): GradeDay[] => {
     const tally = byGrade[grade]
+    const recorded = tally?.recordedCount
     const counted = tally ? tally.present + tally.absent : 0
-    if (counted > 0) return [{ grade, state: 'rate', rate: wholeShare(tally.present, counted) }]
+    if (counted > 0 && recorded !== 0) return [{ grade, state: 'rate', rate: wholeShare(tally.present, counted) }]
     const own = input.sections.filter((s) => s.grade === grade)
-    if (!input.schoolDay || own.some((s) => s.today === 'taken') || !own.some((s) => s.due)) return []
+    const marked = recorded !== undefined ? recorded > 0 : own.some((s) => s.today === 'taken')
+    if (!input.schoolDay || marked || !own.some((s) => s.due)) return []
     return [{ grade, state: 'notTaken' }]
   })
 }

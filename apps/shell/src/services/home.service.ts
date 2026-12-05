@@ -6,7 +6,7 @@
  * (the shell cannot import academics MFE internal modules).
  */
 
-import type { ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AttendancePolicy, ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -192,6 +192,8 @@ export interface AttendanceOverviewResponse {
   }
   /** From the school calendar; absent when the calendar can't be read. */
   isInstructionalDay?: boolean
+  /** The policy the server counted the day under; absent on older servers. */
+  effectiveMode?: AttendancePolicy
 }
 
 export async function getAttendanceOverview(

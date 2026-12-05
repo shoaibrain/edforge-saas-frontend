@@ -169,10 +169,23 @@ describe('the admin (T1)', () => {
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance'])
   })
 
+  it('names the accounts more than 30 days overdue after sign-ins (#1610), and never to someone who may not see billing', () => {
+    data.finance = { accountsOver30: 4 }
+    show('admin')
+    expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
+      ['6 staff can’t sign in', '/people'],
+      ['4 accounts more than 30 days overdue', '/finance/accounts'],
+      ['2 exam results ready to publish', '/academics/exams'],
+    ])
+  })
+
   it('shows no money to someone who may not see billing', () => {
     data.denied = new Set(['billing'])
+    data.finance = { accountsOver30: 4 }
     show('admin')
     expect(cardNames()).toEqual(['Attendance', 'Staff sign-ins', 'Exams'])
+    expect(screen.queryByText(/accounts? more than 30 days/)).not.toBeInTheDocument()
   })
 
   it('with every class marked the button opens the board and Needs you leaves attendance out', () => {
@@ -265,6 +278,34 @@ describe('one denominator per figure (T-1)', () => {
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
     expect(within(card('Attendance')).getByText(/2 of 7 classes marked/)).toBeInTheDocument()
+  })
+
+  it("the overview's effectiveMode wins over the inferred policy (#1611 T-1)", () => {
+    // Inferred per-period (GENERIC, no setting); the server says once a day.
+    data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'daily_presence' }
+    show('principal')
+    expect(within(card('Attendance')).getByText('561 of 610 students · 2 of 3 classes marked')).toBeInTheDocument()
+  })
+
+  it("the overview's per-period mode wins over a once-a-day setting", () => {
+    data.archetype = 'PABSON'
+    data.policy = 'daily_presence'
+    data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'per_section_granular' }
+    show('principal')
+    expect(within(card('Attendance')).getByText(/2 of 7 classes marked/)).toBeInTheDocument()
+  })
+
+  it('without effectiveMode (an older server) the inferred policy stands', () => {
+    data.archetype = 'PABSON'
+    data.detail = { ...data.detail, sections: MIXED, effectiveMode: undefined }
+    show('principal')
+    expect(within(card('Attendance')).getByText(/2 of 3 classes marked/)).toBeInTheDocument()
+  })
+
+  it('under the server’s daily_presence with no register classroom, the class count stays unknown', () => {
+    data.detail = { ...data.detail, sections: [subject('7 Science', false), subject('7 Maths', true)], effectiveMode: 'daily_presence' }
+    show('principal')
+    expect(within(card('Attendance')).getByText('561 of 610 students marked')).toBeInTheDocument()
   })
 
   it('a once-a-day school with no register classroom shows the students alone, and the button names no count', () => {
@@ -394,6 +435,12 @@ describe('the teacher (T3)', () => {
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
   })
 
+  it("follows the overview's daily_presence on a per-period-inferred school: a subject class opens, it does not take", () => {
+    data.detail = { ...data.detail, sections: [grade('8a', false), subject('7b', false), subject('7a', false)], effectiveMode: 'daily_presence' }
+    show('teacher')
+    expect(within(card('Up next')).getByRole('link', { name: 'Open class' })).toHaveAttribute('href', '/academics/classrooms/7b')
+  })
+
   it('a teacher with no classes yet is told so', () => {
     data.teacherSections = []
     show('teacher')
@@ -422,13 +469,52 @@ describe('the accountant (T4)', () => {
     expect(within(card('Take a payment')).getByText('23 today')).toBeInTheDocument()
     expect(within(card('Take a payment')).getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts?focus=search')
     expect(within(card('Overdue')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
-    expect(within(card('Overdue')).getByText('46 invoices, 16 more than 30 days')).toBeInTheDocument()
+    // No account count from this server: the invoices alone, never a count summed from the buckets.
+    expect(within(card('Overdue')).getByText('46 invoices')).toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['12 invoices not issued yet'])
     // It opens the place it names: Invoices filtered to Draft (A-1).
     expect(needs()[0]).toHaveAttribute('href', '/finance/invoices?filters=status:draft')
     const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
+  })
+
+  it('counts accounts, not invoices, more than 30 days overdue, and shows what falls due this week (#1610, #1611)', () => {
+    data.finance = {
+      ...data.finance,
+      accountsOver30: 9,
+      dueNext7Days: { from: '2026-12-07', to: '2026-12-13', count: 14, accountCount: 12, amount: 96000 },
+    }
+    show('accountant')
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue', 'Due this week'])
+    expect(within(card('Overdue')).getByText('46 invoices · 9 accounts more than 30 days')).toBeInTheDocument()
+    expect(within(card('Due this week')).getByText('From 12 accounts · 14 invoices')).toBeInTheDocument()
+    expect(within(card('Due this week')).getByRole('link', { name: 'See invoices' })).toHaveAttribute('href', '/finance/invoices')
+    expect(needs().map((a) => a.textContent)).toEqual(['9 accounts more than 30 days overdue', '12 invoices not issued yet'])
+    expect(needs()[0]).toHaveAttribute('href', '/finance/accounts')
+  })
+
+  it('collected today names cash and bank when the summary has today’s money by method, and it adds up (#1611)', () => {
+    // 2026-12-07 in Kathmandu.
+    data.finance = { ...data.finance, cashToday: { date: '2026-12-07', total: 184500, paymentCount: 23, byMethod: { cash: 112000, bank_transfer: 50000, cheque: 22500 }, lastPaymentAt: null } }
+    show('accountant')
+    const collected = card('Collected today')
+    expect(within(collected).getByText('Cash NPR 1,12,000 · bank NPR 72,500')).toBeInTheDocument()
+    expect(within(collected).queryByText('23 payments')).not.toBeInTheDocument()
+  })
+
+  it('without today’s money by method (an older server, another day, or figures that disagree), the payments count stays', () => {
+    for (const cashToday of [
+      undefined,
+      { date: '2026-12-06', total: 184500, paymentCount: 23, byMethod: { cash: 112000, bank_transfer: 72500 }, lastPaymentAt: null },
+      { date: '2026-12-07', total: 170000, paymentCount: 22, byMethod: { cash: 112000, bank_transfer: 58000 }, lastPaymentAt: null },
+    ]) {
+      data.finance = { ...data.finance, cashToday }
+      const { unmount } = show('accountant')
+      expect(within(card('Collected today')).getByText('23 payments')).toBeInTheDocument()
+      expect(within(card('Collected today')).queryByText(/^Cash /)).not.toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('before the first payment the brand card says none yet and the collected card is left out', () => {

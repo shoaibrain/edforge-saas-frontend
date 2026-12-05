@@ -64,7 +64,6 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
   const timetabled = row.teaching.classrooms.some((c) => c.meetings?.length)
   const classesOn = (d: string) => row.teaching.classrooms.reduce((sum, c) => sum + (c.meetings ?? []).filter((m) => m.dayOfWeek === dow(d)).length, 0)
   const offNames = week.filter((d) => !schoolDays.includes(dow(d))).map((d) => format(d, 'weekday').split(',')[0])
-  const awayToday = row.today.kind === 'leave' || row.today.kind === 'long'
 
   // Leave this year, by type.
   const from = yearStart ?? `${today.slice(0, 4)}-01-01`
@@ -112,11 +111,6 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                 )
               })}
             </ol>
-            {awayToday && rooms.length > 0 && (
-              <div className={cn('flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm', SOFT.neutral)}>
-                {t('profile.week.cover')} <Pending>{t('staffLook.needsBackend')}</Pending>
-              </div>
-            )}
           </PCard>
         )}
 
@@ -154,9 +148,11 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                     )
                   })}
                 </ul>
-                <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]">
-                  {row.teaching.periods !== null ? <span>{t('profile.rooms.periodsN', { n: n(row.teaching.periods) })}</span> : <span className="inline-flex items-center gap-1.5">{t('profile.rooms.periods')} <Pending>{t('staffLook.needsBackend')}</Pending></span>}
-                </div>
+                {row.teaching.periods !== null && (
+                  <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]">
+                    <span>{t('profile.rooms.periodsN', { n: n(row.teaching.periods) })}</span>
+                  </div>
+                )}
               </>
             )}
           </PCard>

@@ -92,6 +92,24 @@ describe('owedByAge', () => {
     })
   })
 
+  it('counts accounts only where one bucket holds the invoices, since an account can sit in several buckets (edforge#1611)', () => {
+    const withAccounts = aging.map((b, n) => ({ ...b, accountCount: [335, 25, 9, 5][n] }))
+    const owed = owedByAge({ agingReport: withAccounts })
+    expect(owed.notDue).toEqual({ amount: 2240000, invoices: 412, accounts: 335 })
+    // Three overdue buckets hold invoices: 25 + 9 + 5 could count one account twice, so no account figure.
+    expect(owed.overdue.accounts).toBeUndefined()
+    expect(owed.over30.accounts).toBeUndefined()
+    // One overdue bucket holding everything is exact; empty buckets beside it add nothing.
+    const one = withAccounts.map((b) => (b.minDays > 1 ? { ...b, count: 0, amount: 0, accountCount: 0 } : b))
+    expect(owedByAge({ agingReport: one }).overdue).toEqual({ amount: 90000.5, invoices: 30, accounts: 25 })
+    expect(owedByAge({ agingReport: one }).over30).toEqual({ amount: 0, invoices: 0, accounts: 0 })
+  })
+
+  it('gives no account figure when the server sends none (an older server)', () => {
+    const owed = owedByAge({ agingReport: aging })
+    expect('accounts' in owed.notDue || 'accounts' in owed.overdue || 'accounts' in owed.over30).toBe(false)
+  })
+
   it('reads an empty year as nothing owed, not as missing', () => {
     const none = { amount: 0, invoices: 0 }
     expect(owedByAge({ agingReport: [] })).toEqual({ notDue: none, overdue: none, over30: none })

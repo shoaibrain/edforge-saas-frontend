@@ -5,7 +5,9 @@
  * Upright (#756 §6.2, board A3): the whole year by stage, one status per row
  * (E-2): "Ready to publish" (closed; "Publish" once its results are built),
  * "Entering marks", "Coming up" (draft and scheduled), "Published". Each row
- * is the exam and its grades over one line of what it needs or its dates.
+ * is the exam and its grades over one line of what it needs or its dates
+ * ("Published 12 Kartik" once the server records when; an exam entering
+ * marks with its number of subjects).
  * It is the one data view (#756 §6.5): search by name, Stage and Grade
  * filters on the loaded exams, chips, and the honest empty state.
  *
@@ -44,7 +46,7 @@ import { buildExamsView, type FlagKind } from '../../../lib/exams/list-view'
 import { examAbilities } from '../../../lib/exams/abilities'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { validateExamsSearch, type ExamsSearch } from '../../../lib/exams/search'
-import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAcademicsI18n, usePhoneNumber } from '../../../lib/i18n'
 import { examGroups } from '../../../lib/phone-list-filters'
 
 const DONE = new Set(['closed', 'published'])
@@ -64,7 +66,8 @@ export function PhoneExams() {
   const set = (patch: Partial<ExamsSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
   const ctx = useExamsContext()
   const portrait = useIsPhonePortrait()
-  const { formatRange } = useSchoolDate()
+  const { format, formatRange } = useSchoolDate()
+  const n = usePhoneNumber()
   const abilities = examAbilities({ can: ctx.perms })
   const [picking, setPicking] = useState(false)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.list.${key}`, o)
@@ -128,6 +131,9 @@ export function PhoneExams() {
     return t('phoneLists.exams.grades', { grades: gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel) })
   }
   // One status per row: the stage is the section; a row says what it needs, else its dates.
+  // A published exam says when it was published, once the server records it (#1612 B7); its dates before.
+  // An exam entering marks adds how many subjects it has, when the list counts its papers.
+  const subjects = (e: ExamResponseDto) => (e.papersTotal ? t('phoneLists.exams.subjects', { count: e.papersTotal, value: n(e.papersTotal) }) : '')
   const stageRow = (e: ExamResponseDto) => {
     const flags = view.flagsOf.get(e.examId) ?? []
     const built = e.status === 'closed' && e.resultGenerationStatus === 'generated'
@@ -141,7 +147,11 @@ export function PhoneExams() {
           ? t('phoneLists.exams.resultsPending')
           : flags.length > 0 && e.status !== 'published'
             ? warn(flags.map((f) => k(`need.${f}`)).join(' · '))
-            : formatRange(e.startDate, e.endDate, 'monthDay')
+            : e.status === 'published' && e.publishedAt
+              ? t('phoneLists.exams.publishedOn', { date: format(e.publishedAt, 'monthDay') })
+              : e.status === 'in_progress'
+                ? [formatRange(e.startDate, e.endDate, 'monthDay'), subjects(e)].filter(Boolean).join(' · ')
+                : formatRange(e.startDate, e.endDate, 'monthDay')
     return (
       <ListRow
         key={e.examId}

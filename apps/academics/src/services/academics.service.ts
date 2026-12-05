@@ -27,6 +27,7 @@ import type {
   GuardianDirectoryPageDto,
   GuardianDirectoryQueryDto,
   GuardianLinkResultDto,
+  AttendancePolicy,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -1279,6 +1280,8 @@ export interface DailyAttendanceSummary {
     present: number
     absent: number
     rate: number
+    /** Students of the grade with a mark for the day; 0 means the grade has no marks yet. Absent on older servers. */
+    recordedCount?: number
   }>
 }
 
@@ -2239,8 +2242,10 @@ export interface AttendanceOverviewResponse {
       courseName: string
       studentCount: number
       recordedCount: number
+      /** Students recorded as attending (any status but absent or excused). Absent on older servers. */
+      presentCount?: number
       isComplete: boolean
-      /** Under the register policy, whether the classroom is due to take attendance today. */
+      /** Whether the classroom is due to take attendance today, by the policy in `effectiveMode`. */
       expected?: boolean
       /** The classroom keeps the school's daily register. */
       keepsDailyRegister?: boolean
@@ -2250,6 +2255,11 @@ export interface AttendanceOverviewResponse {
   }
   /** From the school calendar; absent when the calendar can't be read. */
   isInstructionalDay?: boolean
+  /**
+   * The attendance policy in force; each classroom's `expected` follows it.
+   * Absent on older servers and when the policy cannot be resolved.
+   */
+  effectiveMode?: AttendancePolicy
   trend: DailyAttendanceSummary[]
   periodAverages: {
     last7Days: number

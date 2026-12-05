@@ -11,9 +11,14 @@
  * the account list to send an overdue age; Show and Sort by are gone with the
  * page's own sheet.
  *
- * Board F3 (#765) titles it Accounts, as the dock does. Its amounts are in
- * danger ink only once an account says how much of its balance is overdue:
- * the balance also holds what is not due yet, so it stays in primary ink.
+ * Board F3 (#765) titles it Accounts, as the dock does. Upright, once the
+ * server says how much of a balance is past due (`overdueAmount`,
+ * edforge#1612), only that part is in danger ink: a balance all overdue is
+ * drawn in danger ink, as the board does; one partly overdue keeps the
+ * balance in primary ink with "NPR 1,800 overdue" beneath it. The meta line
+ * adds "N invoices" from `openInvoiceCount`. Without those fields, and on
+ * its side, a row is as before: the balance also holds what is not due yet,
+ * so it stays in primary ink.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -75,14 +80,36 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const rows = filters.filter(list.items).sort((a, b) => b.balance - a.balance)
   const listName = t('phoneLists.accounts.list')
 
+  const danger = 'text-[rgb(var(--state-danger-fg))]'
   const balanceOf = (a: StudentAccount) =>
-    a.balance > 0 ? (
+    a.balance > 0 && portrait && a.overdueAmount !== undefined && a.overdueAmount > 0 ? (
+      a.overdueAmount >= a.balance ? (
+        <span className={danger}>
+          {formatWhole(a.balance)}
+          <span className="sr-only"> {k('overdue')}</span>
+        </span>
+      ) : (
+        <span className="flex flex-col items-end">
+          <span>{formatWhole(a.balance)}</span>
+          <span className={`text-phone-footnote font-semibold ${danger}`}>{k('overdueAmount', { amount: formatWhole(a.overdueAmount) })}</span>
+        </span>
+      )
+    ) : a.balance > 0 ? (
       formatWhole(a.balance)
     ) : a.balance < 0 ? (
       <span className="text-sm text-[rgb(var(--state-success-fg))]">{k('inCredit', { amount: formatWhole(-a.balance) })}</span>
     ) : (
       <span className="text-sm font-normal text-[rgb(var(--text-secondary))]">{k('paidUp')}</span>
     )
+
+  // Upright, "Grade 8 · 2 invoices" once the server counts the account's open invoices.
+  const metaOf = (a: StudentAccount) => {
+    const parts = [
+      ...(a.gradeLevel ? [gradeLabelOf(a.gradeLevel, t)] : []),
+      ...(portrait && a.openInvoiceCount !== undefined && a.openInvoiceCount > 0 ? [k('openInvoices', { count: a.openInvoiceCount, n: num(a.openInvoiceCount) })] : []),
+    ]
+    return parts.length ? parts.join(' · ') : undefined
+  }
 
   // Upright it says the figure spans every year (earlier dues included), unlike Invoices' year (#777 QA 6b).
   const header = searching || filters.on ? undefined : summary && !everyone ? k(portrait ? 'owedByAll' : 'owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
@@ -149,7 +176,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
                 <MobileCardRow
                   leading={<RowInitials name={name} />}
                   title={name}
-                  meta={a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined}
+                  meta={metaOf(a)}
                   trailing={balanceOf(a)}
                   href={href}
                   onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: a.studentId }, search: {} as never })}

@@ -71,6 +71,23 @@ describe('phoneNeedsYou', () => {
     expect(phoneNeedsYou({ agingReport: aging(0), draftTotals: NO_DRAFTS })).toEqual([])
   })
 
+  it('counts accounts more than 30 days late when the server sends them, not invoices (edforge#1610)', () => {
+    const summary = { agingReport: aging(9), draftTotals: NO_DRAFTS, overdueAccounts: { over30: 4, asOf: '2026-11-22' } }
+    expect(phoneNeedsYou(summary)).toEqual([{ id: 'late30', count: 4, accounts: true }])
+    // Zero accounts late leaves the row out, whatever the invoice buckets say.
+    expect(phoneNeedsYou({ ...summary, overdueAccounts: { over30: 0, asOf: '2026-11-22' } })).toEqual([])
+  })
+
+  it('ends with the accounts that have an invoice due this week, when the server sends them (edforge#1611)', () => {
+    const due = { from: '2026-12-05', to: '2026-12-11', count: 14, accountCount: 12, amount: 96000 }
+    expect(phoneNeedsYou({ agingReport: aging(6), draftTotals: { count: 2, amount: 5600 }, agingDueNext7Days: due })).toEqual([
+      { id: 'late30', count: 6 },
+      { id: 'drafts', count: 2 },
+      { id: 'dueWeek', count: 12, accounts: true },
+    ])
+    expect(phoneNeedsYou({ agingReport: [], draftTotals: NO_DRAFTS, agingDueNext7Days: { ...due, count: 0, accountCount: 0, amount: 0 } })).toEqual([])
+  })
+
   it('leaves out a row with nothing to count, so a quiet school shows no Needs you', () => {
     expect(phoneNeedsYou({ agingReport: [], draftTotals: { count: 3, amount: 8400 } }).map((n) => n.id)).toEqual(['drafts'])
   })

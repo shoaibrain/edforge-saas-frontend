@@ -20,7 +20,7 @@ import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { JOB_FAMILIES, addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needTone, needsYou, teaches, workingDaysOff, type ComingUp, type Need, type PersonRow, type StaffFlag } from '../lib/people'
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
-import { BandHead, HeadLink, Legend, PCard, Pending, SeriesBar, TileButton } from '../components/people-ui/kit'
+import { BandHead, HeadLink, Legend, PCard, SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useBackLabel } from '../components/people-ui/back'
 import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
@@ -167,10 +167,8 @@ function DesktopOverview() {
           {isAdmin && (
             <span className="flex flex-wrap items-center justify-center gap-2">
               <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</button>
-              <button type="button" className={buttonVariants({ variant: 'outline' })} disabled>{t('peopleOverview.first.import')}</button>
             </span>
           )}
-          {isAdmin && <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.first.importNote')} <Pending>{t('staffLook.needsBackend')}</Pending></span>}
         </section>
       </div>
     )
@@ -299,7 +297,6 @@ function DesktopOverview() {
             </div>
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Legend items={[{ fill: 'bg-[rgb(var(--area-people))]', label: t('peopleOverview.load.teachers') }, { fill: 'bg-[rgb(var(--state-warning-border))]', label: t('peopleOverview.load.worth') }]} />
-              <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('peopleOverview.load.periods')} <Pending>{t('staffLook.needsBackend')}</Pending></span>
             </span>
           </PCard>
 
@@ -343,7 +340,7 @@ function DesktopOverview() {
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm">
               <span className="inline-flex items-center gap-1.5 text-[rgb(var(--text-secondary))]">
-                {coverRooms > 0 && <>{t('peopleOverview.away.cover', { count: coverRooms, n: n(coverRooms) })} <Pending>{t('staffLook.needsBackend')}</Pending></>}
+                {coverRooms > 0 && t('peopleOverview.away.cover', { count: coverRooms, n: n(coverRooms) })}
               </span>
               <Link to="/leave" search={{ f: 'away' }} className="font-semibold text-[rgb(var(--text-primary))] hover:underline">{t('peopleOverview.away.month')}</Link>
             </div>

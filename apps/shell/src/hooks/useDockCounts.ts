@@ -5,13 +5,14 @@
  * request of their own; staff who can't sign in is one small read with the
  * first wave, for the school's leaders. Which of them a module shows is
  * `moduleLead`'s rule in phone-dock.ts. Accounts overdue more than 30 days
- * has no source yet (the server counts overdue invoices, not accounts), so
- * Finance and Accounts carry no badge.
+ * comes from the same cached dashboard summary as the draft invoices
+ * (`overdueAccounts.over30`); from an older server that doesn't send it, it
+ * stays unknown and Finance and Accounts carry no badge.
  */
 import { useMemo } from 'react'
 import { useAppStore } from '../stores/app.store'
 import { useAttendanceMode } from './useAttendanceMode'
-import { useClassesNotMarkedCount, useDraftInvoiceCount, useExamsToPublishCount, useStaffCantSignIn } from './useHomeData'
+import { useAccountsOverdue30Count, useClassesNotMarkedCount, useDraftInvoiceCount, useExamsToPublishCount, useStaffCantSignIn } from './useHomeData'
 import type { DockCounts } from '../lib/phone-dock'
 import type { PhonePersona } from '../lib/phone-persona'
 
@@ -23,5 +24,10 @@ export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet
   const staffCantSignIn = useStaffCantSignIn(schoolId, lead && (allowed.has('people') || allowed.has('people:staff')))
   const invoicesToIssue = useDraftInvoiceCount(schoolId, lead && allowed.has('finance:invoices'))
   const examsToPublish = useExamsToPublishCount(schoolId, lead && allowed.has('academics:exams'))
-  return useMemo(() => ({ classesNotMarked, staffCantSignIn, invoicesToIssue, examsToPublish }), [classesNotMarked, staffCantSignIn, invoicesToIssue, examsToPublish])
+  // The accountant's Accounts place, and a leader's Finance lead.
+  const accountsOverdue30 = useAccountsOverdue30Count(schoolId, persona === 'accountant' || (lead && allowed.has('finance:accounts')))
+  return useMemo(
+    () => ({ classesNotMarked, staffCantSignIn, invoicesToIssue, examsToPublish, accountsOverdue30 }),
+    [classesNotMarked, staffCantSignIn, invoicesToIssue, examsToPublish, accountsOverdue30],
+  )
 }

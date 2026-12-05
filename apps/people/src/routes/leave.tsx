@@ -47,7 +47,7 @@ import { LeaveList } from '../components/leave/LeaveList'
 import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { SERIES_FILL } from '../components/people-ui/tones'
-import { Pending, SeriesBar, TileButton } from '../components/people-ui/kit'
+import { SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useIsPhone } from '@edforge/ui'
 import { PhoneLeave } from './phone/PhoneLeave'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
@@ -249,9 +249,6 @@ function DesktopLeave() {
                   return <Avatar key={id} name={p?.name ?? '?'} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
                 })}
               </span>
-            )}
-            {board.awayIds.some((id) => (personOf(id)?.teaching.classrooms.length ?? 0) > 0) && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.cover')} <Pending>{t('staffLook.needsBackend')}</Pending></span>
             )}
           </span>
         </PulseSection>
