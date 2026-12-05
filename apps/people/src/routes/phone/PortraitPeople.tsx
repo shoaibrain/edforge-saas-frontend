@@ -22,7 +22,7 @@ import { openAccountSheet } from '@edforge/config/account-sheet'
 import { Button, EmptyState, GroupedList, ListRow, MobileCardRow, MobilePageFrame, RowInitials, cn, focusRing, type CrayonHue } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
-import { awayPeople, buildRegister, hasFlag, inToday, jobKey, leaveTypeKey, needsYou, phoneNeeds, type AwayPerson, type PhoneNeed, type PhoneNeedKind } from '../../lib/people'
+import { awayPeople, buildRegister, inToday, jobKey, leaveTypeKey, needsYou, phoneNeeds, type AwayPerson, type PhoneNeed, type PhoneNeedKind } from '../../lib/people'
 import { usePush } from './push'
 
 const NEED_LOOK: Record<PhoneNeedKind, { icon: LucideIcon; tone: CrayonHue }> = {
@@ -116,11 +116,8 @@ export function PortraitPeople() {
         return push({ to: '/staff', search: {} })
       case 'requests':
         return push({ to: '/leave', search: {} })
-      case 'leftlogin': {
-        // No list on the phone shows people who left: open the first one's sign-in, to turn it off.
-        const first = rows.find((r) => hasFlag(r, 'leftlogin'))
-        return first ? push({ to: '/staff/$staffId', params: { staffId: first.id }, search: { tab: 'access' } }) : push({ to: '/staff', search: {} })
-      }
+      // Staff opens each with its chip: "Left, but can still sign in" widens the list to them, and says so.
+      case 'leftlogin':
       case 'noroom':
       case 'nophone':
         return push({ to: '/staff', search: { flag: need.kind } })

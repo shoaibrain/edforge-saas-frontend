@@ -15,7 +15,7 @@
  * Remind pill on one invited but not signed in (the invitation sent again).
  * On its side, and for everyone else, the rows stay grouped by job family.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -44,8 +44,8 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSendInvitation } from '../../hooks/useStaff'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
-import { JOB_FAMILIES, familyOf, filterRoster, jobKey, type PersonRow, type StaffSearch } from '../../lib/people'
-import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups } from '../../lib/people/list-filters'
+import { JOB_FAMILIES, familyOf, jobKey, type PersonRow, type StaffSearch } from '../../lib/people'
+import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups, staffScope } from '../../lib/people/list-filters'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { rowBadge } from './badges'
 import { usePush } from './push'
@@ -85,14 +85,19 @@ export function PhoneStaff() {
   const [inviting, setInviting] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  // On staff; a search looks through everyone, as on desktop.
-  const scoped = useMemo(() => filterRoster(all, search.q ? { text: search.q, sort: 'name' } : { chip: 'staff', sort: 'name' }), [all, search.q])
   const set = (patch: Partial<StaffSearch>) =>
     void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, sel: undefined, shown: undefined, ...patch }), replace: true })
-  const filterGroups = useMemo(() => staffGroups(t, scoped, isLead), [t, scoped, isLead])
+  // On staff, and who left with a sign-in still on only while a lead's chip says so; a search looks through everyone.
   const value = useMemo(() => staffFilters(search, decodeFilters(search.filters)), [search])
+  const scoped = useMemo(() => staffScope(all, search.q, value, isLead), [all, search.q, value, isLead])
+  const filterGroups = useMemo(() => staffGroups(t, scoped, isLead, all), [t, scoped, isLead, all])
   const filters = useListFilters(filterGroups, value, (next) => set({ ...STAFF_LEGACY_CLEARED, filters: encodeFilters(next) }))
   const rows = filters.filter(scoped)
+  // An older link's `chip` (On leave, Suspended, Left…) has no option here: drop it from the address, which then says what the list shows.
+  const legacyChip = search.chip
+  useEffect(() => {
+    if (legacyChip) void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, chip: undefined }), replace: true })
+  }, [legacyChip, navigate])
   const listName = t('phoneLists.staff.list')
   // Board E2: a leader, upright, sees who can't sign in first, the split the Sign-in filter makes.
   // Where no row's sign-in is known, the rows stay grouped by job family.
@@ -204,7 +209,7 @@ export function PhoneStaff() {
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        resultCount={(draft) => filters.filter(scoped, draft).length}
+        resultCount={(draft) => filters.filter(staffScope(all, search.q, draft, isLead), draft).length}
       />
     </MobilePageFrame>
   )

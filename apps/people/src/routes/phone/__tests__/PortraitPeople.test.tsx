@@ -110,6 +110,14 @@ describe('People overview upright (board E1)', () => {
     expect(rows[3]).toHaveAttribute('href', '/people/staff?flag=nophone')
   })
 
+  it('sends “left, still signs in” to Staff with its chip, the same link the filter reads', () => {
+    const gone = staff({ staffId: 's6', firstName: 'Staff', lastSurname: '06', employmentStatus: 'terminated', terminationDate: '2026-10-01', accessStatus: 'active' })
+    h.roster.mockReturnValue(roster([...people, gone], leaves))
+    render(<Overview />)
+    const row = within(region('Needs you')).getByRole('link', { name: '1 person who left can still sign in' })
+    expect(row).toHaveAttribute('href', '/people/staff?flag=leftlogin')
+  })
+
   it('counts from the roster only when the staff summary has no answer, and leaves teachers without a classroom out until classrooms are read', () => {
     h.cantSignIn = undefined
     h.roster.mockReturnValue({ ...roster(people, leaves), classroomsReady: false })

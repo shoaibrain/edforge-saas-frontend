@@ -225,6 +225,32 @@ describe('Staff upright for a leader (board E2)', () => {
     expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
   })
 
+  it('opens the overview’s “left, still signs in” link on the person who left, with a chip that says so', async () => {
+    const gone = staff({ staffId: 's7', firstName: 'Staff', lastSurname: '07', employmentStatus: 'terminated', terminationDate: '2026-10-01', accessStatus: 'active' })
+    h.roster.mockReturnValue(roster([...team, gone]))
+    h.search = { flag: 'leftlogin' }
+    const user = userEvent.setup()
+    const { unmount } = render(<StaffPage />)
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/people/staff/s7'])
+    expect(screen.getByRole('link', { name: /Staff 07/ })).toHaveTextContent('Left')
+    await user.click(screen.getByRole('button', { name: 'Remove filter Left, but can still sign in' }))
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
+    unmount()
+    // Without the chip, the list is who is on staff: the person who left is not in it.
+    h.search = {}
+    render(<StaffPage />)
+    expect(screen.queryByRole('link', { name: /Staff 07/ })).not.toBeInTheDocument()
+  })
+
+  it('drops an older link’s chip it has no option for from the address, so nothing narrows without a chip', () => {
+    h.search = { chip: 'leave' }
+    render(<StaffPage />)
+    expect(h.navigate).toHaveBeenCalledTimes(1)
+    expect(h.navigate.mock.calls[0][0]).toMatchObject({ to: '/staff', replace: true })
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toEqual({ chip: undefined })
+    expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
+  })
+
   it('heads the sections in Nepali, with Devanagari digits', async () => {
     await initI18n().changeLanguage('ne')
     try {

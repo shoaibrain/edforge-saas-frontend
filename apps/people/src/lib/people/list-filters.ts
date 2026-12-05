@@ -4,15 +4,17 @@
  * count, so "Show N results" is what the list then shows. OR within a group,
  * AND across groups (`applyFilters`). Both lists filter rows already loaded.
  *
- * Links written before the data view (`flag`, `login`, `job` on Staff; `f`
- * and `type` on Leave) open on the same rows where a group says the same
- * thing, each as a chip, so nothing narrows the list without one.
+ * Links written before the data view (`flag`, `login`, `job` on Staff; `f`,
+ * `type` and `job` on Leave) open on the same rows where a group says the
+ * same thing, each as a chip, so nothing narrows or widens the list without
+ * one. Staff's `chip` has no option on the phone: the list drops it from the
+ * address rather than keep a narrowing it does not show.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
 import { familyOf } from './jobs'
 import { offeredLeaveTypes, leaveTypeKey } from './leave'
 import type { LeaveRow } from './leave-board'
-import type { PersonRow } from './roster'
+import { filterRoster, hasFlag, type PersonRow } from './roster'
 import type { LeaveSearch, StaffSearch } from './search'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -27,25 +29,36 @@ const ROLE_FAMILY = { teachers: 'teaching', office: 'office' } as const
 /** The flags a lead can filter by that no other group covers (the sign-in flags are Sign-in). */
 const NEEDS = ['noroom', 'nophone'] as const
 
+/** Left, and the sign-in still works: the People overview's most urgent row. */
+const leftWithLogin = (r: Pick<PersonRow, 'flags'>) => hasFlag(r, 'leftlogin')
+
 /**
  * Sign-in (Can't sign in yet, Signed in) · Role (Teachers, Office); a lead also
  * gets Needs (Teachers without a classroom, No phone number), so the People
  * overview's "Needs you" rows still land on a list with a chip. Each option
  * is offered only when some row has it.
+ *
+ * A lead's Sign-in also offers "Left, but can still sign in" while anyone
+ * in `everyone` (the whole roster) is in that state: the one option that
+ * widens the list past who is on staff (`staffScope`), so its chip says so.
  */
-export function staffGroups(t: T, rows: readonly PersonRow[], lead: boolean): FilterGroup<PersonRow>[] {
+export function staffGroups(t: T, rows: readonly PersonRow[], lead: boolean, everyone: readonly PersonRow[] = rows): FilterGroup<PersonRow>[] {
   const known = rows.some((r) => r.login !== 'unknown')
+  const left = lead && everyone.some(leftWithLogin)
   return [
     {
       id: 'signin',
       label: t('phoneLists.staff.signIn'),
-      options: known
-        ? [
-            { value: 'cant', label: t('phoneLists.staff.cantSignIn') },
-            { value: 'signed', label: t('phoneLists.staff.signedIn') },
-          ]
-        : [],
-      match: (r, o) => (o === 'cant' ? cantSignIn(r) : r.login === 'active'),
+      options: [
+        ...(known
+          ? [
+              { value: 'cant', label: t('phoneLists.staff.cantSignIn') },
+              { value: 'signed', label: t('phoneLists.staff.signedIn') },
+            ]
+          : []),
+        ...(left ? [{ value: 'left', label: t('staffList.phone.flag.leftlogin') }] : []),
+      ],
+      match: (r, o) => (o === 'cant' ? cantSignIn(r) : o === 'left' ? leftWithLogin(r) : r.login === 'active'),
     },
     {
       id: 'role',
@@ -64,12 +77,25 @@ export function staffGroups(t: T, rows: readonly PersonRow[], lead: boolean): Fi
   ]
 }
 
+/**
+ * Who the Staff list looks through: everyone on staff, plus the people who
+ * left with a sign-in still on while a lead has that option chosen. A search
+ * looks through everyone, as on desktop. By name.
+ */
+export function staffScope(all: readonly PersonRow[], q: string | undefined, value: Readonly<FilterValue>, lead: boolean): PersonRow[] {
+  const text = q?.trim()
+  if (text) return filterRoster(all, { text, sort: 'name' })
+  const left = lead && (value.signin ?? []).includes('left')
+  return all.filter((r) => r.onStaff || (left && leftWithLogin(r))).sort((a, b) => a.name.localeCompare(b.name))
+}
+
 /** The phone's filters, or what an older link asks for (a flag, a sign-in state, a job). */
 export function staffFilters(search: StaffSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
   const out: FilterValue = {}
   const login = search.login ?? (search.flag === 'nologin' ? 'none' : search.flag === 'invited' ? 'invited' : undefined)
   if (login) out.signin = [login === 'active' ? 'signed' : 'cant']
+  if (search.flag === 'leftlogin') out.signin = ['left']
   if (search.flag === 'noroom' || search.flag === 'nophone') out.needs = [search.flag]
   const family = search.job ? familyOf(search.job) : undefined
   if (family === 'teaching') out.role = ['teachers']
