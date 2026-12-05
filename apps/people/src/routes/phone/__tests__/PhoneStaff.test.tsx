@@ -3,16 +3,35 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import StaffPage from '../../staff'
 import { leave, roster, staff } from './phone'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), roster: vi.fn(), search: {} as Record<string, unknown> }))
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  roster: vi.fn(),
+  search: {} as Record<string, unknown>,
+  lead: true,
+  admin: true,
+  remind: { mutate: vi.fn(), isPending: false, variables: undefined as string | undefined },
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
 
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => true }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => h.admin }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks/usePeopleData', () => ({ usePeopleRoster: () => h.roster() }))
+vi.mock('../../../hooks/useStaff', async () => ({ ...(await vi.importActual<object>('../../../hooks/useStaff')), useSendInvitation: () => h.remind }))
+vi.mock('../../../components/staff/GiveLoginDialog', () => ({
+  GiveLoginDialog: ({ staff: who, onClose }: { staff: { firstName: string; lastSurname: string }; onClose: () => void }) => (
+    <div role="dialog" aria-label={`Give login to ${who.firstName} ${who.lastSurname}`}>
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  ),
+}))
+vi.mock('sonner', () => ({ toast: h.toast }))
 
 const people = [
   staff({ staffId: 'anita', firstName: 'Anita', lastSurname: 'Gurung', title: 'class teacher of 5 A' }),
@@ -28,11 +47,16 @@ describe('Staff on a phone (P2)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     h.search = {}
+    h.lead = true
+    h.admin = true
+    h.remind.isPending = false
+    h.remind.variables = undefined
     setPhone()
     h.roster.mockReturnValue(roster(people, [leave({ leaveId: 'l1', staffId: 'anita' })]))
   })
 
-  it('groups rows by job family, one exception badge each, and pushes the person', () => {
+  it('on its side, groups rows by job family, one exception badge each, and pushes the person', () => {
+    setLandscapePhone()
     render(<StaffPage />)
     expect(screen.getByText('3 on staff · 2 working today')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search staff')).toBeInTheDocument()
@@ -89,5 +113,153 @@ describe('Staff on a phone (P2)', () => {
     expect(screen.getByText('No staff match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ q: undefined, filters: undefined })
+  })
+})
+
+describe('Staff upright for a leader (board E2)', () => {
+  // Neutral names only: Staff 01 to Staff 06.
+  const team = [
+    staff({ staffId: 's1', firstName: 'Staff', lastSurname: '01', accessStatus: 'none', userId: undefined }),
+    staff({ staffId: 's2', firstName: 'Staff', lastSurname: '02', accessStatus: 'invited', role: 'admin_staff' }),
+    staff({ staffId: 's3', firstName: 'Staff', lastSurname: '03', accessStatus: 'disabled' }),
+    staff({ staffId: 's4', firstName: 'Staff', lastSurname: '04' }),
+    staff({ staffId: 's5', firstName: 'Staff', lastSurname: '05', role: 'admin_staff' }),
+    staff({ staffId: 's6', firstName: 'Staff', lastSurname: '06', accessStatus: 'none', userId: undefined, employmentStatus: 'suspended' }),
+  ]
+  const section = (name: string) => screen.getByRole('region', { name })
+
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  afterEach(() => resetViewport())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.search = {}
+    h.lead = true
+    h.admin = true
+    h.remind.isPending = false
+    h.remind.variables = undefined
+    setPhone()
+    h.roster.mockReturnValue(roster(team))
+  })
+
+  it('puts who can’t sign in yet first, then Signed in with its count; no summary line and no job families', () => {
+    render(<StaffPage />)
+    expect(section('Can’t sign in yet').compareDocumentPosition(section('Signed in · 2')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const cant = within(section('Can’t sign in yet')).getAllByRole('link')
+    expect(cant.map((r) => r.querySelector('[class*="line-clamp-2"]')?.textContent)).toEqual(['Staff 01', 'Staff 02', 'Staff 03', 'Staff 06'])
+    expect(cant[0]).toHaveAttribute('href', '/people/staff/s1')
+    expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
+    expect(screen.queryByText(/on staff ·/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /^Teachers/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('No sign-in')).not.toBeInTheDocument()
+  })
+
+  it('gives an admin an Invite pill where there is no sign-in and a Remind pill where the invite is waiting, beside the row’s link', () => {
+    render(<StaffPage />)
+    const cant = section('Can’t sign in yet')
+    const invite = within(cant).getByRole('button', { name: 'Invite Staff 01' })
+    expect(invite).toHaveTextContent('Invite')
+    expect(within(invite).getByText('Invite')).toHaveClass('bg-[rgb(var(--state-info-bg))]')
+    expect(invite).toHaveClass('min-h-11', 'min-w-11')
+    expect(within(cant).getByRole('link', { name: /Staff 01/ })).not.toContainElement(invite)
+    const remind = within(cant).getByRole('button', { name: 'Remind Staff 02' })
+    expect(within(remind).getByText('Remind')).toHaveClass('bg-[rgb(var(--state-warning-bg))]')
+    // Sign-in turned off, or suspended: nothing to send.
+    expect(within(cant).queryByRole('button', { name: /Staff 03|Staff 06/ })).not.toBeInTheDocument()
+    expect(within(cant).getByRole('link', { name: /Staff 06/ })).toHaveTextContent('Suspended')
+    expect(within(section('Signed in · 2')).queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('opens Give login for Invite and sends the invitation again for Remind, saying how it went', async () => {
+    const user = userEvent.setup()
+    render(<StaffPage />)
+    await user.click(screen.getByRole('button', { name: 'Invite Staff 01' }))
+    expect(screen.getByRole('dialog', { name: 'Give login to Staff 01' })).toBeInTheDocument()
+    expect(h.navigate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remind Staff 02' }))
+    expect(h.remind.mutate).toHaveBeenCalledWith('user-s2', expect.any(Object))
+    const { onSuccess, onError } = h.remind.mutate.mock.calls[0][1]
+    onSuccess()
+    expect(h.toast.success).toHaveBeenCalledWith('Invite sent again to Staff 02')
+    onError()
+    expect(h.toast.error).toHaveBeenCalledWith('The invite could not be sent')
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('holds the Remind pill while it sends', () => {
+    h.remind.isPending = true
+    h.remind.variables = 'user-s2'
+    render(<StaffPage />)
+    expect(screen.getByRole('button', { name: 'Remind Staff 02' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Invite Staff 01' })).toBeEnabled()
+  })
+
+  it('shows a leader who is not an admin the sections without pills, and everyone else the job families', () => {
+    h.admin = false
+    const { unmount } = render(<StaffPage />)
+    expect(section('Can’t sign in yet')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Invite|Remind) / })).not.toBeInTheDocument()
+    unmount()
+    h.lead = false
+    render(<StaffPage />)
+    expect(screen.queryByRole('region', { name: 'Can’t sign in yet' })).not.toBeInTheDocument()
+    expect(section('Teachers · 4')).toBeInTheDocument()
+    expect(screen.getByText('6 on staff · 5 working today')).toBeInTheDocument()
+  })
+
+  it('keeps the job families where no one’s sign-in is known', () => {
+    h.roster.mockReturnValue(roster(team.map((p) => ({ ...p, accessStatus: undefined }))))
+    render(<StaffPage />)
+    expect(screen.queryByRole('region', { name: 'Can’t sign in yet' })).not.toBeInTheDocument()
+    expect(section('Teachers · 4')).toBeInTheDocument()
+  })
+
+  it('narrows to one section with the Sign-in filter', () => {
+    h.search = { filters: 'signin:signed' }
+    render(<StaffPage />)
+    expect(screen.queryByRole('region', { name: 'Can’t sign in yet' })).not.toBeInTheDocument()
+    expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('opens the overview’s “left, still signs in” link on the person who left, with a chip that says so', async () => {
+    const gone = staff({ staffId: 's7', firstName: 'Staff', lastSurname: '07', employmentStatus: 'terminated', terminationDate: '2026-10-01', accessStatus: 'active' })
+    h.roster.mockReturnValue(roster([...team, gone]))
+    h.search = { flag: 'leftlogin' }
+    const user = userEvent.setup()
+    const { unmount } = render(<StaffPage />)
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/people/staff/s7'])
+    expect(screen.getByRole('link', { name: /Staff 07/ })).toHaveTextContent('Left')
+    await user.click(screen.getByRole('button', { name: 'Remove filter Left, but can still sign in' }))
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
+    unmount()
+    // Without the chip, the list is who is on staff: the person who left is not in it.
+    h.search = {}
+    render(<StaffPage />)
+    expect(screen.queryByRole('link', { name: /Staff 07/ })).not.toBeInTheDocument()
+  })
+
+  it('drops an older link’s chip it has no option for from the address, so nothing narrows without a chip', () => {
+    h.search = { chip: 'leave' }
+    render(<StaffPage />)
+    expect(h.navigate).toHaveBeenCalledTimes(1)
+    expect(h.navigate.mock.calls[0][0]).toMatchObject({ to: '/staff', replace: true })
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toEqual({ chip: undefined })
+    expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('heads the sections in Nepali, with Devanagari digits', async () => {
+    await initI18n().changeLanguage('ne')
+    try {
+      render(<StaffPage />)
+      expect(section('अझै साइन इन गर्न सक्दैनन्')).toBeInTheDocument()
+      expect(section('साइन इन गरेका · २')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Staff 01 लाई निम्तो दिनुहोस्' })).toHaveTextContent('निम्तो')
+    } finally {
+      await initI18n().changeLanguage('en')
+    }
   })
 })

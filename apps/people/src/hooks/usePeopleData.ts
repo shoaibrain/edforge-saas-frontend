@@ -15,6 +15,7 @@ import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeav
 import { useIsSchoolLead } from '@edforge/abac'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
+import { staffService } from '../services/staff.service'
 
 const ROSTER_PAGE = 100
 const ROSTER_MAX_PAGES = 20
@@ -165,6 +166,25 @@ export function useSchoolAccounts(schoolId: string | null | undefined, enabled =
       return out
     },
   })
+}
+
+/**
+ * Staff on the school's list who can't sign in (no login, invited, login
+ * off), from `GET /staff/summary`: the read and the query key the shell's
+ * dock badge uses, so the overview's Needs you row and the Staff badge are
+ * one figure, and People asks nothing while the dock's answer is fresh. The
+ * server answers the school's leaders only. Undefined until read.
+ */
+export function useStaffCantSignIn(schoolId: string | null | undefined, enabled: boolean): number | undefined {
+  return useQuery({
+    queryKey: staffKeys.summary(schoolId ?? ''),
+    queryFn: () => staffService.getStaffSummary(schoolId!),
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    select: (s) => (s.byAccessStatus ? s.byAccessStatus.none + s.byAccessStatus.invited + s.byAccessStatus.disabled : undefined),
+  }).data
 }
 
 /** The window the roster reads leave in: a month back (who is away now) to two months ahead (coming up). */

@@ -25,8 +25,9 @@ import { useBackLabel } from '../components/people-ui/back'
 import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
 import { FAMILY_FILL, tonal, type Tone } from '../components/people-ui/tones'
-import { useIsPhone } from '@edforge/ui'
+import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { PhonePeople } from './phone/PhonePeople'
+import { PortraitPeople } from './phone/PortraitPeople'
 
 const NEED_ICON: Record<Need['kind'], ReactNode> = {
   requests: <CalendarX />,
@@ -374,6 +375,9 @@ function DesktopOverview() {
   )
 }
 
+/** Upright on a phone, board E1 (#756 §6.4); on its side, the phone overview of #717; otherwise the desktop overview. */
 export function Overview() {
-  return useIsPhone() ? <PhonePeople /> : <DesktopOverview />
+  const phone = useIsPhone()
+  const portrait = useIsPhonePortrait()
+  return phone ? portrait ? <PortraitPeople /> : <PhonePeople /> : <DesktopOverview />
 }

@@ -208,6 +208,19 @@ export function useGiveLogin() {
 }
 
 /**
+ * Send a login's invitation email again (Remind, the phone Staff list's pill).
+ * The caller says what happened; the People reads refresh either way.
+ */
+export function useSendInvitation() {
+  const queryClient = useQueryClient()
+
+  return useMutation<{ sentAt?: string }, Error, string>({
+    mutationFn: (userId) => staffService.sendInvitation(userId),
+    onSettled: () => invalidatePeople(queryClient),
+  })
+}
+
+/**
  * Add a sign-in role to the ones a login already holds at a school
  */
 export function useAddSchoolRole() {
