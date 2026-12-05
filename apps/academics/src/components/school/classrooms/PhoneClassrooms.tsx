@@ -45,7 +45,7 @@ import { sortGradeCodes } from '../../../schemas/course.form'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { classLeadGroups, classTeacherGroups, type ClassRowLike } from '../../../lib/phone-list-filters'
 import { classesByDay, type GradeSection } from '../../../lib/grade-sections'
-import { classPill, classesLater, classesToday, clockMinutes } from '../../../lib/teacher-classes'
+import { classPill, classesLater, classesToday, clockMinutes, sectionPill } from '../../../lib/teacher-classes'
 import type { ClassroomsModuleSearch } from '../../../lib/school/classrooms-search'
 import { gradeName } from '../curriculum/labels'
 import { className, sectionName } from './class-names'
@@ -149,7 +149,8 @@ export function PhoneClassrooms() {
     const now = clockMinutes(data.timeZone)
     const today = classesToday(shown, periods.data?.items ?? [], data.weekday)
     const later = classesLater(shown)
-    const classTeacher = (r: MineRow) => (!!data.staffId && sectionOf.get(r.id)?.classTeacherId === data.staffId ? t('phoneLists.classes.youClassTeacher') : '')
+    const isClassTeacher = (r: MineRow) => !!data.staffId && sectionOf.get(r.id)?.classTeacherId === data.staffId
+    const classTeacher = (r: MineRow) => (isClassTeacher(r) ? t('phoneLists.classes.youClassTeacher') : '')
     const room = (r: MineRow) => (r.room ? t('phoneLists.classes.room', { room: r.room }) : '')
     if (shown.length > 0) {
       body = (
@@ -157,7 +158,8 @@ export function PhoneClassrooms() {
           {today.length > 0 && (
             <GroupedList header={t('phoneLists.classes.today')}>
               {today.map(({ row: r, start }) => {
-                const pill = classPill(r, start, now)
+                // Its own classroom first; else its grade section's day, as the classroom page reads it.
+                const pill = sectionPill(classPill(r, start, now), sectionOf.get(r.id), isClassTeacher(r), start, now)
                 return (
                   <ListRow
                     key={r.id}

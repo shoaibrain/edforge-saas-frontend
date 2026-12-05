@@ -78,6 +78,27 @@ export function classPill(row: TeacherClassLike, start: string | null, now: numb
   return start === null || minutesOf(start) <= now ? 'notTaken' : null
 }
 
+/**
+ * A class's pill when its own classroom says nothing (#777 T-2): its grade
+ * section's day, from the same overview. Under a once-a-day policy the
+ * server may expect the register in another classroom of the section, or in
+ * none, while the classroom page still says "Not taken". So: "Taken" once
+ * any classroom of the section has marks; "Not taken" for the section's
+ * class teacher, whose register it is, once the class has started with the
+ * section still unmarked. Nothing while the day is not known.
+ */
+export function sectionPill(
+  own: ClassPill,
+  section: { recorded: number | null } | undefined,
+  classTeacher: boolean,
+  start: string | null,
+  now: number,
+): ClassPill {
+  if (own !== null || !section || section.recorded === null) return own
+  if (section.recorded > 0) return 'taken'
+  return classTeacher && (start === null || minutesOf(start) <= now) ? 'notTaken' : null
+}
+
 /** Minutes since midnight now, in a time zone (the device's when the zone is unknown). */
 export function clockMinutes(timeZone: string | null | undefined, at: Date = new Date()): number {
   const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
