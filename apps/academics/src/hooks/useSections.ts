@@ -121,18 +121,18 @@ export function useSections({
 export function useAllSchoolSections(
   schoolId: string,
   academicYearId: string | undefined,
-): { sections: SectionResponseDto[]; isLoading: boolean } {
+): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean; retry: () => void } {
   const query = useSections({
     schoolId,
     filters: { academicYearId, isActive: true },
     limit: 200,
     enabled: !!academicYearId,
   })
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage }
+  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage, isError: query.isError, retry: () => void refetch() }
 }
 
 /**

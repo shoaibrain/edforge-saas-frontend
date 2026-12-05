@@ -1,0 +1,171 @@
+/**
+ * The year's classrooms as the phone reads them (#756 §6.2, P5): one row per
+ * open classroom, its grade from its course, today's marks from the one
+ * attendance overview read, and the grade sections they make (C-2). Shared by
+ * the Academics overview's Classes tile and "Attendance by grade" (A1), the
+ * Classes list (A2, A5) and the teacher's Students (A6), so moving between
+ * them reads nothing twice: the classrooms and courses use the all-pages keys
+ * Curriculum and the classroom pages use, and the overview is seeded from
+ * Today's read of the same day.
+ *
+ * The day is known once the overview answered with its classrooms. "Due"
+ * is what Today counts: the server's `expected` when the overview gives it,
+ * whatever the saved timetable says (a classroom with no saved days can be
+ * due); the timetable only when it does not. A day the calendar says the
+ * school is closed has nothing due.
+ */
+import { useContext, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ABACContext } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { schoolToday } from '@edforge/date-utils'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { sortGradeCodes } from '../../../schemas/course.form'
+import { useAcademicYears } from '../../../hooks/useSchool'
+import { useAllSchoolSections } from '../../../hooks/useSections'
+import { useAllSchoolCourses } from '../../../hooks/useCourses'
+import { useAttendanceOverview } from '../../../hooks/useAttendance'
+import { staffKeys } from '../../../hooks/useStaff'
+import { getOwnStaffId } from '../../../services/staff.service'
+import { timetableDays, whenItMeets } from '../../../lib/phone-list-filters'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { DAY_IDS } from '../../../lib/classroom-rules'
+import { gradeSections, type ClassroomRow, type GradeSection } from '../../../lib/grade-sections'
+import type { Meeting } from '../../../lib/teacher-classes'
+import type { SectionWave1 } from '../../../types/wave1'
+import { englishText, useAcademicsI18n } from '../../../lib/i18n'
+import { gradeName } from '../curriculum/labels'
+
+export interface PhoneClassRow extends ClassroomRow {
+  room: string | null
+  meetings: Meeting[]
+  classPeriodId?: string
+  /** The weekdays it meets on (0 = Sunday); empty while its timetable is unset. */
+  days: number[]
+}
+
+export interface PhoneClasses {
+  schoolId: string
+  yearId: string
+  /** The school's today, "YYYY-MM-DD", and its weekday (0 = Sunday). */
+  today: string
+  weekday: number
+  timeZone: string | undefined
+  rows: PhoneClassRow[]
+  sections: GradeSection[]
+  /** Every grade code the classrooms use, in the school's order. */
+  grades: string[]
+  /** The day's overview answered with its classrooms. */
+  dayKnown: boolean
+  /** The calendar does not say the school is closed today. */
+  schoolDay: boolean
+  /** The day's summary by grade (present, absent), when known. */
+  byGrade: Record<string, { total: number; present: number; absent: number; rate: number }> | undefined
+  staffId: string | null
+  /** The person's staff record is still being looked up. */
+  staffLoading: boolean
+  loading: boolean
+  /** The year, its classrooms or the courses could not be read: no count stands in for them. */
+  error: boolean
+  /** Reads again whichever of the three failed. */
+  retry: () => void
+  yearsLoading: boolean
+  hasYear: boolean
+}
+
+export function usePhoneClasses(): PhoneClasses {
+  const { t, i18n } = useAcademicsI18n()
+  const schoolId = useActiveSchoolId() || ''
+  const timeZone = getSchoolContext().resolvedSettings?.timezone
+  const today = schoolToday(timeZone)
+  const userId = useContext(ABACContext)?.user?.id
+
+  const years = useAcademicYears(schoolId)
+  const yearId = (years.data ?? []).find((y) => y.isCurrent)?.yearId ?? ''
+  const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
+  const courses = useAllSchoolCourses(schoolId)
+  const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
+  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
+  const staffId = own.data ?? null
+
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  // A classroom saved with one period and no days meets on the school's days: read them only then.
+  const onePeriod = (classrooms.sections as SectionWave1[]).some((s) => !s.meetings?.length && !!s.classPeriodId)
+  const schoolDays = useSchoolDays(schoolId, onePeriod)
+  const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
+  const day = overview.data && !overview.data.sectionCompletion?.unavailable ? overview.data : undefined
+  const schoolDay = day?.isInstructionalDay !== false
+
+  const rows = useMemo<PhoneClassRow[]>(() => {
+    const byCourse = new Map(courses.courses.map((c) => [c.courseId, c]))
+    const marks = day ? new Map(day.sectionCompletion.sections.map((s) => [s.sectionId, s])) : null
+    return (classrooms.sections as SectionWave1[])
+      .filter((s) => s.isActive)
+      .map((s) => {
+        const course = byCourse.get(s.courseId ?? '')
+        const meetings = (s.meetings ?? []).map((m) => ({ dayOfWeek: m.dayOfWeek, classPeriodId: m.classPeriodId }))
+        const days = timetableDays(s, dayNumbers)
+        const when = whenItMeets(days, weekday)
+        const meetsToday = when.meetsToday && schoolDay
+        const mark = marks?.get(s.sectionId)
+        const teacherId = s.primaryTeacherId ?? ''
+        return {
+          id: s.sectionId,
+          title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
+          subject: s.courseName || course?.courseName || '',
+          identifier: s.sectionNumber ?? '',
+          grade: sortGradeCodes(course?.gradeLevels ?? [])[0] ?? '',
+          teacher: s.primaryTeacherName ?? '',
+          teacherId,
+          students: s.currentEnrollment ?? 0,
+          recorded: marks ? mark?.recordedCount ?? 0 : null,
+          meetsToday,
+          due: schoolDay && (mark?.expected ?? when.meetsToday),
+          meetsLater: when.meetsLater,
+          register: s.keepsDailyRegister === true,
+          mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
+          room: s.roomNumber || s.locationRoomNumber || null,
+          meetings,
+          classPeriodId: s.classPeriodId,
+          days,
+        }
+      })
+  }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay, dayNumbers])
+
+  const grades = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
+  // A grade's names as the Curriculum labels show them, in English, in Nepali once its strings are loaded, and in the active language.
+  const gradeNames = useMemo(() => {
+    const nepali = i18n.hasResourceBundle('ne', 'academics') ? i18n.getFixedT('ne', 'academics') : null
+    const translators = [t, englishText, ...(nepali ? [(key: string, o?: Record<string, unknown>) => String(nepali(key, o as never))] : [])]
+    return (grade: string) => [...new Set(translators.map((tr) => gradeName(grade, tr)))].filter((name) => name !== grade)
+  }, [t, i18n])
+  const sections = useMemo(() => {
+    const rank = new Map(grades.map((g, i) => [g, i]))
+    return gradeSections(rows, (g) => rank.get(g) ?? Number.MAX_SAFE_INTEGER, gradeNames)
+  }, [rows, grades, gradeNames])
+
+  return {
+    schoolId,
+    yearId,
+    today,
+    weekday,
+    timeZone,
+    rows,
+    sections,
+    grades,
+    dayKnown: !!day,
+    schoolDay,
+    byGrade: day?.todaySummary?.byGradeLevel,
+    staffId,
+    staffLoading: own.isLoading,
+    loading: years.isLoading || classrooms.isLoading || courses.isLoading,
+    error: years.isError || classrooms.isError || courses.isError,
+    retry: () => {
+      if (years.isError) void years.refetch()
+      if (classrooms.isError) classrooms.retry()
+      if (courses.isError) courses.retry()
+    },
+    yearsLoading: years.isLoading,
+    hasYear: !!yearId,
+  }
+}

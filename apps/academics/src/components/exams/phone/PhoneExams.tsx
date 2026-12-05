@@ -1,14 +1,19 @@
 /**
- * E1 Exams on a phone (/academics/exams, #717 plan §4 B4): the term in view
- * (a picker), what needs the operator, then Coming up and Done, each row with
- * its dates, grades and the product's status word. A row opens the exam;
- * there is no quick look, table or bulk selection on a phone.
+ * E1 Exams on a phone (/academics/exams, #717 plan §4 B4). A row opens the
+ * exam; there is no quick look, table or bulk selection on a phone.
+ *
+ * Upright (#756 §6.2, board A3): the whole year by stage, one status per row
+ * (E-2): "Ready to publish" (closed; "Publish" once its results are built),
+ * "Entering marks", "Coming up" (draft and scheduled), "Published". Each row
+ * is the exam and its grades over one line of what it needs or its dates.
+ * It is the one data view (#756 §6.5): search by name, Stage and Grade
+ * filters on the loaded exams, chips, and the honest empty state.
+ *
+ * On its side: the term in view (a picker), what needs the operator, then
+ * Coming up and Done, each row with its dates, grades and status word.
  *
  * Reads: the year's exams, papers for drafts only and draft-card counts for
  * closed, generated exams, the same as the desktop list (`buildExamsView`).
- *
- * Upright it is the one data view (#756 §6.5): search by name, Stage and
- * Grade filters on the loaded exams, chips, and the honest empty state.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -27,6 +32,7 @@ import {
   PickerSheet,
   decodeFilters,
   encodeFilters,
+  useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
@@ -43,12 +49,21 @@ import { examGroups } from '../../../lib/phone-list-filters'
 
 const DONE = new Set(['closed', 'published'])
 
+/** The stages an upright phone lists the year's exams in, in this order (board A3). */
+const STAGES = [
+  { key: 'ready', label: 'phoneLists.exams.ready', statuses: ['closed'] },
+  { key: 'marking', label: 'phoneLists.exams.marking', statuses: ['in_progress'] },
+  { key: 'coming', label: 'phoneLists.exams.coming', statuses: ['draft', 'scheduled'] },
+  { key: 'published', label: 'phoneLists.exams.published', statuses: ['published'] },
+] as const
+
 export function PhoneExams() {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const search = validateExamsSearch(useSearch({ strict: false }) as Record<string, unknown>)
   const set = (patch: Partial<ExamsSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
   const ctx = useExamsContext()
+  const portrait = useIsPhonePortrait()
   const { formatRange } = useSchoolDate()
   const abilities = examAbilities({ can: ctx.perms })
   const [picking, setPicking] = useState(false)
@@ -61,9 +76,18 @@ export function PhoneExams() {
   const draftsWithoutPapers = useMemo(() => new Set(draftIds.filter((id) => draftPapers.byExam.get(id)?.length === 0)), [draftIds, draftPapers.byExam])
   const readyIds = useMemo(() => exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
   const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
+  // Upright the stages hold the whole year: no term picker.
   const view = useMemo(
-    () => buildExamsView({ exams, terms: ctx.terms, draftsWithoutPapers, draftCards, search: { ...search, flag: undefined, chip: undefined, q: undefined, grade: undefined, type: undefined }, today: ctx.today }),
-    [exams, ctx.terms, draftsWithoutPapers, draftCards, search, ctx.today],
+    () =>
+      buildExamsView({
+        exams,
+        terms: ctx.terms,
+        draftsWithoutPapers,
+        draftCards,
+        search: { ...search, term: portrait ? 'all' : search.term, flag: undefined, chip: undefined, q: undefined, grade: undefined, type: undefined },
+        today: ctx.today,
+      }),
+    [exams, ctx.terms, draftsWithoutPapers, draftCards, search, ctx.today, portrait],
   )
 
   // The desktop's grade and type narrow nothing here: every filter on a phone has a chip.
@@ -95,6 +119,46 @@ export function PhoneExams() {
       {...open(e)}
     />
   )
+
+  // "Grade 8", "Grades 8–10", or "all grades" when it sits every grade the school teaches (or names none).
+  const grades = (e: ExamResponseDto) => {
+    const codes = [...new Set(e.gradeLevels ?? [])]
+    if (codes.length === 0 || (ctx.gradeOrder.length > 1 && ctx.gradeOrder.every((g) => codes.includes(g)))) return t('phoneLists.exams.allGrades')
+    if (codes.length === 1) return ctx.gradeLabel(codes[0]!)
+    return t('phoneLists.exams.grades', { grades: gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel) })
+  }
+  // One status per row: the stage is the section; a row says what it needs, else its dates.
+  const stageRow = (e: ExamResponseDto) => {
+    const flags = view.flagsOf.get(e.examId) ?? []
+    const built = e.status === 'closed' && e.resultGenerationStatus === 'generated'
+    const failed = e.status === 'closed' && e.resultGenerationStatus === 'failed'
+    const warn = (text: string) => <span className="text-[rgb(var(--state-warning-fg))]">{text}</span>
+    const subtitle = built
+      ? t('phoneLists.exams.resultsReady')
+      : failed
+        ? warn(k('need.failed'))
+        : e.status === 'closed'
+          ? t('phoneLists.exams.resultsPending')
+          : flags.length > 0 && e.status !== 'published'
+            ? warn(flags.map((f) => k(`need.${f}`)).join(' · '))
+            : formatRange(e.startDate, e.endDate, 'monthDay')
+    return (
+      <ListRow
+        key={e.examId}
+        title={t('phoneLists.exams.title', { name: e.examName, grades: grades(e) })}
+        subtitle={subtitle}
+        status={built ? { tone: 'info', label: t('phoneLists.exams.publish') } : undefined}
+        accessory="none"
+        {...open(e)}
+      />
+    )
+  }
+  const byStage = STAGES.map((stage) => ({
+    ...stage,
+    rows: rows
+      .filter((e) => (stage.statuses as readonly string[]).includes(e.status))
+      .sort((a, b) => (stage.key === 'published' ? b.endDate.localeCompare(a.endDate) : a.startDate.localeCompare(b.startDate))),
+  })).filter((stage) => stage.rows.length > 0)
 
   const term = view.term
   const listName = t('phoneLists.exams.list')
@@ -133,7 +197,7 @@ export function PhoneExams() {
         <EmptyState size="card" icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={t('examModule.list.refused.title')} description={t('examModule.list.refused.body')} />
       ) : (
         <>
-          {ctx.terms.length > 0 && (
+          {!portrait && ctx.terms.length > 0 && (
             <GroupedList aria-label={k('term')}>
               <ListRow title={k('term')} value={termLine} onPress={() => setPicking(true)} />
             </GroupedList>
@@ -144,6 +208,12 @@ export function PhoneExams() {
             <EmptyState size="card" title={t('examModule.list.empty.term')} />
           ) : rows.length === 0 ? (
             <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
+          ) : portrait ? (
+            byStage.map((stage) => (
+              <GroupedList key={stage.key} header={t(stage.label)}>
+                {stage.rows.map(stageRow)}
+              </GroupedList>
+            ))
           ) : (
             <>
               {needs.length > 0 && <GroupedList header={k('needs', { value: formatNumber(needs.length) })}>{needs.map((e) => row(e, view.flagsOf.get(e.examId)))}</GroupedList>}

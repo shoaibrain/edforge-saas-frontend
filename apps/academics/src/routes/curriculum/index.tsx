@@ -7,19 +7,21 @@
  * - Standards: the school's learning standards by subject and grade, and the
  *   standards each course covers (components/school/curriculum/StandardsTab).
  *
- * The `?tab=` URL is the source of truth.
+ * The `?tab=` URL is the source of truth. On an upright phone the Courses
+ * tab is a plain list (CU-1, `PhoneCurriculum`).
  */
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
-import { Button, Tabs } from '@edforge/ui'
+import { Button, Tabs, useIsPhonePortrait } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
 import { GradeMapTab } from '../../components/school/curriculum/GradeMapTab'
 import { StandardsTab } from '../../components/school/curriculum/StandardsTab'
+import { PhoneCurriculum } from '../../components/school/curriculum/PhoneCurriculum'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CurriculumModuleSearch } from '../../lib/school/curriculum-search'
@@ -33,6 +35,12 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
 ]
 
 export function CurriculumModule() {
+  const portrait = useIsPhonePortrait()
+  const search = useSearch({ strict: false }) as CurriculumModuleSearch
+  return portrait && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
+}
+
+function CurriculumTabs() {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''

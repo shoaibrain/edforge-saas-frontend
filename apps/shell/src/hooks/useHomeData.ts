@@ -778,6 +778,21 @@ export function useExamResultsReady(
   return { data: query.data, isLoading: query.isLoading }
 }
 
+/**
+ * Exam results ready to publish for the dock's Exams badge, from Today's read
+ * of the year's closed exams (`useExamResultsReady`). No request of its own.
+ */
+export function useExamsToPublishCount(schoolId: string | null, enabled: boolean): number | undefined {
+  const yearId = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data?.yearId
+  const ready = useQuery({
+    queryKey: homeKeys.closedExams(schoolId ?? '', yearId ?? ''),
+    queryFn: () => getClosedExams(schoolId!, yearId!),
+    enabled: false,
+    select: (list) => examResultsReady(list.items ?? []).count,
+  }).data
+  return enabled && !!yearId ? ready : undefined
+}
+
 /** The key People's and Academics' own staff summary reads use, so the three share one entry. */
 export const staffSummaryKey = (schoolId: string) => ['staff', 'summary', schoolId] as const
 

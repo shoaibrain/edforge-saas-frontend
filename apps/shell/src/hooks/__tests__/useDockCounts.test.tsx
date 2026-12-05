@@ -23,6 +23,7 @@ const service = vi.hoisted(() => ({
   getYearClassrooms: vi.fn(),
   getTeacherSections: vi.fn(),
   getAcademicsOverview: vi.fn(),
+  getClosedExams: vi.fn(),
 }))
 vi.mock('../../services/home.service', async (importOriginal) => ({ ...(await importOriginal<object>()), ...service }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
@@ -44,7 +45,7 @@ import type { PhonePersona } from '../../lib/phone-persona'
 const ADMIN = { userId: 'u-1', globalRole: 'TenantAdmin', assignments: {} }
 const TEACHER = { userId: 'u-2', globalRole: 'StandardUser', assignments: { 'school-1': 'Teacher' } }
 const ACCOUNTANT = { userId: 'u-3', globalRole: 'StandardUser', assignments: { 'school-1': 'Accountant' } }
-const EVERYTHING = new Set(['home', 'academics', 'people', 'finance', 'people:staff', 'finance:invoices'])
+const EVERYTHING = new Set(['home', 'academics', 'people', 'finance', 'people:staff', 'finance:invoices', 'academics:exams'])
 
 /** What Today left in the cache: three classrooms due, one marked, one not expected today. */
 function todayLoaded(client: QueryClient) {
@@ -63,6 +64,15 @@ function todayLoaded(client: QueryClient) {
   })
   client.setQueryData(homeKeys.classrooms('school-1', 'y-1'), [{ sectionId: 's-1' }, { sectionId: 's-2' }, { sectionId: 's-3' }, { sectionId: 's-4' }])
   client.setQueryData(homeKeys.teacherSections('school-1', 'y-1'), { items: [{ sectionId: 's-1' }, { sectionId: 's-3' }] })
+  // Two closed exams with results built; one whose build failed; one published.
+  client.setQueryData(homeKeys.closedExams('school-1', 'y-1'), {
+    items: [
+      { examName: 'Term 3', status: 'closed', resultGenerationStatus: 'generated' },
+      { examName: 'Term 3', status: 'closed', resultGenerationStatus: 'generated' },
+      { examName: 'Unit test', status: 'closed', resultGenerationStatus: 'failed' },
+      { examName: 'Term 2', status: 'published', resultGenerationStatus: 'generated' },
+    ],
+  })
 }
 
 function setup(persona: PhonePersona, user: Record<string, unknown>, allowed: ReadonlySet<string> = EVERYTHING, seed = true) {
@@ -86,6 +96,7 @@ describe('useDockCounts', () => {
     await waitFor(() => expect(result.current.staffCantSignIn).toBe(6))
     expect(result.current.classesNotMarked).toBe(2)
     expect(result.current.invoicesToIssue).toBe(7)
+    expect(result.current.examsToPublish).toBe(2)
     expect(service.getStaffSummary).toHaveBeenCalledTimes(1)
     expect(service.getStaffSummary).toHaveBeenCalledWith('school-1')
   })
@@ -93,7 +104,7 @@ describe('useDockCounts', () => {
   it('adds no request but the staff summary: every other count is read from the cache', async () => {
     const { result } = setup('admin', ADMIN)
     await waitFor(() => expect(result.current.staffCantSignIn).toBe(6))
-    for (const read of [service.getCurrentAcademicYear, service.getAttendanceOverview, service.getYearClassrooms, service.getTeacherSections, service.getAcademicsOverview]) {
+    for (const read of [service.getCurrentAcademicYear, service.getAttendanceOverview, service.getYearClassrooms, service.getTeacherSections, service.getAcademicsOverview, service.getClosedExams]) {
       expect(read).not.toHaveBeenCalled()
     }
     expect(state.summaryCalls.length).toBeGreaterThan(0)
@@ -104,7 +115,9 @@ describe('useDockCounts', () => {
     const { result } = setup('principal', { ...ADMIN, globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }, EVERYTHING, false)
     expect(result.current.classesNotMarked).toBeUndefined()
     expect(result.current.invoicesToIssue).toBeUndefined()
+    expect(result.current.examsToPublish).toBeUndefined()
     expect(service.getAttendanceOverview).not.toHaveBeenCalled()
+    expect(service.getClosedExams).not.toHaveBeenCalled()
     expect(service.getCurrentAcademicYear).not.toHaveBeenCalled()
   })
 
@@ -114,20 +127,22 @@ describe('useDockCounts', () => {
     expect(result.current.classesNotMarked).toBe(1)
     expect(result.current.staffCantSignIn).toBeUndefined()
     expect(result.current.invoicesToIssue).toBeUndefined()
+    expect(result.current.examsToPublish).toBeUndefined()
     expect(service.getStaffSummary).not.toHaveBeenCalled()
   })
 
   it('an accountant: no counts the shell holds, and no request', () => {
     const { result } = setup('accountant', ACCOUNTANT)
-    expect(result.current).toEqual({ classesNotMarked: undefined, staffCantSignIn: undefined, invoicesToIssue: undefined })
+    expect(result.current).toEqual({ classesNotMarked: undefined, staffCantSignIn: undefined, invoicesToIssue: undefined, examsToPublish: undefined })
     expect(service.getStaffSummary).not.toHaveBeenCalled()
   })
 
-  it('a leader who may not open People or Invoices asks for neither', () => {
+  it('a leader who may not open People, Invoices or Exams asks for none of them', () => {
     state.draftCount = 7
     const { result } = setup('admin', ADMIN, new Set(['home', 'academics']))
     expect(result.current.staffCantSignIn).toBeUndefined()
     expect(result.current.invoicesToIssue).toBeUndefined()
+    expect(result.current.examsToPublish).toBeUndefined()
     expect(service.getStaffSummary).not.toHaveBeenCalled()
   })
 
