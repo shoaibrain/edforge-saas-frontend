@@ -4,7 +4,8 @@
  * figure (T-3), one denominator per figure (T-1), Needs you one line each
  * (T-4), an empty school's honest state with its next action, and no date
  * line or school switcher on the page (SH-2). A phone on its side keeps the
- * Today homes it had.
+ * Today homes it had. The card row shows in its final order or as the lead
+ * card's skeleton alone: a later card never arrives ahead of it (#777 QA 12).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -24,6 +25,8 @@ const data = vi.hoisted(() => ({
   detail: {} as Record<string, unknown>,
   staff: 6 as number | undefined,
   exams: { count: 2, exam: 'Term 3' } as { count: number; exam: string | null } | undefined,
+  examsLoading: false,
+  financeLoading: false,
   collected: null as Record<string, unknown> | null,
   finance: null as Record<string, unknown> | null,
   drafts: undefined as number | undefined,
@@ -58,8 +61,10 @@ vi.mock('../../../../hooks/useHomeData', () => ({
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
-  useExamResultsReady: (_school: string, _year: string, enabled: boolean) => ({ data: enabled ? data.exams : undefined, isLoading: false }),
-  useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null, isLoading: false }),
+  useExamResultsReady: (_school: string, _year: string, enabled: boolean) =>
+    data.examsLoading ? { data: undefined, isLoading: true } : { data: enabled ? data.exams : undefined, isLoading: false },
+  useFinanceSummary: (schoolId: string | null) =>
+    data.financeLoading ? { data: null, isLoading: true } : { data: schoolId ? data.finance : null, isLoading: false },
   useDraftInvoiceCount: () => data.drafts,
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
@@ -75,11 +80,13 @@ const FORTY = [...Array.from({ length: 38 }, (_, i) => grade(`G${i}`, true)), gr
 
 function show(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const tree = () => (
     <QueryClientProvider client={qc}>
       <PhoneToday persona={persona} schoolId={SCHOOL} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const result = render(tree())
+  return { ...result, refresh: () => result.rerender(tree()) }
 }
 
 const cardNames = () => within(screen.getByRole('group', { name: 'Today at a glance' })).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
@@ -100,6 +107,8 @@ beforeEach(() => {
   data.detail = { status: 'ready', sections: FORTY, students: { marked: 561, enrolled: 610, rate: 91.8 }, classroomsInYear: 40 }
   data.staff = 6
   data.exams = { count: 2, exam: 'Term 3' }
+  data.examsLoading = false
+  data.financeLoading = false
   data.collected = { netCollected: 184500, completed: { count: 23, amount: 184500 }, partiallyRefunded: { count: 0 } }
   data.finance = null
   data.drafts = undefined
@@ -173,6 +182,59 @@ describe('the admin (T1)', () => {
     show('admin')
     expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => {
+  const row = () => screen.getByRole('group', { name: 'Today at a glance' })
+  const onlyTheLeadSkeleton = () => {
+    expect(within(row()).queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+    expect(within(row()).getAllByRole('status', { name: 'Loading today' })).toHaveLength(1)
+  }
+
+  it("while the attendance card is on its way, no later card shows ahead of it", () => {
+    data.detail = { status: 'loading', sections: [], students: null, classroomsInYear: null }
+    const { refresh } = show('admin')
+    // Staff sign-ins and fees have answered, but they wait for the lead card.
+    onlyTheLeadSkeleton()
+    expect(within(row()).queryByText('Staff sign-ins')).not.toBeInTheDocument()
+    data.detail = { status: 'ready', sections: FORTY, students: { marked: 561, enrolled: 610, rate: 91.8 }, classroomsInYear: 40 }
+    refresh()
+    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
+  })
+
+  it('with the lead card in, a card still on its way holds the row rather than shifting in later', () => {
+    data.examsLoading = true
+    const { refresh } = show('admin')
+    onlyTheLeadSkeleton()
+    data.examsLoading = false
+    refresh()
+    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
+  })
+
+  it("once settled, a card with nothing to say is still left out", () => {
+    data.examsLoading = true
+    const { refresh } = show('admin')
+    onlyTheLeadSkeleton()
+    data.examsLoading = false
+    data.exams = { count: 0, exam: null }
+    data.staff = 0
+    refresh()
+    expect(cardNames()).toEqual(['Attendance', 'Fees today'])
+  })
+
+  it("the accountant's row waits for the year's money before showing Overdue", () => {
+    data.financeLoading = true
+    const { refresh } = show('accountant')
+    onlyTheLeadSkeleton()
+    data.financeLoading = false
+    data.finance = {
+      year: { billed: 0, collected: 0, notDue: 0, overdue: 840000, over60: { count: 0, amount: 0 } },
+      aging: [{ minDays: 1, count: 30, amount: 0 }],
+      recentPayments: [],
+    }
+    refresh()
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue'])
   })
 })
 

@@ -50,15 +50,17 @@ const JUST_NOW = 5
 
 interface TodayContent {
   cards: DeckCard[]
+  /** False while a source behind the card row is still on its first read: the row waits. */
+  settled?: boolean
   /** Null while a source is still answering. */
   needs: NeedRow[] | null
   day?: { title: string; items: DayItem[] }
 }
 
-function TodayBody({ cards, needs, day, abilities }: TodayContent & { abilities: DeckAbilities }) {
+function TodayBody({ cards, settled, needs, day, abilities }: TodayContent & { abilities: DeckAbilities }) {
   return (
     <>
-      <TodayDeck cards={cards} abilities={abilities} />
+      <TodayDeck cards={cards} settled={settled} abilities={abilities} />
       <NeedsYou rows={needs} />
       {day && <DayList title={day.title} items={day.items} />}
     </>
@@ -113,7 +115,9 @@ function LeaderToday({ persona, schoolId }: { persona: 'admin' | 'principal'; sc
   })
   const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading
   const needs = settled ? needsYouRows(persona, { classesNotMarked: classesLeft(attendance), staffCantSignIn: staff, examResults: exams.data?.count }) : null
-  return <TodayBody cards={cards} needs={needs} abilities={abilities} />
+  // The row waits for each card's first answer, not for a refetch of one it already has.
+  const deckSettled = attendance.state !== 'loading' && !fees.isLoading && !(staffLoading && staff === undefined) && !exams.isLoading
+  return <TodayBody cards={cards} settled={deckSettled} needs={needs} abilities={abilities} />
 }
 
 /** "HH:MM" in the school's zone, kept current to the minute while Today is open. */
@@ -249,7 +253,8 @@ function AccountantTodayCards({ schoolId }: { schoolId: string }) {
         amount: money(p.amount),
       }
     })
-  return <TodayBody cards={cards} needs={needs} day={{ title: t('phoneToday.accountant.justNow'), items }} abilities={NO_SETUP} />
+  const settled = !summary.isLoading && !year.isLoading && !finance.isLoading
+  return <TodayBody cards={cards} settled={settled} needs={needs} day={{ title: t('phoneToday.accountant.justNow'), items }} abilities={NO_SETUP} />
 }
 
 export function PortraitToday({ persona, schoolId }: { persona: PhonePersona; schoolId: string }) {
