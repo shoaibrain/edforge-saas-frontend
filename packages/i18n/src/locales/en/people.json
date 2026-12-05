@@ -1931,6 +1931,7 @@
         "notTakenSub": "Take today’s staff attendance",
         "onStaff": "On staff",
         "onStaffSub": "{{n}} working today",
+        "onStaffClosed": "No school today",
         "away": "Away",
         "notIn_one": "{{n}} not in",
         "notIn_other": "{{n}} not in",
