@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone } from '../../../../../../test-utils/phone'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Overview } from '../../overview'
@@ -25,6 +25,7 @@ vi.mock('../../../hooks/usePeopleData', () => ({
   usePeopleRoster: () => h.roster(),
   useSchoolConfig: () => h.config(),
   useStaffAttendance: (...args: unknown[]) => h.attendance(...args),
+  useStaffCantSignIn: () => undefined,
   usePeopleAudit: (...args: unknown[]) => h.audit(...args),
   useSchoolDays: () => [0, 1, 2, 3, 4, 5],
 }))
@@ -35,7 +36,7 @@ const people = [
   staff({ staffId: 'chandra', firstName: 'Chandra', lastSurname: 'Thapa', employmentStatus: 'resigned', accessStatus: 'active' }),
 ]
 
-describe('People on a phone (P1)', () => {
+describe('People on a phone on its side (P1)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
@@ -44,7 +45,7 @@ describe('People on a phone (P1)', () => {
     vi.clearAllMocks()
     h.lead = true
     h.admin = true
-    setPhone()
+    setLandscapePhone()
     h.roster.mockReturnValue(roster(people, [leave({ leaveId: 'l1', staffId: 'anita', staffName: 'Anita Gurung' }), leave({ leaveId: 'l2', staffId: 'bimala', status: 'pending', startDate: '2026-12-05', endDate: '2026-12-05' })]))
     h.config.mockReturnValue({ data: { schoolId: 'school-1', features: {} }, isSuccess: true })
     h.attendance.mockReturnValue({ data: undefined, isSuccess: false })
@@ -81,16 +82,9 @@ describe('People on a phone (P1)', () => {
     expect(screen.getByRole('link', { name: /In today/ })).toHaveAttribute('href', '/people/attendance')
   })
 
-  it('leads the teaching load with how many teachers have a timetable until most do', () => {
-    const teachers = ['a', 'b', 'c'].map((id) => staff({ staffId: id, firstName: id }))
-    const room = (id: string, periods: number) => ({ sectionId: `s-${id}`, primaryTeacherId: id, meetings: Array.from({ length: periods }, () => ({})) }) as never
-    h.roster.mockReturnValue(roster(teachers, [], [room('a', 22), room('b', 0)]))
+  it('has no teaching load (X-5)', () => {
     render(<Overview />)
-    expect(screen.getByText('1 of 3 teachers has a timetable')).toBeInTheDocument()
-    expect(screen.queryByText(/20 or more periods/)).not.toBeInTheDocument()
-    h.roster.mockReturnValue(roster(teachers, [], [room('a', 22), room('b', 12)]))
-    render(<Overview />)
-    expect(screen.getByText('1 teacher teaches 20 or more periods a week')).toBeInTheDocument()
+    expect(screen.queryByText(/Teaching load|periods a week|timetable/i)).not.toBeInTheDocument()
   })
 
   it('counts in Devanagari digits in Nepali', async () => {

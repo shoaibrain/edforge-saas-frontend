@@ -60,6 +60,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/people/staff', 'people:staff'],
     ['admin', '/people/staff/st-1', 'people:staff'],
     ['admin', '/people/leave', 'people:leave'],
+    ['admin', '/people/attendance', 'people:attendance'],
+    ['principal', '/people/attendance', 'people:attendance'],
   ] as const)('%s at %s: Level 2 People, %s active', (persona, path, active) => {
     const model = dock(path, persona) as Level<'module'>
     expect(model.level).toBe('module')
@@ -122,7 +124,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/academics/classrooms/cls-1', { mode: 'marks' }],
     ['/academics/exams/exam-1', { tab: 'marks' }],
     ['/finance/payments/record', {}],
-    ['/people/attendance', {}],
+    ['/people/attendance', { mode: 'mark' }],
     ['/academics/students/new', {}],
     ['/academics/classrooms/create', {}],
     ['/people/staff/st-1/edit', {}],

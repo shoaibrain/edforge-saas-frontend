@@ -1017,6 +1017,12 @@
         "care": "Care and support"
       },
       "noSignIn": "No sign-in",
+      "signedHeader": "Signed in · {{n}}",
+      "unknownHeader": "Sign-in not known · {{n}}",
+      "invite": "Invite",
+      "inviteName": "Invite {{name}}",
+      "remind": "Remind",
+      "remindName": "Remind {{name}}",
       "new": "New"
     },
     "title": "Staff",
@@ -1913,21 +1919,42 @@
         "nophone_one": "{{n}} number to add",
         "nophone_other": "{{n}} numbers to add"
       },
-      "load": "Teaching load",
-      "loadSentence_one": "{{n}} teacher teaches 20 or more periods a week",
-      "loadSentence_other": "{{n}} teachers teach 20 or more periods a week",
-      "timetabled_one": "{{n}} of {{of}} teachers has a timetable",
-      "timetabled_other": "{{n}} of {{of}} teachers have a timetable",
-      "timetabledSub": "Periods a week show here once most teachers have one.",
-      "loadBand": {
-        "high": "20 or more",
-        "mid": "10 to 19",
-        "low": "Under 10"
-      },
       "sections": "Sections",
       "staffAttendance": "Staff attendance",
       "marked": "Marked",
-      "notMarked": "Not marked yet"
+      "notMarked": "Not marked yet",
+      "stat": {
+        "inToday": "In today",
+        "inOf": "{{n}} of {{of}}",
+        "inSub": "staff signed in for the day",
+        "notTaken": "Not taken",
+        "notTakenSub": "Take today’s staff attendance",
+        "onStaff": "On staff",
+        "onStaffSub": "{{n}} working today",
+        "away": "Away",
+        "notIn_one": "{{n}} not in",
+        "notIn_other": "{{n}} not in",
+        "nobody": "No one is away"
+      },
+      "needRow": {
+        "signIn_one": "{{n}} staff can’t sign in: invite them",
+        "signIn_other": "{{n}} staff can’t sign in: invite them",
+        "requests_one": "{{n}} leave request to answer",
+        "requests_other": "{{n}} leave requests to answer",
+        "leftlogin_one": "{{n}} person who left can still sign in",
+        "leftlogin_other": "{{n}} people who left can still sign in",
+        "noroom_one": "{{n}} teacher without a classroom",
+        "noroom_other": "{{n}} teachers without a classroom",
+        "nophone_one": "{{n}} phone number to add",
+        "nophone_other": "{{n}} phone numbers to add"
+      },
+      "awayToday": "Away today",
+      "awayLeave": "{{job}} · {{type}} leave",
+      "awayMarked": "{{job}} · on leave",
+      "awayNotIn": "{{job}} · not in yet",
+      "till": "Till {{date}}",
+      "tillToday": "Today",
+      "setup": "Users, access and roles are set up in Settings"
     },
     "title": "People",
     "band": "People at a glance",
@@ -2340,7 +2367,16 @@
       "notesTitle_one": "{{n}} person is absent without leave",
       "notesTitle_other": "{{n}} people are absent without leave",
       "notesBody": "A note now helps record it as leave later. You can leave it empty.",
-      "notePh": "For example: phoned at 9, unwell"
+      "notePh": "For example: phoned at 9, unwell",
+      "take": "Take attendance",
+      "day": {
+        "header": "{{day}} · {{n}} of {{of}} in",
+        "notTaken": "{{day}} · not taken yet",
+        "in": "In",
+        "inAt": "In at {{time}}",
+        "notIn": "Not in yet",
+        "notInPill": "Not in"
+      }
     },
     "title": "Attendance",
     "band": "Staff attendance",
@@ -2424,6 +2460,13 @@
       "awayToday": "Away today",
       "comingUp": "Coming up",
       "type": "Type"
+    },
+    "attendance": {
+      "list": "staff attendance",
+      "status": "Status",
+      "in": "In",
+      "notIn": "Not in",
+      "leave": "On leave"
     }
   }
 }

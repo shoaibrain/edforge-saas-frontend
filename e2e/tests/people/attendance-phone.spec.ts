@@ -6,7 +6,7 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('Staff attendance on a phone (P7)', () => {
-  test('P / L / ½ / A rows, leave locked, a save bar with the counts @phone', async ({ page }) => {
+  test('the day list upright, then P / L / ½ / A rows, leave locked, a save bar with the counts @phone', async ({ page }) => {
     const saves: unknown[] = []
     await page.route('**/api/schools/*/staff-attendance/*', (r) => {
       if (r.request().method() !== 'PUT') return r.fallback()
@@ -15,7 +15,20 @@ test.describe('Staff attendance on a phone (P7)', () => {
     })
     await mockPeopleApi(page, { staffAttendance: true })
     await page.goto('/people/attendance')
-    await expect(page.getByRole('heading', { level: 1, name: 'Staff attendance' })).toBeVisible()
+    if ((page.viewportSize()?.height ?? 0) > 500) {
+      // Upright the address is the day list, a People place with the dock (D6); marking is the task screen, where it hides.
+      const places = page.getByRole('navigation', { name: 'People sections' })
+      await expect(places).toBeVisible()
+      await expect(page.getByRole('region', { name: /^Today · not taken yet$/ })).toBeVisible()
+      await expect(page.getByRole('radiogroup')).toHaveCount(0)
+      await expectNoHorizontalOverflow(page)
+      await page.getByRole('button', { name: 'Take attendance' }).click()
+      await expect(page).toHaveURL(/\/people\/attendance\?mode=mark$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Take attendance' })).toBeVisible()
+      await expect(places).toHaveCount(0)
+    } else {
+      await expect(page.getByRole('heading', { level: 1, name: 'Staff attendance' })).toBeVisible()
+    }
     await expect(page.getByRole('radiogroup', { name: /Anita Gurung/ })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
