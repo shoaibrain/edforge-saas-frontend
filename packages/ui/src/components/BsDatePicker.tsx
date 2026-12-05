@@ -185,15 +185,18 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
     }
   }
 
-  /** Read the typed text: a good date is picked (and shown); otherwise say why. Empty text does nothing. */
-  const commitTyped = (): boolean => {
+  /**
+   * Read the typed text: a good date is picked (and shown); otherwise say why. Empty text does nothing.
+   * `confirm` (Enter) picks it even when it is the date already chosen, so a popup closes on it.
+   */
+  const commitTyped = (confirm = false): boolean => {
     if (!typed.trim()) { setTypedError(null); return false }
     const parsed = parseBsTypedDate(typed, { minDate, maxDate })
     if (!parsed.ok) { setTypedError(parsed.error); return false }
     setTypedError(null)
     setViewYear(parsed.year)
     setViewMonth(parsed.month)
-    if (parsed.iso !== value) onChange(parsed.iso)
+    if (confirm || parsed.iso !== value) onChange(parsed.iso)
     return true
   }
 
@@ -231,7 +234,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
             // Never submit the surrounding form from the picker.
             e.preventDefault()
             e.stopPropagation()
-            commitTyped()
+            commitTyped(true)
           }}
           onBlur={() => { if (typed.trim() && (!valueBs || typed.trim() !== bsTypedText(valueBs))) commitTyped() }}
           className={`w-full px-2.5 py-1.5 rounded-lg border bg-[rgb(var(--background-secondary))] text-sm font-mono tabular-nums text-[rgb(var(--text-primary))] ${typedError ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary))]'} ${focusRingInset}`}

@@ -169,4 +169,16 @@ describe('DateInput on Bikram Sambat: defaultYear (CAL-10)', () => {
     // Picking closes the calendar.
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('closes on Enter when the typed date, in Nepali digits, is the one already picked (#779 QA F1)', () => {
+    const value = bsToGregorian(2053, 4, 12)
+    const onChange = vi.fn()
+    render(<DateInput value={value} onChange={onChange} calendarSystem="bikram_sambat" today={today} max={today} />)
+    fireEvent.click(screen.getByRole('button', { name: /2053/ }))
+    const field = screen.getByLabelText('Type the date (BS)')
+    fireEvent.change(field, { target: { value: '२०५३/०४/१२' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(value)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })
