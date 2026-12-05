@@ -6,14 +6,16 @@
  *   header, cover, banner or tab strip. The attendance step brings its own
  *   frame; the others sit on the grouped page background.
  * - ?tab=classwork|people|progress pushes that section with "‹ {class}".
- * - Otherwise the classroom is one grouped screen: today's attendance, the
- *   class, and progress. No cover image (no pictures on phone screens).
+ * - Otherwise, held upright, the classroom is its pushed screen
+ *   (PushedClassroom, board D7). On its side it stays one grouped screen:
+ *   today's attendance, the class, and progress. No cover image (no pictures
+ *   on phone screens).
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ClipboardCheck, FileText, TrendingUp, Users } from 'lucide-react'
-import { GroupedList, ListRow, MobilePageFrame } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, useIsPhonePortrait } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -22,6 +24,7 @@ import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance
 import { summarizeByBucket } from '../../attendance/attendanceStatus'
 import type { AttendanceStatus } from '../../../services/academics.service'
 import { ClosedClassroomBanner } from '../ClosedClassroomBanner'
+import { PushedClassroom } from './PushedClassroom'
 
 export type PhoneClassroomTab = 'classwork' | 'people' | 'progress'
 
@@ -42,6 +45,7 @@ export interface PhoneClassroomProps {
 export function PhoneClassroom({ section, schoolId, closed, canReopen, mode, tab, content, trailing }: PhoneClassroomProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
+  const portrait = useIsPhonePortrait()
   const title = classroomTitle(section)
   const go = (search: Record<string, unknown>) => navigate({ search: search as never })
 
@@ -55,6 +59,10 @@ export function PhoneClassroom({ section, schoolId, closed, canReopen, mode, tab
         {content}
       </MobilePageFrame>
     )
+  }
+
+  if (portrait) {
+    return <PushedClassroom section={section} schoolId={schoolId} closed={closed} canReopen={canReopen} trailing={trailing} />
   }
 
   return (

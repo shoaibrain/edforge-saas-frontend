@@ -211,6 +211,18 @@ describe('AvatarStack + TodayCard', () => {
     expect(stack).toHaveTextContent('AB')
   })
 
+  it('draws crayon faces in order on the page, ringed in the page colour', () => {
+    render(<AvatarStack people={[{ name: 'Ann Bee' }, { name: 'Cal Dee' }, { name: 'Eve Fox' }]} max={2} total={34} on="page" tones={['violet', 'orange']} label="34 students" />)
+    const stack = screen.getByRole('img', { name: '34 students' })
+    const [first, second, more] = Array.from(stack.children)
+    expect(first).toHaveTextContent('AB')
+    expect(first.className).toContain('--crayon-violet-soft')
+    expect(first.className).toContain('ring-[rgb(var(--background-primary))]')
+    expect(second.className).toContain('--crayon-orange-soft')
+    expect(second.className).toContain('phone-portrait:-ms-1')
+    expect(more).toHaveTextContent('+32')
+  })
+
   it('renders the headline and one primary action', () => {
     const onPress = vi.fn()
     render(
@@ -284,6 +296,33 @@ describe('MobilePageFrame', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+
+  it('upright, a pushed screen still loading its record shows its bar and a title placeholder (SH-5)', () => {
+    render(
+      <MobilePageFrame chrome="pushed" title="" back={{ label: 'Classes', onPress: vi.fn() }} state="loading">
+        {null}
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('button', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 }).querySelector('[data-title-placeholder]')).not.toBeNull()
+  })
+
+  it('upright, marks its bottom bar for the toaster to clear (SH-6); on its side it does not', () => {
+    const { unmount } = render(
+      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByText('Save bar').parentElement).toHaveAttribute('data-bottom-bar')
+    unmount()
+    setLandscapePhone()
+    render(
+      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByText('Save bar').parentElement).not.toHaveAttribute('data-bottom-bar')
   })
 })
 

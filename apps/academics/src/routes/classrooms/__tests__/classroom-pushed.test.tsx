@@ -1,0 +1,263 @@
+/// <reference types="@testing-library/jest-dom" />
+/**
+ * The classroom on a phone held upright (spec #756 §6.3, board D7): the
+ * title and "‹ Classes" in the first frame, seeded from the class list (SH-5),
+ * and the dock's "Take attendance" only while it may be taken and is not.
+ * Every read stays pending unless the test puts it in the cache, so what
+ * renders is the first frame.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { schoolToday } from '@edforge/date-utils'
+import type { SectionWave1 } from '../../../types/wave1'
+import { sectionKeys } from '../../../hooks/useSections'
+import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
+import { attendanceKeys } from '../../../hooks/useAttendance'
+import { schoolKeys } from '../../../hooks/useSchool'
+import { gradeKeys } from '../../../hooks/useGrades'
+import { ClassroomDetailPage } from '../$sectionId'
+import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
+
+const SCHOOL = '11111111-1111-1111-1111-111111111111'
+const SECTION = '22222222-2222-2222-2222-222222222222'
+const YEAR = 'y-2083'
+let search: Record<string, unknown> = {}
+let canTake = true
+let flags: Record<string, boolean> = {}
+let canGrade = false
+
+vi.mock('@tanstack/react-router', () => ({
+  useParams: () => ({ sectionId: SECTION }),
+  useNavigate: () => vi.fn(),
+  useSearch: () => search,
+}))
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<object>('@edforge/abac')),
+  useAcadFlag: (flag: string) => flags[flag] ?? false,
+  usePermission: (action: string, resource: string) => (action === 'create' && resource === 'attendance' ? canTake : false),
+  useResourcePermissions: (resource: string) => ({ view: true, create: resource === 'grades' && canGrade, edit: false, delete: false }),
+}))
+vi.mock('@edforge/date-utils', async () => ({
+  ...(await vi.importActual<object>('@edforge/date-utils')),
+  useSchoolDate: () => ({ format: (day: string) => `day ${day}` }),
+}))
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+// Nothing answers: every read the test does not seed stays pending.
+vi.mock('../../../lib/api', () => ({
+  api: {},
+  apiGet: () => new Promise(() => {}),
+  apiPost: vi.fn(),
+  apiPatch: vi.fn(),
+  apiPut: vi.fn(),
+  apiDelete: vi.fn(),
+}))
+vi.mock('../../../components/classrooms/overview/OverviewTab', () => ({ OverviewTab: () => null }))
+vi.mock('../../../components/classrooms/classwork/ClassworkTab', () => ({ ClassworkTab: () => null }))
+vi.mock('../../../components/classrooms/people/PeopleTab', () => ({ PeopleTab: () => <p>People tab</p> }))
+vi.mock('../../../components/classrooms/progress/ProgressTab', () => ({ ProgressTab: () => <p>Progress tab</p> }))
+
+const listed = {
+  sectionId: SECTION,
+  schoolId: SCHOOL,
+  tenantId: 't',
+  courseId: 'c-sci',
+  courseName: 'Science',
+  academicYearId: YEAR,
+  sectionNumber: 'B',
+  sectionName: 'Class 7 B',
+  primaryTeacherId: 'st-1',
+  primaryTeacherName: 'Sita Rai',
+  maxEnrollment: 40,
+  currentEnrollment: 34,
+  isActive: true,
+  status: 'open',
+  meetings: [],
+  staff: [],
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+} as unknown as SectionWave1
+
+interface Seed {
+  list?: boolean
+  detail?: SectionWave1
+  records?: unknown[]
+  recordedToday?: number
+  /** The year's terms (none: marks go to the year), the roster and its marks. */
+  marks?: { finals: boolean[] }
+}
+
+function renderPage({ list = true, detail, records, recordedToday, marks }: Seed = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  const today = schoolToday()
+  if (list) client.setQueryData(sectionKeys.list({ schoolId: SCHOOL, academicYearId: YEAR }), { pages: [{ items: [listed] }], pageParams: [undefined] })
+  if (detail) client.setQueryData(sectionKeys.detail(SECTION), detail)
+  if (records) client.setQueryData(sectionAttendanceKeys.records(SECTION, SCHOOL, today), records)
+  if (recordedToday !== undefined) {
+    client.setQueryData(attendanceKeys.overview(SCHOOL, YEAR, today), {
+      sectionCompletion: { totalSections: 1, sectionsWithAttendance: 0, sections: [{ sectionId: SECTION, sectionNumber: 'B', courseName: 'Science', studentCount: 34, recordedCount: recordedToday, isComplete: false }] },
+    })
+  }
+  if (marks) {
+    const students = marks.finals.map((_, i) => ({ studentId: `s${i}`, studentName: `Student ${i}`, sectionId: SECTION, enrolledAt: '2026-04-14' }))
+    client.setQueryData(schoolKeys.gradingPeriods(SCHOOL, YEAR), [])
+    client.setQueryData(sectionKeys.roster(SECTION), { sectionId: SECTION, students })
+    client.setQueryData(gradeKeys.sectionGrade(SECTION, { schoolId: SCHOOL }), {
+      sectionId: SECTION,
+      termId: '',
+      grades: marks.finals.map((isFinal, i) => ({ studentId: `s${i}`, termId: YEAR, isFinal, assignments: [{ earnedPoints: 8 }] })),
+    })
+  }
+  return render(
+    <QueryClientProvider client={client}>
+      <ClassroomDetailPage />
+    </QueryClientProvider>,
+  )
+}
+
+const primary = () => getPhoneChrome()?.primaryAction?.label
+const secondary = () => getPhoneChrome()?.secondaryAction?.label
+
+describe('the classroom held upright: the first frame (SH-5)', () => {
+  beforeEach(() => {
+    search = {}
+    canTake = true
+    flags = {}
+    setPhone()
+  })
+  afterEach(() => resetViewport())
+
+  it('shows the title, "‹ Classes" and the header from the class list while the classroom loads', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 7 B' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByText('34 students')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByText('Science period')).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Class 7 B' })
+  })
+
+  it('opened cold, shows the bar and a title placeholder with skeleton rows, never a blank page', () => {
+    renderPage({ list: false })
+    expect(screen.getByRole('button', { name: 'Classes' })).toBeInTheDocument()
+    expect(document.querySelector('[data-title-placeholder]')).not.toBeNull()
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed' })
+  })
+
+  it('a step waits for the classroom itself, not the list row', () => {
+    search = { tab: 'progress', mode: 'attendance' }
+    renderPage()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Class 7 B' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Progress tab')).not.toBeInTheDocument()
+  })
+})
+
+describe('"Take attendance" in the dock', () => {
+  beforeEach(() => {
+    search = {}
+    canTake = true
+    flags = {}
+    setPhone()
+  })
+  afterEach(() => resetViewport())
+
+  it('is the primary action when the person may take it and today has no marks', () => {
+    renderPage({ detail: listed, records: [] })
+    expect(primary()).toBe('Take attendance')
+    expect(screen.getByText('Not taken')).toBeInTheDocument()
+  })
+
+  it('shows from the class list’s count before today’s marks are read', () => {
+    renderPage({ recordedToday: 0 })
+    expect(primary()).toBe('Take attendance')
+  })
+
+  it('is not offered once today is taken', () => {
+    renderPage({ detail: listed, records: [{ studentId: 'a', status: 'present' }] })
+    expect(primary()).toBeUndefined()
+    expect(screen.getByText('1 of 34 present')).toBeInTheDocument()
+  })
+
+  it('is not offered while today is not known yet', () => {
+    renderPage()
+    expect(primary()).toBeUndefined()
+  })
+
+  it('is not offered without permission to take attendance', () => {
+    canTake = false
+    renderPage({ detail: listed, records: [] })
+    expect(primary()).toBeUndefined()
+  })
+
+  it('is not offered on a closed classroom', () => {
+    flags = { acadSectionClosedLock: true }
+    renderPage({ detail: { ...listed, status: 'closed', endDate: '2026-11-20' }, records: [] })
+    expect(primary()).toBeUndefined()
+  })
+})
+
+describe('"Enter marks" in the dock', () => {
+  beforeEach(() => {
+    search = {}
+    canTake = true
+    canGrade = true
+    flags = {}
+    setPhone()
+  })
+  afterEach(() => {
+    canGrade = false
+    resetViewport()
+  })
+
+  it('is the one secondary circle beside "Take attendance"', () => {
+    renderPage({ detail: listed, records: [], marks: { finals: [false, false] } })
+    expect(primary()).toBe('Take attendance')
+    expect(secondary()).toBe('Enter marks')
+    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+  })
+
+  it('takes the pill once attendance is taken, so the dock never shows a lone circle', () => {
+    renderPage({ detail: listed, records: [{ studentId: 's0', status: 'present' }], marks: { finals: [false, false] } })
+    expect(primary()).toBe('Enter marks')
+    expect(secondary()).toBeUndefined()
+  })
+
+  it('is not offered once the term is final', () => {
+    renderPage({ detail: listed, records: [], marks: { finals: [true, true] } })
+    expect(primary()).toBe('Take attendance')
+    expect(secondary()).toBeUndefined()
+  })
+
+  it('is not offered while the term’s marks load', () => {
+    renderPage({ detail: listed, records: [] })
+    expect(secondary()).toBeUndefined()
+  })
+
+  it('is not offered without permission to record marks', () => {
+    canGrade = false
+    renderPage({ detail: listed, records: [], marks: { finals: [false] } })
+    expect(primary()).toBe('Take attendance')
+    expect(secondary()).toBeUndefined()
+  })
+})
+
+describe('other phones and screens keep their own view', () => {
+  afterEach(() => resetViewport())
+
+  it('a phone on its side keeps the grouped screen', () => {
+    search = {}
+    setLandscapePhone()
+    renderPage({ detail: listed, records: [] })
+    expect(screen.queryByText('Science period')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
+  })
+
+  it('a desktop does not read the class list for the classroom', () => {
+    search = {}
+    setDesktop()
+    renderPage()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Class 7 B' })).not.toBeInTheDocument()
+  })
+})
