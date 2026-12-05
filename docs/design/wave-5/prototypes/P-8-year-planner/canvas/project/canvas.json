@@ -1,0 +1,394 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T22:24:47Z"
+ },
+ "title": "P-8 · New-year planner with writes (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "y83-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "1 · School year 2083 (open) · start the next year · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "y83-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · School year 2083 (open) · start the next year · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "y83-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · School year 2083 (open) · start the next year · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "new-ph.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Start 2084 · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "new-tb.dc.html": {
+   "x": 455,
+   "y": 1420,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Start 2084 · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "new-dt.dc.html": {
+   "x": 1355,
+   "y": 1420,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Start 2084 · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "y84-ph.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 375,
+   "h": 812,
+   "title": "3 · School year 2084 (setting up) · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "y84-tb.dc.html": {
+   "x": 455,
+   "y": 2840,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · School year 2084 (setting up) · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "y84-dt.dc.html": {
+   "x": 1355,
+   "y": 2840,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · School year 2084 (setting up) · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "term-ph.dc.html": {
+   "x": 0,
+   "y": 4260,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Edit a term and its exam week · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "term-tb.dc.html": {
+   "x": 455,
+   "y": 4260,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Edit a term and its exam week · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "term-dt.dc.html": {
+   "x": 1355,
+   "y": 4260,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Edit a term and its exam week · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "holiday-ph.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 375,
+   "h": 812,
+   "title": "5 · Add a holiday or break · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "holiday-tb.dc.html": {
+   "x": 455,
+   "y": 5680,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · Add a holiday or break · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "holiday-dt.dc.html": {
+   "x": 1355,
+   "y": 5680,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · Add a holiday or break · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "week-ph.dc.html": {
+   "x": 0,
+   "y": 7100,
+   "w": 375,
+   "h": 812,
+   "title": "6 · School week · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "week-tb.dc.html": {
+   "x": 455,
+   "y": 7100,
+   "w": 820,
+   "h": 1180,
+   "title": "6 · School week · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "week-dt.dc.html": {
+   "x": 1355,
+   "y": 7100,
+   "w": 1280,
+   "h": 800,
+   "title": "6 · School week · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "periods-ph.dc.html": {
+   "x": 0,
+   "y": 8520,
+   "w": 375,
+   "h": 812,
+   "title": "7 · Periods and bells · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "periods-tb.dc.html": {
+   "x": 455,
+   "y": 8520,
+   "w": 820,
+   "h": 1180,
+   "title": "7 · Periods and bells · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "periods-dt.dc.html": {
+   "x": 1355,
+   "y": 8520,
+   "w": 1280,
+   "h": 800,
+   "title": "7 · Periods and bells · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "period-ph.dc.html": {
+   "x": 0,
+   "y": 9940,
+   "w": 375,
+   "h": 812,
+   "title": "8 · Edit a period · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "period-tb.dc.html": {
+   "x": 455,
+   "y": 9940,
+   "w": 820,
+   "h": 1180,
+   "title": "8 · Edit a period · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "period-dt.dc.html": {
+   "x": 1355,
+   "y": 9940,
+   "w": 1280,
+   "h": 800,
+   "title": "8 · Edit a period · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "open-ph.dc.html": {
+   "x": 0,
+   "y": 11360,
+   "w": 375,
+   "h": 812,
+   "title": "9 · Open 2084 · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "open-tb.dc.html": {
+   "x": 455,
+   "y": 11360,
+   "w": 820,
+   "h": 1180,
+   "title": "9 · Open 2084 · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "open-dt.dc.html": {
+   "x": 1355,
+   "y": 11360,
+   "w": 1280,
+   "h": 800,
+   "title": "9 · Open 2084 · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "y83-ph.dc.html",
+  "y83-tb.dc.html",
+  "y83-dt.dc.html",
+  "new-ph.dc.html",
+  "new-tb.dc.html",
+  "new-dt.dc.html",
+  "y84-ph.dc.html",
+  "y84-tb.dc.html",
+  "y84-dt.dc.html",
+  "term-ph.dc.html",
+  "term-tb.dc.html",
+  "term-dt.dc.html",
+  "holiday-ph.dc.html",
+  "holiday-tb.dc.html",
+  "holiday-dt.dc.html",
+  "week-ph.dc.html",
+  "week-tb.dc.html",
+  "week-dt.dc.html",
+  "periods-ph.dc.html",
+  "periods-tb.dc.html",
+  "periods-dt.dc.html",
+  "period-ph.dc.html",
+  "period-tb.dc.html",
+  "period-dt.dc.html",
+  "open-ph.dc.html",
+  "open-tb.dc.html",
+  "open-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-8 · New-year planner with writes (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-8 · New-year planner with writes. Terms, holidays, the school week, periods and bells, and year status in one planner. Replaces the old planner. Gates S4 (live by 2027-03-15). Press Play on “Start here” and click through: 2083 → Start 2084 → planner → edit a term / holiday / week / period → Open 2084.",
+   "size": "m",
+   "fill": "teal"
+  },
+  "why-y83": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "1 · School year 2083 (open) · start the next year\n\nToday: 21 Mangsir 2083. The open year, read-only dates, the Today line. One row offers the next step: “2084 isn’t set up yet · Start 2084”. No “Open in the old planner” button any more (D2).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-new": {
+   "x": 2715,
+   "y": 1420,
+   "w": 520,
+   "text": "2 · Start 2084\n\nOne dialog creates the year: dates prefilled from the BS calendar (1 Baishakh to 30 Chaitra 2084), starting with the PABSON four terms and Nepal’s public holidays. The year stays “Setting up”; 2083 is untouched. Write: create year + terms + holidays.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-y84": {
+   "x": 2715,
+   "y": 2840,
+   "w": 520,
+   "text": "3 · School year 2084 (setting up)\n\nThe planner. Title, status and one summary line (school days, terms, days closed), then the 12-month timeline (terms as bands, exam weeks, closures, school days per month). Everything on it is a link to its editor. “Before 2084 opens” lists the four parts with ticks. Primary action: Open 2084 (header button on desktop, dock pill on phone and tablet).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-term": {
+   "x": 2715,
+   "y": 4260,
+   "w": 520,
+   "text": "4 · Edit a term and its exam week\n\nSide panel on desktop (the planner stays visible); a sheet on tablet and phone. BS dates with the AD day as a hint; the school-day count updates live. Writes: add, edit, delete a term; set its exam week.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-holiday": {
+   "x": 2715,
+   "y": 5680,
+   "w": 520,
+   "text": "5 · Add a holiday or break\n\nKind (Public holiday, Break, School holiday, Staff day), BS dates, and who it closes for. The public holidays for 2084 can be added in one tap. Writes: add, edit, delete a closure; add the public holidays. Open question on #780: “Some grades” needs grade-scoped closures on the server.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-week": {
+   "x": 2715,
+   "y": 7100,
+   "w": 520,
+   "text": "6 · School week\n\nSun to Fri, Saturday off. Locked while a year is open, so it is set here before 2084 opens. Write: school week.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-periods": {
+   "x": 2715,
+   "y": 8520,
+   "w": 520,
+   "text": "7 · Periods and bells\n\nOne concept, not two (#752 ONB-2): bell sets, each a day of periods and breaks. The day bar shows the set at a glance; the table edits it. Writes: add, edit, delete a bell set and its periods.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-period": {
+   "x": 2715,
+   "y": 9940,
+   "w": 520,
+   "text": "8 · Edit a period\n\nName, start and end (length shown), kind, and the set it belongs to. Overlaps inside a set are refused on save.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-open": {
+   "x": 2715,
+   "y": 11360,
+   "w": 520,
+   "text": "9 · Open 2084\n\nSays exactly what opening does (from today’s activate rules): 2084 becomes the open year, 2083 closes and can’t reopen, the year’s dates lock. Recommends 1 Baishakh. Write: year status. Open question on #780: should the server open the year by itself on 1 Baishakh?",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-05T22:24:47Z"
+  }
+ ]
+}
