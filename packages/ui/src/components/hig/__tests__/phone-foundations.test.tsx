@@ -456,7 +456,8 @@ describe('Today card variants (#756 §6.1, T1)', () => {
         action={{ label: 'See the 2 classes', href: '/academics/classrooms' }}
       />,
     )
-    expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold')
+    // The label inherits the card's white; without text-inherit the base h2 rule paints it text-primary (#777 QA bug 1).
+    expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold', 'text-inherit')
     const figure = screen.getByText('92% present')
     expect(figure.tagName).toBe('P')
     expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
@@ -473,7 +474,9 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     const onPress = vi.fn()
     render(<TodayCard variant="gold" icon={Coins} eyebrow="Fees today" title="NPR 1,84,500" subtitle="23 payments · 6 overdue accounts" action={{ label: 'Open Finance', onPress }} />)
     expect(screen.queryByRole('heading', { name: 'NPR 1,84,500' })).toBeNull()
-    const card = screen.getByRole('heading', { name: 'Fees today' }).closest('section')!
+    const label = screen.getByRole('heading', { name: 'Fees today' })
+    expect(label).toHaveClass('text-inherit')
+    const card = label.closest('section')!
     expect(card).toHaveClass('bg-[rgb(var(--crayon-gold-soft))]', 'text-[rgb(var(--crayon-gold-ink))]')
     expect(card.querySelector('[aria-hidden="true"]')).toHaveClass('bg-[rgb(var(--crayon-gold))]')
     const button = screen.getByRole('button', { name: 'Open Finance' })
