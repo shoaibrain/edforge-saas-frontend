@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
-import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups } from '../phone-list-filters'
+import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups, phoneMethodLabel } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const ids = <T,>(groups: FilterGroup<T>[]) => filterSections(groups).map((s) => [s.id, s.options.map((o) => o.value)])
@@ -33,6 +33,12 @@ describe('Payments', () => {
   it('offers Online only when some came in online, and a day only when it is in the month on screen', () => {
     expect(ids(groups([...rows, pay('e', 'esewa', '2026-11-22')]))[0][1]).toContain('online')
     expect(ids(groups(rows, (day) => day.startsWith('2026-10')))).toEqual([['method', ['cash', 'bank_transfer', 'cheque']]])
+  })
+
+  it('names a method on the rows with the same short word as its chip', () => {
+    const chips = Object.fromEntries(filterSections(groups([...rows, pay('e', 'esewa', '2026-11-22')]))[0].options.map((o) => [o.value, o.label]))
+    expect(['cash', 'bank_transfer', 'cheque', 'esewa'].map((g) => phoneMethodLabel(t, g))).toEqual(['cash', 'bank', 'cheque', 'online'])
+    expect(phoneMethodLabel(t, 'bank_transfer')).toBe(chips.bank_transfer)
   })
 
   it('reads a desktop method link as the Method chip, and the phone’s own filters first', () => {

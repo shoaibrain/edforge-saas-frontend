@@ -37,6 +37,11 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfer: 'bank', cheque: 'cheque', online: 'online' }
 
+/** How a payment was made, in the phone's short words: the same on the rows as on the sheet's chips (Cash, Bank, Cheque, Online). */
+export function phoneMethodLabel(t: T, gateway: string): string {
+  return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
+}
+
 /**
  * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
  * Yesterday, each when it falls in the month on screen).
@@ -52,7 +57,7 @@ export function paymentGroups(
     {
       id: 'method',
       label: t('phoneLists.payments.method'),
-      options: methods.map((m) => ({ value: m, label: t(`phoneLists.payments.${METHOD_LABEL[m]}`) })),
+      options: methods.map((m) => ({ value: m, label: phoneMethodLabel(t, m) })),
       match: (p, m) => paymentMethod(p.gateway) === m,
     },
     {

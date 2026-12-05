@@ -43,7 +43,8 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { owedByAge, paymentDay, paymentMethod, paymentMoment, receivedOf, type OverviewSearch } from '../../lib/finance'
+import { owedByAge, paymentDay, paymentMoment, receivedOf, type OverviewSearch } from '../../lib/finance'
+import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
 import { timeOf } from '../../components/billing/payments-month/PaymentsList'
@@ -138,7 +139,6 @@ export function PortraitOverview() {
     )
   }
 
-  const methodWord = (gateway: string) => t(`paymentsMonth.methods.${paymentMethod(gateway)}`)
   const todayFilters = encodeFilters({ day: ['today'] })
   const collected = todaySummary.isError ? (
     retryCard(p('todayFailed'), () => void todaySummary.refetch())
@@ -154,7 +154,7 @@ export function PortraitOverview() {
               key={pay.id}
               leading={<RowInitials name={who} />}
               title={who}
-              meta={[methodWord(pay.gateway), num(timeOf(paymentMoment({ paidAt: pay.paidAt ?? null, createdAt: pay.createdAt }), timeZone))].join(' · ')}
+              meta={[phoneMethodLabel(t, pay.gateway), num(timeOf(paymentMoment({ paidAt: pay.paidAt ?? null, createdAt: pay.createdAt }), timeZone))].join(' · ')}
               trailing={formatWhole(pay.amount)}
               href={`/finance/payments/${pay.id}/receipt`}
               onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: pay.id } })}

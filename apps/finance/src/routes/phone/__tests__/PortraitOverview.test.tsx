@@ -197,7 +197,7 @@ describe('PortraitOverview', () => {
     const list = screen.getByRole('region', { name: P.collected })
     const rows = within(list).getAllByRole('link')
     expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^STStudent TwoBank transfer · 11:05NPR 8,200$/),
+      expect.stringMatching(/^STStudent TwoBank · 11:05NPR 8,200$/),
       expect.stringMatching(/^STStudent Three.*NPR 24,000$/),
       expect.stringMatching(/^SOStudent One.*NPR 12,500$/),
     ])

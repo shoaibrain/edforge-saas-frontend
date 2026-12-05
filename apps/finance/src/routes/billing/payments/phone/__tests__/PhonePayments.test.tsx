@@ -6,9 +6,13 @@
  * The one data view (#756 §6.5, P4): the toolbar, Method and Day in the sheet
  * with a live count of the rows it then shows (OR within a group, AND across),
  * chips, a desktop `method` link read as a chip, and the filtered-empty state.
+ *
+ * Upright the rows are board F2's (#765): the day's name alone over each day,
+ * and one line "Grade 6 · R-1182 · Cash" whose receipt never shrinks. On its
+ * side the phone keeps each day's total and the receipt on its own line.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type * as I18n from '@edforge/i18n'
@@ -71,8 +75,8 @@ beforeEach(() => {
   h.history = { isLoading: false, isError: false }
   h.summaryCalls = []
   h.rows = [
-    pay('p1', 'R-1182', 'Rohan Shrestha', '2026-11-22T05:55:00Z', 8000),
-    pay('p2', 'R-1181', 'Pooja Karki', '2026-11-22T05:10:00Z', 7500, { gateway: 'bank_transfer' }),
+    pay('p1', 'R-1182', 'Rohan Shrestha', '2026-11-22T05:55:00Z', 8000, { gradeLevel: '6' }),
+    pay('p2', 'R-1181', 'Pooja Karki', '2026-11-22T05:10:00Z', 7500, { gateway: 'bank_transfer', gradeLevel: 'Unknown' }),
     pay('p3', 'R-1176', 'Sunita Lama', '2026-11-20T08:35:00Z', 25000, { gateway: 'cheque' }),
     pay('p4', 'R-1175', 'Kiran Rai', '2026-11-20T06:00:00Z', 3000, { status: 'cancelled', metadata: { voidedAt: '2026-11-20T07:00:00Z' } }),
   ]
@@ -94,18 +98,42 @@ describe('PhonePayments', () => {
     expect(screen.getByText(/15,500 from 3 payments · Cash .*, Bank transfer .*, Cheque /)).toBeTruthy()
   })
 
-  it('groups the payments by day, each day with its total, voided rows neutral and out of the total', () => {
+  it("upright, groups the payments under the day's name alone, each row one line of grade, receipt and method (F2)", () => {
     render(<PaymentsPage />)
-    const today = screen.getByRole('region', { name: /Today/ })
-    expect(today.textContent).toMatch(/NPR 15,500/)
+    const today = screen.getByRole('region', { name: 'Today' })
+    expect(within(today).getByRole('heading').textContent).toBe('Today')
+    expect(today.textContent).not.toMatch(/NPR 15,500/)
     expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
     expect(within(today).getByText('RS').getAttribute('aria-hidden')).toBe('true')
-    expect(within(today).getByText(/^Cash · \d\d:\d\d$/)).toBeTruthy()
-    expect(within(today).getByText('R-1182').className).toContain('block')
-    const earlier = screen.getByRole('region', { name: /November 20, 2026/ })
-    expect(earlier.textContent).toMatch(/NPR 25,000/)
+    const line = within(today).getByText('R-1182').parentElement as HTMLElement
+    expect(line.textContent).toBe('Grade 6 · R-1182 · Cash')
+    // The receipt never shrinks; the method gives way first, then the grade.
+    expect(within(today).getByText('R-1182').className).toContain('flex-none')
+    expect(line.querySelector('[data-part="method"]')?.className).toContain('shrink-[1000]')
+    expect(line.querySelector('[data-part="grade"]')?.className).toContain('text-ellipsis')
+    // No grade on the payment, no grade on the line; the method in the sheet's own word.
+    expect((within(today).getByText('R-1181').parentElement as HTMLElement).textContent).toBe('R-1181 · Bank')
+    const earlier = screen.getByRole('region', { name: 'November 20, 2026' })
+    expect(within(earlier).getByRole('heading').textContent).toBe('November 20, 2026')
+    expect((within(earlier).getByText('R-1176').parentElement as HTMLElement).textContent).toBe('R-1176 · Cheque')
     const voided = within(earlier).getByText(en.receiptDetail.state.voided)
     expect(voided.className).toContain('background-tertiary')
+  })
+
+  it("on its side, keeps each day's total and the receipt on its own line", () => {
+    setLandscapePhone()
+    try {
+      render(<PaymentsPage />)
+      const today = screen.getByRole('region', { name: /Today/ })
+      expect(today.textContent).toMatch(/NPR 15,500/)
+      expect(within(today).getByText(/^Cash · \d\d:\d\d$/)).toBeTruthy()
+      expect(within(today).getByText('R-1182').className).toContain('block')
+      expect(within(today).queryByText(/Grade 6/)).toBeNull()
+      const earlier = screen.getByRole('region', { name: /November 20, 2026/ })
+      expect(earlier.textContent).toMatch(/NPR 25,000/)
+    } finally {
+      setPhone()
+    }
   })
 
   it('a row opens its receipt', () => {
