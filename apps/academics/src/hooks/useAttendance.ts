@@ -7,8 +7,10 @@
 
 import {
   useQuery,
+  useQueryClient,
   keepPreviousData,
 } from '@tanstack/react-query'
+import { seedFrom, shellKeys } from '../lib/shell-cache'
 import {
   getAttendanceSummary,
   getStudentAttendance,
@@ -259,8 +261,11 @@ export function useAttendanceOverview({
   date: string
   enabled?: boolean
 }) {
+  const client = useQueryClient()
   return useQuery<AttendanceOverviewResponse, Error>({
     queryKey: attendanceKeys.overview(schoolId, academicYearId, date),
+    // Today's read of the same day, when the shell made it.
+    ...seedFrom<AttendanceOverviewResponse>(client, shellKeys.attendanceOverview(schoolId, academicYearId, date)),
     // Forward react-query's abort signal so a superseded date's fetch is
     // cancelled instead of stacking heavy aggregates on the server.
     queryFn: ({ signal }) => getAttendanceOverview({ schoolId, academicYearId, date }, signal),

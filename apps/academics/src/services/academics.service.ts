@@ -2240,8 +2240,16 @@ export interface AttendanceOverviewResponse {
       studentCount: number
       recordedCount: number
       isComplete: boolean
+      /** Under the register policy, whether the classroom is due to take attendance today. */
+      expected?: boolean
+      /** The classroom keeps the school's daily register. */
+      keepsDailyRegister?: boolean
     }>
+    /** The classroom reads failed: the counts are unknown, not zero. */
+    unavailable?: true
   }
+  /** From the school calendar; absent when the calendar can't be read. */
+  isInstructionalDay?: boolean
   trend: DailyAttendanceSummary[]
   periodAverages: {
     last7Days: number

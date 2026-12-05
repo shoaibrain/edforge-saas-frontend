@@ -1719,6 +1719,27 @@
         "comesBack": "समय आएपछि आफैं फर्किन्छ",
         "yours": "यो मिलान तपाईंको हो। अरू कर्मचारीको आफ्नै रहन्छ, र रिसेटले विद्यालय वर्षको क्रम फर्काउँछ।",
         "reset": "रिसेट"
+      },
+      "portrait": {
+        "title": "शैक्षिक",
+        "students": "विद्यार्थी",
+        "classes": "कक्षाहरू",
+        "exams": "परीक्षा",
+        "curriculum": "पाठ्यक्रम",
+        "notMarked": "आज {{value}} कक्षाको हाजिरी बाँकी",
+        "allMarked": "आज सबै कक्षाको हाजिरी लिइयो",
+        "resultsReady_one": "नतिजा प्रकाशित गर्न तयार",
+        "resultsReady_other": "नतिजा प्रकाशित गर्न तयार",
+        "courses_one": "विषय",
+        "courses_other": "विषय",
+        "coursesToCheck_one": "विषय · {{value}} जाँच्नुपर्ने",
+        "coursesToCheck_other": "विषय · {{value}} जाँच्नुपर्ने",
+        "byGrade": "कक्षाअनुसार हाजिरी",
+        "notTaken": "लिइएको छैन",
+        "rate": "{{value}}%",
+        "gradeRate": "{{grade}}: {{rate}}% उपस्थित",
+        "gradeNotTaken": "{{grade}}: हाजिरी लिइएको छैन",
+        "setup": "शैक्षिक वर्ष, पिरियड, कक्षा र कोठा सेटिङमा मिलाइन्छन्"
       }
     }
   },
@@ -7048,7 +7069,12 @@
   "phoneLists": {
     "students": {
       "list": "विद्यार्थी",
-      "class": "कक्षा"
+      "class": "कक्षा",
+      "youClassTeacher": "{{name}} · तपाईं कक्षा शिक्षक हुनुहुन्छ",
+      "roll": "रोल {{value}}",
+      "absentToday": "आज अनुपस्थित",
+      "status": "अवस्था",
+      "noneYours": "तपाईंका कक्षामा अझै विद्यार्थी छैनन्।"
     },
     "classes": {
       "list": "कक्षाहरू",
@@ -7060,7 +7086,18 @@
       "today": "आज",
       "restOfWeek": "यो हप्ताका बाँकी दिन",
       "needs": "बाँकी काम",
-      "attendanceNotTaken": "हाजिरी लिइएको छैन"
+      "attendanceNotTaken": "हाजिरी लिइएको छैन",
+      "notMarkedYet": "हाजिरी लिन बाँकी",
+      "markedToday_one": "आज हाजिरी लिइयो · {{value}} कक्षा",
+      "markedToday_other": "आज हाजिरी लिइयो · {{value}} कक्षा",
+      "all": "कक्षाहरू",
+      "classTeacher": "कक्षा शिक्षक {{name}}",
+      "section": "{{grade}} {{letter}}",
+      "classOf": "कक्षा {{name}}",
+      "withSubject": "{{name}} · {{subject}}",
+      "room": "कोठा {{room}}",
+      "youClassTeacher": "कक्षा शिक्षक",
+      "noneYours": "यो वर्ष तपाईंको कुनै कक्षा छैन।"
     },
     "exams": {
       "list": "परीक्षा",
@@ -7068,7 +7105,15 @@
       "ready": "प्रकाशित गर्न तयार",
       "marking": "अङ्क भर्दै",
       "published": "प्रकाशित",
-      "grade": "कक्षा"
+      "grade": "कक्षा",
+      "coming": "आउँदै",
+      "resultsReady": "नतिजा तयार",
+      "resultsPending": "नतिजा अझै बनेको छैन",
+      "publish": "प्रकाशित गर्नुहोस्",
+      "title": "{{name}} · {{grades}}"
+    },
+    "curriculum": {
+      "list": "विषय"
     }
   }
 }
