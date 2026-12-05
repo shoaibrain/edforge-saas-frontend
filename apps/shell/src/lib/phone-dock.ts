@@ -13,7 +13,7 @@
  * asks.
  */
 import type { LucideIcon } from 'lucide-react'
-import { ClipboardCheck, CalendarX, Clock, Coins, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, UsersRound, Wallet } from 'lucide-react'
+import { ClipboardCheck, CalendarX, Clock, Coins, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
 
@@ -118,7 +118,7 @@ const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
   ],
   people: [
     { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, permission: STAFF_VIEW },
-    { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UsersRound, permission: STAFF_VIEW, requiresActiveSchool: true, count: 'staffCantSignIn' },
+    { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true, count: 'staffCantSignIn' },
     { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true },
     { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
   ],
