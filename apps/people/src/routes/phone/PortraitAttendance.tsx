@@ -11,7 +11,9 @@
  *
  * It reads what the People overview reads: the roster (staff and the leave
  * around today) and the day's staff attendance under the same query key, so
- * no new request. Until the day is saved no one is called in or not in: only
+ * no new request. A day before the roster's leave window (the register's day
+ * picker goes back that far) reads that month's leave as the register does,
+ * on its key. Until the day is saved no one is called in or not in: only
  * approved full-day leave is known.
  */
 import { useMemo } from 'react'
@@ -36,8 +38,8 @@ import {
   useListFilters,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../../hooks/usePeopleData'
-import { buildRegister, dayStatusOf, inToday, jobKey, type AttendanceSearch, type DayStatus, type RegisterLine } from '../../lib/people'
+import { rosterLeaveWindow, usePeopleRoster, useSchoolConfig, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
+import { buildRegister, calendarKindOf, dayStatusOf, inToday, jobKey, schoolMonthOf, type AttendanceSearch, type DayStatus, type RegisterLine } from '../../lib/people'
 import { attendanceGroups } from '../../lib/people/list-filters'
 import { usePush } from './push'
 
@@ -52,14 +54,20 @@ export function PortraitAttendance() {
   const schoolId = useActiveSchoolId()
   const isLead = useIsSchoolLead(schoolId)
   const isAdmin = useIsTenantAdmin()
-  const { today, format } = useSchoolDate()
+  const { today, calendar, format } = useSchoolDate()
   const date = search.date && search.date <= today ? search.date : today
   const config = useSchoolConfig(schoolId)
   const enabled = config.data?.features?.staffAttendance === true
   const roster = usePeopleRoster(schoolId)
   const att = useStaffAttendance(schoolId, date, date, enabled && isLead)
   const day = att.data?.days.find((d) => d.date === date)
-  const lines = useMemo(() => buildRegister(roster.rows, roster.leaves, day, date), [roster.rows, roster.leaves, day, date])
+  // The roster's leave covers the days around today; an earlier day reads its month's leave, as the register does.
+  const window = rosterLeaveWindow(today)
+  const inWindow = date >= window.from && date <= window.to
+  const month = useMemo(() => schoolMonthOf(date, calendarKindOf(calendar)), [date, calendar])
+  const monthLeave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead && !inWindow)
+  const leaves = inWindow ? roster.leaves : monthLeave.data?.items
+  const lines = useMemo(() => buildRegister(roster.rows, leaves ?? [], day, date), [roster.rows, leaves, day, date])
   const n = (v: number) => localDigits(v, i18n.language)
 
   const q = (search.q ?? '').trim().toLowerCase()
@@ -105,8 +113,8 @@ export function PortraitAttendance() {
     )
   }
 
-  const loading = !config.isSuccess || !roster.ready || att.isPending
-  const failed = !!roster.error || att.isError
+  const loading = !config.isSuccess || !roster.ready || att.isPending || (!inWindow && monthLeave.isPending)
+  const failed = !!roster.error || att.isError || (!inWindow && monthLeave.isError)
   const dayName = date === today ? t('attendance.today') : format(date, 'monthDay')
   const tally = inToday(lines, day)
   const header = tally ? t('attendance.phone.day.header', { day: dayName, n: n(tally.in), of: n(tally.of) }) : t('attendance.phone.day.notTaken', { day: dayName })
@@ -152,6 +160,7 @@ export function PortraitAttendance() {
       onRetry={() => {
         roster.refetch()
         void att.refetch()
+        if (!inWindow) void monthLeave.refetch()
       }}
       errorTitle={t('staffList.error')}
     >

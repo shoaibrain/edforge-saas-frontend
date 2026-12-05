@@ -6,6 +6,7 @@ import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
+import type * as PeopleData from '../../../hooks/usePeopleData'
 import AttendancePage from '../../attendance'
 import { TODAY, leave, roster, staff } from './phone'
 
@@ -17,6 +18,7 @@ const h = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   lead: true,
   leave: { isPending: false, isError: false, data: { items: [] as unknown[], truncated: false }, refetch: () => undefined },
+  schoolLeave: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
@@ -26,11 +28,15 @@ vi.mock('@edforge/date-utils', async () => {
   return { ...real, useSchoolDate: () => ({ ...real.useSchoolDate(), today: '2026-12-01', calendar: 'gregorian' }) }
 })
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../hooks/usePeopleData', () => ({
+vi.mock('../../../hooks/usePeopleData', async () => ({
+  rosterLeaveWindow: (await vi.importActual<typeof PeopleData>('../../../hooks/usePeopleData')).rosterLeaveWindow,
   usePeopleRoster: () => (globalThis as { __roster?: unknown }).__roster,
   useSchoolConfig: () => h.config(),
   useSchoolDays: () => [0, 1, 2, 3, 4, 5],
-  useSchoolLeave: () => h.leave,
+  useSchoolLeave: (...a: unknown[]) => {
+    h.schoolLeave(...a)
+    return h.leave
+  },
   useStaffAttendance: (...a: unknown[]) => h.attendance(...a),
   useMarkStaffAttendance: () => ({ mutateAsync: h.mark, isPending: false }),
 }))
@@ -148,6 +154,7 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     h.lead = true
     setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster(team, [onLeave])
+    h.leave = { isPending: false, isError: false, data: { items: [], truncated: false }, refetch: () => undefined }
     h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: { staffAttendance: true } } })
     h.attendance.mockReturnValue(saved)
   })
@@ -231,6 +238,23 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     expect(screen.getByText('Staff attendance is off')).toBeInTheDocument()
     expect(getPhoneChrome()?.hideTabBar).toBe(false)
     expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, false)
+  })
+
+  it('reads the leave of a day before the roster’s window as the register does, on its key: no new read for today', () => {
+    // 40 days back: outside the roster's leave (today − 31 to today + 62).
+    const old = leave({ leaveId: 'l9', staffId: 's2', staffName: 'Staff 02', startDate: '2026-10-22', endDate: '2026-10-22' })
+    h.leave = { isPending: false, isError: false, data: { items: [old], truncated: false }, refetch: () => undefined }
+    h.attendance.mockReturnValue({ isPending: false, isError: false, isSuccess: true, data: { enabled: true, days: [] }, refetch: vi.fn() })
+    const { unmount } = render(<AttendancePage />)
+    // Today: the roster's leave is enough.
+    expect(h.schoolLeave).not.toHaveBeenCalledWith('school-1', expect.any(String), expect.any(String), true)
+    unmount()
+    h.search = { date: '2026-10-22' }
+    render(<AttendancePage />)
+    expect(h.schoolLeave).toHaveBeenCalledWith('school-1', '2026-10-01', '2026-10-31', true)
+    const row = screen.getByRole('link', { name: /Staff 02/ })
+    expect(row).toHaveTextContent('On leave')
+    expect(within(row).getByText('Leave')).toBeInTheDocument()
   })
 
   it('heads the day in Nepali, with Devanagari digits', async () => {
