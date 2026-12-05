@@ -313,7 +313,7 @@ export interface Invoice
   schoolId: string
   schoolName: string
   academicYear: string
-  billingPeriod?: string // e.g. "2082 Baisakh" or "2025-04"
+  billingPeriod?: string // e.g. "2082 Baishakh" or "2025-04"
   lineItems: InvoiceLineItem[]
   subtotal: number // Sum of (amount * quantity) before tax/discount
   taxTotal: number // Sum of all taxAmount

@@ -8,7 +8,8 @@ import { Scale } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { schoolDateOptions } from '../../../utils/format-date'
 
 export interface InvoiceBroughtForwardCardProps {
   invoice: Invoice
@@ -17,13 +18,15 @@ export interface InvoiceBroughtForwardCardProps {
 }
 
 export function InvoiceBroughtForwardCard({ invoice, settings, format }: InvoiceBroughtForwardCardProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const broughtForward = invoice.balanceBroughtForward ?? 0
   if (!(broughtForward > 0)) return null
 
   const totalAtIssue = Math.round((invoice.grandTotal + broughtForward) * 100) / 100
+  // The school's calendar and day, like every other date on the page: "25 Kartik 2083" on a
+  // Bikram Sambat school, not the AD dd/mm pattern (#752 CAL-2).
   const asOf = invoice.balanceBroughtForwardAsOf
-    ? formatDate(invoice.balanceBroughtForwardAsOf, settings)
+    ? formatSchoolDate(invoice.balanceBroughtForwardAsOf, 'medium', schoolDateOptions(settings, i18n.language))
     : null
 
   const row = 'flex justify-between gap-4 px-4 py-2 text-sm'

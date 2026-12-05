@@ -18,6 +18,7 @@ import { useAppStore } from '../stores/app.store'
 import { useHomeStore } from '../stores/home.store'
 import { useTranslation } from '@edforge/i18n'
 import { getGreeting } from '../lib/greeting'
+import { useOptionalShell } from '../lib/shell-context'
 import { phonePersona } from '../lib/phone-persona'
 import { useShellLayout } from '../hooks/useShellLayout'
 import { PhoneToday } from '../components/home/phone/PhoneToday'
@@ -46,7 +47,9 @@ export default function HomePage() {
 
   const roleCategory = getUserRoleCategory(user, activeSchoolId)
   const firstName = user?.displayName || user?.name?.split(' ')[0]
-  const greeting = getGreeting(firstName, t)
+  // The school's clock, as on every Home header and the Academics overview (#752 CAL-3).
+  const timeZone = useOptionalShell()?.resolvedSettings?.timezone
+  const greeting = getGreeting(firstName, t, timeZone)
   const isV2Role = roleCategory === 'administrator' || roleCategory === 'educator' || roleCategory === 'student'
   const layout = useShellLayout()
   const persona = layout === 'phone-portrait' || layout === 'phone-landscape' ? phonePersona(user, activeSchoolId) : null

@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS, type ResolvedSettings } from '@edforge/config/resolved-settings'
 import {
+  schoolPartOfDay,
   addIsoDays,
   formatSchoolDate,
   formatSchoolDateRange,
@@ -109,10 +110,10 @@ describe('date-only values', () => {
 describe('formatSchoolDate', () => {
   it('prints Bikram Sambat first with the Gregorian day after it', () => {
     const options = { calendar: 'bikram_sambat', secondary: true }
-    expect(formatSchoolDate('2026-11-24', 'weekday', options)).toBe('Tuesday, 9 Mangsir 2083 · Nov 24')
-    expect(formatSchoolDate('2026-11-24', 'long', options)).toBe('9 Mangsir 2083 · Nov 24, 2026')
-    expect(formatSchoolDate('2026-11-24', 'numeric', { ...options, dateFormat: 'DD/MM/YYYY' })).toBe('2083/08/09 · 24/11/2026')
-    expect(formatSchoolDate('2026-11-24', 'monthDay', { calendar: 'bikram_sambat' })).toBe('9 Mangsir')
+    expect(formatSchoolDate('2026-11-24', 'weekday', options)).toBe('Tuesday, 8 Mangsir 2083 · Nov 24')
+    expect(formatSchoolDate('2026-11-24', 'long', options)).toBe('8 Mangsir 2083 · Nov 24, 2026')
+    expect(formatSchoolDate('2026-11-24', 'numeric', { ...options, dateFormat: 'DD/MM/YYYY' })).toBe('2083/08/08 · 24/11/2026')
+    expect(formatSchoolDate('2026-11-24', 'monthDay', { calendar: 'bikram_sambat' })).toBe('8 Mangsir')
   })
 
   it('prints a Gregorian school in its own format', () => {
@@ -125,11 +126,11 @@ describe('formatSchoolDate', () => {
   it('takes the calendar and format from the workspace', () => {
     broadcastSchoolChange('s1', 'active', PABSON)
     expect(formatSchoolDate('2026-04-14', 'long')).toBe('1 Baishakh 2083')
-    expect(formatSchoolDate('2026-11-24T02:30:00Z', 'long')).toBe('9 Mangsir 2083')
+    expect(formatSchoolDate('2026-11-24T02:30:00Z', 'long')).toBe('8 Mangsir 2083')
   })
 
   it('prints Nepali month names and digits in the Nepali UI', () => {
-    expect(formatSchoolDate('2026-11-24', 'long', { calendar: 'bikram_sambat', language: 'ne' })).toBe('९ मंसिर २०८३')
+    expect(formatSchoolDate('2026-11-24', 'long', { calendar: 'bikram_sambat', language: 'ne' })).toBe('८ मंसिर २०८३')
   })
 
   it('names the calendar of a date outside the Bikram Sambat range', () => {
@@ -140,7 +141,7 @@ describe('formatSchoolDate', () => {
 describe('formatSchoolDateRange', () => {
   it('shows an academic year in Bikram Sambat with the Gregorian range second', () => {
     expect(schoolDateRangeParts('2026-04-14', '2027-04-13', 'long', { calendar: 'bikram_sambat', secondary: true })).toEqual({
-      primary: '1 Baishakh 2083 – 29 Chaitra 2083',
+      primary: '1 Baishakh 2083 – 30 Chaitra 2083',
       secondary: 'Apr 14, 2026 – Apr 13, 2027',
     })
     expect(formatSchoolDateRange('2026-04-14', '2027-04-13', 'medium', { calendar: 'gregorian' })).toBe('Apr 14, 2026 – Apr 13, 2027')
@@ -170,5 +171,25 @@ describe('formatSchoolTime', () => {
     expect(formatSchoolTime(null)).toBe('')
     expect(formatSchoolTime('not a time')).toBe('')
     expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'Nowhere/Unknown' })).toBe('9:10 PM')
+  })
+})
+
+describe('schoolPartOfDay (#752 CAL-3)', () => {
+  afterEach(() => resetSchoolContext())
+
+  it('reads the hour on the school clock, whatever the device zone', () => {
+    // 03:00 UTC is 21:00 on 3 Dec in Chicago but 08:45 on 4 Dec in Kathmandu.
+    const instant = new Date('2026-12-04T03:00:00Z')
+    expect(schoolPartOfDay('Asia/Kathmandu', instant)).toBe('morning')
+    broadcastSchoolChange('s1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu' } as ResolvedSettings)
+    expect(schoolPartOfDay(undefined, instant)).toBe('morning')
+    expect(schoolPartOfDay('America/Chicago', instant)).toBe('evening')
+  })
+
+  it('uses one set of buckets: 5–12 morning, 12–17 afternoon, otherwise evening', () => {
+    const at = (h: string) => schoolPartOfDay('UTC', new Date(`2026-12-04T${h}:00:00Z`))
+    expect([at('04'), at('05'), at('11'), at('12'), at('16'), at('17'), at('23')]).toEqual([
+      'evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening',
+    ])
   })
 })

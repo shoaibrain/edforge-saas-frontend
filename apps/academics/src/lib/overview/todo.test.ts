@@ -31,5 +31,7 @@ describe('buildTodoFeed', () => {
     expect(weekOfTerm({ startDate: '2026-11-01' }, '2026-11-15')).toBe(3)
     expect(partOfDay('UTC', new Date('2026-11-28T08:00:00Z'))).toBe('morning')
     expect(partOfDay('UTC', new Date('2026-11-28T19:00:00Z'))).toBe('evening')
+    // 02:00 is still "evening", as on Home — not "morning" (#752 CAL-3).
+    expect(partOfDay('UTC', new Date('2026-11-28T02:00:00Z'))).toBe('evening')
   })
 })

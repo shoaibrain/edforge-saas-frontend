@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getBsMonthNames } from '@aibrains/shared-types'
 import { getDaysInBSMonth } from '../converter'
 import {
   adMonthShort,
@@ -35,16 +36,21 @@ describe('bsMonthMatrix', () => {
     const cells = bsMonthMatrix(2084, 9, 0).flat()
     const inMonth = cells.filter((c) => c.inMonth)
     expect(inMonth).toHaveLength(29)
-    expect(inMonth[0]).toMatchObject({ ad: '2027-12-17', weekday: 5 })
-    expect(inMonth[28]).toMatchObject({ bs: { year: 2084, month: 9, day: 29 }, ad: '2028-01-14' })
+    expect(inMonth[0]).toMatchObject({ ad: '2027-12-16', weekday: 4 })
+    expect(inMonth[28]).toMatchObject({ bs: { year: 2084, month: 9, day: 29 }, ad: '2028-01-13' })
     const mangsirDays = getDaysInBSMonth(2084, 8)
-    expect(cells.slice(0, 5).map((c) => c.bs.day)).toEqual([mangsirDays - 4, mangsirDays - 3, mangsirDays - 2, mangsirDays - 1, mangsirDays])
-    expect(cells[cells.length - 1].bs).toEqual({ year: 2084, month: 10, day: 1 })
+    expect(cells.slice(0, 4).map((c) => c.bs.day)).toEqual([mangsirDays - 3, mangsirDays - 2, mangsirDays - 1, mangsirDays])
+    expect(cells.slice(-2).map((c) => c.bs)).toEqual([
+      { year: 2084, month: 10, day: 1 },
+      { year: 2084, month: 10, day: 2 },
+    ])
   })
 
   it('counts AD days across a year boundary and starts a week on Monday when asked', () => {
     const weeks = bsMonthMatrix(2083, 8, 1)
-    expect(weeks[0][0]).toMatchObject({ bs: { day: 1 }, ad: '2026-11-16', weekday: 1 })
+    // 1 Mangsir 2083 is Tuesday 17 Nov 2026: a Monday week leads in with 30 Kartik.
+    expect(weeks[0][0]).toMatchObject({ bs: { month: 7, day: 30 }, ad: '2026-11-16', weekday: 1, inMonth: false })
+    expect(weeks[0][1]).toMatchObject({ bs: { month: 8, day: 1 }, ad: '2026-11-17', weekday: 2, inMonth: true })
     const poushCells = bsMonthMatrix(2083, 9, 0).flat().filter((c) => c.inMonth)
     expect(poushCells.map((c) => c.ad)).toContain('2027-01-01')
   })
@@ -142,7 +148,7 @@ describe('nowPeriod', () => {
 
 describe('names', () => {
   it('uses the common-usage spellings and short Nepali weekdays without बार', () => {
-    expect(bsMonthName(1, 'en')).toBe('Baisakh')
+    expect(bsMonthName(1, 'en')).toBe('Baishakh')
     expect([6, 9, 11].map((m) => bsMonthName(m, 'ne'))).toEqual(['असोज', 'पुष', 'फागुन'])
     expect(weekdayName(0, 'ne', 'short')).toBe('आइत')
     expect(weekdayName(6, 'ne')).toBe('शनिबार')
@@ -155,6 +161,14 @@ describe('names', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, 'ne', 'narrow'))).toEqual(['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श'])
     expect(weekdayName(7, 'ne-NP', 'narrow')).toBe('आ')
     expect(bsMonthName(8, 'en', 'narrow')).toBe('Man')
+  })
+
+  it('spells each month one way, as shared-types does, with Ashadh and Ashwin apart when short (#752 CAL-11)', () => {
+    const long = Array.from({ length: 12 }, (_, i) => bsMonthName(i + 1, 'en'))
+    expect(long).toEqual(getBsMonthNames('en'))
+    expect([bsMonthName(3, 'en', 'short'), bsMonthName(6, 'en', 'short')]).toEqual(['Asa', 'Asw'])
+    const short = Array.from({ length: 12 }, (_, i) => bsMonthName(i + 1, 'en', 'short'))
+    expect(new Set(short).size).toBe(12)
   })
 
   it('prints a period time on the school clock', () => {

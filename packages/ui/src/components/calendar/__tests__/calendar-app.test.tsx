@@ -1,6 +1,6 @@
 /**
  * Calendar app kit (#717 CK-03a): the N1/N6/N7 Mangsir 2083 fixture (today
- * Tuesday 16 Mangsir, 1 Dec 2026) on desktop, iPad portrait and phone, in
+ * Tuesday 15 Mangsir, 1 Dec 2026) on desktop, iPad portrait and phone, in
  * English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -56,10 +56,10 @@ describe('MonthView', () => {
     expect(headers).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat · Day off'])
     expect(within(grid).getAllByRole('row')).toHaveLength(6)
 
-    const today = within(grid).getByRole('button', { name: /Tuesday, 16 Mangsir 2083 · Dec 1, 2026/ })
+    const today = within(grid).getByRole('button', { name: /Tuesday, 15 Mangsir 2083 · Dec 1, 2026/ })
     expect(today).toHaveAttribute('aria-current', 'date')
     expect(today.className).toContain('bg-[rgb(var(--cal-today))]')
-    expect(grid.querySelector('[data-day="2026-11-16"]')!.textContent).toContain('Nov 16')
+    expect(grid.querySelector('[data-day="2026-11-17"]')!.textContent).toContain('Nov 17')
 
     const bands = grid.querySelectorAll('[aria-label="Exam · Unit test 3"]')
     expect(bands).toHaveLength(2)
@@ -80,7 +80,7 @@ describe('MonthView', () => {
     expect(closed.className).toContain('bg-[rgb(var(--cal-closed-fill))]')
     expect(closed.textContent).toContain('Bibah Panchami · closed')
 
-    const saturday = within(grid).getByRole('button', { name: /Saturday, 13 Mangsir 2083/ })
+    const saturday = within(grid).getByRole('button', { name: /Saturday, 12 Mangsir 2083/ })
     expect(saturday.className).toContain('text-[rgb(var(--cal-day-off-text))]')
     expect(saturday.closest('[role="gridcell"]')!.textContent).toContain('Day off')
 
@@ -105,26 +105,26 @@ describe('MonthView', () => {
     )
     const friday = document.querySelector<HTMLElement>('[data-day="2026-12-04"]')!
     expect(within(friday).queryByText('Choir')).toBeNull()
-    fireEvent.click(within(friday).getByRole('button', { name: '1 more item on 19 Mangsir' }))
+    fireEvent.click(within(friday).getByRole('button', { name: '1 more item on 18 Mangsir' }))
     expect(onMore).toHaveBeenCalledWith('2026-12-04')
     expect(within(friday).getByText('+1 more')).toBeInTheDocument()
 
     fireEvent.click(within(friday).getByRole('button', { name: /Classes end early/ }))
     expect(onSelectEvent).toHaveBeenCalledWith(expect.objectContaining({ id: 'early' }))
-    fireEvent.click(screen.getByRole('button', { name: /Monday, 22 Mangsir 2083/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Monday, 21 Mangsir 2083/ }))
     expect(onSelectDay).toHaveBeenCalledWith('2026-12-07', expect.objectContaining({ inMonth: true }))
   })
 
   it('moves by day and week with the keyboard and changes month with PageDown', () => {
     const onMonthChange = vi.fn()
     render(<MonthView year={2083} month={8} today={TODAY} events={MANGSIR} onMonthChange={onMonthChange} />)
-    const today = screen.getByRole('button', { name: /16 Mangsir 2083/ })
+    const today = screen.getByRole('button', { name: /15 Mangsir 2083/ })
     expect(today).toHaveAttribute('tabindex', '0')
     today.focus()
     fireEvent.keyDown(today, { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /17 Mangsir 2083/ }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /16 Mangsir 2083/ }))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /24 Mangsir 2083/ }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /23 Mangsir 2083/ }))
     fireEvent.keyDown(document.activeElement!, { key: 'PageDown' })
     expect(onMonthChange).toHaveBeenCalledWith({ year: 2083, month: 9 })
   })
@@ -135,7 +135,7 @@ describe('MonthView', () => {
     const grid = screen.getByRole('grid', { name: 'मंसिर २०८३' })
     expect(within(grid).getAllByRole('columnheader')[0].textContent).toBe('आइत')
     expect(grid.querySelector('[data-day="2026-12-13"]')!.textContent).toContain('Bibah Panchami · बन्द')
-    expect(within(grid).getByRole('button', { name: /मंगलबार, १६ मंसिर २०८३/ })).toHaveAttribute('aria-current', 'date')
+    expect(within(grid).getByRole('button', { name: /मंगलबार, १५ मंसिर २०८३/ })).toHaveAttribute('aria-current', 'date')
     expect(grid.textContent).not.toMatch(/\b1[0-9]\b/)
   })
 })
@@ -205,7 +205,7 @@ describe('CalendarToolbar', () => {
       />,
     )
     expect(screen.getByRole('heading', { name: 'Mangsir 2083' })).toBeInTheDocument()
-    expect(screen.getByText('Nov 16 – Dec 15, 2026 · Term 3 · 25 school days')).toBeInTheDocument()
+    expect(screen.getByText('Nov 17 – Dec 15, 2026 · 29 days · Term 3 · 25 school days')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Today' }))
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))

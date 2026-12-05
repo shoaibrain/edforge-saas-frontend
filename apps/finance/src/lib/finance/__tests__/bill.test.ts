@@ -110,7 +110,7 @@ describe('due dates', () => {
     expect(dueDateOf('in15', '2026-11-20', 'bs')).toBe('2026-12-05')
     expect(dueDateOf('in30', '2026-11-20', 'bs')).toBe('2026-12-20')
     expect(dueDateOf('monthEnd', '2026-11-20', 'ad')).toBe('2026-11-30')
-    expect(monthLastDay({ year: 2083, month: 12 }, 'bs')).toBe('2027-04-14')
+    expect(monthLastDay({ year: 2083, month: 12 }, 'bs')).toBe('2027-04-13')
   })
 
   it('month end follows a later month being billed, never an earlier one (#752 FIN-12)', () => {

@@ -5,7 +5,9 @@
  * edge cases, and round-trip consistency.
  */
 
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import {
   adToBS,
   bsToAD,
@@ -59,7 +61,7 @@ describe('adToBS', () => {
     expect(result.day).toBe(1)
   })
 
-  it.each(['1940-01-01', '1943-04-13', '2034-04-15', '2083-07-23', '2100-01-01'])(
+  it.each(['1940-01-01', '1943-04-13', '2034-04-14', '2034-04-15', '2083-07-23', '2100-01-01'])(
     'returns null for %s, outside the BS range — never BS 2000/01/01',
     (ad) => {
       expect(adToBS(ad)).toBeNull()
@@ -68,7 +70,8 @@ describe('adToBS', () => {
 
   it('converts both ends of the supported range', () => {
     expect(adToBS('1943-04-14')).toEqual({ year: 2000, month: 1, day: 1 })
-    expect(adToBS('2034-04-14')).toEqual({ year: 2090, month: 12, day: 30 })
+    // BS 2083 is 365 days (shared-types 0.109+), so the range ends a day earlier.
+    expect(adToBS('2034-04-13')).toEqual({ year: 2090, month: 12, day: 30 })
   })
 
 })
@@ -185,7 +188,7 @@ describe('isValidBSDate', () => {
   })
 
   it('rejects days exceeding month length', () => {
-    // Baisakh 2080 has 31 days
+    // Baishakh 2080 has 31 days
     expect(isValidBSDate({ year: 2080, month: 1, day: 31 })).toBe(true)
     expect(isValidBSDate({ year: 2080, month: 1, day: 32 })).toBe(false)
   })
@@ -193,7 +196,7 @@ describe('isValidBSDate', () => {
 
 describe('getDaysInBSMonth', () => {
   it('returns correct day counts for known months', () => {
-    // Baisakh 2080 = 31 days
+    // Baishakh 2080 = 31 days
     expect(getDaysInBSMonth(2080, 1)).toBe(31)
   })
 
@@ -243,17 +246,80 @@ describe('adToBS — timestamps resolve to their calendar day (#349)', () => {
 })
 
 describe('adToBS across BS 2083/2084', () => {
-  // shared-types 0.40's calendar table put 2027-04-14 in BS 2084 and
-  // drifted every date from 2027-01-14 on; the backend used the corrected table.
+  // The official BS 2083 is 365 days ([31,31,32,31,31,31,30,29,30,29,30,30],
+  // shared-types 0.109+): Chaitra 30 2083 is 13 Apr 2027 and 1 Baishakh 2084
+  // is 14 Apr 2027 (#752 CAL-1, CAL-7).
   it.each([
     ['2027-01-14', { year: 2083, month: 9, day: 30 }],
-    ['2027-04-14', { year: 2083, month: 12, day: 30 }],
-    ['2027-04-15', { year: 2084, month: 1, day: 1 }],
+    ['2027-04-13', { year: 2083, month: 12, day: 30 }],
+    ['2027-04-14', { year: 2084, month: 1, day: 1 }],
+    ['2027-04-15', { year: 2084, month: 1, day: 2 }],
   ])('%s', (ad, bs) => {
     expect(adToBS(ad)).toEqual(bs)
   })
 
   it('round-trips with bsToAD', () => {
     expect(adToBS(bsToAD({ year: 2083, month: 12, day: 30 }))).toEqual({ year: 2083, month: 12, day: 30 })
+  })
+})
+
+describe('official BS 2083 anchors (#752 CAL-1, CAL-7)', () => {
+  it.each([
+    [{ year: 2083, month: 1, day: 1 }, '2026-04-14'],
+    [{ year: 2083, month: 8, day: 1 }, '2026-11-17'],
+    [{ year: 2083, month: 8, day: 18 }, '2026-12-04'],
+    [{ year: 2083, month: 12, day: 30 }, '2027-04-13'],
+    [{ year: 2084, month: 1, day: 1 }, '2027-04-14'],
+  ])('BS %o is AD %s, both ways', (bs, ad) => {
+    expect(adToBS(ad)).toEqual(bs)
+    const back = bsToAD(bs)
+    expect(back.getFullYear()).toBe(Number(ad.slice(0, 4)))
+    expect(back.getMonth() + 1).toBe(Number(ad.slice(5, 7)))
+    expect(back.getDate()).toBe(Number(ad.slice(8, 10)))
+  })
+
+  it('makes BS 2083 365 days long, Mangsir and Magh 29 days', () => {
+    expect(getDaysInBSMonth(2083, 8)).toBe(29)
+    expect(getDaysInBSMonth(2083, 10)).toBe(29)
+    const total = Array.from({ length: 12 }, (_, i) => getDaysInBSMonth(2083, i + 1)).reduce((a, b) => a + b, 0)
+    expect(total).toBe(365)
+  })
+})
+
+describe('a timestamp names the school day, whatever the device zone (#752 CAL-6)', () => {
+  // 21:00 on Thursday 3 December in Chicago (UTC−6) is 08:45 on Friday 4 December in Kathmandu.
+  const INSTANT = '2026-12-04T03:00:00Z'
+  const originalTz = process.env.TZ
+
+  afterEach(() => {
+    process.env.TZ = originalTz
+    resetSchoolContext()
+  })
+
+  const read = (deviceZone: string) => {
+    process.env.TZ = deviceZone
+    return {
+      explicit: adToBS(INSTANT, 'Asia/Kathmandu'),
+      workspace: (() => {
+        broadcastSchoolChange('s1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+        return adToBS(INSTANT)
+      })(),
+      string: toBSString(INSTANT),
+    }
+  }
+
+  it('reads 18 Mangsir 2083 with the device in UTC−6 and in Asia/Kathmandu: 0-day drift', () => {
+    const chicago = read('America/Chicago')
+    const kathmandu = read('Asia/Kathmandu')
+    expect(chicago.explicit).toEqual({ year: 2083, month: 8, day: 18 })
+    expect(chicago.workspace).toEqual({ year: 2083, month: 8, day: 18 })
+    expect(chicago.string).toBe('2083/08/18')
+    expect(kathmandu).toEqual(chicago)
+  })
+
+  it('leaves a date-only value and a local Date on their own day', () => {
+    process.env.TZ = 'America/Chicago'
+    expect(adToBS('2026-12-04', 'Asia/Kathmandu')).toEqual({ year: 2083, month: 8, day: 18 })
+    expect(adToBS(new Date(2026, 11, 4), 'Asia/Kathmandu')).toEqual({ year: 2083, month: 8, day: 18 })
   })
 })

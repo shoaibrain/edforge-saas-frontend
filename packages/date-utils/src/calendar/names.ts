@@ -1,12 +1,15 @@
 /**
  * The one table of Bikram Sambat month and weekday names (decision C-D1):
- * common usage, as parents read it daily (Baisakh; ne असोज, पुष, फागुन). Short
- * Nepali weekday headers drop "बार". Formal spellings stay with the shared-types
- * names, for government exports only.
+ * common usage, as parents read it daily (ne असोज, पुष, फागुन). The English
+ * spellings match the shared-types names ("Baishakh", "Ashadh"), so one page
+ * never spells a month two ways (#752 CAL-11). Short English labels keep
+ * Ashadh and Ashwin apart ("Asa", "Asw"). Short Nepali weekday headers drop
+ * "बार". Formal Nepali spellings stay with the shared-types names, for
+ * government exports only.
  */
 
 export const BS_MONTH_NAMES_EN: readonly string[] = [
-  'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin',
+  'Baishakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin',
   'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra',
 ]
 

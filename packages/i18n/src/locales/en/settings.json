@@ -734,7 +734,7 @@
       "createTitle": "Create Academic Year",
       "editTitle": "Edit Academic Year",
       "viewTitle": "View Academic Year",
-      "bsPlaceholder": "e.g., 2082-2083",
+      "bsPlaceholder": "e.g., 2083",
       "adPlaceholder": "e.g., 2025-2026",
       "planningNoticePrefix": "The academic year will be created in \"Planning\" status with no sessions yet. Open the next step",
       "planningNoticeSuffix": "to define your terms — pick a template or create them individually, then activate the year.",

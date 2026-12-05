@@ -14,7 +14,7 @@ import {
   getBsMonthDays,
   isBsYearSupported,
 } from '@aibrains/shared-types'
-import { bsMonthName, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
 import { focusRingInset } from '../utils'
 
 interface BsDatePickerProps {
@@ -53,12 +53,27 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
   }, [viewYear, viewMonth])
 
   // First day of BS month in Gregorian → get day of week
+  // Read in UTC: `new Date('2026-11-17').getDay()` is the day before west of UTC (#752 CAL-6).
   const firstDayOfWeek = useMemo(() => {
     try {
       const iso = bsToGregorian(viewYear, viewMonth, 1)
-      return new Date(iso).getDay() // 0=Sun
+      return new Date(`${iso}T00:00:00Z`).getUTCDay() // 0=Sun
     } catch { return 0 }
   }, [viewYear, viewMonth])
+
+  // The AD months the viewed BS month spans: Chaitra 2083 is "Mar – Apr 2027", not "~2026" (#752 CAL-7).
+  const adSpan = useMemo(() => {
+    try {
+      const first = bsToGregorian(viewYear, viewMonth, 1)
+      const last = bsToGregorian(viewYear, viewMonth, getBsMonthDays(viewYear, viewMonth))
+      const [fy, fm] = first.split('-').map(Number)
+      const [ly, lm] = last.split('-').map(Number)
+      const text = fy === ly
+        ? `${adMonthShort(fm, bsLocale)} – ${adMonthShort(lm, bsLocale)} ${fy}`
+        : `${adMonthShort(fm, bsLocale)} ${fy} – ${adMonthShort(lm, bsLocale)} ${ly}`
+      return localDigits(text, bsLocale)
+    } catch { return '' }
+  }, [viewYear, viewMonth, bsLocale])
 
   /** A day outside minDate…maxDate cannot be picked. */
   const isOutOfRange = useCallback((day: number) => {
@@ -144,7 +159,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
             {bsMonthName(viewMonth, bsLocale)}
           </div>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
-            ~{viewYear - 57} AD
+            {adSpan}
           </div>
         </div>
         <button

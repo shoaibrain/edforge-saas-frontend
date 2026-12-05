@@ -18,7 +18,7 @@ import { useAcademicYears, useFeeStructureVersions, useFeeStructures, useSchoolA
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { calendarKind, dayLabel, monthName, yearMonths } from '../../../lib/finance'
+import { calendarKind, dayLabel, monthName, monthShort, yearMonths } from '../../../lib/finance'
 import { backendPending } from '../../../lib/backend-pending'
 import { sanitizeAmountInput } from '../../../utils/amount'
 import { monthStarts, priceBlock, priceEffect, startOptions } from './price-change-model'
@@ -126,7 +126,7 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
                 {months.map((m, i) => (
                   <span key={`${m.year}-${m.month}`} className="flex flex-col items-center gap-0.5 text-xs text-[rgb(var(--text-tertiary))]">
                     <i className={cn('block h-5 w-full rounded-sm', i < start.index ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-violet))]', starts[i] <= today && 'opacity-45')} />
-                    {monthName(m, kind, lang).slice(0, 3)}
+                    {lang === 'en' ? monthShort(m, kind, 'en') : monthName(m, kind, lang).slice(0, 3)}
                   </span>
                 ))}
               </span>

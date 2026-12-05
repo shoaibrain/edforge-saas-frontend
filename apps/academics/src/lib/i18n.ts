@@ -5,6 +5,7 @@ import {
   type LocaleCode,
 } from '@edforge/i18n'
 import enAcademics from '@edforge/i18n/locales/en/academics.json'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { isIsoDay, localDigits } from '@edforge/date-utils'
 import { useIsPhonePortrait, type DataTableExportFormat, type DataTableLabels } from '@edforge/ui'
 import type { AttendanceStatus } from '../services/academics.service'
@@ -20,6 +21,21 @@ const ATTENDANCE_STATUS_LABEL_FALLBACKS: Record<AttendanceStatus, string> = {
   remote: 'Remote',
   half_day: 'Half Day',
   early_departure: 'Early Dep.',
+}
+
+/**
+ * The workspace time zone the shell broadcasts, read when a date is formatted. Undefined when it is
+ * not known yet or the runtime does not know the zone: the viewer's zone stands in rather than throwing.
+ */
+function workspaceZone(): string | undefined {
+  try {
+    const timeZone = getSchoolContext().resolvedSettings?.timezone
+    if (!timeZone) return undefined
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return timeZone
+  } catch {
+    return undefined
+  }
 }
 
 function humanizeEnum(value: string): string {
@@ -101,7 +117,10 @@ export function useAcademicsI18n() {
       if (isIsoDay(value)) return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))
       const date = value instanceof Date ? value : new Date(value)
       if (Number.isNaN(date.getTime())) return DATE_FALLBACK
-      return new Intl.DateTimeFormat(locale, options).format(date)
+      // A timestamp is an instant: name its day (and time) in the school's zone, the
+      // zone the header's "today" uses, not the viewer's (#752 CAL-6).
+      const timeZone = workspaceZone()
+      return new Intl.DateTimeFormat(locale, { ...(timeZone ? { timeZone } : {}), ...options }).format(date)
     },
     [locale],
   )

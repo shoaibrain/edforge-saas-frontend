@@ -19,7 +19,7 @@ describe('monthsPeriod', () => {
   it("ends a year's range on the year's last day, as the server's `to` is inclusive", () => {
     const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
     const months = Array.from({ length: 12 }, (_, i) => ({ year: 2083, month: i + 1 }))
-    expect(monthsPeriod(months, 'bs')?.to).toBe('2027-04-14')
+    expect(monthsPeriod(months, 'bs')?.to).toBe('2027-04-13')
     expect(monthsPeriod(months, 'bs', year)).toEqual({ from: '2026-04-14', to: '2027-04-13' })
   })
 
@@ -27,6 +27,7 @@ describe('monthsPeriod', () => {
     const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
     expect(monthsPeriod([{ year: 2083, month: 12 }], 'bs', year)).toEqual({ from: bsToGregorian(2083, 12, 1), to: '2027-04-13' })
     expect(monthsPeriod([{ year: 2083, month: 8 }], 'bs', year)).toEqual(monthsPeriod([{ year: 2083, month: 8 }], 'bs'))
+    expect(monthsPeriod([{ year: 2083, month: 12 }], 'bs', { ...year, endDate: '2027-04-10' })?.to).toBe('2027-04-10')
   })
 })
 

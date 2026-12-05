@@ -19,7 +19,7 @@ import PaymentGatewaysPage from '../payment-gateways'
 describe('Payment gateways header', () => {
   it("shows the school's today in its calendar, not DD/MM AD", () => {
     render(<PaymentGatewaysPage />)
-    expect(screen.getByText('Tuesday, 9 Mangsir 2083 · Nov 24')).toBeInTheDocument()
+    expect(screen.getByText('Tuesday, 8 Mangsir 2083 · Nov 24')).toBeInTheDocument()
     expect(screen.queryByText('24/11/2026')).not.toBeInTheDocument()
   })
 })

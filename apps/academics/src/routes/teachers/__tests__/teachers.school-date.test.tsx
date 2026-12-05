@@ -34,6 +34,6 @@ describe('Teachers header', () => {
         <TeachersModule />
       </QueryClientProvider>,
     )
-    expect(screen.getByText('Tuesday, 9 Mangsir 2083 · Nov 24')).toBeInTheDocument()
+    expect(screen.getByText('Tuesday, 8 Mangsir 2083 · Nov 24')).toBeInTheDocument()
   })
 })

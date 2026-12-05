@@ -2,7 +2,7 @@
  * Bikram Sambat (BS) academic year utility.
  *
  * The BS calendar is ~56.7 years ahead of Gregorian.
- * The Nepali new year falls around mid-April (Baisakh 1),
+ * The Nepali new year falls around mid-April (Baishakh 1),
  * so before April we are still in the previous BS year.
  */
 

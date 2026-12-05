@@ -24,12 +24,12 @@
  */
 
 import {
-  gregorianToBs,
   bsToGregorian,
   getBsMonthDays,
 } from '@aibrains/shared-types'
 
 import { BS_MONTH_NAMES_EN } from './calendar/names'
+import { bsOf, schoolDayOf } from './school-date'
 import type { BSDate } from './types'
 
 // ============================================================================
@@ -71,40 +71,35 @@ function safeGetBsMonthDays(year: number, month: number): number {
  * The calendar day to convert, as `YYYY-MM-DD`.
  *
  * A caller may hand this a date-only string, a `Date`, or a full timestamp.
- * The timestamp case used to be broken: the value was passed through
- * unchanged and then had `T12:00:00` appended, producing nonsense like
- * `2026-09-06T13:05:05.566ZT12:00:00`. `gregorianToBs` threw on it and the
- * conversion failed — so an invoice created today showed a Bikram Sambat
- * date 83 years out, beside a correct AD date. Timestamps now resolve to
- * their LOCAL calendar day, which is the day the AD date rendered next to
- * them shows.
+ * - A date-only string is a calendar day and is used as is.
+ * - A `Date` is a calendar day built from local components (`new Date(2026,
+ *   10, 24)`, `bsToAD()`), so its local day is used.
+ * - A timestamp is an instant: it names the day it falls on in the school's
+ *   time zone (`schoolDayOf`), the same day the header's "today" uses — not
+ *   the viewer's device day (#752 CAL-6). `timeZone` defaults to the
+ *   workspace zone; a UTC-midnight timestamp keeps its date.
  */
-function toIsoDay(adDate: Date | string): string {
+function toIsoDay(adDate: Date | string, timeZone?: string | null): string {
   if (typeof adDate !== 'string') return dateToIsoLocal(adDate)
   if (/^\d{4}-\d{2}-\d{2}$/.test(adDate)) return adDate
-  const parsed = new Date(adDate)
-  return Number.isNaN(parsed.getTime()) ? adDate : dateToIsoLocal(parsed)
+  return schoolDayOf(adDate, timeZone) ?? adDate
 }
 
 /**
  * Convert an AD (Gregorian) date to Bikram Sambat.
  *
  * Returns `null` for a date outside the supported BS range (BS 2000–2090,
- * AD 1943-04-14..2034-04-14) or an unparseable input. It never invents a
+ * AD 1943-04-14..2034-04-13) or an unparseable input. It never invents a
  * BS date: a clamp to BS 2000/01/01 once showed mis-typed agreement dates
  * as a plausible-looking day 83 years earlier.
+ *
+ * A timestamp is read in `timeZone` (default: the workspace's), see `toIsoDay`.
  */
-export function adToBS(adDate: Date | string): BSDate | null {
-  const isoString = toIsoDay(adDate)
-
-  // `+ 'T12:00:00'` keeps the parsed Date safely mid-day in every real
-  // timezone, so shared-types' local-component read returns the intended
-  // calendar day (not an off-by-one).
-  try {
-    return gregorianToBs(`${isoString}T12:00:00`)
-  } catch {
-    return null
-  }
+export function adToBS(adDate: Date | string, timeZone?: string | null): BSDate | null {
+  // `bsOf` counts the day in UTC over the shared-types table, so the result
+  // never depends on the device's zone (shared-types' own `gregorianToBs`
+  // reads local components of a load-time epoch).
+  return bsOf(toIsoDay(adDate, timeZone))
 }
 
 // ============================================================================

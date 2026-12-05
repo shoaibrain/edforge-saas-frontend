@@ -92,7 +92,7 @@ describe('access timeline lines', () => {
       ['Global role changed to Organization admin', 'violet'],
     ])
     expect(items[2].detail).toBe('Reason: Left the school')
-    expect(items[0].when).toBe('9 Mangsir 2083 · Nov 24, 2026')
+    expect(items[0].when).toBe('8 Mangsir 2083 · Nov 24, 2026')
     expect(items[0].kind).toBe('audit')
   })
 
@@ -151,7 +151,7 @@ describe('access timeline lines', () => {
     )
     expect(items.map((i) => [i.title, i.detail])).toEqual([
       ['Employment status changed to On leave', 'Reason: Maternity leave'],
-      ['Employment status change to Resigned scheduled for 16 Mangsir 2083', undefined],
+      ['Employment status change to Resigned scheduled for 15 Mangsir 2083', undefined],
       ['Staff record archived', undefined],
       ['Sign-in email changed', undefined],
     ])

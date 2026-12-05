@@ -4,9 +4,22 @@ import { useTranslation } from '@edforge/i18n'
 import { AlertCircle, Lock } from 'lucide-react'
 import type { UpdateAcademicYearDto } from '@aibrains/shared-types'
 import { DateInput, Field, Input } from '@edforge/ui'
+import { addIsoDays, bsOf } from '@edforge/date-utils'
 import { FirstYearFreezeNote } from '@/components/settings/academic-setup/FirstYearFreezeNote'
 import type { CreateAcademicYearWithTerms } from './shared'
 import { yearName } from './shared'
+
+/**
+ * The name a new year gets from its dates, in the school's calendar: "2083" for a Bikram Sambat
+ * year from 1 Baishakh to 30 Chaitra, "2026-2027" for a Gregorian one across two years (#752 CAL-4).
+ * Read from the date strings, never through the viewer's time zone.
+ */
+export function defaultYearName(startDate: string, endDate: string, calendarSystem: string): string {
+  const yearOf = (day: string) => (calendarSystem === 'bikram_sambat' ? bsOf(day.slice(0, 10))?.year : undefined) ?? Number(day.slice(0, 4))
+  const sy = yearOf(startDate)
+  const ey = yearOf(endDate)
+  return sy === ey ? `${sy}` : `${sy}-${ey}`
+}
 
 // ============================================================================
 // CREATE ACADEMIC YEAR MODAL
@@ -55,15 +68,11 @@ export function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, 
                 value={startDate}
                 onChange={(iso: string) => {
                   setStartDate(iso)
-                  if (iso && endDate) {
-                    try {
-                      const sy = new Date(iso).getFullYear()
-                      const ey = new Date(endDate).getFullYear()
-                      setName(sy === ey ? `${sy}` : `${sy}-${ey}`)
-                    } catch { /* ignore */ }
-                  }
+                  if (iso && endDate) setName(defaultYearName(iso, endDate, calendarSystem))
                 }}
                 calendarSystem={calendarSystem}
+                // With the end chosen first, open about a year before it (#752 CAL-13).
+                today={endDate ? addIsoDays(endDate, -364) : undefined}
                 className="w-full"
               />
             </div>
@@ -73,15 +82,11 @@ export function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, 
                 value={endDate}
                 onChange={(iso: string) => {
                   setEndDate(iso)
-                  if (startDate && iso) {
-                    try {
-                      const sy = new Date(startDate).getFullYear()
-                      const ey = new Date(iso).getFullYear()
-                      setName(sy === ey ? `${sy}` : `${sy}-${ey}`)
-                    } catch { /* ignore */ }
-                  }
+                  if (startDate && iso) setName(defaultYearName(startDate, iso, calendarSystem))
                 }}
                 calendarSystem={calendarSystem}
+                // Open where a year from the chosen start ends, not on this month (#752 CAL-13).
+                today={startDate ? addIsoDays(startDate, 364) : undefined}
                 className="w-full"
               />
             </div>
@@ -200,6 +205,7 @@ export function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoadi
                 value={endDate}
                 onChange={(iso: string) => setEndDate(iso)}
                 calendarSystem={calendarSystem}
+                today={startDate ? addIsoDays(startDate, 364) : undefined}
                 disabled={!canEdit}
                 className="w-full"
               />

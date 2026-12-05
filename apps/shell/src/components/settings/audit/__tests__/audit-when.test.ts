@@ -17,13 +17,13 @@ afterEach(() => resetSchoolContext())
 
 describe('auditWhen', () => {
   it('reads Bikram Sambat first, then the Gregorian date and the school time', () => {
-    expect(auditWhen(AT, { language: 'en', timeZone: 'Asia/Kathmandu' })).toBe('9 Mangsir 2083 · Nov 24, 2026 · 8:55 AM')
+    expect(auditWhen(AT, { language: 'en', timeZone: 'Asia/Kathmandu' })).toBe('8 Mangsir 2083 · Nov 24, 2026 · 8:55 AM')
   })
 
   it('writes every part in Nepali digits for a Nepali language code, regional or not', () => {
     for (const language of ['ne', 'ne-NP']) {
       const when = auditWhen(AT, { language, timeZone: 'Asia/Kathmandu' })
-      expect(when.startsWith('९ मंसिर २०८३ · ')).toBe(true)
+      expect(when.startsWith('८ मंसिर २०८३ · ')).toBe(true)
       expect(when).toContain('८:५५')
       expect(when).not.toMatch(/[0-9]/)
     }

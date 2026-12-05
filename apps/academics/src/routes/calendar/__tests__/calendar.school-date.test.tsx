@@ -33,9 +33,9 @@ describe('Academic calendar dates', () => {
   it('shows a year in Bikram Sambat with the Gregorian range second, and the school today', () => {
     broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
     render(<CalendarModule />)
-    expect(screen.getByText('1 Baishakh 2083 – 29 Chaitra 2083')).toBeInTheDocument()
+    expect(screen.getByText('1 Baishakh 2083 – 30 Chaitra 2083')).toBeInTheDocument()
     expect(screen.getByText('Apr 14, 2026 – Apr 13, 2027')).toBeInTheDocument()
-    expect(screen.getByText('Tuesday, 9 Mangsir 2083 · Nov 24')).toBeInTheDocument()
+    expect(screen.getByText('Tuesday, 8 Mangsir 2083 · Nov 24')).toBeInTheDocument()
   })
 
   it('shows a Gregorian school its own calendar', () => {

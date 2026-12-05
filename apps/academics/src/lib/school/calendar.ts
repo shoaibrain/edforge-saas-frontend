@@ -2,7 +2,7 @@
  * The school's months: the months of its own calendar (Bikram Sambat or
  * Gregorian) that an academic year spans, each with its AD start and end.
  * The monthly attendance report and the year switcher read these, so a BS
- * school sees Baisakh to Chaitra and a Gregorian school sees its own months.
+ * school sees Baishakh to Chaitra and a Gregorian school sees its own months.
  */
 import { addIsoDays, bsOf, bsRange, getDaysInBSMonth } from '@edforge/date-utils'
 

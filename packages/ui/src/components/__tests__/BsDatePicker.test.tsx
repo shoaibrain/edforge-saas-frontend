@@ -38,14 +38,25 @@ describe('BsDatePicker', () => {
   })
 })
 
+describe('BsDatePicker AD hint (#752 CAL-7)', () => {
+  it('names the AD months a BS month spans: Chaitra 2083 is Mar – Apr 2027', () => {
+    render(<BsDatePicker onChange={vi.fn()} today="2027-04-13" />)
+    expect(screen.getByText('Mar – Apr 2027')).toBeTruthy()
+    expect(screen.queryByText(/~2026/)).toBeNull()
+    cleanup()
+    render(<BsDatePicker onChange={vi.fn()} today="2026-12-20" />)
+    expect(screen.getByText('Dec 2026 – Jan 2027')).toBeTruthy()
+  })
+})
+
 describe('DateInput on Bikram Sambat', () => {
   it('shows the picked day first, then the month and year', () => {
     render(<DateInput value="2026-11-24" onChange={vi.fn()} calendarSystem="bikram_sambat" label="From" />)
-    expect(screen.getByText('9 Mangsir 2083')).toBeTruthy()
+    expect(screen.getByText('8 Mangsir 2083')).toBeTruthy()
   })
 
   it('names a compact field with the day-first date', () => {
     render(<DateInput value="2026-11-24" onChange={vi.fn()} calendarSystem="bikram_sambat" label="From" compact />)
-    expect(screen.getByRole('button', { name: 'From: 9 Mangsir 2083' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'From: 8 Mangsir 2083' })).toBeTruthy()
   })
 })

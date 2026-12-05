@@ -14,7 +14,7 @@ import type { CalendarMark, CalendarTerm } from '../types'
 const TODAY = '2026-11-28' // 13 Mangsir 2083
 const START = '2026-04-14' // 1 Baishakh 2083
 const END = '2027-04-13' // 30 Chaitra 2083
-const BS_MONTHS = ['Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra']
+const BS_MONTHS = ['Baishakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra']
 
 const terms: CalendarTerm[] = [
   { id: 't1', name: 'Term 1', start: '2026-04-20', end: '2026-11-30', color: 'teal', exams: [{ start: '2026-11-23', end: '2026-11-27', name: 'Midterm' }] },
@@ -78,7 +78,7 @@ describe('YearStrip', () => {
       ['Chaitra 2083', 'Term 2'].join(' · '),
     )
     // Baishakh 2083 starts before Term 1: still in a term for part of it.
-    expect(within(monthItem('2083-01')).getByRole('button').getAttribute('aria-label')).toBe('Baisakh 2083 · Term 1')
+    expect(within(monthItem('2083-01')).getByRole('button').getAttribute('aria-label')).toBe('Baishakh 2083 · Term 1')
   })
 
   it('says when a month has no term', () => {

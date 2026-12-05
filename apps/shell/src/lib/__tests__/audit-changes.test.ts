@@ -62,8 +62,8 @@ describe('labels and values', () => {
   })
 
   it('shows dates in the school calendar', () => {
-    expect(value('effectiveDate', '2026-12-01')).toBe('16 Mangsir 2083')
-    expect(value('archivedAt', '2026-11-24T06:00:00.000Z')).toBe('9 Mangsir 2083')
+    expect(value('effectiveDate', '2026-12-01')).toBe('15 Mangsir 2083')
+    expect(value('archivedAt', '2026-11-24T06:00:00.000Z')).toBe('8 Mangsir 2083')
   })
 
   it('writes nested records as label and value pairs, leaving internal ids out', () => {
