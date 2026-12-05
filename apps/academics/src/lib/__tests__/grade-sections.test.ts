@@ -37,6 +37,31 @@ describe('sectionLetter', () => {
   it('does not split a two-digit grade', () => {
     expect(sectionLetter('10A', '1')).toBe('10A')
   })
+
+  // The grade's display names, as the curriculum labels give them in en and ne.
+  const NAMES: Record<string, string[]> = { NUR: ['Nursery', 'नर्सरी'], LKG: ['Lower KG', 'एलकेजी'], UKG: ['Upper KG', 'युकेजी'] }
+  it.each([
+    ['Nursery A', 'NUR', 'A'],
+    ['NUR A', 'NUR', 'A'],
+    ['नर्सरी A', 'NUR', 'A'],
+    ['Lower KG B', 'LKG', 'B'],
+    ['LKG B', 'LKG', 'B'],
+    ['एलकेजी B', 'LKG', 'B'],
+    ['Upper KG - A', 'UKG', 'A'],
+    ['UKG Section A', 'UKG', 'A'],
+    ['युकेजी A', 'UKG', 'A'],
+  ])('a pre-primary section written with the grade’s name or code: %s in %s → %s', (identifier, grade, letter) => {
+    expect(sectionLetter(identifier, grade, '', NAMES[grade])).toBe(letter)
+  })
+
+  it('puts a section written with the grade’s name and one written with its code together', () => {
+    const out = gradeSections(
+      [row({ id: 'n1', grade: 'NUR', identifier: 'Nursery A', subject: 'English' }), row({ id: 'n2', grade: 'NUR', identifier: 'NUR A', subject: 'Maths' })],
+      rank,
+      (g) => NAMES[g] ?? [],
+    )
+    expect(out.map((s) => [s.key, s.classroomIds])).toEqual([['NUR|A', ['n1', 'n2']]])
+  })
 })
 
 describe('dayState', () => {

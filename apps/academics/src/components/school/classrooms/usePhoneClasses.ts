@@ -33,6 +33,8 @@ import { DAY_IDS } from '../../../lib/classroom-rules'
 import { gradeSections, type ClassroomRow, type GradeSection } from '../../../lib/grade-sections'
 import type { Meeting } from '../../../lib/teacher-classes'
 import type { SectionWave1 } from '../../../types/wave1'
+import { englishText, useAcademicsI18n } from '../../../lib/i18n'
+import { gradeName } from '../curriculum/labels'
 
 export interface PhoneClassRow extends ClassroomRow {
   room: string | null
@@ -70,6 +72,7 @@ export interface PhoneClasses {
 }
 
 export function usePhoneClasses(): PhoneClasses {
+  const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const timeZone = getSchoolContext().resolvedSettings?.timezone
   const today = schoolToday(timeZone)
@@ -128,10 +131,16 @@ export function usePhoneClasses(): PhoneClasses {
   }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay, dayNumbers])
 
   const grades = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
+  // A grade's names as the Curriculum labels show them, in English, in Nepali once its strings are loaded, and in the active language.
+  const gradeNames = useMemo(() => {
+    const nepali = i18n.hasResourceBundle('ne', 'academics') ? i18n.getFixedT('ne', 'academics') : null
+    const translators = [t, englishText, ...(nepali ? [(key: string, o?: Record<string, unknown>) => String(nepali(key, o as never))] : [])]
+    return (grade: string) => [...new Set(translators.map((tr) => gradeName(grade, tr)))].filter((name) => name !== grade)
+  }, [t, i18n])
   const sections = useMemo(() => {
     const rank = new Map(grades.map((g, i) => [g, i]))
-    return gradeSections(rows, (g) => rank.get(g) ?? Number.MAX_SAFE_INTEGER)
-  }, [rows, grades])
+    return gradeSections(rows, (g) => rank.get(g) ?? Number.MAX_SAFE_INTEGER, gradeNames)
+  }, [rows, grades, gradeNames])
 
   return {
     schoolId,

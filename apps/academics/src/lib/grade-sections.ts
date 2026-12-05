@@ -82,18 +82,23 @@ const SEPARATORS = /^[\s\-_./:·]+/
 /**
  * The section's letter from a classroom's identifier, without its grade:
  * "7B" → "B", "UKG Section B" → "B", "5 A" → "A", "A" → "A", "10" → "".
- * The course name is dropped too when the school wrote it in ("Science 7 A").
+ * The course name is dropped too when the school wrote it in ("Science 7 A"),
+ * and so is the grade's name in any language it is shown in (`gradeNames`:
+ * "Nursery A" and "नर्सरी A" under NUR → "A", as "NUR A" is).
  */
-export function sectionLetter(identifier: string, grade: string, subject = ''): string {
+export function sectionLetter(identifier: string, grade: string, subject = '', gradeNames: readonly string[] = []): string {
   let s = identifier.replace(QUOTES, ' ').trim()
-  const strip = (prefix: string) => {
-    if (!prefix || !s.toUpperCase().startsWith(prefix.toUpperCase())) return
+  const strip = (prefix: string): boolean => {
+    if (!prefix || !s.toUpperCase().startsWith(prefix.toUpperCase())) return false
     const rest = s.slice(prefix.length)
     // "10" is not grade "1" with section "0".
-    if (/\d$/.test(prefix) && /^\d/.test(rest)) return
+    if (/\d$/.test(prefix) && /^\d/.test(rest)) return false
     s = rest.replace(SEPARATORS, '')
+    return true
   }
   strip(subject.trim())
+  // The longest name first, so "Lower KG" goes before a name it starts with.
+  for (const name of [...gradeNames].sort((a, b) => b.length - a.length)) if (strip(name.trim())) break
   s = s.replace(/^(grade|class)\b[\s.:-]*/i, '')
   strip(grade.trim())
   s = s.replace(/^(section|sec)\b[\s.:-]*/i, '')
@@ -110,11 +115,13 @@ export function dayState(recorded: number | null, due: boolean): DayState {
 /**
  * The grade sections of a year's classrooms, in grade order (`gradeRank`),
  * then by letter. A classroom whose course has no grade stands alone.
+ * `gradeNames` gives a grade's display names, so a section written with the
+ * grade's name joins the one written with its code.
  */
-export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: string) => number): GradeSection[] {
+export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: string) => number, gradeNames: (grade: string) => readonly string[] = () => []): GradeSection[] {
   const groups = new Map<string, { grade: string; letter: string; rows: ClassroomRow[] }>()
   for (const r of rows) {
-    const letter = r.grade ? sectionLetter(r.identifier, r.grade, r.subject) : ''
+    const letter = r.grade ? sectionLetter(r.identifier, r.grade, r.subject, gradeNames(r.grade)) : ''
     const key = r.grade ? `${r.grade}|${letter}` : `?|${r.id}`
     const group = groups.get(key) ?? { grade: r.grade, letter, rows: [] }
     group.rows.push(r)
