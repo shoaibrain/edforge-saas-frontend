@@ -2,15 +2,15 @@
  * Phone chrome channel (#717 plan §1.3, constraint C1).
  *
  * A page tells the shell which kind of screen it is: a root (the shell header
- * shows its caption, large title and one trailing action) or a pushed screen
+ * shows its large title; on its side, one trailing action) or a pushed screen
  * (the page draws its own bar and the shell header hides), and whether the tab
  * bar hides. `MobilePageFrame` publishes while it is mounted; the shell's
  * `AppShell` and `PhoneHeader` read the top of the stack. A stack, so a frame
  * nested in another, or the next page's frame mounting before the last one
  * unmounts, hands back the value under it when it goes.
  *
- * The shell also registers the element its root header keeps for the page's
- * trailing action, so the page can portal into it.
+ * The shell also registers the element its landscape root header keeps for
+ * the page's trailing action, so the page can portal into it.
  *
  * A pushed screen also declares its primary action and at most one secondary
  * here (#756 §4.2), so the dock can show them without knowing the screen. A
@@ -37,8 +37,6 @@ export interface PhoneChrome {
   /** Absent: the shell keeps its own header for the route, as before C1. */
   chrome?: PhoneChromeKind
   title: string
-  /** The root header's line above the title: "Hillside School · year 2083". */
-  caption?: string
   hideTabBar: boolean
   /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
   accessory?: boolean
@@ -84,7 +82,6 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
   return (
     a.chrome === b.chrome &&
     a.title === b.title &&
-    a.caption === b.caption &&
     a.hideTabBar === b.hideTabBar &&
     (a.accessory ?? false) === (b.accessory ?? false) &&
     sameAction(a.primaryAction, b.primaryAction) &&
@@ -126,7 +123,7 @@ export function subscribePhoneChrome(listener: () => void): () => void {
   }
 }
 
-/** The shell's root header registers its trailing slot here (null when it goes). */
+/** The shell's landscape root header registers its trailing slot here (null when it goes). */
 export function setPhoneChromeSlot(slot: HTMLElement | null): void {
   if (store().slot === slot) return
   store().slot = slot

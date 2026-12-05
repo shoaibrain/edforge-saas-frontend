@@ -10,7 +10,8 @@ import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
-import { CRAYON_FILL, type CrayonHue } from './tones'
+import { IconChip } from './IconChip'
+import type { CrayonHue } from './tones'
 
 // ---------------------------------------------------------------------------
 // GroupedList
@@ -215,17 +216,7 @@ export function ListRow({
         )}
       >
         {Icon && iconTone ? (
-          <span
-            aria-hidden="true"
-            data-tone={iconTone}
-            className={cn(
-              /* allow-hardcoded-color: white icon on the saturated crayon chip in both themes, as AreaTile */
-              'grid h-7.5 w-7.5 flex-none place-items-center rounded-lg text-white',
-              CRAYON_FILL[iconTone],
-            )}
-          >
-            <Icon strokeWidth={2.2} className="h-4 w-4" />
-          </span>
+          <IconChip icon={Icon} tone={iconTone} />
         ) : Icon ? (
           <span
             aria-hidden="true"

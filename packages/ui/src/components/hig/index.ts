@@ -9,6 +9,7 @@ export {
   type ListRowProps,
   type PressableProps,
 } from './GroupedList'
+export { IconChip, type IconChipProps } from './IconChip'
 export { MobileCardRow, MobileCardList, type MobileCardRowProps, type MobileCardListProps } from './MobileCardRow'
 export {
   StatusChoice,

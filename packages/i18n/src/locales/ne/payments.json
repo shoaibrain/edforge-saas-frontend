@@ -3643,8 +3643,6 @@
   "overviewPage": {
     "phone": {
       "title": "वित्त",
-      "caption": "{{school}} · शैक्षिक वर्ष {{year}}",
-      "captionYear": "शैक्षिक वर्ष {{year}}",
       "search": "भुक्तानी लिन विद्यार्थी खोज्नुहोस्",
       "collected": "यो वर्ष उठेको",
       "ofBilled": "{{amount}} बिल गरिएकोमध्ये",

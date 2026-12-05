@@ -1,6 +1,6 @@
 /**
- * HIG theme contract (#717 PR-A): the bottom-inset token bars read, the shell
- * hook that zeroes it above the tab bar, and the Devanagari section headers.
+ * HIG theme contract (#717 PR-A): the bottom-inset token bars read, the phone
+ * dock's motion, and the Devanagari section headers.
  */
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -11,10 +11,26 @@ const CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../co
 const squash = (s: string) => s.replace(/\s+/g, ' ')
 
 describe('HIG theme contract', () => {
-  it('gives bars the full safe-area inset unless the shell says its tab bar is visible', () => {
+  it('gives bars the full safe-area inset, since the dock floats over the content', () => {
     expect(squash(CSS)).toContain(':root { /*')
     expect(CSS).toMatch(/--content-safe-bottom:\s*var\(--safe-bottom\)/)
-    expect(squash(CSS)).toMatch(/\[data-tab-bar='visible'\] \{ --content-safe-bottom: 0px; \}/)
+    expect(CSS).not.toContain('data-tab-bar')
+  })
+
+  it('moves the dock with the spec timings and switches instantly under reduced motion (#756 §3.4)', () => {
+    const css = squash(CSS)
+    const rule = (name: string) => css.match(new RegExp(`\\.${name} \\{ transition: ([^;]*); \\}`))?.[1]
+    expect(rule('ef-dock-tab')).toBe(
+      'max-width 340ms cubic-bezier(0.2, 0.8, 0.2, 1), padding 340ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 220ms ease, background-color 200ms ease, height 300ms ease',
+    )
+    expect(rule('ef-dock-label')).toBe('max-width 340ms ease, opacity 300ms ease')
+    expect(rule('ef-dock-capsule')).toBe('transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1)')
+    expect(rule('ef-dock-account')).toBe('opacity 250ms ease, transform 300ms ease')
+    expect(css).toContain('.ef-dock-capsule[data-condensed] { transform: translateY(4px); }')
+    expect(css).toContain('.ef-dock-account[data-condensed] { opacity: 0; transform: scale(0.6); pointer-events: none; }')
+    expect(css).toContain(
+      '@media (prefers-reduced-motion: reduce) { .ef-dock-tab, .ef-dock-label, .ef-dock-capsule, .ef-dock-account { transition: none; } }',
+    )
   })
 
   it('drops uppercase and tracking from section headers in Nepali', () => {

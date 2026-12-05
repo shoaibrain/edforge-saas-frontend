@@ -78,7 +78,6 @@ export function PhoneExams() {
     <MobilePageFrame
       title={k('title')}
       chrome="root"
-      caption={ctx.yearLabel || undefined}
       state={state}
       onRetry={() => void year.refetch()}
       errorTitle={t('examModule.list.error.title')}

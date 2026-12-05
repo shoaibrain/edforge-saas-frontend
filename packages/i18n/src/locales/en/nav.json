@@ -261,7 +261,21 @@
     "finance": "Finance",
     "schools": "Schools",
     "payments": "Payments",
-    "accounts": "Accounts"
+    "accounts": "Accounts",
+    "overview": "Overview",
+    "exams": "Exams",
+    "invoices": "Invoices",
+    "staff": "Staff",
+    "leave": "Leave",
+    "attendance": "Attendance"
+  },
+  "dock": {
+    "needYou_one": "{{label}}, {{n}} needs you",
+    "needYou_other": "{{label}}, {{n}} need you",
+    "lead": "Back to Today. Press and hold to switch module",
+    "back": "Back",
+    "switcher": "Go to",
+    "sections": "{{module}} sections"
   },
   "accountSheet": {
     "title": "Your account",

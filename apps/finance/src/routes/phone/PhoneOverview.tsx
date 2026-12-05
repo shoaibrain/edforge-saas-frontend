@@ -17,7 +17,6 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { useActiveSchoolName } from '../../hooks/useActiveSchoolName'
 import { receivedOf, type OverviewSearch } from '../../lib/finance'
 import { TakePaymentLink } from '../../components/shared/TakePaymentLink'
 
@@ -30,7 +29,6 @@ export function PhoneOverview() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as OverviewSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  const schoolName = useActiveSchoolName(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -67,7 +65,6 @@ export function PhoneOverview() {
       <MobilePageFrame
         chrome="root"
         title={k('title')}
-        caption={yearLabel ? (schoolName ? k('caption', { school: schoolName, year: yearLabel }) : k('captionYear', { year: yearLabel })) : undefined}
         trailing={<TakePaymentLink label={t('overviewPage.takePayment')} />}
         accessory={<SearchBar value="" onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={k('search')} />}
         state={yearsQuery.isError ? 'error' : 'ready'}

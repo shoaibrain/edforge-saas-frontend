@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
 import LeavePage from '../../leave'
@@ -70,6 +71,15 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(screen.queryByRole('group', { name: 'Days of the month' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(h.leave).toHaveBeenCalledTimes(2)
+  })
+
+  it('is a People place, so the dock stays; recording leave is a task that hides it (#759)', () => {
+    const { unmount } = render(<LeavePage />)
+    expect(getPhoneChrome()?.hideTabBar).toBe(false)
+    unmount()
+    h.search = { rec: true }
+    render(<LeavePage />)
+    expect(getPhoneChrome()?.hideTabBar).toBe(true)
   })
 
   it('approves from the decision sheet', async () => {
