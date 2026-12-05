@@ -87,13 +87,13 @@ vi.mock('../../../../hooks/useCourses', () => ({
   }),
 }))
 // The school's day: an instructional Tuesday unless a test closes it.
-const day = vi.hoisted(() => ({ instructional: true }))
+const day = vi.hoisted(() => ({ instructional: true, sections: null as object[] | null }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
     data: {
       ...(day.instructional ? {} : { isInstructionalDay: false }),
       todaySummary: {},
-      sectionCompletion: { sections: day.instructional ? [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] : [] },
+      sectionCompletion: { sections: day.sections ?? (day.instructional ? [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] : []) },
     },
   }),
 }))
@@ -123,6 +123,7 @@ describe('Classes on an upright phone', () => {
     setPhone()
     search = {}
     day.instructional = true
+    day.sections = null
     more.rooms = []
   })
   afterEach(() => resetViewport())
@@ -232,6 +233,30 @@ describe('Classes on an upright phone', () => {
     show(TEACHER)
     await screen.findByRole('region', { name: 'Today' })
     expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+  })
+
+  it('a teacher’s class says what its section still needs when the server expects the register elsewhere or nowhere (#777 T-2)', async () => {
+    // Once a day: the overview expects no register in these classrooms, as the classroom page would still say "Not taken".
+    more.rooms = [
+      // They alone teach 10 A: its class teacher. Started at 10:00.
+      room('en-10a', 'en10', 'English 10A', 'English', '10A', ['staff-me', 'Teacher Me'], [[2, 'p1']]),
+      // 6 B: another teacher's register has marks; theirs is a subject class.
+      room('art-6b', 'c6', 'Art 6B', 'Art', 'B', ['staff-me', 'Teacher Me'], [[2, 'p1']]),
+    ]
+    day.sections = [
+      { sectionId: 'en-10a', studentCount: 30, recordedCount: 0, expected: false },
+      { sectionId: 'art-6b', studentCount: 35, recordedCount: 0, expected: false },
+      { sectionId: 'reg-6b', studentCount: 35, recordedCount: 34, expected: true },
+      { sectionId: 'math-7a', studentCount: 35, recordedCount: 0, expected: false },
+      { sectionId: 'sci-7a', studentCount: 34, recordedCount: 0, expected: false },
+    ]
+    show(TEACHER)
+    const today = await screen.findByRole('region', { name: 'Today' })
+    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('class teacher')
+    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('Not taken')
+    expect(within(today).getByRole('link', { name: /Class 6 B · Art/ })).toHaveTextContent('Taken')
+    // Not their register, and 7 A has no marks: nothing to say.
+    expect(within(today).getByRole('link', { name: /Class 7 A · Maths/ })).not.toHaveTextContent(/taken/i)
   })
 
   it('a teacher filters by When and Needs', async () => {
