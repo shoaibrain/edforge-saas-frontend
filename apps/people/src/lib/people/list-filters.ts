@@ -120,23 +120,38 @@ const comingUp = (r: LeaveRow, today: string) => (r.state === 'ok' || r.state ==
 
 /**
  * When (Away today, Coming up) · Type (the types in the month, in the school's
- * order, as the school names them) · Role (Teachers, Office, as on Staff, from
- * the roster's job for each request; each offered when some request has it),
- * so an older `job=` link keeps its narrowing as a chip.
+ * order, as the school names them, and the one an older `type=` link or an
+ * applied chip names) · Role (Teachers, Office, as on Staff, from the roster's
+ * job for each request).
+ *
+ * Role is offered for each family someone on staff is in (`staffJobs`, the
+ * roster already loaded), not only those with a request this month, so an
+ * older `job=` link always keeps its narrowing as a chip, even in a month
+ * where that family asked for nothing (#777 QA 14). Without the roster's jobs
+ * it falls back to the requests' own.
  */
 export function leaveGroups(
   t: T,
   rows: readonly LeaveRow[],
-  args: { today: string; archetype: string | null; jobOf?: (staffId: string) => string | undefined },
+  args: {
+    today: string
+    archetype: string | null
+    jobOf?: (staffId: string) => string | undefined
+    staffJobs?: readonly string[]
+    chosen?: Readonly<FilterValue>
+  },
 ): FilterGroup<LeaveRow>[] {
   const order = offeredLeaveTypes(args.archetype) as string[]
   const rank = (type: string) => (order.includes(type) ? order.indexOf(type) : order.length)
-  const types = [...new Set(rows.map((r) => r.leave.leaveType as string))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  const linked = args.chosen?.type
+  const types = [...new Set([...rows.map((r) => r.leave.leaveType as string), ...(linked === undefined ? [] : Array.isArray(linked) ? linked : [linked])])].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+  )
   const role = (r: LeaveRow) => {
     const job = args.jobOf?.(r.leave.staffId)
     return job ? roleOf(job) : undefined
   }
-  const roles = ROLES.filter((o) => rows.some((r) => role(r) === o))
+  const roles = ROLES.filter((o) => (args.staffJobs?.length ? args.staffJobs.some((job) => roleOf(job) === o) : rows.some((r) => role(r) === o)))
   return [
     {
       id: 'when',
@@ -150,7 +165,7 @@ export function leaveGroups(
     {
       id: 'type',
       label: t('phoneLists.leave.type'),
-      options: types.length > 1 ? types.map((type) => ({ value: type, label: t(leaveTypeKey(type, args.archetype)) })) : [],
+      options: types.map((type) => ({ value: type, label: t(leaveTypeKey(type, args.archetype)) })),
       match: (r, type) => r.leave.leaveType === type,
     },
     {

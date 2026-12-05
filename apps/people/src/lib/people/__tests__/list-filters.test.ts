@@ -97,6 +97,15 @@ describe('Leave', () => {
     expect(leaveFilters({ f: 'away' }, {})).toEqual({ when: ['away'] })
     expect(leaveFilters({ f: 'wait', type: 'sick' }, {})).toEqual({ type: ['sick'] })
     expect(leaveFilters({ f: 'away', filters: 'type:sick' }, { type: ['sick'] })).toEqual({ type: ['sick'] })
+    // A linked type no request has this month is still offered, so it shows as its chip over no rows (#777 QA 14).
+    const linked = leaveGroups(t, rows, { today, archetype: null, chosen: leaveFilters({ type: 'unpaid' }, {}) })
+    expect(ids(linked)[1][1]).toContain('unpaid')
+    expect(run(rows, linked, { type: ['unpaid'] })).toEqual([])
+    // Role comes from who is on staff, not who asked this month.
+    expect(ids(leaveGroups(t, [], { today, archetype: null, staffJobs: ['teacher', 'principal'] }))).toEqual([
+      ['when', ['away', 'coming']],
+      ['role', ['teachers', 'office']],
+    ])
   })
 
   it('keeps a job link’s narrowing as a Role chip, read from the roster’s job for each request', () => {

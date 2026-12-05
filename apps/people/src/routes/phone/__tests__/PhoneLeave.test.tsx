@@ -134,6 +134,27 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(h.navigate.mock.calls.at(-1)?.[0].search(h.search)).toMatchObject({ filters: undefined, job: undefined })
   })
 
+  it('keeps a job link as a Role chip in a month where that role asked for nothing, with Type in the sheet (#777 QA 14)', async () => {
+    const team = [staff({ staffId: 's1', firstName: 'Staff', lastSurname: '01' }), staff({ staffId: 's2', firstName: 'Staff', lastSurname: '02', role: 'admin_staff' })]
+    const officeLeave = leave({ leaveId: 'l2', staffId: 's2', staffName: 'Staff 02' })
+    ;(globalThis as { __roster?: unknown }).__roster = roster(team, [officeLeave])
+    h.leave.mockReturnValue({ isSuccess: true, isError: false, data: { items: [officeLeave], truncated: false }, refetch: vi.fn() })
+    h.search = { job: 'teacher' }
+    const user = userEvent.setup()
+    render(<LeavePage />)
+    expect(screen.getByRole('button', { name: 'Remove filter Teachers' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Staff 02/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    for (const name of ['When', 'Type', 'Role']) expect(within(sheet).getByRole('group', { name })).toBeInTheDocument()
+    expect(within(within(sheet).getByRole('group', { name: 'Role' })).getAllByRole('checkbox').map((c) => [c.textContent, c.getAttribute('aria-checked')])).toEqual([
+      ['Teachers', 'true'],
+      ['Office', 'false'],
+    ])
+    expect(within(sheet).getByRole('button', { name: 'Show 0 results' })).toBeInTheDocument()
+  })
+
   it('approves from the decision sheet', async () => {
     const user = userEvent.setup()
     h.search = { sel: 'w1' }
