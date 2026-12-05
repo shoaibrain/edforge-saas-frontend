@@ -110,6 +110,22 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
   })
 
+  it('offers a retry, not a spinner for ever, when the school’s configuration cannot be read, and retries it', async () => {
+    const config = { isSuccess: false, isError: true, isPending: false, data: undefined, refetch: vi.fn() }
+    h.config.mockReturnValue(config)
+    // Upright marking, and the page on its side.
+    for (const [view, search] of [[setPhone, { mode: 'mark' }], [setLandscapePhone, {}]] as const) {
+      view()
+      h.search = search
+      config.refetch.mockClear()
+      const user = userEvent.setup()
+      const { unmount } = render(<AttendancePage />)
+      await user.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(config.refetch).toHaveBeenCalledTimes(1)
+      unmount()
+    }
+  })
+
   it('on its side, stays the page at /people/attendance with the register, back to People, as before', async () => {
     h.search = {}
     setLandscapePhone()
@@ -255,6 +271,16 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     const row = screen.getByRole('link', { name: /Staff 02/ })
     expect(row).toHaveTextContent('On leave')
     expect(within(row).getByText('Leave')).toBeInTheDocument()
+  })
+
+  it('offers a retry, not a spinner for ever, when the school’s configuration cannot be read, and retries it', async () => {
+    const config = { isSuccess: false, isError: true, isPending: false, data: undefined, refetch: vi.fn() }
+    h.config.mockReturnValue(config)
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(config.refetch).toHaveBeenCalledTimes(1)
   })
 
   it('heads the day in Nepali, with Devanagari digits', async () => {

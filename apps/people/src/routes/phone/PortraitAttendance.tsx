@@ -114,7 +114,8 @@ export function PortraitAttendance() {
   }
 
   const loading = !config.isSuccess || !roster.ready || att.isPending || (!inWindow && monthLeave.isPending)
-  const failed = !!roster.error || att.isError || (!inWindow && monthLeave.isError)
+  // A configuration that cannot be read leaves the day's read off: say so and offer a retry, never a spinner for ever.
+  const failed = config.isError || !!roster.error || att.isError || (!inWindow && monthLeave.isError)
   const dayName = date === today ? t('attendance.today') : format(date, 'monthDay')
   const tally = inToday(lines, day)
   const header = tally ? t('attendance.phone.day.header', { day: dayName, n: n(tally.in), of: n(tally.of) }) : t('attendance.phone.day.notTaken', { day: dayName })
@@ -158,6 +159,7 @@ export function PortraitAttendance() {
       }
       state={failed ? 'error' : loading ? 'loading' : 'ready'}
       onRetry={() => {
+        if (config.isError) void config.refetch()
         roster.refetch()
         void att.refetch()
         if (!inWindow) void monthLeave.refetch()
