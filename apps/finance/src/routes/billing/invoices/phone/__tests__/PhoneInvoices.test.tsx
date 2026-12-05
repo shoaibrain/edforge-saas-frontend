@@ -7,9 +7,12 @@
  * Month in the sheet with a live count of the rows it then shows (OR within a
  * group, AND across), older Late and Drafts links read as chips, and the
  * filtered-empty state.
+ *
+ * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
+ * not due yet stays in primary ink, and on its side the phone keeps both plain.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type * as I18n from '@edforge/i18n'
@@ -102,6 +105,21 @@ describe('PhoneInvoices', () => {
     expect(late.className).toContain('state-warning-fg')
     expect(screen.getByText(/INV-0410 · Grade 5 · due November 10, 2026/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Nisha Bhandari.*Paid/ })).toBeTruthy()
+  })
+
+  it('upright, an overdue amount is in danger ink and one not due yet is not; on its side neither is', () => {
+    const { unmount } = render(<InvoicesPage />)
+    expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
+    expect(screen.getByText('NPR 3,000').className).not.toContain('state-danger-fg')
+    unmount()
+    setLandscapePhone()
+    try {
+      render(<InvoicesPage />)
+      expect(screen.getByText('NPR 1,500').className).not.toContain('state-danger-fg')
+      expect(screen.getByText('12 days late').className).toContain('state-warning-fg')
+    } finally {
+      setPhone()
+    }
   })
 
   it('red from 60 days late', () => {

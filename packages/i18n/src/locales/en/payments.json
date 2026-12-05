@@ -4519,7 +4519,8 @@
     },
     "accounts": {
       "list": "accounts",
-      "grade": "Grade"
+      "grade": "Grade",
+      "title": "Accounts"
     }
   }
 }

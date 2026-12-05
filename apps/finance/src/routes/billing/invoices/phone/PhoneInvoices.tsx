@@ -11,6 +11,8 @@
  * loaded invoices (so the count is the rows it then shows), chips, and the
  * honest filtered-empty state. The month picker and All / Late / Paid became
  * the sheet's Month and Status; older links (Late, Drafts) open as chips.
+ * Upright, an overdue invoice's amount is in danger ink (#765, boards F1 and
+ * F3): the invoice knows its due date, so the whole balance is overdue.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useState } from 'react'
@@ -112,7 +114,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     const days = isLate(inv, schoolToday) ? daysPastDue(inv.dueDate, schoolToday) : 0
     return (
       <span className="block text-end">
-        <span className="block">{formatWhole(inv.amountDue)}</span>
+        {/* Upright an overdue amount is in danger ink, as on F1 and F3; on its side the lateness alone carries the colour. */}
+        <span className={cn('block', portrait && days > 0 && 'text-[rgb(var(--state-danger-fg))]')}>{formatWhole(inv.amountDue)}</span>
         {days > 0 && <span className={cn('block text-sm', lateText(days))}>{lateLabel(days, (key, o) => t(key, vals(o)), 'invoicesMonth.table.daysLate')}</span>}
       </span>
     )
