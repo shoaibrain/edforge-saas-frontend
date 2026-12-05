@@ -59,6 +59,7 @@ describe('gradeSections', () => {
       rank,
     )
     expect(out.map((s) => s.key)).toEqual(['7|A', '7|B'])
+    expect(out[0].classroomIds).toEqual(['math-7a', 'sci-7a'])
     const a = out[0]
     // Seats are not summed: the fullest classroom is the section's size.
     expect(a.students).toBe(35)

@@ -54,6 +54,9 @@ describe('Classes', () => {
     expect(run(rows, groups, { attendance: ['not', 'taken'] })).toHaveLength(3)
     expect(run(rows, groups, { attendance: ['taken'], grade: ['6'] })).toEqual([rows[3]])
     expect(run(rows, groups, { grade: ['5', '6'] })).toHaveLength(4)
+    // Meets today but not due under the school's register policy: not "Not taken" either.
+    const subject = { ...row('5', 0), due: false }
+    expect(run([subject], classLeadGroups(t, [subject], ['5'], label), { attendance: ['not'] })).toEqual([])
   })
 
   it('leaves out what it cannot know: no Attendance before the day’s overview, no Grade with one grade', () => {

@@ -44,11 +44,6 @@ export function periodsOn(row: Pick<TeacherClassLike, 'meetings' | 'classPeriodI
   return row.classPeriodId ? [row.classPeriodId] : []
 }
 
-/** The weekdays a class meets on, Sunday first; empty when it meets every day. */
-export function meetingDays(row: Pick<TeacherClassLike, 'meetings'>): number[] {
-  return [...new Set(row.meetings.map((m) => m.dayOfWeek))].sort((a, b) => a - b)
-}
-
 /** Today's classes with when each starts (null when the timetable cannot say), earliest first. */
 export function classesToday<R extends TeacherClassLike>(rows: readonly R[], periods: readonly PeriodLike[], weekday: number): Array<{ row: R; start: string | null }> {
   const byId = new Map(periods.map((p) => [p.periodId, p]))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classPill, classesLater, classesToday, clockMinutes, meetingDays, periodsOn, studentSections, type TeacherClassLike } from '../teacher-classes'
+import { classPill, classesLater, classesToday, clockMinutes, periodsOn, studentSections, type TeacherClassLike } from '../teacher-classes'
 
 const PERIODS = [
   { periodId: 'p1', startTime: '10:00', endTime: '10:45' },
@@ -21,7 +21,6 @@ describe('the teacher’s day', () => {
   it('reads periods from the weekly meetings, or the one period on every day', () => {
     expect(periodsOn({ meetings: [{ dayOfWeek: 2, classPeriodId: 'p2' }, { dayOfWeek: 4, classPeriodId: 'p1' }] }, TUE)).toEqual(['p2'])
     expect(periodsOn({ meetings: [], classPeriodId: 'p5' }, TUE)).toEqual(['p5'])
-    expect(meetingDays({ meetings: [{ dayOfWeek: 3, classPeriodId: 'p1' }, { dayOfWeek: 1, classPeriodId: 'p1' }, { dayOfWeek: 3, classPeriodId: 'p2' }] })).toEqual([1, 3])
   })
 
   it('lists today in timetable order, those it cannot time last', () => {

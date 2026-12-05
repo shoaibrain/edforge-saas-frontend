@@ -32,6 +32,7 @@ const section = (over: Partial<GradeSection> & { key: string; grade: string }): 
   classTeacher: null,
   classTeacherId: null,
   teachers: [],
+  classroomIds: [over.key],
   students: 30,
   recorded: 30,
   meetsToday: true,

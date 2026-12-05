@@ -65,6 +65,8 @@ export interface GradeSection {
   classTeacherId: string | null
   /** Every teacher of its classrooms, for search. */
   teachers: string[]
+  /** Its classrooms. */
+  classroomIds: string[]
   students: number
   /** The most students marked today in any of its classrooms; null while unknown. */
   recorded: number | null
@@ -141,6 +143,7 @@ export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: 
       classTeacher: lead?.teacher || null,
       classTeacherId: lead?.teacherId || null,
       teachers,
+      classroomIds: rows.map((r) => r.id),
       students: Math.max(...rows.map((r) => r.students)),
       recorded,
       meetsToday: rows.some((r) => r.meetsToday),

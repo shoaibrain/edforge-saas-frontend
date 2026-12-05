@@ -81,6 +81,8 @@ export interface ClassRowLike {
   meetsToday: boolean
   /** Meets on a later day this week. */
   meetsLater: boolean
+  /** Due to take attendance today (the server's register policy); `meetsToday` when not given. */
+  due?: boolean
 }
 
 /**
@@ -102,8 +104,8 @@ export function whenItMeets(days: readonly number[], weekday: number): Pick<Clas
   return { meetsToday: days.includes(weekday), meetsLater: days.some((d) => d > weekday) }
 }
 
-/** No one has marked a classroom that meets today. */
-const notTaken = (r: ClassRowLike) => r.recorded === 0 && r.meetsToday
+/** No one has marked a classroom due today. */
+const notTaken = (r: ClassRowLike) => r.recorded === 0 && (r.due ?? r.meetsToday)
 const taken = (r: ClassRowLike) => (r.recorded ?? 0) > 0
 
 /** Admin and principal: Attendance (Not taken, Taken) · Grade. */

@@ -7097,7 +7097,8 @@
       "withSubject": "{{name}} · {{subject}}",
       "room": "कोठा {{room}}",
       "youClassTeacher": "कक्षा शिक्षक",
-      "noneYours": "यो वर्ष तपाईंको कुनै कक्षा छैन।"
+      "noneYours": "यो वर्ष तपाईंको कुनै कक्षा छैन।",
+      "notToday": "आज नलाग्ने"
     },
     "exams": {
       "list": "परीक्षा",

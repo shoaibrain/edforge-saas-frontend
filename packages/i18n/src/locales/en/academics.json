@@ -7097,7 +7097,8 @@
       "withSubject": "{{name}} · {{subject}}",
       "room": "Room {{room}}",
       "youClassTeacher": "class teacher",
-      "noneYours": "You have no classes this year."
+      "noneYours": "You have no classes this year.",
+      "notToday": "Not meeting today"
     },
     "exams": {
       "list": "exams",

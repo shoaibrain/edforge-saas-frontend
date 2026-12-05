@@ -36,6 +36,8 @@ export interface PhoneClassRow extends ClassroomRow {
   room: string | null
   meetings: Meeting[]
   classPeriodId?: string
+  /** The weekdays it meets on (0 = Sunday); empty while its timetable is unset. */
+  days: number[]
 }
 
 export interface PhoneClasses {
@@ -93,7 +95,8 @@ export function usePhoneClasses(): PhoneClasses {
       .map((s) => {
         const course = byCourse.get(s.courseId ?? '')
         const meetings = (s.meetings ?? []).map((m) => ({ dayOfWeek: m.dayOfWeek, classPeriodId: m.classPeriodId }))
-        const when = whenItMeets(timetableDays(s, dayNumbers), weekday)
+        const days = timetableDays(s, dayNumbers)
+        const when = whenItMeets(days, weekday)
         const meetsToday = when.meetsToday && schoolDay
         const mark = marks?.get(s.sectionId)
         const teacherId = s.primaryTeacherId ?? ''
@@ -115,6 +118,7 @@ export function usePhoneClasses(): PhoneClasses {
           room: s.roomNumber || s.locationRoomNumber || null,
           meetings,
           classPeriodId: s.classPeriodId,
+          days,
         }
       })
   }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay, dayNumbers])
