@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { PhoneClassrooms } from '../PhoneClassrooms'
 
@@ -81,8 +82,16 @@ vi.mock('../../../../hooks/useCourses', () => ({
     ],
   }),
 }))
+// The school's day: an instructional Tuesday unless a test closes it.
+const day = vi.hoisted(() => ({ instructional: true }))
 vi.mock('../../../../hooks/useAttendance', () => ({
-  useAttendanceOverview: () => ({ data: { todaySummary: {}, sectionCompletion: { sections: [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] } } }),
+  useAttendanceOverview: () => ({
+    data: {
+      ...(day.instructional ? {} : { isInstructionalDay: false }),
+      todaySummary: {},
+      sectionCompletion: { sections: day.instructional ? [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] : [] },
+    },
+  }),
 }))
 
 const TEACHER = { id: 'user-1' }
@@ -109,6 +118,7 @@ describe('Classes on an upright phone', () => {
     vi.clearAllMocks()
     setPhone()
     search = {}
+    day.instructional = true
   })
   afterEach(() => resetViewport())
 
@@ -129,6 +139,22 @@ describe('Classes on an upright phone', () => {
     expect(seven).toHaveAttribute('href', '/academics/classrooms/sci-7a')
     expect(within(screen.getByRole('region', { name: 'Not meeting today' })).getByRole('link', { name: /9 B/ })).not.toHaveTextContent('Not taken')
     expect(screen.queryByText('Science 7A')).not.toBeInTheDocument()
+  })
+
+  it('is titled "Classes", as the dock and board A2 name it (#777 QA 7a)', async () => {
+    show(ADMIN)
+    await screen.findByRole('region', { name: 'Not marked yet' })
+    // A root screen's title is the one the shell's bar shows.
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+  })
+
+  it('on a day the school is closed, a lead sees every section under "Not meeting today", never headerless (#777 QA 7b)', async () => {
+    day.instructional = false
+    show(ADMIN)
+    const closed = await screen.findByRole('region', { name: 'Not meeting today' })
+    expect(within(closed).getAllByRole('link').map((r) => r.querySelector('span span')?.textContent)).toEqual(['6 B', '7 A', '8 A', '9 B'])
+    expect(screen.queryByRole('region', { name: 'Not marked yet' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
   })
 
   it('a lead filters grade sections by Attendance, and searches by section or teacher', async () => {

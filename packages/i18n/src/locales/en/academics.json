@@ -7079,6 +7079,7 @@
     },
     "classes": {
       "list": "classes",
+      "title": "Classes",
       "attendance": "Attendance",
       "notTaken": "Not taken",
       "taken": "Taken",

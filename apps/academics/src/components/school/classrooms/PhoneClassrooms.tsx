@@ -129,6 +129,9 @@ export function PhoneClassrooms() {
             {day.marked.length > 0 && <GroupedList header={t('phoneLists.classes.markedToday', { count: day.marked.length, value: n(day.marked.length) })}>{day.marked.map(row)}</GroupedList>}
             {day.other.length > 0 && <GroupedList header={t('phoneLists.classes.notToday')}>{day.other.map(row)}</GroupedList>}
           </>
+        ) : data.dayKnown ? (
+          // The school is closed today: no class meets, so none is "not marked".
+          <GroupedList header={t('phoneLists.classes.notToday')}>{shown.map(row)}</GroupedList>
         ) : (
           <GroupedList aria-label={t('phoneLists.classes.all')}>{shown.map(row)}</GroupedList>
         )
@@ -219,7 +222,8 @@ export function PhoneClassrooms() {
 
   return (
     <MobilePageFrame
-      title={t('classrooms.phone.listTitle')}
+      // Upright it is "Classes", as the dock and board A2 name it; on its side it keeps "Classrooms".
+      title={portrait ? t('phoneLists.classes.title') : t('classrooms.phone.listTitle')}
       chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
       accessory={
