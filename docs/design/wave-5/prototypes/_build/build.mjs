@@ -118,8 +118,12 @@ draw();
   const X = { ph: 0, tb: 455, dt: 1355 }
   let y = 0
   for (const { s, html } of rendered) {
+    const std = s.devices.every((d) => d in X)
+    let cx = 0
     for (const d of s.devices) {
       const f = file(s.id, d)
+      const bx = std ? X[d] : cx
+      cx += DEVICES[d].w + 100
       const { w, h } = DEVICES[d]
       const body = resolveDc(html[d], d)
       const src = `<!doctype html>
@@ -149,7 +153,7 @@ renderVals() { return {}; }
 </html>
 `
       writeFileSync(join(proj, f), src)
-      boards[f] = { x: X[d], y, w, h, title: `${s.title} · ${DEVICES[d].label}`, is_interactive: /href="/.test(body), radius: d === 'dt' ? 12 : 40 }
+      boards[f] = { x: bx, y, w, h, title: `${s.title} · ${DEVICES[d].label}`, is_interactive: /href="/.test(body), radius: d === 'dt' || d === 'tl' ? 12 : d === 'tw' ? 24 : 40 }
       order.push(f)
     }
     notes[`why-${s.id}`] = { x: 2715, y, w: 520, text: `${s.title}\n\n${s.whyText || stripTags(s.why || '')}`, size: 's', fill: 'gray' }

@@ -149,7 +149,7 @@ export function today(dev, personaKey, to, variant = '', overlay = '') {
 // ---- Lists ----------------------------------------------------------------
 
 export const STUDENTS = [
-  ['Aarav Shrestha', '7 B', 14, 96, null, 'Present'], ['Anisha Gurung', '7 B', 2, 91, 18200, 'Present'], ['Bibek Thapa', '9 B', 5, 88, null, 'Not taken'],
+  ['Aarav Shrestha', '7 B', 14, 96, null, 'Not taken'], ['Anisha Gurung', '7 B', 2, 91, 18200, 'Not taken'], ['Bibek Thapa', '9 B', 5, 88, null, 'Not taken'],
   ['Chandra Magar', '4 A', 7, 97, null, 'Not taken'], ['Deepa Rai', '2 B', 9, 72, 9600, 'Absent'], ['Dipesh Karki', '10 A', 11, 94, null, 'Not taken'],
   ['Gita Adhikari', '6 A', 8, 93, null, 'Not taken'], ['Hari Neupane', '8 A', 13, 81, 22400, 'Present'], ['Isha Pandey', '5 B', 10, 99, null, 'Not taken'],
   ['Jeevan Lama', '10 A', 12, 86, 12000, 'Not taken'], ['Kabita Tamang', '3 A', 6, 95, null, 'Present'], ['Laxmi Bhandari', '6 B', 15, 90, null, 'Not taken'],

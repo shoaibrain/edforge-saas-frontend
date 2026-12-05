@@ -28,7 +28,7 @@ for (const m of meta) {
       const top = fr.getBoundingClientRect().top
       const h1 = fr.querySelector('h1')
       const row = fr.querySelector('[data-row]')
-      const dev = fr.classList.contains('ph') ? 'ph' : fr.classList.contains('tb') ? 'tb' : 'dt'
+      const dev = fr.dataset.dev || (fr.classList.contains('ph') ? 'ph' : fr.classList.contains('tb') ? 'tb' : 'dt')
       const H = fr.getBoundingClientRect().height
       const r = row ? Math.round(row.getBoundingClientRect().top - top) : null
       const t = h1 ? Math.round(h1.getBoundingClientRect().top - top) : null

@@ -8,6 +8,7 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 | P-1 Home = Today, widened | S5 (D3, Q7, L-2) | [`prototypes/P-1-home-today/`](prototypes/P-1-home-today/README.md) | Round 1, for review |
 | P-2 List board: Students and Payments | S5 (D4, Q9, L-5) | [`prototypes/P-2-list-board/`](prototypes/P-2-list-board/README.md) | Round 1, for review |
 | P-3 Module overviews | S6 (L-1…L-4, D1, Q3) | [`prototypes/P-3-module-overviews/`](prototypes/P-3-module-overviews/README.md) | Round 1, for review |
+| P-4 Navigation grammar and tablet breakpoint | S6 (D1, Q3, “New: tablet”, L-4) | [`prototypes/P-4-navigation/`](prototypes/P-4-navigation/README.md) | Round 1, for review |
 
 ## How every prototype is shown
 

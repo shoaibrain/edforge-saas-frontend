@@ -1,0 +1,234 @@
+[
+ {
+  "id": "today-admin",
+  "title": "1 · Level 1: Today",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "academics",
+  "title": "2 · Level 2: inside Academics",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "classes",
+  "title": "3 · Level 2 place: Classes",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 253,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 243,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 271,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "classroom",
+  "title": "4 · Pushed: Class 7 B",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 273,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 88,
+    "titleVisible": true,
+    "firstRow": 267,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 251,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "account-admin",
+  "title": "5 · Account: sheet and popover",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "classes-teacher",
+  "title": "6 · Teacher: Classes",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 159,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 149,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 133,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "accounts",
+  "title": "7 · Accountant: Accounts",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 223,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 184,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 222,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "landscape",
+  "title": "8 · Tablet in landscape: which layout?",
+  "fold": [
+   {
+    "dev": "tl",
+    "h": 820,
+    "title": 38,
+    "titleVisible": true,
+    "firstRow": 246,
+    "aboveFold": true
+   },
+   {
+    "dev": "tw",
+    "h": 820,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 218,
+    "aboveFold": true
+   }
+  ]
+ }
+]

@@ -8,6 +8,18 @@ export const DEVICES = {
   ph: { w: 375, h: 812, label: 'Phone 375' },
   tb: { w: 820, h: 1180, label: 'Tablet 820' },
   dt: { w: 1280, h: 800, label: 'Desktop 1280' },
+  // Landscape tablet (P-4's open question): one size, drawn with either layout.
+  tl: { w: 1180, h: 820, label: 'Tablet landscape 1180 · option A, desktop layout', as: 'dt' },
+  tw: { w: 1180, h: 820, label: 'Tablet landscape 1180 · option B, phone layout widened', as: 'tb' },
+}
+
+// Render `fn` with the layout of DEVICES[dev].as but the frame size of dev.
+let SIZE = null
+export function asDevice(dev, fn) {
+  const d = DEVICES[dev]
+  if (!d.as) return fn(dev)
+  SIZE = dev
+  try { return fn(d.as) } finally { SIZE = null }
 }
 
 export const go = (id) => `@@GO:${id}@@`
@@ -167,6 +179,7 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .tb .circ.acct{margin-left:0}
 .circ .me{width:40px;height:40px;border-radius:50%;background:var(--tsoft);color:var(--tink);display:grid;place-items:center;font-size:14px;font-weight:700}
 .dpill{flex:1;height:56px;border-radius:28px;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;box-shadow:var(--shadow)}
+.ef .dpill{color:#fff}
 .tb .dpill{flex:none;width:360px}
 .side{position:absolute;top:0;left:0;bottom:0;width:232px;background:var(--card);border-right:.5px solid var(--hair);display:flex;flex-direction:column;padding:20px 12px 14px;gap:2px;z-index:8}
 .side .grp{font-size:12px;font-weight:600;color:var(--tx3);padding:16px 12px 6px;letter-spacing:.02em}
@@ -415,9 +428,10 @@ function sidebar(nav) {
 // The frame for one device. `overlay` renders above the scroll area (sheets,
 // panels, save bars).
 export function frame(dev, nav, body, overlay = '') {
-  const { w, h } = DEVICES[dev]
+  const real = SIZE || dev
+  const { w, h } = DEVICES[real]
   const chrome = dev === 'dt' ? sidebar(nav) : dock(nav)
-  return `<div class="ef lt fr ${dev}" style="width:${w}px;height:${h}px">${dev === 'dt' ? chrome : ''}<main class="sc"><div class="pg">${body}</div></main>${dev !== 'dt' ? chrome : ''}${overlay}</div>`
+  return `<div class="ef lt fr ${dev}" data-dev="${real}" style="width:${w}px;height:${h}px">${dev === 'dt' ? chrome : ''}<main class="sc"><div class="pg">${body}</div></main>${dev !== 'dt' ? chrome : ''}${overlay}</div>`
 }
 
 // Toolbar of the one list data view (phone spec §6.5).
