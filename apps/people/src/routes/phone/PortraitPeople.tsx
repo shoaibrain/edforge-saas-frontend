@@ -13,13 +13,13 @@
  */
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarX, ChevronRight, KeyRound, Lock, Phone, Presentation, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { CalendarX, KeyRound, Lock, Phone, Presentation, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
 import { openAccountSheet } from '@edforge/config/account-sheet'
-import { Button, EmptyState, GroupedList, ListRow, MobileCardRow, MobilePageFrame, RowInitials, cn, focusRing, type CrayonHue } from '@edforge/ui'
+import { Button, EmptyState, GroupedList, ListRow, MobileCardRow, MobilePageFrame, RowInitials, SetupRow, cn, type CrayonHue } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
 import { awayPeople, buildRegister, inToday, jobKey, leaveTypeKey, needsYou, phoneNeeds, type AwayPerson, type PhoneNeed, type PhoneNeedKind } from '../../lib/people'
@@ -189,17 +189,7 @@ export function PortraitPeople() {
             </>
           )}
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={openAccountSheet}
-              className={cn('mt-6 flex min-h-14 w-full items-center gap-3 rounded-2xl border-0 bg-[rgb(var(--background-tertiary))] px-3.5 text-left', focusRing)}
-            >
-              <SlidersHorizontal aria-hidden="true" strokeWidth={2} className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" />
-              <span className="flex-1 text-sm leading-[1.35] text-[rgb(var(--text-secondary))]">{t('peopleOverview.phone.setup')}</span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />
-            </button>
-          )}
+          {isAdmin && <SetupRow className="mt-6" label={t('peopleOverview.phone.setup')} onPress={openAccountSheet} />}
         </div>
       )}
     </MobilePageFrame>
