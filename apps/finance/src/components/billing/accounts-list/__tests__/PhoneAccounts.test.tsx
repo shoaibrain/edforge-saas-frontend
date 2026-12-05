@@ -8,6 +8,10 @@
  *
  * Board F3 (#765): upright the root screen is titled Accounts, as the dock
  * names it; a balance stays in primary ink, since it is not all overdue.
+ *
+ * Today's "Find a student" arrives with `focus=search`: upright the search
+ * field takes focus after the shell's own route focus, and the parameter is
+ * dropped from the URL (#777 QA A-8).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
@@ -69,6 +73,29 @@ beforeEach(() => {
 const navigatedSearch = () => (h.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
 describe('PhoneAccounts', () => {
+  it("Today's Find a student lands in the search, after the shell focuses main, and clears the request", async () => {
+    // The shell moves focus to main a frame after the route changes.
+    const main = document.createElement('main')
+    main.tabIndex = -1
+    document.body.appendChild(main)
+    try {
+      render(<PhoneAccounts schoolId="s-1" search={{ focus: 'search' }} />)
+      requestAnimationFrame(() => main.focus())
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('Search accounts')))
+      expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/accounts', replace: true }))
+      expect(navigatedSearch()).toEqual({ focus: undefined })
+    } finally {
+      main.remove()
+    }
+  })
+
+  it('without the request, the search is left alone', async () => {
+    render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0))))
+    expect(document.activeElement).not.toBe(screen.getByPlaceholderText('Search accounts'))
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
   it('opens on the students who owe, with the school total, and no table', () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })

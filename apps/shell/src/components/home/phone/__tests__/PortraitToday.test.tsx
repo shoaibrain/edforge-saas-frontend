@@ -420,7 +420,7 @@ describe('the accountant (T4)', () => {
     show('accountant')
     expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue'])
     expect(within(card('Take a payment')).getByText('23 today')).toBeInTheDocument()
-    expect(within(card('Take a payment')).getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts')
+    expect(within(card('Take a payment')).getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts?focus=search')
     expect(within(card('Overdue')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
     expect(within(card('Overdue')).getByText('46 invoices, 16 more than 30 days')).toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['12 invoices not issued yet'])

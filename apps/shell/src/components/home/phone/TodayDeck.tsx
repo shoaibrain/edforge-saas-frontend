@@ -11,7 +11,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useShortMoney } from '../../../hooks/useHomeData'
 import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpNextCard } from '../../../lib/today-cards'
 import { shortClock } from '../../../lib/teacher-day'
-import { ATTENDANCE_BOARD_HREF, classAttendanceHref } from '../../../lib/today-moments'
+import { ATTENDANCE_BOARD_HREF, FIND_A_STUDENT_HREF, classAttendanceHref } from '../../../lib/today-moments'
 import { useGo, useNum, useWholeMoney } from './hooks'
 
 /** What a setup card may offer: only the actions the person can take. */
@@ -139,7 +139,8 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
         return upNext(card.card)
       case 'takePayment': {
         const base = { variant: 'brand' as const, icon: Receipt, eyebrow: t('phoneToday.deck.takePayment.label'), subtitle: t('phoneToday.deck.takePayment.caption') }
-        const action = link(t('phoneToday.deck.takePayment.action'), '/finance/accounts')
+        // "Find a student" lands in the Accounts search, focused (#777 QA A-8).
+        const action = link(t('phoneToday.deck.takePayment.action'), FIND_A_STUDENT_HREF)
         if (card.card.state === 'loading') return 'loading'
         if (card.card.state === 'unavailable') return { ...base, title: t('phoneToday.unavailable'), action }
         const n = card.card.payments

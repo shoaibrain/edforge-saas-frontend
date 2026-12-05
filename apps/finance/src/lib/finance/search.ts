@@ -206,6 +206,8 @@ export interface AccountsSearch {
   size?: PageSize
   /** The phone list's filters. */
   filters?: string
+  /** `search`: arrive with the search field focused (Today's "Find a student"); cleared once read. */
+  focus?: 'search'
 }
 
 export function validateAccountsSearch(raw: Raw): AccountsSearch {
@@ -220,6 +222,7 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     page: pageNo(raw.page),
     size: pageSize(raw.size),
     filters: filterParam(raw.filters),
+    focus: oneOf(raw.focus, ['search'] as const),
   }
 }
 
