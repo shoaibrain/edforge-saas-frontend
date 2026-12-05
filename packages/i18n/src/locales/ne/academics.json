@@ -7111,7 +7111,9 @@
       "resultsReady": "नतिजा तयार",
       "resultsPending": "नतिजा अझै बनेको छैन",
       "publish": "प्रकाशित गर्नुहोस्",
-      "title": "{{name}} · {{grades}}"
+      "title": "{{name}} · {{grades}}",
+      "grades": "कक्षा {{grades}}",
+      "allGrades": "सबै कक्षा"
     },
     "curriculum": {
       "list": "विषय"

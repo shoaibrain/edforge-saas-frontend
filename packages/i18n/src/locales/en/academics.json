@@ -7111,7 +7111,9 @@
       "resultsReady": "Results ready",
       "resultsPending": "Results not built yet",
       "publish": "Publish",
-      "title": "{{name}} · {{grades}}"
+      "title": "{{name}} · {{grades}}",
+      "grades": "Grades {{grades}}",
+      "allGrades": "all grades"
     },
     "curriculum": {
       "list": "courses"
