@@ -130,7 +130,7 @@ export function PhoneAttendance() {
   }
 
   const loading = !config.isSuccess || !roster.ready || leave.isPending || att.isPending
-  const failed = !!roster.error || leave.isError || att.isError
+  const failed = config.isError || !!roster.error || leave.isError || att.isError
   const meta = (l: RegisterLine) => {
     const job = t(jobKey(l.row.staff.role), { defaultValue: l.row.staff.role })
     if (lockedByLeave(l) && l.leave) return t('attendance.phone.onLeave', { type: t(leaveTypeKey(l.leave.leaveType, archetype)).toLowerCase() })
@@ -152,6 +152,7 @@ export function PhoneAttendance() {
       back={back}
       state={failed ? 'error' : loading ? 'loading' : 'ready'}
       onRetry={() => {
+        if (config.isError) void config.refetch()
         roster.refetch()
         void leave.refetch()
         void att.refetch()
