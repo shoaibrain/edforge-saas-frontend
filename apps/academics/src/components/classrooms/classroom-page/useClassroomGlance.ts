@@ -54,6 +54,8 @@ const TREND_CHUNK = 50
 export interface ClassroomGlance {
   /** The course's first grade code ("7"), null when it has none; undefined while it loads. */
   grade: string | null | undefined
+  /** Every grade of the course, in the school's order; undefined while it loads. */
+  grades: string[] | undefined
   /** The person teaches here (teacher of record or co-teacher). */
   teaches: boolean
   /** The person is the teacher of record. */
@@ -157,6 +159,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
 
   return {
     grade: courseData ? sortGradeCodes(courseData.gradeLevels ?? [])[0] ?? null : course.isLoading ? undefined : null,
+    grades: courseData ? sortGradeCodes(courseData.gradeLevels ?? []) : undefined,
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),

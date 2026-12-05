@@ -17,11 +17,13 @@ import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { AvatarStack, GroupedList, ListRow, MobilePageFrame, cn, type CrayonHue } from '@edforge/ui'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { localDigits, periodClock } from '@edforge/date-utils'
-import { useAcademicsI18n } from '../../../lib/i18n'
+import { englishText, useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
+import { namedGrade, sectionLetter } from '../../../lib/grade-sections'
 import { classroomTitle } from '../../../lib/add-students'
 import { offersEnterMarks, offersTakeAttendance } from '../../../lib/classroom-glance'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { gradeName } from '../../school/curriculum/labels'
+import { className } from '../../school/classrooms/class-names'
 import { ClosedClassroomBanner } from '../ClosedClassroomBanner'
 import { useClassroomGlance } from './useClassroomGlance'
 
@@ -73,7 +75,9 @@ export interface PushedClassroomProps {
 }
 
 export function PushedClassroom({ section, schoolId, closed, canReopen, trailing }: PushedClassroomProps) {
-  const { t, formatNumber, formatCount, locale } = useAcademicsI18n()
+  const { t, formatCount, locale } = useAcademicsI18n()
+  const n = usePhoneNumber()
+  const digits = usePhoneDigits()
   const navigate = useNavigate()
   const back = useBackToClasses()
   const glance = useClassroomGlance(section, schoolId)
@@ -83,10 +87,16 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
   const go = (search: Record<string, unknown>) => void navigate({ search: search as never })
-  const title = classroomTitle(section)
   const subject = section.courseName?.trim() || section.courseCode || ''
   const count = section.currentEnrollment ?? 0
-  const n = (value: number) => formatNumber(value)
+  // The class, as D7 and the Classes list name it ("Class 7 B"): its grade, the one its identifier names
+  // when the course spans several, and its section letter. Its own name until the course is known.
+  const identifier = section.sectionNumber ?? ''
+  const namesOf = (g: string) => [...new Set([gradeName(g, t), gradeName(g, englishText)])].filter((name) => name !== g)
+  const grade = glance.grades && glance.grades.length > 1 ? namedGrade(identifier, glance.grades, subject, namesOf) : glance.grade
+  const title = grade
+    ? className({ grade, letter: sectionLetter(identifier, grade, subject, namesOf(grade)), title: classroomTitle(section) }, t, n)
+    : classroomTitle(section)
 
   // The dock (§4.2): "Take attendance" only while it may be taken and is not; "Enter marks" beside it.
   const take: PhoneChromeAction | undefined = offersTakeAttendance({ canTake: canTakeAttendance, closed, taken: glance.taken })
@@ -105,10 +115,10 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
     : undefined
 
   const subtitle =
-    glance.grade === undefined ? (
+    grade === undefined ? (
       <Pending wide />
     ) : (
-      [glance.grade ? gradeName(glance.grade, t) : null, subject ? (glance.teaches ? t('classrooms.pushed.youTeach', { subject }) : subject) : null]
+      [grade ? digits(gradeName(grade, t)) : null, subject ? (glance.teaches ? t('classrooms.pushed.youTeach', { subject }) : subject) : null]
         .filter(Boolean)
         .join(' · ') || undefined
     )

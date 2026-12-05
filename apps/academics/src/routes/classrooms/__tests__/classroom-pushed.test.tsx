@@ -17,6 +17,7 @@ import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { attendanceKeys } from '../../../hooks/useAttendance'
 import { schoolKeys } from '../../../hooks/useSchool'
 import { gradeKeys } from '../../../hooks/useGrades'
+import { courseKeys } from '../../../hooks/useCourses'
 import { ClassroomDetailPage } from '../$sectionId'
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 
@@ -88,12 +89,17 @@ interface Seed {
   recordedToday?: number
   /** The year's terms (none: marks go to the year), the roster and its marks. */
   marks?: { finals: boolean[] }
+  /** The class list's row, when it is not the default one. */
+  row?: SectionWave1
+  /** The course's grades, as the course list holds them. */
+  courseGrades?: string[]
 }
 
-function renderPage({ list = true, detail, records, recordedToday, marks }: Seed = {}) {
+function renderPage({ list = true, detail, records, recordedToday, marks, row = listed, courseGrades }: Seed = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const today = schoolToday()
-  if (list) client.setQueryData(sectionKeys.list({ schoolId: SCHOOL, academicYearId: YEAR }), { pages: [{ items: [listed] }], pageParams: [undefined] })
+  if (list) client.setQueryData(sectionKeys.list({ schoolId: SCHOOL, academicYearId: YEAR }), { pages: [{ items: [row] }], pageParams: [undefined] })
+  if (courseGrades) client.setQueryData([...courseKeys.lists(), SCHOOL], { items: [{ courseId: row.courseId, courseName: row.courseName, gradeLevels: courseGrades }] })
   if (detail) client.setQueryData(sectionKeys.detail(SECTION), detail)
   if (records) client.setQueryData(sectionAttendanceKeys.records(SECTION, SCHOOL, today), records)
   if (recordedToday !== undefined) {
@@ -120,6 +126,29 @@ function renderPage({ list = true, detail, records, recordedToday, marks }: Seed
 
 const primary = () => getPhoneChrome()?.primaryAction?.label
 const secondary = () => getPhoneChrome()?.secondaryAction?.label
+
+describe('the classroom held upright: titled by the class (D7, #777 QA 10)', () => {
+  beforeEach(() => {
+    search = {}
+    canTake = true
+    flags = {}
+    setPhone()
+  })
+  afterEach(() => resetViewport())
+
+  it('titles a subject classroom by its class, with the grade and the subject above', () => {
+    renderPage({ row: { ...listed, courseName: 'Social Studies', sectionName: 'Social Studies', sectionNumber: '5 A' } as SectionWave1, courseGrades: ['5'] })
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Class 5 A' })
+    expect(screen.getByText('Grade 5 · Social Studies')).toBeInTheDocument()
+  })
+
+  it('names the grade the identifier names when the course spans several', () => {
+    renderPage({ row: { ...listed, courseName: 'English', sectionName: 'English 10A', sectionNumber: '10 Section A' } as SectionWave1, courseGrades: ['9', '10'] })
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 10 A' })).toBeInTheDocument()
+    expect(screen.getByText('Grade 10 · English')).toBeInTheDocument()
+  })
+})
 
 describe('the classroom held upright: the first frame (SH-5)', () => {
   beforeEach(() => {
