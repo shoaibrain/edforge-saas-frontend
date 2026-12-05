@@ -1887,14 +1887,7 @@
       "search": "Student or receipt number",
       "refunded": "refunded",
       "twice": "maybe recorded twice",
-      "yearsFailed": "The academic years could not be loaded.",
-      "flags": {
-        "label": "Show",
-        "all": "Every payment",
-        "twice": "Maybe recorded twice",
-        "refunded": "Part refunded",
-        "voided": "Voided"
-      }
+      "yearsFailed": "The academic years could not be loaded."
     },
     "band": "Payments by month",
     "period": {
@@ -4507,7 +4500,11 @@
       "online": "Online",
       "day": "Day",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "check": "To check",
+      "twice": "Maybe recorded twice",
+      "refunded": "Part refunded",
+      "voided": "Voided"
     },
     "invoices": {
       "list": "invoices",

@@ -17,7 +17,8 @@ const pay = (id: string, gateway: string, paidAt: string) => ({ id, gateway, pai
 
 describe('Payments', () => {
   const rows = [pay('a', 'cash', '2026-11-22'), pay('b', 'bank_transfer', '2026-11-22'), pay('c', 'cheque', '2026-11-21'), pay('d', 'cash', '2026-11-20')]
-  const groups = (payments = rows, inView = (_: string) => true) => paymentGroups(t, { payments, timeZone: TZ, today: '2026-11-22', yesterday: '2026-11-21', inView })
+  const groups = (payments = rows, inView = (_: string) => true, twins: ReadonlyMap<string, string> = new Map(), value?: FilterValue) =>
+    paymentGroups(t, { payments, timeZone: TZ, today: '2026-11-22', yesterday: '2026-11-21', inView, twins, value })
 
   it('Method (Cash, Bank, Cheque) · Day (Today, Yesterday); OR within, AND across', () => {
     const g = groups()
@@ -41,9 +42,26 @@ describe('Payments', () => {
     expect(phoneMethodLabel(t, 'bank_transfer')).toBe(chips.bank_transfer)
   })
 
-  it('reads a desktop method link as the Method chip, and the phone’s own filters first', () => {
+  it('To check: twice, part refunded and voided, each offered when some payment has it or the link asks for it', () => {
+    const refunded = { ...pay('r', 'cash', '2026-11-22'), status: 'partially_refunded', refunds: [{ status: 'completed', amount: 40 }] } as unknown as Payment
+    const voided = { ...pay('v', 'cash', '2026-11-22'), status: 'cancelled', metadata: { voidedAt: '2026-11-22T06:00:00Z' } } as unknown as Payment
+    const all = [...rows, refunded, voided]
+    const twins = new Map([['a', 'b'], ['b', 'a']])
+    const g = groups(all, undefined, twins)
+    expect(ids(g)[2]).toEqual(['flag', ['twice', 'refunded', 'voided']])
+    expect(run(all, g, { flag: ['twice'] }).map((p) => p.id)).toEqual(['a', 'b'])
+    expect(run(all, g, { flag: ['refunded', 'voided'] }).map((p) => p.id)).toEqual(['r', 'v'])
+    expect(run(all, g, { flag: ['twice'], method: ['cash'] }).map((p) => p.id)).toEqual(['a'])
+    // Nothing flagged, no group; a link that asks keeps its option, so its chip shows.
+    expect(ids(groups()).map(([id]) => id)).toEqual(['method', 'day'])
+    expect(ids(groups(rows, undefined, new Map(), { flag: ['twice'] }))[2]).toEqual(['flag', ['twice']])
+  })
+
+  it('reads a desktop method or flag link as its chip, and the phone’s own filters first', () => {
     expect(paymentFilters({ method: 'cheque' }, {})).toEqual({ method: ['cheque'] })
-    expect(paymentFilters({ method: 'cheque', filters: 'day:today' }, { day: ['today'] })).toEqual({ day: ['today'] })
+    expect(paymentFilters({ flag: 'twice' }, {})).toEqual({ flag: ['twice'] })
+    expect(paymentFilters({ method: 'cash', flag: 'voided' }, {})).toEqual({ method: ['cash'], flag: ['voided'] })
+    expect(paymentFilters({ method: 'cheque', flag: 'twice', filters: 'day:today' }, { day: ['today'] })).toEqual({ day: ['today'] })
     expect(paymentFilters({}, {})).toEqual({})
   })
 })

@@ -6,6 +6,8 @@
  * The one data view (#756 §6.5, P4): the toolbar, Method and Day in the sheet
  * with a live count of the rows it then shows (OR within a group, AND across),
  * chips, a desktop `method` link read as a chip, and the filtered-empty state.
+ * To check (maybe recorded twice, part refunded, voided) is a group too, and
+ * a desktop `flag` link opens as its chip.
  *
  * Upright the rows are board F2's (#765): the day's name alone over each day,
  * and one line "Grade 6 · R-1182 · Cash" whose receipt never shrinks. On its
@@ -165,6 +167,20 @@ describe('PhonePayments', () => {
     expect(screen.queryByText('Rohan Shrestha')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Cheque' }))
     expect(navigatedSearch()).toMatchObject({ filters: undefined, method: undefined })
+  })
+
+  it('opens a desktop flag link as a chip: ?flag=twice lists only the receipts that may be one payment twice', () => {
+    const twin = (id: string, receipt: string, name: string, at: string) => pay(id, receipt, name, at, 5000, { invoiceId: 'inv-9' })
+    h.rows = [...h.rows, twin('t1', 'R-1190', 'Student Eight', '2026-11-21T04:00:00Z'), twin('t2', 'R-1191', 'Student Nine', '2026-11-21T04:05:00Z')]
+    h.search = { flag: 'twice' }
+    render(<PaymentsPage />)
+    expect(screen.getAllByRole('link').map((a) => a.textContent?.match(/Student (?:Eight|Nine)|Rohan Shrestha|Pooja Karki|Sunita Lama|Kiran Rai/)?.[0])).toEqual(['Student Nine', 'Student Eight'])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Maybe recorded twice' }))
+    expect(navigatedSearch()).toMatchObject({ filters: undefined, flag: undefined })
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    const check = within(within(sheet).getByRole('group', { name: 'To check' })).getAllByRole('checkbox')
+    expect(check.map((c) => [c.textContent, c.getAttribute('aria-checked')])).toEqual([['Maybe recorded twice', 'true'], ['Voided', 'false']])
   })
 
   it('says when nothing matches, and when the payments fail to load', () => {

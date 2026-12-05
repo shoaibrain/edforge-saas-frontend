@@ -7,8 +7,10 @@
  * A row opens its receipt.
  *
  * Upright it is the one data view (#756 §6.5): a root page with the toolbar,
- * Method and Day in the sheet over the month's loaded payments (so the count
- * is the rows it then shows), chips, and the honest filtered-empty state.
+ * Method, Day and To check (twice, part refunded, voided) in the sheet over
+ * the month's loaded payments (so the count is the rows it then shows), chips,
+ * and the honest filtered-empty state. A desktop `method` or `flag` link opens
+ * as a chip.
  * Its rows are board F2's: the day's name over each group, and one line under
  * the name, "Grade 6 · RCP-0412 · Cash", whose receipt number is never cut
  * (#752 UI-12): the method gives way first, then the grade.
@@ -113,6 +115,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
 
   const yesterday = addIsoDays(schoolToday, -1)
   const scoped = useMemo(() => view.days.flatMap((d) => d.payments), [view.days])
+  const value = useMemo(() => paymentFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(
     () =>
       paymentGroups(t, {
@@ -121,10 +124,11 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         today: schoolToday,
         yesterday,
         inView: (day) => !view.picked || view.searching || monthKey(monthOf(day, calendar)) === view.picked.key,
+        twins,
+        value,
       }),
-    [t, scoped, timeZone, schoolToday, yesterday, view.picked, view.searching, calendar],
+    [t, scoped, timeZone, schoolToday, yesterday, view.picked, view.searching, calendar, twins, value],
   )
-  const value = useMemo(() => paymentFilters(search, decodeFilters(search.filters)), [search])
   const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), method: undefined, flag: undefined, sel: undefined }))
   const rows = filters.filter(scoped)
 

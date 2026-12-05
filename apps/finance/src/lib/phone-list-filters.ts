@@ -14,9 +14,11 @@
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
+import { isPartRefunded } from '../components/billing/payments-month/payment-view'
 import {
   invoiceMonthKey,
   isLate,
+  isVoided,
   monthKey,
   paymentDay,
   paymentMethod,
@@ -27,6 +29,7 @@ import {
   type InvoicesSearch,
   type PaymentMethod,
   type PaymentsSearch,
+  PAYMENT_FLAGS,
 } from './finance'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -35,6 +38,9 @@ type T = (key: string, options?: Record<string, unknown>) => string
 // Payments
 // ---------------------------------------------------------------------------
 
+/** A filter value's options, whether the group takes one or several. */
+const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].flat()
+
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfer: 'bank', cheque: 'cheque', online: 'online' }
 
 /** How a payment was made, in the phone's short words: the same on the rows as on the sheet's chips (Cash, Bank, Cheque, Online). */
@@ -42,17 +48,36 @@ export function phoneMethodLabel(t: T, gateway: string): string {
   return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
 }
 
+type PaymentFlag = (typeof PAYMENT_FLAGS)[number]
+
 /**
  * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
- * Yesterday, each when it falls in the month on screen).
+ * Yesterday, each when it falls in the month on screen) · To check (maybe
+ * recorded twice, part refunded, voided: the desktop's flags, each offered
+ * when some payment on screen has it, or the link asks for it).
+ * `twins` is `paymentTwins` over every payment loaded, as the rows mark them.
  */
 export function paymentGroups(
   t: T,
-  args: { payments: readonly Payment[]; timeZone: string | undefined; today: string; yesterday: string; inView: (day: string) => boolean },
+  args: {
+    payments: readonly Payment[]
+    timeZone: string | undefined
+    today: string
+    yesterday: string
+    inView: (day: string) => boolean
+    twins: ReadonlyMap<string, string>
+    value?: FilterValue
+  },
 ): FilterGroup<Payment>[] {
   const online = args.payments.some((p) => paymentMethod(p.gateway) === 'online')
   const methods: PaymentMethod[] = ['cash', 'bank_transfer', 'cheque', ...(online ? (['online'] as const) : [])]
   const days = { today: args.today, yesterday: args.yesterday }
+  const flagged: Record<PaymentFlag, (p: Payment) => boolean> = {
+    twice: (p) => args.twins.has(p.id),
+    refunded: isPartRefunded,
+    voided: isVoided,
+  }
+  const asked = picked(args.value ?? {}, 'flag')
   return [
     {
       id: 'method',
@@ -66,21 +91,27 @@ export function paymentGroups(
       options: (['today', 'yesterday'] as const).filter((d) => args.inView(days[d])).map((d) => ({ value: d, label: t(`phoneLists.payments.${d}`) })),
       match: (p, d) => paymentDay(p, args.timeZone) === days[d as keyof typeof days],
     },
+    {
+      id: 'flag',
+      label: t('phoneLists.payments.check'),
+      options: PAYMENT_FLAGS.filter((f) => asked.includes(f) || args.payments.some(flagged[f])).map((f) => ({ value: f, label: t(`phoneLists.payments.${f}`) })),
+      match: (p, f) => flagged[f as PaymentFlag]?.(p) ?? false,
+    },
   ]
 }
 
-/** The phone's filters, or the desktop's `method` when the link carries no phone filters. */
+/** The phone's filters, or the desktop's `method` and `flag` when the link carries no phone filters. */
 export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
-  return search.method ? { method: [search.method] } : {}
+  return {
+    ...(search.method ? { method: [search.method] } : {}),
+    ...(search.flag ? { flag: [search.flag] } : {}),
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Invoices
 // ---------------------------------------------------------------------------
-
-/** A filter value's options, whether the group takes one or several. */
-const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].flat()
 
 type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'paid' | 'written_off'
 
