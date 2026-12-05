@@ -115,6 +115,7 @@ export function usePhoneClasses(): PhoneClasses {
           subject: s.courseName || course?.courseName || '',
           identifier: s.sectionNumber ?? '',
           grade: sortGradeCodes(course?.gradeLevels ?? [])[0] ?? '',
+          grades: sortGradeCodes(course?.gradeLevels ?? []),
           teacher: s.primaryTeacherName ?? '',
           teacherId,
           students: s.currentEnrollment ?? 0,
@@ -132,7 +133,8 @@ export function usePhoneClasses(): PhoneClasses {
       })
   }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay, dayNumbers])
 
-  const grades = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
+  // Every grade the courses span, so a section in a course's later grade ranks with that grade.
+  const grades = useMemo(() => sortGradeCodes([...new Set(rows.flatMap((r) => r.grades ?? [r.grade]).filter(Boolean))]), [rows])
   // A grade's names as the Curriculum labels show them, in English, in Nepali once its strings are loaded, and in the active language.
   const gradeNames = useMemo(() => {
     const nepali = i18n.hasResourceBundle('ne', 'academics') ? i18n.getFixedT('ne', 'academics') : null

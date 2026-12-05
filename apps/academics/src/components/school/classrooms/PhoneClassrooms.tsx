@@ -79,7 +79,11 @@ export function PhoneClassrooms() {
   const n = (v: number) => formatNumber(v)
 
   const sectionOf = useMemo(() => new Map(data.sections.flatMap((s) => s.classroomIds.map((id) => [id, s] as const))), [data.sections])
-  const mine = useMemo<MineRow[]>(() => data.rows.filter((r) => r.mine).map((r) => ({ ...r, letter: sectionOf.get(r.id)?.letter ?? '' })), [data.rows, sectionOf])
+  // Named as its grade section is: a course over several grades puts each classroom in the grade its identifier names.
+  const mine = useMemo<MineRow[]>(
+    () => data.rows.filter((r) => r.mine).map((r) => ({ ...r, grade: sectionOf.get(r.id)?.grade ?? r.grade, letter: sectionOf.get(r.id)?.letter ?? '' })),
+    [data.rows, sectionOf],
+  )
   // On its side too, what is due is what Today counts (`due`).
   const listRows = data.rows
   const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows

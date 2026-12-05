@@ -26,6 +26,8 @@ export interface ClassroomRow {
   identifier: string
   /** The course's first grade code ("7"); '' when the course has none. */
   grade: string
+  /** Every grade of the course, in the school's order, when it spans more than one (`namedGrade`). */
+  grades?: readonly string[]
   /** The teacher of record's name. */
   teacher: string
   /** The teacher of record's staff id. */
@@ -105,6 +107,17 @@ export function sectionLetter(identifier: string, grade: string, subject = '', g
   return s.trim().replace(/\s+/g, ' ').toUpperCase()
 }
 
+/**
+ * The grade a classroom of a course that spans several grades belongs to:
+ * the one its identifier names ("10 Section A" under a 9–10 course is grade
+ * 10, by its code or any of its names), else the course's first grade. So
+ * the identifier's grade is never read as the section's letter ("9 10 A").
+ */
+export function namedGrade(identifier: string, grades: readonly string[], subject = '', gradeNames: (grade: string) => readonly string[] = () => []): string {
+  const bare = sectionLetter(identifier, '', subject)
+  return grades.find((g) => sectionLetter(identifier, g, subject, gradeNames(g)) !== bare) ?? grades[0] ?? ''
+}
+
 /** The day state of a set of classrooms: marks in any → taken; none, and one is due today → not taken. */
 export function dayState(recorded: number | null, due: boolean): DayState {
   if (recorded === null) return null
@@ -121,9 +134,10 @@ export function dayState(recorded: number | null, due: boolean): DayState {
 export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: string) => number, gradeNames: (grade: string) => readonly string[] = () => []): GradeSection[] {
   const groups = new Map<string, { grade: string; letter: string; rows: ClassroomRow[] }>()
   for (const r of rows) {
-    const letter = r.grade ? sectionLetter(r.identifier, r.grade, r.subject, gradeNames(r.grade)) : ''
-    const key = r.grade ? `${r.grade}|${letter}` : `?|${r.id}`
-    const group = groups.get(key) ?? { grade: r.grade, letter, rows: [] }
+    const grade = r.grades && r.grades.length > 1 ? namedGrade(r.identifier, r.grades, r.subject, gradeNames) : r.grade
+    const letter = grade ? sectionLetter(r.identifier, grade, r.subject, gradeNames(grade)) : ''
+    const key = grade ? `${grade}|${letter}` : `?|${r.id}`
+    const group = groups.get(key) ?? { grade, letter, rows: [] }
     group.rows.push(r)
     groups.set(key, group)
   }

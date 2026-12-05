@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendanceByGrade, classesByDay, dayState, gradeSections, sectionLetter, type ClassroomRow } from '../grade-sections'
+import { attendanceByGrade, classesByDay, dayState, gradeSections, namedGrade, sectionLetter, type ClassroomRow } from '../grade-sections'
 
 const row = (over: Partial<ClassroomRow> & { id: string }): ClassroomRow => ({
   title: over.id,
@@ -36,6 +36,31 @@ describe('sectionLetter', () => {
 
   it('does not split a two-digit grade', () => {
     expect(sectionLetter('10A', '1')).toBe('10A')
+  })
+})
+
+describe('a course over several grades (#777 QA 7c)', () => {
+  it('puts each classroom in the grade its identifier names, never the grade read as its letter', () => {
+    expect(namedGrade('10 Section A', ['9', '10'])).toBe('10')
+    expect(namedGrade('Grade 10 - A', ['9', '10'], '', (g) => [`Grade ${g}`])).toBe('10')
+    expect(namedGrade('9A', ['9', '10'])).toBe('9')
+    expect(namedGrade('10A', ['1', '10'])).toBe('10')
+    // An identifier that names no grade stays in the course's first grade.
+    expect(namedGrade('A', ['9', '10'])).toBe('9')
+  })
+
+  it('lists "10 A", not "9 10 SECTION A"', () => {
+    const sections = gradeSections(
+      [
+        row({ id: 'en-9a', subject: 'English', grade: '9', grades: ['9', '10'], identifier: '9 Section A' }),
+        row({ id: 'en-10a', subject: 'English', grade: '9', grades: ['9', '10'], identifier: '10 Section A' }),
+      ],
+      rank,
+    )
+    expect(sections.map((s) => [s.grade, s.letter])).toEqual([
+      ['9', 'A'],
+      ['10', 'A'],
+    ])
   })
 
   // The grade's display names, as the curriculum labels give them in en and ne.
