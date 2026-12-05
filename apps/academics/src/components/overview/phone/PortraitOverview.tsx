@@ -112,6 +112,8 @@ export function PortraitOverview() {
             icon={GraduationCap}
             label={k('students')}
             figure={studentsFigure}
+            // Says what it counts: this year's enrolments, not every active student record (#777 QA 6a).
+            note={overview.totalEnrolled !== null ? k('enrolledThisYear') : undefined}
             {...link('/students')}
           />
         )}

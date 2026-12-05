@@ -137,6 +137,10 @@ function SchoolStudents() {
   const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
   const listName = t('phoneLists.students.list')
+  // Upright, the line says what the server counted: active students by default, not the Academics tile's
+  // "enrolled this year" (#777 QA 6a). On its side it keeps "N students".
+  const listedStatus = studentServerFilters(filters.value).status
+  const totalKey = !portrait ? 'studentsModule.phone.total' : listedStatus === 'active' ? 'studentsModule.phone.totalActive' : listedStatus === 'suspended' ? 'studentsModule.phone.totalSuspended' : 'studentsModule.phone.total'
 
   return (
     <MobilePageFrame
@@ -171,7 +175,7 @@ function SchoolStudents() {
         />
       </GroupedList>
       {total != null && state === 'ready' && (
-        <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentsModule.phone.total', { count: total, value: formatNumber(total) })}</p>
+        <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{t(totalKey, { count: total, value: formatNumber(total) })}</p>
       )}
       {state === 'empty' && narrowed ? (
         <ListFilterEmpty listName={listName} onClear={() => setSearch({ q: undefined, filters: undefined, status: undefined })} />
