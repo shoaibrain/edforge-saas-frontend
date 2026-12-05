@@ -1,0 +1,92 @@
+[
+ {
+  "id": "schools",
+  "title": "1 · Schools: one row per school",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 201,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 162,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 186,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "school-academics",
+  "title": "2 · A school opened: its Academics overview",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 88,
+    "titleVisible": true,
+    "firstRow": 170,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "account-admin",
+  "title": "3 · The way in: the account sheet’s school row",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ }
+]

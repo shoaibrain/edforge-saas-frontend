@@ -33,8 +33,8 @@ function gradeRow([g, n, m, pct], to) {
   return A(to('classes'), 'grow', `<span class="gn">${g}</span>${bar}<span class="gv">${val}</span>`)
 }
 
-export function academicsOverview(dev, to) {
-  const body = `${header({ title: 'Academics' })}
+export function academicsOverview(dev, to, { persona = 'principal', navExtra = {}, back, backTo, sub } = {}) {
+  const body = `${header({ title: 'Academics', back, backTo, sub })}
 ${tiles([
   { hue: 'teal', icon: 'cap', k: 'Students', v: F.active, d: '12 joined this term', to: to('students') },
   { hue: 'blue', icon: 'board', k: 'Classes', v: F.classes, d: `${F.classes - F.classesMarked} not marked today`, tone: 'warn', to: to('classes') },
@@ -55,7 +55,7 @@ ${layout(
     { lead: cc('gold', 'school'), title: 'Rooms and departments', sub: '32 rooms · 6 departments', to: to('rooms') },
   ])),
 )}`
-  return frame(dev, navFor('principal', to, { module: 'academics', place: 'overview' }), body)
+  return frame(dev, navFor(persona, to, { module: 'academics', place: 'overview', ...navExtra }), body)
 }
 
 // ---- Finance ---------------------------------------------------------------

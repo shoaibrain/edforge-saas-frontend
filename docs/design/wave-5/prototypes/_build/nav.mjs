@@ -84,15 +84,15 @@ function groupsHtml(to, compact) {
   return rows + setup
 }
 
-export function account(dev, to) {
+export function account(dev, to, { schoolRow = '', navExtra = {} } = {}) {
   const me = `<div style="display:flex;align-items:center;gap:12px"><span class="me" style="width:44px;height:44px;border-radius:50%;background:var(--tsoft);color:var(--tink);display:grid;place-items:center;font-weight:700">RB</span><span style="display:flex;flex-direction:column;line-height:1.3"><b style="font-size:17px">Rajan Bista</b><small class="t-2" style="font-size:13px">Organization admin · Suryodaya Secondary School</small></span></div>`
   const signout = `<div class="gl" style="background:var(--tert);margin-top:14px">${A(to('signout'), 'row', `<span class="rt"><b style="color:var(--bad-fg)">Sign out</b></span>`, 'style="min-height:44px;justify-content:center"')}</div>`
   if (dev === 'dt') {
-    const pop = `<div class="pop" role="dialog" aria-label="Your account" style="left:244px;bottom:14px;width:360px;max-height:772px;overflow:auto">${me}${groupsHtml(to, true)}${signout}</div>`
-    return today(dev, 'admin', to, '', pop).replace('class="acc"', 'class="acc on"')
+    const pop = `<div class="pop" role="dialog" aria-label="Your account" style="left:244px;bottom:14px;width:360px;max-height:772px;overflow:auto">${me}${schoolRow}${groupsHtml(to, true)}${signout}</div>`
+    return today(dev, 'admin', to, '', pop, navExtra).replace('class="acc"', 'class="acc on"')
   }
-  const sheet = `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Your account" style="max-height:90%"><div class="grab"></div><div class="shd"><span class="l"></span><span class="t">Account</span>${A(to('today-admin'), 'r', 'Done')}</div><div class="body">${me}${groupsHtml(to, false)}${signout}</div></div>`
-  return today(dev, 'admin', to, '', sheet)
+  const sheet = `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Your account" style="max-height:90%"><div class="grab"></div><div class="shd"><span class="l"></span><span class="t">Account</span>${A(to('today-admin'), 'r', 'Done')}</div><div class="body">${me}${schoolRow}${groupsHtml(to, false)}${signout}</div></div>`
+  return today(dev, 'admin', to, '', sheet, navExtra)
 }
 
 // ---- Teacher: Classes (Level 1 place) ---------------------------------------

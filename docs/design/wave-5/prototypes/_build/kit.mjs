@@ -176,6 +176,7 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .tab .bd{position:absolute;top:2px;left:26px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
 .circ{width:54px;height:54px;border-radius:50%;background:var(--glass);backdrop-filter:blur(22px) saturate(180%);border:.5px solid var(--glassb);box-shadow:var(--shadow);display:grid;place-items:center;flex:none}
 .circ.acct{margin-left:auto}
+.circ.acct.on{box-shadow:0 0 0 3px var(--tint),var(--shadow)}
 .tb .circ.acct{margin-left:0}
 .circ .me{width:40px;height:40px;border-radius:50%;background:var(--tsoft);color:var(--tink);display:grid;place-items:center;font-size:14px;font-weight:700}
 .dpill{flex:1;height:56px;border-radius:28px;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;box-shadow:var(--shadow)}
@@ -194,6 +195,12 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .side .acc .rt b{font-size:14px;font-weight:600}
 .side .acc .rt small{font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side .acc.on{background:var(--tert)}
+.side .sch{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;min-height:56px;margin-bottom:12px;background:var(--tert)}
+.side .sch.on{background:var(--tsoft);color:var(--tink)}
+.side .sch .cc{flex:none}
+.side .sch .rt{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.side .sch .rt b{font-size:14px;font-weight:600;line-height:1.2}
+.side .sch .rt small{font-size:12px;color:var(--tx2)}
 .pop{position:absolute;left:16px;bottom:76px;width:340px;background:var(--card);border-radius:20px;box-shadow:0 18px 50px rgba(29,53,51,.24),0 0 0 .5px var(--glassb);z-index:30;padding:14px;max-height:700px;overflow:hidden}
 .bar{height:8px;border-radius:4px;background:var(--tert);overflow:hidden;flex:1}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--teal)}
@@ -397,7 +404,7 @@ function dock(nav) {
   if (inModule) {
     return `<div class="dock">${A(L.today, 'circ', icon('left', 24, 2.2), 'aria-label="Today"')}<div class="capsule">${tabs(L2[nav.module], nav.module)}</div></div>`
   }
-  return `<div class="dock"><div class="capsule">${tabs(L1[nav.persona || 'admin'])}</div>${A(L.account, 'circ acct', `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
+  return `<div class="dock"><div class="capsule">${tabs(L1[nav.persona || 'admin'])}</div>${A(L.account, `circ acct${nav.accountOn ? ' on' : ''}`, `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
 }
 
 function sidebar(nav) {
@@ -420,6 +427,11 @@ function sidebar(nav) {
   if (inModule) {
     html += `<div class="grp">${MOD_NAME[nav.module].toUpperCase()}</div>`
     html += L2[nav.module].map(([k, label, ic]) => it(`${nav.module}.${k}`, label, ic, nav.place === k ? 'on' : '')).join('')
+  }
+  // A multi-school admin's school row (P-6): the active school, opening /schools.
+  if (nav.school) {
+    const sc = nav.school
+    html = A(sc.to, `sch${sc.on ? ' on' : ''}`, `${cc('gold', 'school', 16)}<span class="rt"><b>${sc.name}</b><small>${sc.sub}</small></span>${icon('right', 18, 2)}`, sc.on ? 'aria-current="page"' : '') + html
   }
   const accOn = nav.accountOpen ? ' on' : ''
   return `<nav class="side" aria-label="Places">${html}${A(L.account, `acc${accOn}`, `<span class="me">${nav.initials || 'SP'}</span><span class="rt"><b>${nav.who || 'Sarita Pokharel'}</b><small>${nav.role || 'Principal'}</small></span>`, 'aria-label="Your account"')}</nav>`

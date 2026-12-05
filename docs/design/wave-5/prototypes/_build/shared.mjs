@@ -133,7 +133,7 @@ function lower(persona, to) {
   ]
 }
 
-export function today(dev, personaKey, to, variant = '', overlay = '') {
+export function today(dev, personaKey, to, variant = '', overlay = '', navExtra = {}) {
   const persona = personaKey
   let cards = todayCards(persona, to, variant)
   // Desktop shows the cards side by side; a "Coming up" card repeats the list beside Needs you, so it is left out there.
@@ -143,7 +143,7 @@ export function today(dev, personaKey, to, variant = '', overlay = '') {
   const ny = `<section><h2 class="sh">Needs you</h2>${list(needsYou(persona, to))}</section>`
   const lo = `<section><h2 class="sh">${lowTitle}</h2>${list(lowRows)}</section>`
   const body = `${header({ title: 'Today' })}${cardsHtml}${dev === 'ph' ? ny + lo : `<div class="cols${dev === 'dt' ? ' w' : ''}">${ny}${lo}</div>`}`
-  return frame(dev, navFor(personaKey, to, { module: 'today', place: 'today' }), body, overlay)
+  return frame(dev, navFor(personaKey, to, { module: 'today', place: 'today', ...navExtra }), body, overlay)
 }
 
 // ---- Lists ----------------------------------------------------------------
