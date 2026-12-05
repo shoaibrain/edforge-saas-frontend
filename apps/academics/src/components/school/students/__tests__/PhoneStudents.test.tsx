@@ -77,7 +77,8 @@ describe('Students on a phone', () => {
   it('asks for one page of 25 and groups rows by grade: initials, name, grade and number', () => {
     render(<PhoneStudents />)
     expect(useStudents).toHaveBeenCalledWith(expect.objectContaining({ limit: 25, sort: 'grade', filters: { status: 'active' } }))
-    expect(screen.getByText('42 students')).toBeInTheDocument()
+    // What the server counted: active students, not the overview's "enrolled this year" (#777 QA 6a).
+    expect(screen.getByText('42 active students')).toBeInTheDocument()
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Asha Rai')).toBeInTheDocument()
     expect(within(five).getAllByText('BR')[0]).toHaveAttribute('aria-hidden', 'true')
@@ -119,6 +120,16 @@ describe('Students on a phone', () => {
       latin.mockRestore()
       await i18n.changeLanguage('en')
     }
+  })
+
+  it('says which students its total counts, as Status asks for them (#777 QA 6a)', () => {
+    search = { filters: 'status:suspended' }
+    const { unmount } = render(<PhoneStudents />)
+    expect(screen.getByText('42 suspended students')).toBeInTheDocument()
+    unmount()
+    search = { filters: 'status:all' }
+    render(<PhoneStudents />)
+    expect(screen.getByText('42 students')).toBeInTheDocument()
   })
 
   it('searches on the server from two letters, under "Search students"', () => {

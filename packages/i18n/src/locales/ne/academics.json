@@ -342,6 +342,10 @@
       "title": "विद्यार्थीहरू",
       "search": "नाम, विद्यार्थी नम्बर वा फोनले खोज्नुहोस्",
       "total": "{{value}} विद्यार्थी",
+      "totalActive_one": "{{value}} सक्रिय विद्यार्थी",
+      "totalActive_other": "{{value}} सक्रिय विद्यार्थी",
+      "totalSuspended_one": "{{value}} निलम्बित विद्यार्थी",
+      "totalSuspended_other": "{{value}} निलम्बित विद्यार्थी",
       "emptyTitle": "यहाँ अहिलेसम्म विद्यार्थी छैनन्",
       "emptyFiltered": "कोही मिलेनन्। खोज वा फिल्टर हटाउनुहोस्।",
       "number": "नं. {{number}}",
@@ -1723,6 +1727,7 @@
       "portrait": {
         "title": "शैक्षिक",
         "students": "विद्यार्थी",
+        "enrolledThisYear": "यो वर्ष भर्ना भएका",
         "classes": "कक्षाहरू",
         "exams": "परीक्षा",
         "curriculum": "पाठ्यक्रम",

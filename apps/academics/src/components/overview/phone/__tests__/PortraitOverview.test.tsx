@@ -114,6 +114,8 @@ describe('Academics overview on an upright phone (A1)', () => {
     const students = screen.getByRole('link', { name: /Students/ })
     expect(students).toHaveAttribute('href', '/academics/students')
     expect(within(students).getByText('610')).toBeInTheDocument()
+    // What it counts: this year's enrolments, not the Students list's active records (#777 QA 6a).
+    expect(within(students).getByText('enrolled this year')).toBeInTheDocument()
     const classesTile = screen.getByRole('link', { name: /Classes/ })
     expect(classesTile).toHaveAttribute('href', '/academics/classrooms')
     // Grade sections, not subject classrooms.

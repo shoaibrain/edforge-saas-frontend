@@ -342,6 +342,10 @@
       "title": "Students",
       "search": "Search by name, student number or phone",
       "total": "{{value}} students",
+      "totalActive_one": "{{value}} active student",
+      "totalActive_other": "{{value}} active students",
+      "totalSuspended_one": "{{value}} suspended student",
+      "totalSuspended_other": "{{value}} suspended students",
       "emptyTitle": "No students here yet",
       "emptyFiltered": "Nobody matches. Clear the search or the filters.",
       "number": "No. {{number}}",
@@ -1723,6 +1727,7 @@
       "portrait": {
         "title": "Academics",
         "students": "Students",
+        "enrolledThisYear": "enrolled this year",
         "classes": "Classes",
         "exams": "Exams",
         "curriculum": "Curriculum",
