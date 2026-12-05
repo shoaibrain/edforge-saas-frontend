@@ -347,6 +347,20 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 
+  it('each language segment is a 44 x 44 tap target on a phone held upright, around a compact pill', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    const language = within(sheet).getByRole('group', { name: 'Language' })
+    for (const name of ['English', 'Nepali']) {
+      const segment = within(language).getByRole('button', { name })
+      // The target: at least 44 high and 44 wide, its extra height taken back so the row keeps its size.
+      expect(segment).toHaveClass('phone-portrait:min-h-11', 'phone-portrait:min-w-11', 'phone-portrait:-my-[9px]')
+      // The visible pill sits inside it, keeping the board's compact size.
+      const pill = segment.firstElementChild as HTMLElement
+      expect(pill).toHaveClass('rounded-[7px]', 'px-2.5', 'py-1.25')
+      expect(segment).not.toHaveClass('px-2.5', 'py-1.25')
+    }
+  })
+
   it('signs out', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Sign out' }))
