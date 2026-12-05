@@ -21,8 +21,8 @@ import { useTenantContext } from '@edforge/forms'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { Button, EmptyState, GroupedList, ListRow, MobileCardRow, MobilePageFrame, RowInitials, SetupRow, cn, type CrayonHue } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { usePeopleRoster, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
-import { awayPeople, buildRegister, inToday, jobKey, leaveTypeKey, needsYou, phoneNeeds, type AwayPerson, type PhoneNeed, type PhoneNeedKind } from '../../lib/people'
+import { usePeopleRoster, useSchoolConfig, useSchoolDays, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
+import { awayPeople, buildRegister, inToday, jobKey, leaveTypeKey, needsYou, phoneNeeds, weekdayOf, type AwayPerson, type PhoneNeed, type PhoneNeedKind } from '../../lib/people'
 import { usePush } from './push'
 
 const NEED_LOOK: Record<PhoneNeedKind, { icon: LucideIcon; tone: CrayonHue }> = {
@@ -65,6 +65,8 @@ export function PortraitPeople() {
   const { format } = useSchoolDate()
   const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, classroomsReady } = usePeopleRoster(schoolId)
   const config = useSchoolConfig(schoolId)
+  // The school's open weekdays, from the config already read: no new request.
+  const schoolDays = useSchoolDays(schoolId)
   const attendanceOn = isLead && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
   const summaryCantSignIn = useStaffCantSignIn(schoolId, isLead)
@@ -75,10 +77,11 @@ export function PortraitPeople() {
   if (!schoolId) return null
 
   // Today's figures. "In today" only where staff attendance is kept, and "Not taken" until it is saved;
-  // a school without it sees who is on staff instead. Who is away needs the leader's leave read.
+  // a school without it sees who is on staff instead, and how many work today; on a day the school is
+  // closed, that it is closed rather than "19 working today" (#777 QA 7d). Who is away needs the leader's leave read.
   const tally = inToday(lines, day)
   const inCard: Stat | null = !attendanceOn
-    ? { key: 'staff', label: t('peopleOverview.phone.stat.onStaff'), value: n(counts.onStaff), sub: t('peopleOverview.phone.stat.onStaffSub', { n: n(counts.working) }) }
+    ? { key: 'staff', label: t('peopleOverview.phone.stat.onStaff'), value: n(counts.onStaff), sub: schoolDays.includes(weekdayOf(today)) ? t('peopleOverview.phone.stat.onStaffSub', { n: n(counts.working) }) : t('peopleOverview.phone.stat.onStaffClosed') }
     : !attendance.isSuccess
       ? null
       : tally

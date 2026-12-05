@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   openSheet: vi.fn(),
   lead: true,
   admin: true,
+  schoolDays: [0, 1, 2, 3, 4, 5, 6],
 }))
 
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => ({})))
@@ -28,7 +29,7 @@ vi.mock('../../../hooks/usePeopleData', () => ({
   useStaffAttendance: (...args: unknown[]) => h.attendance(...args),
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? h.cantSignIn : undefined),
   usePeopleAudit: () => ({ data: [] }),
-  useSchoolDays: () => [0, 1, 2, 3, 4, 5],
+  useSchoolDays: () => h.schoolDays,
 }))
 
 // Neutral names only: Staff 01 to Staff 05.
@@ -58,6 +59,7 @@ describe('People overview upright (board E1)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     h.lead = true
+    h.schoolDays = [0, 1, 2, 3, 4, 5, 6]
     h.admin = true
     h.cantSignIn = 6
     setPhone()
@@ -99,6 +101,15 @@ describe('People overview upright (board E1)', () => {
     expect(screen.getByText('On staff').nextElementSibling).toHaveTextContent('5')
     expect(screen.getByText('4 working today')).toBeInTheDocument()
     expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, false)
+  })
+
+  it('on a day the school is closed, says so rather than how many are working (#777 QA 7d)', () => {
+    h.config.mockReturnValue(off)
+    h.schoolDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== new Date(`${TODAY}T00:00:00Z`).getUTCDay())
+    render(<Overview />)
+    expect(screen.getByText('On staff').nextElementSibling).toHaveTextContent('5')
+    expect(screen.getByText('No school today')).toBeInTheDocument()
+    expect(screen.queryByText(/working today/)).not.toBeInTheDocument()
   })
 
   it('puts the staff who can’t sign in first in Needs you, counted from the roster like the Staff list, then the rest', () => {
