@@ -424,6 +424,8 @@ describe('the accountant (T4)', () => {
     expect(within(card('Overdue')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
     expect(within(card('Overdue')).getByText('46 invoices, 16 more than 30 days')).toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['12 invoices not issued yet'])
+    // It opens the place it names: Invoices filtered to Draft (A-1).
+    expect(needs()[0]).toHaveAttribute('href', '/finance/invoices?filters=status:draft')
     const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
