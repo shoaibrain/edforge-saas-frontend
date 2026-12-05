@@ -7,6 +7,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Users,
@@ -19,9 +20,9 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
+import { Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useDeleteSection, useSection } from '../../hooks/useSections'
+import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { getCapacityPercent } from '../../schemas/section.form'
@@ -42,6 +43,9 @@ import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
+import { PushedClassroomLoading } from '../../components/classrooms/classroom-page/PushedClassroom'
+import { findCached } from '../../lib/classroom-glance'
+import type { SectionWave1 } from '../../types/wave1'
 
 // ============================================================================
 // TYPES
@@ -99,6 +103,8 @@ export function ClassroomDetailPage() {
   const schoolId = useActiveSchoolId() || ''
   const { t, formatNumber } = useAcademicsI18n()
   const isPhone = useIsPhone()
+  const portrait = useIsPhonePortrait()
+  const queryClient = useQueryClient()
 
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
   const search = useSearch({ strict: false }) as ClassroomSearch
@@ -144,10 +150,20 @@ export function ClassroomDetailPage() {
     try { z.string().uuid().parse(sectionId); return true } catch { return false }
   }, [sectionId])
 
+  // Held upright, the classroom's own screen shows from the first frame (SH-5):
+  // the row the class list already holds stands in until the classroom arrives.
+  // A step or a section waits for the classroom itself.
+  const ownScreen = portrait && !search.mode && activeTab === 'overview'
+  const listed = useMemo(
+    () => (ownScreen && sectionId ? findCached<SectionWave1>(queryClient.getQueriesData({ queryKey: sectionKeys.lists() }), (s) => s.sectionId === sectionId) : undefined),
+    [ownScreen, queryClient, sectionId],
+  )
+
   const { data: section, isLoading, error } = useSection({
     sectionId,
     schoolId,
     enabled: isValidId && !!schoolId,
+    placeholderData: listed,
   })
 
   // Course fetch for subjectArea fallback (sections created before backfill)
@@ -159,6 +175,7 @@ export function ClassroomDetailPage() {
 
   // Loading
   if (isLoading) {
+    if (ownScreen) return <PushedClassroomLoading />
     return <div className="min-h-full p-6"><SectionSkeleton /></div>
   }
 

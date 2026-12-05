@@ -48,7 +48,11 @@ export interface MobilePageBack {
 }
 
 export interface MobilePageFrameProps {
-  /** The screen's name. Always the page's <h1>. */
+  /**
+   * The screen's name. Always the page's <h1>. A pushed screen whose record
+   * is still on its way passes '' with `state="loading"`: upright, its bar and
+   * a title placeholder show from the first frame (SH-5).
+   */
   title: string
   /**
    * The kind of phone screen.
@@ -254,7 +258,7 @@ export function MobilePageFrame({
             <div className="min-w-0 flex-1">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
               <h1 ref={titleRef} className="m-0 mt-0.5 text-phone-title2 font-bold leading-8 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
-                {title}
+                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
             </div>
           </div>
@@ -294,7 +298,12 @@ export function MobilePageFrame({
 
         {body}
 
-        {bottomBar}
+        {/* The shell's toaster keeps its toasts above this bar (SH-6). */}
+        {bottomBar !== undefined && (
+          <div data-bottom-bar="" className="contents">
+            {bottomBar}
+          </div>
+        )}
       </div>
     )
   }
