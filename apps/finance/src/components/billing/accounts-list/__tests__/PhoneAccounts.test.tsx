@@ -5,9 +5,13 @@
  * The one data view (#756 §6.5, P4): Grade over the loaded accounts with a
  * live count (Apply while more pages are left to load), chips, a desktop
  * grade link read as a chip, and the filtered-empty state.
+ *
+ * Board F3 (#765): upright the root screen is titled Accounts, as the dock
+ * names it; a balance stays in primary ink, since it is not all overdue.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type * as I18n from '@edforge/i18n'
@@ -71,6 +75,21 @@ describe('PhoneAccounts', () => {
     expect(screen.getByText('In credit NPR 500')).toBeTruthy()
     expect(screen.getByText('AT').getAttribute('aria-hidden')).toBe('true')
     expect(document.querySelector('table')).toBeNull()
+  })
+
+  it('upright, is the root screen Accounts and keeps a balance in primary ink; on its side, Student accounts', () => {
+    const { unmount } = render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Accounts' })
+    expect(screen.getByText('NPR 12,500').className).not.toMatch(/danger|error/)
+    unmount()
+    setLandscapePhone()
+    try {
+      render(<PhoneAccounts schoolId="s-1" search={{}} />)
+      expect(getPhoneChrome()).toBeNull()
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Student accounts')
+    } finally {
+      setPhone()
+    }
   })
 
   it('searches the server from two letters', () => {

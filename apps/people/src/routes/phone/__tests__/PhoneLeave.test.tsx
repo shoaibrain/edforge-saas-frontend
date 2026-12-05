@@ -118,6 +118,22 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(h.navigate.mock.calls.at(-1)?.[0].search(h.search)).toMatchObject({ q: undefined, filters: undefined })
   })
 
+  it('keeps a job link’s narrowing as a Role chip', async () => {
+    // Neutral names only.
+    const team = [staff({ staffId: 's1', firstName: 'Staff', lastSurname: '01' }), staff({ staffId: 's2', firstName: 'Staff', lastSurname: '02', role: 'admin_staff' })]
+    const teacherLeave = leave({ leaveId: 'l1', staffId: 's1', staffName: 'Staff 01' })
+    const officeLeave = leave({ leaveId: 'l2', staffId: 's2', staffName: 'Staff 02', status: 'pending', startDate: '2026-12-06', endDate: '2026-12-06' })
+    ;(globalThis as { __roster?: unknown }).__roster = roster(team, [teacherLeave, officeLeave])
+    h.leave.mockReturnValue({ isSuccess: true, isError: false, data: { items: [teacherLeave, officeLeave], truncated: false }, refetch: vi.fn() })
+    h.search = { job: 'teacher' }
+    const user = userEvent.setup()
+    render(<LeavePage />)
+    expect(screen.getByRole('button', { name: /Staff 01/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Staff 02/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove filter Teachers' }))
+    expect(h.navigate.mock.calls.at(-1)?.[0].search(h.search)).toMatchObject({ filters: undefined, job: undefined })
+  })
+
   it('approves from the decision sheet', async () => {
     const user = userEvent.setup()
     h.search = { sel: 'w1' }

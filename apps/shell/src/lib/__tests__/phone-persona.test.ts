@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
-import { isTaskScreen, personaTabGroup, phonePersona, type PhonePersona } from '../phone-persona'
+import { isTaskScreen, personaTabGroup, phonePersona, uprightPhoneRedirect, type PhonePersona } from '../phone-persona'
 
 const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
   globalRole,
@@ -57,6 +57,22 @@ describe('personaTabGroup', () => {
   })
 })
 
+describe('uprightPhoneRedirect', () => {
+  it("sends an accountant from the Finance overview to Today, their overview", () => {
+    expect(uprightPhoneRedirect('/finance', 'accountant')).toBe('/home')
+    expect(uprightPhoneRedirect('/finance/', 'accountant')).toBe('/home')
+  })
+
+  it('keeps every other Finance route, and every route for the other personas', () => {
+    for (const path of ['/finance/payments', '/finance/accounts', '/finance/invoices', '/finance/accounts/stu-1', '/finance/configuration', '/home']) {
+      expect(uprightPhoneRedirect(path, 'accountant')).toBeNull()
+    }
+    for (const persona of ['admin', 'principal', 'teacher', null] as const) {
+      expect(uprightPhoneRedirect('/finance', persona)).toBeNull()
+    }
+  })
+})
+
 describe('isTaskScreen', () => {
   it.each([
     ['/academics/classrooms/sec-1', { mode: 'attendance' }, true],
@@ -67,7 +83,10 @@ describe('isTaskScreen', () => {
     ['/academics/exams/ex-1', { tab: 'overview' }, false],
     ['/finance/payments/record', {}, true],
     ['/finance/payments/record/', {}, true],
-    ['/people/attendance', {}, true],
+    ['/people/attendance', { mode: 'mark' }, true],
+    ['/people/attendance', { mode: 'mark', date: '2026-12-01' }, true],
+    ['/people/attendance', {}, false],
+    ['/people/attendance', { date: '2026-12-01' }, false],
     ['/academics/students/new', {}, true],
     ['/academics/classrooms/create', {}, true],
     ['/academics/classrooms/sec-1/edit', {}, true],

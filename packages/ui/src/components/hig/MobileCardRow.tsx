@@ -38,6 +38,12 @@ export interface MobileCardRowProps {
   selectLabel?: string
   /** A control that owns the row's taps (attendance StatusChoice). Replaces the chevron. */
   control?: ReactNode
+  /**
+   * One button beside a row that still opens (Staff's Invite or Remind pill,
+   * #756 §6.4). It sits outside the pressable, never nested in the link, and
+   * brings its own 44px hit area.
+   */
+  action?: ReactNode
   className?: string
 }
 
@@ -53,6 +59,7 @@ export function MobileCardRow({
   onSelectedChange,
   selectLabel,
   control,
+  action,
   className,
 }: MobileCardRowProps) {
   const pressable = !control && (href !== undefined || onPress !== undefined)
@@ -71,6 +78,7 @@ export function MobileCardRow({
           meta || leading ? 'phone-portrait:min-h-14' : 'phone-portrait:min-h-13',
           selectable ? 'ps-2 pe-4 phone-portrait:pe-3.5' : 'px-4 phone-portrait:px-3.5',
           control && 'pe-2',
+          action && !control && 'pe-2 phone-portrait:pe-2',
         )}
       >
         {leading && <span className="flex-none">{leading}</span>}
@@ -84,6 +92,7 @@ export function MobileCardRow({
         {pressable && <ChevronRight aria-hidden="true" data-row-chevron="" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))] phone-portrait:hidden" />}
       </Pressable>
       {control && <span className="flex-none pe-3">{control}</span>}
+      {action && !control && <span className="flex-none pe-2">{action}</span>}
     </li>
   )
 }

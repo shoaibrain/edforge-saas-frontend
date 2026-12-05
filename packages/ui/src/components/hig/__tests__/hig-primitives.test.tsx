@@ -165,6 +165,21 @@ describe('MobileCardRow + MobileCardList', () => {
     expect(onSelectedChange).toHaveBeenCalledWith(true)
     expect(screen.getByRole('link', { name: /Student One/ })).toHaveAttribute('href', '/s/1')
   })
+
+  it('keeps an action button beside a row that still opens, never inside its link', () => {
+    const onInvite = vi.fn()
+    render(
+      <GroupedList aria-label="x">
+        <MobileCardRow title="Staff 01" meta="Teacher" href="/s/1" action={<button type="button" onClick={onInvite}>Invite</button>} />
+      </GroupedList>,
+    )
+    const link = screen.getByRole('link', { name: /Staff 01/ })
+    expect(link).toHaveAttribute('href', '/s/1')
+    const invite = screen.getByRole('button', { name: 'Invite' })
+    expect(link).not.toContainElement(invite)
+    fireEvent.click(invite)
+    expect(onInvite).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('StatusChoice', () => {

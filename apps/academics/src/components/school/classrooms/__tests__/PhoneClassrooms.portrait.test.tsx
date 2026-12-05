@@ -1,0 +1,179 @@
+/// <reference types="@testing-library/jest-dom" />
+/**
+ * Classes on an upright phone, by persona.
+ * - A lead (board A2): grade sections, not subject classrooms (C-2), "Not
+ *   marked yet" first, then "Marked today · N classes", each with its class
+ *   teacher, students and one pill.
+ * - A teacher (board A5): their own classes, "Today" in timetable order with
+ *   what each still needs, then "Rest of the week" with its days.
+ *
+ * The school's today is a Tuesday, 11:15 in Kathmandu. Science 7A and
+ * Maths 7A are one grade section (7 A); Science 7A has marks. Class 6 B keeps
+ * the register. Science 9B meets on Mondays and Wednesdays.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ABACContext } from '@edforge/abac'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import { PhoneClassrooms } from '../PhoneClassrooms'
+
+const navigate = vi.fn()
+let search: Record<string, unknown> = {}
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useSearch: () => search,
+  useRouter: () => ({ buildLocation: (o: { params?: { sectionId?: string } }) => ({ publicHref: `/academics/classrooms/${o.params?.sectionId}` }) }),
+}))
+vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-01' }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../../services/staff.service', () => ({ getOwnStaffId: async () => 'staff-me' }))
+vi.mock('../../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ isLoading: false, data: [{ yearId: 'y', isCurrent: true }] }) }))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], hours: null, isLoading: false }) }))
+vi.mock('../../../../hooks/useScheduleResources', () => ({
+  useSchoolClassPeriods: () => ({
+    data: {
+      items: [
+        { periodId: 'p1', startTime: '10:00', endTime: '10:45' },
+        { periodId: 'p5', startTime: '14:00', endTime: '14:45' },
+      ],
+    },
+  }),
+}))
+const room = (sectionId: string, courseId: string, sectionName: string, courseName: string, sectionNumber: string, teacher: [string, string], meetings: Array<[number, string]>, extra: object = {}) => ({
+  sectionId,
+  courseId,
+  sectionName,
+  courseName,
+  sectionNumber,
+  isActive: true,
+  currentEnrollment: 35,
+  primaryTeacherId: teacher[0],
+  primaryTeacherName: teacher[1],
+  meetings: meetings.map(([dayOfWeek, classPeriodId]) => ({ dayOfWeek, classPeriodId })),
+  ...extra,
+})
+vi.mock('../../../../hooks/useSections', () => ({
+  useAllSchoolSections: () => ({
+    isLoading: false,
+    sections: [
+      room('sci-7a', 'sci7', 'Science 7A', 'Science', '7A', ['staff-1', 'Teacher One'], [[2, 'p1']], { currentEnrollment: 34 }),
+      room('math-7a', 'math7', 'Maths 7A', 'Maths', 'A', ['staff-me', 'Teacher Me'], [[2, 'p1']], { roomNumber: '12' }),
+      room('reg-6b', 'c6', 'Class 6 B', 'Class 6', 'B', ['staff-3', 'Teacher Three'], [[2, 'p1']], { keepsDailyRegister: true }),
+      room('sci-9b', 'sci9', 'Science 9B', 'Science', '9B', ['staff-me', 'Teacher Me'], [[1, 'p5'], [3, 'p5']]),
+      room('maths-8a', 'm8', 'Maths 8A', 'Maths', 'A', ['staff-me', 'Teacher Me'], [[2, 'p5']]),
+    ],
+  }),
+}))
+vi.mock('../../../../hooks/useCourses', () => ({
+  useAllSchoolCourses: () => ({
+    isLoading: false,
+    courses: [
+      { courseId: 'sci7', gradeLevels: ['7'] },
+      { courseId: 'math7', gradeLevels: ['7'] },
+      { courseId: 'c6', gradeLevels: ['6'] },
+      { courseId: 'sci9', gradeLevels: ['9'] },
+      { courseId: 'm8', gradeLevels: ['8'] },
+    ],
+  }),
+}))
+vi.mock('../../../../hooks/useAttendance', () => ({
+  useAttendanceOverview: () => ({ data: { todaySummary: {}, sectionCompletion: { sections: [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] } } }),
+}))
+
+const TEACHER = { id: 'user-1' }
+const ADMIN = { id: 'user-2', globalRole: 'TenantAdmin' }
+const show = (user: object) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ABACContext.Provider value={{ user } as never}>
+        <PhoneClassrooms />
+      </ABACContext.Provider>
+    </QueryClientProvider>,
+  )
+const rowOf = (name: RegExp) => screen.getByRole('link', { name })
+
+describe('Classes on an upright phone', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // 11:15 in Kathmandu.
+    vi.setSystemTime(new Date('2026-12-01T05:30:00Z'))
+  })
+  afterAll(() => vi.useRealTimers())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setPhone()
+    search = {}
+  })
+  afterEach(() => resetViewport())
+
+  it('a lead sees grade sections, not marked first, each with its class teacher, students and one pill (A2)', async () => {
+    show(ADMIN)
+    const notMarked = await screen.findByRole('region', { name: 'Not marked yet' })
+    const six = within(notMarked).getByRole('link', { name: /6 B/ })
+    expect(six).toHaveTextContent('Class teacher Teacher Three · 35 students')
+    expect(six).toHaveTextContent('Not taken')
+    // One teacher takes every classroom of 8 A: they are its class teacher.
+    expect(within(notMarked).getByRole('link', { name: /8 A/ })).toHaveTextContent('Class teacher Teacher Me')
+    const marked = screen.getByRole('region', { name: 'Marked today · 1 class' })
+    // Science 7A and Maths 7A are one row; its students are not summed, and it opens the classroom holding the marks.
+    const seven = within(marked).getByRole('link', { name: /7 A/ })
+    expect(seven).toHaveTextContent('35 students')
+    expect(seven).not.toHaveTextContent('Class teacher')
+    expect(seven).toHaveTextContent('Taken')
+    expect(seven).toHaveAttribute('href', '/academics/classrooms/sci-7a')
+    expect(within(screen.getByRole('region', { name: 'Not meeting today' })).getByRole('link', { name: /9 B/ })).not.toHaveTextContent('Not taken')
+    expect(screen.queryByText('Science 7A')).not.toBeInTheDocument()
+  })
+
+  it('a lead filters grade sections by Attendance, and searches by section or teacher', async () => {
+    const user = userEvent.setup()
+    show(ADMIN)
+    await user.click(await screen.findByRole('button', { name: /^Filters/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Not taken' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
+  })
+
+  it('a lead’s search keeps the sections a teacher takes', async () => {
+    search = { q: 'teacher one' }
+    show(ADMIN)
+    expect(await screen.findByRole('link', { name: /7 A/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /6 B/ })).not.toBeInTheDocument()
+  })
+
+  it('a teacher sees their day in timetable order with what each class needs, then the rest of the week (A5)', async () => {
+    show(TEACHER)
+    const today = await screen.findByRole('region', { name: 'Today' })
+    const rows = within(today).getAllByRole('link')
+    expect(rows.map((r) => r.querySelector('span span')?.textContent)).toEqual(['Class 7 A · Maths', 'Class 8 A · Maths'])
+    // Started at 10:00 with no marks.
+    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('10:00 · Room 12')
+    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('Not taken')
+    // At 2:00, not started yet: nothing to say. They are 8 A's class teacher.
+    expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('2:00 · class teacher')
+    expect(rowOf(/Class 8 A · Maths/)).not.toHaveTextContent('Not taken')
+    const week = screen.getByRole('region', { name: 'Rest of the week' })
+    expect(within(week).getByRole('link', { name: /Class 9 B · Science/ })).toHaveTextContent('Mon, Wed')
+    // Only their own classes.
+    expect(screen.queryByText(/6 B/)).not.toBeInTheDocument()
+  })
+
+  it('a teacher filters by When and Needs', async () => {
+    const user = userEvent.setup()
+    show(TEACHER)
+    await user.click(await screen.findByRole('button', { name: /^Filters/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Today' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Attendance not taken' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
+  })
+})

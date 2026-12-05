@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
-import { buildRegister, buildRoster, registerCounts, toEntries } from '..'
+import { buildRegister, buildRoster, dayStatusOf, inToday, registerCounts, toEntries } from '..'
 
 const DATE = '2026-11-27'
 const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
@@ -42,5 +42,25 @@ describe('staff attendance register', () => {
       { staffId: 'pooja', status: 'half_day' },
       { staffId: 'ram', status: 'present', checkIn: '09:55' },
     ])
+  })
+
+  it('reads the day list’s status from what was saved, and only full-day leave before that', () => {
+    const before = buildRegister(rows, leaves, undefined, DATE)
+    expect(before.map((x) => [x.row.id, dayStatusOf(x)])).toEqual([
+      ['anita', 'leave'],
+      ['dipak', 'unmarked'],
+      ['pooja', 'unmarked'],
+      ['ram', 'unmarked'],
+    ])
+    expect(inToday(before, undefined)).toBeNull()
+    const day = { schoolId: 'sch', date: DATE, entries: [{ staffId: 'dipak', status: 'late' as const }, { staffId: 'ram', status: 'absent' as const }, { staffId: 'pooja', status: 'half_day' as const }, { staffId: 'anita', status: 'on_leave' as const }], markedBy: 'u', markedAt: 'x', version: 1 }
+    const after = buildRegister(rows, leaves, day, DATE)
+    expect(after.map((x) => [x.row.id, dayStatusOf(x)])).toEqual([
+      ['anita', 'leave'],
+      ['dipak', 'in'],
+      ['pooja', 'in'],
+      ['ram', 'notIn'],
+    ])
+    expect(inToday(after, day)).toEqual({ in: 2, of: 4 })
   })
 })

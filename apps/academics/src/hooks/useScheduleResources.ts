@@ -5,7 +5,8 @@
  * (ClassPeriods & Locations) used when creating/editing sections.
  */
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { seedFrom, shellKeys } from '../lib/shell-cache'
 import {
   getClassPeriods,
   getLocations,
@@ -27,8 +28,11 @@ export const scheduleResourceKeys = {
 // ============================================================================
 
 export function useSchoolClassPeriods(schoolId: string, enabled = true) {
+  const client = useQueryClient()
   return useQuery<ClassPeriodListResponseDto, Error>({
     queryKey: scheduleResourceKeys.classPeriods(schoolId),
+    // The bell schedule Today read, when the shell made it.
+    ...seedFrom<ClassPeriodListResponseDto>(client, shellKeys.classPeriods(schoolId)),
     queryFn: () => getClassPeriods(schoolId),
     enabled: enabled && !!schoolId,
     staleTime: 5 * 60 * 1000,

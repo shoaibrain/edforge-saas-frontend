@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
-import { awayToday, buildRoster, comingUp, needsYou, periodLoad } from '..'
+import { awayPeople, awayToday, buildRegister, buildRoster, comingUp, needsYou, phoneNeeds } from '..'
 
 const TODAY = '2026-11-27'
 const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
@@ -57,18 +57,41 @@ describe('overview lists', () => {
   })
 })
 
-describe('periodLoad', () => {
-  const t = (id: string) => s(id, { role: 'teacher' })
-  const room = (id: string, periods: number) => ({ sectionId: `s-${id}`, primaryTeacherId: id, meetings: Array.from({ length: periods }, () => ({})) }) as never
+describe('the phone overview (board E1)', () => {
+  const team = buildRoster({
+    staff: [s('s1', { role: 'teacher' }), s('s2', { role: 'teacher' }), s('s3'), s('s4')],
+    schoolId: 'sch',
+    leaves: [l('s1', { startDate: '2026-11-26', endDate: '2026-11-28' })],
+    today: TODAY,
+  })
+  const day = (entries: Array<{ staffId: string; status: 'present' | 'absent' | 'on_leave' }>) => ({ schoolId: 'sch', date: TODAY, entries, markedBy: 'u', markedAt: 'x', version: 1 })
 
-  it('is null with no teachers on staff', () => {
-    expect(periodLoad(buildRoster({ staff: [s('x')], schoolId: 'sch', today: TODAY }))).toBeNull()
+  it('puts the staff who can’t sign in first, then leave to answer, left-but-signs-in, roomless teachers and phones; drops what is zero or unknown', () => {
+    const needs = [
+      { kind: 'nophone' as const, count: 2, names: [] },
+      { kind: 'requests' as const, count: 1, names: [] },
+      { kind: 'noroom' as const, count: 3, names: [] },
+      { kind: 'nologin' as const, count: 4, names: [] },
+      { kind: 'leftlogin' as const, count: 1, names: [] },
+    ]
+    expect(phoneNeeds(needs, 6, true)).toEqual([
+      { kind: 'signIn', count: 6 },
+      { kind: 'requests', count: 1 },
+      { kind: 'leftlogin', count: 1 },
+      { kind: 'noroom', count: 3 },
+      { kind: 'nophone', count: 2 },
+    ])
+    expect(phoneNeeds(needs, undefined, false).map((n) => n.kind)).toEqual(['requests', 'leftlogin', 'nophone'])
+    expect(phoneNeeds([], 0, true)).toEqual([])
   })
 
-  it('holds the bands back until at least half the teachers have a timetable', () => {
-    const rows = buildRoster({ staff: [t('a'), t('b'), t('c')], schoolId: 'sch', sections: [room('a', 22)], today: TODAY })
-    expect(periodLoad(rows)).toEqual({ teachers: 3, timetabled: 1, bands: null })
-    const most = buildRoster({ staff: [t('a'), t('b'), t('c')], schoolId: 'sch', sections: [room('a', 22), room('b', 12)], today: TODAY })
-    expect(periodLoad(most)).toEqual({ teachers: 3, timetabled: 2, bands: { high: 1, mid: 1, low: 0 } })
+  it('is away: approved leave from the roster, and, once the day is saved, marked on leave or not in', () => {
+    expect(awayPeople(team, null).map((a) => [a.row.id, a.notIn, !!a.leave])).toEqual([['s1', false, true]])
+    const lines = buildRegister(team, [l('s1', { startDate: '2026-11-26', endDate: '2026-11-28' })], day([{ staffId: 's2', status: 'absent' }, { staffId: 's3', status: 'on_leave' }, { staffId: 's4', status: 'present' }]), TODAY)
+    expect(awayPeople(team, lines).map((a) => [a.row.id, a.notIn, !!a.leave])).toEqual([
+      ['s1', false, true],
+      ['s3', false, false],
+      ['s2', true, false],
+    ])
   })
 })

@@ -4,11 +4,12 @@
  * trailing action stays in the landscape bar, #759), under the glass compact
  * bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
  * with a bottom bar hides the tab bar. A page that declares nothing keeps
- * today's header.
+ * today's header. Upright no title opens a section menu: the dock carries the
+ * module's places (SH-4); on its side the title still does (§6.8).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
@@ -68,7 +69,7 @@ afterEach(() => {
 })
 
 describe('AppShell phone chrome', () => {
-  it('in portrait a page that declares nothing gets its section menu at the top of the page, not a fixed bar, and no avatar', () => {
+  it('in portrait a page that declares nothing gets its section’s name at the top of the page, no menu, no fixed bar and no avatar (SH-4)', () => {
     render(
       <AppShell>
         <MobilePageFrame title="Payments">
@@ -78,8 +79,9 @@ describe('AppShell phone chrome', () => {
     )
     const header = pageTop()
     expect(document.querySelectorAll('header')).toHaveLength(1)
-    expect(within(header).getByRole('button', { name: /^Finance sections/ })).toBeInTheDocument()
-    expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
+    expect(within(header).getByText('Overview')).toBeInTheDocument()
+    expect(within(header).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(tabBar()).toBeInTheDocument()
     // The floating dock never covers the end of the page.
     expect(screen.getByRole('main')).toHaveClass('pb-32')
@@ -96,8 +98,9 @@ describe('AppShell phone chrome', () => {
     const header = pageTop()
     expect(document.querySelectorAll('header')).toHaveLength(1)
     expect(within(header).getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument()
-    // On a module's section root, the title opens the section sheet.
-    expect(within(header).getByRole('button', { name: /^Finance sections, now Finance/ })).toHaveAttribute('aria-haspopup', 'dialog')
+    // Upright the title is words alone: no chevron, no section sheet (SH-4).
+    expect(within(header).queryByRole('button', { name: /sections/ })).not.toBeInTheDocument()
+    expect(header.querySelector('svg')).toBeNull()
     expect(header.querySelector('[data-phone-bar-slot="trailing"]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Take a payment' })).not.toBeInTheDocument()
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
@@ -119,6 +122,9 @@ describe('AppShell phone chrome', () => {
     const slot = header.querySelector('[data-phone-bar-slot="trailing"]') as HTMLElement
     expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
     expect(within(header).getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-layout', 'inline')
+    // On its side the inline tabs are the top places only, so the title still opens the module's sections (§6.8).
+    fireEvent.click(within(header).getByRole('button', { name: /^Finance sections, now Finance/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Finance' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('aria-current', 'page')
   })
 
   it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
@@ -129,7 +135,7 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    expect(within(pageTop()).getByRole('button', { name: /^Finance sections/ })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
     const main = screen.getByRole('main')
     const bars = main.querySelectorAll('[data-compact-bar]')
     expect(bars).toHaveLength(1)

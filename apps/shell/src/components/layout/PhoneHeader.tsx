@@ -2,16 +2,19 @@
  * Phone chrome at the top of a page (#711 PR-3, #717 §10.3, plan §1.3).
  *
  * Portrait: no fixed bar (#752 UI-24). AppShell renders this at the top of the
- * scrolling page, so it scrolls away. A module shows its section title menu; a
- * Settings page shows "‹ Settings". The account circle is in the dock.
+ * scrolling page, so it scrolls away. A module page names its section in plain
+ * words; a Settings page shows "‹ Settings". The account circle is in the dock.
  * A page that declares `chrome: 'root'` gets the root header instead: its
- * large title alone (the section menu on a module's section root), with
- * nothing above or beside it (#756 §5). Home is a root screen titled "Today"
- * from the first frame, with no date line and no school switcher (SH-2).
+ * large title alone, with nothing above or beside it (#756 §5). Upright there
+ * is no section menu behind a title: the dock carries the module's places
+ * (SH-4). Home is a root screen titled "Today" from the first frame, with no
+ * date line and no school switcher (SH-2).
  * Landscape: one 44px bar that also carries the tabs inline, so the chrome
- * stays near 11% of a 400px-tall screen with 44px targets. A root page's one
- * trailing action sits in `[data-phone-bar-slot="trailing"]`. A pushed page
- * keeps only the tabs there, since it draws its own bar.
+ * stays near 11% of a 400px-tall screen with 44px targets. Its inline tabs are
+ * the persona's top places, so a module's title still opens its sections
+ * there (§6.8: landscape is unchanged). A root page's one trailing action sits
+ * in `[data-phone-bar-slot="trailing"]`. A pushed page keeps only the tabs
+ * there, since it draws its own bar.
  */
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -87,8 +90,8 @@ function SectionSheet({ sections, open, onClose }: { sections: Sections; open: b
   )
 }
 
-/** A module's sections, behind its title: the phone's way into Academics, Finance, People, Settings pages. */
-function SectionMenu({ compact }: { compact: boolean }) {
+/** Landscape: a module's sections, behind its title in the 44px bar, where the inline tabs carry only the top places. */
+function SectionMenu() {
   const { t } = useTranslation('nav')
   const sections = useSections()
   const [open, setOpen] = useState(false)
@@ -102,10 +105,7 @@ function SectionMenu({ compact }: { compact: boolean }) {
         aria-haspopup="dialog"
         aria-label={t('sections.open', { module: moduleTitle, section })}
         onClick={() => setOpen(true)}
-        className={cn(
-          'flex h-11 min-w-0 items-center gap-1 rounded-lg px-2 font-semibold text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]',
-          compact ? 'max-w-40 text-sm' : 'text-base',
-        )}
+        className="flex h-11 min-w-0 max-w-40 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]"
       >
         <span className="truncate">{section}</span>
         <ChevronDown className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
@@ -115,18 +115,22 @@ function SectionMenu({ compact }: { compact: boolean }) {
   )
 }
 
-/** A root page's title, its h1. On a module's section root it opens the section sheet. Long names wrap in portrait. */
+/**
+ * A root page's title, its h1. Upright it is the lean large title alone (#756
+ * §3.2: 28 / 34, 700, −0.02em), which wraps; the dock is the module's
+ * navigation (SH-4). On its side, a module's section root opens the section
+ * sheet from it.
+ */
 function RootTitle({ title, compact }: { title: string; compact: boolean }) {
   const { t } = useTranslation('nav')
   const sections = useSections()
   const [open, setOpen] = useState(false)
-  // The lean large title of every root screen (#756 §3.2): 28 / 34, 700, −0.02em.
-  const text = compact
-    ? 'truncate text-base font-semibold'
-    : 'text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] break-words'
 
+  if (!compact) {
+    return <h1 className="m-0 min-w-0 break-words text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">{title}</h1>
+  }
   if (!sections) {
-    return <h1 className={cn('m-0 min-w-0 text-[rgb(var(--text-primary))]', text)}>{title}</h1>
+    return <h1 className="m-0 min-w-0 truncate text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
   }
   return (
     <h1 aria-label={title} className="m-0 min-w-0">
@@ -135,12 +139,9 @@ function RootTitle({ title, compact }: { title: string; compact: boolean }) {
         aria-haspopup="dialog"
         aria-label={t('sections.open', { module: sections.moduleTitle, section: title })}
         onClick={() => setOpen(true)}
-        className={cn(
-          '-ms-1 flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-start text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]',
-          text,
-        )}
+        className="-ms-1 flex min-h-11 max-w-full items-center gap-1 truncate rounded-lg px-1 text-start text-base font-semibold text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]"
       >
-        <span className={cn('min-w-0', compact && 'truncate')}>{title}</span>
+        <span className="min-w-0 truncate">{title}</span>
         <ChevronDown className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
       </button>
       <SectionSheet sections={sections} open={open} onClose={() => setOpen(false)} />
@@ -222,14 +223,27 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
 
   if (!landscape && !onSettingsPage && !sections) return null
 
+  if (!landscape) {
+    // Upright the section's name is words, not a menu: the dock carries the module's places (SH-4).
+    return (
+      <header aria-label={t('globalHeader')} className={bar}>
+        {onSettingsPage ? <BackToSettings /> : <span aria-hidden="true" className="w-11 flex-none" />}
+        <div className="flex min-w-0 flex-1 items-center justify-center">
+          {sections && <p className="m-0 truncate px-2 text-base font-semibold text-[rgb(var(--text-primary))]">{sections.section}</p>}
+        </div>
+        <span aria-hidden="true" className="w-11 flex-none" />
+      </header>
+    )
+  }
+
   return (
     <header aria-label={t('globalHeader')} className={bar}>
-      {onSettingsPage ? <BackToSettings /> : !landscape && <span aria-hidden="true" className="w-11 flex-none" />}
-      <div className={landscape ? COMPACT_TITLE_BOX : 'flex min-w-0 flex-1 items-center justify-center'}>
-        <SectionMenu compact={landscape} />
+      {onSettingsPage && <BackToSettings />}
+      <div className={COMPACT_TITLE_BOX}>
+        <SectionMenu />
       </div>
-      {landscape && (showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />)}
-      {landscape ? <UserMenu variant="sheet" /> : <span aria-hidden="true" className="w-11 flex-none" />}
+      {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
+      <UserMenu variant="sheet" />
     </header>
   )
 }

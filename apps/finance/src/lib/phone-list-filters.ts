@@ -14,9 +14,12 @@
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
+import { isPartRefunded } from '../components/billing/payments-month/payment-view'
 import {
+  daysPastDue,
   invoiceMonthKey,
   isLate,
+  isVoided,
   monthKey,
   paymentDay,
   paymentMethod,
@@ -27,6 +30,7 @@ import {
   type InvoicesSearch,
   type PaymentMethod,
   type PaymentsSearch,
+  PAYMENT_FLAGS,
 } from './finance'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -35,24 +39,51 @@ type T = (key: string, options?: Record<string, unknown>) => string
 // Payments
 // ---------------------------------------------------------------------------
 
+/** A filter value's options, whether the group takes one or several. */
+const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].flat()
+
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfer: 'bank', cheque: 'cheque', online: 'online' }
+
+/** How a payment was made, in the phone's short words: the same on the rows as on the sheet's chips (Cash, Bank, Cheque, Online). */
+export function phoneMethodLabel(t: T, gateway: string): string {
+  return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
+}
+
+type PaymentFlag = (typeof PAYMENT_FLAGS)[number]
 
 /**
  * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
- * Yesterday, each when it falls in the month on screen).
+ * Yesterday, each when it falls in the month on screen) · To check (maybe
+ * recorded twice, part refunded, voided: the desktop's flags, each offered
+ * when some payment on screen has it, or the link asks for it).
+ * `twins` is `paymentTwins` over every payment loaded, as the rows mark them.
  */
 export function paymentGroups(
   t: T,
-  args: { payments: readonly Payment[]; timeZone: string | undefined; today: string; yesterday: string; inView: (day: string) => boolean },
+  args: {
+    payments: readonly Payment[]
+    timeZone: string | undefined
+    today: string
+    yesterday: string
+    inView: (day: string) => boolean
+    twins: ReadonlyMap<string, string>
+    value?: FilterValue
+  },
 ): FilterGroup<Payment>[] {
   const online = args.payments.some((p) => paymentMethod(p.gateway) === 'online')
   const methods: PaymentMethod[] = ['cash', 'bank_transfer', 'cheque', ...(online ? (['online'] as const) : [])]
   const days = { today: args.today, yesterday: args.yesterday }
+  const flagged: Record<PaymentFlag, (p: Payment) => boolean> = {
+    twice: (p) => args.twins.has(p.id),
+    refunded: isPartRefunded,
+    voided: isVoided,
+  }
+  const asked = picked(args.value ?? {}, 'flag')
   return [
     {
       id: 'method',
       label: t('phoneLists.payments.method'),
-      options: methods.map((m) => ({ value: m, label: t(`phoneLists.payments.${METHOD_LABEL[m]}`) })),
+      options: methods.map((m) => ({ value: m, label: phoneMethodLabel(t, m) })),
       match: (p, m) => paymentMethod(p.gateway) === m,
     },
     {
@@ -61,31 +92,64 @@ export function paymentGroups(
       options: (['today', 'yesterday'] as const).filter((d) => args.inView(days[d])).map((d) => ({ value: d, label: t(`phoneLists.payments.${d}`) })),
       match: (p, d) => paymentDay(p, args.timeZone) === days[d as keyof typeof days],
     },
+    {
+      id: 'flag',
+      label: t('phoneLists.payments.check'),
+      options: PAYMENT_FLAGS.filter((f) => asked.includes(f) || args.payments.some(flagged[f])).map((f) => ({ value: f, label: t(`phoneLists.payments.${f}`) })),
+      match: (p, f) => flagged[f as PaymentFlag]?.(p) ?? false,
+    },
   ]
 }
 
-/** The phone's filters, or the desktop's `method` when the link carries no phone filters. */
+/** The phone's filters, or the desktop's `method` and `flag` when the link carries no phone filters. */
 export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
-  return search.method ? { method: [search.method] } : {}
+  return {
+    ...(search.method ? { method: [search.method] } : {}),
+    ...(search.flag ? { flag: [search.flag] } : {}),
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Invoices
 // ---------------------------------------------------------------------------
 
-/** Status (Issued, Draft, Overdue) · Month (the months with invoices due, one at a time). */
+type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'over30' | 'paid' | 'written_off'
+
+/** Days past due after which an invoice counts as "more than 30 days" late, as the server's aging buckets do (31 and up). */
+const OVER_DAYS = 30
+
+/**
+ * Status (Issued, Draft, Overdue, Paid; Overdue more than 30 days and Written
+ * off when some invoice is, or the link asks for it) · Month (the months with
+ * invoices due, one at a time). "More than 30 days" is the overview's Needs
+ * you row: an open invoice still owing, due more than 30 days before the
+ * school's today. Cancelled invoices are on no list (`isListed`), so they have
+ * no option.
+ */
 export function invoiceGroups(
   t: T,
-  args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string },
+  args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string; value?: FilterValue },
 ): FilterGroup<Invoice>[] {
   const due = new Set(args.invoices.map((i) => invoiceMonthKey(i, 'due', args.calendar)))
+  const statusMatch: Record<InvoiceStatusOption, (i: Invoice) => boolean> = {
+    issued: (i) => statusChip(i.status) === 'open' && !isLate(i, args.today),
+    draft: (i) => i.status === 'draft',
+    overdue: (i) => isLate(i, args.today),
+    over30: (i) => isLate(i, args.today) && daysPastDue(i.dueDate, args.today) > OVER_DAYS,
+    paid: (i) => i.status === 'paid',
+    written_off: (i) => i.status === 'written_off',
+  }
+  const asked = picked(args.value ?? {}, 'status')
+  // The rarer statuses are offered when an invoice has them, or the link asks, so a link always shows its chip.
+  const offered = (s: InvoiceStatusOption) => asked.includes(s) || args.invoices.some(statusMatch[s])
+  const statuses: InvoiceStatusOption[] = ['issued', 'draft', 'overdue', ...(offered('over30') ? (['over30'] as const) : []), 'paid', ...(offered('written_off') ? (['written_off'] as const) : [])]
   return [
     {
       id: 'status',
       label: t('phoneLists.invoices.status'),
-      options: (['issued', 'draft', 'overdue'] as const).map((s) => ({ value: s, label: t(`phoneLists.invoices.${s}`) })),
-      match: (i, s) => (s === 'draft' ? i.status === 'draft' : s === 'overdue' ? isLate(i, args.today) : statusChip(i.status) === 'open' && !isLate(i, args.today)),
+      options: statuses.map((s) => ({ value: s, label: t(`phoneLists.invoices.${s}`) })),
+      match: (i, s) => statusMatch[s as InvoiceStatusOption]?.(i) ?? false,
     },
     {
       id: 'month',
@@ -97,16 +161,22 @@ export function invoiceGroups(
   ]
 }
 
-/** The legacy parameters an invoice link may carry, read as statuses. */
-const LEGACY_STATUS: Record<string, string[]> = {
+/**
+ * The legacy parameters an invoice link may carry, read as statuses. A
+ * cancelled invoice is on no list, so `status=cancelled` has nothing to show
+ * and opens the year as it is, with no chip.
+ */
+const LEGACY_STATUS: Record<string, InvoiceStatusOption[]> = {
   draft: ['draft'],
   issued: ['issued'],
   partially_paid: ['issued'],
   overdue: ['overdue'],
   open: ['issued', 'overdue'],
+  paid: ['paid'],
+  written_off: ['written_off'],
 }
 
-/** The phone's filters, or what an older link asks for (Late, Drafts, a status, a month). */
+/** The phone's filters, or what an older link asks for (Late, Drafts, a status such as Paid, a month). */
 export function invoiceFilters(search: InvoicesSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
   const status = new Set<string>([

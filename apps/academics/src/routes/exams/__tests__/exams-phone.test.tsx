@@ -1,6 +1,7 @@
 /**
- * Exams on a phone (#717 B4): E1 groups the year's exams into Needs you,
- * Coming up and Done with no table; E2 shows the steps, the end-date warning,
+ * Exams on a phone (#717 B4): on its side, E1 groups the term's exams into
+ * Needs you, Coming up and Done with no table (upright, the year is listed by
+ * stage: PhoneExams.test, board A3); E2 shows the steps, the end-date warning,
  * marks by grade and one action; E3 publishes from a sheet with the checks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
 import { examsApi, userAs } from './exams-fixtures'
+import { setLandscapePhone } from '../../../../../../test-utils/phone'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const params = vi.hoisted(() => ({ current: {} as Record<string, string> }))
@@ -62,8 +64,9 @@ afterEach(() => {
   window.matchMedia = realMatchMedia
 })
 
-describe('Exams on a phone (E1)', () => {
+describe('Exams on a phone on its side (E1)', () => {
   it('groups the term into Needs you, Coming up and Done, with no table', async () => {
+    setLandscapePhone()
     renderAs(<ExamsModule />)
     const needs = await screen.findByRole('region', { name: /Needs you/ })
     expect(await within(needs).findByText('Mid-term Exam')).toBeInTheDocument()

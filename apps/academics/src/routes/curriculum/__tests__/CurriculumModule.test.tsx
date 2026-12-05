@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { CurriculumModule } from '../index'
 
 const perms = { create: true }
@@ -14,6 +15,7 @@ vi.mock('../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGe
 vi.mock('../../../components/school/curriculum/CoursesTab', () => ({ CoursesTab: () => <div>courses tab</div> }))
 vi.mock('../../../components/school/curriculum/GradeMapTab', () => ({ GradeMapTab: () => <div>grade map</div> }))
 vi.mock('../../../components/school/curriculum/StandardsTab', () => ({ StandardsTab: () => <div>standards</div> }))
+vi.mock('../../../components/school/curriculum/PhoneCurriculum', () => ({ PhoneCurriculum: () => <div>phone list</div> }))
 
 function renderModule() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -59,5 +61,19 @@ describe('Curriculum module', () => {
     expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
     search.tab = undefined
+  })
+
+  it('is a plain list on an upright phone (CU-1), and keeps its tabs on its side', async () => {
+    apiGet.mockResolvedValue({ items: [], hasMore: false, total: 2 })
+    setPhone()
+    const view = renderModule()
+    expect(screen.getByText('phone list')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Courses/ })).not.toBeInTheDocument()
+    view.unmount()
+    setLandscapePhone()
+    renderModule()
+    expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
+    expect(screen.queryByText('phone list')).not.toBeInTheDocument()
+    resetViewport()
   })
 })
