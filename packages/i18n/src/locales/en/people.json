@@ -1017,6 +1017,12 @@
         "care": "Care and support"
       },
       "noSignIn": "No sign-in",
+      "signedHeader": "Signed in · {{n}}",
+      "unknownHeader": "Sign-in not known · {{n}}",
+      "invite": "Invite",
+      "inviteName": "Invite {{name}}",
+      "remind": "Remind",
+      "remindName": "Remind {{name}}",
       "new": "New"
     },
     "title": "Staff",

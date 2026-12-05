@@ -22,7 +22,7 @@ type T = (key: string, options?: Record<string, unknown>) => string
 // ---------------------------------------------------------------------------
 
 /** Can't sign in yet: no sign-in, invited and not signed in, or sign-in turned off. */
-const cantSignIn = (r: Pick<PersonRow, 'login'>) => r.login === 'none' || r.login === 'invited' || r.login === 'disabled'
+export const cantSignIn = (r: Pick<PersonRow, 'login'>) => r.login === 'none' || r.login === 'invited' || r.login === 'disabled'
 const ROLE_FAMILY = { teachers: 'teaching', office: 'office' } as const
 /** The flags a lead can filter by that no other group covers (the sign-in flags are Sign-in). */
 const NEEDS = ['noroom', 'nophone'] as const
