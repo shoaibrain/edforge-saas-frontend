@@ -22,6 +22,8 @@ import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../..
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type * as I18n from '@edforge/i18n'
+import type * as Abac from '@edforge/abac'
+import type * as Channel from '@edforge/config/school-context-channel'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -34,11 +36,11 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@edforge/abac')>()),
+  ...(await importOriginal<typeof Abac>()),
   useIsSchoolAccountant: () => h.accountant,
 }))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@edforge/config/school-context-channel')>()),
+  ...(await importOriginal<typeof Channel>()),
   navigateApp: h.appNavigate,
 }))
 
