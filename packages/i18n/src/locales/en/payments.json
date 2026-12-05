@@ -202,7 +202,7 @@
     "esewaDescription": "Pay using your eSewa digital wallet",
     "khalti": "Khalti",
     "khaltiDescription": "Pay using your Khalti digital wallet",
-    "fonepay": "Fonepay",
+    "fonepay": "FonePay QR",
     "fonepayDescription": "Pay via Fonepay QR or mobile banking",
     "connectips": "ConnectIPS",
     "connectipsDescription": "Pay directly from your bank account",
@@ -758,7 +758,9 @@
       "changeWarning": "If the first attempt was recorded, changing the amount, method, date, reference or note records a second, separate payment. Check this invoice's payments first.",
       "changeConfirm": "Change it anyway",
       "changeKeep": "Keep the same payment",
-      "recoveredNote": "This payment was recorded before the connection dropped."
+      "recoveredNote": "This payment was recorded before the connection dropped.",
+      "walletReferenceLabel": "Transaction ID (optional)",
+      "walletHint": "Recorded only. No wallet is charged."
     },
     "allocation": {
       "previousBalance": "Previous dues",
@@ -777,7 +779,8 @@
       }
     },
     "paidDateFuture": "The date paid can't be after today.",
-    "paidDateRequired": "Enter the date paid."
+    "paidDateRequired": "Enter the date paid.",
+    "walletReferencePlaceholder": "Transaction ID"
   },
   "asyncJobs": {
     "common": {
@@ -1007,7 +1010,7 @@
     "gatewayLabels": {
       "esewa": "eSewa",
       "khalti": "Khalti",
-      "fonepay": "Fonepay",
+      "fonepay": "FonePay QR",
       "connectips": "ConnectIPS",
       "stripe": "Stripe",
       "cash": "Cash",
@@ -2377,7 +2380,8 @@
         "open": "Open receipt",
         "next": "Next student",
         "shareTitle": "Receipt {{number}} · {{name}}",
-        "downloaded": "This phone can't share files, so the receipt PDF was downloaded."
+        "downloaded": "This phone can't share files, so the receipt PDF was downloaded.",
+        "received_wallet": "received by {{method}} from {{name}}"
       }
     },
     "title": "Take a payment",
@@ -2482,7 +2486,10 @@
       "paidToday": "Already paid today: {{amount}} at {{time}}, {{receipt}}",
       "paidTodayBody": "Check this is new money, not the same payment again.",
       "clearsOnly": "Clears {{cleared}} of {{total}}.",
-      "presets": "Quick amounts"
+      "presets": "Quick amounts",
+      "wallets": "Wallet",
+      "walletReference": "Transaction ID (optional)",
+      "walletHint": "Recorded only. No wallet is charged."
     },
     "blocked": {
       "who": "Pick who is paying",

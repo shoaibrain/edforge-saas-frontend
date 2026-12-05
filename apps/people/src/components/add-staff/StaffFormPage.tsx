@@ -77,6 +77,8 @@ import { SOFT, tonal } from '../people-ui/tones'
 import { EmploymentStatusDialog, GiveLoginDialog } from '../staff'
 
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
+/** CAL-10: a staff date of birth opens about this many years back, not on this month. */
+const STAFF_DOB_YEARS_BACK = 30
 const WORKS: EmploymentType[] = ['full_time', 'part_time', 'contract', 'temporary', 'volunteer']
 const SUBJECT_ICON: Record<string, ReactNode> = {
   prePrimary: <Shapes />,
@@ -407,7 +409,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-              <SchoolDateField label={t('addStaff.who.dob')} id="add-born" value={form.birthDate ?? ''} onChange={(d) => set({ birthDate: d })} />
+              <SchoolDateField label={t('addStaff.who.dob')} id="add-born" value={form.birthDate ?? ''} onChange={(d) => set({ birthDate: d })} defaultYearsBack={STAFF_DOB_YEARS_BACK} pastOnly />
               <div className="flex flex-col gap-1.5">
                 <Label id="add-gender" optional={t('addStaff.optional')}>{t('addStaff.who.gender')}</Label>
                 <Segmented labelId="add-gender" value={form.gender} options={GENDERS.map((g) => ({ value: g, label: t(`addStaff.gender.${g}`) }))} onChange={(g) => set({ gender: g })} />

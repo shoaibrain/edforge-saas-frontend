@@ -15,6 +15,7 @@
 
 import type { PaymentDiscount } from '@aibrains/shared-types'
 import type { PaymentTarget } from '@aibrains/shared-types'
+import type { ManualPaymentGateway } from '@aibrains/shared-types'
 
 // ============================================================================
 // PAYMENT GATEWAY
@@ -185,7 +186,7 @@ export interface VerifyPaymentResponse {
 }
 
 // ============================================================================
-// RECORD MANUAL PAYMENT (cash, bank_transfer, cheque)
+// RECORD MANUAL PAYMENT (cash, bank_transfer, cheque; FIT-6: the Nepal wallets, recorded only)
 // ============================================================================
 
 export type ManualPaymentApplicationInput =
@@ -210,7 +211,8 @@ export interface RecordManualPaymentDto {
   applications?: ManualPaymentApplicationInput[]
   /** Family the payment is applied against, when using `applications[]`. */
   familyId?: string
-  gateway: 'cash' | 'bank_transfer' | 'cheque'
+  /** `manualPaymentGatewayEnum`: cash, bank_transfer, cheque, esewa, khalti, fonepay, connectips. */
+  gateway: ManualPaymentGateway
   amount: number // NPR
   /**
    * Optional — the backend always inherits currency from the referenced
@@ -218,7 +220,7 @@ export interface RecordManualPaymentDto {
    * Clients should omit it (mirrors `recordManualPaymentSchema`).
    */
   currency?: string
-  referenceNumber?: string // Bank ref / cheque number
+  referenceNumber?: string // Bank ref / cheque number / wallet transaction id
   notes?: string
   paidDate?: string // ISO date, defaults to today on server
   idempotencyKey?: string // UUID to prevent double-record

@@ -1,17 +1,18 @@
 /**
  * Money in: the amount first (empty, focused), presets on the same row, how
- * it was paid, the reference a bank transfer or cheque needs, the day it was
+ * it was paid (on PABSON schools also eSewa, Khalti, FonePay QR, ConnectIPS:
+ * recorded only, with an optional transaction id), the reference a bank
+ * transfer or cheque needs, the day it was
  * received, the split between children, the receipt it makes, and Record.
  * Cash over what is owed is change to give back; other methods can't over-pay.
  */
 import { useState } from 'react'
-import { Banknote, Building2, Info, Landmark, ReceiptText } from 'lucide-react'
+import { Banknote, Building2, Info, Landmark, QrCode, ReceiptText, Smartphone, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
-import { dayLabel, type CalendarKind } from '../../../lib/finance'
+import { OFFLINE_METHODS, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type CalendarKind, type ManualMethod } from '../../../lib/finance'
 import { amountInWords } from '../../../utils/amount-in-words'
 import type { Allocation, Child, ReceiptPlan } from './pay-model'
-import type { ManualMethod } from './useTakePayment'
 
 export interface MoneyPanelProps {
   received: string
@@ -20,6 +21,8 @@ export interface MoneyPanelProps {
   onPreset: (p: { id: string; amount: number; studentId?: string }) => void
   ticked: number
   method: ManualMethod
+  /** The methods offered: cash, bank transfer, cheque, and on PABSON schools the wallets. */
+  methods?: readonly ManualMethod[]
   onMethod: (m: ManualMethod) => void
   reference: string
   onReference: (v: string) => void
@@ -45,7 +48,15 @@ export interface MoneyPanelProps {
 
 // Shades of the one brand tint: the legend under the bar names each child.
 const SPLIT = ['bg-[rgb(var(--tint))]', 'bg-[rgb(var(--tint)/0.65)]', 'bg-[rgb(var(--tint)/0.4)]', 'bg-[rgb(var(--text-tertiary))]', 'bg-[rgb(var(--tint)/0.2)]']
-const METHOD_ICON = { cash: Banknote, bank_transfer: Building2, cheque: Landmark }
+const METHOD_ICON: Record<ManualMethod, typeof Banknote> = {
+  cash: Banknote,
+  bank_transfer: Building2,
+  cheque: Landmark,
+  esewa: Wallet,
+  khalti: Wallet,
+  fonepay: QrCode,
+  connectips: Smartphone,
+}
 
 export function MoneyPanel(p: MoneyPanelProps) {
   const { t } = useTranslation('payments')
@@ -54,7 +65,26 @@ export function MoneyPanel(p: MoneyPanelProps) {
   const a = p.allocation
   const nameOf = (id: string) => p.children.find((c) => c.studentId === id)?.name ?? ''
   const split = p.children.filter((c) => (a.byChild.get(c.studentId) ?? 0) > 0)
-  const methodWord = t(`paymentsMonth.methods.${p.method}`)
+  const methodWord = manualMethodWord(t, p.method)
+  const methods = p.methods ?? OFFLINE_METHODS
+  const wallets = methods.filter(isWalletMethod)
+  const wallet = isWalletMethod(p.method)
+  const methodButton = (m: ManualMethod) => {
+    const Icon = METHOD_ICON[m]
+    return (
+      <button
+        key={m}
+        type="button"
+        role="radio"
+        aria-checked={p.method === m}
+        onClick={() => p.onMethod(m)}
+        className={cn('flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-2 text-sm', p.method === m ? 'bg-[rgb(var(--background-primary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'text-[rgb(var(--text-secondary))]')}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {manualMethodLabel(t, m)}
+      </button>
+    )
+  }
 
   const planText =
     p.plan.kind === 'none'
@@ -120,35 +150,26 @@ export function MoneyPanel(p: MoneyPanelProps) {
             {p.amount <= 0
               ? k('nothing')
               : a.overpaid
-                ? k('overpaid', { method: methodWord.toLowerCase(), amount: p.money(a.toCollect) })
+                ? k('overpaid', { method: methodWord, amount: p.money(a.toCollect) })
                 : [a.partPaid > 0 ? k('clears', { cleared: a.cleared, total: p.ticked, part: a.partPaid }) : k('clearsOnly', { cleared: a.cleared, total: p.ticked }), a.leftAfter > 0 ? k('stillOwed', { amount: p.money(a.leftAfter) }) : '', a.change > 0 ? k('change', { amount: p.money(a.change) }) : ''].filter(Boolean).join(' ')}
           </p>
         </div>
 
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{k('how')}</span>
-          <div role="radiogroup" aria-label={k('how')} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tint-soft)/0.45)] p-1">
-            {(['cash', 'bank_transfer', 'cheque'] as const).map((m) => {
-              const Icon = METHOD_ICON[m]
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={p.method === m}
-                  onClick={() => p.onMethod(m)}
-                  className={cn('flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-2 text-sm', p.method === m ? 'bg-[rgb(var(--background-primary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'text-[rgb(var(--text-secondary))]')}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {t(`paymentsMonth.methods.${m}`)}
-                </button>
-              )
-            })}
+          <div role="radiogroup" aria-label={k('how')} className="flex flex-col gap-1 rounded-xl bg-[rgb(var(--tint-soft)/0.45)] p-1">
+            <div className="grid grid-cols-3 gap-1">{OFFLINE_METHODS.filter((m) => methods.includes(m)).map(methodButton)}</div>
+            {wallets.length > 0 && (
+              <div role="group" aria-label={k('wallets')} className="grid grid-cols-2 gap-1">
+                {wallets.map(methodButton)}
+              </div>
+            )}
           </div>
           {p.method !== 'cash' && (
             <label className="flex flex-col gap-1 text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {k(p.method === 'cheque' ? 'chequeNumber' : 'bankReference')}
-              <Input value={p.reference} maxLength={100} onChange={(e) => p.onReference(e.target.value)} className="font-mono" />
+              {k(wallet ? 'walletReference' : p.method === 'cheque' ? 'chequeNumber' : 'bankReference')}
+              <Input value={p.reference} maxLength={100} onChange={(e) => p.onReference(e.target.value)} className="font-mono" aria-describedby={wallet ? 'take-payment-wallet-hint' : undefined} />
+              {wallet && <span id="take-payment-wallet-hint" className="text-xs font-normal text-[rgb(var(--text-secondary))]">{k('walletHint')}</span>}
             </label>
           )}
         </div>
@@ -191,7 +212,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
         )}
 
         <Button size="lg" variant={p.blocked ? 'secondary' : 'primary'} onClick={p.onRecord} disabled={p.busy} aria-describedby={p.blocked ? 'take-payment-blocked' : undefined}>
-          {p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord.toLowerCase() })}
+          {p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord })}
         </Button>
         {p.blocked && <span id="take-payment-blocked" className="sr-only">{p.blocked}</span>}
         {a.applied > 0 && <p className="text-xs text-[rgb(var(--text-secondary))]">{amountInWords(a.applied, p.lang)}</p>}

@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, bsYearsBefore, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useAcadFlag } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -67,6 +67,9 @@ import { useStudentsData } from './useStudentsData'
 import { AdmissionWelcome, type AdmittedStudent } from './AdmissionWelcome'
 import { ReEnrollDialog } from './ReEnrollDialog'
 import type { AdmissionFamily, StudentDocumentType } from '../../../types/wave1'
+
+/** CAL-10: the date-of-birth calendar opens about this many years back (a new pupil is usually a young child). */
+const STUDENT_DOB_YEARS_BACK = 10
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -441,7 +444,7 @@ export function AddStudentPage() {
               <RadioGroup name="add-gender" direction="horizontal" value={draft.gender || undefined} onChange={(v) => set({ gender: v as AdmissionDraft['gender'] })} options={(['female', 'male', 'other'] as const).map((g) => ({ value: g, label: t(`school.students.gender.${g}`) }))} aria-label={t('school.students.add.gender')} />
             </Field>
             <Field label={t('school.students.add.dob')} hint={age !== null ? <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.age', { count: age })}</span> : undefined}>
-              <DateInput value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={data.today} today={data.today} />
+              <DateInput value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={data.today} today={data.today} defaultYear={bsYearsBefore(data.today, STUDENT_DOB_YEARS_BACK)} />
             </Field>
             <Field label={t('school.students.ql.reportingId')} optional={t('school.students.add.optional')} htmlFor="add-rid" hint={<span id="add-rid-h" className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.add.reportingHint')}</span>}>
               <Input id="add-rid" inputMode="numeric" aria-describedby="add-rid-h" value={draft.reportingId} onChange={(e) => set({ reportingId: e.target.value })} />

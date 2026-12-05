@@ -26,7 +26,8 @@ import {
 import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { isReceived, paymentDay, receivedOf, type PaymentMethod, type WhoToken } from '../../../lib/finance'
+import { isReceived, manualMethodsFor, manualMethodWord, paymentDay, paymentMethod, receivedOf, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
+import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -35,7 +36,7 @@ import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor
 import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
-export type ManualMethod = Exclude<PaymentMethod, 'online'>
+export type { ManualMethod }
 
 export interface PaySearch {
   studentId?: string
@@ -148,12 +149,15 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const lines = useMemo(() => withDiscounts(owed, active), [owed, active])
 
   const [received, setReceivedText] = useState(() => sanitizeAmountInput(String(search.amount ?? '')))
-  const [method, setMethod] = useState<ManualMethod>('cash')
+  // FIT-6: PABSON schools also record the Nepal wallets (recorded only, no wallet API).
+  const methods = manualMethodsFor(useSchoolArchetype())
+  const [chosenMethod, setMethod] = useState<ManualMethod>('cash')
+  const method: ManualMethod = methods.includes(chosenMethod) ? chosenMethod : 'cash'
   const [reference, setReference] = useState('')
   const [paidDate, setPaidDate] = useState(today)
   const [notes, setNotes] = useState('')
   const amount = parseAmountInput(received)
-  const allocation = allocate(lines, included, amount, method)
+  const allocation = allocate(lines, included, amount, paymentMethod(method))
   const plan = receiptPlan(lines, allocation.paying)
 
   const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: !phone })
@@ -180,7 +184,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const [error, setError] = useState<string | null>(null)
   // The server said counter discounts are off for this school: hide the control.
   const [discountsDisabled, setDiscountsDisabled] = useState(false)
-  const referenceMissing = method !== 'cash' && !reference.trim()
+  const referenceMissing = referenceRequired(method) && !reference.trim()
   const blocked =
     !payer
       ? t('takePayment.blocked.who')
@@ -193,7 +197,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
           : amount <= 0
             ? t('takePayment.blocked.amount')
             : allocation.overpaid
-              ? t('takePayment.blocked.overpaid', { method: t(`paymentsMonth.methods.${method}`).toLowerCase() })
+              ? t('takePayment.blocked.overpaid', { method: manualMethodWord(t, method) })
               : referenceMissing
                 ? t(method === 'cheque' ? 'takePayment.blocked.cheque' : 'takePayment.blocked.reference')
                 : isFuturePaidDate(paidDate, today) || !paidDate
@@ -285,6 +289,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     setReceived: (v: string) => setReceivedText((prev) => sanitizeAmountInput(v, prev)),
     setAmount: (n: number) => setReceivedText(n > 0 ? String(n) : ''),
     method,
+    methods,
     setMethod,
     reference,
     setReference,

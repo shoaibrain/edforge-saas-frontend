@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof UI>()
-  return { ...ui, DateInput: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <ui.Input data-testid="date" value={value} onChange={(e) => onChange(e.target.value)} /> }
+  return { ...ui, DateInput: ({ value, onChange, defaultYear }: { value: string; onChange: (v: string) => void; defaultYear?: number }) => <ui.Input data-testid="date" data-default-year={defaultYear} value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flags[flag] ?? false }))
@@ -108,6 +108,14 @@ async function fillChild(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('AddStudentPage', () => {
+  it('CAL-10: the date of birth opens about 10 BS years back; the start date opens on today', () => {
+    render(<AddStudentPage />)
+    const [dob, ...rest] = screen.getAllByTestId('date')
+    // 2026-11-18 is in BS 2083.
+    expect(dob).toHaveAttribute('data-default-year', '2073')
+    for (const other of rest) expect(other).not.toHaveAttribute('data-default-year')
+  })
+
   it('keeps Admit locked until the checks pass, then admits a first child and shows the welcome', async () => {
     const user = userEvent.setup()
     render(<AddStudentPage />)

@@ -202,7 +202,7 @@
     "esewaDescription": "तपाईंको eSewa डिजिटल वालेटबाट भुक्तानी गर्नुहोस्",
     "khalti": "Khalti",
     "khaltiDescription": "तपाईंको Khalti डिजिटल वालेटबाट भुक्तानी गर्नुहोस्",
-    "fonepay": "Fonepay",
+    "fonepay": "FonePay QR",
     "fonepayDescription": "Fonepay QR वा मोबाइल बैंकिङबाट भुक्तानी गर्नुहोस्",
     "connectips": "ConnectIPS",
     "connectipsDescription": "तपाईंको बैंक खाताबाट सिधै भुक्तानी गर्नुहोस्",
@@ -758,7 +758,9 @@
       "changeWarning": "पहिलो प्रयास रेकर्ड भइसकेको भए, रकम, विधि, मिति, सन्दर्भ वा टिप्पणी परिवर्तन गर्दा छुट्टै दोस्रो भुक्तानी रेकर्ड हुन्छ। पहिले यस बीजकका भुक्तानीहरू जाँच्नुहोस्।",
       "changeConfirm": "जे भए पनि परिवर्तन गर्नुहोस्",
       "changeKeep": "उही भुक्तानी राख्नुहोस्",
-      "recoveredNote": "जडान टुट्नुअघि नै यो भुक्तानी रेकर्ड भइसकेको थियो।"
+      "recoveredNote": "जडान टुट्नुअघि नै यो भुक्तानी रेकर्ड भइसकेको थियो।",
+      "walletReferenceLabel": "कारोबार ID (ऐच्छिक)",
+      "walletHint": "रेकर्ड मात्र। वालेटबाट रकम काटिँदैन।"
     },
     "allocation": {
       "previousBalance": "अघिल्लो बक्यौता",
@@ -777,7 +779,8 @@
       }
     },
     "paidDateFuture": "भुक्तानी मिति आजभन्दा पछिको हुन सक्दैन।",
-    "paidDateRequired": "भुक्तानी मिति लेख्नुहोस्।"
+    "paidDateRequired": "भुक्तानी मिति लेख्नुहोस्।",
+    "walletReferencePlaceholder": "कारोबार ID"
   },
   "asyncJobs": {
     "common": {
@@ -1007,7 +1010,7 @@
     "gatewayLabels": {
       "esewa": "eSewa",
       "khalti": "Khalti",
-      "fonepay": "Fonepay",
+      "fonepay": "FonePay QR",
       "connectips": "ConnectIPS",
       "stripe": "Stripe",
       "cash": "नगद",
@@ -2377,7 +2380,8 @@
         "open": "रसिद खोल्नुहोस्",
         "next": "अर्को विद्यार्थी",
         "shareTitle": "रसिद {{number}} · {{name}}",
-        "downloaded": "यो फोनबाट फाइल सेयर गर्न मिल्दैन, त्यसैले रसिदको PDF डाउनलोड भयो।"
+        "downloaded": "यो फोनबाट फाइल सेयर गर्न मिल्दैन, त्यसैले रसिदको PDF डाउनलोड भयो।",
+        "received_wallet": "{{name}} बाट {{method}} मार्फत प्राप्त"
       }
     },
     "title": "भुक्तानी लिनुहोस्",
@@ -2482,7 +2486,10 @@
       "paidToday": "आज पहिल्यै तिरिएको: {{amount}} {{time}} मा, {{receipt}}",
       "paidTodayBody": "यो नयाँ रकम हो, उही भुक्तानी फेरि होइन भनी जाँच्नुहोस्।",
       "clearsOnly": "{{total}} मध्ये {{cleared}} चुक्ता।",
-      "presets": "छिटो रकम"
+      "presets": "छिटो रकम",
+      "wallets": "वालेट",
+      "walletReference": "कारोबार ID (ऐच्छिक)",
+      "walletHint": "रेकर्ड मात्र। वालेटबाट रकम काटिँदैन।"
     },
     "blocked": {
       "who": "को तिर्दै छ छान्नुहोस्",

@@ -240,6 +240,8 @@ export { LanguageSwitcher } from './components/LanguageSwitcher'
 // Date
 export { DateDisplay } from './components/DateDisplay'
 export { BsDatePicker, DateInput } from './components/BsDatePicker'
+export { bsYearsBefore, parseBsTypedDate } from './components/bs-typed-date'
+export type { BsTypedDate, BsTypedDateError } from './components/bs-typed-date'
 export { SchoolDate } from './components/SchoolDate'
 
 // Calendar kit (#717 CAL-0, CK-03a): month, agenda, day pills, periods, week, exam routine,

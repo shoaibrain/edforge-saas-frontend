@@ -6,9 +6,11 @@
  * with the generated receipt number and a View-receipt CTA.
  *
  * Contract notes:
- *  - POST /finance/schools/:schoolId/payments/manual only accepts
- *    cash | bank_transfer | cheque (backend Zod); online-gateway payments
- *    are recorded by the payment flow itself, never manually.
+ *  - POST /finance/schools/:schoolId/payments/manual accepts
+ *    cash | bank_transfer | cheque, and esewa | khalti | fonepay | connectips
+ *    (`manualPaymentGatewayEnum`). The wallets are offered on PABSON schools
+ *    only and are recorded only: no wallet API is called; the optional
+ *    transaction id goes as `referenceNumber` (FIT-6).
  *  - Form state resets ONLY on the closed→open transition: recording
  *    invalidates the invoice query, which flips `invoice.amountDue` while
  *    the success panel is still showing — resetting on that change would
@@ -30,7 +32,9 @@ import {
   Info,
   Landmark,
   Loader2,
+  QrCode,
   ReceiptText,
+  Smartphone,
   Wallet,
 } from 'lucide-react'
 import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
@@ -57,6 +61,8 @@ import {
 } from '../../../lib/api-validation-errors'
 import { paidDateRefusal } from '../../../lib/finance-error-messages'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
+import { isManualMethod, isWalletMethod, manualMethodsFor } from '../../../lib/finance/manual-methods'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
@@ -69,12 +75,20 @@ const GATEWAY_ICONS: Record<ManualPaymentGateway, typeof Wallet> = {
   cash: Wallet,
   bank_transfer: Landmark,
   cheque: FileCheck2,
+  esewa: Wallet,
+  khalti: Wallet,
+  fonepay: QrCode,
+  connectips: Smartphone,
 }
 
 const GATEWAY_LABEL_KEYS: Record<ManualPaymentGateway, string> = {
   cash: 'gateway.cash',
   bank_transfer: 'gateway.bankTransfer',
   cheque: 'gateway.cheque',
+  esewa: 'gateway.esewa',
+  khalti: 'gateway.khalti',
+  fonepay: 'gateway.fonepay',
+  connectips: 'gateway.connectips',
 }
 
 interface RecordedResult {
@@ -92,8 +106,7 @@ interface RecordedResult {
 /** The outcome of a request whose answer never arrived. */
 type Uncertain = 'checking' | 'not_found' | 'check_failed'
 
-const isManualGateway = (g: unknown): g is ManualPaymentGateway =>
-  g === 'cash' || g === 'bank_transfer' || g === 'cheque'
+const isManualGateway = isManualMethod
 
 /** The backend may add the invoice's remaining due to the payment response. */
 const invoiceAmountDueOf = (payment: Payment): number | null => {
@@ -119,7 +132,10 @@ export function RecordPaymentDrawer({
   const due = invoice.amountDue ?? 0
 
   const [amountText, setAmountText] = useState('')
+  // FIT-6: the wallets only on PABSON schools.
+  const gateways = manualMethodsFor(useSchoolArchetype())
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
+  const wallet = isWalletMethod(gateway)
   const [reference, setReference] = useState('')
   const schoolToday = useSchoolToday()
   const [paidDate, setPaidDate] = useState(schoolToday)
@@ -238,7 +254,7 @@ export function RecordPaymentDrawer({
       invoiceId: invoice.id,
       gateway,
       amount,
-      referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
+      referenceNumber: gateway === 'cash' ? undefined : reference.trim() || undefined,
       notes: note.trim() || undefined,
       paidDate,
     }
@@ -486,7 +502,7 @@ export function RecordPaymentDrawer({
               {t('recordPayment.drawer.methodLabel')}
             </p>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('recordPayment.drawer.methodLabel')}>
-              {(Object.keys(GATEWAY_ICONS) as ManualPaymentGateway[]).map((key) => {
+              {gateways.map((key) => {
                 const IconComp = GATEWAY_ICONS[key]
                 const on = gateway === key
                 return (
@@ -520,12 +536,14 @@ export function RecordPaymentDrawer({
                   htmlFor="record-payment-reference"
                   className="text-sm font-medium text-[rgb(var(--text-secondary))]"
                 >
-                  {t('recordPayment.drawer.referenceLabel')}
+                  {t(wallet ? 'recordPayment.drawer.walletReferenceLabel' : 'recordPayment.drawer.referenceLabel')}
                 </label>
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {t('recordPayment.drawer.referenceHint', {
-                    method: t(GATEWAY_LABEL_KEYS[gateway]),
-                  })}
+                <span id="record-payment-reference-hint" className="text-xs text-[rgb(var(--text-tertiary))]">
+                  {wallet
+                    ? t('recordPayment.drawer.walletHint')
+                    : t('recordPayment.drawer.referenceHint', {
+                        method: t(GATEWAY_LABEL_KEYS[gateway]),
+                      })}
                 </span>
               </div>
               <Input
@@ -534,10 +552,13 @@ export function RecordPaymentDrawer({
                 disabled={locked}
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
+                aria-describedby="record-payment-reference-hint"
                 placeholder={
-                  gateway === 'bank_transfer'
-                    ? t('recordPayment.bankReferencePlaceholder')
-                    : t('recordPayment.chequeReferencePlaceholder')
+                  wallet
+                    ? t('recordPayment.walletReferencePlaceholder')
+                    : gateway === 'bank_transfer'
+                      ? t('recordPayment.bankReferencePlaceholder')
+                      : t('recordPayment.chequeReferencePlaceholder')
                 }
               />
             </div>

@@ -144,5 +144,19 @@
     "laterIn": "Later in {{month}}",
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+  },
+  "bsDatePicker": {
+    "typedLabel": "Type the date (BS)",
+    "typedHint": "YYYY/MM/DD, e.g. {{example}}",
+    "year": "Year",
+    "month": "Month",
+    "errors": {
+      "format": "Type the date as YYYY/MM/DD in BS, e.g. {{example}}.",
+      "year": "The year must be between {{min}} and {{max}} BS.",
+      "month": "The month must be 01 to 12.",
+      "day": "{{month}} {{year}} has {{days}} days.",
+      "after": "Pick a date on or before {{date}}.",
+      "before": "Pick a date on or after {{date}}."
+    }
   }
 }
