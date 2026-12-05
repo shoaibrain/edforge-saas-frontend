@@ -25,7 +25,9 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAttendanceOverview } from '../../../hooks/useAttendance'
 import { staffKeys } from '../../../hooks/useStaff'
 import { getOwnStaffId } from '../../../services/staff.service'
-import { whenItMeets } from '../../../lib/phone-list-filters'
+import { timetableDays, whenItMeets } from '../../../lib/phone-list-filters'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { DAY_IDS } from '../../../lib/classroom-rules'
 import { gradeSections, type ClassroomRow, type GradeSection } from '../../../lib/grade-sections'
 import type { Meeting } from '../../../lib/teacher-classes'
 import type { SectionWave1 } from '../../../types/wave1'
@@ -76,6 +78,10 @@ export function usePhoneClasses(): PhoneClasses {
   const staffId = own.data ?? null
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  // A classroom saved with one period and no days meets on the school's days: read them only then.
+  const onePeriod = (classrooms.sections as SectionWave1[]).some((s) => !s.meetings?.length && !!s.classPeriodId)
+  const schoolDays = useSchoolDays(schoolId, onePeriod)
+  const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
   const day = overview.data && !overview.data.sectionCompletion?.unavailable ? overview.data : undefined
   const schoolDay = day?.isInstructionalDay !== false
 
@@ -87,7 +93,7 @@ export function usePhoneClasses(): PhoneClasses {
       .map((s) => {
         const course = byCourse.get(s.courseId ?? '')
         const meetings = (s.meetings ?? []).map((m) => ({ dayOfWeek: m.dayOfWeek, classPeriodId: m.classPeriodId }))
-        const when = whenItMeets(meetings.map((m) => m.dayOfWeek), weekday)
+        const when = whenItMeets(timetableDays(s, dayNumbers), weekday)
         const meetsToday = when.meetsToday && schoolDay
         const mark = marks?.get(s.sectionId)
         const teacherId = s.primaryTeacherId ?? ''
@@ -111,7 +117,7 @@ export function usePhoneClasses(): PhoneClasses {
           classPeriodId: s.classPeriodId,
         }
       })
-  }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay])
+  }, [classrooms.sections, courses.courses, day, staffId, weekday, schoolDay, dayNumbers])
 
   const grades = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
   const sections = useMemo(() => {

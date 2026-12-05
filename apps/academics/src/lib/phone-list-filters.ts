@@ -58,12 +58,21 @@ export interface ClassRowLike {
 }
 
 /**
- * When a classroom meets this week, from its timetable days (0 Sunday to 6
- * Saturday) and the school's weekday. A classroom saved with one period for
- * every day has no days and meets every day, as on the desktop list.
+ * A classroom's timetable days (0 Sunday to 6 Saturday): the days of its
+ * weekly meetings. A classroom saved with one period and no days meets in it
+ * on every school day, as the classroom page reads it (`meetingsOf`). With
+ * neither, its timetable is unset: it meets on no day the phone can name.
  */
+export function timetableDays(
+  section: { meetings?: ReadonlyArray<{ dayOfWeek: number }> | null; classPeriodId?: string | null },
+  schoolDays: readonly number[],
+): number[] {
+  if (section.meetings?.length) return [...new Set(section.meetings.map((m) => m.dayOfWeek))].sort((a, b) => a - b)
+  return section.classPeriodId ? [...schoolDays] : []
+}
+
+/** Whether a classroom with these timetable days (`timetableDays`) meets on the school's weekday, and later this week. */
 export function whenItMeets(days: readonly number[], weekday: number): Pick<ClassRowLike, 'meetsToday' | 'meetsLater'> {
-  if (days.length === 0) return { meetsToday: true, meetsLater: weekday < 6 }
   return { meetsToday: days.includes(weekday), meetsLater: days.some((d) => d > weekday) }
 }
 

@@ -41,7 +41,9 @@ import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
 import { useAttendanceOverview } from '../../../hooks/useAttendance'
 import { staffKeys } from '../../../hooks/useStaff'
 import { getOwnStaffId } from '../../../services/staff.service'
-import { classLeadGroups, classTeacherGroups, whenItMeets } from '../../../lib/phone-list-filters'
+import { classLeadGroups, classTeacherGroups, timetableDays, whenItMeets } from '../../../lib/phone-list-filters'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { DAY_IDS } from '../../../lib/classroom-rules'
 import type { SectionWave1 } from '../../../types/wave1'
 import type { ClassroomsModuleSearch } from '../../../lib/school/classrooms-search'
 import { gradeName } from '../curriculum/labels'
@@ -88,6 +90,10 @@ export function PhoneClassrooms() {
   const staffId = own.data ?? null
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  // A classroom saved with one period and no days meets on the school's days: read them only then.
+  const onePeriod = flattenSectionPages(sectionsQuery.data).some((s) => !(s as SectionWave1).meetings?.length && !!s.classPeriodId)
+  const schoolDays = useSchoolDays(schoolId, onePeriod)
+  const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
   const rows = useMemo<Row[]>(() => {
     const courses = new Map(flattenCoursePages(coursesQuery.data).map((c) => [c.courseId, c]))
     const day = overview.data ? new Map(overview.data.sectionCompletion.sections.map((s) => [s.sectionId, s])) : null
@@ -100,10 +106,10 @@ export function PhoneClassrooms() {
         grade: sortGradeCodes(courses.get(s.courseId ?? '')?.gradeLevels ?? [])[0] ?? '',
         students: s.currentEnrollment ?? 0,
         recorded: day ? day.get(s.sectionId)?.recordedCount ?? 0 : null,
-        ...whenItMeets(((s as SectionWave1).meetings ?? []).map((m) => m.dayOfWeek), weekday),
+        ...whenItMeets(timetableDays(s as SectionWave1, dayNumbers), weekday),
         mine: !!staffId && (s.primaryTeacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
       }))
-  }, [sectionsQuery.data, coursesQuery.data, overview.data, staffId, weekday])
+  }, [sectionsQuery.data, coursesQuery.data, overview.data, staffId, weekday, dayNumbers])
 
   const gradesHere = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
   const groupsDef = useMemo(
