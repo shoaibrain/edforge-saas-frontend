@@ -113,11 +113,14 @@ export function PhoneExams() {
     href: `/academics/exams/${encodeURIComponent(e.examId)}`,
     onPress: () => void navigate({ to: '/exams/$examId', params: { examId: e.examId }, search: {} as never }),
   })
+  // "Marks close today" on the end date; after it, when it ended (marks are still open, #779 QA).
+  const needText = (e: ExamResponseDto, flags: FlagKind[]) =>
+    flags.map((f) => (f === 'live' && e.endDate < ctx.today ? k('need.liveOverdue', { date: format(e.endDate, 'monthDay') }) : k(`need.${f}`))).join(' · ')
   const row = (e: ExamResponseDto, flags?: FlagKind[]) => (
     <ListRow
       key={e.examId}
       title={e.examName}
-      subtitle={flags?.length ? <span className="text-[rgb(var(--state-warning-fg))]">{flags.map((f) => k(`need.${f}`)).join(' · ')}</span> : line(e)}
+      subtitle={flags?.length ? <span className="text-[rgb(var(--state-warning-fg))]">{needText(e, flags)}</span> : line(e)}
       status={{ tone: 'neutral', label: t(`examModule.status.${e.status}`) }}
       {...open(e)}
     />
@@ -146,7 +149,7 @@ export function PhoneExams() {
         : e.status === 'closed'
           ? t('phoneLists.exams.resultsPending')
           : flags.length > 0 && e.status !== 'published'
-            ? warn(flags.map((f) => k(`need.${f}`)).join(' · '))
+            ? warn(needText(e, flags))
             : e.status === 'published' && e.publishedAt
               ? t('phoneLists.exams.publishedOn', { date: format(e.publishedAt, 'monthDay') })
               : e.status === 'in_progress'

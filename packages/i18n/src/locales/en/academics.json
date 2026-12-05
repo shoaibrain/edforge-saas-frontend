@@ -1798,6 +1798,7 @@
         "done": "Done",
         "need": {
           "live": "Marks close today",
+          "liveOverdue": "Ended {{date}}, marks still open",
           "failed": "Results did not build",
           "ready": "Ready to publish",
           "empty": "No subjects yet"
@@ -2406,6 +2407,8 @@
         "none": "Nothing needs you right now.",
         "live_one": "ends today",
         "live_other": "end today",
+        "liveOverdue_one": "still open after its end date",
+        "liveOverdue_other": "still open after their end date",
         "failed": "results failed",
         "ready_one": "card to publish",
         "ready_other": "cards to publish",
@@ -2437,7 +2440,7 @@
       "showing": {
         "year": "Showing the whole year",
         "term": "Showing {{term}}",
-        "live": "Showing exams that end today with marks still open",
+        "live": "Showing exams at or past their end date with marks still open",
         "failed": "Showing exams whose results failed to build",
         "ready": "Showing exams with cards to publish",
         "empty": "Showing drafts with no subjects",

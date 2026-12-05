@@ -9,7 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { examsApi, userAs } from './exams-fixtures'
+import { day, exam, examsApi, userAs } from './exams-fixtures'
 import { setLandscapePhone } from '../../../../../../test-utils/phone'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
@@ -75,6 +75,15 @@ describe('Exams on a phone on its side (E1)', () => {
     expect(within(needs).getByRole('link', { name: /Mid-term Exam/ })).toHaveAttribute('href', '/academics/exams/mid')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('says when an exam ended, not "close today", when its marks are still open after the end date', async () => {
+    setLandscapePhone()
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', startDate: day(-10), endDate: day(-3) })], hasMore: false } : undefined)))
+    renderAs(<ExamsModule />)
+    const needs = await screen.findByRole('region', { name: /Needs you/ })
+    expect(await within(needs).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
+    expect(within(needs).queryByText('Marks close today')).not.toBeInTheDocument()
   })
 })
 
