@@ -40,8 +40,9 @@ import {
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
-import { useIsPhone } from '@edforge/ui'
+import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
+import { PortraitAttendance } from './phone/PortraitAttendance'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
@@ -231,6 +232,15 @@ function DesktopAttendance() {
   )
 }
 
+/**
+ * On a phone held upright the address is the day list, a People place, and
+ * `?mode=mark` the register, a task screen (#756 D6). On its side the
+ * register stays at both, as before.
+ */
 export default function AttendancePage() {
-  return useIsPhone() ? <PhoneAttendance /> : <DesktopAttendance />
+  const phone = useIsPhone()
+  const portrait = useIsPhonePortrait()
+  const { mode } = useSearch({ strict: false }) as AttendanceSearch
+  if (!phone) return <DesktopAttendance />
+  return portrait && mode !== 'mark' ? <PortraitAttendance /> : <PhoneAttendance />
 }

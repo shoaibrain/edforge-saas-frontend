@@ -11,6 +11,7 @@
  * address rather than keep a narrowing it does not show.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
+import { dayStatusOf, type RegisterLine } from './attendance'
 import { familyOf } from './jobs'
 import { offeredLeaveTypes, leaveTypeKey } from './leave'
 import type { LeaveRow } from './leave-board'
@@ -170,3 +171,26 @@ export function leaveFilters(search: LeaveSearch, decoded: FilterValue): FilterV
 
 /** Writing the phone's filters clears the older parameters they replace. */
 export const LEAVE_LEGACY_CLEARED = { f: undefined, type: undefined, job: undefined } as const
+
+// ---------------------------------------------------------------------------
+// Staff attendance
+// ---------------------------------------------------------------------------
+
+const DAY_STATUSES = ['in', 'notIn', 'leave'] as const
+
+/**
+ * Status (In, Not in, On leave) over the day's register, as the day list
+ * shows it (`dayStatusOf`): what was saved, and before that only approved
+ * full-day leave. Each option is offered only when some line has it, so a day
+ * no one has marked offers On leave at most, never In or Not in.
+ */
+export function attendanceGroups(t: T, lines: readonly RegisterLine[]): FilterGroup<RegisterLine>[] {
+  return [
+    {
+      id: 'status',
+      label: t('phoneLists.attendance.status'),
+      options: DAY_STATUSES.filter((o) => lines.some((l) => dayStatusOf(l) === o)).map((o) => ({ value: o, label: t(`phoneLists.attendance.${o}`) })),
+      match: (l, o) => dayStatusOf(l) === o,
+    },
+  ]
+}

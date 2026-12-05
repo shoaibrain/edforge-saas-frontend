@@ -2367,7 +2367,16 @@
       "notesTitle_one": "{{n}} person is absent without leave",
       "notesTitle_other": "{{n}} people are absent without leave",
       "notesBody": "A note now helps record it as leave later. You can leave it empty.",
-      "notePh": "For example: phoned at 9, unwell"
+      "notePh": "For example: phoned at 9, unwell",
+      "take": "Take attendance",
+      "day": {
+        "header": "{{day}} · {{n}} of {{of}} in",
+        "notTaken": "{{day}} · not taken yet",
+        "in": "In",
+        "inAt": "In at {{time}}",
+        "notIn": "Not in yet",
+        "notInPill": "Not in"
+      }
     },
     "title": "Attendance",
     "band": "Staff attendance",
@@ -2451,6 +2460,13 @@
       "awayToday": "Away today",
       "comingUp": "Coming up",
       "type": "Type"
+    },
+    "attendance": {
+      "list": "staff attendance",
+      "status": "Status",
+      "in": "In",
+      "notIn": "Not in",
+      "leave": "On leave"
     }
   }
 }
