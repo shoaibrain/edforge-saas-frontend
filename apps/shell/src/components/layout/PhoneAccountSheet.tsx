@@ -88,7 +88,7 @@ function LanguageControl() {
             onClick={() => !on && saveLanguage(lang.id)}
             className={cn(
               "group relative flex items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
-              'phone-portrait:-my-[9px] phone-portrait:min-h-11 phone-portrait:min-w-11 phone-portrait:after:content-none',
+              'phone-portrait:-my-2.25 phone-portrait:min-h-11 phone-portrait:min-w-11 phone-portrait:after:content-none',
             )}
           >
             <span

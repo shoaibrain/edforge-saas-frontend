@@ -353,7 +353,7 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     for (const name of ['English', 'Nepali']) {
       const segment = within(language).getByRole('button', { name })
       // The target: at least 44 high and 44 wide, its extra height taken back so the row keeps its size.
-      expect(segment).toHaveClass('phone-portrait:min-h-11', 'phone-portrait:min-w-11', 'phone-portrait:-my-[9px]')
+      expect(segment).toHaveClass('phone-portrait:min-h-11', 'phone-portrait:min-w-11', 'phone-portrait:-my-2.25')
       // The visible pill sits inside it, keeping the board's compact size.
       const pill = segment.firstElementChild as HTMLElement
       expect(pill).toHaveClass('rounded-[7px]', 'px-2.5', 'py-1.25')
