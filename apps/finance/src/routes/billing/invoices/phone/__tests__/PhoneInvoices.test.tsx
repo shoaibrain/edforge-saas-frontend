@@ -13,6 +13,9 @@
  *
  * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
  * not due yet stays in primary ink, and on its side the phone keeps both plain.
+ *
+ * Upright, the accountant's Invoices is pushed from Today ("‹ Today"), not a
+ * root screen; a leader's stays a Finance root place (#777 QA A-2).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../../test-utils/phone'
@@ -26,6 +29,17 @@ const h = vi.hoisted(() => ({
   rows: [] as unknown[],
   year: { isLoading: false, isError: false },
   desktopOnly: vi.fn(),
+  accountant: false,
+  appNavigate: vi.fn(),
+}))
+
+vi.mock('@edforge/abac', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@edforge/abac')>()),
+  useIsSchoolAccountant: () => h.accountant,
+}))
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@edforge/config/school-context-channel')>()),
+  navigateApp: h.appNavigate,
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -73,6 +87,8 @@ beforeEach(() => {
   cleanup()
   h.navigate.mockReset()
   h.desktopOnly.mockReset()
+  h.accountant = false
+  h.appNavigate.mockReset()
   h.search = {}
   h.year = { isLoading: false, isError: false }
   h.rows = [
@@ -92,6 +108,25 @@ const navigatedSearch = () => {
 const names = () => screen.queryAllByRole('link').map((a) => a.textContent ?? '')
 
 describe('PhoneInvoices', () => {
+  it("upright, the accountant's Invoices is pushed from Today: the bar goes back to Today, not Finance (A-2)", async () => {
+    h.accountant = true
+    const { getPhoneChrome } = await import('@edforge/config/phone-chrome')
+    render(<InvoicesPage />)
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed' })
+    const back = screen.getByRole('link', { name: 'Today' })
+    expect(back).toHaveAttribute('href', '/home')
+    expect(screen.queryByRole('link', { name: 'Finance' })).toBeNull()
+    fireEvent.click(back)
+    expect(h.appNavigate).toHaveBeenCalledWith('/home')
+  })
+
+  it("upright, a leader's Invoices stays a root screen with no back", async () => {
+    const { getPhoneChrome } = await import('@edforge/config/phone-chrome')
+    render(<InvoicesPage />)
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root' })
+    expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
+  })
+
   it('renders the year’s invoices on a phone with what is still owed, and none of the desktop reads', () => {
     render(<InvoicesPage />)
     expect(screen.getByPlaceholderText('Search invoices')).toBeTruthy()

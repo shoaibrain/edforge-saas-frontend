@@ -44,6 +44,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/finance', 'finance:overview'],
     ['principal', '/finance/payments', 'finance:payments'],
     ['admin', '/finance/invoices', 'finance:invoices'],
+    ['principal', '/finance/invoices', 'finance:invoices'],
     ['admin', '/finance/invoices/inv-9', 'finance:invoices'],
     ['admin', '/finance/accounts', 'finance:accounts'],
     ['principal', '/finance/accounts/acc-1', 'finance:accounts'],
@@ -92,7 +93,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/finance/accounts', 'accounts'],
     ['/finance/accounts/acc-1', 'accounts'],
     ['/finance', null],
-    ['/finance/invoices', null],
   ] as const)('accountant at %s: Level 1 Today, Payments, Accounts; %s active; never a module level', (path, active) => {
     const model = dock(path, 'accountant') as Level<'root'>
     expect(model.level).toBe('root')
@@ -113,6 +113,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
     ['accountant', '/finance/configuration', '/finance'],
+    // Not one of the accountant's places: Today opens it pushed (#777 QA A-2).
+    ['accountant', '/finance/invoices', '/home'],
     ['admin', '/people/access', '/people'],
     ['admin', '/people/roles', '/people'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
