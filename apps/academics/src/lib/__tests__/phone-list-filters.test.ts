@@ -76,6 +76,15 @@ describe('Classes', () => {
     expect(run(mine, groups, { when: ['today', 'week'], needs: ['attendance'] })).toEqual([mine[0]])
   })
 
+  it('upright, Rest of the week is the classes that do not meet today, as the list groups them (A5, #777 T-1)', () => {
+    // Meets every day; meets today only; meets later only; meets on no day the phone can name.
+    const mine = [row('7', 0, true, true), row('7', 0, true, false), row('8', 0, false, true), row('9', 0, false, false)]
+    const groups = classTeacherGroups(t, mine, true)
+    expect(run(mine, groups, { when: ['today'] })).toEqual([mine[0], mine[1]])
+    expect(run(mine, groups, { when: ['week'] })).toEqual([mine[2], mine[3]])
+    expect(run(mine, groups, { when: ['today', 'week'] })).toHaveLength(4)
+  })
+
   it('reads When from the timetable days', () => {
     // Tuesday (2).
     expect(whenItMeets([2, 4], 2)).toEqual({ meetsToday: true, meetsLater: true })
