@@ -1,0 +1,253 @@
+/**
+ * Finance on an upright phone (#756 §6.4, board F1):
+ * - the search finds a student to take a payment, as before (F-1);
+ * - "Not due yet" and "Overdue" are two separate stat tiles, overdue in
+ *   danger ink (F-2), each counted in invoices, as the server counts;
+ * - Needs you: more than 30 days late first, then drafts, each opening
+ *   Invoices on the matching chip;
+ * - "Collected today · amount" and today's latest payments;
+ * - the setup row opens the account sheet, never a settings page;
+ * - two summary reads, the ones Today makes, and nothing else.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import type * as AccountSheet from '@edforge/config/account-sheet'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  openSheet: vi.fn(),
+  years: { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] as unknown[], isError: false, isSuccess: true, refetch: vi.fn() },
+  dashboard: { data: undefined as unknown, isError: false, isPending: false, refetch: vi.fn() } as { data: unknown; isError: boolean; isPending?: boolean; refetch: () => void },
+  dashboardArgs: [] as unknown[][],
+  today: { data: undefined as unknown, isError: false, refetch: vi.fn() } as { data: unknown; isError: boolean; refetch: () => void },
+  todayArgs: [] as unknown[][],
+  accountSummary: vi.fn(),
+  drains: vi.fn(),
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  useAcademicYears: () => h.years,
+  useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), h.dashboard),
+  usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
+  useStudentAccountSummary: h.accountSummary,
+  useYearInvoices: h.drains,
+  useSchoolPaymentHistory: h.drains,
+  useSchoolStudentAccounts: h.drains,
+  useSchoolOpenInvoices: h.drains,
+  useSchoolAgreements: h.drains,
+  useFeeStructures: h.drains,
+}))
+vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<typeof AccountSheet>()), openAccountSheet: h.openSheet }))
+vi.mock('../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
+vi.mock('../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
+vi.mock('../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US', timezone: 'Asia/Kathmandu' }),
+  useFinanceSettingsReady: () => true,
+}))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => h.navigate,
+  useSearch: () => ({}),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
+    const text = (plural ?? parent[leaf]) as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+
+import Overview from '../../overview'
+
+function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <Overview />
+    </QueryClientProvider>,
+  )
+}
+
+const pay = (id: string, name: string, at: string, amount: number, extra: Record<string, unknown> = {}) => ({
+  id, studentName: name, amount, gateway: 'cash', status: 'completed', receiptNumber: `RCP-${id}`, paidAt: at, createdAt: at, ...extra,
+})
+
+const SUMMARY = {
+  totalInvoiced: 2150000,
+  totalCollected: 1460000,
+  outstanding: 690000,
+  overdue: 210000,
+  collectionRate: 68,
+  invoicesByStatus: { issued: 200, paid: 100, partially_paid: 12, overdue: 0 },
+  pastDuePartiallyPaid: { count: 0, amount: 0 },
+  draftTotals: { count: 7, amount: 42000 },
+  paymentsByGateway: {},
+  byFeeType: [],
+  agingReport: [
+    { label: 'Current', minDays: 0, maxDays: 0, count: 120, amount: 2240000 },
+    { label: '1-30 days', minDays: 1, maxDays: 30, count: 30, amount: 90000 },
+    { label: '31-60 days', minDays: 31, maxDays: 60, count: 10, amount: 40000 },
+    { label: '61-90 days', minDays: 61, maxDays: 90, count: 25, amount: 50000 },
+    { label: '90+ days', minDays: 91, maxDays: null, count: 16, amount: 30000 },
+  ],
+  monthlyCollections: [],
+  byGradeLevel: [],
+  // Kathmandu is UTC+5:45: 05:20Z is 11:05 there.
+  recentPayments: [
+    pay('p1', 'Student One', '2026-11-22T04:27:00Z', 12500),
+    pay('p2', 'Student Two', '2026-11-22T05:20:00Z', 8200, { gateway: 'bank_transfer' }),
+    pay('p3', 'Student Three', '2026-11-22T04:46:00Z', 24000, { status: 'partially_refunded' }),
+    pay('p4', 'Student Four', '2026-11-22T04:10:00Z', 3000),
+    pay('p5', 'Student Five', '2026-11-22T05:40:00Z', 900, { status: 'failed' }),
+    pay('p6', 'Student Six', '2026-11-22T05:41:00Z', 700, { status: 'cancelled' }),
+    pay('p7', 'Student Seven', '2026-11-21T05:50:00Z', 6500),
+  ],
+  recentInvoices: [],
+  agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
+}
+const empty = { count: 0, amount: 0 }
+const TODAY = { completed: { count: 8, amount: 38000 }, partiallyRefunded: { count: 1, amount: 5000, refundedAmount: 1000, netAmount: 4000 }, refunded: empty, voided: empty, pending: empty, failed: empty, netCollected: 184500, totalRefunded: 1000, totalCount: 9 }
+const QUIET = { ...TODAY, completed: empty, partiallyRefunded: { ...empty, refundedAmount: 0, netAmount: 0 }, netCollected: 0, totalCount: 0 }
+
+beforeAll(() => setPhone())
+afterAll(() => {
+  resetViewport()
+  resetSchoolContext()
+})
+beforeEach(() => {
+  cleanup()
+  h.navigate.mockReset()
+  h.openSheet.mockReset()
+  h.drains.mockReset()
+  h.accountSummary.mockReset()
+  h.years = { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, isSuccess: true, refetch: vi.fn() }
+  h.dashboard = { data: SUMMARY, isError: false, refetch: vi.fn() }
+  h.today = { data: TODAY, isError: false, refetch: vi.fn() }
+  h.dashboardArgs = []
+  h.todayArgs = []
+  broadcastSchoolChange('s', 'active', undefined, 't1')
+})
+
+const P = en.overviewPage.portrait
+
+describe('PortraitOverview', () => {
+  it('is a root screen that reads the two summaries Today reads, and none of the whole-school lists', () => {
+    show()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Finance' })
+    expect(h.dashboardArgs.at(-1)).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
+    expect(h.todayArgs.at(-1)).toEqual(['s', { from: '2026-11-22', to: '2026-11-22' }])
+    expect(h.accountSummary).not.toHaveBeenCalled()
+    expect(h.drains).not.toHaveBeenCalled()
+    // The phone on its side keeps its year card; upright it is gone.
+    expect(screen.queryByRole('region', { name: en.overviewPage.phone.collected })).toBeNull()
+  })
+
+  it('keeps the search that finds a student to take a payment (F-1)', async () => {
+    show()
+    const box = screen.getByRole('searchbox', { name: en.overviewPage.phone.search })
+    fireEvent.change(box, { target: { value: 'ab' } })
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { q: 'ab' } }))
+  })
+
+  it('shows not due and overdue as two separate tiles, overdue in danger ink, counted in invoices (F-2)', () => {
+    show()
+    const notDue = screen.getByText(P.notDue).parentElement as HTMLElement
+    const overdue = screen.getByText(P.overdue).parentElement as HTMLElement
+    expect(notDue).not.toBe(overdue)
+    expect(notDue.contains(overdue)).toBe(false)
+    expect(within(notDue).getByText(/22\.4 lakh/)).not.toHaveClass('text-[rgb(var(--state-danger-fg))]')
+    expect(within(notDue).getByText('120 invoices')).toBeTruthy()
+    expect(within(overdue).getByText(/2\.1 lakh/)).toHaveClass('text-[rgb(var(--state-danger-fg))]')
+    expect(within(overdue).getByText('81 invoices')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/accounts?\b/i)
+  })
+
+  it('draws nothing owed as a plain zero, not in danger ink', () => {
+    h.dashboard = { data: { ...SUMMARY, agingReport: [] }, isError: false, refetch: vi.fn() }
+    show()
+    const overdue = screen.getByText(P.overdue).parentElement as HTMLElement
+    expect(within(overdue).getByText(/NPR\s?0/)).not.toHaveClass('text-[rgb(var(--state-danger-fg))]')
+    expect(within(overdue).getByText(P.noInvoices)).toBeTruthy()
+  })
+
+  it('lists Needs you in the board order, each opening Invoices on its chip', () => {
+    show()
+    const needs = screen.getByRole('region', { name: en.overviewPage.phone.needs })
+    const rows = within(needs).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices overdue more than 30 days', '7 invoices not issued yet'])
+    fireEvent.click(rows[0])
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:overdue' } })
+    fireEvent.click(rows[1])
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:draft' } })
+  })
+
+  it("titles today's takings with the amount and lists today's three latest kept payments, each opening its receipt", () => {
+    show()
+    expect(screen.getByRole('heading', { level: 2, name: 'Collected today · NPR 1,84,500' })).toBeTruthy()
+    const list = screen.getByRole('region', { name: P.collected })
+    const rows = within(list).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^STStudent TwoBank · 11:05NPR 8,200$/),
+      expect.stringMatching(/^STStudent Three.*NPR 24,000$/),
+      expect.stringMatching(/^SOStudent One.*NPR 12,500$/),
+    ])
+    fireEvent.click(rows[0])
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'p2' } })
+  })
+
+  it('says nothing came in on a quiet day, and lists the count when the year summary has not caught up', () => {
+    h.today = { data: QUIET, isError: false, refetch: vi.fn() }
+    h.dashboard = { data: { ...SUMMARY, recentPayments: SUMMARY.recentPayments.filter((r) => r.id === 'p7') }, isError: false, refetch: vi.fn() }
+    const { unmount } = show()
+    expect(screen.getByRole('heading', { level: 2, name: P.collected })).toBeTruthy()
+    expect(screen.getByText(en.overviewPage.phone.todayNone)).toBeTruthy()
+    unmount()
+
+    h.dashboard = { data: { ...SUMMARY, recentPayments: [] }, isError: false, refetch: vi.fn() }
+    h.today = { data: TODAY, isError: false, refetch: vi.fn() }
+    show()
+    fireEvent.click(screen.getByRole('link', { name: '9 payments today' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/payments', search: { filters: 'day:today' } })
+  })
+
+  it('opens the account sheet from the setup row, never a settings page', () => {
+    show()
+    const row = screen.getByRole('button', { name: P.setup })
+    fireEvent.click(row)
+    expect(h.openSheet).toHaveBeenCalledTimes(1)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('holds the tiles and Needs you on skeletons while the year loads, and offers a retry when it fails', () => {
+    h.dashboard = { data: undefined, isError: false, isPending: true, refetch: vi.fn() }
+    const { unmount } = show()
+    expect(screen.getByRole('status', { name: P.figuresLoading })).toBeTruthy()
+    expect(screen.getByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeTruthy()
+    unmount()
+
+    h.dashboard = { data: undefined, isError: true, refetch: vi.fn() }
+    show()
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.overviewPage.retry }))
+    expect(h.dashboard.refetch).toHaveBeenCalled()
+    expect(screen.queryByRole('region', { name: en.overviewPage.phone.needs })).toBeNull()
+  })
+
+  it('says when no school year is open, with the setup row still in reach', () => {
+    h.years = { data: [], isError: false, isSuccess: true, refetch: vi.fn() }
+    h.dashboard = { data: undefined, isError: false, isPending: false, refetch: vi.fn() }
+    show()
+    expect(screen.getByText(P.noYear)).toBeTruthy()
+    expect(screen.queryByRole('status', { name: P.figuresLoading })).toBeNull()
+    expect(screen.getByRole('button', { name: P.setup })).toBeTruthy()
+  })
+})

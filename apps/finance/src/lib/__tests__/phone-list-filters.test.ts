@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
-import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups } from '../phone-list-filters'
+import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups, phoneMethodLabel } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const ids = <T,>(groups: FilterGroup<T>[]) => filterSections(groups).map((s) => [s.id, s.options.map((o) => o.value)])
@@ -17,7 +17,8 @@ const pay = (id: string, gateway: string, paidAt: string) => ({ id, gateway, pai
 
 describe('Payments', () => {
   const rows = [pay('a', 'cash', '2026-11-22'), pay('b', 'bank_transfer', '2026-11-22'), pay('c', 'cheque', '2026-11-21'), pay('d', 'cash', '2026-11-20')]
-  const groups = (payments = rows, inView = (_: string) => true) => paymentGroups(t, { payments, timeZone: TZ, today: '2026-11-22', yesterday: '2026-11-21', inView })
+  const groups = (payments = rows, inView = (_: string) => true, twins: ReadonlyMap<string, string> = new Map(), value?: FilterValue) =>
+    paymentGroups(t, { payments, timeZone: TZ, today: '2026-11-22', yesterday: '2026-11-21', inView, twins, value })
 
   it('Method (Cash, Bank, Cheque) · Day (Today, Yesterday); OR within, AND across', () => {
     const g = groups()
@@ -35,9 +36,32 @@ describe('Payments', () => {
     expect(ids(groups(rows, (day) => day.startsWith('2026-10')))).toEqual([['method', ['cash', 'bank_transfer', 'cheque']]])
   })
 
-  it('reads a desktop method link as the Method chip, and the phone’s own filters first', () => {
+  it('names a method on the rows with the same short word as its chip', () => {
+    const chips = Object.fromEntries(filterSections(groups([...rows, pay('e', 'esewa', '2026-11-22')]))[0].options.map((o) => [o.value, o.label]))
+    expect(['cash', 'bank_transfer', 'cheque', 'esewa'].map((g) => phoneMethodLabel(t, g))).toEqual(['cash', 'bank', 'cheque', 'online'])
+    expect(phoneMethodLabel(t, 'bank_transfer')).toBe(chips.bank_transfer)
+  })
+
+  it('To check: twice, part refunded and voided, each offered when some payment has it or the link asks for it', () => {
+    const refunded = { ...pay('r', 'cash', '2026-11-22'), status: 'partially_refunded', refunds: [{ status: 'completed', amount: 40 }] } as unknown as Payment
+    const voided = { ...pay('v', 'cash', '2026-11-22'), status: 'cancelled', metadata: { voidedAt: '2026-11-22T06:00:00Z' } } as unknown as Payment
+    const all = [...rows, refunded, voided]
+    const twins = new Map([['a', 'b'], ['b', 'a']])
+    const g = groups(all, undefined, twins)
+    expect(ids(g)[2]).toEqual(['flag', ['twice', 'refunded', 'voided']])
+    expect(run(all, g, { flag: ['twice'] }).map((p) => p.id)).toEqual(['a', 'b'])
+    expect(run(all, g, { flag: ['refunded', 'voided'] }).map((p) => p.id)).toEqual(['r', 'v'])
+    expect(run(all, g, { flag: ['twice'], method: ['cash'] }).map((p) => p.id)).toEqual(['a'])
+    // Nothing flagged, no group; a link that asks keeps its option, so its chip shows.
+    expect(ids(groups()).map(([id]) => id)).toEqual(['method', 'day'])
+    expect(ids(groups(rows, undefined, new Map(), { flag: ['twice'] }))[2]).toEqual(['flag', ['twice']])
+  })
+
+  it('reads a desktop method or flag link as its chip, and the phone’s own filters first', () => {
     expect(paymentFilters({ method: 'cheque' }, {})).toEqual({ method: ['cheque'] })
-    expect(paymentFilters({ method: 'cheque', filters: 'day:today' }, { day: ['today'] })).toEqual({ day: ['today'] })
+    expect(paymentFilters({ flag: 'twice' }, {})).toEqual({ flag: ['twice'] })
+    expect(paymentFilters({ method: 'cash', flag: 'voided' }, {})).toEqual({ method: ['cash'], flag: ['voided'] })
+    expect(paymentFilters({ method: 'cheque', flag: 'twice', filters: 'day:today' }, { day: ['today'] })).toEqual({ day: ['today'] })
     expect(paymentFilters({}, {})).toEqual({})
   })
 })
@@ -52,12 +76,23 @@ describe('Invoices', () => {
   const rows = [inv('late', 'issued', '2026-11-10', 500), inv('open', 'partially_paid', '2026-12-10', 300), inv('draft', 'draft', '2026-12-15', 200), inv('paid', 'paid', '2026-11-01', 0)]
   const g = invoiceGroups(t, { invoices: rows, months: [NOV, DEC, JAN], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
 
-  it('Status (Issued, Draft, Overdue) · Month (only months with invoices due, one at a time)', () => {
+  it('Status (Issued, Draft, Overdue, Paid) · Month (only months with invoices due, one at a time)', () => {
     expect(ids(g)).toEqual([
-      ['status', ['issued', 'draft', 'overdue']],
+      ['status', ['issued', 'draft', 'overdue', 'paid']],
       ['month', ['2026-11', '2026-12']],
     ])
     expect(filterSections(g)[1].type).toBe('single')
+  })
+
+  it('Paid lists the paid invoices; Written off is offered when some invoice is, or the link asks for it', () => {
+    expect(run(rows, g, { status: ['paid'] }).map((i) => i.id)).toEqual(['paid'])
+    const off = [...rows, inv('off', 'written_off', '2026-11-05', 0)]
+    const withOff = invoiceGroups(t, { invoices: off, months: [NOV, DEC, JAN], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
+    expect(ids(withOff)[0][1]).toEqual(['issued', 'draft', 'overdue', 'paid', 'written_off'])
+    expect(run(off, withOff, { status: ['written_off'] }).map((i) => i.id)).toEqual(['off'])
+    expect(run(off, withOff, { status: ['paid', 'written_off'] }).map((i) => i.id)).toEqual(['paid', 'off'])
+    const asked = invoiceGroups(t, { invoices: rows, months: [NOV], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}`, value: { status: ['written_off'] } })
+    expect(ids(asked)[0][1]).toContain('written_off')
   })
 
   it('Issued is open and not yet late, Overdue is late; OR within, AND across', () => {
@@ -68,11 +103,17 @@ describe('Invoices', () => {
     expect(run(rows, g, { month: '2026-11' }).map((i) => i.id)).toEqual(['late', 'paid'])
   })
 
-  it('reads older links as chips: Late, Drafts, a status, a month', () => {
+  it('reads older links as chips: Late, Drafts, a status (Paid and Written off too), a month', () => {
     expect(invoiceFilters({ late: true, month: 'all' }, {})).toEqual({ status: ['overdue'] })
     expect(invoiceFilters({ flag: 'drafts' }, {})).toEqual({ status: ['draft'] })
     expect(invoiceFilters({ chip: 'open' }, {})).toEqual({ status: ['issued', 'overdue'] })
     expect(invoiceFilters({ status: 'partially_paid', month: '2026-12' }, {})).toEqual({ status: ['issued'], month: '2026-12' })
+    expect(invoiceFilters({ chip: 'paid' }, {})).toEqual({ status: ['paid'] })
+    expect(invoiceFilters({ status: 'paid' }, {})).toEqual({ status: ['paid'] })
+    expect(invoiceFilters({ chip: 'written_off' }, {})).toEqual({ status: ['written_off'] })
+    expect(invoiceFilters({ status: 'written_off' }, {})).toEqual({ status: ['written_off'] })
+    // A cancelled invoice is on no list: nothing to narrow to, so no chip.
+    expect(invoiceFilters({ status: 'cancelled' }, {})).toEqual({})
     expect(invoiceFilters({ late: true, filters: 'month:2026-11' }, { month: ['2026-11'] })).toEqual({ month: ['2026-11'] })
   })
 })

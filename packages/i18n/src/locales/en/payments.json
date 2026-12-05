@@ -1887,14 +1887,7 @@
       "search": "Student or receipt number",
       "refunded": "refunded",
       "twice": "maybe recorded twice",
-      "yearsFailed": "The academic years could not be loaded.",
-      "flags": {
-        "label": "Show",
-        "all": "Every payment",
-        "twice": "Maybe recorded twice",
-        "refunded": "Part refunded",
-        "voided": "Voided"
-      }
+      "yearsFailed": "The academic years could not be loaded."
     },
     "band": "Payments by month",
     "period": {
@@ -3663,6 +3656,24 @@
       "owing_one": "{{count}} owes",
       "owing_other": "{{count}} owe"
     },
+    "portrait": {
+      "notDue": "Not due yet",
+      "overdue": "Overdue",
+      "invoices_one": "{{count}} invoice",
+      "invoices_other": "{{count}} invoices",
+      "noInvoices": "No invoices",
+      "figuresLoading": "Loading this year’s figures",
+      "noYear": "No school year is open yet",
+      "late30_one": "{{count}} invoice overdue more than 30 days",
+      "late30_other": "{{count}} invoices overdue more than 30 days",
+      "drafts_one": "{{count}} invoice not issued yet",
+      "drafts_other": "{{count}} invoices not issued yet",
+      "collected": "Collected today",
+      "collectedAmount": "Collected today · {{amount}}",
+      "paymentsToday_one": "{{count}} payment today",
+      "paymentsToday_other": "{{count}} payments today",
+      "setup": "Fee structures and discount rules are set up in Settings"
+    },
     "title": "Finance overview",
     "band": "Money in, billing, and what is owed",
     "error": "The overview couldn't be loaded.",
@@ -4489,7 +4500,11 @@
       "online": "Online",
       "day": "Day",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "check": "To check",
+      "twice": "Maybe recorded twice",
+      "refunded": "Part refunded",
+      "voided": "Voided"
     },
     "invoices": {
       "list": "invoices",
@@ -4497,11 +4512,14 @@
       "issued": "Issued",
       "draft": "Draft",
       "overdue": "Overdue",
+      "paid": "Paid",
+      "written_off": "Written off",
       "month": "Month"
     },
     "accounts": {
       "list": "accounts",
-      "grade": "Grade"
+      "grade": "Grade",
+      "title": "Accounts"
     }
   }
 }

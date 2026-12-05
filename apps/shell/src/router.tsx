@@ -15,6 +15,7 @@ import {
   Navigate,
   redirect,
   useNavigate,
+  useRouterState,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
 import { Toaster } from 'sonner'
@@ -31,6 +32,9 @@ import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useAppStore } from './stores/app.store'
+import { useShellLayout } from './hooks/useShellLayout'
+import { phonePersona, uprightPhoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
@@ -889,17 +893,28 @@ const calendarRoute = createRoute({
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
-const financeRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/finance/$',
-  errorComponent: RemoteModuleError,
-  component: () => (
+// On an upright phone an accountant's Finance overview is their Today (#765).
+function FinanceRemote() {
+  const layout = useShellLayout()
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const to = layout === 'phone-portrait' ? uprightPhoneRedirect(pathname, phonePersona(user, schoolId)) : null
+  if (to) return <Navigate to={to} replace />
+  return (
     <RequirePermission action="view" resource="billing" fallback={<AccessFallback />}>
       <Suspense fallback={<ModuleLoading moduleId="finance" />}>
         <FinanceModule />
       </Suspense>
     </RequirePermission>
-  ),
+  )
+}
+
+const financeRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/finance/$',
+  errorComponent: RemoteModuleError,
+  component: FinanceRemote,
 })
 
 // ============================================================================

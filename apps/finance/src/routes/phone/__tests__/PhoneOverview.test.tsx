@@ -1,5 +1,5 @@
 /**
- * Finance on a phone (#717 A3, M1): three server summaries and none of the
+ * Finance on a phone on its side (#717 A3, M1): three server summaries and none of the
  * whole-school lists; collected is an amount of billed, never a percentage;
  * Needs you counts only what the server counts. The title stands alone, with
  * no caption line (#756 §5), and the year's figures come from the selector
@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as YearMoneyModule from '../../../../../../packages/finance-services/src/utils/year-money'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone } from '../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
@@ -97,7 +97,7 @@ const SUMMARY = {
 }
 const TODAY = { completed: { count: 8, amount: 38000 }, partiallyRefunded: { count: 1, amount: 5000, refundedAmount: 1000, netAmount: 4000 }, refunded: { count: 0, amount: 0 }, voided: { count: 0, amount: 0 }, pending: { count: 0, amount: 0 }, failed: { count: 0, amount: 0 }, netCollected: 42000, totalRefunded: 1000, totalCount: 9 }
 
-beforeAll(() => setPhone())
+beforeAll(() => setLandscapePhone())
 afterAll(() => {
   resetViewport()
   resetSchoolContext()

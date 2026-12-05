@@ -8,14 +8,14 @@
  * computed from the same loaded data with the same rules, so the pages agree.
  * The URL holds the state (validateOverviewSearch). Export audit downloads the
  * school's finance activity log, which spans every page, so it sits here.
- * Phones get PhoneOverview, which branches before the year's whole-school
- * reads and makes three of its own (#717 A3).
+ * Phones branch before the year's whole-school reads: upright, PortraitOverview
+ * (#756 §6.4, board F1); on its side, PhoneOverview (#717 A3).
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, YearChip, cn, useIsPhone } from '@edforge/ui'
+import { InlineAlert, YearChip, cn, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useDashboardSummary, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolPaymentHistory, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
 import { useAppStore } from '../stores/app.store'
@@ -37,6 +37,7 @@ import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
 import { PhoneOverview } from './phone/PhoneOverview'
+import { PortraitOverview } from './phone/PortraitOverview'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -44,7 +45,9 @@ const ONCE = new Set(['one_time', 'annual'])
 
 export function Overview() {
   const isPhone = useIsPhone()
-  return isPhone ? <PhoneOverview /> : <DesktopOverview />
+  const portrait = useIsPhonePortrait()
+  if (!isPhone) return <DesktopOverview />
+  return portrait ? <PortraitOverview /> : <PhoneOverview />
 }
 
 function DesktopOverview() {

@@ -7,9 +7,15 @@
  * Month in the sheet with a live count of the rows it then shows (OR within a
  * group, AND across), older Late and Drafts links read as chips, and the
  * filtered-empty state.
+ *
+ * Status also offers Paid, and an older Paid link (`chip` or `status`) opens
+ * on the paid invoices with a Paid chip.
+ *
+ * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
+ * not due yet stays in primary ink, and on its side the phone keeps both plain.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetViewport, setPhone } from '../../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
 import type * as I18n from '@edforge/i18n'
@@ -104,6 +110,21 @@ describe('PhoneInvoices', () => {
     expect(screen.getByRole('link', { name: /Nisha Bhandari.*Paid/ })).toBeTruthy()
   })
 
+  it('upright, an overdue amount is in danger ink and one not due yet is not; on its side neither is', () => {
+    const { unmount } = render(<InvoicesPage />)
+    expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
+    expect(screen.getByText('NPR 3,000').className).not.toContain('state-danger-fg')
+    unmount()
+    setLandscapePhone()
+    try {
+      render(<InvoicesPage />)
+      expect(screen.getByText('NPR 1,500').className).not.toContain('state-danger-fg')
+      expect(screen.getByText('12 days late').className).toContain('state-warning-fg')
+    } finally {
+      setPhone()
+    }
+  })
+
   it('red from 60 days late', () => {
     h.rows = [inv('0300', 'Old Debt', '2026-09-01', 2000, 0)]
     h.search = { month: 'all' }
@@ -115,7 +136,7 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = screen.getByRole('dialog', { name: 'Filters' })
-    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue'])
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue', 'Paid'])
     expect(within(within(sheet).getByRole('radiogroup', { name: 'Month' })).getAllByRole('radio').map((c) => c.textContent)).toEqual(['November 2026', 'December 2026'])
     expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Overdue' }))
@@ -141,6 +162,17 @@ describe('PhoneInvoices', () => {
     expect(screen.getByText('Esha Gurung')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Draft' }))
     expect(navigatedSearch()).toMatchObject({ filters: undefined, flag: undefined })
+  })
+
+  it('opens an older Paid link with a Paid chip and only the paid invoices', () => {
+    for (const search of [{ chip: 'paid' }, { status: 'paid' }]) {
+      h.search = search
+      const { unmount } = render(<InvoicesPage />)
+      expect(names()).toHaveLength(1)
+      expect(screen.getByText('Nisha Bhandari')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Remove filter Paid' })).toBeTruthy()
+      unmount()
+    }
   })
 
   it("a row opens the student's account", () => {
