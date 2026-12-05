@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { classPill, classesLater, classesToday, clockMinutes, meetingDays, periodsOn, studentSections, type TeacherClassLike } from '../teacher-classes'
+
+const PERIODS = [
+  { periodId: 'p1', startTime: '10:00', endTime: '10:45' },
+  { periodId: 'p2', startTime: '10:45', endTime: '11:30' },
+  { periodId: 'p5', startTime: '14:00', endTime: '14:45' },
+]
+const cls = (over: Partial<TeacherClassLike> & { id: string }): TeacherClassLike => ({
+  title: over.id,
+  meetings: [],
+  meetsToday: true,
+  due: true,
+  recorded: 0,
+  ...over,
+})
+// Tuesday (2).
+const TUE = 2
+
+describe('the teacher’s day', () => {
+  it('reads periods from the weekly meetings, or the one period on every day', () => {
+    expect(periodsOn({ meetings: [{ dayOfWeek: 2, classPeriodId: 'p2' }, { dayOfWeek: 4, classPeriodId: 'p1' }] }, TUE)).toEqual(['p2'])
+    expect(periodsOn({ meetings: [], classPeriodId: 'p5' }, TUE)).toEqual(['p5'])
+    expect(meetingDays({ meetings: [{ dayOfWeek: 3, classPeriodId: 'p1' }, { dayOfWeek: 1, classPeriodId: 'p1' }, { dayOfWeek: 3, classPeriodId: 'p2' }] })).toEqual([1, 3])
+  })
+
+  it('lists today in timetable order, those it cannot time last', () => {
+    const today = classesToday(
+      [
+        cls({ id: 'late', meetings: [{ dayOfWeek: TUE, classPeriodId: 'p5' }] }),
+        cls({ id: 'untimed' }),
+        cls({ id: 'first', meetings: [{ dayOfWeek: TUE, classPeriodId: 'p1' }] }),
+        cls({ id: 'thursday', meetsToday: false, meetings: [{ dayOfWeek: 4, classPeriodId: 'p1' }] }),
+      ],
+      PERIODS,
+      TUE,
+    )
+    expect(today.map((x) => [x.row.id, x.start])).toEqual([
+      ['first', '10:00'],
+      ['late', '14:00'],
+      ['untimed', null],
+    ])
+  })
+
+  it('keeps the rest of the week for the classes that do not meet today', () => {
+    expect(classesLater([cls({ id: 'B 10' }), cls({ id: 'B 9', meetsToday: false }), cls({ id: 'A', meetsToday: false })]).map((r) => r.id)).toEqual(['A', 'B 9'])
+  })
+
+  it('says Taken once marked, Not taken once a due class has started, and nothing before', () => {
+    const at = (h: number, m = 0) => h * 60 + m
+    expect(classPill(cls({ id: 'a', recorded: 12 }), '14:00', at(9))).toBe('taken')
+    expect(classPill(cls({ id: 'a' }), '10:45', at(11))).toBe('notTaken')
+    expect(classPill(cls({ id: 'a' }), '14:00', at(11))).toBeNull()
+    // The timetable cannot say when: a due class with no marks is not taken.
+    expect(classPill(cls({ id: 'a' }), null, at(8))).toBe('notTaken')
+    // Not due under the school's register policy, or the day not known.
+    expect(classPill(cls({ id: 'a', due: false }), '10:00', at(11))).toBeNull()
+    expect(classPill(cls({ id: 'a', recorded: null }), '10:00', at(11))).toBeNull()
+  })
+
+  it('reads the clock in the school’s zone', () => {
+    // 06:20 UTC is 12:05 in Kathmandu.
+    expect(clockMinutes('Asia/Kathmandu', new Date('2026-12-01T06:20:00Z'))).toBe(12 * 60 + 5)
+  })
+})
+
+describe('the teacher’s students', () => {
+  it('puts their class-teacher section first and leaves out its subject classes', () => {
+    const out = studentSections([
+      { id: 'maths-8a', sectionKey: '8|A', classTeacher: false },
+      { id: 'sci-7b', sectionKey: '7|B', classTeacher: false },
+      { id: 'reg-7b', sectionKey: '7|B', classTeacher: true },
+      { id: 'sci-9b', sectionKey: '9|B', classTeacher: false },
+    ])
+    expect(out.map((c) => c.id)).toEqual(['reg-7b', 'maths-8a', 'sci-9b'])
+  })
+})

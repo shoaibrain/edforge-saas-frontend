@@ -7,9 +7,11 @@ const row = (over: Partial<ClassroomRow> & { id: string }): ClassroomRow => ({
   identifier: 'A',
   grade: '7',
   teacher: '',
+  teacherId: '',
   students: 30,
   recorded: 0,
   meetsToday: true,
+  due: true,
   meetsLater: false,
   register: false,
   mine: false,
@@ -38,7 +40,7 @@ describe('sectionLetter', () => {
 })
 
 describe('dayState', () => {
-  it('is taken with any mark, not taken only when due today, and unknown while the day is', () => {
+  it('is taken with any mark, not taken only when due today, and unknown while the day is not read', () => {
     expect(dayState(3, false)).toBe('taken')
     expect(dayState(0, true)).toBe('notTaken')
     expect(dayState(0, false)).toBeNull()
@@ -70,21 +72,26 @@ describe('gradeSections', () => {
   it('opens the register classroom and names its teacher as class teacher', () => {
     const [s] = gradeSections(
       [
-        row({ id: 'sci', title: 'Science 7A', teacher: 'Teacher One' }),
-        row({ id: 'reg', title: 'Class 7A', teacher: 'Teacher Two', register: true }),
+        row({ id: 'sci', title: 'Science 7A', teacher: 'Teacher One', teacherId: 's1' }),
+        row({ id: 'reg', title: 'Class 7A', teacher: 'Teacher Two', teacherId: 's2', register: true }),
       ],
       rank,
     )
     expect(s.openId).toBe('reg')
     expect(s.classTeacher).toBe('Teacher Two')
+    expect(s.classTeacherId).toBe('s2')
     expect(s.teachers).toEqual(['Teacher Two', 'Teacher One'])
   })
 
   it('names a class teacher only when one teacher takes every classroom', () => {
-    const one = gradeSections([row({ id: 'a', teacher: 'Teacher One' }), row({ id: 'b', teacher: 'Teacher One' })], rank)
+    const one = gradeSections([row({ id: 'a', teacher: 'Teacher One', teacherId: 's1' }), row({ id: 'b', teacher: 'Teacher One', teacherId: 's1' })], rank)
     expect(one[0].classTeacher).toBe('Teacher One')
-    const two = gradeSections([row({ id: 'a', teacher: 'Teacher One' }), row({ id: 'b', teacher: 'Teacher Two' })], rank)
+    expect(one[0].classTeacherId).toBe('s1')
+    const two = gradeSections([row({ id: 'a', teacher: 'Teacher One', teacherId: 's1' }), row({ id: 'b', teacher: 'Teacher Two', teacherId: 's2' })], rank)
     expect(two[0].classTeacher).toBeNull()
+    expect(two[0].classTeacherId).toBeNull()
+    // No teacher on record is not a class teacher.
+    expect(gradeSections([row({ id: 'a' })], rank)[0].classTeacherId).toBeNull()
   })
 
   it('keeps a classroom with no grade on its own, after the grades', () => {
@@ -103,7 +110,7 @@ describe('gradeSections', () => {
       [
         row({ id: 'a', identifier: 'A', recorded: 30 }),
         row({ id: 'b', identifier: 'B', recorded: 0 }),
-        row({ id: 'c', identifier: 'C', recorded: 0, meetsToday: false }),
+        row({ id: 'c', identifier: 'C', recorded: 0, meetsToday: true, due: false }),
       ],
       rank,
     )

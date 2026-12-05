@@ -28,11 +28,15 @@ export interface ClassroomRow {
   grade: string
   /** The teacher of record's name. */
   teacher: string
+  /** The teacher of record's staff id. */
+  teacherId: string
   students: number
   /** Students marked today; null while the day's overview is unknown. */
   recorded: number | null
-  /** Due today: it meets on the school's today, the school is open and the policy expects it. */
+  /** Meets on the school's today, and the school is open. */
   meetsToday: boolean
+  /** Due to take attendance today: it meets, and the server's register policy expects it. */
+  due: boolean
   /** Meets on another day of the week. */
   meetsLater: boolean
   /** Keeps the school's daily register. */
@@ -57,12 +61,15 @@ export interface GradeSection {
    * one teacher who teaches all of its classrooms; null when that is not known.
    */
   classTeacher: string | null
+  /** The class teacher's staff id, by the same rule. */
+  classTeacherId: string | null
   /** Every teacher of its classrooms, for search. */
   teachers: string[]
   students: number
   /** The most students marked today in any of its classrooms; null while unknown. */
   recorded: number | null
   meetsToday: boolean
+  due: boolean
   meetsLater: boolean
   today: DayState
 }
@@ -91,11 +98,11 @@ export function sectionLetter(identifier: string, grade: string, subject = ''): 
   return s.trim().replace(/\s+/g, ' ').toUpperCase()
 }
 
-/** The day state of a set of classrooms: marks in any → taken; none, and one meets today → not taken. */
-export function dayState(recorded: number | null, meetsToday: boolean): DayState {
+/** The day state of a set of classrooms: marks in any → taken; none, and one is due today → not taken. */
+export function dayState(recorded: number | null, due: boolean): DayState {
   if (recorded === null) return null
   if (recorded > 0) return 'taken'
-  return meetsToday ? 'notTaken' : null
+  return due ? 'notTaken' : null
 }
 
 /**
@@ -117,24 +124,29 @@ export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: 
     const rows = [...g.rows].sort(byTitle)
     const known = rows.filter((r) => r.recorded !== null)
     const recorded = known.length > 0 ? Math.max(...known.map((r) => r.recorded as number)) : null
-    const meetsToday = rows.some((r) => r.meetsToday)
+    const due = rows.some((r) => r.due)
     const register = rows.find((r) => r.register)
     const marked = [...rows].sort((a, b) => (b.recorded ?? 0) - (a.recorded ?? 0))[0]
     const open = register ?? (marked && (marked.recorded ?? 0) > 0 ? marked : rows[0])
     const teachers = [...new Set(rows.map((r) => r.teacher).filter(Boolean))]
+    const teacherIds = [...new Set(rows.map((r) => r.teacherId))]
+    const sole = !register && teacherIds.length === 1 && !!teacherIds[0] ? rows[0] : null
+    const lead = register ?? sole
     out.push({
       key,
       grade: g.grade,
       letter: g.letter,
       ...(g.grade ? {} : { title: rows[0].title }),
       openId: open.id,
-      classTeacher: register ? register.teacher || null : teachers.length === 1 && rows.every((r) => r.teacher) ? teachers[0] : null,
+      classTeacher: lead?.teacher || null,
+      classTeacherId: lead?.teacherId || null,
       teachers,
       students: Math.max(...rows.map((r) => r.students)),
       recorded,
-      meetsToday,
+      meetsToday: rows.some((r) => r.meetsToday),
+      due,
       meetsLater: rows.some((r) => r.meetsLater),
-      today: dayState(recorded, meetsToday),
+      today: dayState(recorded, due),
     })
   }
   const rank = (s: GradeSection) => (s.grade ? gradeRank(s.grade) : Number.MAX_SAFE_INTEGER)
