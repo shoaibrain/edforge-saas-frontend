@@ -96,6 +96,31 @@ describe('Students on a phone', () => {
     expect(within(records).getByText('3 waiting')).toBeInTheDocument()
   })
 
+  it('writes its counts and grades in Nepali digits in Nepali, whatever digits the browser gives the locale (#777 QA 5)', async () => {
+    // The QA phone's number data wrote Latin digits for ne-NP: so must this one.
+    const RealNumberFormat = Intl.NumberFormat
+    const latin = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      return new RealNumberFormat(String(locale).startsWith('ne') ? 'en-US' : locale, options)
+    } as never)
+    const pupil = (id: string, grade: string) => ({ studentId: id, firstName: 'Pupil', lastName: id, currentGradeLevel: grade, status: 'active' })
+    useStudents.mockReturnValue(page([pupil('A', '5'), pupil('B', '6')] as never, 276))
+    const i18n = initI18n()
+    await i18n.changeLanguage('ne')
+    try {
+      render(<PhoneStudents />)
+      const records = screen.getByRole('region', { name: 'अभिलेख' })
+      expect(within(records).getByText('४')).toBeInTheDocument()
+      expect(within(records).getByText('३ पर्खिँदै')).toBeInTheDocument()
+      expect(screen.getByText(/२७६/)).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'कक्षा ५' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'थप २५ देखाउनुहोस्' })).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/[0-9]/)
+    } finally {
+      latin.mockRestore()
+      await i18n.changeLanguage('en')
+    }
+  })
+
   it('searches on the server from two letters, under "Search students"', () => {
     search = { q: 'as' }
     render(<PhoneStudents />)

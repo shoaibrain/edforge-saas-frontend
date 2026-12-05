@@ -5,8 +5,8 @@ import {
   type LocaleCode,
 } from '@edforge/i18n'
 import enAcademics from '@edforge/i18n/locales/en/academics.json'
-import { isIsoDay } from '@edforge/date-utils'
-import type { DataTableExportFormat, DataTableLabels } from '@edforge/ui'
+import { isIsoDay, localDigits } from '@edforge/date-utils'
+import { useIsPhonePortrait, type DataTableExportFormat, type DataTableLabels } from '@edforge/ui'
 import type { AttendanceStatus } from '../services/academics.service'
 
 const DATE_FALLBACK = '—'
@@ -193,4 +193,23 @@ export function useAcademicsI18n() {
     attendanceStatusLabel,
     attendanceStatusShortLabel,
   }
+}
+
+/**
+ * Text as an upright phone writes it: any digits in the UI language's, so
+ * Devanagari in Nepali (#756 §2, P9), whatever digits the browser's number
+ * data gives for the locale ("कक्षा 6" → "कक्षा ६"). Elsewhere unchanged.
+ */
+export function usePhoneDigits(): (text: string) => string {
+  const { i18n } = useAcademicsI18n()
+  const portrait = useIsPhonePortrait()
+  const language = i18n.language
+  return useCallback((text: string) => (portrait ? localDigits(text, language) : text), [portrait, language])
+}
+
+/** A count as an upright phone writes it (`usePhoneDigits`); elsewhere `formatNumber`, unchanged. */
+export function usePhoneNumber(): (value: number) => string {
+  const { formatNumber } = useAcademicsI18n()
+  const digits = usePhoneDigits()
+  return useCallback((value: number) => digits(formatNumber(value)), [digits, formatNumber])
 }

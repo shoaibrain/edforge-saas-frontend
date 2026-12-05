@@ -45,7 +45,7 @@ import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useSchoolProfile } from '../../../hooks/useSchool'
 import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
-import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { legacyStudentStatus, studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
 import { fullName } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
@@ -63,7 +63,10 @@ export function PhoneStudents() {
 
 /** The school's students, server-paged. */
 function SchoolStudents() {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
+  // Upright, counts in the UI language's digits (P9); on its side as before.
+  const formatNumber = usePhoneNumber()
+  const digits = usePhoneDigits()
   const navigate = useNavigate()
   const router = useRouter()
   const schoolId = useActiveSchoolId() || ''
@@ -88,7 +91,7 @@ function SchoolStudents() {
     const decoded = decodeFilters(search.filters)
     return legacyStatus && decoded.status === undefined ? { ...decoded, status: legacyStatus } : decoded
   }, [search.filters, legacyStatus])
-  const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => gradeName(code, t)), [t, gradeCodes])
+  const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => digits(gradeName(code, t))), [t, gradeCodes, digits])
   const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next), status: undefined }))
   const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v) })
 
@@ -129,7 +132,7 @@ function SchoolStudents() {
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
   }
   const familyCount = families.data ? `${formatNumber(families.data.items.length)}${families.data.hasMore ? '+' : ''}` : undefined
-  const gradeLabel = (code: string) => (code ? gradeName(code, t) : t('studentsModule.phone.noGrade'))
+  const gradeLabel = (code: string) => (code ? digits(gradeName(code, t)) : t('studentsModule.phone.noGrade'))
 
   const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
@@ -206,7 +209,7 @@ function SchoolStudents() {
           disabled={list.isFetchingNextPage}
           className="min-h-12 rounded-xl border-0 bg-[rgb(var(--background-secondary))] px-4 text-base font-semibold text-[rgb(var(--tint))] disabled:opacity-60"
         >
-          {list.isFetchingNextPage ? t('studentsModule.phone.loading') : t('studentsModule.phone.more', { count: PAGE })}
+          {list.isFetchingNextPage ? t('studentsModule.phone.loading') : t('studentsModule.phone.more', { count: PAGE, replace: { count: formatNumber(PAGE) } })}
         </button>
       )}
 

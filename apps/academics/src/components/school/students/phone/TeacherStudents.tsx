@@ -11,7 +11,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { FilterSheet, GroupedList, ListFilterEmpty, ListRow, ListToolbar, MobileCardList, MobileCardRow, MobilePageFrame, decodeFilters, encodeFilters, useListFilters } from '@edforge/ui'
-import { useAcademicsI18n } from '../../../../lib/i18n'
+import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
 import { teacherStudentGroups, type TaughtStudentLike } from '../../../../lib/phone-list-filters'
 import type { StudentsModuleSearch } from '../../../../lib/school/students-search'
 import { className } from '../../classrooms/class-names'
@@ -27,7 +27,8 @@ function heading(s: TaughtSection, t: Translate, n: (v: number) => string): stri
 }
 
 export function TeacherStudents({ fallback }: { fallback: ReactNode }) {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
+  const formatNumber = usePhoneNumber()
   const navigate = useNavigate()
   const router = useRouter()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
