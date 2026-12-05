@@ -206,6 +206,14 @@ describe('PhonePayments', () => {
     }
   })
 
+  it('Show more names the real remainder: 26 payments show 25 and "Show 1 more" (#777 A-4)', () => {
+    h.rows = Array.from({ length: 26 }, (_, i) => pay(`q${i}`, `R-${2000 + i}`, `Student ${i}`, `2026-11-${String(1 + (i % 20)).padStart(2, '0')}T05:00:00Z`, 1000))
+    render(<PaymentsPage />)
+    expect(screen.queryByRole('button', { name: 'Show 25 more' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }))
+    expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+  })
+
   it('a row opens its receipt', () => {
     render(<PaymentsPage />)
     fireEvent.click(screen.getByRole('link', { name: /Rohan Shrestha/ }))

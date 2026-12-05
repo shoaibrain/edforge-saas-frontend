@@ -299,7 +299,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
             ))}
             {rows.length > limit && (
               <Button variant="secondary" className="self-center" onClick={() => setLimit((n) => n + PAGE)}>
-                {labels.showMore(PAGE)}
+                {/* Upright the button names what it adds: the next 25, or fewer when fewer are left (#777 A-4). */}
+                {labels.showMore(portrait ? Math.min(PAGE, rows.length - limit) : PAGE)}
               </Button>
             )}
           </>
