@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 }))
 
 const service = vi.hoisted(() => ({
-  getStaffSummary: vi.fn(async () => ({ schoolId: 'school-1', total: 30, byAccessStatus: { none: 3, invited: 2, active: 24, disabled: 1 } })),
+  getStaffSummary: vi.fn(async () => ({ schoolId: 'school-1', total: 30, byEmploymentStatus: { active: 30, terminated: 0 }, byAccessStatus: { none: 3, invited: 2, active: 24, disabled: 1 } })),
   getCurrentAcademicYear: vi.fn(),
   getAttendanceOverview: vi.fn(),
   getYearClassrooms: vi.fn(),
@@ -99,6 +99,18 @@ describe('useDockCounts', () => {
     expect(result.current.examsToPublish).toBe(2)
     expect(service.getStaffSummary).toHaveBeenCalledTimes(1)
     expect(service.getStaffSummary).toHaveBeenCalledWith('school-1')
+  })
+
+  it('no staff badge while the summary counts people who have left: its access counts can’t say who on staff can’t sign in (#777 QA 2)', async () => {
+    service.getStaffSummary.mockResolvedValueOnce({
+      schoolId: 'school-1', total: 25,
+      byEmploymentStatus: { active: 19, terminated: 6 },
+      byAccessStatus: { none: 3, invited: 12, active: 6, disabled: 4 },
+    } as never)
+    const { result } = setup('admin', ADMIN)
+    await waitFor(() => expect(service.getStaffSummary).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(result.current.classesNotMarked).toBe(2))
+    expect(result.current.staffCantSignIn).toBeUndefined()
   })
 
   it('adds no request but the staff summary: every other count is read from the cache', async () => {

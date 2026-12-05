@@ -13,6 +13,7 @@ import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
 import { useIsSchoolLead } from '@edforge/abac'
+import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
 import { staffService } from '../services/staff.service'
@@ -183,7 +184,7 @@ export function useStaffCantSignIn(schoolId: string | null | undefined, enabled:
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: false,
-    select: (s) => (s.byAccessStatus ? s.byAccessStatus.none + s.byAccessStatus.invited + s.byAccessStatus.disabled : undefined),
+    select: staffCantSignInFromSummary,
   }).data
 }
 

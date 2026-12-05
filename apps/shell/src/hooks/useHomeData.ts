@@ -14,7 +14,7 @@ import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { isSchoolLead } from '@edforge/abac'
 import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { formatGatewayLabel, type DashboardSummary } from '@edforge/types'
+import { formatGatewayLabel, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
 import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
 import { academicYearLabel, addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
@@ -812,7 +812,7 @@ export function useStaffCantSignIn(schoolId: string | null, enabled: boolean): n
     refetchOnWindowFocus: false,
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
     retryDelay,
-    select: (s) => (s.byAccessStatus ? s.byAccessStatus.none + s.byAccessStatus.invited + s.byAccessStatus.disabled : undefined),
+    select: staffCantSignInFromSummary,
   }).data
 }
 
