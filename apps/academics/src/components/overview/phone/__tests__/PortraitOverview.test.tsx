@@ -109,6 +109,31 @@ describe('Academics overview on an upright phone (A1)', () => {
   })
   afterEach(() => resetViewport())
 
+  describe('the Classes note follows the attendance policy, as Today does (#779 QA)', () => {
+    const rows = (registers: string[]) => READY.map((s) => ({ id: s.key, register: registers.includes(s.key) }))
+    const note = () => within(screen.getByRole('link', { name: /Classes/ }))
+
+    it('a once-a-day school with no register classroom shows no "not marked" note', () => {
+      classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows([]) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('4')).toBeInTheDocument()
+      expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+      expect(screen.queryByText('All marked today')).not.toBeInTheDocument()
+    })
+
+    it('a once-a-day school counts only its register classrooms', () => {
+      classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows(['9|A']) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('1 not marked today')).toBeInTheDocument()
+    })
+
+    it('a per-section school counts every section due today', () => {
+      classes.current = { ...baseClasses, mode: 'per_section_granular', rows: rows([]) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('2 not marked today')).toBeInTheDocument()
+    })
+  })
+
   it('shows four tiles that open their places, with what each needs', () => {
     render(<PortraitOverview />)
     const students = screen.getByRole('link', { name: /Students/ })
