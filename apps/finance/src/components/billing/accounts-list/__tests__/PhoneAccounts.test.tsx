@@ -21,11 +21,13 @@ const h = vi.hoisted(() => ({
   filters: [] as unknown[],
   items: [] as unknown[],
   hasMore: false,
+  loadMore: vi.fn(),
+  summary: { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false },
 }))
 
 vi.mock('@edforge/finance-services', () => ({
-  useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: vi.fn(), refetch: vi.fn() }),
-  useStudentAccountSummary: () => ({ data: { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false } }),
+  useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: h.loadMore, refetch: vi.fn() }),
+  useStudentAccountSummary: () => ({ data: h.summary }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
@@ -59,6 +61,8 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.filters = []
   h.hasMore = false
+  h.loadMore.mockReset()
+  h.summary = { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false }
   h.items = [account('1', 'Asha Thakur', 12500, '5'), account('2', 'Bikash Rai', 0, '2'), account('3', 'Chandra Lama', -500), account('4', 'Dipa Shah', 900, '5')]
 })
 
@@ -129,11 +133,50 @@ describe('PhoneAccounts', () => {
     expect(navigatedSearch()).toMatchObject({ filters: 'grade:5,2', grade: undefined })
   })
 
-  it('says Apply while more accounts are left to load: the count is not known', () => {
+  it('upright, with more to load, counts what is loaded and says so; the list says it filtered the loaded pages (#777 A-9)', () => {
     h.hasMore = true
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Apply' })).toBeTruthy()
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Grade 5' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 loaded' })).toBeTruthy()
+    expect(within(sheet).queryByRole('button', { name: /results|Apply/ })).toBeNull()
+  })
+
+  it('upright, a grade filter over a partial load says so and loads more accounts, not "more" of the grade (#777 A-9)', () => {
+    h.hasMore = true
+    render(<PhoneAccounts schoolId="s-1" search={{ filters: 'grade:5' }} />)
+    expect(screen.getByText('Filtered over the 4 accounts loaded so far, of 132. Load more to look further.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Load 50 more accounts' }))
+    expect(h.loadMore).toHaveBeenCalled()
+  })
+
+  it('a grade link the loaded pages do not hold yet still shows its chip (#777 A-9)', () => {
+    h.hasMore = true
+    render(<PhoneAccounts schoolId="s-1" search={{ grade: '9' }} />)
+    expect(screen.getByRole('button', { name: 'Remove filter Grade 9' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Load 50 more accounts' })).toBeTruthy()
+  })
+
+  it('Show more names the real remainder from the server summary (#777 A-4)', () => {
+    h.hasMore = true
+    h.summary = { ...h.summary, accountsWithBalance: 5 }
+    render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    expect(screen.getByRole('button', { name: 'Show 1 more' })).toBeTruthy()
+  })
+
+  it('on its side, says Apply while more accounts are left to load', () => {
+    h.hasMore = true
+    setLandscapePhone()
+    try {
+      render(<PhoneAccounts schoolId="s-1" search={{}} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+      expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Apply' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Show 50 more' })).toBeTruthy()
+    } finally {
+      setPhone()
+    }
   })
 
   it('reads a desktop grade link as a chip, and says so when a search finds nothing', () => {

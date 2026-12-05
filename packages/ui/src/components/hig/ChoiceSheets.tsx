@@ -104,6 +104,12 @@ export interface FilterSheetProps {
    * answer back as `resultCount` (undefined while it is on the way).
    */
   onDraftChange?: (draft: Readonly<FilterValue>) => void
+  /**
+   * The button's words for a known count, when "Show N results" would claim
+   * more than the list knows: a list filtered over the pages loaded so far
+   * says so ("Show 3 loaded"). Defaults to "Show N results".
+   */
+  resultLabel?: (count: number) => string
 }
 
 const CHIP = 'inline-flex h-11 items-center gap-1.5 rounded-[22px] border-0 px-4 text-phone-subhead font-medium'
@@ -111,7 +117,7 @@ const CHIP_ON = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] shadow-[
 const CHIP_OFF = 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] phone-portrait:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]'
 const SHEET_TEXT_BUTTON = 'h-11 rounded-lg border-0 bg-transparent px-2.5 text-phone-body text-[rgb(var(--tint))]'
 
-export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount, onDraftChange }: FilterSheetProps) {
+export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount, onDraftChange, resultLabel }: FilterSheetProps) {
   const labels = useHigLabels()
   const [draft, setDraft] = useState<FilterValue>(() => ({ ...value }))
   const baseId = useId()
@@ -215,7 +221,7 @@ export function FilterSheet({ open, onClose, title, sections, value, onApply, re
           onClick={apply}
           className={cn('h-13 w-full rounded-[26px] border-0 bg-[rgb(var(--tint))] text-phone-body font-semibold text-[rgb(var(--on-tint))] active:bg-[rgb(var(--tint-pressed))]', focusRing)}
         >
-          {count !== undefined ? labels.showResults(count) : labels.apply}
+          {count !== undefined ? (resultLabel ?? labels.showResults)(count) : labels.apply}
         </button>
       </div>
     </Sheet>

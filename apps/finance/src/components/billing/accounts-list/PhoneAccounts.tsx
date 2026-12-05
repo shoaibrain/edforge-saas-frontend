@@ -19,6 +19,7 @@ import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
+  Button,
   FilterSheet,
   ListFilterEmpty,
   ListToolbar,
@@ -39,6 +40,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { withPageReset, type AccountsSearch } from '../../../lib/finance'
 import { accountFilters, accountGroups } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -46,6 +48,7 @@ const PAGE = 50
 export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: AccountsSearch }) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.phone.${key}`, o)
+  const { num } = useLocalNumbers()
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const portrait = useIsPhonePortrait()
@@ -59,8 +62,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : everyone ? {} : { hasOutstandingBalance: true })
   const summary = useStudentAccountSummary(schoolId).data
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
-  const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t)), [t, list.items])
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
+  const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
   const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, sel: undefined }))
   const rows = filters.filter(list.items).sort((a, b) => b.balance - a.balance)
   const listName = t('phoneLists.accounts.list')
@@ -77,6 +80,22 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // Upright it says the figure spans every year (earlier dues included), unlike Invoices' year (#777 QA 6b).
   const header = searching || filters.on ? undefined : summary && !everyone ? k(portrait ? 'owedByAll' : 'owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
+
+  // How many accounts the server has left to send, where its summary counts the same accounts (#777 A-4).
+  const total = searching || !summary || summary.truncated ? undefined : everyone ? summary.totalAccounts : summary.accountsWithBalance
+  const left = total === undefined ? undefined : total - list.items.length
+  const nextPage = portrait && left !== undefined && left > 0 ? Math.min(PAGE, left) : PAGE
+  // The server cannot filter by grade yet (backend #1611), so Grade filters the pages loaded so far. Upright the
+  // list says so, and its button loads more accounts rather than promising more rows of the grade (#777 A-9).
+  const partial = portrait && filters.on && list.hasMore
+  const partialNote = partial && (
+    <span className="flex flex-col items-start gap-2">
+      <span>{total === undefined ? k('filteredLoadedNoTotal', { loaded: num(list.items.length) }) : k('filteredLoaded', { loaded: num(list.items.length), total: num(total) })}</span>
+      <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => list.loadMore()}>
+        {k('loadMore', { count: nextPage, n: num(nextPage) })}
+      </Button>
+    </span>
+  )
 
   return (
     <>
@@ -110,10 +129,11 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             empty={everyone ? { title: k('noAccounts') } : { title: k('nobodyOwes'), body: k('nobodyOwesBody') }}
             errorTitle={k('loadFailed')}
             onRetry={() => void list.refetch()}
-            hasMore={list.hasMore}
+            footer={partialNote || undefined}
+            hasMore={list.hasMore && !partial}
             loadingMore={list.isFetchingNextPage}
             onLoadMore={list.loadMore}
-            pageSize={PAGE}
+            pageSize={nextPage}
             renderRow={(a) => {
               const name = nameOf(a)
               const href = `/finance/accounts/${a.studentId}`
@@ -137,8 +157,10 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        // Counted on the loaded pages: with more to load the count is not known, so the button says Apply.
-        resultCount={(draft) => (list.hasMore ? undefined : filters.filter(list.items, draft).length)}
+        // Counted on the loaded pages. With more to load, upright the button says "Show N loaded" (#777 A-9);
+        // on its side the count is not known, so it says Apply.
+        resultCount={(draft) => (list.hasMore && !portrait ? undefined : filters.filter(list.items, draft).length)}
+        resultLabel={portrait && list.hasMore ? (n) => k('showLoaded', { count: n, n: num(n) }) : undefined}
       />
     </>
   )
