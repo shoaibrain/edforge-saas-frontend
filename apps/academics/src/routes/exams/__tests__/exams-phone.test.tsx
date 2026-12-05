@@ -102,4 +102,18 @@ describe('One exam on a phone (E2, E3)', () => {
     expect(within(sheet).getByRole('button', { name: 'Not yet' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: /^Publish \d+ results?$/ })).toBeInTheDocument()
   })
+
+  it('asks "Publish anyway?" in a sheet when cards have no remark or conduct (EXM-2)', async () => {
+    params.current = { examId: 'unit' }
+    apiGet.mockImplementation(
+      examsApi((url) => (url === '/academics/result-cards' ? { items: [{ cardId: 'k1', enrollmentId: 'e1', status: 'draft', courseScores: [], classTeacherRemark: null, conduct: 'Good' }], hasMore: false } : undefined)),
+    )
+    renderAs(<ExamDetailModule />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish results' }))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Publish \d+ results?$/ }))
+    const ask = await screen.findByRole('dialog', { name: '1 result card has no remark or conduct. Publish anyway?' })
+    expect(within(ask).getByRole('button', { name: 'Publish anyway' })).toBeInTheDocument()
+    expect(within(ask).getByRole('button', { name: 'Go back' })).toBeInTheDocument()
+  })
 })

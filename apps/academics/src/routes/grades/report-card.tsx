@@ -31,7 +31,13 @@ import { useAcademicsI18n } from '../../lib/i18n'
 // HELPERS
 // ============================================================================
 
-function getLetterGradeColor(grade: string): string {
+/** A finite number, or null: the grades endpoint can omit an average, a GPA or a percentage (a course with no scores yet). */
+function finiteOrNull(n: unknown): number | null {
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+function getLetterGradeColor(grade: string | undefined): string {
+  if (!grade) return 'text-[rgb(var(--text-tertiary))]'
   if (grade.startsWith('A')) return 'text-[rgb(var(--state-success-fg))]'
   if (grade.startsWith('B')) return 'text-[rgb(var(--state-info-fg))]'
   if (grade.startsWith('C')) return 'text-[rgb(var(--state-warning-fg))]'
@@ -78,17 +84,22 @@ export function ReportCardPage() {
     !!studentId
   )
 
-  const grades = data?.grades ?? []
+  const grades = useMemo(() => data?.grades ?? [], [data])
 
   // Compute GPA from grades if the endpoint doesn't return it
+  // Each figure may be missing (no scores yet, an empty term): it shows "—"
+  // rather than calling toFixed on undefined.
   const gpa = useMemo(() => {
-    if (data?.gpa) return data.gpa
-    if (grades.length === 0) return null
-    const withGpa = grades.filter((g) => g.gpaPoints != null)
-    if (withGpa.length === 0) return null
-    const avg = withGpa.reduce((sum, g) => sum + g.gpaPoints, 0) / withGpa.length
-    return { termGpa: avg, cumulativeGpa: avg, weightedGpa: avg }
+    const points = grades.map((g) => finiteOrNull(g.gpaPoints)).filter((n): n is number => n !== null)
+    const avg = points.length ? points.reduce((sum, n) => sum + n, 0) / points.length : null
+    const pick = (n: unknown) => finiteOrNull(n) ?? avg
+    const out = { termGpa: pick(data?.gpa?.termGpa), cumulativeGpa: pick(data?.gpa?.cumulativeGpa), weightedGpa: pick(data?.gpa?.weightedGpa) }
+    return out.termGpa === null && out.cumulativeGpa === null && out.weightedGpa === null ? null : out
   }, [data, grades])
+  const fixed = (n: unknown, digits: number) => {
+    const v = finiteOrNull(n)
+    return v === null ? '—' : formatNumber(Number(v.toFixed(digits)))
+  }
 
   const handlePrint = () => {
     window.print()
@@ -229,20 +240,20 @@ export function ReportCardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 print:grid-cols-3">
                 <div className="bg-surface-secondary rounded-xl border border-border-secondary p-4 text-center print:border print:border-[rgb(var(--border-primary))] print:rounded print:bg-[rgb(var(--background-tertiary))]">
                   <p className="text-xs text-text-tertiary mb-1 print:text-[rgb(var(--text-tertiary))]">{t('gradesModule.reportCard.termGpa')}</p>
-                  <p className={`text-2xl font-bold ${getGpaBadge(gpa.termGpa).text} print:text-[rgb(var(--text-primary))]`}>
-                    {formatNumber(Number(gpa.termGpa.toFixed(2)))}
+                  <p className={`text-2xl font-bold ${(gpa.termGpa === null ? 'text-text-tertiary' : getGpaBadge(gpa.termGpa).text)} print:text-[rgb(var(--text-primary))]`}>
+                    {fixed(gpa.termGpa, 2)}
                   </p>
                 </div>
                 <div className="bg-surface-secondary rounded-xl border border-border-secondary p-4 text-center print:border print:border-[rgb(var(--border-primary))] print:rounded print:bg-[rgb(var(--background-tertiary))]">
                   <p className="text-xs text-text-tertiary mb-1 print:text-[rgb(var(--text-tertiary))]">{t('gradesModule.reportCard.cumulativeGpa')}</p>
-                  <p className={`text-2xl font-bold ${getGpaBadge(gpa.cumulativeGpa).text} print:text-[rgb(var(--text-primary))]`}>
-                    {formatNumber(Number(gpa.cumulativeGpa.toFixed(2)))}
+                  <p className={`text-2xl font-bold ${(gpa.cumulativeGpa === null ? 'text-text-tertiary' : getGpaBadge(gpa.cumulativeGpa).text)} print:text-[rgb(var(--text-primary))]`}>
+                    {fixed(gpa.cumulativeGpa, 2)}
                   </p>
                 </div>
                 <div className="bg-surface-secondary rounded-xl border border-border-secondary p-4 text-center print:border print:border-[rgb(var(--border-primary))] print:rounded print:bg-[rgb(var(--background-tertiary))]">
                   <p className="text-xs text-text-tertiary mb-1 print:text-[rgb(var(--text-tertiary))]">{t('gradesModule.reportCard.weightedGpa')}</p>
-                  <p className={`text-2xl font-bold ${getGpaBadge(gpa.weightedGpa).text} print:text-[rgb(var(--text-primary))]`}>
-                    {formatNumber(Number(gpa.weightedGpa.toFixed(2)))}
+                  <p className={`text-2xl font-bold ${(gpa.weightedGpa === null ? 'text-text-tertiary' : getGpaBadge(gpa.weightedGpa).text)} print:text-[rgb(var(--text-primary))]`}>
+                    {fixed(gpa.weightedGpa, 2)}
                   </p>
                 </div>
               </div>
@@ -277,16 +288,16 @@ export function ReportCardPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className="font-semibold text-text-primary print:text-[rgb(var(--text-primary))]">
-                          {formatNumber(Number(grade.numericGrade.toFixed(1)))}%
+                          {finiteOrNull(grade.numericGrade) === null ? '—' : `${fixed(grade.numericGrade, 1)}%`}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className={`font-bold text-lg ${getLetterGradeColor(grade.letterGrade)} print:text-[rgb(var(--text-primary))]`}>
-                          {grade.letterGrade}
+                          {grade.letterGrade || '—'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center text-text-secondary print:text-[rgb(var(--text-tertiary))]">
-                        {formatNumber(Number(grade.gpaPoints.toFixed(1)))}
+                        {fixed(grade.gpaPoints, 1)}
                       </td>
                       <td className="px-4 py-3 text-center">
                         {grade.isFinal ? (

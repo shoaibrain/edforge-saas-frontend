@@ -71,7 +71,7 @@ export function PapersEditor({ papers, onChange, courses, grades, gradeOrder, gr
 
       {picker && !locked && (
         <div id="exam-course-picker" className="flex flex-col gap-1 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] p-2.5">
-          <span className="px-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('taughtIn', { grades: gl(grades) })}</span>
+          <span className="px-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('taughtIn', { count: grades.length, grades: gl(grades) })}</span>
           {addable.length === 0 && <span className="px-2 py-1 text-sm text-[rgb(var(--text-secondary))]">{grades.length === 0 ? k('pickGradesFirst') : k('noneLeft')}</span>}
           {addable.map(({ course }) => (
             <button

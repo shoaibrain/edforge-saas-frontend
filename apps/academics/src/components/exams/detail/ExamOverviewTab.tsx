@@ -51,8 +51,8 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
           tone="teal"
           label={k('marked')}
           value={!marking ? '—' : data.pct === null ? '—' : `${formatNumber(data.pct)}%`}
-          unit={!marking ? k('markedLater') : data.expected === null ? k('markedCount', { count: data.marked }) : k('markedOf', { marked: formatNumber(data.marked), expected: formatNumber(data.expected) })}
-          caption={data.students !== null ? k('markedLine', { papers: data.papers.length, students: formatNumber(data.students) }) : undefined}
+          unit={!marking ? k('markedLater') : data.expected === null ? k('markedCount', { count: data.marked }) : k('markedOf', { count: data.expected, marked: formatNumber(data.marked), expected: formatNumber(data.expected) })}
+          caption={data.students !== null ? k('markedLine', { papers: k('subjectsCount', { count: data.papers.length, value: formatNumber(data.papers.length) }), students: k('studentsCount', { count: data.students, value: formatNumber(data.students) }) }) : undefined}
         >
           {marking && data.expected !== null && <StackBar label={k('markedBar', { pct: data.pct ?? 0 })} parts={[{ value: data.marked, tone: 'done' }, { value: Math.max(0, data.expected - data.marked), tone: 'part' }]} />}
         </PulseSection>
@@ -118,7 +118,6 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
               <li>
                 <b className="font-semibold text-[rgb(var(--text-primary))]">{k('created')}</b> · {day(exam.createdAt)} · {staffName(exam.createdBy)}
               </li>
-              <li className="text-xs text-[rgb(var(--text-tertiary))]">{k('historyComing')}</li>
             </ul>
           </SectionCard>
         </div>

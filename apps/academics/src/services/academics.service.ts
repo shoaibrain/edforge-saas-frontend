@@ -14,6 +14,7 @@ import type {
   CreateExamDto,
   UpdateExamDto,
   ExamStatus,
+  ExamStatusTransitionDto,
   ExamCourseResponseDto,
   CreateExamCourseDto,
   UpdateExamCourseDto,
@@ -2619,12 +2620,26 @@ export async function transitionExamStatus(
   schoolId: string,
   targetStatus: ExamStatus,
   notes?: string,
+  guards: ExamTransitionGuards = {},
 ): Promise<ExamResponseDto> {
+  const reason = guards.overrideReason?.trim()
   return apiPatch<ExamResponseDto>(
     `/academics/exams/${examId}/status?schoolId=${encodeURIComponent(schoolId)}`,
-    notes ? { targetStatus, notes } : { targetStatus },
+    {
+      targetStatus,
+      ...(notes ? { notes } : {}),
+      ...(reason ? { overrideReason: reason } : {}),
+      ...(guards.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : {}),
+    },
   )
 }
+
+/**
+ * EXM-1/EXM-2: closing before the last exam day needs `overrideReason`
+ * (10–500 characters, audited); publishing with cards missing a remark or
+ * conduct needs `acknowledgeIncompleteRemarks`. Each is otherwise a 409.
+ */
+export type ExamTransitionGuards = Pick<ExamStatusTransitionDto, 'overrideReason' | 'acknowledgeIncompleteRemarks'>
 
 /**
  * Delete an exam. DELETE /academics/exams/{examId}?schoolId=…

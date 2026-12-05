@@ -69,6 +69,16 @@ export function useExamScoresAll(examId: string, schoolId: string, enabled = tru
   return { ...query, isComplete: query.isSuccess && query.data.complete }
 }
 
+/** The PATCH body for a changed mark: Not taking carries no marks; marks carry the flag only when it is being cleared. */
+export function markPatchBody(p: MarkPatch): UpdateExamScoreDto {
+  if (p.notTaking === true) return { notTaking: true }
+  return {
+    ...(p.rawScore !== undefined ? { rawScore: p.rawScore } : {}),
+    ...(p.componentScores ? { componentScores: p.componentScores } : {}),
+    ...(p.notTaking === false ? { notTaking: false } : {}),
+  }
+}
+
 export interface SaveMarksInput {
   examCourseId: string
   creates: MarkCreate[]
@@ -106,7 +116,11 @@ export function useSaveMarks(examId: string, schoolId: string) {
           try {
             const resp = await createBulkExamScores(examId, schoolId, {
               correlationId,
-              scores: part.map((c) => ({ examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) })),
+              scores: part.map((c) =>
+                c.notTaking
+                  ? { examCourseId, enrollmentId: c.enrollmentId, notTaking: true }
+                  : { examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) },
+              ),
             })
             result.created += resp.totalCreated
             result.failed += resp.totalFailed
@@ -119,7 +133,7 @@ export function useSaveMarks(examId: string, schoolId: string) {
         }
         const outcomes = await mapLimit(patches, 4, async (p) => {
           try {
-            await updateExamScore(examId, p.scoreId, { rawScore: p.rawScore })
+            await updateExamScore(examId, p.scoreId, markPatchBody(p))
             return true
           } catch {
             return false

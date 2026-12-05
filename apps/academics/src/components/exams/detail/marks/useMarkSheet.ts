@@ -22,7 +22,7 @@ import { useExamRosterPage } from '../../../../hooks/useExamRosterPage'
 import { useSaveMarks } from '../../../../hooks/useExamScores'
 import { useBulkSectionRosters, useSections, flattenSectionPages } from '../../../../hooks/useSections'
 import { useDebounce } from '../../../../hooks/useDebounce'
-import { changedByOthers, dirtyRows, editFromSaved, markRowState, markSheetDiff, type MarkEdit, type MarkPaper, type SavedScore } from '../../../../lib/exams/marks'
+import { blankEdit, changedByOthers, dirtyRows, editFromSaved, markRowState, markSheetDiff, notTakingEdit, type MarkEdit, type MarkPaper, type SavedScore } from '../../../../lib/exams/marks'
 import type { ExamAbilities } from '../../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -166,6 +166,12 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     setEdits((cur) => ({ ...cur, [enrollmentId]: fn(cur[enrollmentId]) }))
   }
 
+  /** EXM-3: marks a student as not sitting this paper (no marks, no NG), or back to a blank row. */
+  const setNotTaking = (enrollmentId: string, on: boolean) => {
+    if (!mp) return
+    setEdit(enrollmentId, () => (on ? notTakingEdit(mp) : blankEdit(mp)))
+  }
+
   const discard = () => {
     if (!mp) return
     setEdits(Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])))
@@ -219,6 +225,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     setChip,
     edits,
     setEdit,
+    setNotTaking,
     guard,
     setGuard,
     othersChanged,

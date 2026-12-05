@@ -151,4 +151,43 @@ describe('Exam marks on a desktop', () => {
     expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e2', rawScore: 55 })], patches: [] })
     expect(localStorage.getItem('exam-marks:x1:p1:5')).toBeNull()
   })
+
+  it('marks a student Not taking (EXM-3): no mark field, counted as entered, saved with notTaking and no rawScore', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.getByRole('columnheader', { name: 'Not taking' })).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Bina Rai does not take Science' }))
+    expect(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' })).toBeDisabled()
+    expect(within(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' }).closest('tr') as HTMLElement).getByText('Not taking', { selector: 'span' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [] })
+  })
+
+  it('shows a saved Not taking score as ticked', () => {
+    render(<Harness saved={new Map([['e3', { examScoreId: 's3', examCourseId: 'p1', enrollmentId: 'e3', rawScore: 0, notTaking: true, version: 1 }]])} />)
+    expect(screen.getByRole('checkbox', { name: 'Chandra Thapa does not take Science' })).toBeChecked()
+    expect(screen.getByText('1 student has a saved mark on this paper.')).toBeInTheDocument()
+  })
+})
+
+describe('Not taking on a phone (EXM-3)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    setPhone()
+  })
+  afterEach(() => localStorage.clear())
+
+  it('toggles a row to Not taking, counts it entered and saves it without a mark', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const toggle = screen.getByRole('button', { name: 'Not taking: Bina Rai' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: 'Not taking: Bina Rai' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('textbox', { name: /Mark for Bina Rai/i })).not.toBeInTheDocument()
+    expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save 1 mark' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [] })
+  })
 })
