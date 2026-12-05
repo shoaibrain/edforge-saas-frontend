@@ -52,15 +52,14 @@ export interface MobilePageFrameProps {
   title: string
   /**
    * The kind of phone screen.
-   * `root`: the shell header shows `caption`, the title as the page's h1, and
-   * `trailing`; the frame draws no bar or title (`subtitle` is not drawn).
+   * `root`: the shell header shows the title as the page's h1, alone (#756
+   * §5); on its side the phone also shows `trailing` there. The frame draws
+   * no bar or title (`subtitle` is not drawn).
    * `pushed`: the frame draws its own bar and the shell header hides.
    * Absent: `pushed` when `back` is set (#752 UI-14: one bar per screen),
    * otherwise the shell keeps its own header.
    */
   chrome?: PhoneChromeKind
-  /** Root screens: the line above the shell's large title, e.g. "Hillside School · year 2083". */
-  caption?: string
   /**
    * Hide the tab bar while this screen shows (a task, a sub-page of a record).
    * Defaults to true when `bottomBar` is set. Only a frame that declares
@@ -82,7 +81,10 @@ export interface MobilePageFrameProps {
    * monogram. The title wraps next to it. Ignored on `chrome: 'root'`.
    */
   leading?: ReactNode
-  /** At most one control at the trailing edge: an IconButton or a MoreMenu. */
+  /**
+   * At most one control at the trailing edge: an IconButton or a MoreMenu.
+   * Not drawn on an upright root screen, whose title stands alone (#756 §5).
+   */
   trailing?: ReactNode
   /** Sticky under the title: a SearchBar, or a SegmentedControl of ≤ 3 views. */
   accessory?: ReactNode
@@ -148,7 +150,6 @@ function useAtScrollTop(ref: RefObject<HTMLElement | null>, enabled: boolean): b
 export function MobilePageFrame({
   title,
   chrome: chromeProp,
-  caption,
   hideTabBar,
   titleDisplay = 'large',
   subtitle,
@@ -181,7 +182,6 @@ export function MobilePageFrame({
       ? {
           chrome,
           title,
-          caption,
           hideTabBar: hideTabBar ?? bottomBar !== undefined,
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
@@ -189,7 +189,7 @@ export function MobilePageFrame({
         }
       : null,
   )
-  // The shell's root header keeps a slot for `trailing` and shows the title as the h1.
+  // On its side, the shell's root header keeps a slot for `trailing` and shows the title as the h1.
   const slot = useSyncExternalStore(subscribePhoneChrome, getPhoneChromeSlot, () => null)
   // Upright: one rule for the bar, the title and the toolbar (#756 §5). A root
   // screen's title is in the shell header above the frame, so it measures the
@@ -248,9 +248,7 @@ export function MobilePageFrame({
           !root && large && <CompactBar title={title} collapsed={collapsed} overlay hairline={!accessory} />
         )}
 
-        {root && slot ? (
-          trailing && createPortal(trailing, slot)
-        ) : pushed && large ? (
+        {root ? null : pushed && large ? (
           <div className="flex items-start gap-3 px-4 pt-1">
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">

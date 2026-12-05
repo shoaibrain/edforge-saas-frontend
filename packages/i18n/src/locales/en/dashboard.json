@@ -45,8 +45,6 @@
       "openClasses_other": "Open the {{n}} classes"
     },
     "schools": {
-      "count_one": "{{n}} school",
-      "count_other": "{{n}} schools",
       "search": "Find a school",
       "summary": "{{marked}} of {{total}} schools marked · {{rate}}% present",
       "summaryNoRate": "{{marked}} of {{total}} schools marked",

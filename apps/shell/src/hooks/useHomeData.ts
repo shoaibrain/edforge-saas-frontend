@@ -9,8 +9,9 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { isRefusal, retryTransient } from '@edforge/api-client/errors'
+import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
+import { isSchoolLead } from '@edforge/abac'
 import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel, type DashboardSummary } from '@edforge/types'
@@ -18,6 +19,7 @@ import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/c
 import { academicYearLabel, addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
+import { useAuthStore } from '../stores/auth.store'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 import {
   getAcademicsOverview,
@@ -28,6 +30,7 @@ import {
   getCurrentAcademicYear,
   currentAcademicYearKey,
   getSectionRoster,
+  getStaffSummary,
   getTeacherSections,
   getYearClassrooms,
   type AcademicsOverviewResponse,
@@ -125,17 +128,19 @@ export const homeKeys = {
 // HOOK: useHomeAcademicYear
 // ============================================================================
 
-export function useHomeAcademicYear(schoolId: string | null) {
-  // The current AY changes once per year. Background polling here is pure noise —
-  // the value React Query already has is correct for the entire session.
-  return useQuery({
+// The current AY changes once per year. Background polling here is pure noise —
+// the value React Query already has is correct for the entire session.
+const currentYearQuery = (schoolId: string | null) =>
+  queryOptions({
     queryKey: currentAcademicYearKey(schoolId!),
     queryFn: () => getCurrentAcademicYear(schoolId!),
-    enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retryDelay,
   })
+
+export function useHomeAcademicYear(schoolId: string | null) {
+  return useQuery({ ...currentYearQuery(schoolId), enabled: !!schoolId })
 }
 
 // ============================================================================
@@ -423,18 +428,20 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
 // Ticket 1.4: query key now includes academicYearId
 // ============================================================================
 
-export function useHomeTeacherSections(
-  schoolId: string | null,
-  academicYearId: string | undefined,
-) {
-  const query = useQuery({
+const teacherSectionsQuery = (schoolId: string | null, academicYearId: string | undefined) =>
+  queryOptions({
     queryKey: homeKeys.teacherSections(schoolId!, academicYearId),
     queryFn: () => getTeacherSections(schoolId!, academicYearId),
-    enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retryDelay,
   })
+
+export function useHomeTeacherSections(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+) {
+  const query = useQuery({ ...teacherSectionsQuery(schoolId, academicYearId), enabled: !!schoolId })
 
   const sections = useMemo<TeacherSectionItem[]>(
     () => query.data?.items ?? [],
@@ -475,35 +482,39 @@ export function useDistinctStudentCount(schoolId: string | null, sectionIds: str
 // HOOK: useClassroomsToday — today's attendance, per classroom
 // ============================================================================
 
-function useAttendanceOverview(
-  schoolId: string | null,
-  academicYearId: string | undefined,
-) {
-  const today = schoolToday(useSettings().timezone)
-  return useQuery<AttendanceOverviewResponse, Error>({
+const attendanceOverviewQuery = (schoolId: string | null, academicYearId: string | undefined, today: string) =>
+  queryOptions<AttendanceOverviewResponse, Error>({
     queryKey: homeKeys.attendanceOverview(schoolId!, academicYearId!, today),
     queryFn: () => getAttendanceOverview(schoolId!, academicYearId!, today),
-    enabled: !!schoolId && !!academicYearId,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: retryTransient(2),
     retryDelay,
   })
+
+const yearClassroomsQuery = (schoolId: string | null, academicYearId: string | undefined) =>
+  queryOptions<TeacherSectionItem[], Error>({
+    queryKey: homeKeys.classrooms(schoolId!, academicYearId!),
+    queryFn: () => getYearClassrooms(schoolId!, academicYearId!),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+
+function useAttendanceOverview(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+) {
+  const today = schoolToday(useSettings().timezone)
+  return useQuery({ ...attendanceOverviewQuery(schoolId, academicYearId, today), enabled: !!schoolId && !!academicYearId })
 }
 
 function useYearClassrooms(
   schoolId: string | null,
   academicYearId: string | undefined,
 ) {
-  return useQuery<TeacherSectionItem[], Error>({
-    queryKey: homeKeys.classrooms(schoolId!, academicYearId!),
-    queryFn: () => getYearClassrooms(schoolId!, academicYearId!),
-    enabled: !!schoolId && !!academicYearId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: retryTransient(2),
-    retryDelay,
-  })
+  return useQuery({ ...yearClassroomsQuery(schoolId, academicYearId), enabled: !!schoolId && !!academicYearId })
 }
 
 /**
@@ -662,6 +673,69 @@ export function useSectionAttendanceItems(
     sections: items,
     isLoading: !!schoolId && !!academicYearId && !sections && (!overview.isError || classrooms.isLoading),
   }
+}
+
+// ============================================================================
+// THE DOCK'S BADGES (#756 §4.5, §11): what Today already loaded, plus one read
+// ============================================================================
+
+/**
+ * Today's classrooms not marked yet, from the reads Today already made: the
+ * dock adds no request (§11), so the count is unknown (undefined) until Today
+ * has loaded it. `school`: every classroom expected today, as the leader's
+ * Today counts them; `mine`: only the teacher's own.
+ */
+export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null): number | undefined {
+  const today = schoolToday(useSettings().timezone)
+  const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
+  const yearId = year?.yearId
+  const overview = useQuery({ ...attendanceOverviewQuery(schoolId, yearId, today), enabled: false })
+  const classrooms = useQuery({ ...yearClassroomsQuery(schoolId, yearId), enabled: false })
+  const mine = useQuery({ ...teacherSectionsQuery(schoolId, yearId), enabled: false }).data
+  return useMemo(() => {
+    if (!schoolId || !whose) return undefined
+    const sections = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)
+    if (readTodayAttendance(overview.data, overview.error, overview.isError, sections).status !== 'ready' || !sections) return undefined
+    const open = sections.filter((s) => !s.isComplete)
+    if (whose === 'school') return open.length
+    if (!mine) return undefined
+    const own = new Set(mine.items.map((s) => s.sectionId))
+    return open.filter((s) => own.has(s.sectionId)).length
+  }, [schoolId, whose, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+}
+
+/** The key People's and Academics' own staff summary reads use, so the three share one entry. */
+export const staffSummaryKey = (schoolId: string) => ['staff', 'summary', schoolId] as const
+
+/**
+ * Staff on the school's list who can't sign in: no login, invited, or login
+ * off (`GET /staff/summary`). One small read with the first wave, for the
+ * school's leaders only, since the server refuses anyone else
+ * (STAFF_SUMMARY_RESTRICTED, never retried).
+ */
+export function useStaffCantSignIn(schoolId: string | null, enabled: boolean): number | undefined {
+  const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
+  return useQuery({
+    queryKey: staffSummaryKey(schoolId!),
+    queryFn: () => getStaffSummary(schoolId!),
+    enabled: enabled && lead && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
+    retryDelay,
+    select: (s) => (s.byAccessStatus ? s.byAccessStatus.none + s.byAccessStatus.invited + s.byAccessStatus.disabled : undefined),
+  }).data
+}
+
+/**
+ * The year's draft invoices not issued yet (`draftTotals`), from the
+ * dashboard summary Today and the Finance overview already read for the
+ * current year. No request of its own.
+ */
+export function useDraftInvoiceCount(schoolId: string | null, enabled: boolean): number | undefined {
+  const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
+  const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
+  return enabled ? summary?.draftTotals?.count : undefined
 }
 
 // ============================================================================

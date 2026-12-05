@@ -1,7 +1,8 @@
 // spec: #717 CA-01–CA-06 (calendar execution plan §3.1, §4.1, §4.2, §10.2; boards N6, N7, N10)
 // seed: e2e/tests/seed.spec.ts
 //
-// Phones: /calendar is a pushed screen with the tab bar, opening in Schedule;
+// Phones: /calendar is a pushed screen, opening in Schedule (upright, the
+// dock's lead circle goes back, #759; on its side the inline tabs stay);
 // Month fits without sideways scroll; the Calendars sheet lists only the
 // layers the role can read; view, date and layers live in the URL and survive
 // Back; parents go to their portal's calendar. /academics/calendar redirects
@@ -27,11 +28,12 @@ async function openCalendar(page: Page, query = '') {
 test.describe('Calendar on a phone — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('opens in Schedule as a pushed screen with the tab bar @phone', async ({ page }) => {
+  test('opens in Schedule as a pushed screen @phone', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(tabBar(page)).toBeVisible()
+    if ((page.viewportSize()?.height ?? 0) <= 500) await expect(tabBar(page)).toBeVisible()
+    else await expect(page.locator('[data-dock="pushed"]').getByRole('button', { name: 'Back', exact: true })).toBeVisible()
     await expect(page.getByRole('searchbox')).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })

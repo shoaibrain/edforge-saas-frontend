@@ -4,7 +4,9 @@
 // Phones: from inside every module, each account sheet row lands on its own
 // Settings page (never the module's "Page not found"), and one Back returns to
 // the module page the sheet was opened on. The MFE 404 warning never fires.
-// Runs on the phone-portrait and phone-landscape projects.
+// Runs on phone-landscape, where the avatar sits in every module's top bar.
+// Upright, a module's dock leads back to Today and the account circle is on
+// Level 1 only (#756 §4.2, #759).
 
 import type { Locator } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -29,6 +31,7 @@ test.describe('Account sheet from a module — organization admin', () => {
           if (message.text().includes('[MfeNotFoundBoundary]')) notFound.push(message.text())
         })
 
+        test.skip((page.viewportSize()?.height ?? 0) > 500, 'Upright, the account circle is on Level 1 only')
         await page.goto(module)
         await expect(page.locator('#main-content')).toBeVisible()
         await page.waitForLoadState('networkidle')

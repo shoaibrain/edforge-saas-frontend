@@ -45,8 +45,6 @@
       "openClasses_other": "{{n}} कक्षा खोल्नुहोस्"
     },
     "schools": {
-      "count_one": "{{n}} विद्यालय",
-      "count_other": "{{n}} विद्यालय",
       "search": "विद्यालय खोज्नुहोस्",
       "summary": "{{total}} मध्ये {{marked}} विद्यालयको हाजिरी भयो · {{rate}}% उपस्थित",
       "summaryNoRate": "{{total}} मध्ये {{marked}} विद्यालयको हाजिरी भयो",

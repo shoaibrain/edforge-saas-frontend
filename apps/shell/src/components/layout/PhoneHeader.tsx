@@ -4,23 +4,23 @@
  * Portrait: no fixed bar (#752 UI-24). AppShell renders this at the top of the
  * scrolling page, so it scrolls away. Home is a root header whose title is the
  * school (TodayHeader); a module shows its section title menu; a Settings page
- * shows "‹ Settings". The avatar is the dock's Account tab.
+ * shows "‹ Settings". The account circle is in the dock.
  * A page that declares `chrome: 'root'` gets the root header instead: its
- * caption, its large title (the section menu on a module's section root) and
- * its one trailing action in `[data-phone-bar-slot="trailing"]`.
+ * large title alone (the section menu on a module's section root), with
+ * nothing above or beside it (#756 §5).
  * Landscape: one 44px bar that also carries the tabs inline, so the chrome
- * stays near 11% of a 400px-tall screen with 44px targets. A pushed page keeps
- * only the tabs there, since it draws its own bar.
+ * stays near 11% of a 400px-tall screen with 44px targets. A root page's one
+ * trailing action sits in `[data-phone-bar-slot="trailing"]`. A pushed page
+ * keeps only the tabs there, since it draws its own bar.
  */
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
-import { COMPACT_BAR_THRESHOLD, CompactBar, Sheet, useScrolledPast } from '@edforge/ui'
+import { COMPACT_BAR_THRESHOLD, CompactBar, Sheet, cn, useScrolledPast } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
-import { cn } from '../../lib/utils'
 import { UserMenu } from './UserMenu'
 import { TabBar } from './TabBar'
 import { TodayHeader } from './TodayHeader'
@@ -123,7 +123,7 @@ function RootTitle({ title, compact }: { title: string; compact: boolean }) {
   // The lean large title of every root screen (#756 §3.2): 28 / 34, 700, −0.02em.
   const text = compact
     ? 'truncate text-base font-semibold'
-    : 'text-[1.75rem] font-bold leading-[2.125rem] tracking-[-0.02em] break-words'
+    : 'text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] break-words'
 
   if (!sections) {
     return <h1 className={cn('m-0 min-w-0 text-[rgb(var(--text-primary))]', text)}>{title}</h1>
@@ -148,7 +148,7 @@ function RootTitle({ title, compact }: { title: string; compact: boolean }) {
   )
 }
 
-/** Where the page's one trailing action is portalled (MobilePageFrame `trailing`). */
+/** Landscape: where a root page's one trailing action is portalled (MobilePageFrame `trailing`). */
 function TrailingSlot() {
   return <span ref={setPhoneChromeSlot} data-phone-bar-slot="trailing" className="flex flex-none items-center empty:hidden" />
 }
@@ -205,7 +205,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         </header>
       )
     }
-    // Nothing above the title (#756 §5): the caption line is gone; the compact bar floats over it.
+    // Nothing above or beside the title (#756 §5): no caption, no trailing button; the compact bar floats over it.
     return (
       <header
         aria-label={t('globalHeader')}
@@ -214,7 +214,6 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         <div className="flex min-w-0 flex-1 flex-col">
           <RootTitle title={chrome.title} compact={false} />
         </div>
-        <TrailingSlot />
       </header>
     )
   }

@@ -6,6 +6,7 @@
  * (the shell cannot import academics MFE internal modules).
  */
 
+import type { StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -234,4 +235,13 @@ export async function getTeacherSections(
 
 export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
   return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
+}
+
+/**
+ * The school's staff directory counts, the same read People and Academics
+ * make. GET /staff/summary?schoolId= (TenantAdmin, or the school's
+ * Principal/VicePrincipal; anyone else gets 403 STAFF_SUMMARY_RESTRICTED).
+ */
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }

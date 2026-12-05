@@ -18,8 +18,7 @@ import type { School } from '@edforge/types'
 import { GroupedList, ListRow, MobilePageFrame, Ring, SearchBar, Sparkline, useConstrainedNetwork, useInView } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
-import { useSettings } from '../../../lib/shell-context'
+import { localDigits } from '@edforge/date-utils'
 import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
 import { formatRate, useShortMoney } from '../../../hooks/useHomeData'
 import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hooks/useSchoolPulses'
@@ -106,7 +105,6 @@ export function SchoolsHub() {
   const { t, i18n } = useTranslation('dashboard')
   const { t: tNav } = useTranslation('nav')
   const navigate = useNavigate()
-  const settings = useSettings()
   const canSeeMoney = useCanAccess('billing')
   const { schools, activeSchoolId, isTransitioning, choose } = useSchoolChoices()
   const [query, setQuery] = useState('')
@@ -151,15 +149,12 @@ export function SchoolsHub() {
     return rate == null ? t('phone.schools.summaryNoRate', counts) : t('phone.schools.summary', { ...counts, rate: formatRate(rate, language) })
   }, [settled, figureIds, pulses, t, i18n.language])
 
-  const date = formatSchoolDate(schoolToday(settings.timezone), 'weekday', { calendar: settings.calendarSystem, language: i18n.language })
-  const caption = `${t('phone.schools.count', { count: schools.length, n: num(schools.length) })} · ${date}`
   const figuresFor = new Set(figureIds)
 
   return (
     <MobilePageFrame
       chrome="root"
       title={tNav('phoneTabs.schools')}
-      caption={caption}
       accessory={<SearchBar value={query} onChange={setQuery} minChars={1} placeholder={t('phone.schools.search')} />}
     >
       {summary && !needle && <p className="m-0 px-4 text-base font-medium text-[rgb(var(--text-secondary))]">{summary}</p>}

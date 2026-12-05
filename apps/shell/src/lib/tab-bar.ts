@@ -3,9 +3,12 @@
  *
  * Tabs are Home plus the role's home-module items that survived the same ABAC
  * filter as the sidebar (useSecureNavGroups). Five slots at most, and the
- * portrait bar keeps the last one for Account (#752 UI-24): when more items
- * are visible, the last free slot becomes "More" and the rest move to a sheet,
- * so nothing a role can reach on desktop is lost on a phone.
+ * portrait dock keeps the last one for the account circle (#752 UI-24): when
+ * more items are visible, the last free slot becomes "More" and the rest move
+ * to a sheet, so nothing a role can reach on desktop is lost on a phone.
+ *
+ * Also the dock's timing and its scroll rule (#756 §4.3, §4.4), pure so they
+ * are unit-tested.
  */
 import type { LucideIcon } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
@@ -61,4 +64,25 @@ export function remoteForPath(href: string): 'academics' | 'people' | 'finance' 
   if (p.startsWith('/people')) return 'people'
   if (p.startsWith('/finance')) return 'finance'
   return null
+}
+
+/** Press and hold names a tab after this long (§4.4). */
+export const DOCK_HOLD_MS = 420
+/** The name hides this long after the finger lifts (§4.4). */
+export const DOCK_PEEK_HIDE_MS = 900
+/** Within this distance of the top the dock is always full (§4.3). */
+export const DOCK_TOP_ZONE = 24
+/** A scroll step smaller than this changes nothing (§4.3). */
+export const DOCK_SCROLL_STEP = 3
+
+/**
+ * The dock's next state after the pane scrolled to `scrollTop` by `dy` (§4.3):
+ * full near the top or scrolling up, condensed scrolling down, and as it was
+ * when idle (D2).
+ */
+export function nextDockCondensed(condensed: boolean, scrollTop: number, dy: number): boolean {
+  if (scrollTop < DOCK_TOP_ZONE) return false
+  if (dy > DOCK_SCROLL_STEP) return true
+  if (dy < -DOCK_SCROLL_STEP) return false
+  return condensed
 }
