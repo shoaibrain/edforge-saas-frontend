@@ -228,6 +228,12 @@ describe('Classes on an upright phone', () => {
     expect(screen.queryByText(/Class 10 A/)).not.toBeInTheDocument()
   })
 
+  it('is titled "Classes" for a teacher too, as board A5 names it (#777 T-3)', async () => {
+    show(TEACHER)
+    await screen.findByRole('region', { name: 'Today' })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+  })
+
   it('a teacher filters by When and Needs', async () => {
     const user = userEvent.setup()
     show(TEACHER)
