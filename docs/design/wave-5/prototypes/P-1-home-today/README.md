@@ -8,7 +8,7 @@
 | **Boards** | [`boards/`](boards/): one PNG per screen with the three frames side by side |
 | **Issue** | #780 (final spike analysis: decisions D1–D5, Q1–Q9, owed/accounts/tablet) |
 
-P-1 · Home = Today, widened Desktop and tablet Home become the phone’s Today (D3): the same large title, the same cards in the same order per role, the same Needs you rows and the same lower list. No KPI band, no widget grid, no greeting or date line. Every figure on Today has one home, its module overview, and shows the same number there (L-1…L-4). **The attendance headline is honest (Q7, L-2):** while marking is incomplete it says “212 of 610 marked · 14 of 40 classes”, never a percentage; “94% present” appears only once every class has marked (screen 5). **Desktop:** the cards sit side by side (four at most; the “Coming up” card is left out because its list sits right beside Needs you), with Needs you and the role’s list in two columns. **Tablet:** the phone’s swipeable cards with dots, then the two lists in two columns. **Phone:** unchanged from round 1 except the headline. Persona places in the dock and sidebar follow P-4.
+P-1 · Home = Today, widened Desktop and tablet Home become the phone’s Today (D3): the same large title, the same cards in the same order per role, the same Needs you rows and the same lower list. No KPI band, no widget grid, no greeting or date line. Every figure on Today has one home, its module overview, and shows the same number there (L-1…L-4). **The attendance headline is honest (Q7, L-2):** while marking is incomplete it says “212 of 598 marked · 14 of 40 classes”, never a percentage; “94% present” appears only once every class has marked (screen 5). **Desktop:** the cards sit side by side (four at most; the “Coming up” card is left out because its list sits right beside Needs you), with Needs you and the role’s list in two columns. **Tablet:** the phone’s swipeable cards with dots, then the two lists in two columns. **Phone:** unchanged from round 1 except the headline. Persona places in the dock and sidebar follow P-4.
 
 ## Screens and the fold check
 
@@ -28,7 +28,7 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 - **2 · Principal.** Principal: Attendance, Not marked yet, Exams, Staff away, Coming up. One denominator per figure: “26 classes” on the card, in Needs you and on the button.
 - **3 · Teacher.** Teacher: Up next, Marks to enter, Your day, Your students, then Needs you and Your day. Three places only (Today, Classes, Students): a simpler app, not the admin app with things hidden.
 - **4 · Accountant.** Accountant: Take a payment (brand), Collected today, Overdue, Due this week; Needs you and Just now. Today replaces the admin home and the Finance overview for this role. “Overdue NPR 32.6 lakh” is the Finance overview’s figure, to the rupee.
-- **5 · Principal, after every class has marked.** At 2:00 every class has marked, so the headline becomes “94% present · 573 of 610 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).
+- **5 · Principal, after every class has marked.** At 2:00 every class has marked, so the headline becomes “94% present · 562 of 598 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).
 
 ## Calls the docs don't cover (asked on #780)
 

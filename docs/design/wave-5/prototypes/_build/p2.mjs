@@ -1,8 +1,9 @@
 // P-2 · List board: Students + Payments (D4, L-5, L-9, §6.5, §7.2).
+import { EXT } from './kit.mjs'
 import { paymentsFilter, paymentsList, receipt, studentRecord, studentsFilter, studentsList, studentsSummary } from './shared.mjs'
 
 const IDS = ['students', 'students-filter', 'students-filtered', 'students-summary', 'students-empty', 'student', 'payments', 'payments-summary', 'payments-filter', 'payments-filtered', 'receipt']
-const to = (k) => (IDS.includes(k) ? k : null)
+const to = (k) => (IDS.includes(k) ? k : EXT)
 
 const intro = `<h2>P-2 · List board: Students and Payments</h2>
 The one list data view (phone spec §6.5, audit §7.2) on every width. It becomes the template for every list (Classrooms, Exams, Invoices, Accounts, Staff, Leave, Users &amp; Access).<br><br>

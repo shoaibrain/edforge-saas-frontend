@@ -18,6 +18,7 @@ export const CSS = `
 .ef *{box-sizing:border-box}
 .lt{--bg:#f3faef;--card:#ffffff;--tert:#ecf5ec;--tx:#1d3533;--tx2:#4e6663;--tx3:#5b6f6c;--hair:#d6e6da;--tint:#2b6f7a;--tsoft:#d9ece6;--tink:#214946;--focus:#418f95;--glass:rgba(255,255,255,.66);--glassb:rgba(29,53,51,.12);--shadow:0 10px 30px rgba(29,53,51,.18),0 1px 3px rgba(29,53,51,.08);--badge:#b4443f;--teal-s:#d9ece6;--teal:#2f7d84;--teal-i:#214946;--orange-s:#f5dcca;--orange:#e5844d;--orange-i:#804224;--violet-s:#e8ddfc;--violet:#754fc5;--violet-i:#482e82;--gold-s:#fbeab0;--gold:#ce9133;--gold-i:#745420;--blue-s:#dbe5fd;--blue:#486ad9;--blue-i:#243976;--red-s:#f9d9d8;--red:#c2514c;--red-i:#702623;--ok-bg:#d9ece6;--ok-fg:#214946;--warn-bg:#fbeab0;--warn-fg:#745420;--bad-bg:#fbe3e1;--bad-fg:#8d2a25;--info-bg:#dbe5fd;--info-fg:#243976}
 .ef a{color:inherit;text-decoration:none}
+.ef a[data-ext]{cursor:default}
 .ef button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
 .ef a:focus-visible,.ef button:focus-visible,.ef input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 :where(.ef h1,.ef h2,.ef h3,.ef p){margin:0}
@@ -220,6 +221,16 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .daybar i.b{background:repeating-linear-gradient(135deg,var(--gold-s) 0 4px,var(--card) 4px 8px);opacity:1}
 .modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:var(--card);border-radius:24px;z-index:31;box-shadow:0 24px 60px rgba(10,20,18,.3);padding:22px 24px}
 .ph .modal{width:auto;left:0;right:0;top:auto;bottom:0;transform:none;border-radius:28px 28px 0 0;padding:16px 16px 30px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tb .tiles,.dt .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+a.tile:hover{box-shadow:inset 0 0 0 1px var(--hair)}
+.grow{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 14px;border-top:.5px solid var(--hair)}
+.grow:first-child{border-top:0}
+.grow .gn{width:84px;font-weight:500;flex:none}
+.grow .gv{width:126px;text-align:right;flex:none;font-size:14px;white-space:nowrap}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:.5px solid var(--hair)}
+.split>*{display:flex;flex-direction:column;gap:2px;padding:12px 16px;min-height:44px}
+.split>*+*{border-left:.5px solid var(--hair)}
 .empty{background:var(--card);border-radius:16px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
 `
 
@@ -280,7 +291,11 @@ export function icon(name, size = 20, sw = 2, extra = '') {
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // A link when `to` is set, else a plain element with the same look.
+// EXT marks a real link whose page is not drawn in this prototype: it keeps
+// the link's look (and a row's chevron) but goes nowhere.
+export const EXT = '@ext'
 export function A(to, cls, inner, attrs = '') {
+  if (to === EXT) return `<a class="${cls}" data-ext="1"${attrs ? ' ' + attrs : ''}>${inner}</a>`
   return to ? `<a class="${cls}" href="${go(to)}"${attrs ? ' ' + attrs : ''}>${inner}</a>` : `<div class="${cls}"${attrs ? ' ' + attrs : ''}>${inner}</div>`
 }
 

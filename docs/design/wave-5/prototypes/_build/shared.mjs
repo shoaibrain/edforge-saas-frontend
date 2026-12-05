@@ -12,7 +12,7 @@ export const PEOPLE = {
 // One figure per fact: every screen reads these, so Today, the overviews and
 // the lists can never disagree (L-1…L-4).
 export const F = {
-  enrolled: 610, active: 598, marked: 212, classesMarked: 14, classes: 40, absentToday: 14,
+  enrolled: 598, active: 598, marked: 212, classesMarked: 14, classes: 40, absentToday: 14,
   collectedToday: 184500, paymentsToday: 23, cashToday: 112000, bankToday: 72500,
   owed: '1.85 crore', notDue: '1.52 crore', notDueInv: 412, overdue: '32.6 lakh', overdueAcc: 46, over30: 46,
   billed: '2.40 crore', collectedYear: '55.4 lakh', paidPct: 23, monthCollected: 1842500, monthPayments: 412,
@@ -47,7 +47,7 @@ function card(c) {
 export function todayCards(persona, to, variant = '') {
   const done = variant === 'done'
   const att = done
-    ? { hue: 'brand', icon: 'clip', label: 'Attendance', fig: '94% <small>present</small>', cap: `573 of ${F.enrolled} students · all ${F.classes} classes marked`, btn: 'See the 37 absent', to: to('classes') }
+    ? { hue: 'brand', icon: 'clip', label: 'Attendance', fig: '94% <small>present</small>', cap: `562 of ${F.enrolled} students · all ${F.classes} classes marked`, btn: 'See the 36 absent', to: to('classes') }
     : { hue: 'brand', icon: 'clip', label: 'Attendance', fig: `${F.marked} <small>of ${F.enrolled} marked</small>`, cap: `${F.classesMarked} of ${F.classes} classes · ${F.classes - F.classesMarked} still to mark`, btn: `See the ${F.classes - F.classesMarked} classes`, to: to('classes') }
   const fees = { hue: 'gold', icon: 'coins', label: 'Fees today', fig: money(F.collectedToday), cap: `${F.paymentsToday} payments · ${F.overdueAcc} accounts overdue`, btn: 'Open Finance', to: to('finance') }
   const staff = { hue: 'orange', icon: 'key', label: 'Staff sign-ins', fig: `${F.cantSignIn} staff`, cap: 'can’t sign in yet, so they can’t take attendance or enter marks', btn: 'Invite them', to: to('staff') }
@@ -149,13 +149,13 @@ export function today(dev, personaKey, to, variant = '', overlay = '') {
 // ---- Lists ----------------------------------------------------------------
 
 export const STUDENTS = [
-  ['Aarav Shrestha', '7 B', 14, 96, null, 'Present'], ['Anisha Gurung', '7 B', 2, 91, 18200, 'Present'], ['Bibek Thapa', '9 B', 5, 88, null, 'Present'],
-  ['Chandra Magar', '4 A', 7, 97, null, 'Present'], ['Deepa Rai', '2 B', 9, 72, 9600, 'Absent'], ['Dipesh Karki', '10 A', 11, 94, null, 'Present'],
-  ['Gita Adhikari', '6 A', 8, 93, null, 'Not taken'], ['Hari Neupane', '8 A', 13, 81, 22400, 'Present'], ['Isha Pandey', '5 B', 10, 99, null, 'Present'],
-  ['Jeevan Lama', '10 A', 12, 86, 12000, 'Present'], ['Kabita Tamang', '3 A', 6, 95, null, 'Present'], ['Laxmi Bhandari', '6 B', 15, 90, null, 'Not taken'],
+  ['Aarav Shrestha', '7 B', 14, 96, null, 'Present'], ['Anisha Gurung', '7 B', 2, 91, 18200, 'Present'], ['Bibek Thapa', '9 B', 5, 88, null, 'Not taken'],
+  ['Chandra Magar', '4 A', 7, 97, null, 'Not taken'], ['Deepa Rai', '2 B', 9, 72, 9600, 'Absent'], ['Dipesh Karki', '10 A', 11, 94, null, 'Not taken'],
+  ['Gita Adhikari', '6 A', 8, 93, null, 'Not taken'], ['Hari Neupane', '8 A', 13, 81, 22400, 'Present'], ['Isha Pandey', '5 B', 10, 99, null, 'Not taken'],
+  ['Jeevan Lama', '10 A', 12, 86, 12000, 'Not taken'], ['Kabita Tamang', '3 A', 6, 95, null, 'Present'], ['Laxmi Bhandari', '6 B', 15, 90, null, 'Not taken'],
   ['Manish Basnet', '9 A', 16, 77, 31500, 'Not taken'], ['Nabin Khadka', '1 A', 4, 98, null, 'Present'], ['Ojaswi Poudel', '7 A', 20, 92, null, 'Present'],
-  ['Pramila Sharma', '8 B', 21, 89, null, 'Present'], ['Rohit Shakya', '4 B', 18, 94, 6400, 'Present'], ['Ritika Bajracharya', '5 A', 19, 96, null, 'Present'],
-  ['Sagar Dahal', '10 B', 22, 83, null, 'Absent'], ['Sushma KC', '2 A', 17, 97, null, 'Present'], ['Tenzing Sherpa', '9 B', 23, 91, null, 'Present'],
+  ['Pramila Sharma', '8 B', 21, 89, null, 'Present'], ['Rohit Shakya', '4 B', 18, 94, 6400, 'Not taken'], ['Ritika Bajracharya', '5 A', 19, 96, null, 'Not taken'],
+  ['Sagar Dahal', '10 B', 22, 83, null, 'Not taken'], ['Sushma KC', '2 A', 17, 97, null, 'Present'], ['Tenzing Sherpa', '9 B', 23, 91, null, 'Not taken'],
   ['Usha Joshi', '3 B', 24, 95, null, 'Present'], ['Yubraj Ghimire', '6 A', 25, 88, 14800, 'Not taken'], ['Kiran Chaudhary', '8 A', 3, 93, null, 'Present'],
   ['Binod Acharya', '1 B', 1, 99, null, 'Present'],
 ]
@@ -179,8 +179,7 @@ export function studentsList(dev, to, { filtered = false, stuck = false, empty =
       [{ label: 'Student', w: '2.2fr' }, { label: 'Class', w: '0.8fr' }, { label: 'Roll', w: '0.6fr' }, { label: 'Attendance this term', w: '1.2fr', r: true }, { label: 'Fees', w: '1.2fr', r: true }, { label: 'Today', w: '1fr', r: true }],
       rows.map((s) => ({ to: to('student'), cells: [`<span class="nm">${av(s[0])}<span>${s[0]}</span></span>`, `<span class="c2">${s[1]}</span>`, `<span class="c2">${s[2]}</span>`, `<span class="${s[3] < 80 ? 't-warn' : ''}">${s[3]}%</span>`, s[4] ? `<span class="t-bad" style="font-weight:600">${money(s[4])} overdue</span>` : '<span class="t-2">Paid up</span>', `<span class="pill ${tone(s[5])}">${s[5]}</span>`] })),
     )
-    listHtml += `<div class="pager"><span>${filtered ? `1–${rows.length} of ${rows.length}` : `1–25 of ${F.active}`}</span><div class="pb"><span class="pbtn dis">${icon('left', 18, 2.2)}</span>${filtered ? '<span class="pbtn dis">' : A(to('students-page2'), 'pbtn', '')}${filtered ? icon('right', 18, 2.2) + '</span>' : ''}</div></div>`
-    if (!filtered) listHtml = listHtml.replace(/<a class="pbtn" href="([^"]*)"><\/a>/, `<a class="pbtn" href="$1" aria-label="Next 25">${icon('right', 18, 2.2)}</a>`)
+    listHtml += `<div class="pager"><span>${filtered ? `1–${rows.length} of ${rows.length}` : `1–25 of ${F.active}`}</span><div class="pb"><span class="pbtn dis">${icon('left', 18, 2.2)}</span>${filtered ? `<span class="pbtn dis">${icon('right', 18, 2.2)}</span>` : A(to('students-page2'), 'pbtn', icon('right', 18, 2.2), 'aria-label="Next 25"')}</div></div>`
   } else {
     const r = rows.map((s, i) => ({ to: to('student'), lead: av(s[0]), title: s[0], sub: `Grade ${s[1]} · Roll ${s[2]}${dev === 'tb' ? ` · ${s[3]}% this term` : ''}`, amt: s[4] ? money(s[4]) : dev === 'tb' ? '' : '', amtCls: 't-bad', pill: s[4] && dev === 'ph' ? null : [tone(s[5]), s[5]], first: i === 0, chev: dev === 'tb' }))
     listHtml = `${list(r)}<div class="more-btn">${filtered ? `All ${rows.length} shown` : `25 of ${F.active} · Show 25 more`}</div>`

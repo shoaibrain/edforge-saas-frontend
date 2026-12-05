@@ -1,0 +1,152 @@
+[
+ {
+  "id": "academics",
+  "title": "1 · Academics",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "finance",
+  "title": "2 · Finance",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 162,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 152,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 136,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "people",
+  "title": "3 · People",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 44,
+    "titleVisible": true,
+    "firstRow": 90,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 28,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "curriculum",
+  "title": "4 · Curriculum, opened from Academics",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 108,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 238,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 82,
+    "titleVisible": true,
+    "firstRow": 266,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "agreements",
+  "title": "5 · Agreements, opened from Finance",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 303,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 88,
+    "titleVisible": true,
+    "firstRow": 264,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 292,
+    "aboveFold": true
+   }
+  ]
+ }
+]

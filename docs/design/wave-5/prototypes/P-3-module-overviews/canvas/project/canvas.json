@@ -1,0 +1,242 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T22:38:14Z"
+ },
+ "title": "P-3 · Module overviews (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "academics-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Academics · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Academics · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Academics · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "finance-ph.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Finance · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "finance-tb.dc.html": {
+   "x": 455,
+   "y": 1420,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Finance · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "finance-dt.dc.html": {
+   "x": 1355,
+   "y": 1420,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Finance · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "people-ph.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 375,
+   "h": 812,
+   "title": "3 · People · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "people-tb.dc.html": {
+   "x": 455,
+   "y": 2840,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · People · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "people-dt.dc.html": {
+   "x": 1355,
+   "y": 2840,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · People · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "curriculum-ph.dc.html": {
+   "x": 0,
+   "y": 4260,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Curriculum, opened from Academics · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "curriculum-tb.dc.html": {
+   "x": 455,
+   "y": 4260,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Curriculum, opened from Academics · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "curriculum-dt.dc.html": {
+   "x": 1355,
+   "y": 4260,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Curriculum, opened from Academics · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "agreements-ph.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 375,
+   "h": 812,
+   "title": "5 · Agreements, opened from Finance · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "agreements-tb.dc.html": {
+   "x": 455,
+   "y": 5680,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · Agreements, opened from Finance · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "agreements-dt.dc.html": {
+   "x": 1355,
+   "y": 5680,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · Agreements, opened from Finance · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "academics-ph.dc.html",
+  "academics-tb.dc.html",
+  "academics-dt.dc.html",
+  "finance-ph.dc.html",
+  "finance-tb.dc.html",
+  "finance-dt.dc.html",
+  "people-ph.dc.html",
+  "people-tb.dc.html",
+  "people-dt.dc.html",
+  "curriculum-ph.dc.html",
+  "curriculum-tb.dc.html",
+  "curriculum-dt.dc.html",
+  "agreements-ph.dc.html",
+  "agreements-tb.dc.html",
+  "agreements-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-3 · Module overviews (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-3 · Module overviews: Academics, Finance, People. One figure per fact: Owed NPR 1.85 crore = Not due 1.52 crore + Overdue 32.6 lakh; 23% paid by value; attendance by grade with no % until a grade has marked; In today 21 of 24. Module setup stays in its module (D1). Curriculum and Agreements open as links (Q3).",
+   "size": "m",
+   "fill": "teal"
+  },
+  "why-academics": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "1 · Academics\n\nFour tiles that open the four places (Students, Classes, Exams, Curriculum as the link). Attendance by grade uses the Today rule: “96% present” only for grades where every class has marked; “Not taken” in warning ink, or “2 of 3 classes”. The section header repeats the Today figure exactly: 212 of 598 marked · 14 of 40 classes. Setup rows for the year planner (P-8), periods, grades and rooms live here, not in Settings (D1). Desktop: the same page with the sidebar; tablet: tiles four across with the dock.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-finance": {
+   "x": 2715,
+   "y": 1420,
+   "w": 520,
+   "text": "2 · Finance\n\nOne Owed figure, NPR 1.85 crore, defined on the page as open invoices plus previous dues, split into Not due yet 1.52 crore (412 invoices) and Overdue 32.6 lakh (46 accounts). The parts add up to the whole; production showed 2.51, 2.66 and 2.7 crore on three screens (L-1). Paid so far is by value: 23%, 55.4 lakh of 2.40 crore (L-3; production said “3% paid”). Agreements, Credit notes and Fees billed twice are links (Q3); fee structures and discount rules are Finance setup (D1).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-people": {
+   "x": 2715,
+   "y": 2840,
+   "w": 520,
+   "text": "3 · People\n\nIn today 21 of 24, Away 3, Can’t sign in 6, Leave requests 1: the four tiles add up and match Today. Needs you puts the six staff who can’t sign in first because they block attendance and marks. Users and access and Roles are People setup. No “Coming soon” card.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-curriculum": {
+   "x": 2715,
+   "y": 4260,
+   "w": 520,
+   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a sidebar place. It opens from the Academics tile as a pushed list with “‹ Academics”; Overview stays the active place in the dock and the sidebar. The same list view as every other list (P-2): summary line, search with the filter button, rows as links.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-agreements": {
+   "x": 2715,
+   "y": 5680,
+   "w": 520,
+   "text": "5 · Agreements, opened from Finance\n\nAgreements (payment plans) open from “Also in Finance” with “‹ Finance”; Credit notes and Fees billed twice open the same way. Finance keeps four places: Overview, Payments, Invoices, Accounts.",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-05T22:38:14Z"
+  }
+ ]
+}
