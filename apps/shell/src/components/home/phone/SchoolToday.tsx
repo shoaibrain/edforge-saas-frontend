@@ -1,6 +1,7 @@
 /**
- * Principal and organization-admin Today (#717 plan A2 T1, spec §11.4–§11.6).
- * The header (TodayHeader) carries the school and the date. The page opens
+ * Principal and organization-admin Today on a phone on its side (#717 plan A2
+ * T1, spec §11.4–§11.6); upright it is PortraitToday's card row. The bar
+ * (TodayHeader) carries the school. The page opens
  * on the school's moment, then at most three things to check ("Also now"),
  * then this year so far: fees collected of billed (amounts only, D1; the same
  * read and selector as Finance's overview, labelled "This school · 2083") and
@@ -30,7 +31,6 @@ import {
 import { useAccessChecks } from '../../../hooks/useAccessSignals'
 import type { AcademicYearResponse } from '../../../services/home.service'
 import { ATTENDANCE_BOARD_HREF, topMoment, usualRate, type Moment } from '../../../lib/today-moments'
-import { setTodayHero } from '../../../lib/today-hero'
 import { TodayCardSkeleton, TodayPage } from './parts'
 import { useGo, useNum } from './hooks'
 
@@ -254,9 +254,7 @@ export function SchoolToday({ schoolId, persona }: { schoolId: string; persona: 
 
   return (
     <TodayPage>
-      <div ref={setTodayHero}>
-        <MomentCard today={today} moment={moment} usual={usual} trend={rates} />
-      </div>
+      <MomentCard today={today} moment={moment} usual={usual} trend={rates} />
       {persona === 'admin' ? <AdminAlsoNow alerts={alerts} ready={alsoNowReady} /> : <AlsoNow alerts={alerts} ready={alsoNowReady} />}
       <YearSoFar
         schoolId={schoolId}

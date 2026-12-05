@@ -450,7 +450,9 @@ describe('Today card variants (#756 §6.1, T1)', () => {
         action={{ label: 'See the 2 classes', href: '/academics/classrooms' }}
       />,
     )
-    const figure = screen.getByRole('heading', { level: 2, name: '92% present' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold')
+    const figure = screen.getByText('92% present')
+    expect(figure.tagName).toBe('P')
     expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
     const card = figure.closest('section')!
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
@@ -463,7 +465,8 @@ describe('Today card variants (#756 §6.1, T1)', () => {
   it('a crayon card is its soft fill and ink, with a crayon chip and a cell-coloured button', () => {
     const onPress = vi.fn()
     render(<TodayCard variant="gold" icon={Coins} eyebrow="Fees today" title="NPR 1,84,500" subtitle="23 payments · 6 overdue accounts" action={{ label: 'Open Finance', onPress }} />)
-    const card = screen.getByRole('heading', { name: 'NPR 1,84,500' }).closest('section')!
+    expect(screen.queryByRole('heading', { name: 'NPR 1,84,500' })).toBeNull()
+    const card = screen.getByRole('heading', { name: 'Fees today' }).closest('section')!
     expect(card).toHaveClass('bg-[rgb(var(--crayon-gold-soft))]', 'text-[rgb(var(--crayon-gold-ink))]')
     expect(card.querySelector('[aria-hidden="true"]')).toHaveClass('bg-[rgb(var(--crayon-gold))]')
     const button = screen.getByRole('button', { name: 'Open Finance' })
@@ -573,6 +576,17 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     expect(screen.getByText('Not taken')).toHaveClass('phone-portrait:rounded-full', 'phone-portrait:px-2.25', 'phone-portrait:py-1')
+  })
+
+  it('a Needs you row keeps its title to one line with truncate; a name wraps by default (T-4)', () => {
+    render(
+      <GroupedList aria-label="Needs you">
+        <ListRow title="2 exam results ready to publish" icon={GraduationCap} iconTone="violet" href="/e" truncate />
+        <ListRow title="Asha K." href="/s" />
+      </GroupedList>,
+    )
+    expect(screen.getByText('2 exam results ready to publish')).toHaveClass('block', 'truncate')
+    expect(screen.getByText('Asha K.')).not.toHaveClass('truncate')
   })
 
   it('keeps every #756 row size out of phone landscape (§6.8): no row class uses the phone: variant', () => {

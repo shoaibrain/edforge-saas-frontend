@@ -1,5 +1,6 @@
 /**
- * Teacher Today (#717 spec §10.2): the next class still to mark with "Take
+ * Teacher Today on a phone on its side (#717 spec §10.2); upright it is
+ * PortraitToday's card row. The next class still to mark with "Take
  * attendance" one tap from launch, then the teacher's classes with today's
  * status. There is no timetable or birthday data yet, so neither is shown.
  */
@@ -15,6 +16,7 @@ import {
 } from '../../../hooks/useHomeData'
 import { classroomName } from '../../../services/home.service'
 import type { SectionAttendanceItem } from '../AttendanceBySectionCard'
+import { classAttendanceHref } from '../../../lib/today-moments'
 import { RowIcon, TodayCardSkeleton, TodayPage, TodaySection } from './parts'
 import { useGo, useNum } from './hooks'
 
@@ -25,8 +27,6 @@ interface TeacherClass {
   /** Today's roll; undefined when the class is not expected to take attendance today. */
   today?: SectionAttendanceItem
 }
-
-const attendanceHref = (id: string) => `/academics/classrooms/${id}?tab=progress&mode=attendance`
 
 export function TeacherToday({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('dashboard')
@@ -72,7 +72,7 @@ export function TeacherToday({ schoolId }: { schoolId: string }) {
         }
         title={next.name}
         subtitle={students(studentCount)}
-        action={{ label: t('phoneToday.teacher.takeAttendance'), icon: ClipboardCheck, href: attendanceHref(next.id), onPress: go(attendanceHref(next.id)) }}
+        action={{ label: t('phoneToday.teacher.takeAttendance'), icon: ClipboardCheck, href: classAttendanceHref(next.id), onPress: go(classAttendanceHref(next.id)) }}
       />
     )
   } else if (today.status === 'failed' || today.status === 'refused') {

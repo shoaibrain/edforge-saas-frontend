@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { needsYou, rankMoments, titleStep, topMoment, usualRate, type TodaySignals } from '../today-moments'
+import { needsYou, rankMoments, topMoment, usualRate, type TodaySignals } from '../today-moments'
 
 const attendance = (over: Partial<TodaySignals['attendance']> = {}): TodaySignals['attendance'] => ({
   status: 'ready',
@@ -62,18 +62,5 @@ describe('usualRate', () => {
     expect(usualRate([])).toBeNull()
     expect(usualRate([91])).toBeNull()
     expect(usualRate([Number.NaN, 90])).toBeNull()
-  })
-})
-
-describe('titleStep', () => {
-  it('steps the school name 26/22/20px by length (§11.5)', () => {
-    expect(titleStep('Hillside School')).toBe(26)
-    expect(titleStep('A'.repeat(22))).toBe(26)
-    expect(titleStep('Annapurna Valley Secondary School')).toBe(22)
-    expect(titleStep('Shree Annapurna Valley Secondary English Boarding School')).toBe(20)
-  })
-
-  it('counts Devanagari by character', () => {
-    expect(titleStep('श्री अन्नपूर्ण माध्यमिक विद्यालय')).toBe(22)
   })
 })

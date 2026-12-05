@@ -14,8 +14,11 @@
  */
 import type { TodayAttendance } from '../hooks/useHomeData'
 
-/** Where "See the classes" and the live strip land: Classrooms › Attendance. */
+/** Where "See the classes" lands: Classrooms › Attendance. */
 export const ATTENDANCE_BOARD_HREF = '/academics/classrooms?tab=attendance'
+
+/** Where "Take attendance" lands: the classroom's roll. */
+export const classAttendanceHref = (sectionId: string) => `/academics/classrooms/${sectionId}?tab=progress&mode=attendance`
 
 export interface MarksProgress {
   exam: string
@@ -71,14 +74,6 @@ export function usualRate(rates: readonly number[]): number | null {
   if (finite.length < 2) return null
   const mid = Math.floor(finite.length / 2)
   return finite.length % 2 === 1 ? finite[mid] : (finite[mid - 1] + finite[mid]) / 2
-}
-
-/** The 26/22/20px step of the Today title by the name's length (§11.5). */
-export function titleStep(name: string): 26 | 22 | 20 {
-  const length = [...name.trim()].length
-  if (length <= 22) return 26
-  if (length <= 36) return 22
-  return 20
 }
 
 /** Whether the school needs the person now: the hub sorts these first. */

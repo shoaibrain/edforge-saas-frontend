@@ -1,0 +1,252 @@
+/**
+ * The phone Today's card row (#756 §6.1, boards T1 to T4): each card from
+ * `todayDeck`, in the boards' words. The figure says the one thing; the
+ * caption names its denominator; a button that names a count repeats the
+ * remainder of the figure (T-3).
+ */
+import type { ReactNode } from 'react'
+import { CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
+import { TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import { useShortMoney } from '../../../hooks/useHomeData'
+import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpNextCard } from '../../../lib/today-cards'
+import { shortClock } from '../../../lib/teacher-day'
+import { ATTENDANCE_BOARD_HREF, classAttendanceHref } from '../../../lib/today-moments'
+import { useGo, useNum, useWholeMoney } from './hooks'
+
+/** What a setup card may offer: only the actions the person can take. */
+export interface DeckAbilities {
+  setUpYear: boolean
+  setUpClasses: boolean
+}
+
+/** The card's own shape while its first read is on the way: no numbers. */
+function DeckCardSkeleton() {
+  const { t } = useTranslation('dashboard')
+  return (
+    <div
+      role="status"
+      aria-label={t('phoneToday.loading')}
+      className="box-border flex h-53 w-70 flex-none snap-start animate-pulse flex-col gap-3 rounded-[26px] bg-[rgb(var(--background-secondary))] px-4 pb-3.5 pt-4"
+    >
+      <span className="h-8 w-8 rounded-[10px] bg-[rgb(var(--track))]" />
+      <span className="mt-auto h-8 w-3/5 rounded-md bg-[rgb(var(--track))]" />
+      <span className="h-4 w-4/5 rounded-md bg-[rgb(var(--track))]" />
+      <span className="h-11 w-36 rounded-[22px] bg-[rgb(var(--track))]" />
+    </div>
+  )
+}
+
+type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'>
+
+function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
+  const { t } = useTranslation('dashboard')
+  const go = useGo()
+  const num = useNum()
+  const whole = useWholeMoney()
+  const short = useShortMoney()
+  const link = (label: string, href: string) => ({ label, href, onPress: go(href) })
+  const payments = (n: number) => t('phoneToday.accountant.payments', { count: n, n: num(n) })
+
+  const attendance = (card: AttendanceCard): CardView | 'loading' => {
+    const base = { variant: 'brand' as const, icon: ClipboardCheck, eyebrow: t('phoneToday.deck.attendance.label') }
+    const board = link(t('phone.today.seeBoard'), ATTENDANCE_BOARD_HREF)
+    switch (card.state) {
+      case 'loading':
+        return 'loading'
+      case 'no_year':
+        return {
+          ...base,
+          title: t('phoneToday.deck.attendance.noYear'),
+          subtitle: t('phoneToday.deck.attendance.noYearCaption'),
+          action: abilities.setUpYear ? link(t('phoneToday.deck.attendance.setUpYear'), '/academics/setup/year') : undefined,
+        }
+      case 'no_classes':
+        return {
+          ...base,
+          title: t('phoneToday.deck.attendance.noClasses'),
+          subtitle: t('phoneToday.deck.attendance.noClassesCaption'),
+          action: abilities.setUpClasses ? link(t('phoneToday.deck.attendance.setUpClasses'), '/academics/setup/grades') : undefined,
+        }
+      case 'no_school':
+        return { ...base, title: t('phoneToday.deck.noSchool'), subtitle: t('phoneToday.noSchoolSub') }
+      case 'unavailable':
+        return { ...base, title: t('phoneToday.unavailable'), subtitle: t('phoneToday.attendanceUnavailable'), action: board }
+      case 'quiet':
+        return { ...base, title: t('phoneToday.deck.attendance.quiet'), subtitle: t('phone.today.quietSub') }
+      case 'open': {
+        const { students, classes } = card
+        const rate = students && students.marked > 0 ? students.rate : null
+        const counts = {
+          marked: students && num(students.marked),
+          enrolled: students && num(students.enrolled),
+          taken: classes && num(classes.taken),
+          total: classes && num(classes.total),
+        }
+        const caption =
+          students && classes
+            ? t('phoneToday.deck.attendance.caption', counts)
+            : students
+              ? t('phoneToday.deck.attendance.captionStudents', counts)
+              : classes
+                ? t('phoneToday.deck.attendance.captionClasses', counts)
+                : undefined
+        const left = classesLeft(card)
+        return {
+          ...base,
+          title: rate != null ? t('phoneToday.deck.attendance.present', { rate: num(wholePercent(rate)) }) : t('phoneToday.deck.attendance.noneMarked'),
+          subtitle: caption,
+          action: left ? link(t('phone.today.seeClasses', { count: left, n: num(left) }), ATTENDANCE_BOARD_HREF) : board,
+        }
+      }
+    }
+  }
+
+  const upNext = (card: UpNextCard): CardView | 'loading' => {
+    const base = { variant: 'brand' as const, icon: Presentation, eyebrow: t('phoneToday.deck.upNext.label') }
+    switch (card.state) {
+      case 'loading':
+        return 'loading'
+      case 'no_classes':
+        return { ...base, title: t('phoneToday.teacher.noClasses'), subtitle: t('phoneToday.teacher.noClassesSub') }
+      case 'no_school':
+        return { ...base, title: t('phoneToday.deck.noSchool'), subtitle: t('phoneToday.noSchoolSub') }
+      case 'done':
+        return { ...base, title: t('phoneToday.deck.upNext.allMarked'), subtitle: t('phoneToday.teacher.allMarkedSub') }
+      case 'next': {
+        const caption = [
+          card.subject && !card.name.includes(card.subject) ? card.subject : null,
+          card.room ? t('phoneToday.deck.upNext.room', { room: card.room }) : null,
+          card.start && card.end ? t('phoneToday.deck.upNext.time', { start: num(shortClock(card.start)), end: num(shortClock(card.end)) }) : null,
+        ].filter(Boolean)
+        return {
+          ...base,
+          title: card.name,
+          subtitle: caption.join(' · ') || undefined,
+          action: card.take
+            ? link(t('phoneToday.teacher.takeAttendance'), classAttendanceHref(card.sectionId))
+            : link(t('phoneToday.deck.upNext.open'), `/academics/classrooms/${card.sectionId}`),
+        }
+      }
+    }
+  }
+
+  return (card) => {
+    switch (card.id) {
+      case 'attendance':
+        return attendance(card.card)
+      case 'upNext':
+        return upNext(card.card)
+      case 'takePayment': {
+        const base = { variant: 'brand' as const, icon: Receipt, eyebrow: t('phoneToday.deck.takePayment.label'), subtitle: t('phoneToday.deck.takePayment.caption') }
+        const action = link(t('phoneToday.deck.takePayment.action'), '/finance/accounts')
+        if (card.card.state === 'loading') return 'loading'
+        if (card.card.state === 'unavailable') return { ...base, title: t('phoneToday.unavailable'), action }
+        const n = card.card.payments
+        return { ...base, title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'), action }
+      }
+      case 'fees':
+        return {
+          variant: 'gold',
+          icon: Coins,
+          eyebrow: t('phoneToday.deck.fees.label'),
+          title: whole(card.collected),
+          subtitle: payments(card.payments),
+          action: link(t('phoneToday.deck.fees.action'), '/finance'),
+        }
+      case 'signIns':
+        return {
+          variant: 'orange',
+          icon: KeyRound,
+          eyebrow: t('phoneToday.deck.signIns.label'),
+          title: t('phoneToday.deck.signIns.figure', { count: card.staff, n: num(card.staff) }),
+          subtitle: t('phoneToday.deck.signIns.caption'),
+          action: link(t('phoneToday.deck.signIns.action'), '/people'),
+        }
+      case 'exams':
+        return {
+          variant: 'violet',
+          icon: ClipboardCheck,
+          eyebrow: t('phoneToday.deck.exams.label'),
+          title: t('phoneToday.deck.exams.figure', { count: card.results, n: num(card.results) }),
+          subtitle: card.exam ? t('phoneToday.deck.exams.captionExam', { exam: card.exam }) : t('phoneToday.deck.exams.caption'),
+          action: link(t('phoneToday.deck.exams.action'), '/academics/exams'),
+        }
+      case 'notMarked': {
+        const names = card.classes.map((c) => c.name)
+        const [a, b, c] = names
+        const list =
+          names.length === 1
+            ? a
+            : names.length === 2
+              ? t('phoneToday.deck.notMarked.two', { a, b })
+              : names.length === 3
+                ? t('phoneToday.deck.notMarked.three', { a, b, c })
+                : t('phoneToday.deck.notMarked.more', { a, b, n: num(names.length - 2) })
+        return {
+          variant: 'red',
+          icon: CircleAlert,
+          eyebrow: t('phoneToday.deck.notMarked.label'),
+          title: t('phoneToday.deck.notMarked.figure', { count: names.length, n: num(names.length) }),
+          subtitle: list,
+          action: link(t('phoneToday.deck.notMarked.action'), ATTENDANCE_BOARD_HREF),
+        }
+      }
+      case 'yourDay':
+        return {
+          variant: 'blue',
+          icon: Clock,
+          eyebrow: t('phoneToday.deck.yourDay.label'),
+          title: t('phoneToday.deck.yourDay.figure', { count: card.classes, n: num(card.classes) }),
+          subtitle: card.nextFree
+            ? t('phoneToday.deck.yourDay.nextFree', { time: num(shortClock(card.nextFree)) })
+            : card.lastEnd
+              ? t('phoneToday.deck.yourDay.lastEnds', { time: num(shortClock(card.lastEnd)) })
+              : undefined,
+          action: link(t('phoneToday.deck.yourDay.action'), '/academics/classrooms'),
+        }
+      case 'collected':
+        return {
+          variant: 'gold',
+          icon: Coins,
+          eyebrow: t('phoneToday.accountant.collectedToday'),
+          title: whole(card.amount),
+          subtitle: payments(card.payments),
+          action: link(t('phoneToday.deck.collected.action'), '/finance/payments'),
+        }
+      case 'overdue': {
+        const invoices = t('phoneToday.deck.overdue.invoices', { count: card.invoices, n: num(card.invoices) })
+        return {
+          variant: 'red',
+          icon: CircleAlert,
+          eyebrow: t('phoneToday.deck.overdue.label'),
+          title: short(card.amount),
+          subtitle: card.over30 > 0 ? t('phoneToday.deck.overdue.over30', { invoices, n: num(card.over30) }) : invoices,
+          action: link(t('phoneToday.deck.overdue.action'), '/finance/accounts'),
+        }
+      }
+      // No source yet (see today-cards): never built, so never drawn.
+      case 'comingUp':
+      case 'staffAway':
+      case 'marks':
+      case 'yourStudents':
+      case 'dueWeek':
+        return null
+    }
+  }
+}
+
+export function TodayDeck({ cards, abilities }: { cards: DeckCard[]; abilities: DeckAbilities }) {
+  const { t } = useTranslation('dashboard')
+  const view = useCardView(abilities)
+  const shown: ReactNode[] = cards.flatMap((card) => {
+    const v = view(card)
+    if (v === null) return []
+    return [v === 'loading' ? <DeckCardSkeleton key={card.id} /> : <TodayCard key={card.id} {...v} />]
+  })
+  return (
+    <TodayCardRow label={t('phoneToday.deck.label')}>
+      {shown}
+    </TodayCardRow>
+  )
+}

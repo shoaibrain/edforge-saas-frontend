@@ -27,6 +27,7 @@ import {
   getLowAttendanceCount,
   getAttendanceTrend,
   getAttendanceOverview,
+  getClosedExams,
   getCurrentAcademicYear,
   currentAcademicYearKey,
   getSectionRoster,
@@ -44,6 +45,7 @@ import {
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
 import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
+import { examResultsReady } from '../lib/today-cards'
 
 // ============================================================================
 // DEBUG LOGGING (Ticket 1.2)
@@ -122,6 +124,8 @@ export const homeKeys = {
     [...homeKeys.all, 'classrooms', schoolId, yearId] as const,
   roster: (schoolId: string, sectionId: string) =>
     [...homeKeys.all, 'roster', schoolId, sectionId] as const,
+  closedExams: (schoolId: string, yearId: string) =>
+    [...homeKeys.all, 'closed-exams', schoolId, yearId] as const,
 }
 
 // ============================================================================
@@ -370,6 +374,8 @@ export interface FinanceSummaryData {
   overdue: number
   collectionRate: number
   byFeeType?: Record<string, FeeTypeBreakdown>
+  /** The year's invoices owed, by how long past due; `minDays` 1 and up are overdue. */
+  aging: Array<{ minDays: number; count: number; amount: number }>
   recentPayments?: Array<{
     id: string
     amount: number
@@ -378,6 +384,7 @@ export interface FinanceSummaryData {
     receiptNumber?: string
     paidAt?: string
     createdAt: string
+    studentName?: string
   }>
 }
 
@@ -411,6 +418,7 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
             ])
           )
         : undefined,
+      aging: d.agingReport ?? [],
       recentPayments: d.recentPayments,
     }
   }, [query.data])
@@ -635,6 +643,48 @@ export function useTodayAttendanceSummary(
   }, [data, error, isError, sections, classrooms.data])
 }
 
+export interface TodayAttendanceDetail {
+  status: TodayAttendance['status']
+  /** The classrooms expected to take attendance today, by name; empty until ready. */
+  sections: Array<{ sectionId: string; name: string; isComplete: boolean; keepsDailyRegister?: boolean }>
+  /** Students marked today of those enrolled, and the share present: the server's count per student per day. */
+  students: { marked: number; enrolled: number; rate: number | null } | null
+  /** The year's open classrooms; null until read, or when the read failed. */
+  classroomsInYear: number | null
+}
+
+/**
+ * Today's attendance for the phone's Today cards (#756 §6.1, T-1): the same
+ * overview and classroom reads as `useTodayAttendance`, no new request, with
+ * each classroom's name and register flag and the students marked today.
+ */
+export function useTodayAttendanceDetail(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+): TodayAttendanceDetail {
+  const { overview: { data, error, isError }, classrooms, sections } = useClassroomsToday(schoolId, academicYearId)
+  return useMemo(() => {
+    const { status } = readTodayAttendance(data, error, isError, sections)
+    const classroomsInYear = classrooms.data ? classrooms.data.length : null
+    if (status !== 'ready' || !sections) return { status, sections: [], students: null, classroomsInYear }
+    const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
+    const named = sections.map((s) => {
+      const room = byId.get(s.sectionId)
+      return {
+        sectionId: s.sectionId,
+        name: classroomName({ courseCode: null, ...s, sectionName: room?.sectionName }),
+        isComplete: s.isComplete,
+        keepsDailyRegister: s.keepsDailyRegister ?? room?.keepsDailyRegister,
+      }
+    })
+    const summary = data?.todaySummary
+    const students = summary && summary.totalStudents > 0
+      ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary) }
+      : null
+    return { status, sections: named, students, classroomsInYear }
+  }, [data, error, isError, sections, classrooms.data])
+}
+
 // ============================================================================
 // HOOK: useSectionAttendanceItems — Real section attendance from overview API
 // ============================================================================
@@ -702,6 +752,30 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     const own = new Set(mine.items.map((s) => s.sectionId))
     return open.filter((s) => own.has(s.sectionId)).length
   }, [schoolId, whose, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+}
+
+/**
+ * Exam results ready to publish (#756 §6.1 Exams card and Needs you row):
+ * the year's closed exams whose results are generated, the rule the Exams
+ * list's "Ready to publish" uses. One read with Today's second wave, for those
+ * who can see exams. `data` is undefined until read, or when the read failed.
+ */
+export function useExamResultsReady(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+  enabled: boolean,
+): { data: { count: number; exam: string | null } | undefined; isLoading: boolean } {
+  const query = useQuery({
+    queryKey: homeKeys.closedExams(schoolId!, academicYearId!),
+    queryFn: () => getClosedExams(schoolId!, academicYearId!),
+    enabled: enabled && !!schoolId && !!academicYearId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+    select: (list) => examResultsReady(list.items ?? []),
+  })
+  return { data: query.data, isLoading: query.isLoading }
 }
 
 /** The key People's and Academics' own staff summary reads use, so the three share one entry. */

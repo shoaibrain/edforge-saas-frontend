@@ -2,12 +2,12 @@
  * Phone chrome at the top of a page (#711 PR-3, #717 §10.3, plan §1.3).
  *
  * Portrait: no fixed bar (#752 UI-24). AppShell renders this at the top of the
- * scrolling page, so it scrolls away. Home is a root header whose title is the
- * school (TodayHeader); a module shows its section title menu; a Settings page
- * shows "‹ Settings". The account circle is in the dock.
+ * scrolling page, so it scrolls away. A module shows its section title menu; a
+ * Settings page shows "‹ Settings". The account circle is in the dock.
  * A page that declares `chrome: 'root'` gets the root header instead: its
  * large title alone (the section menu on a module's section root), with
- * nothing above or beside it (#756 §5).
+ * nothing above or beside it (#756 §5). Home is a root screen titled "Today"
+ * from the first frame, with no date line and no school switcher (SH-2).
  * Landscape: one 44px bar that also carries the tabs inline, so the chrome
  * stays near 11% of a 400px-tall screen with 44px targets. A root page's one
  * trailing action sits in `[data-phone-bar-slot="trailing"]`. A pushed page
@@ -180,8 +180,8 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
     landscape ? 'h-[calc(44px+var(--safe-top))]' : 'h-[calc(52px+var(--safe-top))]',
   )
 
-  if (onHome && !chrome) {
-    return <TodayHeader landscape={landscape} showTabs={showTabs} headerLabel={t('globalHeader')} />
+  if (onHome && !chrome && landscape) {
+    return <TodayHeader showTabs={showTabs} headerLabel={t('globalHeader')} />
   }
 
   if (chrome?.chrome === 'pushed') {
@@ -192,12 +192,14 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
     )
   }
 
-  if (chrome?.chrome === 'root') {
+  // Today upright is a root screen before its page has published its chrome too.
+  const rootTitle = chrome?.chrome === 'root' ? chrome.title : onHome && !chrome ? t('phoneTabs.today') : null
+  if (rootTitle !== null) {
     if (landscape) {
       return (
         <header aria-label={t('globalHeader')} className={cn(bar, 'pl-[max(1rem,var(--safe-left))]')}>
           <div className={COMPACT_TITLE_BOX}>
-            <RootTitle title={chrome.title} compact />
+            <RootTitle title={rootTitle} compact />
           </div>
           {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
           <TrailingSlot />
@@ -212,7 +214,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         className="flex flex-none items-end gap-1 bg-[var(--shell-page-bg)] pb-2 pt-[calc(var(--safe-top)+0.25rem)] pl-[max(1rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]"
       >
         <div className="flex min-w-0 flex-1 flex-col">
-          <RootTitle title={chrome.title} compact={false} />
+          <RootTitle title={rootTitle} compact={false} />
         </div>
       </header>
     )
