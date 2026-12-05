@@ -1,27 +1,33 @@
 /**
- * The classroom list on a phone (/classrooms, #717 spec §5.3): one row per
- * open classroom, grouped by grade, with the class teacher, how many students
- * and today's attendance, tapping through to the classroom. A teacher's own
- * classrooms come first.
+ * Classes on a phone (/classrooms, #717 spec §5.3, #756 §6.2), tapping
+ * through to the classroom. No per-classroom reads (P6): today's counts come
+ * from the one attendance overview read the attendance board uses
+ * (`usePhoneClasses`). The tiles, the list grid and the quick look stay on
+ * larger screens.
  *
- * No per-classroom reads (P6): today's counts come from the one attendance
- * overview read the attendance board uses. The tiles, the list grid and the
- * quick look stay on larger screens.
+ * Upright, by persona (§2 principle 6):
+ * - Admin and principal (board A2): grade sections, not subject classrooms
+ *   (C-2), "Not marked yet" first, then "Marked today · N classes"; each row
+ *   with its class teacher, its students and "Not taken" or "Taken".
+ * - Teacher (board A5): their own classes. "Today" in timetable order, each
+ *   with what it still needs, then "Rest of the week" with its days.
  *
- * Upright it is the one data view (#756 §6.5): search and filters run on the
- * loaded classrooms, so the sheet's count is the rows it then shows. A lead
+ * On its side the phone keeps the classroom list: the teacher's own
+ * classrooms first, then by grade.
+ *
+ * Every view is the one data view (#756 §6.5): search and filters run on the
+ * loaded rows, so the sheet's count is the rows it then shows. A lead
  * filters by Attendance and Grade, a teacher by When and Needs.
  */
-import { useContext, useEffect, useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { ABACContext, useIsSchoolLead } from '@edforge/abac'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { schoolToday } from '@edforge/date-utils'
+import { useIsSchoolLead } from '@edforge/abac'
+import { periodClock } from '@edforge/date-utils'
 import {
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
+  ListRow,
   ListToolbar,
   MobileCardList,
   MobileCardRow,
@@ -31,113 +37,185 @@ import {
   encodeFilters,
   useIsPhonePortrait,
   useListFilters,
+  type FilterGroup,
+  type FilterValue,
 } from '@edforge/ui'
-import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
-import { useAcademicYears } from '../../../hooks/useSchool'
-import { flattenSectionPages, useSections } from '../../../hooks/useSections'
-import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
-import { useAttendanceOverview } from '../../../hooks/useAttendance'
-import { staffKeys } from '../../../hooks/useStaff'
-import { getOwnStaffId } from '../../../services/staff.service'
-import { classLeadGroups, classTeacherGroups, whenItMeets } from '../../../lib/phone-list-filters'
-import type { SectionWave1 } from '../../../types/wave1'
+import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
+import { classLeadGroups, classTeacherGroups, type ClassRowLike } from '../../../lib/phone-list-filters'
+import { classesByDay, type GradeSection } from '../../../lib/grade-sections'
+import { classPill, classesLater, classesToday, clockMinutes } from '../../../lib/teacher-classes'
 import type { ClassroomsModuleSearch } from '../../../lib/school/classrooms-search'
 import { gradeName } from '../curriculum/labels'
+import { className, sectionName } from './class-names'
+import { usePhoneClasses, type PhoneClassRow } from './usePhoneClasses'
 
-interface Row {
-  id: string
-  title: string
-  teacher: string
-  grade: string
-  students: number
-  recorded: number | null
-  meetsToday: boolean
-  meetsLater: boolean
-  mine: boolean
-}
+type MineRow = PhoneClassRow & { letter: string }
 
-function useEveryPage(query: { hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }) {
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+/** "Sun, Tue" in the person's language. */
+function dayNames(days: readonly number[], language: string): string {
+  let format: Intl.DateTimeFormat
+  try {
+    format = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' })
+  } catch {
+    format = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' })
+  }
+  // 1 January 2023 was a Sunday.
+  return days.map((d) => format.format(new Date(Date.UTC(2023, 0, 1 + d)))).join(', ')
 }
 
 export function PhoneClassrooms() {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t, formatNumber, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const router = useRouter()
   const search = useSearch({ strict: false }) as ClassroomsModuleSearch
-  const schoolId = useActiveSchoolId() || ''
   const portrait = useIsPhonePortrait()
-  const lead = useIsSchoolLead(schoolId)
-  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
-  const userId = useContext(ABACContext)?.user?.id
+  const data = usePhoneClasses()
+  const lead = useIsSchoolLead(data.schoolId)
+  const view: 'sections' | 'mine' | 'list' = !portrait ? 'list' : lead ? 'sections' : 'mine'
+  const periods = useSchoolClassPeriods(data.schoolId, view === 'mine')
   const query = search.q ?? ''
+  const n = (v: number) => formatNumber(v)
 
-  const years = useAcademicYears(schoolId)
-  const yearId = (years.data ?? []).find((y) => y.isCurrent)?.yearId ?? ''
-  const sectionsQuery = useSections({ schoolId, filters: { academicYearId: yearId }, limit: 200, enabled: !!yearId })
-  useEveryPage(sectionsQuery)
-  const coursesQuery = useCourses({ schoolId, limit: 100 })
-  useEveryPage(coursesQuery)
-  const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
-  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
-  const staffId = own.data ?? null
-
-  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
-  const rows = useMemo<Row[]>(() => {
-    const courses = new Map(flattenCoursePages(coursesQuery.data).map((c) => [c.courseId, c]))
-    const day = overview.data ? new Map(overview.data.sectionCompletion.sections.map((s) => [s.sectionId, s])) : null
-    return flattenSectionPages(sectionsQuery.data)
-      .filter((s) => s.isActive)
-      .map((s) => ({
-        id: s.sectionId,
-        title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
-        teacher: s.primaryTeacherName ?? '',
-        grade: sortGradeCodes(courses.get(s.courseId ?? '')?.gradeLevels ?? [])[0] ?? '',
-        students: s.currentEnrollment ?? 0,
-        recorded: day ? day.get(s.sectionId)?.recordedCount ?? 0 : null,
-        ...whenItMeets(((s as SectionWave1).meetings ?? []).map((m) => m.dayOfWeek), weekday),
-        mine: !!staffId && (s.primaryTeacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
-      }))
-  }, [sectionsQuery.data, coursesQuery.data, overview.data, staffId, weekday])
-
-  const gradesHere = useMemo(() => sortGradeCodes([...new Set(rows.map((r) => r.grade).filter(Boolean))]), [rows])
-  const groupsDef = useMemo(
-    () => (lead ? classLeadGroups(t, rows, gradesHere, (g) => gradeName(g, t)) : classTeacherGroups(t, rows)),
-    [lead, t, rows, gradesHere],
+  const sectionOf = useMemo(() => new Map(data.sections.flatMap((s) => s.classroomIds.map((id) => [id, s] as const))), [data.sections])
+  const mine = useMemo<MineRow[]>(() => data.rows.filter((r) => r.mine).map((r) => ({ ...r, letter: sectionOf.get(r.id)?.letter ?? '' })), [data.rows, sectionOf])
+  // On its side the list keeps its own reading of today: what meets today, whatever the register policy.
+  const listRows = useMemo(() => data.rows.map(({ due: _due, ...r }) => r), [data.rows])
+  const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows
+  const gradesHere = useMemo(() => sortGradeCodes([...new Set(items.map((r) => r.grade).filter(Boolean))]), [items])
+  const groupsDef = useMemo<FilterGroup<ClassRowLike>[]>(
+    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => gradeName(g, t)) : classTeacherGroups(t, items)),
+    [lead, view, t, items, gradesHere],
   )
   const set = (patch: Partial<ClassroomsModuleSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
   const value = useMemo(() => decodeFilters(search.filters), [search.filters])
   const filters = useListFilters(groupsDef, value, (next) => set({ filters: encodeFilters(next) }))
   const q = query.trim().toLowerCase()
-  const searched = rows.filter((r) => !q || r.title.toLowerCase().includes(q) || r.teacher.toLowerCase().includes(q))
-  const shown = filters.filter(searched)
-  const byTitle = (a: Row, b: Row) => a.title.localeCompare(b.title, undefined, { numeric: true })
-  const groups = (() => {
-    const out: Array<{ key: string; label: string; rows: Row[] }> = []
-    const mine = shown.filter((r) => r.mine).sort(byTitle)
-    if (mine.length > 0) out.push({ key: 'mine', label: t('classrooms.phone.yours'), rows: mine })
-    const rest = shown.filter((r) => !r.mine)
-    const by = new Map<string, Row[]>()
-    for (const r of rest) by.set(r.grade, [...(by.get(r.grade) ?? []), r])
-    const order = sortGradeCodes([...by.keys()].filter(Boolean))
-    if (by.has('')) order.push('')
-    for (const g of order) out.push({ key: g || 'none', label: g ? gradeName(g, t) : t('classrooms.phone.noGrade'), rows: (by.get(g) ?? []).sort(byTitle) })
-    return out
-  })()
+  const hit = (...texts: Array<string | null | undefined>) => !q || texts.some((x) => !!x && x.toLowerCase().includes(q))
 
   const open = (id: string) => {
     const to = { to: '/classrooms/$sectionId', params: { sectionId: id } } as const
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
   }
-  const loading = years.isLoading || sectionsQuery.isLoading
-  const n = (v: number) => formatNumber(v)
-
   const listName = t('phoneLists.classes.list')
+  const studentsLine = (count: number) => t('classrooms.phone.studentsCount', { count, value: n(count) })
+  const notTakenPill = { tone: 'warning', label: t('phoneLists.classes.notTaken') } as const
+  const takenPill = { tone: 'success', label: t('phoneLists.classes.taken') } as const
+
+  let body: ReactNode = null
+  let countDraft: (draft: Readonly<FilterValue>) => number
+
+  if (view === 'sections') {
+    const searched = data.sections.filter((s) => hit(sectionName(s, t, n), ...s.teachers))
+    const shown = filters.filter(searched)
+    countDraft = (draft) => filters.filter(searched, draft).length
+    const day = classesByDay(shown)
+    const row = (s: GradeSection) => (
+      <ListRow
+        key={s.key}
+        title={sectionName(s, t, n)}
+        subtitle={[s.classTeacher ? t('phoneLists.classes.classTeacher', { name: s.classTeacher }) : '', studentsLine(s.students)].filter(Boolean).join(' · ')}
+        status={s.today === 'notTaken' ? notTakenPill : s.today === 'taken' ? takenPill : undefined}
+        accessory="none"
+        {...open(s.openId)}
+      />
+    )
+    if (shown.length > 0) {
+      body =
+        data.dayKnown && data.schoolDay ? (
+          <>
+            {day.notMarked.length > 0 && <GroupedList header={t('phoneLists.classes.notMarkedYet')}>{day.notMarked.map(row)}</GroupedList>}
+            {day.marked.length > 0 && <GroupedList header={t('phoneLists.classes.markedToday', { count: day.marked.length, value: n(day.marked.length) })}>{day.marked.map(row)}</GroupedList>}
+            {day.other.length > 0 && <GroupedList header={t('phoneLists.classes.notToday')}>{day.other.map(row)}</GroupedList>}
+          </>
+        ) : (
+          <GroupedList aria-label={t('phoneLists.classes.all')}>{shown.map(row)}</GroupedList>
+        )
+    }
+  } else if (view === 'mine') {
+    const searched = mine.filter((r) => hit(className(r, t, n), r.title, r.teacher))
+    const shown = filters.filter(searched)
+    countDraft = (draft) => filters.filter(searched, draft).length
+    const now = clockMinutes(data.timeZone)
+    const today = classesToday(shown, periods.data?.items ?? [], data.weekday)
+    const later = classesLater(shown)
+    const classTeacher = (r: MineRow) => (!!data.staffId && sectionOf.get(r.id)?.classTeacherId === data.staffId ? t('phoneLists.classes.youClassTeacher') : '')
+    const room = (r: MineRow) => (r.room ? t('phoneLists.classes.room', { room: r.room }) : '')
+    if (shown.length > 0) {
+      body = (
+        <>
+          {today.length > 0 && (
+            <GroupedList header={t('phoneLists.classes.today')}>
+              {today.map(({ row: r, start }) => {
+                const pill = classPill(r, start, now)
+                return (
+                  <ListRow
+                    key={r.id}
+                    title={className(r, t, n)}
+                    subtitle={[start ? periodClock(start) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
+                    status={pill === 'taken' ? takenPill : pill === 'notTaken' ? notTakenPill : undefined}
+                    accessory="none"
+                    {...open(r.id)}
+                  />
+                )
+              })}
+            </GroupedList>
+          )}
+          {later.length > 0 && (
+            <GroupedList header={t('phoneLists.classes.restOfWeek')}>
+              {later.map((r) => (
+                <ListRow
+                  key={r.id}
+                  title={className(r, t, n)}
+                  subtitle={[dayNames(r.days, i18n.language), room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
+                  accessory="none"
+                  {...open(r.id)}
+                />
+              ))}
+            </GroupedList>
+          )}
+        </>
+      )
+    }
+  } else {
+    const searched = listRows.filter((r) => hit(r.title, r.teacher))
+    const shown = filters.filter(searched)
+    countDraft = (draft) => filters.filter(searched, draft).length
+    const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, undefined, { numeric: true })
+    const groups: Array<{ key: string; label: string; rows: typeof shown }> = []
+    const own = shown.filter((r) => r.mine).sort(byTitle)
+    if (own.length > 0) groups.push({ key: 'mine', label: t('classrooms.phone.yours'), rows: own })
+    const by = new Map<string, typeof shown>()
+    for (const r of shown.filter((x) => !x.mine)) by.set(r.grade, [...(by.get(r.grade) ?? []), r])
+    const order = sortGradeCodes([...by.keys()].filter(Boolean))
+    if (by.has('')) order.push('')
+    for (const g of order) groups.push({ key: g || 'none', label: g ? gradeName(g, t) : t('classrooms.phone.noGrade'), rows: (by.get(g) ?? []).sort(byTitle) })
+    if (shown.length > 0) {
+      body = groups.map((g) => (
+        <GroupedList key={g.key} header={g.label}>
+          {g.rows.map((r) => (
+            <MobileCardRow
+              key={r.id}
+              title={r.title}
+              meta={[r.teacher, studentsLine(r.students)].filter(Boolean).join(' · ')}
+              trailing={
+                // A classroom that does not meet today owes no register, so it is not "Not taken".
+                r.recorded === null || (r.recorded === 0 && !r.meetsToday) ? undefined : r.recorded > 0 ? (
+                  <StatusBadge tone={r.recorded >= r.students ? 'success' : 'warning'}>{t('classrooms.phone.ofMarked', { recorded: n(r.recorded), total: n(r.students) })}</StatusBadge>
+                ) : (
+                  <StatusBadge tone="warning">{t('classrooms.phone.notTakenShort')}</StatusBadge>
+                )
+              }
+              {...open(r.id)}
+            />
+          ))}
+        </GroupedList>
+      ))
+    }
+  }
+
+  const loading = data.loading || (view === 'mine' && data.staffLoading)
 
   return (
     <MobilePageFrame
@@ -157,46 +235,20 @@ export function PhoneClassrooms() {
         />
       }
     >
-      {!loading && rows.length > 0 && shown.length === 0 ? (
+      {!loading && items.length > 0 && body === null ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
-      ) : loading || shown.length === 0 ? (
+      ) : loading || body === null ? (
         <MobileCardList
           items={[]}
           getKey={() => ''}
           renderRow={() => <MobileCardRow title="" />}
           state={loading ? 'loading' : 'empty'}
-          empty={{ title: t('school.gradebook.noClassrooms') }}
+          empty={{ title: view === 'mine' ? t('phoneLists.classes.noneYours') : t('school.gradebook.noClassrooms') }}
         />
       ) : (
-        groups.map((g) => (
-          <GroupedList key={g.key} header={g.label}>
-            {g.rows.map((r) => (
-              <MobileCardRow
-                key={r.id}
-                title={r.title}
-                meta={[r.teacher, t('classrooms.phone.studentsCount', { count: r.students, value: n(r.students) })].filter(Boolean).join(' · ')}
-                trailing={
-                  // A classroom that does not meet today owes no register, so it is not "Not taken".
-                  r.recorded === null || (r.recorded === 0 && !r.meetsToday) ? undefined : r.recorded > 0 ? (
-                    <StatusBadge tone={r.recorded >= r.students ? 'success' : 'warning'}>{t('classrooms.phone.ofMarked', { recorded: n(r.recorded), total: n(r.students) })}</StatusBadge>
-                  ) : (
-                    <StatusBadge tone="warning">{t('classrooms.phone.notTakenShort')}</StatusBadge>
-                  )
-                }
-                {...open(r.id)}
-              />
-            ))}
-          </GroupedList>
-        ))
+        body
       )}
-      <FilterSheet
-        open={filters.open}
-        onClose={filters.closeSheet}
-        sections={filters.sections}
-        value={filters.value}
-        onApply={filters.apply}
-        resultCount={(draft) => filters.filter(searched, draft).length}
-      />
+      <FilterSheet open={filters.open} onClose={filters.closeSheet} sections={filters.sections} value={filters.value} onApply={filters.apply} resultCount={countDraft} />
     </MobilePageFrame>
   )
 }

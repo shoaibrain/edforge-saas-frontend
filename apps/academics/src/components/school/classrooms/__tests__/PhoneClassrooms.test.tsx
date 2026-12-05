@@ -1,12 +1,15 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * Classrooms on a phone: one row per open classroom from the loaded pages and
- * one overview read, and the one data view (#756 §6.5, P4). A lead filters by
+ * Classrooms on a phone on its side: one row per open classroom from the
+ * loaded pages and one overview read, and the one data view (#756 §6.5, P4).
+ * Upright, the rows are grade sections or the teacher's day
+ * (PhoneClassrooms.portrait.test). A lead filters by
  * Attendance and Grade, a teacher by When and Needs; the sheet counts the rows
  * the list then shows (OR within a group, AND across).
  *
  * The school's today is fixed to a Tuesday: Class 5 A meets on Tuesdays, Class
- * 5 B has one period for every day, Class 6 A meets on Thursdays.
+ * 5 B has one period on every school day (Sunday to Friday), Class 6 A meets
+ * on Thursdays, and Class 6 B has no timetable yet.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -14,7 +17,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone } from '../../../../../../../test-utils/phone'
 import { PhoneClassrooms } from '../PhoneClassrooms'
 
 const getSectionRoster = vi.fn()
@@ -38,23 +41,21 @@ vi.mock('../../../../services/academics.service', async () => ({
 }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')) }))
 vi.mock('../../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ isLoading: false, data: [{ yearId: 'y', isCurrent: true }] }) }))
-const page = <T,>(items: T[], key: string) => ({ isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn(), data: { pages: [{ [key]: items }] } })
 vi.mock('../../../../hooks/useSections', () => ({
-  useSections: () =>
-    page(
-      [
-        { sectionId: 'a', sectionName: 'Class 5 A', courseId: 'c5', sectionNumber: 'A', isActive: true, currentEnrollment: 41, primaryTeacherName: 'Teacher One', primaryTeacherId: 'staff-1', meetings: [{ dayOfWeek: 2, classPeriodId: 'p1' }] },
-        { sectionId: 'b', sectionName: 'Class 5 B', courseId: 'c5', sectionNumber: 'B', isActive: true, currentEnrollment: 30, primaryTeacherName: 'Teacher Two', primaryTeacherId: 'staff-me', meetings: [] },
-        { sectionId: 'c', sectionName: 'Class 6 A', courseId: 'c6', sectionNumber: 'A', isActive: true, currentEnrollment: 20, meetings: [{ dayOfWeek: 4, classPeriodId: 'p1' }] },
-      ],
-      'sections',
-    ),
-  flattenSectionPages: (data: { pages: Array<{ sections: unknown[] }> } | undefined) => data?.pages.flatMap((p) => p.sections) ?? [],
+  useAllSchoolSections: () => ({
+    isLoading: false,
+    sections: [
+      { sectionId: 'a', sectionName: 'Class 5 A', courseId: 'c5', sectionNumber: 'A', isActive: true, currentEnrollment: 41, primaryTeacherName: 'Teacher One', primaryTeacherId: 'staff-1', meetings: [{ dayOfWeek: 2, classPeriodId: 'p1' }] },
+      { sectionId: 'b', sectionName: 'Class 5 B', courseId: 'c5', sectionNumber: 'B', isActive: true, currentEnrollment: 30, primaryTeacherName: 'Teacher Two', primaryTeacherId: 'staff-me', meetings: [], classPeriodId: 'p1' },
+      { sectionId: 'c', sectionName: 'Class 6 A', courseId: 'c6', sectionNumber: 'A', isActive: true, currentEnrollment: 20, meetings: [{ dayOfWeek: 4, classPeriodId: 'p1' }] },
+      { sectionId: 'd', sectionName: 'Class 6 B', courseId: 'c6', sectionNumber: 'B', isActive: true, currentEnrollment: 22, meetings: [] },
+    ],
+  }),
 }))
 vi.mock('../../../../hooks/useCourses', () => ({
-  useCourses: () => page([{ courseId: 'c5', gradeLevels: ['5'] }, { courseId: 'c6', gradeLevels: ['6'] }], 'courses'),
-  flattenCoursePages: (data: { pages: Array<{ courses: unknown[] }> } | undefined) => data?.pages.flatMap((p) => p.courses) ?? [],
+  useAllSchoolCourses: () => ({ isLoading: false, courses: [{ courseId: 'c5', gradeLevels: ['5'] }, { courseId: 'c6', gradeLevels: ['6'] }] }),
 }))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], hours: null, isLoading: false }) }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
     data: { sectionCompletion: { sections: [{ sectionId: 'a', studentCount: 41, recordedCount: 41 }, { sectionId: 'b', studentCount: 30, recordedCount: 0 }] } },
@@ -78,13 +79,13 @@ const openSheet = async (user: ReturnType<typeof userEvent.setup>) => {
   return screen.findByRole('dialog', { name: 'Filters' })
 }
 
-describe('Classrooms on a phone', () => {
+describe('Classrooms on a phone on its side', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
     vi.clearAllMocks()
-    setPhone()
+    setLandscapePhone()
     search = {}
   })
   afterEach(() => resetViewport())
@@ -97,8 +98,10 @@ describe('Classrooms on a phone', () => {
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Teacher One · 41 students')).toBeInTheDocument()
     expect(within(five).getByText('41 of 41')).toBeInTheDocument()
-    // Class 6 A does not meet today: it owes no register.
-    expect(within(screen.getByRole('region', { name: 'Grade 6' })).queryByText('Not taken')).not.toBeInTheDocument()
+    // Class 6 A does not meet today, and Class 6 B has no timetable: neither owes a register.
+    const six = screen.getByRole('region', { name: 'Grade 6' })
+    expect(within(six).getByText('Class 6 B')).toBeInTheDocument()
+    expect(within(six).queryByText('Not taken')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Class 6 A/ })).toHaveAttribute('href', '/academics/classrooms/c')
     expect(screen.getByPlaceholderText('Search classes')).toBeInTheDocument()
     expect(getSectionRoster).not.toHaveBeenCalled()
@@ -115,7 +118,7 @@ describe('Classrooms on a phone', () => {
     expect(attendance.map((c) => c.textContent)).toEqual(['Not taken', 'Taken'])
     const grade = within(within(sheet).getByRole('group', { name: 'Grade' })).getAllByRole('checkbox')
     expect(grade.map((c) => c.textContent)).toEqual(['Grade 5', 'Grade 6'])
-    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeInTheDocument()
     await user.click(attendance[0])
     expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
     await user.click(within(sheet).getByRole('checkbox', { name: 'Taken' }))

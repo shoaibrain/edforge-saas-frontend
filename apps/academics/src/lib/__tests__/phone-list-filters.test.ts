@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
 import type { ExamResponseDto } from '@aibrains/shared-types'
-import { classLeadGroups, classTeacherGroups, examGroups, studentGroups, studentServerFilters, whenItMeets, type ClassRowLike } from '../phone-list-filters'
+import { classLeadGroups, classTeacherGroups, examGroups, legacyStudentStatus, studentGroups, studentServerFilters, timetableDays, whenItMeets, type ClassRowLike } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const label = (g: string) => `Grade ${g}`
@@ -16,11 +16,25 @@ const run = <T,>(rows: T[], groups: FilterGroup<T>[], value: FilterValue) => app
 describe('Students', () => {
   it('offers Class by the school’s grades, one at a time, and sends it as the server’s gradeLevel', () => {
     const groups = studentGroups(t, ['5', '6', '7'], label)
-    expect(ids(groups)).toEqual([['class', ['5', '6', '7']]])
-    expect(filterSections(groups)[0].type).toBe('single')
-    expect(studentServerFilters({ class: '6' })).toEqual({ gradeLevel: '6' })
-    expect(studentServerFilters({ class: ['7'] })).toEqual({ gradeLevel: '7' })
-    expect(studentServerFilters({})).toEqual({})
+    expect(ids(groups)).toEqual([
+      ['class', ['5', '6', '7']],
+      ['status', ['suspended', 'all']],
+    ])
+    expect(filterSections(groups).map((g) => g.type)).toEqual(['single', 'single'])
+    expect(studentServerFilters({ class: '6' })).toEqual({ gradeLevel: '6', status: 'active' })
+    expect(studentServerFilters({ class: ['7'] })).toEqual({ gradeLevel: '7', status: 'active' })
+  })
+
+  it('lists active students by default, and suspended or every student when Status says so', () => {
+    expect(studentServerFilters({})).toEqual({ status: 'active' })
+    expect(studentServerFilters({ status: 'suspended' })).toEqual({ status: 'suspended' })
+    expect(studentServerFilters({ status: 'all', class: '5' })).toEqual({ gradeLevel: '5' })
+    // An old ?status= link: what the phone can show is kept, the rest is the default.
+    expect(legacyStudentStatus('suspended')).toBe('suspended')
+    expect(legacyStudentStatus('all')).toBe('all')
+    expect(legacyStudentStatus('active')).toBeUndefined()
+    expect(legacyStudentStatus('left')).toBeUndefined()
+    expect(legacyStudentStatus(undefined)).toBeUndefined()
   })
 })
 
@@ -40,6 +54,9 @@ describe('Classes', () => {
     expect(run(rows, groups, { attendance: ['not', 'taken'] })).toHaveLength(3)
     expect(run(rows, groups, { attendance: ['taken'], grade: ['6'] })).toEqual([rows[3]])
     expect(run(rows, groups, { grade: ['5', '6'] })).toHaveLength(4)
+    // Meets today but not due under the school's register policy: not "Not taken" either.
+    const subject = { ...row('5', 0), due: false }
+    expect(run([subject], classLeadGroups(t, [subject], ['5'], label), { attendance: ['not'] })).toEqual([])
   })
 
   it('leaves out what it cannot know: no Attendance before the day’s overview, no Grade with one grade', () => {
@@ -59,14 +76,26 @@ describe('Classes', () => {
     expect(run(mine, groups, { when: ['today', 'week'], needs: ['attendance'] })).toEqual([mine[0]])
   })
 
-  it('reads When from the timetable days; a classroom with one period for every day meets every day', () => {
+  it('reads When from the timetable days', () => {
     // Tuesday (2).
     expect(whenItMeets([2, 4], 2)).toEqual({ meetsToday: true, meetsLater: true })
     expect(whenItMeets([1, 2], 2)).toEqual({ meetsToday: true, meetsLater: false })
     expect(whenItMeets([0, 5], 2)).toEqual({ meetsToday: false, meetsLater: true })
-    expect(whenItMeets([], 2)).toEqual({ meetsToday: true, meetsLater: true })
-    // Saturday ends the week.
-    expect(whenItMeets([], 6)).toEqual({ meetsToday: true, meetsLater: false })
+  })
+
+  it('meets on the school days with one period and no days, and on no day with neither', () => {
+    const SUN_TO_FRI = [0, 1, 2, 3, 4, 5]
+    expect(timetableDays({ meetings: [{ dayOfWeek: 4 }, { dayOfWeek: 2 }, { dayOfWeek: 4 }], classPeriodId: 'p1' }, SUN_TO_FRI)).toEqual([2, 4])
+    expect(timetableDays({ meetings: [], classPeriodId: 'p1' }, SUN_TO_FRI)).toEqual(SUN_TO_FRI)
+    expect(timetableDays({ meetings: [] }, SUN_TO_FRI)).toEqual([])
+    // One period, no days: not on Saturday, the school's day off.
+    expect(whenItMeets(timetableDays({ classPeriodId: 'p1' }, SUN_TO_FRI), 6)).toEqual({ meetsToday: false, meetsLater: false })
+    // Unset: never Today, so never "Not taken", and not the rest of the week.
+    const unset = { grade: '5', recorded: 0, ...whenItMeets(timetableDays({ meetings: [] }, SUN_TO_FRI), 2) }
+    expect(unset).toMatchObject({ meetsToday: false, meetsLater: false })
+    const groups = classTeacherGroups(t, [unset])
+    expect(run([unset], groups, { needs: ['attendance'] })).toEqual([])
+    expect(run([unset], groups, { when: ['today', 'week'] })).toEqual([])
   })
 })
 

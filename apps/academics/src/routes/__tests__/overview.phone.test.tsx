@@ -1,8 +1,8 @@
 /**
- * Academics on a phone (T3, T3b, #717 B5): the year strip and the phase card
- * first (teaching: attendance by grade, the lowest named, a grade not taken
- * yet says so), the sections, and the Arrange screen with its toggle. Upright,
- * the title stands alone (#759): Edit lives in the landscape bar only.
+ * Academics on a phone on its side (T3, T3b, #717 B5): the year strip and the
+ * phase card first (teaching: attendance by grade, the lowest named, a grade
+ * not taken yet says so), the sections, and the Arrange screen with its
+ * toggle. Upright the overview is the tiles (A1, PortraitOverview.test).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -27,9 +27,9 @@ vi.mock('../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: v
 import { Overview } from '../overview'
 
 const realMatchMedia = window.matchMedia
-function setPhone() {
+function setLandscapePhone() {
   window.matchMedia = vi.fn((query: string) => ({
-    matches: query.includes('max-width: 767px'),
+    matches: query.includes('max-width: 767px') || query.includes('orientation: landscape'),
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -59,7 +59,7 @@ const overview = {
 }
 
 beforeEach(() => {
-  setPhone()
+  setLandscapePhone()
   localStorage.clear()
   search.current = {}
   navigate.mockReset()
@@ -79,7 +79,7 @@ afterEach(() => {
   window.matchMedia = realMatchMedia
 })
 
-describe('Academics on a phone (T3)', () => {
+describe('Academics on a phone on its side (T3)', () => {
   it('leads with attendance by grade, names the lowest, and says when a grade is not taken yet', async () => {
     renderAs()
     // The shell's root header draws the title as the h1 (#756 §5); the frame publishes it.
@@ -92,10 +92,7 @@ describe('Academics on a phone (T3)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('upright the title stands alone, with no Edit beside it (#759); Arrange opens from its address, the follow switch on', async () => {
-    renderAs()
-    expect(await screen.findByRole('region', { name: 'The school year' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  it('Arrange opens from its address, the follow switch on', async () => {
     search.current = { arrange: true }
     renderAs()
     expect(await screen.findByRole('heading', { level: 1, name: 'Arrange Academics' })).toBeInTheDocument()

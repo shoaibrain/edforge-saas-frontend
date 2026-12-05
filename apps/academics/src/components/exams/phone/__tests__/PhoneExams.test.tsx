@@ -3,13 +3,14 @@
  * Exams on a phone, the one data view (#756 §6.5, P4): search by name, Stage
  * (Ready to publish, Entering marks, Published) and Grade on the year's loaded
  * exams; the sheet counts the rows the list then shows; the desktop's own
- * grade and type parameters narrow nothing without a chip.
+ * grade and type parameters narrow nothing without a chip. Upright the year
+ * is listed by stage with one status per row (board A3, E-2).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
 import { PhoneExams } from '../PhoneExams'
 
 const navigate = vi.fn()
@@ -23,13 +24,13 @@ vi.mock('../../../../hooks/useExamsContext', () => ({
     year: { yearId: 'y1' },
     yearLoading: false,
     academicYearId: 'y1',
-    terms: [],
+    terms: [{ id: 't1', name: 'Term 1', startDate: '2026-10-01', endDate: '2026-12-30' }],
     perms: { view: true, viewCards: false },
     gradeOrder: ['8', '9', '10'],
     gradeLabel: (g: string) => `Grade ${g}`,
   }),
 }))
-const exam = (examId: string, examName: string, status: string, gradeLevels: string[]) => ({
+const exam = (examId: string, examName: string, status: string, gradeLevels: string[], extra: object = {}) => ({
   examId,
   examName,
   status,
@@ -37,14 +38,17 @@ const exam = (examId: string, examName: string, status: string, gradeLevels: str
   examType: 'terminal',
   startDate: '2026-11-01',
   endDate: '2026-11-05',
+  termId: 't1',
+  ...extra,
 })
 const EXAMS = [
-  exam('e1', 'First Terminal', 'closed', ['8']),
+  exam('e1', 'First Terminal', 'closed', ['8'], { resultGenerationStatus: 'generated' }),
   exam('e2', 'Second Terminal', 'in_progress', ['8', '9']),
   exam('e3', 'Unit Test', 'published', ['10']),
   exam('e4', 'Final', 'scheduled', ['9']),
 ]
-vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: { items: EXAMS, complete: true }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }))
+let items = EXAMS
+vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: { items, complete: true }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }))
 vi.mock('../../../../hooks/useExamCourses', () => ({ useExamCoursesFor: () => ({ byExam: new Map(), isLoading: false }) }))
 vi.mock('../../../../hooks/useResultCards', () => ({ useDraftCardCounts: () => new Map() }))
 
@@ -58,6 +62,7 @@ describe('Exams on a phone', () => {
     vi.clearAllMocks()
     setPhone()
     search = {}
+    items = EXAMS
   })
   afterEach(() => resetViewport())
 
@@ -86,12 +91,48 @@ describe('Exams on a phone', () => {
   it('shows only the rows that pass, with a chip for each filter, and ignores the desktop’s hidden grade', () => {
     search = { filters: 'stage:published,marking', grade: '8' }
     render(<PhoneExams />)
-    expect(screen.getByText('Second Terminal')).toBeInTheDocument()
-    expect(screen.getByText('Unit Test')).toBeInTheDocument()
-    expect(screen.queryByText('First Terminal')).not.toBeInTheDocument()
-    expect(screen.queryByText('Final')).not.toBeInTheDocument()
+    expect(screen.getByText(/^Second Terminal/)).toBeInTheDocument()
+    expect(screen.getByText(/^Unit Test/)).toBeInTheDocument()
+    expect(screen.queryByText(/^First Terminal/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Final/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove filter Entering marks' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove filter Published' })).toBeInTheDocument()
+  })
+
+  it('upright lists the whole year by stage, one status per row, with no term picker (A3)', () => {
+    render(<PhoneExams />)
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Ready to publish', 'Entering marks', 'Coming up', 'Published'])
+    const ready = screen.getByRole('region', { name: 'Ready to publish' })
+    const first = within(ready).getByRole('link', { name: /First Terminal · Grade 8/ })
+    expect(first).toHaveTextContent('Results ready')
+    expect(within(first).getByText('Publish')).toBeInTheDocument()
+    const marking = within(screen.getByRole('region', { name: 'Entering marks' })).getByRole('link', { name: /Second Terminal · Grades 8, 9/ })
+    // Its dates, and no status word: the section is the status.
+    expect(marking).not.toHaveTextContent('In progress')
+    expect(within(within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Unit Test · Grade 10/ })).queryByText('Publish')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Term/ })).not.toBeInTheDocument()
+  })
+
+  it('names an exam every grade sits, or one that names no grade, for all grades', () => {
+    items = [exam('e5', 'Term 2 exam', 'published', ['10', '8', '9']), exam('e6', 'Term 1 exam', 'published', [], { endDate: '2026-10-05' })]
+    render(<PhoneExams />)
+    expect(screen.getByRole('link', { name: /^Term 2 exam · all grades/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Term 1 exam · all grades/ })).toBeInTheDocument()
+  })
+
+  it('says a closed exam whose results did not build needs them built, with no Publish', () => {
+    items = [exam('e7', 'Mid Term', 'closed', ['9'], { resultGenerationStatus: 'failed' })]
+    render(<PhoneExams />)
+    const row = within(screen.getByRole('region', { name: 'Ready to publish' })).getByRole('link', { name: /Mid Term · Grade 9/ })
+    expect(within(row).queryByText('Publish')).not.toBeInTheDocument()
+    expect(row).not.toHaveTextContent('Results ready')
+  })
+
+  it('on its side keeps the term picker and the status word on each row', () => {
+    setLandscapePhone()
+    render(<PhoneExams />)
+    expect(screen.getByRole('button', { name: /Term/ })).toBeInTheDocument()
+    expect(screen.getByText('In progress')).toBeInTheDocument()
   })
 
   it('says so when search and filters leave nothing, and Clear filters clears both', async () => {

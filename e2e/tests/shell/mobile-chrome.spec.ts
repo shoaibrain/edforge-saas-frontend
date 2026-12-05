@@ -82,20 +82,21 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(sheet).toHaveCount(0)
   })
 
-  test('a module tab opens the module; its title lists the sections @phone', async ({ page }) => {
+  test('a module tab opens the module; the dock (upright) or the title (on its side) lists the sections @phone', async ({ page }) => {
     await page.goto('/home')
     await tabBar(page).getByRole('link', { name: /^Finance/ }).click()
     await expect(page).toHaveURL(/\/finance/)
     if (isLandscape(page)) {
       await expect(tabBar(page).getByRole('link', { name: 'Finance' })).toHaveAttribute('aria-current', 'page')
+      await page.getByRole('button', { name: /^Finance sections/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Finance' })).toBeVisible()
     } else {
-      // Upright, the module's own places take the dock, behind the lead circle back to Today.
+      // Upright, the module's own places take the dock, behind the lead circle back to Today; the title opens nothing (SH-4).
       const dock = page.getByRole('navigation', { name: 'Finance sections' })
       await expect(dock.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
       await expect(page.getByRole('button', { name: /^Back to Today/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Finance sections/ })).toHaveCount(0)
     }
-    await page.getByRole('button', { name: /^Finance sections/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Finance' })).toBeVisible()
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {

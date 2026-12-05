@@ -1719,6 +1719,27 @@
         "comesBack": "Comes back by itself when its time comes",
         "yours": "This layout is yours. Other staff keep their own, and Reset puts the school-year order back.",
         "reset": "Reset"
+      },
+      "portrait": {
+        "title": "Academics",
+        "students": "Students",
+        "classes": "Classes",
+        "exams": "Exams",
+        "curriculum": "Curriculum",
+        "notMarked": "{{value}} not marked today",
+        "allMarked": "All marked today",
+        "resultsReady_one": "result ready to publish",
+        "resultsReady_other": "results ready to publish",
+        "courses_one": "course",
+        "courses_other": "courses",
+        "coursesToCheck_one": "course · {{value}} to check",
+        "coursesToCheck_other": "courses · {{value}} to check",
+        "byGrade": "Attendance by grade",
+        "notTaken": "Not taken",
+        "rate": "{{value}}%",
+        "gradeRate": "{{grade}}: {{rate}}% present",
+        "gradeNotTaken": "{{grade}}: attendance not taken",
+        "setup": "School year, periods, grades and rooms are set up in Settings"
       }
     }
   },
@@ -7048,7 +7069,12 @@
   "phoneLists": {
     "students": {
       "list": "students",
-      "class": "Class"
+      "class": "Class",
+      "youClassTeacher": "{{name}} · you are the class teacher",
+      "roll": "Roll {{value}}",
+      "absentToday": "Absent today",
+      "status": "Status",
+      "noneYours": "No students in your classes yet."
     },
     "classes": {
       "list": "classes",
@@ -7060,7 +7086,19 @@
       "today": "Today",
       "restOfWeek": "Rest of the week",
       "needs": "Needs",
-      "attendanceNotTaken": "Attendance not taken"
+      "attendanceNotTaken": "Attendance not taken",
+      "notMarkedYet": "Not marked yet",
+      "markedToday_one": "Marked today · {{value}} class",
+      "markedToday_other": "Marked today · {{value}} classes",
+      "all": "Classes",
+      "classTeacher": "Class teacher {{name}}",
+      "section": "{{grade}} {{letter}}",
+      "classOf": "Class {{name}}",
+      "withSubject": "{{name}} · {{subject}}",
+      "room": "Room {{room}}",
+      "youClassTeacher": "class teacher",
+      "noneYours": "You have no classes this year.",
+      "notToday": "Not meeting today"
     },
     "exams": {
       "list": "exams",
@@ -7068,7 +7106,25 @@
       "ready": "Ready to publish",
       "marking": "Entering marks",
       "published": "Published",
-      "grade": "Grade"
+      "grade": "Grade",
+      "coming": "Coming up",
+      "resultsReady": "Results ready",
+      "resultsPending": "Results not built yet",
+      "publish": "Publish",
+      "title": "{{name}} · {{grades}}",
+      "grades": "Grades {{grades}}",
+      "allGrades": "all grades"
+    },
+    "curriculum": {
+      "list": "courses",
+      "search": "Search courses",
+      "grades": "Grades {{grades}}",
+      "check": {
+        "no_subject": "No subject",
+        "outside_grades": "Grades outside school",
+        "duplicate": "Possible duplicate",
+        "test": "Looks like a test"
+      }
     }
   }
 }

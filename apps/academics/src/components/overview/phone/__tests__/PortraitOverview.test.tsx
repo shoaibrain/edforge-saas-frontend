@@ -1,0 +1,164 @@
+/// <reference types="@testing-library/jest-dom" />
+/**
+ * Academics on an upright phone (board A1): four tiles that open their
+ * places, "Attendance by grade" with a share present over the students marked
+ * and "Not taken" (never 0 %) for a grade with no marks, and the setup row
+ * that opens the account sheet. A figure not read yet shows no zero.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import type { GradeSection } from '../../../../lib/grade-sections'
+import { PortraitOverview } from '../PortraitOverview'
+
+const navigate = vi.fn()
+const openAccountSheet = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useRouter: () => ({ buildLocation: (o: { to: string }) => ({ publicHref: `/academics${o.to}` }) }),
+}))
+vi.mock('@edforge/config/account-sheet', () => ({ openAccountSheet }))
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<object>('@edforge/abac')),
+  usePermission: () => true,
+  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true }),
+}))
+
+const section = (over: Partial<GradeSection> & { key: string; grade: string }): GradeSection => ({
+  letter: 'A',
+  openId: over.key,
+  classTeacher: null,
+  classTeacherId: null,
+  teachers: [],
+  classroomIds: [over.key],
+  students: 30,
+  recorded: 30,
+  meetsToday: true,
+  due: true,
+  meetsLater: true,
+  today: 'taken',
+  ...over,
+})
+const classes = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+vi.mock('../../../school/classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => classes.current }))
+const overview = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => overview.current }))
+const exams = vi.hoisted(() => ({ current: undefined as unknown }))
+vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: exams.current }) }))
+vi.mock('../../../../hooks/useCourses', () => ({
+  useAllSchoolCourses: () => ({
+    isLoading: false,
+    courses: [
+      { courseId: 'm7', courseName: 'Mathematics 7', academicSubject: 'mathematics', gradeLevels: ['7'], isActive: true },
+      { courseId: 's7', courseName: 'Science 7', academicSubject: 'science', gradeLevels: ['7'], isActive: true },
+      // No subject: one to check.
+      { courseId: 'x', courseName: 'Club', gradeLevels: ['7'], isActive: true },
+      { courseId: 'old', courseName: 'Old course', academicSubject: 'science', gradeLevels: ['7'], isActive: false },
+    ],
+  }),
+}))
+vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ isLoading: false, options: [{ value: '7', label: 'Grade 7' }] }) }))
+
+const READY = [
+  section({ key: '6|A', grade: '6' }),
+  section({ key: '6|B', grade: '6', letter: 'B', recorded: 0, today: 'notTaken' }),
+  section({ key: '9|A', grade: '9', recorded: 0, today: 'notTaken' }),
+  section({ key: 'NUR|A', grade: 'NUR' }),
+]
+const baseClasses = {
+  schoolId: 'school-1',
+  yearId: 'y1',
+  sections: READY,
+  dayKnown: true,
+  schoolDay: true,
+  byGrade: {
+    NUR: { total: 20, present: 19, absent: 1, rate: 95 },
+    '6': { total: 70, present: 25, absent: 5, rate: 36 },
+    '9': { total: 33, present: 0, absent: 0, rate: 0 },
+  },
+  loading: false,
+  yearsLoading: false,
+  hasYear: true,
+}
+
+describe('Academics overview on an upright phone (A1)', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setPhone()
+    classes.current = baseClasses
+    overview.current = { totalEnrolled: 610, enrollmentByGradeLevel: { NUR: 20, '6': 70, '9': 33, '10': 40 } }
+    exams.current = {
+      items: [
+        { examId: 'e1', status: 'closed', resultGenerationStatus: 'generated' },
+        { examId: 'e2', status: 'closed', resultGenerationStatus: 'generated' },
+        { examId: 'e3', status: 'closed', resultGenerationStatus: 'failed' },
+        { examId: 'e4', status: 'published', resultGenerationStatus: 'generated' },
+      ],
+    }
+  })
+  afterEach(() => resetViewport())
+
+  it('shows four tiles that open their places, with what each needs', () => {
+    render(<PortraitOverview />)
+    const students = screen.getByRole('link', { name: /Students/ })
+    expect(students).toHaveAttribute('href', '/academics/students')
+    expect(within(students).getByText('610')).toBeInTheDocument()
+    const classesTile = screen.getByRole('link', { name: /Classes/ })
+    expect(classesTile).toHaveAttribute('href', '/academics/classrooms')
+    // Grade sections, not subject classrooms.
+    expect(within(classesTile).getByText('4')).toBeInTheDocument()
+    expect(within(classesTile).getByText('2 not marked today')).toBeInTheDocument()
+    const examsTile = screen.getByRole('link', { name: /Exams/ })
+    expect(within(examsTile).getByText('2')).toBeInTheDocument()
+    expect(within(examsTile).getByText('results ready to publish')).toBeInTheDocument()
+    const curriculum = screen.getByRole('link', { name: /Curriculum/ })
+    expect(curriculum).toHaveAttribute('href', '/academics/curriculum')
+    expect(within(curriculum).getByText('3')).toBeInTheDocument()
+    expect(within(curriculum).getByText('courses · 1 to check')).toBeInTheDocument()
+  })
+
+  it('reads attendance by grade over the students marked, and "Not taken" where a grade has no marks', () => {
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Nursery: 95% present',
+      // 25 of the 30 marked, not of the 70 enrolled.
+      'Grade 6: 83% present',
+      'Grade 9: attendance not taken',
+      'Grade 10: attendance not taken',
+    ])
+    expect(within(list).queryByText('0%')).not.toBeInTheDocument()
+    expect(within(list).getAllByText('Not taken')).toHaveLength(2)
+  })
+
+  it('says nothing it does not know: no figures before the reads, no grades before the day', () => {
+    classes.current = { ...baseClasses, dayKnown: false, loading: true, byGrade: undefined }
+    overview.current = { totalEnrolled: null, enrollmentByGradeLevel: null }
+    exams.current = undefined
+    render(<PortraitOverview />)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Attendance by grade' })).not.toBeInTheDocument()
+  })
+
+  it('on a day the school is closed, lists no grade as not taken', () => {
+    classes.current = { ...baseClasses, schoolDay: false, byGrade: {}, sections: READY.map((s) => ({ ...s, recorded: 0, today: null })) }
+    render(<PortraitOverview />)
+    expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
+    expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+  })
+
+  it('opens the account sheet from the setup row', async () => {
+    const user = userEvent.setup()
+    render(<PortraitOverview />)
+    await user.click(screen.getByRole('button', { name: 'School year, periods, grades and rooms are set up in Settings' }))
+    expect(openAccountSheet).toHaveBeenCalledTimes(1)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+})

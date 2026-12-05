@@ -1,0 +1,181 @@
+/**
+ * Academics on an upright phone (/academics, #756 §6.2, board A1): the large
+ * title, a 2 × 2 grid of tiles that each open their place (Students, Classes,
+ * Exams, Curriculum), "Attendance by grade", and the tertiary row that opens
+ * the account sheet, where the school year, periods, grades and rooms are set
+ * up. No greeting, slab or month strip (A-2, A-3). A phone on its side keeps
+ * the school-year overview (`PhoneOverview`).
+ *
+ * Reads, all shared with the places the tiles open and seeded from Today's
+ * reads where the shell made them: the year's classrooms and courses, the
+ * day's attendance overview (`usePhoneClasses`); the dashboard overview's
+ * enrolment; the year's exams; the school's grades. Each figure shows only
+ * what its read returns: no zero stands in for a figure not yet known.
+ */
+import { useMemo, type ReactNode } from 'react'
+import { useNavigate, useRouter } from '@tanstack/react-router'
+import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, Presentation, SlidersHorizontal } from 'lucide-react'
+import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { openAccountSheet } from '@edforge/config/account-sheet'
+import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, Pressable } from '@edforge/ui'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
+import { useYearExams } from '../../../hooks/useExams'
+import { useAllSchoolCourses } from '../../../hooks/useCourses'
+import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { sortGradeCodes } from '../../../schemas/course.form'
+import { courseFacts } from '../../../lib/school/curriculum'
+import { LOW_GRADE_RATE, attendanceByGrade, classesByDay, type GradeDay } from '../../../lib/grade-sections'
+import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
+import { gradeName } from '../../school/curriculum/labels'
+
+/** A figure still being read: a quiet bar, never a zero. */
+function Pending() {
+  return <span aria-hidden="true" className="inline-block h-6 w-12 rounded-md bg-[rgb(var(--track))] align-middle" />
+}
+
+export function PortraitOverview() {
+  const { t, formatNumber } = useAcademicsI18n()
+  const navigate = useNavigate()
+  const router = useRouter()
+  const k = (key: string, o?: Record<string, unknown>) => t(`moduleOverview.phone.portrait.${key}`, o)
+  const link = (to: string) => ({ href: router.buildLocation({ to } as never).publicHref, onPress: () => void navigate({ to } as never) })
+
+  const classes = usePhoneClasses()
+  const { schoolId, yearId } = classes
+  const canStudents = usePermission('view', 'students', schoolId || undefined)
+  const canExams = usePermission('view', 'exams', schoolId || undefined)
+  const coursePerms = useResourcePermissions('courses')
+  const overview = useAcademicsOverview(schoolId || null, yearId || undefined)
+  const exams = useYearExams(schoolId, yearId, canExams && !!yearId)
+  const courses = useAllSchoolCourses(schoolId)
+  const schoolGrades = useSchoolEnabledGradeOptions(schoolId || null)
+
+  const curriculum = useMemo(() => {
+    if (courses.isLoading || schoolGrades.isLoading) return null
+    const active = courseFacts(courses.courses, schoolGrades.options.map((o) => o.value)).filter((f) => f.course.isActive !== false)
+    return { courses: active.length, toCheck: active.filter((f) => f.checks.length > 0).length }
+  }, [courses.courses, courses.isLoading, schoolGrades.options, schoolGrades.isLoading])
+
+  const ready = useMemo(() => (exams.data ? exams.data.items.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').length : null), [exams.data])
+
+  const byGrade: GradeDay[] = useMemo(() => {
+    if (!classes.dayKnown) return []
+    const enrolled = overview.enrollmentByGradeLevel
+    const codes = sortGradeCodes([...new Set([...Object.keys(enrolled ?? {}), ...Object.keys(classes.byGrade ?? {})])])
+    return attendanceByGrade({ grades: codes, enrolled, byGrade: classes.byGrade, sections: classes.sections, schoolDay: classes.schoolDay })
+  }, [classes.dayKnown, classes.byGrade, classes.sections, classes.schoolDay, overview.enrollmentByGradeLevel])
+
+  if (!classes.yearsLoading && !classes.hasYear) {
+    return (
+      <MobilePageFrame title={k('title')} chrome="root" titleDisplay="hidden">
+        <EmptyState size="card" title={t('moduleOverview.phone.noYear')} />
+      </MobilePageFrame>
+    )
+  }
+
+  const n = (v: number) => formatNumber(v)
+  const notMarked = classes.dayKnown ? classesByDay(classes.sections).notMarked.length : null
+  const classesNote: { note?: ReactNode; tone?: 'warning' } =
+    notMarked === null || !classes.schoolDay || classes.sections.length === 0
+      ? {}
+      : notMarked > 0
+        ? { note: k('notMarked', { value: n(notMarked) }), tone: 'warning' }
+        : { note: k('allMarked') }
+
+  return (
+    <MobilePageFrame title={k('title')} chrome="root" titleDisplay="hidden">
+      <div className="grid grid-cols-2 gap-3 px-4 pt-1">
+        {canStudents && (
+          <OverviewTile
+            tone="violet"
+            icon={GraduationCap}
+            label={k('students')}
+            figure={overview.totalEnrolled !== null ? n(overview.totalEnrolled) : <Pending />}
+            {...link('/students')}
+          />
+        )}
+        <OverviewTile
+          tone="teal"
+          icon={Presentation}
+          label={k('classes')}
+          figure={classes.loading ? <Pending /> : n(classes.sections.length)}
+          note={classesNote.note}
+          noteTone={classesNote.tone}
+          {...link('/classrooms')}
+        />
+        {canExams && (
+          <OverviewTile
+            tone="blue"
+            icon={ClipboardCheck}
+            label={k('exams')}
+            figure={ready !== null ? n(ready) : <Pending />}
+            note={ready !== null ? k('resultsReady', { count: ready }) : undefined}
+            noteTone={ready ? 'info' : undefined}
+            {...link('/exams')}
+          />
+        )}
+        <OverviewTile
+          tone="gold"
+          icon={BookOpen}
+          label={k('curriculum')}
+          figure={curriculum ? n(curriculum.courses) : <Pending />}
+          note={curriculum ? (coursePerms.edit && curriculum.toCheck > 0 ? k('coursesToCheck', { count: curriculum.courses, value: n(curriculum.toCheck) }) : k('courses', { count: curriculum.courses })) : undefined}
+          {...link('/curriculum')}
+        />
+      </div>
+
+      {byGrade.length > 0 && (
+        <div className="mt-6">
+          <h2 className="m-0 px-5 pb-2 text-xl font-bold leading-tight text-[rgb(var(--text-primary))]">
+            {k('byGrade')}
+          </h2>
+          <GroupedList aria-label={k('byGrade')}>
+            {byGrade.map((g) => {
+              const label = gradeName(g.grade, t)
+              const rate = g.state === 'rate' ? g.rate : null
+              return (
+                <li
+                  key={g.grade}
+                  aria-label={rate !== null ? k('gradeRate', { grade: label, rate: n(rate) }) : k('gradeNotTaken', { grade: label })}
+                  className="grid min-h-11.5 grid-cols-[6.5rem_minmax(0,1fr)_5.5rem] items-center gap-3 px-3.5 text-phone-body"
+                >
+                  <span aria-hidden="true" className="truncate text-[rgb(var(--text-primary))]">{label}</span>
+                  <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--track))]">
+                    {rate !== null && (
+                      <span
+                        className={`block h-full rounded-full ${rate < LOW_GRADE_RATE ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-teal))]'}`}
+                        style={{ width: `${rate}%` }}
+                      />
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={
+                      rate !== null
+                        ? 'text-end font-semibold tabular-nums text-[rgb(var(--text-primary))]'
+                        : 'text-end text-phone-subhead font-semibold text-[rgb(var(--state-warning-fg))]'
+                    }
+                  >
+                    {rate !== null ? k('rate', { value: n(rate) }) : k('notTaken')}
+                  </span>
+                </li>
+              )
+            })}
+          </GroupedList>
+        </div>
+      )}
+
+      <div className="px-4 pb-4 pt-6">
+        <Pressable
+          onPress={openAccountSheet}
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-[rgb(var(--background-tertiary))] px-3.5 py-2 text-[rgb(var(--text-secondary))]"
+        >
+          <SlidersHorizontal aria-hidden="true" className="h-5 w-5 flex-none" />
+          <span className="min-w-0 flex-1 text-phone-subhead leading-snug">{k('setup')}</span>
+          <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
+        </Pressable>
+      </div>
+    </MobilePageFrame>
+  )
+}

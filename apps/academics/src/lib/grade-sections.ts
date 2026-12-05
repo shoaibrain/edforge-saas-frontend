@@ -1,0 +1,230 @@
+/**
+ * Academics on an upright phone (#756 §6.2, P5): the rules behind the
+ * overview's Classes tile and "Attendance by grade" (A1), and the admin's
+ * Classes list (A2). Pure, so each rule is unit-tested.
+ *
+ * A school's classrooms are subject classrooms ("Science 7B"). The phone
+ * lists grade sections ("7 B") instead (C-2): the classrooms of one grade that
+ * share a section identifier, whatever their subject. A grade section has
+ * marks today as soon as any of its classrooms has: under a once-a-day policy
+ * the first classroom to mark sets the day for its students. Seats are never
+ * summed: a student sits in every subject of their section, so the section
+ * has as many students as its fullest classroom.
+ *
+ * "Not taken" is said only where it is known (A-1, §11): the day's overview
+ * answered, it is a school day, and the section or grade has no marks.
+ */
+
+/** A classroom as the phone's Classes list reads it. */
+export interface ClassroomRow {
+  id: string
+  /** The classroom's own name ("Science 7B"). */
+  title: string
+  /** The course name ("Science"). */
+  subject: string
+  /** The section identifier the school gave it ("7B", "A", "UKG Section B"). */
+  identifier: string
+  /** The course's first grade code ("7"); '' when the course has none. */
+  grade: string
+  /** The teacher of record's name. */
+  teacher: string
+  /** The teacher of record's staff id. */
+  teacherId: string
+  students: number
+  /** Students marked today; null while the day's overview is unknown. */
+  recorded: number | null
+  /** Meets on the school's today, and the school is open. */
+  meetsToday: boolean
+  /** Due to take attendance today: it meets, and the server's register policy expects it. */
+  due: boolean
+  /** Meets on another day of the week. */
+  meetsLater: boolean
+  /** Keeps the school's daily register. */
+  register: boolean
+  /** The person teaches it. */
+  mine: boolean
+}
+
+export type DayState = 'taken' | 'notTaken' | null
+
+export interface GradeSection {
+  key: string
+  /** '' for a classroom whose course has no grade: it stands alone, under its own name. */
+  grade: string
+  letter: string
+  /** Set when the section stands for one classroom with no grade. */
+  title?: string
+  /** The classroom a tap opens: the register classroom, else the one holding today's marks, else the first. */
+  openId: string
+  /**
+   * The class teacher: the register classroom's teacher of record, else the
+   * one teacher who teaches all of its classrooms; null when that is not known.
+   */
+  classTeacher: string | null
+  /** The class teacher's staff id, by the same rule. */
+  classTeacherId: string | null
+  /** Every teacher of its classrooms, for search. */
+  teachers: string[]
+  /** Its classrooms. */
+  classroomIds: string[]
+  students: number
+  /** The most students marked today in any of its classrooms; null while unknown. */
+  recorded: number | null
+  meetsToday: boolean
+  due: boolean
+  meetsLater: boolean
+  today: DayState
+}
+
+const QUOTES = /['"‘’“”`]/g
+const SEPARATORS = /^[\s\-_./:·]+/
+
+/**
+ * The section's letter from a classroom's identifier, without its grade:
+ * "7B" → "B", "UKG Section B" → "B", "5 A" → "A", "A" → "A", "10" → "".
+ * The course name is dropped too when the school wrote it in ("Science 7 A").
+ */
+export function sectionLetter(identifier: string, grade: string, subject = ''): string {
+  let s = identifier.replace(QUOTES, ' ').trim()
+  const strip = (prefix: string) => {
+    if (!prefix || !s.toUpperCase().startsWith(prefix.toUpperCase())) return
+    const rest = s.slice(prefix.length)
+    // "10" is not grade "1" with section "0".
+    if (/\d$/.test(prefix) && /^\d/.test(rest)) return
+    s = rest.replace(SEPARATORS, '')
+  }
+  strip(subject.trim())
+  s = s.replace(/^(grade|class)\b[\s.:-]*/i, '')
+  strip(grade.trim())
+  s = s.replace(/^(section|sec)\b[\s.:-]*/i, '')
+  return s.trim().replace(/\s+/g, ' ').toUpperCase()
+}
+
+/** The day state of a set of classrooms: marks in any → taken; none, and one is due today → not taken. */
+export function dayState(recorded: number | null, due: boolean): DayState {
+  if (recorded === null) return null
+  if (recorded > 0) return 'taken'
+  return due ? 'notTaken' : null
+}
+
+/**
+ * The grade sections of a year's classrooms, in grade order (`gradeRank`),
+ * then by letter. A classroom whose course has no grade stands alone.
+ */
+export function gradeSections(rows: readonly ClassroomRow[], gradeRank: (grade: string) => number): GradeSection[] {
+  const groups = new Map<string, { grade: string; letter: string; rows: ClassroomRow[] }>()
+  for (const r of rows) {
+    const letter = r.grade ? sectionLetter(r.identifier, r.grade, r.subject) : ''
+    const key = r.grade ? `${r.grade}|${letter}` : `?|${r.id}`
+    const group = groups.get(key) ?? { grade: r.grade, letter, rows: [] }
+    group.rows.push(r)
+    groups.set(key, group)
+  }
+  const byTitle = (a: ClassroomRow, b: ClassroomRow) => a.title.localeCompare(b.title, undefined, { numeric: true })
+  const out: GradeSection[] = []
+  for (const [key, g] of groups) {
+    const rows = [...g.rows].sort(byTitle)
+    const known = rows.filter((r) => r.recorded !== null)
+    const recorded = known.length > 0 ? Math.max(...known.map((r) => r.recorded as number)) : null
+    const due = rows.some((r) => r.due)
+    const register = rows.find((r) => r.register)
+    const marked = [...rows].sort((a, b) => (b.recorded ?? 0) - (a.recorded ?? 0))[0]
+    const open = register ?? (marked && (marked.recorded ?? 0) > 0 ? marked : rows[0])
+    const teachers = [...new Set(rows.map((r) => r.teacher).filter(Boolean))]
+    const teacherIds = [...new Set(rows.map((r) => r.teacherId))]
+    const sole = !register && teacherIds.length === 1 && !!teacherIds[0] ? rows[0] : null
+    const lead = register ?? sole
+    out.push({
+      key,
+      grade: g.grade,
+      letter: g.letter,
+      ...(g.grade ? {} : { title: rows[0].title }),
+      openId: open.id,
+      classTeacher: lead?.teacher || null,
+      classTeacherId: lead?.teacherId || null,
+      teachers,
+      classroomIds: rows.map((r) => r.id),
+      students: Math.max(...rows.map((r) => r.students)),
+      recorded,
+      meetsToday: rows.some((r) => r.meetsToday),
+      due,
+      meetsLater: rows.some((r) => r.meetsLater),
+      today: dayState(recorded, due),
+    })
+  }
+  const rank = (s: GradeSection) => (s.grade ? gradeRank(s.grade) : Number.MAX_SAFE_INTEGER)
+  return out.sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      a.grade.localeCompare(b.grade, undefined, { numeric: true }) ||
+      (a.title ?? a.letter).localeCompare(b.title ?? b.letter, undefined, { numeric: true }),
+  )
+}
+
+/** The admin's Classes in two parts (A2): not marked yet first, then marked today; the rest when the day is not known. */
+export function classesByDay(sections: readonly GradeSection[]): { notMarked: GradeSection[]; marked: GradeSection[]; other: GradeSection[] } {
+  return {
+    notMarked: sections.filter((s) => s.today === 'notTaken'),
+    marked: sections.filter((s) => s.today === 'taken'),
+    other: sections.filter((s) => s.today === null),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Attendance by grade (A-1)
+// ---------------------------------------------------------------------------
+
+/** A grade's row in the day's summary (`todaySummary.byGradeLevel`). */
+export interface GradeTally {
+  total: number
+  present: number
+  absent: number
+  rate: number
+}
+
+export type GradeDay =
+  /** Share present among the students marked, a whole percent. */
+  | { grade: string; state: 'rate'; rate: number }
+  /** Known to have no marks today. */
+  | { grade: string; state: 'notTaken' }
+
+/** Gold under this share present (board A1). */
+export const LOW_GRADE_RATE = 88
+
+/**
+ * Each grade's attendance today, in the school's grade order. A grade is
+ * listed when it has students or appears in the day's summary. Its share
+ * present is over the students marked (present and absent), never over
+ * everyone enrolled, so a half-marked grade does not read as poor attendance.
+ * A grade with no present or absent mark, and no grade section with marks,
+ * is "Not taken" on a school day (never 0 %); on a day the school is closed
+ * it is left out. A grade whose sections have marks the summary did not
+ * count by grade is left out too: its figure is not known.
+ */
+export function attendanceByGrade(input: {
+  grades: readonly string[]
+  enrolled: Readonly<Record<string, number>> | null
+  byGrade: Readonly<Record<string, GradeTally>> | undefined
+  sections: readonly GradeSection[]
+  schoolDay: boolean
+}): GradeDay[] {
+  const byGrade = input.byGrade ?? {}
+  const listed = input.grades.filter((g) => (input.enrolled?.[g] ?? 0) > 0 || byGrade[g] !== undefined)
+  return listed.flatMap((grade): GradeDay[] => {
+    const tally = byGrade[grade]
+    const counted = tally ? tally.present + tally.absent : 0
+    if (counted > 0) return [{ grade, state: 'rate', rate: wholeShare(tally.present, counted) }]
+    if (!input.schoolDay || input.sections.some((s) => s.grade === grade && s.today === 'taken')) return []
+    return [{ grade, state: 'notTaken' }]
+  })
+}
+
+/** A whole percent that never rounds up to 100 or down to 0. */
+function wholeShare(part: number, whole: number): number {
+  if (whole <= 0) return 0
+  const rate = (part / whole) * 100
+  const n = Math.round(rate)
+  if (n >= 100 && rate < 100) return 99
+  if (n <= 0 && rate > 0) return 1
+  return Math.min(100, Math.max(0, n))
+}
