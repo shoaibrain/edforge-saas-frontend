@@ -101,10 +101,11 @@ describe('People overview upright (board E1)', () => {
     expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, false)
   })
 
-  it('puts the staff who can’t sign in first in Needs you, with the dock badge’s figure, then the rest', () => {
+  it('puts the staff who can’t sign in first in Needs you, counted from the roster like the Staff list, then the rest', () => {
+    // The summary says 6 (it counts people who have left); the roster's people on staff are the list's figure (#777 QA 2).
     render(<Overview />)
     const rows = within(region('Needs you')).getAllByRole('link')
-    expect(rows.map((r) => r.textContent)).toEqual(['6 staff can’t sign in: invite them', '1 leave request to answer', '4 teachers without a classroom', '1 phone number to add'])
+    expect(rows.map((r) => r.textContent)).toEqual(['2 staff can’t sign in: invite them', '1 leave request to answer', '4 teachers without a classroom', '1 phone number to add'])
     expect(rows[0]).toHaveAttribute('href', '/people/staff')
     expect(rows[1]).toHaveAttribute('href', '/people/leave')
     expect(rows[3]).toHaveAttribute('href', '/people/staff?flag=nophone')
@@ -118,7 +119,13 @@ describe('People overview upright (board E1)', () => {
     expect(row).toHaveAttribute('href', '/people/staff?flag=leftlogin')
   })
 
-  it('counts from the roster only when the staff summary has no answer, and leaves teachers without a classroom out until classrooms are read', () => {
+  it('takes the summary’s exact figure only until the roster’s logins are read', () => {
+    h.roster.mockReturnValue(roster(people.map((p) => ({ ...p, accessStatus: undefined })), leaves))
+    render(<Overview />)
+    expect(within(region('Needs you')).getAllByRole('link')[0]).toHaveTextContent('6 staff can’t sign in')
+  })
+
+  it('counts from the roster when the summary has no exact answer, and leaves teachers without a classroom out until classrooms are read', () => {
     h.cantSignIn = undefined
     h.roster.mockReturnValue({ ...roster(people, leaves), classroomsReady: false })
     render(<Overview />)
@@ -177,7 +184,7 @@ describe('People overview upright (board E1)', () => {
       render(<Overview />)
       expect(screen.getByText('५ मध्ये ३')).toBeInTheDocument()
       expect(screen.getByText('अनुपस्थित').nextElementSibling).toHaveTextContent('२')
-      expect(within(region('तपाईंको ध्यान चाहिने')).getAllByRole('link')[0]).toHaveTextContent('६ कर्मचारी')
+      expect(within(region('तपाईंको ध्यान चाहिने')).getAllByRole('link')[0]).toHaveTextContent('२ कर्मचारी')
     } finally {
       await initI18n().changeLanguage('en')
     }
