@@ -84,7 +84,7 @@ export function MobileCardRow({
         {leading && <span className="flex-none">{leading}</span>}
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 block text-base font-semibold leading-snug phone-portrait:text-phone-subhead phone-portrait:font-normal">{title}</span>
-          {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote">{meta}</span>}
+          {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-tertiary))]">{meta}</span>}
         </span>
         {trailing !== undefined && trailing !== null && (
           <span className="flex-none text-end text-base font-semibold tabular-nums phone-portrait:text-phone-subhead">{trailing}</span>

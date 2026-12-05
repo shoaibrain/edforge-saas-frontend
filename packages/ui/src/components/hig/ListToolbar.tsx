@@ -82,7 +82,7 @@ export function ListToolbar({
               aria-hidden="true"
               className="absolute -end-[5px] -top-1.25 h-4.5 min-w-4.5 rounded-[9px] bg-[rgb(var(--tint))] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums text-[rgb(var(--background-secondary))] shadow-[0_0_0_2px_rgb(var(--background-primary))]"
             >
-              {count}
+              {labels.number(count)}
             </span>
           )}
         </button>
