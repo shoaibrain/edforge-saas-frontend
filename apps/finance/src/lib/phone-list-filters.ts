@@ -232,14 +232,22 @@ const gradeRank = (g: string) => {
 }
 export const byGrade = (a: string, b: string) => gradeRank(a) - gradeRank(b) || a.localeCompare(b)
 
-/** Grade, from the accounts loaded (offered when there are two or more). */
-export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLabel: (code: string) => string): FilterGroup<StudentAccount>[] {
-  const grades = [...new Set(accounts.map((a) => a.gradeLevel).filter((g): g is string => !!g))].sort(byGrade)
+/**
+ * Grade, from the accounts loaded (offered when there are two or more), and
+ * any grade a link or an applied chip names, so its chip always shows even
+ * before an account of that grade has loaded (#777 A-9). The school's grade
+ * list is not loaded on this page and the server cannot filter by grade yet
+ * (backend #1611), so the list says it filters the pages loaded so far.
+ */
+export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLabel: (code: string) => string, value: FilterValue = {}): FilterGroup<StudentAccount>[] {
+  const loaded = new Set(accounts.map((a) => a.gradeLevel).filter((g): g is string => !!g))
+  const asked = picked(value, 'grade')
+  const grades = [...new Set([...loaded, ...asked])].sort(byGrade)
   return [
     {
       id: 'grade',
       label: t('phoneLists.accounts.grade'),
-      options: grades.length > 1 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
+      options: loaded.size > 1 || asked.length > 0 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
       match: (a, g) => a.gradeLevel === g,
     },
   ]
