@@ -29,7 +29,16 @@ describe('Staff', () => {
     expect(run(rows, g, { signin: ['cant'] }).map((r) => r.id)).toEqual(['t2', 'o1', 'p1'])
     expect(run(rows, g, { signin: ['cant', 'signed'] })).toHaveLength(4)
     expect(run(rows, g, { signin: ['cant'], role: ['teachers'] }).map((r) => r.id)).toEqual(['t2'])
-    expect(run(rows, g, { role: ['teachers', 'office'] }).map((r) => r.id)).toEqual(['t1', 't2', 'o1'])
+    expect(run(rows, g, { role: ['teachers', 'office'] }).map((r) => r.id)).toEqual(['t1', 't2', 'o1', 'p1'])
+  })
+
+  it('Office is everyone on staff who does not teach: leadership, the office and care (#777 QA 9b)', () => {
+    const school = [person('t1', 'teacher', 'active'), person('p1', 'principal', 'active'), person('c1', 'librarian', 'active'), person('c2', 'support_staff', 'active')]
+    const g = staffGroups(t, school, false)
+    expect(ids(g)[1]).toEqual(['role', ['teachers', 'office']])
+    expect(run(school, g, { role: ['office'] }).map((r) => r.id)).toEqual(['p1', 'c1', 'c2'])
+    expect(staffFilters({ job: 'principal' }, {})).toEqual({ role: ['office'] })
+    expect(staffFilters({ job: 'nurse' }, {})).toEqual({ role: ['office'] })
   })
 
   it('a lead also gets Needs for what applies; nobody gets Sign-in when it is not known', () => {

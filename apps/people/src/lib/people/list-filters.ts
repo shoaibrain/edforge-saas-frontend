@@ -26,7 +26,15 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 /** Can't sign in yet: no sign-in, invited and not signed in, or sign-in turned off. */
 export const cantSignIn = (r: Pick<PersonRow, 'login'>) => r.login === 'none' || r.login === 'invited' || r.login === 'disabled'
-const ROLE_FAMILY = { teachers: 'teaching', office: 'office' } as const
+/**
+ * Role (Teachers, Office): Teachers is the teaching family (teachers and
+ * substitutes); Office is everyone else on staff, the school's own word for
+ * its non-teaching people: leadership, the office and care (#777 QA 9b). The
+ * two options cover the whole staff, so no job is out of reach of a filter.
+ */
+const ROLES = ['teachers', 'office'] as const
+type Role = (typeof ROLES)[number]
+const roleOf = (job: string): Role => (familyOf(job) === 'teaching' ? 'teachers' : 'office')
 /** The flags a lead can filter by that no other group covers (the sign-in flags are Sign-in). */
 const NEEDS = ['noroom', 'nophone'] as const
 
@@ -64,10 +72,8 @@ export function staffGroups(t: T, rows: readonly PersonRow[], lead: boolean, eve
     {
       id: 'role',
       label: t('phoneLists.staff.role'),
-      options: (['teachers', 'office'] as const)
-        .filter((o) => rows.some((r) => familyOf(r.staff.role) === ROLE_FAMILY[o]))
-        .map((o) => ({ value: o, label: t(`phoneLists.staff.${o}`) })),
-      match: (r, o) => familyOf(r.staff.role) === ROLE_FAMILY[o as keyof typeof ROLE_FAMILY],
+      options: ROLES.filter((o) => rows.some((r) => roleOf(r.staff.role) === o)).map((o) => ({ value: o, label: t(`phoneLists.staff.${o}`) })),
+      match: (r, o) => roleOf(r.staff.role) === o,
     },
     {
       id: 'needs',
@@ -98,9 +104,7 @@ export function staffFilters(search: StaffSearch, decoded: FilterValue): FilterV
   if (login) out.signin = [login === 'active' ? 'signed' : 'cant']
   if (search.flag === 'leftlogin') out.signin = ['left']
   if (search.flag === 'noroom' || search.flag === 'nophone') out.needs = [search.flag]
-  const family = search.job ? familyOf(search.job) : undefined
-  if (family === 'teaching') out.role = ['teachers']
-  if (family === 'office') out.role = ['office']
+  if (search.job) out.role = [roleOf(search.job)]
   return out
 }
 
@@ -128,11 +132,11 @@ export function leaveGroups(
   const order = offeredLeaveTypes(args.archetype) as string[]
   const rank = (type: string) => (order.includes(type) ? order.indexOf(type) : order.length)
   const types = [...new Set(rows.map((r) => r.leave.leaveType as string))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
-  const family = (r: LeaveRow) => {
+  const role = (r: LeaveRow) => {
     const job = args.jobOf?.(r.leave.staffId)
-    return job ? familyOf(job) : undefined
+    return job ? roleOf(job) : undefined
   }
-  const roles = (['teachers', 'office'] as const).filter((o) => rows.some((r) => family(r) === ROLE_FAMILY[o]))
+  const roles = ROLES.filter((o) => rows.some((r) => role(r) === o))
   return [
     {
       id: 'when',
@@ -153,7 +157,7 @@ export function leaveGroups(
       id: 'role',
       label: t('phoneLists.staff.role'),
       options: roles.map((o) => ({ value: o, label: t(`phoneLists.staff.${o}`) })),
-      match: (r, o) => family(r) === ROLE_FAMILY[o as keyof typeof ROLE_FAMILY],
+      match: (r, o) => role(r) === o,
     },
   ]
 }
@@ -161,11 +165,10 @@ export function leaveGroups(
 /** The phone's filters, or what an older link asks for (Away now, a type, a job). */
 export function leaveFilters(search: LeaveSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
-  const family = search.job ? familyOf(search.job) : undefined
   return {
     ...(search.f === 'away' ? { when: ['away'] } : {}),
     ...(search.type ? { type: [search.type] } : {}),
-    ...(family === 'teaching' ? { role: ['teachers'] } : family === 'office' ? { role: ['office'] } : {}),
+    ...(search.job ? { role: [roleOf(search.job)] } : {}),
   }
 }
 
