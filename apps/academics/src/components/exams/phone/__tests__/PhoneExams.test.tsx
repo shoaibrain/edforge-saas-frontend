@@ -175,6 +175,16 @@ describe('Exams on a phone', () => {
       expect(marking).not.toHaveTextContent(/of 6/)
     })
 
+    it('a published exam and one still open after its end date also say how many subjects (#779 QA)', () => {
+      items = [
+        exam('e8', 'Term 2 exam', 'published', ['8'], { publishedAt: '2026-11-20T06:15:00.000Z', papersTotal: 6 }),
+        exam('e12', 'Term 4 exam', 'in_progress', ['8'], { startDate: '2026-11-10', endDate: '2026-11-20', papersTotal: 5 }),
+      ]
+      render(<PhoneExams />)
+      expect(within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Term 2 exam/ })).toHaveTextContent(/Published \d+ Mangsir · 6 subjects$/)
+      expect(screen.getByRole('link', { name: /Term 4 exam/ })).toHaveTextContent(/Ended .+, marks still open · 5 subjects$/)
+    })
+
     it('in Nepali, in Nepali digits', async () => {
       await initI18n().changeLanguage('ne')
       try {

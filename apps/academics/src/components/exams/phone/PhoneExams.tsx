@@ -135,7 +135,7 @@ export function PhoneExams() {
   }
   // One status per row: the stage is the section; a row says what it needs, else its dates.
   // A published exam says when it was published, once the server records it (#1612 B7); its dates before.
-  // An exam entering marks adds how many subjects it has, when the list counts its papers.
+  // An exam entering marks or published adds how many subjects it has, when the list counts its papers (B7).
   const subjects = (e: ExamResponseDto) => (e.papersTotal ? t('phoneLists.exams.subjects', { count: e.papersTotal, value: n(e.papersTotal) }) : '')
   const stageRow = (e: ExamResponseDto) => {
     const flags = view.flagsOf.get(e.examId) ?? []
@@ -149,9 +149,9 @@ export function PhoneExams() {
         : e.status === 'closed'
           ? t('phoneLists.exams.resultsPending')
           : flags.length > 0 && e.status !== 'published'
-            ? warn(needText(e, flags))
-            : e.status === 'published' && e.publishedAt
-              ? t('phoneLists.exams.publishedOn', { date: format(e.publishedAt, 'monthDay') })
+            ? <>{warn(needText(e, flags))}{e.status === 'in_progress' && subjects(e) ? ` · ${subjects(e)}` : null}</>
+            : e.status === 'published'
+              ? [e.publishedAt ? t('phoneLists.exams.publishedOn', { date: format(e.publishedAt, 'monthDay') }) : formatRange(e.startDate, e.endDate, 'monthDay'), subjects(e)].filter(Boolean).join(' · ')
               : e.status === 'in_progress'
                 ? [formatRange(e.startDate, e.endDate, 'monthDay'), subjects(e)].filter(Boolean).join(' · ')
                 : formatRange(e.startDate, e.endDate, 'monthDay')
