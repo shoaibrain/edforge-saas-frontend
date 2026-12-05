@@ -176,6 +176,14 @@ describe('PhoneInvoices', () => {
     }
   })
 
+  it('Show more names the real remainder: 26 invoices show 25 and "Show 1 more" (#777 A-4)', () => {
+    h.rows = Array.from({ length: 26 }, (_, i) => inv(String(1000 + i), `Student ${i}`, '2026-11-10', 1000, 0))
+    render(<InvoicesPage />)
+    expect(screen.queryByRole('button', { name: 'Show 25 more' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }))
+    expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+  })
+
   it('opens the overview’s more-than-30-days link with its chip and only those invoices', () => {
     // 4 more than 30 days late, 10 from 1 to 30 days late; today is 2026-11-22.
     h.rows = [

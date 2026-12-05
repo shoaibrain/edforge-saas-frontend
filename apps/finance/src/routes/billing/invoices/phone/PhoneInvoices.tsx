@@ -163,7 +163,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             onRetry={() => void invoicesQuery.refetch()}
             hasMore={rows.length > limit}
             onLoadMore={() => setLimit((n) => n + PAGE)}
-            pageSize={PAGE}
+            // Upright the button names what it adds: the next 25, or fewer when fewer are left (#777 A-4).
+            pageSize={portrait ? Math.min(PAGE, rows.length - limit) : PAGE}
             renderRow={(inv) => {
               const grade = gradeOf(inv)
               const meta = [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
