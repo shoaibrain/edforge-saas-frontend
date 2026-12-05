@@ -64,7 +64,12 @@ const LanguageGlyph = forwardRef<SVGSVGElement, LucideProps>(function LanguageGl
   )
 }) as LucideIcon
 
-/** EN | ने, the board's compact segmented control; each segment keeps a 44px tap area. */
+/**
+ * EN | ने, the board's compact segmented control. The pill stays compact (26 high); the
+ * button around it is the tap target. On a phone held upright it measures at least
+ * 44 x 44 (§9), its extra height taken back by a negative margin so the row keeps its
+ * size; elsewhere the button hugs the pill and a pseudo-element extends the tap area.
+ */
 function LanguageControl() {
   const { t, i18n } = useTranslation('nav')
   const saveLanguage = useSaveLanguage()
@@ -82,12 +87,19 @@ function LanguageControl() {
             aria-label={t(lang.nameKey)}
             onClick={() => !on && saveLanguage(lang.id)}
             className={cn(
-              "relative rounded-[7px] border-0 px-2.5 py-1.25 text-phone-footnote font-semibold leading-4 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
-              on ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-sm' : 'bg-transparent text-[rgb(var(--text-secondary))]',
-              focusRingInset,
+              "group relative flex items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
+              'phone-portrait:-my-[9px] phone-portrait:min-h-11 phone-portrait:min-w-11 phone-portrait:after:content-none',
             )}
           >
-            {lang.short}
+            <span
+              className={cn(
+                'rounded-[7px] px-2.5 py-1.25 text-center text-phone-footnote font-semibold leading-4 phone-portrait:w-full',
+                on ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-sm' : 'bg-transparent text-[rgb(var(--text-secondary))]',
+                'group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-[rgb(var(--border-focus))]',
+              )}
+            >
+              {lang.short}
+            </span>
           </button>
         )
       })}
