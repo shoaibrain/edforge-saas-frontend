@@ -80,14 +80,20 @@ export function PhoneStudents() {
   const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next), status: undefined }))
   const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v) })
 
-  const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE })
+  // A class in the link is only offered once the grades are known: until then the list waits, rather than reading every student first.
+  const held = value.class !== undefined && (profile.isLoading || grades.isLoading)
+  const list = useStudents({ schoolId, filters: serverFilters(filters.value), sort: 'grade', limit: PAGE, enabled: !held })
   const students = useMemo(() => (list.data?.pages ?? []).flatMap((p) => p.items), [list.data])
   const total = list.data?.pages[0]?.total
 
-  // The sheet's live count: the applied value reuses the list's total; a draft asks once per pause.
+  // The sheet's live count: the applied value reuses the list's total; a draft asks once per pause, once the pause has caught up with it.
   const [draft, setDraft] = useState<FilterValue>({})
   const settled = useDebounce(draft, 300)
-  const draftTotal = useStudentTotal(schoolId, serverFilters(settled), { enabled: filters.open && !sameFilters(settled, filters.value) })
+  const draftTotal = useStudentTotal(schoolId, serverFilters(settled), { enabled: filters.open && sameFilters(settled, draft) && !sameFilters(settled, filters.value) })
+  const openSheet = () => {
+    setDraft(filters.value)
+    filters.openSheet()
+  }
   const resultCount = (d: Readonly<FilterValue>) =>
     sameFilters(d, filters.value) ? total ?? undefined : sameFilters(d, settled) && !draftTotal.isFetching ? draftTotal.data ?? undefined : undefined
 
@@ -113,7 +119,7 @@ export function PhoneStudents() {
   const familyCount = families.data ? `${formatNumber(families.data.items.length)}${families.data.hasMore ? '+' : ''}` : undefined
   const gradeLabel = (code: string) => (code ? gradeName(code, t) : t('studentsModule.phone.noGrade'))
 
-  const state = list.isLoading ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
+  const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
   const listName = t('phoneLists.students.list')
 
@@ -136,7 +142,7 @@ export function PhoneStudents() {
           onSearch={(q) => setSearch({ q: q || undefined })}
           chips={filters.chips}
           onRemoveChip={filters.remove}
-          onOpenFilters={filters.openSheet}
+          onOpenFilters={openSheet}
         />
       }
     >

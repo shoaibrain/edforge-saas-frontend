@@ -14,6 +14,7 @@ import { PhoneStudents } from '../PhoneStudents'
 
 let search: Record<string, unknown> = {}
 let enabledGradeLevels: string[] | undefined
+let profileLoading = false
 const navigate = vi.fn()
 const useStudents = vi.fn()
 const useStudentTotal = vi.fn()
@@ -30,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
-vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => ({ data: { enabledGradeLevels } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => (profileLoading ? { data: undefined, isLoading: true } : { data: { enabledGradeLevels }, isLoading: false }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (o: unknown) => useStudents(o),
   useStudentTotal: (...a: unknown[]) => useStudentTotal(...a),
@@ -62,6 +63,7 @@ describe('Students on a phone', () => {
     setPhone()
     search = {}
     enabledGradeLevels = undefined
+    profileLoading = false
     useStudents.mockReturnValue(page([student('1', 'Asha', '5'), student('2', 'Bina', '5'), student('3', 'Chandra', '6')], 42))
     // Waiting enrolments: 3. A draft of Grade 6: 7.
     useStudentTotal.mockImplementation((_school: string, f: { status?: string; gradeLevel?: string }) => ({
@@ -146,6 +148,27 @@ describe('Students on a phone', () => {
     render(<PhoneStudents />)
     expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ filters: {} }))
     expect(screen.getByRole('button', { name: 'Remove filter All' })).toBeInTheDocument()
+  })
+
+  it('holds the list until the grades are known when the link names a class, so it never reads every student first', () => {
+    search = { filters: 'class:6' }
+    profileLoading = true
+    const { rerender } = render(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+    profileLoading = false
+    rerender(<PhoneStudents />)
+    expect(useStudents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, filters: { gradeLevel: '6', status: 'active' } }))
+  })
+
+  it('opening the sheet on an applied class asks for no other total', async () => {
+    search = { filters: 'class:6' }
+    const user = userEvent.setup()
+    render(<PhoneStudents />)
+    await user.click(screen.getByRole('button', { name: 'Filters, 1 on' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(sheet).getByRole('button', { name: 'Show 42 results' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 400))
+    expect(useStudentTotal).not.toHaveBeenCalledWith('school-1', expect.anything(), { enabled: true })
   })
 
   it('says so when the filters leave nothing, and Clear filters clears the search too', async () => {
