@@ -60,7 +60,7 @@ export function todayCards(persona, to, variant = '') {
     principal: [done ? att : att, done ? exams : notMarked, done ? away : exams, done ? coming : away, coming].slice(0, done ? 4 : 5),
     teacher: [
       { hue: 'brand', icon: 'board', label: 'Up next', fig: 'Class 7 B', cap: 'Science · 10:45 · Room 12 · attendance not taken', btn: 'Take attendance', to: to('rollcall') },
-      { hue: 'violet', icon: 'pencil', label: 'Marks to enter', fig: '22 <small>of 36</small>', cap: 'Second term Science · Class 8 B', btn: 'Enter marks', to: to('marks') },
+      { hue: 'violet', icon: 'pencil', label: 'Marks to enter', fig: '9 <small>of 15</small>', cap: 'Second term Science · Class 8 B', btn: 'Enter marks', to: to('marks') },
       { hue: 'blue', icon: 'clock', label: 'Your day', fig: '5 classes', cap: 'Next free period 1:30 to 2:10', btn: 'See timetable', to: null },
       { hue: 'orange', icon: 'userCheck', label: 'Your students', fig: '3 back', cap: 'after 3 or more days away · 7 B and 8 B', btn: 'See who', to: to('students') },
     ],
@@ -89,7 +89,7 @@ export function needsYou(persona, to) {
     ],
     teacher: [
       { lead: cc('teal', 'board'), title: 'Class 7 B attendance not taken', to: to('rollcall') },
-      { lead: cc('violet', 'pencil'), title: '14 Science marks left in 8 B', to: to('marks') },
+      { lead: cc('violet', 'pencil'), title: '6 Science marks left in 8 B', to: to('marks') },
     ],
     accountant: [
       { lead: cc('red', 'coins'), title: `${F.over30} accounts overdue more than 30 days`, to: to('accounts') },

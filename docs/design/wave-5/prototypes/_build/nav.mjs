@@ -100,7 +100,7 @@ export function account(dev, to) {
 export function teacherClasses(dev, to) {
   const t = (time) => `<span class="val" style="width:52px;font-weight:600;color:var(--tx)">${time}</span>`
   const todayRows = [
-    { lead: t('9:45'), title: 'Class 8 B · Science', sub: 'Room 12 · 14 marks left', pill: ['ok', 'Taken'], to: to('classroom'), first: true },
+    { lead: t('9:45'), title: 'Class 8 B · Science', sub: 'Room 12 · 6 marks left', pill: ['ok', 'Taken'], to: to('classroom'), first: true },
     { lead: t('10:45'), title: 'Class 7 B · Science', sub: 'Room 12 · you are class teacher', pill: ['warn', 'Not taken'], to: to('classroom') },
     { lead: t('12:15'), title: 'Class 9 A · Science', sub: 'Lab 2', to: to('classroom') },
     { lead: t('2:10'), title: 'Class 10 A · Science', sub: 'Lab 2', to: to('classroom') },
