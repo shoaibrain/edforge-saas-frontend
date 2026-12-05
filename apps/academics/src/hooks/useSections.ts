@@ -5,7 +5,7 @@
  * Follows the same pattern as useCourses.ts.
  */
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { i18n } from '@edforge/i18n'
 import {
   useQuery,
@@ -127,9 +127,11 @@ export function useAllSchoolSections(
   schoolId: string,
   academicYearId: string | undefined,
 ): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean; retry: () => void } {
+  // The same read as the Classrooms list's (no isActive filter, D1 in #779 QA), so a page using
+  // both makes one request; inactive classrooms are dropped here.
   const query = useSections({
     schoolId,
-    filters: { academicYearId, isActive: true },
+    filters: { academicYearId },
     limit: 200,
     enabled: !!academicYearId,
   })
@@ -137,7 +139,8 @@ export function useAllSchoolSections(
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage, isError: query.isError, retry: () => void refetch() }
+  const sections = useMemo(() => flattenSectionPages(query.data).filter((s) => s.isActive !== false), [query.data])
+  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, retry: () => void refetch() }
 }
 
 /**
