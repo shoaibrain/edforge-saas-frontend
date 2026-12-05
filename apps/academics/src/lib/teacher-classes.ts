@@ -9,7 +9,8 @@
  * timetable cannot say when it starts. Nothing is said while the day is not
  * known.
  *
- * Students: a section per class they teach, their class-teacher section first.
+ * Students: a section per class they teach, their class-teacher section first,
+ * each in roll order; "Absent today" once the class's marks for today say so.
  */
 import { minutesOf } from '@edforge/date-utils'
 
@@ -115,4 +116,47 @@ export function studentSections<C extends TaughtClass>(classes: readonly C[]): C
   const seen = new Set<string>()
   const keepLead = leading.filter((c) => !seen.has(c.sectionKey) && seen.add(c.sectionKey))
   return [...keepLead, ...classes.filter((c) => !c.classTeacher && !covered.has(c.sectionKey))]
+}
+
+export interface RosterStudentLike {
+  studentId: string
+  studentName?: string
+  rollNumber?: string
+}
+
+/** A marks status that keeps a student out of the room today: absent, or absent with leave. */
+const AWAY = new Set(['absent', 'excused'])
+
+export interface TaughtStudent {
+  /** Unique per class: a student can sit in two of the teacher's classes. */
+  key: string
+  classId: string
+  studentId: string
+  name: string
+  roll: string | null
+  /** Marked absent (or on leave) today in this class. */
+  absent: boolean
+}
+
+/**
+ * One class's students in roll order (those without a roll after, by name),
+ * each "Absent today" when the class's marks for today say so. `marks` is
+ * undefined while today's marks are not read, or the class has none yet.
+ */
+export function taughtStudents(
+  classId: string,
+  roster: readonly RosterStudentLike[],
+  marks: ReadonlyArray<{ studentId: string; status: string }> | undefined,
+): TaughtStudent[] {
+  const away = new Set((marks ?? []).filter((m) => AWAY.has(m.status)).map((m) => m.studentId))
+  const name = (s: RosterStudentLike) => (s.studentName ?? '').trim()
+  return [...roster]
+    .sort((a, b) => {
+      const ra = a.rollNumber?.trim() || ''
+      const rb = b.rollNumber?.trim() || ''
+      if (ra && rb) return ra.localeCompare(rb, undefined, { numeric: true }) || name(a).localeCompare(name(b))
+      if (ra || rb) return ra ? -1 : 1
+      return name(a).localeCompare(name(b))
+    })
+    .map((s) => ({ key: `${classId}:${s.studentId}`, classId, studentId: s.studentId, name: name(s), roll: s.rollNumber?.trim() || null, absent: away.has(s.studentId) }))
 }

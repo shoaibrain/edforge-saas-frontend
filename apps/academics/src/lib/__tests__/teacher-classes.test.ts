@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classPill, classesLater, classesToday, clockMinutes, periodsOn, studentSections, type TeacherClassLike } from '../teacher-classes'
+import { classPill, classesLater, classesToday, clockMinutes, periodsOn, studentSections, taughtStudents, type TeacherClassLike } from '../teacher-classes'
 
 const PERIODS = [
   { periodId: 'p1', startTime: '10:00', endTime: '10:45' },
@@ -72,5 +72,31 @@ describe('the teacher’s students', () => {
       { id: 'sci-9b', sectionKey: '9|B', classTeacher: false },
     ])
     expect(out.map((c) => c.id)).toEqual(['reg-7b', 'maths-8a', 'sci-9b'])
+  })
+
+  it('lists a class in roll order, those without a roll last, and says who is away today', () => {
+    const out = taughtStudents(
+      'reg-7b',
+      [
+        { studentId: 's10', studentName: 'Student Ten', rollNumber: '10' },
+        { studentId: 'sx', studentName: 'Student Late' },
+        { studentId: 's2', studentName: 'Student Two', rollNumber: '2' },
+        { studentId: 's3', studentName: 'Student Three', rollNumber: '3' },
+      ],
+      [
+        { studentId: 's2', status: 'absent' },
+        { studentId: 's3', status: 'excused' },
+        { studentId: 's10', status: 'late' },
+      ],
+    )
+    expect(out.map((s) => [s.studentId, s.roll, s.absent])).toEqual([
+      ['s2', '2', true],
+      ['s3', '3', true],
+      ['s10', '10', false],
+      ['sx', null, false],
+    ])
+    expect(out[0]?.key).toBe('reg-7b:s2')
+    // No marks read: nobody is said to be away.
+    expect(taughtStudents('c', [{ studentId: 'a', studentName: 'A' }], undefined)[0]?.absent).toBe(false)
   })
 })

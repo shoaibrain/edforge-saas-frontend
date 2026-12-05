@@ -11,6 +11,10 @@
  * The desktop list drains every page and adds rates, rosters, families and
  * the duplicate scan for its checks band, export and bulk actions. A phone
  * budget rules that out (P6), so those stay on larger screens.
+ *
+ * Upright, a teacher (anyone who does not lead the school) sees their own
+ * classes instead (board A6, `TeacherStudents`); one who teaches no class
+ * sees this list.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
@@ -33,7 +37,7 @@ import {
   type FilterValue,
 } from '@edforge/ui'
 import { House, Plus, UserPlus } from 'lucide-react'
-import { useResourcePermissions } from '@edforge/abac'
+import { useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
 import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
@@ -47,10 +51,18 @@ import { fullName } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
 import { FAMILY_LIST } from './phone/PhoneFamilies'
+import { TeacherStudents } from './phone/TeacherStudents'
 
 const PAGE = 25
 
 export function PhoneStudents() {
+  const portrait = useIsPhonePortrait()
+  const lead = useIsSchoolLead(useActiveSchoolId() || null)
+  return portrait && !lead ? <TeacherStudents fallback={<SchoolStudents />} /> : <SchoolStudents />
+}
+
+/** The school's students, server-paged. */
+function SchoolStudents() {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const router = useRouter()

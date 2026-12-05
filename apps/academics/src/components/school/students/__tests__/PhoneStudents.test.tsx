@@ -28,7 +28,8 @@ vi.mock('@tanstack/react-router', () => ({
     }),
   }),
 }))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }) }))
+// A school lead: a teacher's own classes are TeacherStudents.test.tsx.
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => ({ create: true }), useIsSchoolLead: () => true }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: '5' }, { value: '6', label: '6' }], isLoading: false }) }))
 vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => (profileLoading ? { data: undefined, isLoading: true } : { data: { enabledGradeLevels }, isLoading: false }) }))

@@ -9,6 +9,9 @@
  *   grade and one at a time; Students › Status runs on its one `status`
  *   (Suspended, All; Active by default). Absent today, Fee overdue and Back
  *   today need per-student parameters the list endpoint lacks.
+ * - A teacher's Students (A6) lists their classes' rosters, so Class is each
+ *   class and Status is Absent today, from the classes' marks for today.
+ *   Back today needs the day a student was last away.
  * - Classes (teacher) › Needs › Marks left needs a per-classroom marks count.
  */
 import type { ExamResponseDto } from '@aibrains/shared-types'
@@ -67,6 +70,29 @@ export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel
     ...(grade ? { gradeLevel: grade } : {}),
     ...(status === 'all' ? {} : { status: status === 'suspended' ? 'suspended' : 'active' }),
   }
+}
+
+export interface TaughtStudentLike {
+  classId: string
+  absent: boolean
+}
+
+/** A teacher's Students: Class (each of their classes) · Status (Absent today, once a class has marks today). */
+export function teacherStudentGroups(t: T, classes: ReadonlyArray<{ id: string; label: string }>, marksToday: boolean): FilterGroup<TaughtStudentLike>[] {
+  return [
+    {
+      id: 'class',
+      label: t('phoneLists.students.class'),
+      options: classes.map((c) => ({ value: c.id, label: c.label })),
+      match: (s, id) => s.classId === id,
+    },
+    {
+      id: 'status',
+      label: t('phoneLists.students.status'),
+      options: marksToday ? [{ value: 'absent', label: t('phoneLists.students.absentToday') }] : [],
+      match: (s) => s.absent,
+    },
+  ]
 }
 
 // ---------------------------------------------------------------------------
