@@ -68,6 +68,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const sectionsQuery = useSections({ schoolId: ctx.schoolId, filters: { courseId: paper?.courseId, academicYearId: exam.academicYearId }, enabled: !!paper })
   const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
   const rosters = useBulkSectionRosters(sections.map((s) => s.sectionId), ctx.schoolId)
+  const rostersStamp = rosters.map((r) => r.dataUpdatedAt).join(',')
   const inSection = useMemo(() => {
     const m = new Map<string, { sectionId: string; section: string; roll?: string }>()
     rosters.forEach((r, i) => {
@@ -75,7 +76,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
       for (const st of r.data?.students ?? []) if (s) m.set(st.studentId, { sectionId: s.sectionId, section: s.sectionNumber ?? s.sectionName ?? '', roll: (st as { rollNumber?: string }).rollNumber })
     })
     return m
-  }, [rosters, sections])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- useQueries hands back a new array on every render; the rosters change only when one of them is read again
+  }, [rostersStamp, sections])
   const rostersLoaded = rosters.every((r) => !r.isLoading)
 
   const mp = paper ? toPaper(paper) : null
