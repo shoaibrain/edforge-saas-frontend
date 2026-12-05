@@ -33,6 +33,7 @@ import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { MarkSaveNotes } from './marks/MarkSaveNotes'
 import { useMarkSheet, type MarkSheet } from './marks/useMarkSheet'
 import { PhoneMarkEntry } from './marks/PhoneMarkEntry'
 import { RESULT_TONE } from './marks/result-tone'
@@ -126,7 +127,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
         </InlineAlert>
       )}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      {diff && diff.blocked.length > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: diff.blocked.length })}</InlineAlert>}
+      <MarkSaveNotes diff={diff} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {sheet.canRoster && (

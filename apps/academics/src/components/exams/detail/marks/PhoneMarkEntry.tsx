@@ -39,6 +39,7 @@ import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import type { MarkSheet, MarkChip } from './useMarkSheet'
 import { MarkPartsSheet } from './MarkPartsSheet'
+import { MarkSaveNotes } from './MarkSaveNotes'
 import { scrollToField } from './scroll-to-field'
 
 type Segment = Extract<MarkChip, 'todo' | 'done' | 'check'>
@@ -190,7 +191,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {!sheet.canRoster && <InlineAlert variant="info" title={k('noRosterTitle')}>{k('noRosterBody')}</InlineAlert>}
       {sheet.guard && dirty.length > 0 && <InlineAlert variant="warning" role="alert">{k('switchGuard', { count: dirty.length, subject: paper.courseName ?? '' })}</InlineAlert>}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      {diff && diff.blocked.length > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: diff.blocked.length })}</InlineAlert>}
+      <MarkSaveNotes diff={diff} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (

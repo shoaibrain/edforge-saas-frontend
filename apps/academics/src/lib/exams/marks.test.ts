@@ -10,6 +10,7 @@ import {
   groupScoresByPaper,
   markRowState,
   markSheetDiff,
+  newNotTakingCount,
   subjectProgress,
   blankEdit,
   notTakingEdit,
@@ -180,7 +181,8 @@ describe('Not taking (EXM-3)', () => {
       { scoreId: 's-e2', enrollmentId: 'e2', notTaking: true },
       { scoreId: 's-e3', enrollmentId: 'e3', rawScore: 62, notTaking: false },
     ])
-    expect(d.blocked).toEqual([{ enrollmentId: 'e4', reason: 'clear' }])
+    expect(d.blocked).toEqual([{ enrollmentId: 'e4', reason: 'notTakingClear' }])
+    expect(newNotTakingCount(d)).toBe(2)
   })
 
   it('patches a split paper back from Not taking with its parts', () => {
