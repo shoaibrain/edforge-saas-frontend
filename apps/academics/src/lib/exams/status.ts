@@ -71,6 +71,6 @@ export function heroSentence(exam: Pick<ExamResponseDto, 'status' | 'startDate' 
       if (exam.resultGenerationStatus === 'generated') return ctx.cardCount != null ? { key: 'closedReady', values: { count: ctx.cardCount } } : { key: 'closedReadyUncounted', values: {} }
       return { key: 'closedPending', values: {} }
     case 'published':
-      return { key: 'published', values: { date: exam.updatedAt?.slice(0, 10) } }
+      return { key: 'published', values: { date: exam.publishedAt ?? exam.updatedAt } }
   }
 }

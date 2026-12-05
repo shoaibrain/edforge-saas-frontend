@@ -28,7 +28,8 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
   const term = termOf(exam, ctx.terms)
   const bs = schoolDateRangeParts(exam.startDate, exam.endDate, 'medium', { calendar: ctx.calendar, language: ctx.lang })
   const ad = schoolDateRangeParts(exam.startDate, exam.endDate, 'medium', { calendar: 'gregorian', language: ctx.lang })
-  const day = (d: string) => formatSchoolDate(d.slice(0, 10), 'medium', { calendar: ctx.calendar, language: ctx.lang })
+  // A timestamp is read in the school's zone: its UTC day can be the day before.
+  const day = (d: string) => formatSchoolDate(d, 'medium', { calendar: ctx.calendar, language: ctx.lang })
   const gradeLine = (exam.gradeLevels ?? []).map((g) => k('inGrade', { count: data.byGrade?.[g] ?? 0, grade: ctx.gradeLabel(g) })).join(' · ')
   const scheme = ctx.scheme === 'division' ? k('schemeDivision') : k('schemeLetter')
   const marking = exam.status !== 'draft' && exam.status !== 'scheduled'
