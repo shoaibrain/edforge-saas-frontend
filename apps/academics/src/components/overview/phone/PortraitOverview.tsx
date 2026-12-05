@@ -16,10 +16,10 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, Presentation, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ClipboardCheck, GraduationCap, Presentation } from 'lucide-react'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { openAccountSheet } from '@edforge/config/account-sheet'
-import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, Pressable } from '@edforge/ui'
+import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, SetupRow } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearExams } from '../../../hooks/useExams'
@@ -186,14 +186,7 @@ export function PortraitOverview() {
       )}
 
       <div className="px-4 pb-4 pt-6">
-        <Pressable
-          onPress={openAccountSheet}
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-[rgb(var(--background-tertiary))] px-3.5 py-2 text-[rgb(var(--text-secondary))]"
-        >
-          <SlidersHorizontal aria-hidden="true" className="h-5 w-5 flex-none" />
-          <span className="min-w-0 flex-1 text-phone-subhead leading-snug">{k('setup')}</span>
-          <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
-        </Pressable>
+        <SetupRow label={k('setup')} onPress={openAccountSheet} />
       </div>
     </MobilePageFrame>
   )
