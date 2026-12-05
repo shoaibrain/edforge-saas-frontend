@@ -15,7 +15,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { i18n, initI18n } from '@edforge/i18n'
 import {
   FilterSheet,
@@ -244,5 +244,19 @@ describe('counts in Nepali', () => {
     const button = screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })
     expect(button).toHaveTextContent('१२')
     expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+  })
+
+  it('a phone on its side keeps the digits it always had', async () => {
+    setLandscapePhone()
+    await i18n.changeLanguage('ne')
+    const chips = Array.from({ length: 12 }, (_, i) => ({ id: `class:${i}`, label: `Class ${i}` }))
+    render(
+      <>
+        <ListToolbar listName="students" search="" onSearch={vi.fn()} chips={chips} onRemoveChip={vi.fn()} onOpenFilters={vi.fn()} />
+        <FilterSheet open onClose={vi.fn()} sections={filterSections(GROUPS)} value={{}} onApply={vi.fn()} resultCount={42} />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'फिल्टर, 12 लागू' })).toHaveTextContent('12')
+    expect(screen.getByRole('button', { name: '42 नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 })

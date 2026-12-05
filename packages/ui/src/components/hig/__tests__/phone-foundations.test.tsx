@@ -370,8 +370,13 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(on).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-medium', 'bg-[rgb(var(--tint-soft))]', 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]')
     expect(on.querySelector('svg')).not.toBeNull()
     const off = within(status).getByRole('checkbox', { name: 'Fee overdue' })
-    // The hairline ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5).
-    expect(off).toHaveClass('bg-[rgb(var(--background-secondary))]', 'shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]')
+    // Upright, the ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5);
+    // a phone on its side keeps the separator ring it always had.
+    expect(off).toHaveClass(
+      'bg-[rgb(var(--background-secondary))]',
+      'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]',
+      'phone-portrait:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
+    )
     expect(off.querySelector('svg')).toBeNull()
   })
 

@@ -108,7 +108,7 @@ export interface FilterSheetProps {
 
 const CHIP = 'inline-flex h-11 items-center gap-1.5 rounded-[22px] border-0 px-4 text-phone-subhead font-medium'
 const CHIP_ON = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]'
-const CHIP_OFF = 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]'
+const CHIP_OFF = 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] phone-portrait:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]'
 const SHEET_TEXT_BUTTON = 'h-11 rounded-lg border-0 bg-transparent px-2.5 text-phone-body text-[rgb(var(--tint))]'
 
 export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount, onDraftChange }: FilterSheetProps) {

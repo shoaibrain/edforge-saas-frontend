@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localDigits } from '@edforge/date-utils'
+import { useIsPhonePortrait } from '../../hooks/useBreakpoint'
 
 /**
  * Every word the HIG primitives show on their own. Read from the `common`
@@ -8,7 +9,10 @@ import { localDigits } from '@edforge/date-utils'
  * module gets en/ne for free and can still override one label per call site.
  */
 export interface HigLabels {
-  /** A count in the language's digits ("३" in Nepali), for badges. */
+  /**
+   * A count in the language's digits ("३" in Nepali) on a phone held
+   * upright; other layouts keep the digits they always had.
+   */
   number: (n: number) => string
   back: string
   /** The back of a setup page opened from the account sheet: "‹ Account". */
@@ -44,7 +48,8 @@ export interface HigLabels {
 
 export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
   const { t, i18n } = useTranslation('common')
-  const lang = i18n.language
+  const upright = useIsPhonePortrait()
+  const lang = upright ? i18n.language : 'en'
   return useMemo(
     () => ({
       number: (n: number) => localDigits(n, lang),
