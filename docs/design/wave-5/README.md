@@ -6,7 +6,7 @@ Clickable prototypes that gate the implementation sprints of #780 (screen prunin
 | --- | --- | --- | --- |
 | P-8 New-year planner with writes | S4 (live by 2027-03-15) | [`prototypes/P-8-year-planner/`](prototypes/P-8-year-planner/README.md) | Round 1, for review |
 | P-1 Home = Today, widened | S5 (D3, Q7, L-2) | [`prototypes/P-1-home-today/`](prototypes/P-1-home-today/README.md) | Round 1, for review |
-| P-2 List board: Students and Payments | S5 (D4, Q9, L-5) | [`prototypes/P-2-list-board/`](prototypes/P-2-list-board/README.md) | Round 1, for review |
+| P-2 List board: Students and Payments | S5 (D4, L-5) | [`prototypes/P-2-list-board/`](prototypes/P-2-list-board/README.md) | Round 1, for review |
 | P-3 Module overviews | S6 (L-1…L-4, D1, Q3) | [`prototypes/P-3-module-overviews/`](prototypes/P-3-module-overviews/README.md) | Round 1, for review |
 | P-4 Navigation grammar and tablet breakpoint | S6 (D1, Q3, “New: tablet”, L-4) | [`prototypes/P-4-navigation/`](prototypes/P-4-navigation/README.md) | Round 1, for review |
 | P-5 Roll call and marks | S6 (Q6, Q7, desktop roll call and marks entry) | [`prototypes/P-5-roll-call-and-marks/`](prototypes/P-5-roll-call-and-marks/README.md) | Round 1, for review |
