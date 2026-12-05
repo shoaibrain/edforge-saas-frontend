@@ -236,14 +236,25 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
   }
 }
 
-export function TodayDeck({ cards, abilities }: { cards: DeckCard[]; abilities: DeckAbilities }) {
+/**
+ * The row in its final order or not at all: until the lead card and every
+ * source behind the row (`settled`) have answered, it shows the lead card's
+ * skeleton alone, so a later card never shows ahead of the lead card or
+ * shifts the row when an earlier one arrives (#777 QA 12). Once settled, a
+ * card with nothing to say is left out as before.
+ */
+export function TodayDeck({ cards, abilities, settled = true }: { cards: DeckCard[]; abilities: DeckAbilities; settled?: boolean }) {
   const { t } = useTranslation('dashboard')
   const view = useCardView(abilities)
-  const shown: ReactNode[] = cards.flatMap((card) => {
-    const v = view(card)
-    if (v === null) return []
-    return [v === 'loading' ? <DeckCardSkeleton key={card.id} /> : <TodayCard key={card.id} {...v} />]
-  })
+  const lead = cards[0]
+  const waiting = !settled || (lead !== undefined && view(lead) === 'loading')
+  const shown: ReactNode[] = waiting
+    ? [<DeckCardSkeleton key={lead?.id ?? 'lead'} />]
+    : cards.flatMap((card) => {
+        const v = view(card)
+        if (v === null) return []
+        return [v === 'loading' ? <DeckCardSkeleton key={card.id} /> : <TodayCard key={card.id} {...v} />]
+      })
   return (
     <TodayCardRow label={t('phoneToday.deck.label')}>
       {shown}
