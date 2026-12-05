@@ -13,6 +13,7 @@ const TZ = 'Asia/Kathmandu'
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
   draftCount: undefined as number | undefined,
+  policy: 'per_section_granular' as string,
   summaryCalls: [] as Array<{ enabled?: boolean }>,
 }))
 
@@ -33,7 +34,11 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
     return { data: state.draftCount === undefined ? undefined : { draftTotals: { count: state.draftCount } } }
   },
 }))
-vi.mock('../../lib/shell-context', () => ({ useSettings: () => ({ timezone: TZ }) }))
+vi.mock('../../lib/shell-context', () => ({
+  useSettings: () => ({ timezone: TZ }),
+  useSchoolConfiguration: () => ({ attendancePolicy: state.policy }),
+  useTenant: () => ({ archetype: null }),
+}))
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 
@@ -87,6 +92,7 @@ afterEach(() => {
   vi.clearAllMocks()
   state.draftCount = undefined
   state.summaryCalls = []
+  state.policy = 'per_section_granular'
 })
 
 describe('useDockCounts', () => {
@@ -162,5 +168,48 @@ describe('useDockCounts', () => {
     const { result } = setup('principal', { userId: 'u-4', globalRole: 'StandardUser', assignments: { 'school-1': 'Staff' } })
     expect(result.current.staffCantSignIn).toBeUndefined()
     expect(service.getStaffSummary).not.toHaveBeenCalled()
+  })
+
+  describe('a once-a-day school counts its register classrooms, as Today does (T-1, #777 QA P-1)', () => {
+    /** 5 A and 6 A keep the register; 5 B is a subject classroom. */
+    function registers(client: QueryClient, flagged: string[]) {
+      client.setQueryData(homeKeys.classrooms('school-1', 'y-1'), ['s-1', 's-2', 's-3', 's-4'].map((sectionId) => ({ sectionId, keepsDailyRegister: flagged.includes(sectionId) })))
+    }
+
+    it('a leader: register classrooms only, from the classroom reads Today made', async () => {
+      state.policy = 'daily_presence'
+      state.user = ADMIN
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      todayLoaded(client)
+      registers(client, ['s-1', 's-3'])
+      const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      const { result } = renderHook(() => useDockCounts('admin', EVERYTHING), { wrapper })
+      expect(result.current.classesNotMarked).toBe(1)
+    })
+
+    it('a leader: unknown when no classroom keeps the register, as Today leaves its class count out', () => {
+      state.policy = 'daily_presence'
+      state.user = ADMIN
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      todayLoaded(client)
+      registers(client, [])
+      const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      const { result } = renderHook(() => useDockCounts('admin', EVERYTHING), { wrapper })
+      expect(result.current.classesNotMarked).toBeUndefined()
+      expect(result.current.examsToPublish).toBe(2)
+    })
+
+    it('a teacher: their own register classrooms; with none flagged, their classrooms on the overview', () => {
+      state.policy = 'daily_presence'
+      state.user = TEACHER
+      for (const [flagged, expected] of [[['s-1'], 0], [[], 1]] as const) {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        todayLoaded(client)
+        registers(client, [...flagged])
+        const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        const { result } = renderHook(() => useDockCounts('teacher', EVERYTHING), { wrapper })
+        expect(result.current.classesNotMarked).toBe(expected)
+      }
+    })
   })
 })

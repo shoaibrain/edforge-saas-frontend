@@ -45,7 +45,8 @@ import {
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
 import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
-import { examResultsReady } from '../lib/today-cards'
+import { classesToday, examResultsReady } from '../lib/today-cards'
+import type { AttendancePolicy } from '@aibrains/shared-types'
 
 // ============================================================================
 // DEBUG LOGGING (Ticket 1.2)
@@ -732,10 +733,13 @@ export function useSectionAttendanceItems(
 /**
  * Today's classrooms not marked yet, from the reads Today already made: the
  * dock adds no request (§11), so the count is unknown (undefined) until Today
- * has loaded it. `school`: every classroom expected today, as the leader's
- * Today counts them; `mine`: only the teacher's own.
+ * has loaded it. It counts the classes Today counts, under the school's
+ * policy (T-1): a once-a-day school counts only its register classrooms.
+ * `school`: the leader's count, unknown when a once-a-day school has marked
+ * no classroom as one, as Today's own figure is; `mine`: only the teacher's
+ * own, as the teacher's Today keeps them.
  */
-export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null): number | undefined {
+export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, mode: AttendancePolicy): number | undefined {
   const today = schoolToday(useSettings().timezone)
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const yearId = year?.yearId
@@ -744,14 +748,19 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
   const mine = useQuery({ ...teacherSectionsQuery(schoolId, yearId), enabled: false }).data
   return useMemo(() => {
     if (!schoolId || !whose) return undefined
-    const sections = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)
-    if (readTodayAttendance(overview.data, overview.error, overview.isError, sections).status !== 'ready' || !sections) return undefined
-    const open = sections.filter((s) => !s.isComplete)
-    if (whose === 'school') return open.length
+    const due = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)
+    if (readTodayAttendance(overview.data, overview.error, overview.isError, due).status !== 'ready' || !due) return undefined
+    const rooms = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
+    // Only the count is used, so no name is needed.
+    const sections = due.map((s) => ({ ...s, name: '', keepsDailyRegister: s.keepsDailyRegister ?? rooms.get(s.sectionId)?.keepsDailyRegister }))
+    if (whose === 'school') return classesToday(sections, mode)?.notMarked.length
     if (!mine) return undefined
+    // The teacher's Today: with no classroom marked as a register, the overview's own list stands.
+    const register = sections.filter((s) => s.keepsDailyRegister === true)
+    const counted = mode === 'daily_presence' && register.length > 0 ? register : sections
     const own = new Set(mine.items.map((s) => s.sectionId))
-    return open.filter((s) => own.has(s.sectionId)).length
-  }, [schoolId, whose, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+    return counted.filter((s) => !s.isComplete && own.has(s.sectionId)).length
+  }, [schoolId, whose, mode, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
 }
 
 /**
