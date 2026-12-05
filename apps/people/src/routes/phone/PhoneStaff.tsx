@@ -8,10 +8,17 @@
  * roster, so the count is the rows it then shows; chips; the honest
  * filtered-empty state. The leads' "Needs attention" rows and the Show / Job
  * sheet gave way to it; the People overview's links open as chips.
+ *
+ * Upright, a leader sees board E2 (#756 §6.4, PE-1): "Can't sign in yet"
+ * first, then "Signed in · N", the same split as the Sign-in filter. An admin
+ * gets an Invite pill on a row with no sign-in (the Give login sheet) and a
+ * Remind pill on one invited but not signed in (the invitation sent again).
+ * On its side, and for everyone else, the rows stay grouped by job family.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -26,17 +33,43 @@ import {
   MobilePageFrame,
   RowInitials,
   StatusBadge,
+  cn,
   decodeFilters,
   encodeFilters,
   useIsPhonePortrait,
+  focusRing,
   useListFilters,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
-import { JOB_FAMILIES, familyOf, filterRoster, jobKey, type StaffSearch } from '../../lib/people'
-import { STAFF_LEGACY_CLEARED, staffFilters, staffGroups } from '../../lib/people/list-filters'
+import { useSendInvitation } from '../../hooks/useStaff'
+import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { JOB_FAMILIES, familyOf, jobKey, type PersonRow, type StaffSearch } from '../../lib/people'
+import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups, staffScope } from '../../lib/people/list-filters'
+import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { rowBadge } from './badges'
 import { usePush } from './push'
+
+/**
+ * The row's pill (board E2: 12 / 600, fully round, the badge's own padding)
+ * in a 44px hit area: a button beside the row's link, never inside it.
+ */
+function RowPill({ label, name, tone, busy, onPress }: { label: string; name: string; tone: 'info' | 'warning'; busy?: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={name}
+      aria-busy={busy || undefined}
+      disabled={busy}
+      onClick={onPress}
+      className={cn('grid min-h-11 min-w-11 place-items-center rounded-full border-0 bg-transparent px-1 disabled:opacity-60', focusRing)}
+    >
+      <StatusBadge tone={tone} className="py-1 font-semibold">
+        {label}
+      </StatusBadge>
+    </button>
+  )
+}
 
 export function PhoneStaff() {
   const { t, i18n } = useTranslation('people')
@@ -48,23 +81,68 @@ export function PhoneStaff() {
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
   const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId)
+  const remind = useSendInvitation()
+  const [inviting, setInviting] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  // On staff; a search looks through everyone, as on desktop.
-  const scoped = useMemo(() => filterRoster(all, search.q ? { text: search.q, sort: 'name' } : { chip: 'staff', sort: 'name' }), [all, search.q])
   const set = (patch: Partial<StaffSearch>) =>
     void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, sel: undefined, shown: undefined, ...patch }), replace: true })
-  const filterGroups = useMemo(() => staffGroups(t, scoped, isLead), [t, scoped, isLead])
+  // On staff, and who left with a sign-in still on only while a lead's chip says so; a search looks through everyone.
   const value = useMemo(() => staffFilters(search, decodeFilters(search.filters)), [search])
+  const scoped = useMemo(() => staffScope(all, search.q, value, isLead), [all, search.q, value, isLead])
+  const filterGroups = useMemo(() => staffGroups(t, scoped, isLead, all), [t, scoped, isLead, all])
   const filters = useListFilters(filterGroups, value, (next) => set({ ...STAFF_LEGACY_CLEARED, filters: encodeFilters(next) }))
   const rows = filters.filter(scoped)
-  const groups = JOB_FAMILIES.map((f) => ({ family: f.family, rows: rows.filter((r) => familyOf(r.staff.role) === f.family) })).filter((g) => g.rows.length > 0)
+  // An older link's `chip` (On leave, Suspended, Left…) has no option here: drop it from the address, which then says what the list shows.
+  const legacyChip = search.chip
+  useEffect(() => {
+    if (legacyChip) void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, chip: undefined }), replace: true })
+  }, [legacyChip, navigate])
   const listName = t('phoneLists.staff.list')
+  // Board E2: a leader, upright, sees who can't sign in first, the split the Sign-in filter makes.
+  // Where no row's sign-in is known, the rows stay grouped by job family.
+  const bySignIn = portrait && isLead && scoped.some((r) => r.login !== 'unknown')
+  const groups: Array<{ key: string; header: string; rows: PersonRow[] }> = bySignIn
+    ? [
+        { key: 'cant', rows: rows.filter(cantSignIn), header: t('phoneLists.staff.cantSignIn') },
+        { key: 'signed', rows: rows.filter((r) => r.login === 'active'), header: '' },
+        { key: 'unknown', rows: rows.filter((r) => r.login === 'unknown'), header: '' },
+      ]
+        .filter((g) => g.rows.length > 0)
+        .map((g) => (g.key === 'cant' ? g : { ...g, header: t(`staffList.phone.${g.key}Header`, { n: n(g.rows.length) }) }))
+    : JOB_FAMILIES.map((f) => ({ key: f.family, rows: rows.filter((r) => familyOf(r.staff.role) === f.family) }))
+        .filter((g) => g.rows.length > 0)
+        .map((g) => ({ ...g, header: t('staffList.phone.familyHeader', { family: t(`staffList.phone.family.${g.key}`), n: n(g.rows.length) }) }))
+
+  const sendAgain = (row: PersonRow, userId: string) =>
+    remind.mutate(userId, {
+      onSuccess: () => void toast.success(t('staffLook.sent', { name: row.name })),
+      onError: () => void toast.error(t('staffLook.sendFailed')),
+    })
+  /** Invite (no sign-in, and the server would give one) or Remind (invited, not signed in); admins only. */
+  const pillOf = (r: PersonRow) => {
+    if (!bySignIn || !isAdmin || !r.onStaff) return undefined
+    if (r.login === 'none' && canGiveLogin(r.staff))
+      return <RowPill label={t('staffList.phone.invite')} name={t('staffList.phone.inviteName', { name: r.name })} tone="info" onPress={() => setInviting(r)} />
+    const userId = r.staff.userId
+    if (r.login === 'invited' && userId)
+      return (
+        <RowPill
+          label={t('staffList.phone.remind')}
+          name={t('staffList.phone.remindName', { name: r.name })}
+          tone="warning"
+          busy={remind.isPending && remind.variables === userId}
+          onPress={() => sendAgain(r, userId)}
+        />
+      )
+    return undefined
+  }
 
   if (!schoolId) return null
   const state = error ? 'error' : !ready ? 'loading' : 'ready'
   const listState = rows.length === 0 ? 'empty' : 'ready'
   const summary = ready ? t('staffList.phone.summary', { n: n(counts.onStaff), working: n(counts.working) }) : undefined
+  // Board E2 has no summary line; the sections say it.
   return (
     <MobilePageFrame
       title={t('staffList.title')}
@@ -94,7 +172,7 @@ export function PhoneStaff() {
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
-      {portrait && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
+      {portrait && !bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
       {listState === 'empty' && (filters.on || !!search.q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...STAFF_LEGACY_CLEARED, q: undefined, filters: undefined })} />
@@ -102,9 +180,11 @@ export function PhoneStaff() {
         <MobileCardList items={[]} getKey={() => ''} renderRow={() => <MobileCardRow title="" />} state="empty" empty={{ title: t('staffList.empty.none') }} />
       ) : (
         groups.map((g) => (
-          <GroupedList key={g.family} header={t('staffList.phone.familyHeader', { family: t(`staffList.phone.family.${g.family}`), n: n(g.rows.length) })}>
+          <GroupedList key={g.key} header={g.header}>
             {g.rows.map((r) => {
-              const badge = rowBadge(r, isLead)
+              const pill = pillOf(r)
+              // In the sign-in sections the header says who can't sign in; the pill, when there is one, is the row's one thing.
+              const badge = pill ? undefined : rowBadge(r, isLead && !bySignIn)
               return (
                 <MobileCardRow
                   key={r.id}
@@ -112,6 +192,7 @@ export function PhoneStaff() {
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}
+                  action={pill}
                   {...push({ to: '/staff/$staffId', params: { staffId: r.id }, search: {} })}
                 />
               )
@@ -120,13 +201,15 @@ export function PhoneStaff() {
         ))
       )}
 
+      {inviting && <GiveLoginDialog staff={inviting.staff} row={inviting} onClose={() => setInviting(null)} />}
+
       <FilterSheet
         open={filters.open}
         onClose={filters.closeSheet}
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        resultCount={(draft) => filters.filter(scoped, draft).length}
+        resultCount={(draft) => filters.filter(staffScope(all, search.q, draft, isLead), draft).length}
       />
     </MobilePageFrame>
   )

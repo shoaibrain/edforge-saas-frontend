@@ -4,6 +4,10 @@
  * leave is locked, a half day proposes ½. P / L / ½ / A per row; the time is
  * asked only for Late, in a sheet. Saving asks for a note for anyone absent
  * without leave. A sticky save bar carries the counts; no month strip.
+ *
+ * Upright it is the task screen for marking (`?mode=mark`, #756 D6): "Take
+ * attendance", back to the day list, which it returns to once saved. On its
+ * side it is still the page at /people/attendance, back to People.
  */
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -54,6 +58,8 @@ export function PhoneAttendance() {
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format } = useSchoolDate()
   const date = search.date && search.date <= today ? search.date : today
+  const marking = search.mode === 'mark'
+  const dayList = search.date ? { date: search.date } : {}
   const month = useMemo(() => schoolMonthOf(date, calendarKindOf(calendar)), [date, calendar])
   const schoolDays = useSchoolDays(schoolId)
   const config = useSchoolConfig(schoolId)
@@ -89,6 +95,8 @@ export function PhoneAttendance() {
       await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
       setNotesOpen(false)
       toast.success(t('attendance.saved', { date: format(date, 'medium') }))
+      // The task is done: back to the day list, which now shows the day as saved.
+      if (marking) void navigate({ to: '/attendance', search: dayList })
     } catch (err) {
       const parsed = parseApiError(err)
       if (readApiError(err).status === 409 && parsed.code === STAFF_ATTENDANCE_VERSION_CONFLICT) {
@@ -102,8 +110,8 @@ export function PhoneAttendance() {
   const onSave = () => (absentNoLeave.length > 0 ? setNotesOpen(true) : void save())
 
   if (!schoolId) return null
-  const back = { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
-  const title = t('attendance.phone.title')
+  const back = marking ? { label: t('attendance.phone.title'), ...push({ to: '/attendance', search: dayList }) } : { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
+  const title = marking ? t('attendance.phone.take') : t('attendance.phone.title')
   if (!isLead || (config.isSuccess && !enabled)) {
     return (
       <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}>

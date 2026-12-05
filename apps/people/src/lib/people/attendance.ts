@@ -45,6 +45,29 @@ export function registerCounts(lines: readonly RegisterLine[]): Record<StaffAtte
   return out
 }
 
+/**
+ * Where a line stands on the day list (#756 §6.5 Staff attendance, D6): in
+ * (present, late, half day), not in (absent) or on leave, as saved. Before
+ * the day is saved only approved full-day leave is known; everyone else is
+ * not marked yet, never assumed in.
+ */
+export type DayStatus = 'in' | 'notIn' | 'leave' | 'unmarked'
+
+export function dayStatusOf(line: RegisterLine): DayStatus {
+  if (line.saved) return line.status === 'absent' ? 'notIn' : line.status === 'on_leave' ? 'leave' : 'in'
+  return line.status === 'on_leave' ? 'leave' : 'unmarked'
+}
+
+/**
+ * "21 of 24": the people marked in, of everyone on the day's register. One
+ * denominator, the register, on the overview and the day list alike; null
+ * until the day is saved, so nothing reads as a count no one took.
+ */
+export function inToday(lines: readonly RegisterLine[], day: StaffAttendanceDay | undefined): { in: number; of: number } | null {
+  if (!day) return null
+  return { in: lines.filter((l) => dayStatusOf(l) === 'in').length, of: lines.length }
+}
+
 /** The PUT body for the day: one entry per line, times only for present and late. */
 export function toEntries(lines: readonly RegisterLine[]): StaffAttendanceEntry[] {
   return lines.map((l) => ({

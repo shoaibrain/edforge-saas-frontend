@@ -3,15 +3,24 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
 import AttendancePage from '../../attendance'
 import { TODAY, leave, roster, staff } from './phone'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), config: vi.fn(), mark: vi.fn(), attendance: vi.fn(), leave: { isPending: false, isError: false, data: { items: [] as unknown[], truncated: false }, refetch: () => undefined } }))
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  config: vi.fn(),
+  mark: vi.fn(),
+  attendance: vi.fn(),
+  search: {} as Record<string, unknown>,
+  lead: true,
+  leave: { isPending: false, isError: false, data: { items: [] as unknown[], truncated: false }, refetch: () => undefined },
+}))
 
-vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => ({})))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => true }))
+vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => true }))
 vi.mock('@edforge/date-utils', async () => {
   const real = await vi.importActual<typeof DateUtils>('@edforge/date-utils')
   return { ...real, useSchoolDate: () => ({ ...real.useSchoolDate(), today: '2026-12-01', calendar: 'gregorian' }) }
@@ -29,13 +38,15 @@ vi.mock('../../../hooks/usePeopleData', () => ({
 const people = [staff({ staffId: 'anita', firstName: 'Anita', lastSurname: 'Gurung' }), staff({ staffId: 'rajan', firstName: 'Rajan', lastSurname: 'Thapa' })]
 const sick = leave({ leaveId: 'l1', staffId: 'anita' })
 
-describe('Staff attendance on a phone (P7)', () => {
+describe('Staff attendance on a phone (P7): marking, the task screen', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })
   afterEach(() => resetViewport())
   beforeEach(() => {
     vi.clearAllMocks()
+    h.search = { mode: 'mark' }
+    h.lead = true
     setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster(people, [sick])
     h.leave = { isPending: false, isError: false, data: { items: [sick], truncated: false }, refetch: () => undefined }
@@ -79,5 +90,156 @@ describe('Staff attendance on a phone (P7)', () => {
     render(<AttendancePage />)
     expect(screen.getByRole('link', { name: /Turn/ })).toBeInTheDocument()
     expect(h.attendance).toHaveBeenCalledWith('school-1', expect.any(String), expect.any(String), false)
+  })
+
+  it('upright, is Take attendance: it hides the dock, goes back to the day list, and returns there once saved (D6)', async () => {
+    h.search = { mode: 'mark', date: '2026-11-30' }
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Take attendance' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', hideTabBar: true })
+    expect(screen.getByRole('link', { name: /Staff attendance/ })).toHaveAttribute('href', '/people/attendance?date=2026-11-30')
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    expect(h.mark).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-30' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
+  })
+
+  it('on its side, stays the page at /people/attendance with the register, back to People, as before', async () => {
+    h.search = {}
+    setLandscapePhone()
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.getByRole('radiogroup', { name: /Rajan Thapa/ })).toBeInTheDocument()
+    expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
+    expect(getPhoneChrome()?.hideTabBar).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    expect(h.mark).toHaveBeenCalled()
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('Staff attendance upright: the day list, a People place (D6)', () => {
+  // Neutral names only: Staff 01 to Staff 05.
+  const team = [
+    staff({ staffId: 's1', firstName: 'Staff', lastSurname: '01' }),
+    staff({ staffId: 's2', firstName: 'Staff', lastSurname: '02' }),
+    staff({ staffId: 's3', firstName: 'Staff', lastSurname: '03', role: 'admin_staff' }),
+    staff({ staffId: 's4', firstName: 'Staff', lastSurname: '04' }),
+    staff({ staffId: 's5', firstName: 'Staff', lastSurname: '05' }),
+  ]
+  const onLeave = leave({ leaveId: 'l5', staffId: 's5', staffName: 'Staff 05' })
+  const savedDay = (entries: Array<{ staffId: string; status: string; checkIn?: string }>) => ({ isPending: false, isError: false, isSuccess: true, data: { enabled: true, days: [{ date: TODAY, version: 1, entries }] }, refetch: vi.fn() })
+  const saved = savedDay([
+    { staffId: 's1', status: 'present', checkIn: '09:52' },
+    { staffId: 's2', status: 'present', checkIn: '09:41' },
+    { staffId: 's3', status: 'late', checkIn: '10:20' },
+    { staffId: 's4', status: 'absent' },
+    { staffId: 's5', status: 'on_leave' },
+  ])
+  const names = () => screen.getAllByRole('link').map((r) => r.textContent?.match(/Staff \d\d/)?.[0])
+
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  afterEach(() => resetViewport())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.search = {}
+    h.lead = true
+    setPhone()
+    ;(globalThis as { __roster?: unknown }).__roster = roster(team, [onLeave])
+    h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: { staffAttendance: true } } })
+    h.attendance.mockReturnValue(saved)
+  })
+
+  it('heads the day “Today · N of M in” and lists who is in by the time they came, then who is not, then who is on leave; the dock stays', () => {
+    render(<AttendancePage />)
+    // A root page: the shell draws the title.
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Staff attendance', hideTabBar: false })
+    expect(screen.getByPlaceholderText('Search staff attendance')).toBeInTheDocument()
+    const day = screen.getByRole('region', { name: 'Today · 3 of 5 in' })
+    expect(names()).toEqual(['Staff 02', 'Staff 01', 'Staff 03', 'Staff 04', 'Staff 05'])
+    const rows = within(day).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('In at 09:41')
+    expect(rows[2]).toHaveTextContent('Late · came at 10:20')
+    expect(rows[3]).toHaveTextContent('Not in yet')
+    expect(within(rows[3]).getByText('Not in')).toHaveClass('bg-[rgb(var(--state-danger-bg))]')
+    expect(rows[4]).toHaveTextContent('On leave')
+    expect(within(rows[4]).getByText('Leave')).toHaveClass('bg-[rgb(var(--state-warning-bg))]')
+    expect(within(rows[0]).getByText('S0')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+    expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, true)
+  })
+
+  it('opens marking, the task screen, from a row', () => {
+    render(<AttendancePage />)
+    expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/people/attendance?mode=mark')
+  })
+
+  it('says “not taken” before the day is saved, calls no one in or not in, and offers Take attendance', async () => {
+    h.attendance.mockReturnValue({ isPending: false, isError: false, isSuccess: true, data: { enabled: true, days: [] }, refetch: vi.fn() })
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.getByRole('region', { name: 'Today · not taken yet' })).toBeInTheDocument()
+    expect(screen.queryByText(/In at|Not in/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link').at(-1)).toHaveTextContent('Staff 05')
+    expect(screen.getAllByRole('link').at(-1)).toHaveTextContent('On leave')
+    expect(screen.getAllByRole('link')[0]).toHaveTextContent('Teacher')
+    await user.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { mode: 'mark' } })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['On leave'])
+  })
+
+  it('filters by Status in the sheet, counting the rows it then shows, and opens a link’s filters as chips', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<AttendancePage />)
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['In', 'Not in', 'On leave'])
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Not in' }))
+    await user.click(within(sheet).getByRole('checkbox', { name: 'On leave' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Show 2 results' }))
+    expect(h.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ filters: 'status:notIn,leave' })
+    unmount()
+    h.search = { filters: 'status:notIn' }
+    render(<AttendancePage />)
+    expect(names()).toEqual(['Staff 04'])
+    expect(screen.getByRole('button', { name: 'Remove filter Not in' })).toBeInTheDocument()
+  })
+
+  it('says when nothing matches, and clears', async () => {
+    h.search = { q: 'zzz' }
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.getByText('No staff attendance match these filters')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(h.navigate.mock.calls.at(-1)?.[0].search({ q: 'zzz' })).toEqual({ q: undefined, filters: undefined })
+  })
+
+  it('keeps the dock for who may not keep staff attendance, and where it is off', () => {
+    h.lead = false
+    const { unmount } = render(<AttendancePage />)
+    expect(screen.getByText(/kept by the school/)).toBeInTheDocument()
+    expect(getPhoneChrome()?.hideTabBar).toBe(false)
+    unmount()
+    h.lead = true
+    h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: {} } })
+    render(<AttendancePage />)
+    expect(screen.getByText('Staff attendance is off')).toBeInTheDocument()
+    expect(getPhoneChrome()?.hideTabBar).toBe(false)
+    expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, false)
+  })
+
+  it('heads the day in Nepali, with Devanagari digits', async () => {
+    await initI18n().changeLanguage('ne')
+    try {
+      render(<AttendancePage />)
+      expect(screen.getByRole('region', { name: 'आज · ५ मध्ये ३ आए' })).toBeInTheDocument()
+    } finally {
+      await initI18n().changeLanguage('en')
+    }
   })
 })

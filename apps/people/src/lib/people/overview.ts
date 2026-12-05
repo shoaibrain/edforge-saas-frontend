@@ -3,6 +3,7 @@
  * things that need the operator, who is away today, and what is coming up.
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
+import { dayStatusOf, type RegisterLine } from './attendance'
 import { isTaken, isWaiting } from './leave'
 import { hasFlag, type PersonRow, type StaffFlag } from './roster'
 
@@ -77,29 +78,62 @@ export function awayToday(rows: readonly PersonRow[]): PersonRow[] {
     })
 }
 
-export interface PeriodLoad {
-  /** 20 or more periods a week. */
-  high: number
-  /** 10 to 19. */
-  mid: number
-  /** Under 10. */
-  low: number
+export interface AwayPerson {
+  row: PersonRow
+  /** The approved leave they are on, when that is why they are away. */
+  leave?: LeaveRequestResponseDto
+  /** Marked not in on today's saved staff attendance. */
+  notIn: boolean
 }
 
 /**
- * Teachers on staff by periods a week, from their classrooms' timetables.
- * Null when no teacher is on staff; `bands` is null until at least half the
- * teachers have a timetable, since bands over a few teachers mislead.
+ * Who is away today on the phone overview (#756 §6.4, board E1): approved
+ * leave from the roster, soonest back first; then, once today's staff
+ * attendance is saved (`lines` is that day's register, null until then),
+ * anyone marked on leave without approved leave and anyone marked not in.
+ * Before the day is saved nobody is called "not in".
  */
-export function periodLoad(rows: readonly PersonRow[]): { teachers: number; timetabled: number; bands: PeriodLoad | null } | null {
-  const teachers = rows.filter((r) => r.onStaff && r.readiness.classrooms !== null)
-  if (teachers.length === 0) return null
-  const known = teachers.filter((r) => r.teaching.periods !== null)
-  if (known.length * 2 < teachers.length) return { teachers: teachers.length, timetabled: known.length, bands: null }
-  const out: PeriodLoad = { high: 0, mid: 0, low: 0 }
-  for (const r of known) {
-    const p = r.teaching.periods ?? 0
-    out[p >= 20 ? 'high' : p >= 10 ? 'mid' : 'low'] += 1
+export function awayPeople(rows: readonly PersonRow[], lines: readonly RegisterLine[] | null): AwayPerson[] {
+  const onLeave: AwayPerson[] = awayToday(rows).map((row) => ({ row, leave: row.today.kind === 'leave' || row.today.kind === 'long' ? row.today.leave : undefined, notIn: false }))
+  if (!lines) return onLeave
+  const listed = new Set(onLeave.map((a) => a.row.id))
+  const rest = lines.filter((l) => !listed.has(l.row.id))
+  return [
+    ...onLeave,
+    ...rest.filter((l) => dayStatusOf(l) === 'leave').map((l) => ({ row: l.row, notIn: false })),
+    ...rest.filter((l) => dayStatusOf(l) === 'notIn').map((l) => ({ row: l.row, notIn: true })),
+  ]
+}
+
+export type PhoneNeedKind = 'signIn' | 'requests' | 'leftlogin' | 'noroom' | 'nophone'
+
+export interface PhoneNeed {
+  kind: PhoneNeedKind
+  count: number
+}
+
+const PHONE_NEED_ORDER: PhoneNeedKind[] = ['signIn', 'requests', 'leftlogin', 'noroom', 'nophone']
+
+/**
+ * The phone overview's Needs you (#756 §6.4, board E1), one line each. Staff
+ * who can't sign in lead, since they can't take attendance or enter marks
+ * (PE-1); `cantSignIn` is the dock's Staff badge figure, so the two agree.
+ * Then leave to answer, people who left but can still sign in, teachers
+ * without a classroom (only once the classrooms are read: before that every
+ * teacher would look roomless) and phone numbers to add. A row whose count
+ * is unknown or zero is left out.
+ */
+export function phoneNeeds(needs: readonly Need[], cantSignIn: number | undefined, classroomsKnown: boolean): PhoneNeed[] {
+  const of = (kind: NeedKind) => needs.find((n) => n.kind === kind)?.count ?? 0
+  const counts: Record<PhoneNeedKind, number | undefined> = {
+    signIn: cantSignIn,
+    requests: of('requests'),
+    leftlogin: of('leftlogin'),
+    noroom: classroomsKnown ? of('noroom') : undefined,
+    nophone: of('nophone'),
   }
-  return { teachers: teachers.length, timetabled: known.length, bands: out }
+  return PHONE_NEED_ORDER.flatMap((kind) => {
+    const count = counts[kind]
+    return count ? [{ kind, count }] : []
+  })
 }

@@ -7,7 +7,8 @@
  * It is the one data view (#756 §6.5): a root page upright that keeps the dock,
  * the toolbar, When (Away today, Coming up) and Type in the sheet over the
  * month's loaded requests, so the count is the rows it then shows; chips; the
- * honest filtered-empty state. Waiting / Away now / All gave way to it.
+ * honest filtered-empty state. Waiting / Away now / All gave way to it. Role
+ * (Teachers, Office) carries an older `job=` link's narrowing as a chip.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -85,7 +86,7 @@ export function PhoneLeave() {
   const n = (v: number) => localDigits(v, i18n.language)
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
-  const groups = useMemo(() => leaveGroups(t, scoped, { today, archetype }), [t, scoped, today, archetype])
+  const groups = useMemo(() => leaveGroups(t, scoped, { today, archetype, jobOf }), [t, scoped, today, archetype, jobOf])
   const value = useMemo(() => leaveFilters(search, decodeFilters(search.filters)), [search])
   const filters = useListFilters(groups, value, (next) => set({ ...LEAVE_LEGACY_CLEARED, filters: encodeFilters(next), sel: undefined }))
   const rows = filters.filter(scoped)

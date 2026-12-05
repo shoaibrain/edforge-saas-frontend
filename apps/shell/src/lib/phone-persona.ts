@@ -104,8 +104,10 @@ export function isTaskScreen(pathname: string, search: Record<string, unknown>):
   if (/^\/academics\/classrooms\/[^/]+$/.test(path) && typeof search.mode === 'string' && search.mode !== '') return true
   // Exam mark entry.
   if (/^\/academics\/exams\/[^/]+$/.test(path) && search.tab === 'marks') return true
-  // Take a payment, and staff attendance for the day.
-  if (path === '/finance/payments/record' || path === '/people/attendance') return true
+  // Take a payment.
+  if (path === '/finance/payments/record') return true
+  // Marking staff attendance (#756 D6); the day list without it is a People place.
+  if (path === '/people/attendance' && search.mode === 'mark') return true
   // Creating a record is one task from start to save.
   if (/\/(new|create)$/.test(path) || /\/edit$/.test(path)) return true
   return false

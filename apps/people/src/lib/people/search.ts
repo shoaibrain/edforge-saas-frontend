@@ -125,8 +125,15 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
 export interface AttendanceSearch {
   date?: string
   q?: string
+  /**
+   * Marking the day on a phone (#756 D6): the register, a task screen that
+   * hides the dock. Without it, upright, the day list is a People place.
+   */
+  mode?: 'mark'
+  /** The phone day list's filters. */
+  filters?: string
 }
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
-  return { date: isoDay(raw.date), q: typed(raw.q) }
+  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters) }
 }
