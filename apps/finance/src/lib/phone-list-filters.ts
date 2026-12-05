@@ -53,9 +53,11 @@ type PaymentFlag = (typeof PAYMENT_FLAGS)[number]
 
 /**
  * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
- * Yesterday, each when it falls in the month on screen) · To check (maybe
- * recorded twice, part refunded, voided: the desktop's flags, each offered
- * when some payment on screen has it, or the link asks for it).
+ * Yesterday, each when it falls in the month on screen) · Month (upright
+ * only, when `months` is given: the months with payments, one at a time, as
+ * Invoices has it; #777 QA 11a) · To check (maybe recorded twice, part
+ * refunded, voided: the desktop's flags, each offered when some payment on
+ * screen has it, or the link asks for it).
  * `twins` is `paymentTwins` over every payment loaded, as the rows mark them.
  */
 export function paymentGroups(
@@ -68,6 +70,9 @@ export function paymentGroups(
     inView: (day: string) => boolean
     twins: ReadonlyMap<string, string>
     value?: FilterValue
+    /** The year's months, labelled, and each payment's month key: given, Month is a group. */
+    months?: readonly { key: string; label: string }[]
+    monthOf?: (p: Payment) => string
   },
 ): FilterGroup<Payment>[] {
   const online = args.payments.some((p) => paymentMethod(p.gateway) === 'online')
@@ -79,6 +84,20 @@ export function paymentGroups(
     voided: isVoided,
   }
   const asked = picked(args.value ?? {}, 'flag')
+  const monthOf = args.monthOf ?? (() => '')
+  const paidIn = new Set(args.months ? args.payments.map(monthOf) : [])
+  const askedMonth = picked(args.value ?? {}, 'month')
+  const month: FilterGroup<Payment>[] = args.months
+    ? [
+        {
+          id: 'month',
+          label: t('phoneLists.payments.month'),
+          type: 'single',
+          options: args.months.filter((m) => paidIn.has(m.key) || askedMonth.includes(m.key)).map((m) => ({ value: m.key, label: m.label })),
+          match: (p, key) => monthOf(p) === key,
+        },
+      ]
+    : []
   return [
     {
       id: 'method',
@@ -92,6 +111,7 @@ export function paymentGroups(
       options: (['today', 'yesterday'] as const).filter((d) => args.inView(days[d])).map((d) => ({ value: d, label: t(`phoneLists.payments.${d}`) })),
       match: (p, d) => paymentDay(p, args.timeZone) === days[d as keyof typeof days],
     },
+    ...month,
     {
       id: 'flag',
       label: t('phoneLists.payments.check'),
@@ -101,12 +121,17 @@ export function paymentGroups(
   ]
 }
 
-/** The phone's filters, or the desktop's `method` and `flag` when the link carries no phone filters. */
-export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): FilterValue {
+/**
+ * The phone's filters, or the desktop's `method` and `flag` when the link
+ * carries no phone filters; upright (`withMonth`) a `month` link opens as the
+ * Month chip too.
+ */
+export function paymentFilters(search: PaymentsSearch, decoded: FilterValue, withMonth = false): FilterValue {
   if (search.filters) return decoded
   return {
     ...(search.method ? { method: [search.method] } : {}),
     ...(search.flag ? { flag: [search.flag] } : {}),
+    ...(withMonth && search.month && search.month !== 'all' ? { month: search.month } : {}),
   }
 }
 
