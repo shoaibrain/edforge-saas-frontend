@@ -47,10 +47,12 @@ const overview = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => overview.current }))
 const exams = vi.hoisted(() => ({ current: undefined as unknown, isLoading: false, isError: false }))
 vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: exams.current, isLoading: exams.isLoading, isError: exams.isError }) }))
+const coursesFailed = vi.hoisted(() => ({ current: false }))
 vi.mock('../../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     isLoading: false,
-    courses: [
+    isError: coursesFailed.current,
+    courses: coursesFailed.current ? [] : [
       { courseId: 'm7', courseName: 'Mathematics 7', academicSubject: 'mathematics', gradeLevels: ['7'], isActive: true },
       { courseId: 's7', courseName: 'Science 7', academicSubject: 'science', gradeLevels: ['7'], isActive: true },
       // No subject: one to check.
@@ -94,6 +96,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     overview.current = { totalEnrolled: 610, enrollmentByGradeLevel: { NUR: 20, '6': 70, '9': 33, '10': 40 }, isLoading: false }
     exams.isLoading = false
     exams.isError = false
+    coursesFailed.current = false
     exams.current = {
       items: [
         { examId: 'e1', status: 'closed', resultGenerationStatus: 'generated' },
@@ -165,6 +168,19 @@ describe('Academics overview on an upright phone (A1)', () => {
       expect(within(tile).getByText('Not available')).toBeInTheDocument()
     }
     expect(within(screen.getByRole('link', { name: /Exams/ })).queryByText(/results ready/)).not.toBeInTheDocument()
+  })
+
+  it('never shows 0 for classes or courses it failed to read', () => {
+    classes.current = { ...baseClasses, sections: [], error: true }
+    coursesFailed.current = true
+    render(<PortraitOverview />)
+    for (const name of [/Classes/, /Curriculum/]) {
+      const tile = screen.getByRole('link', { name })
+      expect(within(tile).getByText('—')).toBeInTheDocument()
+      expect(within(tile).queryByText('0')).not.toBeInTheDocument()
+    }
+    expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/marked today/)).not.toBeInTheDocument()
   })
 
   it('on a day the school is closed, lists no grade as not taken', () => {

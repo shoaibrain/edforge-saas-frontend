@@ -61,6 +61,8 @@ export interface PhoneClasses {
   /** The person's staff record is still being looked up. */
   staffLoading: boolean
   loading: boolean
+  /** The year, its classrooms or the courses could not be read: no count stands in for them. */
+  error: boolean
   yearsLoading: boolean
   hasYear: boolean
 }
@@ -144,6 +146,7 @@ export function usePhoneClasses(): PhoneClasses {
     staffId,
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
+    error: years.isError || classrooms.isError || courses.isError,
     yearsLoading: years.isLoading,
     hasYear: !!yearId,
   }

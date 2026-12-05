@@ -64,10 +64,10 @@ export function PortraitOverview() {
   const schoolGrades = useSchoolEnabledGradeOptions(schoolId || null)
 
   const curriculum = useMemo(() => {
-    if (courses.isLoading || schoolGrades.isLoading) return null
+    if (courses.isError || courses.isLoading || schoolGrades.isLoading) return null
     const active = courseFacts(courses.courses, schoolGrades.options.map((o) => o.value)).filter((f) => f.course.isActive !== false)
     return { courses: active.length, toCheck: active.filter((f) => f.checks.length > 0).length }
-  }, [courses.courses, courses.isLoading, schoolGrades.options, schoolGrades.isLoading])
+  }, [courses.courses, courses.isError, courses.isLoading, schoolGrades.options, schoolGrades.isLoading])
 
   const ready = useMemo(() => (exams.data ? exams.data.items.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').length : null), [exams.data])
 
@@ -78,7 +78,7 @@ export function PortraitOverview() {
     return attendanceByGrade({ grades: codes, enrolled, byGrade: classes.byGrade, sections: classes.sections, schoolDay: classes.schoolDay })
   }, [classes.dayKnown, classes.byGrade, classes.sections, classes.schoolDay, overview.enrollmentByGradeLevel])
 
-  if (!classes.yearsLoading && !classes.hasYear) {
+  if (!classes.yearsLoading && !classes.hasYear && !classes.error) {
     return (
       <MobilePageFrame title={k('title')} chrome="root" titleDisplay="hidden">
         <EmptyState size="card" title={t('moduleOverview.phone.noYear')} />
@@ -91,9 +91,12 @@ export function PortraitOverview() {
   // Until the year is known the reads that need it have not started: still pending.
   const studentsFigure = overview.totalEnrolled !== null ? n(overview.totalEnrolled) : classes.yearsLoading || overview.isLoading ? <Pending /> : unknown
   const examsFigure = ready !== null ? n(ready) : classes.yearsLoading || exams.isLoading ? <Pending /> : unknown
+  // A failed read is not an empty school: a dash, never 0.
+  const classesFigure = classes.error ? unknown : classes.loading ? <Pending /> : n(classes.sections.length)
+  const curriculumFigure = curriculum ? n(curriculum.courses) : courses.isError ? unknown : <Pending />
   const notMarked = classes.dayKnown ? classesByDay(classes.sections).notMarked.length : null
   const classesNote: { note?: ReactNode; tone?: 'warning' } =
-    notMarked === null || !classes.schoolDay || classes.sections.length === 0
+    classes.error || notMarked === null || !classes.schoolDay || classes.sections.length === 0
       ? {}
       : notMarked > 0
         ? { note: k('notMarked', { value: n(notMarked) }), tone: 'warning' }
@@ -115,7 +118,7 @@ export function PortraitOverview() {
           tone="teal"
           icon={Presentation}
           label={k('classes')}
-          figure={classes.loading ? <Pending /> : n(classes.sections.length)}
+          figure={classesFigure}
           note={classesNote.note}
           noteTone={classesNote.tone}
           {...link('/classrooms')}
@@ -135,7 +138,7 @@ export function PortraitOverview() {
           tone="gold"
           icon={BookOpen}
           label={k('curriculum')}
-          figure={curriculum ? n(curriculum.courses) : <Pending />}
+          figure={curriculumFigure}
           note={curriculum ? (coursePerms.edit && curriculum.toCheck > 0 ? k('coursesToCheck', { count: curriculum.courses, value: n(curriculum.toCheck) }) : k('courses', { count: curriculum.courses })) : undefined}
           {...link('/curriculum')}
         />
