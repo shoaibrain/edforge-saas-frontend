@@ -31,6 +31,8 @@ const h = vi.hoisted(() => ({
   todayArgs: [] as unknown[][],
   accountSummary: vi.fn(),
   drains: vi.fn(),
+  history: undefined as unknown[] | undefined,
+  historyArgs: [] as unknown[][],
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -39,7 +41,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
   useStudentAccountSummary: h.accountSummary,
   useYearInvoices: h.drains,
-  useSchoolPaymentHistory: h.drains,
+  useSchoolPaymentHistory: (...args: unknown[]) => (h.historyArgs.push(args), { data: h.history }),
   useSchoolStudentAccounts: h.drains,
   useSchoolOpenInvoices: h.drains,
   useSchoolAgreements: h.drains,
@@ -85,6 +87,16 @@ const pay = (id: string, name: string, at: string, amount: number, extra: Record
   id, studentName: name, amount, gateway: 'cash', status: 'completed', receiptNumber: `RCP-${id}`, paidAt: at, createdAt: at, ...extra,
 })
 
+const PAYMENTS = [
+  pay('p1', 'Student One', '2026-11-22T04:27:00Z', 12500),
+  pay('p2', 'Student Two', '2026-11-22T05:20:00Z', 8200, { gateway: 'bank_transfer' }),
+  pay('p3', 'Student Three', '2026-11-22T04:46:00Z', 24000, { status: 'partially_refunded' }),
+  pay('p4', 'Student Four', '2026-11-22T04:10:00Z', 3000),
+  pay('p5', 'Student Five', '2026-11-22T05:40:00Z', 900, { status: 'failed' }),
+  pay('p6', 'Student Six', '2026-11-22T05:41:00Z', 700, { status: 'cancelled' }),
+  pay('p7', 'Student Seven', '2026-11-21T05:50:00Z', 6500),
+]
+
 const SUMMARY = {
   totalInvoiced: 2150000,
   totalCollected: 1460000,
@@ -106,15 +118,8 @@ const SUMMARY = {
   monthlyCollections: [],
   byGradeLevel: [],
   // Kathmandu is UTC+5:45: 05:20Z is 11:05 there.
-  recentPayments: [
-    pay('p1', 'Student One', '2026-11-22T04:27:00Z', 12500),
-    pay('p2', 'Student Two', '2026-11-22T05:20:00Z', 8200, { gateway: 'bank_transfer' }),
-    pay('p3', 'Student Three', '2026-11-22T04:46:00Z', 24000, { status: 'partially_refunded' }),
-    pay('p4', 'Student Four', '2026-11-22T04:10:00Z', 3000),
-    pay('p5', 'Student Five', '2026-11-22T05:40:00Z', 900, { status: 'failed' }),
-    pay('p6', 'Student Six', '2026-11-22T05:41:00Z', 700, { status: 'cancelled' }),
-    pay('p7', 'Student Seven', '2026-11-21T05:50:00Z', 6500),
-  ],
+  // As the server sends them: no student on a recent payment (shoaibrain/edforge#1612).
+  recentPayments: PAYMENTS.map(({ studentName: _name, ...rest }) => rest),
   recentInvoices: [],
   agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
 }
@@ -132,6 +137,8 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.openSheet.mockReset()
   h.drains.mockReset()
+  h.history = PAYMENTS
+  h.historyArgs = []
   h.accountSummary.mockReset()
   h.years = { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, isSuccess: true, refetch: vi.fn() }
   h.dashboard = { data: SUMMARY, isError: false, refetch: vi.fn() }
@@ -151,6 +158,9 @@ describe('PortraitOverview', () => {
     expect(h.todayArgs.at(-1)).toEqual(['s', { from: '2026-11-22', to: '2026-11-22' }])
     expect(h.accountSummary).not.toHaveBeenCalled()
     expect(h.drains).not.toHaveBeenCalled()
+    // The Payments history is only read from its cache, for the names on today's rows: never fetched here.
+    expect(h.historyArgs.length).toBeGreaterThan(0)
+    for (const args of h.historyArgs) expect(args).toEqual(['s', { enabled: false }])
     // The phone on its side keeps its year card; upright it is gone.
     expect(screen.queryByRole('region', { name: en.overviewPage.phone.collected })).toBeNull()
   })
@@ -241,6 +251,18 @@ describe('PortraitOverview', () => {
     ])
     fireEvent.click(rows[0])
     expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'p2' } })
+  })
+
+  it("titles a payment by its receipt when Payments hasn't been opened, never a dash (#777 QA 3)", () => {
+    h.history = undefined
+    show()
+    const rows = within(screen.getByRole('region', { name: P.collected })).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^Receipt RCP-p2Bank · 11:05NPR 8,200$/),
+      expect.stringMatching(/^Receipt RCP-p3.*NPR 24,000$/),
+      expect.stringMatching(/^Receipt RCP-p1.*NPR 12,500$/),
+    ])
+    expect(rows.some((r) => r.textContent?.includes('—'))).toBe(false)
   })
 
   it('says nothing came in on a quiet day, and lists the count when the year summary has not caught up', () => {

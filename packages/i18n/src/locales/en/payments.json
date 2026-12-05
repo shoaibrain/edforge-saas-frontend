@@ -3672,7 +3672,9 @@
       "collectedAmount": "Collected today · {{amount}}",
       "paymentsToday_one": "{{count}} payment today",
       "paymentsToday_other": "{{count}} payments today",
-      "setup": "Fee structures and discount rules are set up in Settings"
+      "setup": "Fee structures and discount rules are set up in Settings",
+      "receiptTitle": "Receipt {{receipt}}",
+      "paymentTitle": "Payment"
     },
     "title": "Finance overview",
     "band": "Money in, billing, and what is owed",

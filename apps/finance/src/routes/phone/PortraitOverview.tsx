@@ -20,13 +20,14 @@
  */
 import type { ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Coins, FileText } from 'lucide-react'
+import { Coins, FileText, Receipt } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import {
   Button,
   GroupedList,
   GroupedListSkeleton,
+  IconChip,
   ListRow,
   MobileCardRow,
   MobilePageFrame,
@@ -39,7 +40,7 @@ import {
 } from '@edforge/ui'
 import type { DashboardSummary } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useDashboardSummary, usePaymentsSummary } from '@edforge/finance-services'
+import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
@@ -97,6 +98,13 @@ export function PortraitOverview() {
   const needs: PhoneNeed[] | null = server ? phoneNeedsYou(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const latest = server ? latestToday(server.recentPayments ?? [], today, timeZone) : []
+  // The summary's recent payments carry no student (shoaibrain/edforge#1612). The Payments list's history has them:
+  // read from its cache when Payments was opened, never fetched for these rows; otherwise a row is titled by its receipt.
+  const history = useSchoolPaymentHistory(schoolId, { enabled: false }).data
+  const studentOf = (pay: RecentPayment): string | null => {
+    const full = history?.find((h) => h.id === pay.id)
+    return paymentStudentLine(full ?? pay, t)
+  }
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
 
@@ -152,12 +160,13 @@ export function PortraitOverview() {
     <GroupedList aria-label={k('collected')}>
       {latest.length > 0 ? (
         latest.map((pay) => {
-          const who = paymentStudentLine(pay, t) ?? '—'
+          const who = studentOf(pay)
+          const title = who ?? (pay.receiptNumber ? k('receiptTitle', { receipt: pay.receiptNumber }) : k('paymentTitle'))
           return (
             <MobileCardRow
               key={pay.id}
-              leading={<RowInitials name={who} />}
-              title={who}
+              leading={who ? <RowInitials name={who} /> : <IconChip icon={Receipt} tone="teal" />}
+              title={title}
               meta={[phoneMethodLabel(t, pay.gateway), num(timeOf(paymentMoment({ paidAt: pay.paidAt ?? null, createdAt: pay.createdAt }), timeZone))].join(' · ')}
               trailing={formatWhole(pay.amount)}
               href={`/finance/payments/${pay.id}/receipt`}
