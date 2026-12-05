@@ -95,6 +95,24 @@ describe('Invoices', () => {
     expect(ids(asked)[0][1]).toContain('written_off')
   })
 
+  it('Overdue more than 30 days: open, owing and due more than 30 days before today; offered when some invoice is, or the link asks', () => {
+    // 4 more than 30 days late, 10 from 1 to 30 days late (today is 2026-11-22).
+    const over = ['2026-10-22', '2026-10-01', '2026-09-15', '2026-08-01'].map((d, n) => inv(`o${n}`, n === 1 ? 'partially_paid' : 'issued', d, 100))
+    const under = Array.from({ length: 10 }, (_, n) => inv(`u${n}`, 'issued', `2026-11-${String(12 + n).padStart(2, '0')}`, 100))
+    const settled = [inv('paidLong', 'paid', '2026-08-01', 0), inv('draftLong', 'draft', '2026-08-01', 100)]
+    const all = [...over, ...under, ...settled]
+    const late = invoiceGroups(t, { invoices: all, months: [NOV], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}` })
+    expect(ids(late)[0][1]).toEqual(['issued', 'draft', 'overdue', 'over30', 'paid'])
+    expect(run(all, late, { status: ['over30'] }).map((i) => i.id)).toEqual(['o0', 'o1', 'o2', 'o3'])
+    expect(run(all, late, { status: ['overdue'] })).toHaveLength(14)
+    // Exactly 30 days late is not more than 30.
+    expect(run([inv('d30', 'issued', '2026-10-23', 100)], late, { status: ['over30'] })).toHaveLength(0)
+    // Nothing that late, no option; a link that asks keeps it, so its chip shows.
+    expect(ids(g)[0][1]).not.toContain('over30')
+    const asked = invoiceGroups(t, { invoices: rows, months: [NOV], calendar: 'ad', today: '2026-11-22', monthLabel: (m) => `${m.month}/${m.year}`, value: { status: ['over30'] } })
+    expect(ids(asked)[0][1]).toContain('over30')
+  })
+
   it('Issued is open and not yet late, Overdue is late; OR within, AND across', () => {
     expect(run(rows, g, { status: ['issued'] }).map((i) => i.id)).toEqual(['open'])
     expect(run(rows, g, { status: ['overdue'] }).map((i) => i.id)).toEqual(['late'])

@@ -126,8 +126,10 @@ export function PortraitOverview() {
   )
 
   const needRow = (need: PhoneNeed) => {
-    const status = need.id === 'late30' ? 'overdue' : 'draft'
+    // Each row opens Invoices on the chip that lists the invoices it counts, in the same year.
+    const status = need.id === 'late30' ? 'over30' : 'draft'
     const filters = encodeFilters({ status: [status] })
+    const inYear = search.year ? { year: search.year } : {}
     return (
       <ListRow
         key={need.id}
@@ -135,8 +137,8 @@ export function PortraitOverview() {
         icon={need.id === 'late30' ? Coins : FileText}
         iconTone={need.id === 'late30' ? 'red' : 'blue'}
         truncate
-        href={`/finance/invoices?filters=${filters}`}
-        onPress={() => void navigate({ to: '/invoices', search: { filters } as never })}
+        href={`/finance/invoices?${search.year ? `year=${encodeURIComponent(search.year)}&` : ''}filters=${filters}`}
+        onPress={() => void navigate({ to: '/invoices', search: { ...inYear, filters } as never })}
       />
     )
   }

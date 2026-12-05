@@ -175,6 +175,19 @@ describe('PhoneInvoices', () => {
     }
   })
 
+  it('opens the overview’s more-than-30-days link with its chip and only those invoices', () => {
+    // 4 more than 30 days late, 10 from 1 to 30 days late; today is 2026-11-22.
+    h.rows = [
+      ...['2026-10-21', '2026-10-01', '2026-09-15', '2026-08-01'].map((d, n) => inv(`9${n}`, `Student Over ${n + 1}`, d, 1000, n === 1 ? 200 : 0)),
+      ...Array.from({ length: 10 }, (_, n) => inv(`8${n}`, `Student Under ${n + 1}`, `2026-11-${String(12 + n).padStart(2, '0')}`, 1000, 0)),
+    ]
+    h.search = { filters: 'status:over30' }
+    render(<InvoicesPage />)
+    expect(names()).toHaveLength(4)
+    expect(names().every((n) => n.includes('Student Over'))).toBe(true)
+    expect(screen.getByRole('button', { name: 'Remove filter Overdue more than 30 days' })).toBeTruthy()
+  })
+
   it("a row opens the student's account", () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('link', { name: /Bina Rana/ }))

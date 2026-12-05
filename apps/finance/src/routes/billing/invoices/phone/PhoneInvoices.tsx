@@ -7,10 +7,11 @@
  * desktop: there they mean duplicate copies.
  *
  * It is the one data view (#756 §6.5): a root page upright, the toolbar,
- * Status (Issued, Draft, Overdue, Paid) and Month in the sheet over the year's
- * loaded invoices (so the count is the rows it then shows), chips, and the
- * honest filtered-empty state. The month picker and All / Late / Paid became
- * the sheet's Month and Status; older links (Late, Drafts) open as chips.
+ * Status (Issued, Draft, Overdue, Overdue more than 30 days, Paid) and Month
+ * in the sheet over the year's loaded invoices (so the count is the rows it
+ * then shows), chips, and the honest filtered-empty state. The month picker
+ * and All / Late / Paid became the sheet's Month and Status; older links
+ * (Late, Drafts) and the overview's Needs you rows open as chips.
  * Upright, an overdue invoice's amount is in danger ink (#765, boards F1 and
  * F3): the invoice knows its due date, so the whole balance is overdue.
  */
