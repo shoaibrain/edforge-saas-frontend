@@ -67,6 +67,8 @@ export interface PhoneClasses {
   loading: boolean
   /** The year, its classrooms or the courses could not be read: no count stands in for them. */
   error: boolean
+  /** Reads again whichever of the three failed. */
+  retry: () => void
   yearsLoading: boolean
   hasYear: boolean
 }
@@ -158,6 +160,11 @@ export function usePhoneClasses(): PhoneClasses {
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
     error: years.isError || classrooms.isError || courses.isError,
+    retry: () => {
+      if (years.isError) void years.refetch()
+      if (classrooms.isError) classrooms.retry()
+      if (courses.isError) courses.retry()
+    },
     yearsLoading: years.isLoading,
     hasYear: !!yearId,
   }

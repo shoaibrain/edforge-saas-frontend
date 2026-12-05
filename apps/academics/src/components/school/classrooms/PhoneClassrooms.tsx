@@ -235,7 +235,17 @@ export function PhoneClassrooms() {
         />
       }
     >
-      {!loading && items.length > 0 && body === null ? (
+      {data.error && !loading ? (
+        // A read failed: say so and offer it again, never "No classes".
+        <MobileCardList
+          items={[]}
+          getKey={() => ''}
+          renderRow={() => <MobileCardRow title="" />}
+          state="error"
+          onRetry={data.retry}
+          empty={{ title: t('school.gradebook.noClassrooms') }}
+        />
+      ) : !loading && items.length > 0 && body === null ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
       ) : loading || body === null ? (
         <MobileCardList

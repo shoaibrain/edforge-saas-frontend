@@ -80,6 +80,7 @@ const TAUGHT: PhoneClasses = {
   staffLoading: false,
   loading: false,
   error: false,
+  retry: () => {},
   yearsLoading: false,
   hasYear: true,
 }
