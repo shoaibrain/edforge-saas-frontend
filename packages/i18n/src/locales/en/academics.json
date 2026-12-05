@@ -7116,7 +7116,15 @@
       "allGrades": "all grades"
     },
     "curriculum": {
-      "list": "courses"
+      "list": "courses",
+      "search": "Search courses",
+      "grades": "Grades {{grades}}",
+      "check": {
+        "no_subject": "No subject",
+        "outside_grades": "Grades outside school",
+        "duplicate": "Possible duplicate",
+        "test": "Looks like a test"
+      }
     }
   }
 }
