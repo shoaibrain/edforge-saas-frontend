@@ -14,7 +14,9 @@
  * payments summary. Today reads the same two summaries under the same keys,
  * so after Today this page asks for nothing new. The summary counts invoices
  * by age, not accounts, so every count here says "invoices". A phone on its
- * side keeps PhoneOverview.
+ * side keeps PhoneOverview. An accountant never lands here upright: their
+ * Today is their overview, so the shell opens it for `/finance`
+ * (`uprightPhoneRedirect`).
  */
 import type { ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'

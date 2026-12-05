@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
-import { isTaskScreen, personaTabGroup, phonePersona, type PhonePersona } from '../phone-persona'
+import { isTaskScreen, personaTabGroup, phonePersona, uprightPhoneRedirect, type PhonePersona } from '../phone-persona'
 
 const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
   globalRole,
@@ -54,6 +54,22 @@ describe('personaTabGroup', () => {
   it('gates module tabs with the sidebar permissions', () => {
     const finance = personaTabGroup('principal').items.find((item) => item.id === 'finance')
     expect(finance?.permission).toEqual({ action: 'view', resource: 'billing' })
+  })
+})
+
+describe('uprightPhoneRedirect', () => {
+  it("sends an accountant from the Finance overview to Today, their overview", () => {
+    expect(uprightPhoneRedirect('/finance', 'accountant')).toBe('/home')
+    expect(uprightPhoneRedirect('/finance/', 'accountant')).toBe('/home')
+  })
+
+  it('keeps every other Finance route, and every route for the other personas', () => {
+    for (const path of ['/finance/payments', '/finance/accounts', '/finance/invoices', '/finance/accounts/stu-1', '/finance/configuration', '/home']) {
+      expect(uprightPhoneRedirect(path, 'accountant')).toBeNull()
+    }
+    for (const persona of ['admin', 'principal', 'teacher', null] as const) {
+      expect(uprightPhoneRedirect('/finance', persona)).toBeNull()
+    }
   })
 })
 
