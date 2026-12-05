@@ -115,6 +115,12 @@ export interface Payment {
   studentId?: string | null
   /** One student's name, or a summary when the payment covers several. */
   studentName?: string
+  /**
+   * The grade of the invoice it paid, as the server snapshots it when the
+   * payment is recorded (`paymentSchema.gradeLevel`). A grade, not a section;
+   * absent on older payments.
+   */
+  gradeLevel?: string
   /** The one invoice paid; null when `targets` explains the payment. */
   invoiceNumber?: string | null
   targets?: PaymentTarget[]
