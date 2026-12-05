@@ -1,17 +1,23 @@
 /**
- * The phone account sheet (#717 §10.3): profile, the school switcher, EN/ने
- * and dark mode on one row, the Settings rows and sign out. A real router on
- * the window's history, because a row's navigation and the sheet's history
- * entry are what SH-01 got wrong.
+ * The phone account sheet (#760, phone spec §6.6, board A4): "Your account",
+ * the school with Switch only for more than one school, setup grouped by
+ * module and filtered by ABAC per role, appearance and language, sign out.
+ * A real router on the window's history, because a setup row replaces the
+ * sheet's entry (SH-01) and its page's "‹ Account" goes back to the page
+ * the sheet was opened over, with the sheet showing again (CA-6).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider, type AnyRouter } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, type AnyRouter } from '@tanstack/react-router'
 import { i18n, initI18n } from '@edforge/i18n'
+import { ABACContext } from '@edforge/abac'
+import { useAccountBack } from '@edforge/ui'
+import { clearAccountSheetRequest, keepAccountTripOn, openAccountSheet } from '@edforge/config/account-sheet'
 import type { School, UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import { useThemeStore } from '../../../stores/theme.store'
+import { currentAcademicYearKey } from '../../../services/home.service'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, logout: vi.fn() }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
@@ -26,6 +32,7 @@ vi.mock('../../../stores/app.store', () => ({
 }))
 vi.mock('../../../lib/shell-context', () => ({
   useShell: () => ({ setActiveSchool }),
+  useSettings: () => ({ calendarSystem: 'bikram_sambat' }),
   useActiveSchool: () => ({ activeSchool: Object.values(SCHOOLS).find((s) => s.id === state.activeSchoolId) ?? null }),
 }))
 vi.mock('../../../services/tenant.service', () => ({ tenantService: { getSchools } }))
@@ -37,8 +44,51 @@ import { UserMenu } from '../UserMenu'
 
 const ALL: School[] = [schoolRow('goldenGate'), schoolRow('himalayan'), schoolRow('scoggins')]
 
-const PAGES = ['/finance/$', '/settings', '/settings/account', '/settings/security', '/settings/preferences', '/settings/organization', '/settings/organization/schools/new']
+const ACCOUNTANT: UserIdentity = {
+  ...PERSONAS.teacher,
+  id: 'user-anita',
+  name: 'Anita Shah',
+  displayName: 'Anita',
+  assignments: { [SCHOOLS.scoggins.id]: 'Accountant' },
+  schoolRoles: { [SCHOOLS.scoggins.id]: ['Accountant'] },
+}
+
+const SETUP_PAGES = [
+  '/academics/setup/year',
+  '/academics/setup/periods',
+  '/academics/setup/grades',
+  '/academics/setup/rooms',
+  '/finance/configuration/fee-structures',
+  '/finance/configuration/discount-rules',
+  '/people/access',
+  '/people/roles',
+  '/settings',
+  '/settings/account',
+  '/settings/security',
+  '/settings/preferences',
+]
+const PAGES = ['/finance/$', '/home', '/settings/organization', '/settings/organization/schools/new']
 let router: AnyRouter | null = null
+
+/** A setup page: its back is "‹ Account" on the sheet's trip, its own parent otherwise. */
+function SetupPage({ path }: { path: string }) {
+  const back = useAccountBack({ label: 'Its own parent', href: '/home' })
+  return (
+    <>
+      <p>Page {path}</p>
+      <a
+        href={back.href}
+        onClick={(event) => {
+          event.preventDefault()
+          back.onPress?.()
+        }}
+      >
+        ‹ {back.label}
+      </a>
+      <Link to="/home">Today</Link>
+    </>
+  )
+}
 
 /** The sheet over a module page, as on a phone: the avatar in the chrome, the page under it. */
 async function openSheet(user: UserIdentity, activeSchoolId: string = SCHOOLS.scoggins.id) {
@@ -54,11 +104,17 @@ async function openSheet(user: UserIdentity, activeSchoolId: string = SCHOOLS.sc
     ),
   })
   const pages = PAGES.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <p>Page {path}</p> }))
-  router = createRouter({ routeTree: root.addChildren(pages) })
+  const setup = SETUP_PAGES.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <SetupPage path={path} /> }))
+  router = createRouter({ routeTree: root.addChildren([...pages, ...setup]) })
+  // As the shell's router does: leaving a setup page ends its trip.
+  router.subscribe('onResolved', ({ toLocation }) => keepAccountTripOn(toLocation.pathname))
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  qc.setQueryData(currentAcademicYearKey(activeSchoolId), { yearId: 'y-2083', name: '2083' })
   render(
     <QueryClientProvider client={qc}>
-      <RouterProvider router={router} />
+      <ABACContext.Provider value={{ user, activeSchoolId }}>
+        <RouterProvider router={router} />
+      </ABACContext.Provider>
     </QueryClientProvider>,
   )
   const label = new RegExp(`, ${user.displayName}$`)
@@ -70,6 +126,21 @@ async function openSheet(user: UserIdentity, activeSchoolId: string = SCHOOLS.sc
   return sheet
 }
 
+/** Each setup group's header and its rows, in order. */
+function groupsOf(sheet: HTMLElement): [string, string[]][] {
+  return within(sheet)
+    .queryAllByRole('heading', { level: 3 })
+    .map((heading) => {
+      const section = heading.closest('section') as HTMLElement
+      return [heading.textContent ?? '', within(section).getAllByRole('link').map((row) => row.getAttribute('href') ?? '')]
+    })
+}
+
+const SCHOOL_SETUP = ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']
+const FINANCE_SETUP = ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
+const PEOPLE_SETUP = ['/people/access', '/people/roles']
+const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
+
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
@@ -78,115 +149,128 @@ afterEach(() => {
   cleanup()
   router?.history.destroy()
   router = null
+  clearAccountSheetRequest()
+  vi.unstubAllEnvs()
 })
 
 beforeEach(async () => {
   vi.clearAllMocks()
   window.localStorage.clear()
+  window.sessionStorage.clear()
+  delete (globalThis as Record<string, unknown>).__edforgeAccountSheet
   getSchools.mockResolvedValue(ALL)
   updatePreferences.mockResolvedValue({ language: 'ne' })
   useThemeStore.getState().setTheme('light')
   await i18n.changeLanguage('en')
 })
 
-describe('PhoneAccountSheet', () => {
-  it('holds the profile, the school, language and dark mode, the Settings rows and sign out', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    expect(within(sheet).getByText('Teacher · Scoggins Middle School')).toBeInTheDocument()
-    expect(within(sheet).getByRole('group', { name: 'Language' })).toBeInTheDocument()
-    expect(within(sheet).getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
-    expect(within(sheet).getByRole('link', { name: 'Sign-in and security' })).toHaveAttribute('href', '/settings/security')
+describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
+  it('an organization admin: Your account, the school with Switch, School, Finance and People setup (A4)', async () => {
+    const sheet = await openSheet(PERSONAS.orgAdmin)
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
+    expect(within(sheet).getByText('Organization admin')).toBeInTheDocument()
+    expect(within(sheet).getByText('AK')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(within(sheet).getByText('3 schools in your organization')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Switch school' })).toHaveTextContent('Switch')
+    expect(groupsOf(sheet)).toEqual([
+      ['School setup', SCHOOL_SETUP],
+      ['Finance setup', FINANCE_SETUP],
+      ['People setup', PEOPLE_SETUP],
+    ])
+    expect(within(sheet).getByRole('link', { name: /^School year and terms\s*2083$/ })).toHaveAttribute('href', '/academics/setup/year')
+    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/people/roles')
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
-    expect(within(sheet).getByText(/Dark mode applies to this phone only/)).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
-  it('a teacher at one school sees the school with no Switch', async () => {
+  it('a principal: School and Finance setup; People setup stays with organization admins', async () => {
+    const sheet = await openSheet(PERSONAS.principal)
+    expect(within(sheet).getByText('Principal')).toBeInTheDocument()
+    expect(groupsOf(sheet)).toEqual([
+      ['School setup', SCHOOL_SETUP],
+      ['Finance setup', FINANCE_SETUP],
+    ])
+    expect(within(sheet).getByRole('link', { name: 'All settings' })).toBeInTheDocument()
+  })
+
+  it('a teacher: You alone, and no way into setup', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).getByText('Teacher')).toBeInTheDocument()
+    expect(groupsOf(sheet)).toEqual([['You', YOU]])
+    expect(within(sheet).getByRole('link', { name: 'Profile' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('link', { name: 'Sign-in and security' })).toBeInTheDocument()
+    expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
+  })
+
+  it('an accountant: Finance setup, then You', async () => {
+    const sheet = await openSheet(ACCOUNTANT)
+    expect(within(sheet).getByText('Accountant')).toBeInTheDocument()
+    expect(groupsOf(sheet)).toEqual([
+      ['Finance setup', FINANCE_SETUP],
+      ['You', YOU],
+    ])
+    expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
+  })
+
+  it('names the You row after what the preferences page holds', async () => {
+    let sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).getByRole('link', { name: 'Preferences' })).toHaveAttribute('href', '/settings/preferences')
+    cleanup()
+    router?.history.destroy()
+    vi.stubEnv('PUBLIC_SETTINGS_NOTIFICATIONS', 'true')
+    sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/settings/preferences')
+  })
+})
+
+describe('PhoneAccountSheet: the school row', () => {
+  it('hides Switch in an organization with one school', async () => {
+    getSchools.mockResolvedValue([schoolRow('scoggins')])
+    const sheet = await openSheet(PERSONAS.orgAdmin)
+    expect(within(sheet).getByText('1 school in your organization')).toBeInTheDocument()
     expect(within(sheet).queryByText('Switch')).not.toBeInTheDocument()
-    expect(within(sheet).queryByRole('button', { name: /Scoggins Middle School/ })).not.toBeInTheDocument()
+  })
+
+  it('a person at one school sees "Your school" and no Switch', async () => {
+    const sheet = await openSheet(PERSONAS.principal)
+    expect(within(sheet).getByText('Your school')).toBeInTheDocument()
+    expect(within(sheet).queryByText('Switch')).not.toBeInTheDocument()
   })
 
   it('switches school inside the sheet and closes it', async () => {
     const sheet = await openSheet(PERSONAS.principalOfTwo)
-    const school = within(sheet).getByRole('button', { name: /Scoggins Middle School.*You work at 2 schools.*Switch/ })
-    fireEvent.click(school)
+    expect(within(sheet).getByText('You work at 2 schools')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Switch school' }))
     expect(within(sheet).getByRole('heading', { name: 'Choose a school' })).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: /Himalayan Model School/ }))
     expect(setActiveSchool).toHaveBeenCalledWith(SCHOOLS.himalayan.id)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('an organization admin can add or manage schools from the school list', async () => {
+  it('an organization admin can add a school from the school list, and come back', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
-    // L-20: the count alone; "in your organization" truncated on a phone and the sheet already says it.
-    expect(within(sheet).getByText('3 schools')).toBeInTheDocument()
-    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools/ }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Switch school' }))
     expect(within(sheet).getByRole('link', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Account' }))
-    expect(within(sheet).getByRole('group', { name: 'Language' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
   })
 
-  it('Manage schools takes over the sheet’s history entry, so Back returns to the module page', async () => {
-    const sheet = await openSheet(PERSONAS.orgAdmin)
-    const withSheet = window.history.length
-    fireEvent.click(within(sheet).getByRole('button', { name: /3 schools/ }))
-    fireEvent.click(within(sheet).getByRole('link', { name: 'Manage schools' }))
-    await screen.findByText('Page /settings/organization')
-    expect(window.location.pathname).toBe('/settings/organization')
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(window.history.length).toBe(withSheet)
-
-    window.history.back()
-    await screen.findByText('Page /finance/$')
-    expect(window.location.pathname).toBe('/finance/payments')
+  it('counts schools in Nepali digits', async () => {
+    await i18n.changeLanguage('ne')
+    const sheet = await openSheet(PERSONAS.principalOfTwo)
+    expect(within(sheet).getByText('तपाईं २ विद्यालयमा काम गर्नुहुन्छ')).toBeInTheDocument()
   })
+})
 
-  it('ने switches to Nepali now and saves it to the account', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    const nepali = within(sheet).getByRole('button', { name: 'Nepali' })
-    expect(nepali).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(nepali)
-    await waitFor(() => expect(i18n.language).toBe('ne'))
-    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
-  })
-
-  it('the dark mode button flips light and dark, with no Auto option', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    const dark = within(sheet).getByRole('button', { name: 'Dark mode' })
-    expect(dark).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(dark)
-    expect(useThemeStore.getState().theme).toBe('dark')
-    expect(dark).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(dark)
-    expect(useThemeStore.getState().theme).toBe('light')
-  })
-
-  it('says when it follows this device, and press and hold returns there (XC-04)', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    const dark = within(sheet).getByRole('button', { name: 'Dark mode' })
-    fireEvent.click(dark)
-    expect(dark).toHaveAccessibleDescription(/^Dark\./)
-    vi.useFakeTimers()
-    try {
-      fireEvent.pointerDown(dark)
-      act(() => vi.advanceTimersByTime(600))
-      fireEvent.pointerUp(dark)
-      fireEvent.click(dark)
-    } finally {
-      vi.useRealTimers()
-    }
-    expect(useThemeStore.getState().theme).toBe('system')
-    expect(dark).toHaveAccessibleDescription(/^Matches this device\./)
-  })
-
+describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () => {
   it.each([
-    ['Profile', /Bikash/, '/settings/account'],
-    ['Security', 'Sign-in and security', '/settings/security'],
-    ['Preferences', 'Preferences', '/settings/preferences'],
-    ['All settings', 'All settings', '/settings'],
-  ] as const)('%s opens its page in place of the sheet, and Back returns to the module page (SH-01)', async (_row, name, path) => {
-    const sheet = await openSheet(PERSONAS.teacher)
+    ['Periods and bells', '/academics/setup/periods'],
+    ['Fee structures', '/finance/configuration/fee-structures'],
+    ['Users and access', '/people/access'],
+    ['All settings', '/settings'],
+  ] as const)('%s opens its page in place of the sheet; "‹ Account" returns to the opener with the sheet', async (name, path) => {
+    const sheet = await openSheet(PERSONAS.orgAdmin)
     const withSheet = window.history.length
     fireEvent.click(within(sheet).getByRole('link', { name }))
     await screen.findByText(`Page ${path}`)
@@ -195,9 +279,72 @@ describe('PhoneAccountSheet', () => {
     // The destination replaced the sheet's entry: no history.back() raced the navigation.
     expect(window.history.length).toBe(withSheet)
 
-    window.history.back()
+    const back = screen.getByRole('link', { name: '‹ Account' })
+    expect(back).toHaveAttribute('href', '/finance/payments')
+    fireEvent.click(back)
     await screen.findByText('Page /finance/$')
     expect(window.location.pathname).toBe('/finance/payments')
+    expect(await screen.findByRole('dialog', { name: /Asha/ })).toBeInTheDocument()
+  })
+
+  it('Back from the setup page returns to the opener too, without the sheet', async () => {
+    const sheet = await openSheet(PERSONAS.orgAdmin)
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Roles' }))
+    await screen.findByText('Page /people/roles')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    act(() => window.history.back())
+    await screen.findByText('Page /finance/$')
+    expect(window.location.pathname).toBe('/finance/payments')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('reached another way, a setup page keeps its own back', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Profile' }))
+    await screen.findByText('Page /settings/account')
+    // Leave the page through the app, then come back to it from elsewhere.
+    fireEvent.click(screen.getByRole('link', { name: 'Today' }))
+    await screen.findByText('Page /home')
+    await act(() => router!.navigate({ to: '/settings/account' }))
+    await screen.findByText('Page /settings/account')
+    expect(screen.getByRole('link', { name: '‹ Its own parent' })).toHaveAttribute('href', '/home')
+  })
+
+  it('opens for anyone who asks through the channel, and Done closes it', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    act(() => openAccountSheet())
+    expect(await screen.findByRole('dialog', { name: /Bikash/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('PhoneAccountSheet: appearance, language, sign out', () => {
+  it('Appearance steps through Light, Dark and Automatic', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
+    expect(appearance).toHaveTextContent('Light')
+    fireEvent.click(appearance)
+    expect(useThemeStore.getState().theme).toBe('dark')
+    expect(appearance).toHaveTextContent('Dark')
+    fireEvent.click(appearance)
+    expect(useThemeStore.getState().theme).toBe('system')
+    expect(appearance).toHaveTextContent('Automatic')
+    fireEvent.click(appearance)
+    expect(useThemeStore.getState().theme).toBe('light')
+  })
+
+  it('ने switches to Nepali now and saves it to the account', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    const language = within(sheet).getByRole('group', { name: 'Language' })
+    expect(within(language).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+    const nepali = within(language).getByRole('button', { name: 'Nepali' })
+    expect(nepali).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(nepali)
+    await waitFor(() => expect(i18n.language).toBe('ne'))
+    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 
   it('signs out', async () => {
@@ -206,9 +353,11 @@ describe('PhoneAccountSheet', () => {
     expect(state.logout).toHaveBeenCalledTimes(1)
   })
 
-  it('counts schools in Nepali digits', async () => {
+  it('reads in Nepali', async () => {
     await i18n.changeLanguage('ne')
-    const sheet = await openSheet(PERSONAS.principalOfTwo)
-    expect(within(sheet).getByText('तपाईं २ विद्यालयमा काम गर्नुहुन्छ')).toBeInTheDocument()
+    const sheet = await openSheet(PERSONAS.orgAdmin)
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
+    expect(within(sheet).getByText('तपाईंको संस्थामा ३ विद्यालय')).toBeInTheDocument()
+    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'व्यक्ति सेटअप'])
   })
 })

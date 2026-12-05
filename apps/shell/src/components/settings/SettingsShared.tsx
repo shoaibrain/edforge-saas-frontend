@@ -8,7 +8,7 @@
 import { useId, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Hourglass, type LucideIcon } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, MobilePageFrame, useIsPhone, type MobilePageBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
 import { usePendingBackend, type PendingBackendItem } from '@/lib/settings/pending-backend'
@@ -326,11 +326,27 @@ export interface SettingsFrameProps {
   lead?: ReactNode
   /** `narrow` for single-column pages (Preferences, Sign-in & security). */
   width?: 'wide' | 'narrow'
+  /**
+   * On a phone, the page is a pushed screen with this back and no module
+   * switch: a setup page the account sheet opens (#760, spike Y-5), whose
+   * back reads "‹ Account" on that trip (`useAccountBack`).
+   */
+  back?: MobilePageBack
   children: ReactNode
   className?: string
 }
 
-export function SettingsFrame({ title, lead, width = 'wide', children, className }: SettingsFrameProps) {
+export function SettingsFrame({ title, lead, width = 'wide', back, children, className }: SettingsFrameProps) {
+  const phone = useIsPhone()
+  const leadLine = lead && <p className="m-0 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{lead}</p>
+  if (back && phone) {
+    return (
+      <MobilePageFrame chrome="pushed" title={title} back={back}>
+        {leadLine}
+        {children}
+      </MobilePageFrame>
+    )
+  }
   return (
     <div
       className={cn(
@@ -340,10 +356,23 @@ export function SettingsFrame({ title, lead, width = 'wide', children, className
       )}
     >
       <h1 className="sr-only">{title}</h1>
-      {lead && <p className="m-0 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{lead}</p>}
+      {leadLine}
       {children}
     </div>
   )
+}
+
+/** A page of SettingsFrame loading: its skeleton, or with `back` on a phone the pushed screen's. */
+export function SettingsFrameSkeleton({ title, back }: { title: string; back?: MobilePageBack }) {
+  const phone = useIsPhone()
+  if (back && phone) {
+    return (
+      <MobilePageFrame chrome="pushed" title={title} back={back} state="loading">
+        {null}
+      </MobilePageFrame>
+    )
+  }
+  return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
 }
 
 // ============================================================================

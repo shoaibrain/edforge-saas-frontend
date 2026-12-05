@@ -27,6 +27,7 @@ import { useSchoolDate } from '@edforge/date-utils'
 import { TextField } from '@/components/forms/fields'
 import { TwoStepSetupModal } from '@/components/settings/TwoStepSetupModal'
 import { SettingsCard, SettingsFrame } from '@/components/settings/SettingsShared'
+import { useSetupBack } from './phone/shared'
 import { DeviceList } from '@/components/settings/security/DeviceList'
 import { useDeviceName } from '@/components/settings/security/useDeviceName'
 import { IconTile, type IconTileTone } from '@/components/settings/security/IconTile'
@@ -368,6 +369,7 @@ const HISTORY_MORE = 20
 
 export default function SecurityPage() {
   const { t } = useTranslation('settings')
+  const back = useSetupBack(t('root.back'), '/settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
   const { format } = useSchoolDate()
@@ -483,7 +485,7 @@ export default function SecurityPage() {
   const revokeCount = groupToRevoke?.sessions.length ?? 0
 
   return (
-    <SettingsFrame title={t('security.page.title')} lead={t('security.page.lead')} width="narrow">
+    <SettingsFrame title={t('security.page.title')} lead={t('security.page.lead')} width="narrow" back={back}>
       <SecurityStatusHeader
         status={status}
         isAdmin={user?.globalRole === 'TenantAdmin'}

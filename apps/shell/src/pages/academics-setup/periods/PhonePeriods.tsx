@@ -4,19 +4,20 @@
  * the possible overlaps, and the old planner while it holds the writes.
  */
 import { GroupedList, InlineAlert, ListRow, MobilePageFrame } from '@edforge/ui'
-import { usePeriodText, type PeriodsProps } from './view'
+import { usePeriodText, usePeriodsBack, type PeriodsProps } from './view'
 import { SetTag } from './parts'
 import { Overlaps } from './Overlaps'
 
 export function PhonePeriods({ sets, hours, overlaps, openOldPlanner, partial }: PeriodsProps) {
   const text = usePeriodText()
   const { t, n } = text
+  const back = usePeriodsBack()
   const lead = [hours ? t('periods.hoursShort', { range: text.range(hours.start, hours.end) }) : '', t('periods.setCount', { count: sets.length, n: n(sets.length) })]
     .filter(Boolean)
     .join(' · ')
 
   return (
-    <MobilePageFrame chrome="pushed" title={t('periods.title')} subtitle={lead} back={{ label: t('periods.back'), href: '/academics' }}>
+    <MobilePageFrame chrome="pushed" title={t('periods.title')} subtitle={lead} back={back}>
       {partial && <InlineAlert variant="warning">{t('periods.partFailed')}</InlineAlert>}
       {sets.map((set) => (
         <div key={set.key} className="flex flex-col gap-1.5">

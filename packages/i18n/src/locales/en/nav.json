@@ -264,23 +264,40 @@
     "accounts": "Accounts"
   },
   "accountSheet": {
-    "phone": {
-      "themeState": {
-        "light": "Light",
-        "dark": "Dark",
-        "system": "Matches this device"
-      },
-      "holdHint": "Press and hold to match this device again."
-    },
+    "title": "Your account",
+    "school": "School",
+    "yourSchool": "Your school",
     "switch": "Switch",
+    "switchSchool": "Switch school",
     "workAt_one": "You work at {{n}} school",
     "workAt_other": "You work at {{n}} schools",
-    "orgSchools_one": "{{n}} school",
-    "orgSchools_other": "{{n}} schools",
-    "display": "Language and dark mode",
-    "darkMode": "Dark mode",
-    "security": "Sign-in and security",
-    "footer": "Dark mode applies to this phone only. Your language is saved to your account, so your other devices use it too.",
+    "orgSchools_one": "{{n}} school in your organization",
+    "orgSchools_other": "{{n}} schools in your organization",
+    "groups": {
+      "school-setup": "School setup",
+      "finance-setup": "Finance setup",
+      "people-setup": "People setup",
+      "you": "You"
+    },
+    "rows": {
+      "academics-year": "School year and terms",
+      "academics-periods": "Periods and bells",
+      "school-grades": "Grades and classes",
+      "school-rooms": "Rooms and departments",
+      "fee-structures": "Fee structures",
+      "discount-rules": "Discount rules",
+      "users-access": "Users and access",
+      "rbac-security": "Roles",
+      "my-account": "Profile",
+      "security": "Sign-in and security",
+      "preferences": "Notifications"
+    },
+    "display": "Appearance and language",
+    "appearanceValue": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Automatic"
+    },
     "back": "Account"
   },
   "themeSystem": "This device",

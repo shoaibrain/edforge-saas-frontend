@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import { GroupedList, InlineAlert, ListRow, MobilePageFrame, Sheet } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, MobilePageFrame, Sheet, useAccountBack } from '@edforge/ui'
 import {
   dayOfMonth,
   monthClosures,
@@ -26,6 +26,7 @@ import { monthName, yearName, type PlannerProps } from './view'
 
 export function PhonePlanner(props: PlannerProps) {
   const { t } = useTranslation('calendar')
+  const back = useAccountBack({ label: t('year.back'), href: '/academics' })
   const { year, years, months, terms, ledger, names, today, calendar, language, search, setSearch, week } = props
   const [showDone, setShowDone] = useState(false)
   const [actions, setActions] = useState(false)
@@ -103,7 +104,7 @@ export function PhonePlanner(props: PlannerProps) {
       chrome="pushed"
       title={props.title}
       subtitle={lead || undefined}
-      back={{ label: t('year.back'), href: '/academics' }}
+      back={back}
       trailing={
         hasActions && (
           <button

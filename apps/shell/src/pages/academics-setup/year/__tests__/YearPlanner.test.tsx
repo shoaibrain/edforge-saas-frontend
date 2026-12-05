@@ -3,8 +3,8 @@
  * the service boundary with a BS 2083 year: the figures and every month equal
  * the ADR-04 ledger, the timeline runs Baisakh to Chaitra across two AD years,
  * phones show months by term at 390 and 360, Nepali labels, the school week
- * and its lock, and only `scheduling:edit` opens it (flag on); flag off sends
- * the route back to the old planner.
+ * and its lock, and only `scheduling:edit` opens it. Opened from the phone
+ * account sheet, its back reads "Account" (#760).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -12,27 +12,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { startAccountTrip } from '@edforge/config/account-sheet'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { bsMonthName, localDigits } from '@edforge/date-utils'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 import { calendarDates2083, ledger2083, PERIODS, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 
-const flags = vi.hoisted(() => ({ homes: true }))
 const perms = vi.hoisted(() => ({ edit: true, settings: true }))
-const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), redirected: null as null | { to: string; search: unknown } }))
+const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const auth = vi.hoisted(() => ({ admin: false }))
 
 vi.mock('@edforge/abac', () => ({
-  useCalendarFlag: () => flags.homes,
   usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : true),
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
-  Navigate: ({ to, search }: { to: string; search: unknown }) => {
-    nav.redirected = { to, search }
-    return null
-  },
 }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'StandardUser' } }) }))
@@ -82,18 +77,18 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`))
   broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
-  flags.homes = true
   perms.edit = true
   perms.settings = true
   auth.admin = false
   nav.search = {}
-  nav.redirected = null
   setDesktop({ width: 1440, height: 900 })
 })
 
 afterEach(async () => {
   vi.useRealTimers()
   resetViewport()
+  sessionStorage.clear()
+  delete (globalThis as Record<string, unknown>).__edforgeAccountSheet
   resetSchoolContext()
   await initI18n().changeLanguage('en')
 })
@@ -103,15 +98,7 @@ const expected = (() => {
   return { total: LEDGER.instructionalDays, done, left: LEDGER.instructionalDays - done }
 })()
 
-describe('flag and permission', () => {
-  it('sends the route to the old planner while calendarHomes is off, keeping the panel as the step', () => {
-    flags.homes = false
-    nav.search = { panel: 'holidays' }
-    renderPage()
-    expect(nav.redirected).toEqual({ to: '/settings/school/year', search: { step: 'holidays' } })
-    expect(svc.getAcademicYears).not.toHaveBeenCalled()
-  })
-
+describe('permission', () => {
   it('refuses people who cannot change the schedule, and reads nothing', () => {
     perms.edit = false
     renderPage()
@@ -241,6 +228,21 @@ describe('phone planner (G5)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'School year' })
     expect(within(sheet).getByText('2084')).toBeInTheDocument()
     expect(within(sheet).getByText('Open in the old planner')).toBeInTheDocument()
+  })
+
+  it('goes back to Academics, or to Account when opened from the account sheet', async () => {
+    setPhone()
+    serve()
+    window.history.replaceState({ __TSR_index: 0 }, '', '/academics/setup/year')
+    const { unmount } = renderPage()
+    expect(await screen.findByRole('link', { name: 'Academics' })).toHaveAttribute('href', '/academics')
+    unmount()
+
+    window.history.replaceState({ __TSR_index: 2 }, '', '/finance/payments')
+    startAccountTrip({ from: '/finance/payments', to: '/academics/setup/year', replace: true })
+    window.history.replaceState({ __TSR_index: 2 }, '', '/academics/setup/year')
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Account' })).toHaveAttribute('href', '/finance/payments')
   })
 
   it('reads in Nepali with Nepali digits', async () => {

@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { setPhone, resetViewport } from '../../../../../test-utils/phone'
+import { setPhone, setLandscapePhone, resetViewport } from '../../../../../test-utils/phone'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
@@ -85,7 +85,7 @@ beforeEach(async () => {
 afterEach(() => resetViewport())
 
 describe('Settings root — phone', () => {
-  it('an organization admin gets exactly ten rows in You, This school, Organization and Activity log', () => {
+  it('an organization admin gets exactly nine rows in You, This school, Organization and Activity log', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
@@ -95,7 +95,6 @@ describe('Settings root — phone', () => {
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
-      '/settings/school/year',
       '/settings/school/attendance',
       '/settings/branding',
       '/settings/workspace',
@@ -108,9 +107,16 @@ describe('Settings root — phone', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     const hrefs = rowLinks().map((a) => a.getAttribute('href'))
     expect(new Set(hrefs).size).toBe(hrefs.length)
-    for (const gone of ['/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/finance/configuration/fee-structures']) {
+    for (const gone of ['/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/settings/school/year', '/finance/configuration/fee-structures']) {
       expect(hrefs).not.toContain(gone)
     }
+  })
+
+  it('held sideways, the school year stays in Settings: only portrait moves it to the account sheet (#760)', () => {
+    state.layout = 'phone-landscape'
+    setLandscapePhone()
+    renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
+    expect(rowLinks().map((a) => a.getAttribute('href'))).toContain('/settings/school/year')
   })
 
   it('opens with the person, shows live previews, and flags two-step off', () => {

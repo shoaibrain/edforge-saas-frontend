@@ -22,6 +22,7 @@ import { useIsPabson } from '@/lib/settings/archetype'
 import { COUNT_PARAMS } from '@/lib/users-access'
 import { catalogFor, holdersByRole, roleAccess, sortRoles, summarizeRole } from '@/lib/role-matrix'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
+import { useSetupBack } from '@/pages/settings/phone/shared'
 import { RoleCard, goLink, type HeldCount } from '@/components/people/roles/RoleCard'
 
 /** Who holds each role, counted once for every card; null for anyone but an organization admin. */
@@ -99,6 +100,8 @@ function Roles({ isAdmin }: { isAdmin: boolean }) {
 
 export default function RolesPage() {
   const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
+  const back = useSetupBack(tNav('module.people'), '/people')
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
@@ -107,7 +110,7 @@ export default function RolesPage() {
   const allowed = checkPermission({ action: 'manage', resource: 'settings', schoolId: activeSchoolId ?? undefined })
   if (!allowed) {
     return (
-      <SettingsFrame title={t('rolesPage.title')} width="narrow">
+      <SettingsFrame title={t('rolesPage.title')} width="narrow" back={back}>
         <InlineAlert variant="info" title={t('rolesPage.denied.title')}>
           {t('rolesPage.denied.body')}
         </InlineAlert>
@@ -117,7 +120,7 @@ export default function RolesPage() {
   const isAdmin = user.globalRole === 'TenantAdmin'
 
   return (
-    <SettingsFrame title={t('rolesPage.title')} lead={<Lead isAdmin={isAdmin} />}>
+    <SettingsFrame title={t('rolesPage.title')} lead={<Lead isAdmin={isAdmin} />} back={back}>
       <Roles isAdmin={isAdmin} />
     </SettingsFrame>
   )
