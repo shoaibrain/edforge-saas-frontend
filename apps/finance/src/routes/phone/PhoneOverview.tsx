@@ -1,5 +1,6 @@
 /**
- * Finance on a phone (#717 A3, M1): find a student first, then the year,
+ * Finance on a phone on its side (#717 A3, M1); upright it is
+ * PortraitOverview (#756 §6.4). Find a student first, then the year,
  * today, what needs you and the three lists. Three reads, each a server
  * summary: the year's (billed, collected, drafts, the age of what is owed),
  * today's payments, and the accounts. None of the whole-school lists the

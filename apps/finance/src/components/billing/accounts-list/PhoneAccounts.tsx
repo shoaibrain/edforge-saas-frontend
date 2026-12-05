@@ -10,6 +10,10 @@
  * filtered-empty state. Overdue (more than 30 days, under 30 days) waits for
  * the account list to send an overdue age; Show and Sort by are gone with the
  * page's own sheet.
+ *
+ * Board F3 (#765) titles it Accounts, as the dock does. Its amounts are in
+ * danger ink only once an account says how much of its balance is overdue:
+ * the balance also holds what is not due yet, so it stays in primary ink.
  */
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -77,7 +81,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        title={t('accountsList.title')}
+        // Upright it is the dock's Accounts (board F3); on its side it keeps its full name.
+        title={portrait ? t('phoneLists.accounts.title') : t('accountsList.title')}
         chrome={portrait ? 'root' : undefined}
         titleDisplay="hidden"
         accessory={

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
-import { feeGroupsOf, monthsPeriod, receivedOf, yearBilledOf } from '../summary'
+import { feeGroupsOf, monthsPeriod, owedByAge, receivedOf, yearBilledOf } from '../summary'
 import { paymentsSummaryOf, summaryOf } from './summary-fixture'
 
 describe('monthsPeriod', () => {
@@ -72,5 +72,27 @@ describe('receivedOf', () => {
       netCollected: 10000,
     })
     expect(receivedOf(s)).toEqual({ net: 10000, count: 6 })
+  })
+})
+
+describe('owedByAge', () => {
+  const aging = [
+    { label: 'Current', minDays: 0, maxDays: 0, count: 412, amount: 2240000 },
+    { label: '1-30 days', minDays: 1, maxDays: 30, count: 30, amount: 90000.5 },
+    { label: '31-60 days', minDays: 31, maxDays: 60, count: 10, amount: 40000 },
+    { label: '90+ days', minDays: 91, maxDays: null, count: 6, amount: 30000 },
+  ]
+
+  it('splits not due, overdue and more than 30 days late, counting invoices as the server does', () => {
+    expect(owedByAge({ agingReport: aging })).toEqual({
+      notDue: { amount: 2240000, invoices: 412 },
+      overdue: { amount: 160000.5, invoices: 46 },
+      over30: { amount: 70000, invoices: 16 },
+    })
+  })
+
+  it('reads an empty year as nothing owed, not as missing', () => {
+    const none = { amount: 0, invoices: 0 }
+    expect(owedByAge({ agingReport: [] })).toEqual({ notDue: none, overdue: none, over30: none })
   })
 })

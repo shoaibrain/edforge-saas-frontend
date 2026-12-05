@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
-import { needsYou } from '../needs-you'
+import { needsYou, phoneNeedsYou } from '../needs-you'
 
 const age = (late: number, d60 = 0, oldest = 0) => ({ notDue: 0, d1_30: late - d60, d31_60: 0, d60plus: d60, late, oldestDaysLate: oldest, previousDues: 0, total: late })
 const row = (id: string, grade: string, over: Record<string, unknown> = {}) => ({ account: { studentId: id }, name: id, grade, owed: 0, previous: 0, other: 0, age: age(0), repeats: { fees: [], count: 0, owed: 0, invoiceIds: [] }, paidYear: 0, onAgreement: false, sameName: 0, open: [], ...over })
@@ -50,5 +50,28 @@ describe('needsYou', () => {
     expect(run('2099-04-15')).not.toContain('nextYear')
     const real = needsYou({ rows: [], invoices: [], drafts: NO_DRAFTS, fees: [], agreements: [], years: [{ yearId: 'y', name: '2083', status: 'active' }, { yearId: 'n', name: '2084-academic-year', status: 'planning', startDate: '2027-04-14' }], yearId: 'y', today: '2026-11-22', kind: 'bs' })
     expect(real.find((n) => n.id === 'nextYear')?.extra).toMatchObject({ year: '2084', yearId: 'n' })
+  })
+})
+
+describe('phoneNeedsYou', () => {
+  const aging = (over30: number) => [
+    { label: 'Current', minDays: 0, maxDays: 0, count: 300, amount: 900000 },
+    { label: '1-30 days', minDays: 1, maxDays: 30, count: 40, amount: 120000 },
+    { label: '31-60 days', minDays: 31, maxDays: 60, count: over30, amount: over30 * 3000 },
+  ]
+
+  it('puts what is more than 30 days late first, then the drafts, each counted in invoices (board F1)', () => {
+    expect(phoneNeedsYou({ agingReport: aging(6), draftTotals: { count: 2, amount: 5600 } })).toEqual([
+      { id: 'late30', count: 6 },
+      { id: 'drafts', count: 2 },
+    ])
+  })
+
+  it('never counts the 1 to 30 days bucket as more than 30 days late', () => {
+    expect(phoneNeedsYou({ agingReport: aging(0), draftTotals: NO_DRAFTS })).toEqual([])
+  })
+
+  it('leaves out a row with nothing to count, so a quiet school shows no Needs you', () => {
+    expect(phoneNeedsYou({ agingReport: [], draftTotals: { count: 3, amount: 8400 } }).map((n) => n.id)).toEqual(['drafts'])
   })
 })

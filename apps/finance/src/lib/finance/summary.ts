@@ -82,6 +82,40 @@ export function feeGroupsOf(s: Pick<DashboardSummary, 'byFeeType'>): FeeGroupFig
     .sort((a, b) => b.billed - a.billed)
 }
 
+export interface OwedBucket {
+  amount: number
+  /** Invoices, not accounts: `agingReport` counts invoices. */
+  invoices: number
+}
+
+export interface OwedByAge {
+  /** Not past its due date yet. */
+  notDue: OwedBucket
+  /** One day or more past due. */
+  overdue: OwedBucket
+  /** More than 30 days past due. */
+  over30: OwedBucket
+}
+
+/**
+ * What the year's invoices still owe, by age, from `agingReport`, with the
+ * buckets `yearMoneyOf` reads (not due: `maxDays` 0; overdue: `minDays` 1
+ * and up). The server counts invoices per bucket, not accounts or students,
+ * so the counts are invoices and are never shown as accounts.
+ */
+export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
+  const aging = s.agingReport ?? []
+  const bucket = (keep: (b: DashboardSummary['agingReport'][number]) => boolean): OwedBucket => {
+    const rows = aging.filter(keep)
+    return { amount: roundMoney(rows.reduce((n, b) => n + b.amount, 0)), invoices: rows.reduce((n, b) => n + b.count, 0) }
+  }
+  return {
+    notDue: bucket((b) => b.maxDays === 0),
+    overdue: bucket((b) => b.minDays >= 1),
+    over30: bucket((b) => b.minDays > 30),
+  }
+}
+
 /** Money kept and the payments that brought it, refunded ones included, as Payments counts them. */
 export function receivedOf(s: Pick<PaymentsSummary, 'netCollected' | 'completed' | 'partiallyRefunded' | 'refunded'>): { net: number; count: number } {
   return { net: roundMoney(s.netCollected), count: s.completed.count + s.partiallyRefunded.count + s.refunded.count }
