@@ -468,7 +468,8 @@ export async function getDashboardOverview(
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort }
+  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort },
+  signal?: AbortSignal,
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
     schoolId: params.schoolId,
@@ -489,6 +490,8 @@ export async function getStudents(
   if (params.total) queryParams.total = true
   if (params.sort) queryParams.sort = params.sort
 
+  // NET-5 (#752): React Query's signal, so leaving the page cancels the read.
+  if (signal) return apiGet<StudentListResponseDto>('/academics/students', queryParams, { signal })
   return apiGet<StudentListResponseDto>('/academics/students', queryParams)
 }
 
@@ -2309,10 +2312,12 @@ export async function getAttendanceAlertSummary(
   threshold: number,
   startDate: string,
   endDate: string,
+  signal?: AbortSignal,
 ): Promise<{ alerts: AttendanceAlert[]; total: number }> {
   const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
     '/academics/attendance/alerts',
     { schoolId, academicYearId, threshold, startDate, endDate },
+    ...(signal ? ([{ signal }] as const) : ([] as const)),
   )
   if (Array.isArray(res)) return { alerts: res, total: res.length }
   return { alerts: res.alerts ?? [], total: res.totalAtRiskCount ?? res.alerts?.length ?? 0 }
@@ -2363,6 +2368,19 @@ export async function getAttendanceOverview(
   // Signal lets react-query abort a superseded fetch — rapid date navigation
   // would otherwise stack heavy aggregate requests on the server.
   return apiGet<AttendanceOverviewResponse>('/academics/attendance/overview', params, { signal })
+}
+
+/**
+ * NET-1 (#752): every open classroom of a school with its student count, the
+ * day's attendance and the term's gradebook figures, in one read instead of
+ * three per classroom.
+ * GET /academics/sections/summary?schoolId=&termId=&date=&academicYearId=
+ */
+export async function getSectionsSummary(
+  params: SectionsSummaryQueryDto,
+  signal?: AbortSignal,
+): Promise<SectionsSummaryResponseDto> {
+  return apiGet<SectionsSummaryResponseDto>('/academics/sections/summary', params, { signal })
 }
 
 /**
@@ -2872,10 +2890,15 @@ export interface FamilyListParams {
   namePrefix?: string
   limit?: number
   cursor?: string
+  /** NET-2 (#752): each family's member student ids in the list (`memberStudentIds`). */
+  includeMembers?: boolean
 }
 
+/** A listed family; `memberStudentIds` is there when the list asked `includeMembers`. */
+export type FamilyListItem = FamilyResponse & { memberStudentIds?: string[] }
+
 export interface FamilyListResponse {
-  items: FamilyResponse[]
+  items: FamilyListItem[]
   hasMore: boolean
   lastEvaluatedKey?: string
 }
@@ -2903,14 +2926,17 @@ export async function getStudentFamily(
 export async function listFamilies(
   schoolId: string,
   params?: FamilyListParams,
+  signal?: AbortSignal,
 ): Promise<FamilyListResponse> {
   const queryParams: Record<string, unknown> = {}
   if (params?.namePrefix) queryParams.namePrefix = params.namePrefix
   if (params?.limit) queryParams.limit = params.limit
   if (params?.cursor) queryParams.cursor = params.cursor
+  if (params?.includeMembers) queryParams.includeMembers = true
   return apiGet<FamilyListResponse>(
     `/academics/schools/${schoolId}/families`,
     queryParams,
+    ...(signal ? ([{ signal }] as const) : ([] as const)),
   )
 }
 
@@ -2921,9 +2947,11 @@ export async function listFamilies(
 export async function getFamilyMembers(
   schoolId: string,
   familyId: string,
+  signal?: AbortSignal,
 ): Promise<FamilyMembersResponse> {
   return apiGet<FamilyMembersResponse>(
     `/academics/schools/${schoolId}/families/${familyId}/members`,
+    ...(signal ? ([undefined, { signal }] as const) : ([] as const)),
   )
 }
 
@@ -3131,6 +3159,7 @@ export const academicsService = {
 // ============================================================================
 
 import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
+import type { SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
 
 export type PromotionRule = PromotionRuleResponseDto
 

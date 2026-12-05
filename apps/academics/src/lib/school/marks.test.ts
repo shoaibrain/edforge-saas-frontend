@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classroomMarks, finalizeWindowOpen } from './marks'
+import { classroomMarks, finalizeWindowOpen, hasMarks, summaryMarks } from './marks'
 import type { ProgressGrade } from '../progress'
 
 const roster = [
@@ -82,5 +82,26 @@ describe('finalizeWindowOpen', () => {
     expect(finalizeWindowOpen({ endDate: '2026-12-15' }, '2026-12-01')).toBe(true)
     expect(finalizeWindowOpen({ endDate: '2026-12-15' }, '2026-11-30')).toBe(false)
     expect(finalizeWindowOpen(null, '2026-11-18')).toBe(true)
+  })
+})
+
+describe('summaryMarks (NET-1)', () => {
+  const g = { gradedStudentCount: 4, finalizedCount: 0, passingCount: 3, averagePercentage: 61.26 }
+
+  it('keeps the average, graded and below-pass counts the classroom grades give', () => {
+    const m = summaryMarks(g, { studentCount: 5, prePrimary: false })
+    expect(m).toMatchObject({ graded: 4, classAverage: 61.3, belowPass: 1, unmarked: 1, status: 'marking', fromSummary: true })
+    expect(hasMarks(m)).toBe(true)
+  })
+
+  it('never judges a pre-primary classroom', () => {
+    expect(summaryMarks(g, { studentCount: 4, prePrimary: true }).belowPass).toBeNull()
+  })
+
+  it('reads no marks and all-final terms', () => {
+    const none = summaryMarks({ gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null }, { studentCount: 3, prePrimary: false })
+    expect(hasMarks(none)).toBe(false)
+    expect(none.status).toBe('not_started')
+    expect(summaryMarks({ ...g, finalizedCount: 4 }, { studentCount: 4, prePrimary: false }).status).toBe('finalized')
   })
 })

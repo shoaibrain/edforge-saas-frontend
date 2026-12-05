@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
-import { monthName, monthShort, type CalendarKind, type PaymentMethod } from '../../lib/finance'
+import { monthName, monthShort, type CalendarKind, type PaymentMethod, type PreviousDues } from '../../lib/finance'
 import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
@@ -16,6 +16,8 @@ export function OverviewBand(p: {
   figures: OverviewFigures
   owed: AccountsBand
   paidAhead: { amount: number; accounts: number }
+  /** FIN-2: the server's previous dues, shown beside what is owed and never added into it. */
+  previousDues?: PreviousDues | null
   period: OverviewPeriod
   periodName: string
   calendar: CalendarKind
@@ -130,6 +132,13 @@ export function OverviewBand(p: {
         {!L && (
           <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
             {ages.filter((a) => a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{p.short(a.value)}</b></span>)}
+          </span>
+        )}
+        {!L && p.previousDues && (
+          <span className="text-xs text-[rgb(var(--text-secondary))]">
+            {p.previousDues.accounts === undefined
+              ? k('owed.previousDuesAmount', { amount: p.money(p.previousDues.amount) })
+              : k('owed.previousDues', { amount: p.money(p.previousDues.amount), count: p.previousDues.accounts })}
           </span>
         )}
       </PulseSection>

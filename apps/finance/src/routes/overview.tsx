@@ -22,7 +22,7 @@ import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useSchoolToday } from '../hooks/useSchoolToday'
 import { useYearLabel } from '../hooks/useYearLabel'
-import { calendarKind, comingDue, counterDay, dayLabel, feeGroupsOf, lateByGrade, monthName, paidAhead, parseMonthKey, yearBilledOf, yearMonths, type OverviewSearch } from '../lib/finance'
+import { calendarKind, comingDue, counterDay, dayLabel, feeGroupsOf, lateByGrade, monthName, paidAhead, parseMonthKey, previousDuesOf, yearBilledOf, yearMonths, type OverviewSearch } from '../lib/finance'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import { collapseFees } from '../components/billing/generate-invoice/catalog'
@@ -137,6 +137,10 @@ function DesktopOverview() {
       </div>
     )
   }
+  // NET-3: Retry reads again only what failed; the other whole-list reads are already in hand.
+  const retryFailed = () => {
+    for (const q of [yearSummary, invoicesQuery, paymentsQuery, accountsQuery, openQuery]) if (q.isError) void q.refetch()
+  }
   if (yearSummary.isError || invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
     return (
       <div className="p-6">
@@ -144,7 +148,7 @@ function DesktopOverview() {
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('error')}
-            <button type="button" className="font-semibold underline" onClick={() => { void yearSummary.refetch(); void invoicesQuery.refetch(); void paymentsQuery.refetch(); void accountsQuery.refetch(); void openQuery.refetch() }}>{k('retry')}</button>
+            <button type="button" className="font-semibold underline" onClick={retryFailed}>{k('retry')}</button>
           </span>
         </InlineAlert>
       </div>
@@ -196,6 +200,7 @@ function DesktopOverview() {
         figures={figures}
         owed={owed}
         paidAhead={ahead}
+        previousDues={previousDuesOf(server)}
         period={period}
         periodName={periodName}
         calendar={calendar}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
-import { feeGroupsOf, monthsPeriod, owedByAge, receivedOf, yearBilledOf } from '../summary'
+import { feeGroupsOf, monthsPeriod, owedByAge, previousDuesOf, receivedOf, yearBilledOf } from '../summary'
 import { paymentsSummaryOf, summaryOf } from './summary-fixture'
 
 describe('monthsPeriod', () => {
@@ -113,5 +113,18 @@ describe('owedByAge', () => {
   it('reads an empty year as nothing owed, not as missing', () => {
     const none = { amount: 0, invoices: 0 }
     expect(owedByAge({ agingReport: [] })).toEqual({ notDue: none, overdue: none, over30: none })
+  })
+})
+
+describe('previousDuesOf (FIN-2)', () => {
+  it('reads the previous dues and how many students owe them, apart from the invoiced outstanding', () => {
+    expect(previousDuesOf({ previousBalanceOutstanding: 12500.004, previousBalanceAccounts: 7 })).toEqual({ amount: 12500, accounts: 7 })
+    expect(previousDuesOf({ previousBalanceOutstanding: 800 })).toEqual({ amount: 800 })
+  })
+
+  it('is null for an older server, nothing owed, or no summary', () => {
+    expect(previousDuesOf({})).toBeNull()
+    expect(previousDuesOf({ previousBalanceOutstanding: 0, previousBalanceAccounts: 0 })).toBeNull()
+    expect(previousDuesOf(undefined)).toBeNull()
   })
 })

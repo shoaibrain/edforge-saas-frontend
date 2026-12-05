@@ -132,3 +132,21 @@ export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
 export function receivedOf(s: Pick<PaymentsSummary, 'netCollected' | 'completed' | 'partiallyRefunded' | 'refunded'>): { net: number; count: number } {
   return { net: roundMoney(s.netCollected), count: s.completed.count + s.partiallyRefunded.count + s.refunded.count }
 }
+
+export interface PreviousDues {
+  amount: number
+  /** Students who still owe a previous balance; undefined when the server does not say. */
+  accounts?: number
+}
+
+/**
+ * FIN-2 (#752): previous dues (opening balances) still owed, from the
+ * dashboard summary. They are shown next to the invoiced outstanding figure,
+ * never added into it. Null when the server sends none (an older server) or
+ * nothing is owed.
+ */
+export function previousDuesOf(s: Pick<DashboardSummary, 'previousBalanceOutstanding' | 'previousBalanceAccounts'> | null | undefined): PreviousDues | null {
+  const amount = s?.previousBalanceOutstanding
+  if (typeof amount !== 'number' || roundMoney(amount) <= 0) return null
+  return { amount: roundMoney(amount), ...(typeof s?.previousBalanceAccounts === 'number' ? { accounts: s.previousBalanceAccounts } : {}) }
+}

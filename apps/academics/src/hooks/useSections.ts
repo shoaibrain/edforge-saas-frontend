@@ -24,6 +24,7 @@ import {
   updateSection,
   deleteSection,
   getSectionRoster,
+  getSectionsSummary,
   getStudentSections,
   enrollStudentInSection,
   removeStudentFromSection,
@@ -57,6 +58,8 @@ import {
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
+import type { SectionsSummaryQueryDto } from '@aibrains/shared-types'
+import { sectionsSummaryKeys } from './sectionsSummaryKeys'
 
 // ============================================================================
 // QUERY KEYS
@@ -72,6 +75,8 @@ export const sectionKeys = {
   roster: (id: string) => [...sectionKeys.rosters(), id] as const,
   eligible: (id: string) => [...sectionKeys.all, 'eligible', id] as const,
   forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
+  summaries: () => sectionsSummaryKeys.all,
+  summary: (query: SectionsSummaryQueryDto) => sectionsSummaryKeys.query(query),
 }
 
 // ============================================================================
@@ -490,6 +495,22 @@ export function useRemoveStudent() {
 /**
  * Batch fetch rosters for multiple sections (for bulk rostering matrix)
  */
+/**
+ * NET-1 (#752): the school's classrooms with their student count, the day's
+ * attendance and the term's gradebook figures, in one read. The Classrooms
+ * list uses it in place of a roster, a gradebook and a day's records per
+ * classroom. Attendance writes invalidate it (`sectionsSummaryKeys.all`).
+ */
+export function useSectionsSummary(query: SectionsSummaryQueryDto, enabled = true) {
+  return useQuery({
+    queryKey: sectionKeys.summary(query),
+    queryFn: ({ signal }) => getSectionsSummary(query, signal),
+    enabled: enabled && !!query.schoolId,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
 export function useBulkSectionRosters(sectionIds: string[], schoolId: string) {
   return useQueries({
     queries: sectionIds.map(sectionId => ({

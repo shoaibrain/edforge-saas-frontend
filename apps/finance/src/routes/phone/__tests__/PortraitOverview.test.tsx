@@ -208,6 +208,20 @@ describe('PortraitOverview', () => {
     expect(within(overdue).getByText('20 accounts')).toBeTruthy()
   })
 
+  it('shows the previous dues beside not due and overdue, never added into them (FIN-2)', () => {
+    h.dashboard = { data: { ...SUMMARY, previousBalanceOutstanding: 150000, previousBalanceAccounts: 12 }, isError: false, refetch: vi.fn() }
+    show()
+    expect(screen.getByText(/^Previous dues, apart from these invoices: .*1\.5 lakh owed by 12 students$/)).toBeTruthy()
+    // The tiles keep the invoices' own figures.
+    expect(within(screen.getByText(P.notDue).parentElement as HTMLElement).getByText(/22\.4 lakh/)).toBeTruthy()
+    expect(within(screen.getByText(P.overdue).parentElement as HTMLElement).getByText(/2\.1 lakh/)).toBeTruthy()
+  })
+
+  it('says nothing of previous dues when the server sends none (FIN-2)', () => {
+    show()
+    expect(screen.queryByText(/Previous dues/)).toBeNull()
+  })
+
   it('draws nothing owed as a plain zero, not in danger ink', () => {
     h.dashboard = { data: { ...SUMMARY, agingReport: [] }, isError: false, refetch: vi.fn() }
     show()

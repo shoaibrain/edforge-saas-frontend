@@ -1662,7 +1662,16 @@
       "late": "ढिला · {{count}}",
       "search": "विद्यार्थी वा बिल नम्बर",
       "due": "{{date}} सम्म तिर्नुपर्ने",
-      "yearsFailed": "शैक्षिक वर्षहरू लोड भएनन्।"
+      "yearsFailed": "शैक्षिक वर्षहरू लोड भएनन्।",
+      "summaryLoaded_one": "अहिलेसम्म {{count}} बिल लोड भयो · त्यसमा {{amount}} अझै बाँकी",
+      "summaryLoaded_other": "अहिलेसम्म {{count}} बिल लोड भए · तिनमा {{amount}} अझै बाँकी",
+      "summaryYearLoaded_one": "{{year}} को {{count}} बिल अहिलेसम्म लोड भयो · त्यसमा {{amount}} अझै बाँकी",
+      "summaryYearLoaded_other": "{{year}} का {{count}} बिल अहिलेसम्म लोड भए · तिनमा {{amount}} अझै बाँकी",
+      "filteredLoaded": "अहिलेसम्म लोड भएका {{loaded}} बिलमा मात्र छानिएको। थप हेर्न अरू लोड गर्नुहोस्।",
+      "loadMore_one": "अरू {{count}} बिल लोड गर्नुहोस्",
+      "loadMore_other": "अरू {{count}} बिल लोड गर्नुहोस्",
+      "showLoaded_one": "लोड भएका {{count}} देखाउनुहोस्",
+      "showLoaded_other": "लोड भएका {{count}} देखाउनुहोस्"
     },
     "quick": {
       "label": "बिलको छोटो विवरण",
@@ -3671,7 +3680,10 @@
       "drafts": "जारी नगरिएका मस्यौदा",
       "pages": "वित्तका पृष्ठहरू",
       "owing_one": "{{count}} जनाको बाँकी",
-      "owing_other": "{{count}} जनाको बाँकी"
+      "owing_other": "{{count}} जनाको बाँकी",
+      "previousDues_one": "यी बिलबाहेक अघिल्लो बक्यौता: {{count}} विद्यार्थीको {{amount}} बाँकी",
+      "previousDues_other": "यी बिलबाहेक अघिल्लो बक्यौता: {{count}} विद्यार्थीको {{amount}} बाँकी",
+      "previousDuesAmount": "यी बिलबाहेक अघिल्लो बक्यौता: {{amount}}"
     },
     "portrait": {
       "notDue": "म्याद बाँकी",
@@ -3762,7 +3774,10 @@
       "previous": "अघिल्लो बक्यौता",
       "ahead_one": "अग्रिम तिरिएको: १ परिवारले {{amount}}",
       "ahead_other": "अग्रिम तिरिएको: {{count}} परिवारले {{amount}}",
-      "link": "विद्यार्थी खाता →"
+      "link": "विद्यार्थी खाता →",
+      "previousDues_one": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{count}} विद्यार्थीको {{amount}} बाँकी",
+      "previousDues_other": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{count}} विद्यार्थीको {{amount}} बाँकी",
+      "previousDuesAmount": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{amount}}"
     },
     "needs": {
       "title": "तपाईंले हेर्नुपर्ने",

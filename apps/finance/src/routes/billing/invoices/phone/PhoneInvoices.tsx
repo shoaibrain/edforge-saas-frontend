@@ -14,6 +14,12 @@
  * (Late, Drafts) and the overview's Needs you rows open as chips.
  * Upright, an overdue invoice's amount is in danger ink (#765, boards F1 and
  * F3): the invoice knows its due date, so the whole balance is overdue.
+ *
+ * NET-3 / UI-10 (#752): the year's invoices arrive one server page at a time.
+ * The first page shows as soon as it lands; "Show more" shows the next 25
+ * loaded rows and reads the next cursor page when those run short. While
+ * pages are left, the summary, the filter counts and the filtered list say
+ * they count the invoices loaded so far, as Accounts does.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -22,6 +28,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
+  Button,
   FilterSheet,
   ListFilterEmpty,
   ListToolbar,
@@ -37,7 +44,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { useAcademicYears, useYearInvoices } from '@edforge/finance-services'
+import { YEAR_INVOICE_PAGE, useAcademicYears, useYearInvoicePages } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../../layouts/FinanceLayout'
@@ -51,6 +58,8 @@ import { gradeLabelOf } from '../../../../components/billing/generate-invoice/la
 import { lateText } from '../../../../components/shared/late-tone'
 
 const PAGE = 25
+/** Rows a server page brings (the hook's page size). */
+const YEAR_PAGE = YEAR_INVOICE_PAGE
 const NO_FEES: ReadonlySet<string> = new Set()
 
 export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: InvoicesSearch }) {
@@ -76,8 +85,10 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
-  const invoicesQuery = useYearInvoices(schoolId, year?.name)
-  const invoices: Invoice[] = useMemo(() => invoicesQuery.data ?? [], [invoicesQuery.data])
+  const list = useYearInvoicePages(schoolId, year?.name)
+  const invoices: Invoice[] = list.items
+  // More cursor pages to read: every count below is of the loaded invoices.
+  const more = list.hasMore
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
   const signals = useMemo(() => invoiceSignals(invoices, NO_FEES), [invoices])
   // The whole year, latest first: Status and Month are the sheet's now.
@@ -101,6 +112,12 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     setLimit(PAGE)
   }
   const shown = rows.slice(0, limit)
+  const leftLoaded = Math.max(0, rows.length - limit)
+  const showMore = () => {
+    // Read the next server page when the loaded rows will not fill the next 25.
+    if (more && leftLoaded < PAGE) list.loadMore()
+    setLimit((n) => n + PAGE)
+  }
 
   const yearName = year ? labelOf(year) : ''
   const figures = figuresByMonth(rows, 'due', calendar).all
@@ -127,9 +144,21 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     )
   }
 
-  const listState = invoicesQuery.isError ? 'error' : invoicesQuery.isLoading || !settingsReady || !year ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  const listState = list.error && invoices.length === 0 ? 'error' : list.isLoading || !settingsReady || !year ? 'loading' : rows.length === 0 && !more ? 'empty' : 'ready'
   // Upright the line names the year it counts: Accounts' figure spans every year and earlier dues, so the two differ (#777 QA 6b).
-  const summaryText = portrait ? k('summaryYear', { count: rows.length, amount: formatShort(figures.owed), year: yearName }) : k('summary', { count: rows.length, amount: formatShort(figures.owed) })
+  // With pages still to read it says the figures are of the invoices loaded so far.
+  const summaryKey = (portrait ? 'summaryYear' : 'summary') + (more ? 'Loaded' : '')
+  const summaryText = k(summaryKey, { count: rows.length, amount: formatShort(figures.owed), year: yearName })
+  // The filters work on the loaded pages: say so, and offer the next page (as Accounts does, #777 A-9).
+  const partial = narrowed && more
+  const partialNote = partial && (
+    <span className="flex flex-col items-start gap-2">
+      <span>{k('filteredLoaded', { loaded: invoices.length })}</span>
+      <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => list.loadMore()}>
+        {k('loadMore', { count: YEAR_PAGE })}
+      </Button>
+    </span>
+  )
   const summary = listState === 'ready' ? <span className="text-[rgb(var(--text-secondary))]">{summaryText}</span> : null
 
   return (
@@ -169,11 +198,13 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             state={listState}
             empty={{ title: t('invoicesMonth.empty.month', { month: yearName }) }}
             errorTitle={t('invoicesMonth.error.title')}
-            onRetry={() => void invoicesQuery.refetch()}
-            hasMore={rows.length > limit}
-            onLoadMore={() => setLimit((n) => n + PAGE)}
+            onRetry={() => void list.refetch()}
+            footer={partialNote || undefined}
+            hasMore={leftLoaded > 0 || (more && !partial)}
+            loadingMore={list.isFetchingNextPage && leftLoaded === 0}
+            onLoadMore={showMore}
             // Upright the button names what it adds: the next 25, or fewer when fewer are left (#777 A-4).
-            pageSize={portrait ? Math.min(PAGE, rows.length - limit) : PAGE}
+            pageSize={portrait && !more ? Math.min(PAGE, leftLoaded) : PAGE}
             renderRow={(inv) => {
               const grade = gradeOf(inv)
               const meta = [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
@@ -197,7 +228,10 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        resultCount={(draft) => filters.filter(view.rows, draft).length}
+        // Counted on the loaded pages. With more to read, upright the button says "Show N loaded";
+        // on its side the count is not known, so it says Apply.
+        resultCount={(draft) => (more && !portrait ? undefined : filters.filter(view.rows, draft).length)}
+        resultLabel={portrait && more ? (n) => k('showLoaded', { count: n }) : undefined}
       />
     </>
   )

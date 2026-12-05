@@ -1662,7 +1662,16 @@
       "late": "Late · {{count}}",
       "search": "Student or invoice number",
       "due": "due {{date}}",
-      "yearsFailed": "The academic years could not be loaded."
+      "yearsFailed": "The academic years could not be loaded.",
+      "summaryLoaded_one": "{{count}} invoice loaded so far · {{amount}} still owed on it",
+      "summaryLoaded_other": "{{count}} invoices loaded so far · {{amount}} still owed on them",
+      "summaryYearLoaded_one": "{{count}} invoice of {{year}} loaded so far · {{amount}} still owed on it",
+      "summaryYearLoaded_other": "{{count}} invoices of {{year}} loaded so far · {{amount}} still owed on them",
+      "filteredLoaded": "Filtered over the {{loaded}} invoices loaded so far. Load more to look further.",
+      "loadMore_one": "Load {{count}} more invoice",
+      "loadMore_other": "Load {{count}} more invoices",
+      "showLoaded_one": "Show {{count}} loaded",
+      "showLoaded_other": "Show {{count}} loaded"
     },
     "quick": {
       "label": "Invoice quick look",
@@ -3671,7 +3680,10 @@
       "drafts": "Drafts not issued yet",
       "pages": "Finance pages",
       "owing_one": "{{count}} owes",
-      "owing_other": "{{count}} owe"
+      "owing_other": "{{count}} owe",
+      "previousDues_one": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} student",
+      "previousDues_other": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} students",
+      "previousDuesAmount": "Previous dues, apart from these invoices: {{amount}}"
     },
     "portrait": {
       "notDue": "Not due yet",
@@ -3762,7 +3774,10 @@
       "previous": "Previous dues",
       "ahead_one": "Paid ahead: {{amount}} by 1 family",
       "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
-      "link": "Student accounts →"
+      "link": "Student accounts →",
+      "previousDues_one": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} student",
+      "previousDues_other": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} students",
+      "previousDuesAmount": "Previous dues (opening balances), counted apart from invoices: {{amount}}"
     },
     "needs": {
       "title": "Needs you",

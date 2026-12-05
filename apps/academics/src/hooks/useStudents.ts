@@ -119,6 +119,8 @@ interface UseStudentsOptions {
   sort?: StudentListSort
   limit?: number
   enabled?: boolean
+  /** How long a read stays fresh; 2 minutes unless the caller says. */
+  staleTime?: number
 }
 
 /**
@@ -131,18 +133,23 @@ export function useStudents({
   sort,
   limit = 20,
   enabled = true,
+  staleTime = 2 * 60 * 1000,
 }: UseStudentsOptions) {
   return useInfiniteQuery<StudentListResponseDto, Error>({
     queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit, sort }],
-    queryFn: async ({ pageParam }) => {
-      return getStudents({
-        schoolId,
-        ...filters,
-        limit,
-        cursor: pageParam as string | undefined,
-        total: true,
-        sort,
-      })
+    // The signal cancels a page still in flight once nobody shows the list (NET-5).
+    queryFn: async ({ pageParam, signal }) => {
+      return getStudents(
+        {
+          schoolId,
+          ...filters,
+          limit,
+          cursor: pageParam as string | undefined,
+          total: true,
+          sort,
+        },
+        signal,
+      )
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => {
@@ -150,7 +157,7 @@ export function useStudents({
       return lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined
     },
     enabled: enabled && !!schoolId,
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime,
     refetchOnWindowFocus: false,
   })
 }

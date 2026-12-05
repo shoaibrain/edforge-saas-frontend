@@ -7005,6 +7005,14 @@
           "noShow": "No-show",
           "yearEnd": "End of the school year"
         }
+      },
+      "pager": {
+        "range": "{{from}}–{{to}} of {{total}} students",
+        "rowsPerPage": "Rows per page",
+        "previous": "Previous page",
+        "next": "Next page",
+        "page": "Page {{page}}",
+        "nav": "Student list pages"
       }
     },
     "promotionRules": {

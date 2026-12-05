@@ -28,6 +28,53 @@ export interface ClassroomMarks {
   /** Weighted categories with no assessment yet. */
   missingCategories: string[]
   status: MarkingStatus
+  /**
+   * NET-1: built from the sections summary's per-classroom figures, which
+   * carry no assessment columns: `assessments`, `entered`, `cells`, `blanks`,
+   * `zeroOnEverything` and `missingCategories` are unknown (0 / empty). Read
+   * "has marks" with `hasMarks`, and "students still without a mark" from
+   * `unmarked`.
+   */
+  fromSummary?: true
+  /** With `fromSummary`: students on the roster without a term mark. */
+  unmarked?: number
+}
+
+/** The classroom has any marks this term. */
+export function hasMarks(m: ClassroomMarks): boolean {
+  return m.fromSummary ? m.graded > 0 : m.assessments > 0
+}
+
+/** The term's figures `GET /academics/sections/summary` gives for one classroom (NET-1). */
+export interface SummaryGradebook {
+  gradedStudentCount: number
+  finalizedCount: number
+  passingCount: number
+  averagePercentage: number | null
+}
+
+/**
+ * One classroom's marks from the sections summary: the same average, graded
+ * count and below-pass count the classroom's own grades give, without the
+ * per-assessment detail. Pre-primary classrooms are never judged pass or fail.
+ */
+export function summaryMarks(g: SummaryGradebook, input: { studentCount: number; prePrimary: boolean }): ClassroomMarks {
+  const graded = g.gradedStudentCount
+  const status: MarkingStatus = graded === 0 ? 'not_started' : g.finalizedCount >= graded ? 'finalized' : 'marking'
+  return {
+    assessments: 0,
+    entered: 0,
+    cells: 0,
+    blanks: 0,
+    classAverage: g.averagePercentage === null ? null : Math.round(g.averagePercentage * 10) / 10,
+    graded,
+    belowPass: input.prePrimary ? null : Math.max(0, graded - g.passingCount),
+    zeroOnEverything: [],
+    missingCategories: [],
+    status,
+    fromSummary: true,
+    unmarked: Math.max(0, input.studentCount - graded),
+  }
 }
 
 /** Finalizing opens three weeks before grades are due, or two before the term ends. */

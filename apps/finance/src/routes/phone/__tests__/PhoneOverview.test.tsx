@@ -137,6 +137,14 @@ describe('PhoneOverview', () => {
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
+  it('shows the previous dues beside not due and overdue, never added into them (FIN-2)', () => {
+    h.dashboard = { data: { ...SUMMARY, previousBalanceOutstanding: 150000, previousBalanceAccounts: 1 }, isError: false, refetch: vi.fn() }
+    show()
+    const year = screen.getByRole('region', { name: 'Collected this year' })
+    expect(year.textContent).toMatch(/Previous dues, apart from these invoices: .*1\.5 lakh owed by 1 student/)
+    expect(year.textContent).toMatch(/2\.1.* overdue/)
+  })
+
   it('publishes a root screen whose title stands alone: no caption line (#756 §5)', () => {
     show()
     expect(getPhoneChrome()).toMatchObject({ chrome: 'root' })

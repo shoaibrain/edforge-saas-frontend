@@ -50,7 +50,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { owedByAge, paymentDay, paymentMoment, receivedOf, type OverviewSearch, type OwedBucket } from '../../lib/finance'
+import { owedByAge, paymentDay, paymentMoment, previousDuesOf, receivedOf, type OverviewSearch, type OwedBucket } from '../../lib/finance'
 import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
@@ -100,6 +100,8 @@ export function PortraitOverview() {
   const noYear = yearsQuery.isSuccess && years.length === 0
   const yearPending = !server && !yearSummary.isError && !noYear
   const owed = server ? owedByAge(server) : null
+  // FIN-2: previous dues sit beside the invoices' Not due and Overdue, never added into them.
+  const previous = previousDuesOf(server)
   const needs: PhoneNeed[] | null = server ? phoneNeedsYou(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const latest = server ? latestToday(server.recentPayments ?? [], today, timeZone) : []
@@ -127,6 +129,11 @@ export function PortraitOverview() {
     <div className="grid grid-cols-2 gap-3">
       <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={owedNote(owed.notDue)} />
       <StatTile label={k('overdue')} figure={formatShort(owed.overdue.amount)} figureTone={owed.overdue.amount > 0 ? 'danger' : undefined} note={owedNote(owed.overdue)} />
+      {previous && (
+        <p className="col-span-2 m-0 text-sm text-[rgb(var(--text-secondary))]">
+          {previous.accounts === undefined ? p('previousDuesAmount', { amount: formatShort(previous.amount) }) : p('previousDues', { amount: formatShort(previous.amount), count: previous.accounts })}
+        </p>
+      )}
     </div>
   ) : yearSummary.isError ? (
     retryCard(p('yearFailed'), () => void yearSummary.refetch())

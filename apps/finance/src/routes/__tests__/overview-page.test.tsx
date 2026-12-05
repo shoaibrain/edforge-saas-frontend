@@ -12,7 +12,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import Overview from '../overview'
 import { summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, summary: { data: undefined as unknown, isSuccess: true, isError: false, refetch: vi.fn() }, summaryArgs: [] as unknown[][] }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, summary: { data: undefined as unknown, isSuccess: true, isError: false, refetch: vi.fn() }, summaryArgs: [] as unknown[][], invoicesRefetch: vi.fn() }))
 const inv = (id: string, issued: string, total: number, paid: number, status = 'issued') => ({ id, studentId: 's' + id, status, issuedDate: issued, dueDate: issued, grandTotal: total, amountPaid: paid, amountDue: total - paid, lineItems: [] })
 const pay = (id: string, day: string, amount: number, gateway = 'cash', extra = {}) => ({ id, amount, gateway, status: 'completed', paidAt: day, createdAt: `${day}T04:00:00Z`, paidBy: 'u1', refunds: [], ...extra })
 const INVOICES = [inv('1', '2026-04-20', 10000, 10000, 'paid'), { ...inv('2', '2026-11-18', 6000, 1000), dueDate: '2026-12-01' }, { ...inv('3', '2026-10-01', 3000, 0), dueDate: '2026-10-15' }]
@@ -21,7 +21,7 @@ const PAYMENTS = [pay('a', '2026-04-25', 10000), pay('b', '2026-11-20', 1000, 'c
 vi.mock('@edforge/finance-services', () => ({
   useDashboardSummary: (...args: unknown[]) => (h.summaryArgs.push(args), h.summary),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
-  useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false, refetch: vi.fn() }),
+  useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false, refetch: h.invoicesRefetch }),
   useSchoolPaymentHistory: () => ({ data: PAYMENTS, isSuccess: true, isError: false, refetch: vi.fn() }),
   useSchoolStudentAccounts: () => ({ data: [{ id: 'acc', studentId: 's2', studentName: 'Aahil', gradeLevel: '3', balance: 5000 }, { id: 'acc3', studentId: 's3', studentName: 'Chandra', gradeLevel: '3', balance: 3000 }, { id: 'acc2', studentId: 's9', studentName: 'Bina', gradeLevel: '2', balance: -800 }], isSuccess: true, isError: false, refetch: vi.fn() }),
   useSchoolOpenInvoices: () => ({ data: [INVOICES[1], INVOICES[2]], isSuccess: true, isError: false, refetch: vi.fn() }),
@@ -59,6 +59,7 @@ beforeEach(() => {
   h.search = {}
   h.summary = { data: YEAR, isSuccess: true, isError: false, refetch: vi.fn() }
   h.summaryArgs = []
+  h.invoicesRefetch.mockReset()
 })
 afterEach(cleanup)
 
@@ -110,6 +111,20 @@ describe('Finance Overview', () => {
     render(<Overview />)
     fireEvent.click(screen.getByRole('button', { name: 'overviewPage.retry' }))
     expect(h.summary.refetch).toHaveBeenCalled()
+    // NET-3: the year's invoices loaded fine, so they are not drained again.
+    expect(h.invoicesRefetch).not.toHaveBeenCalled()
+  })
+
+  it('shows the previous dues beside what is owed, never added into it (FIN-2)', () => {
+    h.summary = { ...h.summary, data: { ...YEAR, outstanding: 8000, previousBalanceOutstanding: 4200, previousBalanceAccounts: 3 } }
+    render(<Overview />)
+    expect(band()).toContain('overviewPage.owed.previousDues:{"amount":"')
+    expect(band()).toMatch(/owed\.previousDues:\{"amount":"[^"]*4,200[^"]*","count":3/)
+  })
+
+  it('says nothing of previous dues when the server sends none', () => {
+    render(<Overview />)
+    expect(band()).not.toContain('previousDues')
   })
 
   it("today counts today's payments less today's refunds, and says nothing was billed", () => {

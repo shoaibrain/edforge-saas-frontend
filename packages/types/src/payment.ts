@@ -274,6 +274,10 @@ export interface DashboardSummary {
    * `totalCollected` or `collectionRate`. Absent on older servers.
    */
   previousBalanceCollected?: number
+  /** FIN-2: previous dues (opening balances) still owed; shown next to `outstanding`, never added into it. Absent on older servers. */
+  previousBalanceOutstanding?: number
+  /** FIN-2: how many students still owe a previous balance. Absent on older servers. */
+  previousBalanceAccounts?: number
   /** Σ amountDue of issued invoices; excludes previous dues (FIN-8.10). */
   outstanding: number
   /** FIN-8.10: what `outstanding` sums. Absent on older servers. */

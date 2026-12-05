@@ -213,6 +213,24 @@ describe('StudentsTab hero', () => {
 })
 
 describe('StudentsTab list', () => {
+  it('shows 50 rows a page, with a keyboard pager that keeps the group counts whole (NET-4, A11Y-1)', async () => {
+    rosterStudents = Array.from({ length: 120 }, (_, i) => st(`p${String(i).padStart(3, '0')}`, `Student${i}`, 'Test', i < 70 ? '6' : '7'))
+    roster = { total: 120, loading: false }
+    const user = userEvent.setup()
+    render(<StudentsTab />)
+    const rowsNow = () => screen.getAllByRole('row').filter((r) => r.querySelector('[data-student-open]'))
+    expect(rowsNow()).toHaveLength(50)
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Grade 6 · 70 students'])
+    expect(screen.getByText('1–50 of 120 students')).toBeInTheDocument()
+    const pages = screen.getByRole('navigation', { name: 'Student list pages' })
+    await user.click(within(pages).getByRole('button', { name: 'Next page' }))
+    expect(rowsNow()).toHaveLength(50)
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Grade 6 · 70 students', 'Grade 7 · 50 students'])
+    await user.click(within(pages).getByRole('button', { name: 'Page 3' }))
+    expect(rowsNow()).toHaveLength(20)
+    expect(within(pages).getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('groups by grade in school order, active and pending only by default', () => {
     render(<StudentsTab />)
     const heads = screen.getAllByRole('rowheader').map((h) => h.textContent)
