@@ -1,5 +1,6 @@
 /**
- * Accountant Today, counter first (#717 spec §10.4, CEO decision §10.7): find
+ * Accountant Today on a phone on its side, counter first (#717 spec §10.4,
+ * CEO decision §10.7); upright it is PortraitToday's card row. Find
  * the student, see what they owe, take the payment. Then the day's
  * collection, the latest payments (each reopens its receipt) and what to
  * follow up. The summary has no cash/bank split yet, so none is drawn.
@@ -9,24 +10,16 @@ import { useQuery } from '@tanstack/react-query'
 import { Banknote, Clock, ReceiptText, TriangleAlert } from 'lucide-react'
 import { Avatar, MobileCardList, MobileCardRow, Pressable, SearchBar } from '@edforge/ui'
 import { getStudentAccounts, paymentKeys, usePaymentsSummary } from '@edforge/finance-services'
-import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel } from '@edforge/types'
-import { formatSchoolTime, localDigits, schoolToday } from '@edforge/date-utils'
+import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceSummary, useHomeAcademicYear, useHomeYearLabel, useShortMoney } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { RowIcon, TodayPage, TodaySection } from './parts'
-import { useGo, useNum } from './hooks'
+import { useGo, useNum, useWholeMoney } from './hooks'
 
 const RESULTS = 6
 const MIN_CHARS = 2
-
-function useWholeMoney(): (amount: number) => string {
-  const settings = useSettings()
-  const { i18n } = useTranslation()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
-  return (amount: number) => localDigits(formatWhole(amount), i18n.language)
-}
 
 function CounterSearch({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('dashboard')

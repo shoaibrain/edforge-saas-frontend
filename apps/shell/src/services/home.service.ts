@@ -6,7 +6,7 @@
  * (the shell cannot import academics MFE internal modules).
  */
 
-import type { StaffSummaryDto } from '@aibrains/shared-types'
+import type { ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -57,6 +57,15 @@ export interface TeacherSectionItem {
   maxEnrollment: number
   locationRoomNumber: string | null
   isActive: boolean
+  /**
+   * The rest of the section read that the phone's Today uses (#756 §6.1):
+   * the weekly meetings, 0 = Sunday (an empty list means `classPeriodId`
+   * every day), the room, and whether it keeps the school's daily register.
+   */
+  meetings?: Array<{ dayOfWeek: number; classPeriodId: string }>
+  classPeriodId?: string
+  roomNumber?: string
+  keepsDailyRegister?: boolean
 }
 
 /** The classroom's display name, as the Classrooms list shows it; its course and identifier when it has none. */
@@ -168,6 +177,8 @@ export interface SectionCompletionItem {
   isComplete: boolean
   /** Under the register policy, whether the classroom is due to take attendance today. */
   expected?: boolean
+  /** The classroom keeps the school's daily register (a grade section, not a subject class). */
+  keepsDailyRegister?: boolean
 }
 
 export interface AttendanceOverviewResponse {
@@ -244,4 +255,13 @@ export async function getSectionRoster(sectionId: string, schoolId: string): Pro
  */
 export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
   return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
+}
+
+/**
+ * The year's closed exams, the stage whose results can be published once they
+ * are generated (#756 §6.1 Exams card). One read with Today's wave:
+ * GET /academics/exams?schoolId=&academicYearId=&status=closed.
+ */
+export async function getClosedExams(schoolId: string, academicYearId: string): Promise<ExamListResponseDto> {
+  return apiGet<ExamListResponseDto>('/academics/exams', { schoolId, academicYearId, status: 'closed', limit: 100 })
 }

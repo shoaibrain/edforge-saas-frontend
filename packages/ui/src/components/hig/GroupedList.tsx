@@ -178,6 +178,11 @@ export interface ListRowProps {
   disabledReason?: ReactNode
   /** A Switch or StatusChoice. The row itself is then not tappable. */
   control?: ReactNode
+  /**
+   * Keep the title to one line, ending in an ellipsis: a sentence that sends
+   * somewhere, as the Needs you rows. Off by default, so names wrap.
+   */
+  truncate?: boolean
   className?: string
 }
 
@@ -197,6 +202,7 @@ export function ListRow({
   disabled = false,
   disabledReason,
   control,
+  truncate = false,
   className,
 }: ListRowProps) {
   const pressable = !control && (href !== undefined || onPress !== undefined)
@@ -231,6 +237,7 @@ export function ListRow({
           <span
             className={cn(
               'block text-base leading-snug phone-portrait:text-phone-subhead',
+              truncate && 'truncate',
               selected && 'font-semibold text-[rgb(var(--tint-ink))]',
               destructive && 'text-[rgb(var(--state-danger-fg))]',
             )}

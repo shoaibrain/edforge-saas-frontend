@@ -28,8 +28,9 @@ export interface TodayCardAction {
 export interface TodayCardProps {
   /**
    * The phone Today row's card (#756 §6.1): `brand` for the lead card, a
-   * crayon for the rest. Then `eyebrow` is the label beside the chip, `title`
-   * the figure, `subtitle` the two-line caption; `area`, `pill`, `visual`,
+   * crayon for the rest. Then `eyebrow` is the label beside the chip and the
+   * card's heading, `title` the figure (text, so the headings list reads the
+   * cards' names), `subtitle` the two-line caption; `area`, `pill`, `visual`,
    * `people` and `children` are not drawn.
    */
   variant?: 'brand' | CrayonHue
@@ -194,6 +195,8 @@ const CARD_GAP = 12
 
 function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingLevel = 2, action, className }: TodayCardProps & { variant: 'brand' | CrayonHue }) {
   const Heading: ElementType = headingLevel === 1 ? 'h1' : 'h2'
+  // The label names the card in the headings list; without one the figure does.
+  const Figure: ElementType = eyebrow ? 'p' : Heading
   const brand = variant === 'brand'
   return (
     <section
@@ -217,9 +220,9 @@ function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingL
             <Icon strokeWidth={2.2} className="h-4.5 w-4.5" />
           </span>
         )}
-        {eyebrow && <span className="min-w-0 truncate text-phone-subhead font-semibold">{eyebrow}</span>}
+        {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold">{eyebrow}</Heading>}
       </div>
-      <Heading className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Heading>
+      <Figure className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Figure>
       <p
         className={cn(
           'm-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75',

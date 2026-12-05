@@ -166,6 +166,106 @@
       "justNow": "Just now",
       "toFollowUp": "To follow up",
       "late": "Late"
+    },
+    "deck": {
+      "label": "Today at a glance",
+      "noSchool": "No school",
+      "attendance": {
+        "label": "Attendance",
+        "present": "{{rate}}% present",
+        "noneMarked": "None marked",
+        "caption": "{{marked}} of {{enrolled}} students · {{taken}} of {{total}} classes marked",
+        "captionStudents": "{{marked}} of {{enrolled}} students marked",
+        "captionClasses": "{{taken}} of {{total}} classes marked",
+        "quiet": "Nothing due",
+        "noClasses": "No classes yet",
+        "noClassesCaption": "Add grades and their classes to start taking attendance.",
+        "setUpClasses": "Set up classes",
+        "noYear": "No school year",
+        "noYearCaption": "Set this year’s dates to start attendance and fees.",
+        "setUpYear": "Set up the year"
+      },
+      "fees": {
+        "label": "Fees today",
+        "action": "Open Finance"
+      },
+      "signIns": {
+        "label": "Staff sign-ins",
+        "figure_one": "{{n}} staff",
+        "figure_other": "{{n}} staff",
+        "caption": "can’t sign in yet, so they can’t take attendance",
+        "action": "Invite them"
+      },
+      "exams": {
+        "label": "Exams",
+        "figure_one": "{{n}} result",
+        "figure_other": "{{n}} results",
+        "caption": "ready to publish",
+        "captionExam": "ready to publish for {{exam}}",
+        "action": "Review"
+      },
+      "notMarked": {
+        "label": "Not marked yet",
+        "figure_one": "{{n}} class",
+        "figure_other": "{{n}} classes",
+        "two": "{{a}} and {{b}}",
+        "three": "{{a}}, {{b}} and {{c}}",
+        "more": "{{a}}, {{b}} and {{n}} more",
+        "action": "See who"
+      },
+      "upNext": {
+        "label": "Up next",
+        "room": "Room {{room}}",
+        "time": "{{start}} to {{end}}",
+        "open": "Open class",
+        "allMarked": "All marked"
+      },
+      "yourDay": {
+        "label": "Your day",
+        "figure_one": "{{n}} class",
+        "figure_other": "{{n}} classes",
+        "nextFree": "Next free period at {{time}}",
+        "lastEnds": "Last class ends at {{time}}",
+        "action": "See timetable"
+      },
+      "takePayment": {
+        "label": "Take a payment",
+        "figure": "{{n}} today",
+        "none": "None yet",
+        "caption": "Find a student by name, roll or guardian phone",
+        "action": "Find a student"
+      },
+      "collected": {
+        "action": "See payments"
+      },
+      "overdue": {
+        "label": "Overdue",
+        "invoices_one": "{{n}} invoice",
+        "invoices_other": "{{n}} invoices",
+        "over30": "{{invoices}}, {{n}} more than 30 days",
+        "action": "See accounts"
+      }
+    },
+    "needs": {
+      "title": "Needs you",
+      "loading": "Checking what needs you",
+      "classes_one": "{{n}} class hasn’t taken attendance",
+      "classes_other": "{{n}} classes haven’t taken attendance",
+      "classAttendance": "{{name}} attendance not taken",
+      "signIns_one": "{{n}} staff can’t sign in",
+      "signIns_other": "{{n}} staff can’t sign in",
+      "examResults_one": "{{n}} exam result ready to publish",
+      "examResults_other": "{{n}} exam results ready to publish",
+      "draftInvoices_one": "{{n}} invoice not issued yet",
+      "draftInvoices_other": "{{n}} invoices not issued yet"
+    },
+    "day": {
+      "title": "Your day",
+      "classTitle": "{{name}} · {{subject}}",
+      "free": "Free period",
+      "taken": "Taken",
+      "next": "Next",
+      "notTaken": "Not taken"
     }
   },
   "homeV2": {
