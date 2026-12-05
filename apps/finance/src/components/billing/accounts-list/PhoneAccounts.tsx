@@ -15,7 +15,7 @@
  * danger ink only once an account says how much of its balance is overdue:
  * the balance also holds what is not due yet, so it stays in primary ink.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -55,6 +55,13 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const set = (patch: Partial<AccountsSearch>) =>
     void navigate({ to: '/accounts', search: ((prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) })) as never, replace: true })
+  // Today's "Find a student" arrives with `focus=search`: honour it once, upright, then drop it from the URL
+  // so Back, a reload or a shared link does not raise the keyboard again (#777 QA A-8).
+  const [focusSearch] = useState(search.focus === 'search')
+  useEffect(() => {
+    if (search.focus === undefined) return
+    void navigate({ to: '/accounts', search: ((prev: Record<string, unknown>) => ({ ...prev, focus: undefined })) as never, replace: true })
+  }, [search.focus, navigate])
   const query = search.q?.trim() ?? ''
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const everyone = search.chip === 'all' || search.chip === 'clear'
@@ -111,6 +118,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             search={query}
             onSearch={(q) => set({ q: q || undefined, sel: undefined })}
             minChars={MIN_SEARCH}
+            focusSearch={focusSearch && portrait}
             chips={filters.chips}
             onRemoveChip={filters.remove}
             onOpenFilters={filters.openSheet}

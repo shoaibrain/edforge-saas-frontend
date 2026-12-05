@@ -27,6 +27,8 @@ export interface ListToolbarProps {
   inputMode?: SearchBarProps['inputMode']
   debounceMs?: number
   minChars?: number
+  /** Focus the search field once the page has arrived (SearchBar `focusOnArrival`). */
+  focusSearch?: boolean
   /** The applied filters, one chip each (see `appliedFilters`). */
   chips: readonly RemovableChip[]
   onRemoveChip: (id: string) => void
@@ -43,6 +45,7 @@ export function ListToolbar({
   inputMode,
   debounceMs,
   minChars,
+  focusSearch,
   chips,
   onRemoveChip,
   onOpenFilters,
@@ -60,6 +63,7 @@ export function ListToolbar({
           inputMode={inputMode}
           debounceMs={debounceMs}
           minChars={minChars}
+          focusOnArrival={focusSearch}
           className="min-w-0 flex-1"
         />
         <button

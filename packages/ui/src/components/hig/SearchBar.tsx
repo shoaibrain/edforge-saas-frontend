@@ -25,6 +25,12 @@ export interface SearchBarProps {
   /** `search` (default) or `numeric` for roll and receipt numbers. */
   inputMode?: 'search' | 'numeric'
   autoFocus?: boolean
+  /**
+   * Take focus once the page has arrived: after the shell's own route focus
+   * (which moves to the main landmark a frame after a route change), so a
+   * link that promises the search ("Find a student") lands in it.
+   */
+  focusOnArrival?: boolean
   /** Accessible name when the placeholder is not enough. Defaults to the placeholder. */
   'aria-label'?: string
   className?: string
@@ -38,6 +44,7 @@ export function SearchBar({
   minChars = SERVER_SEARCH_MIN_CHARS,
   inputMode = 'search',
   autoFocus,
+  focusOnArrival,
   'aria-label': ariaLabel,
   className,
 }: SearchBarProps) {
@@ -67,6 +74,19 @@ export function SearchBar({
     }, debounceMs)
     return () => window.clearTimeout(timer)
   }, [draft, debounceMs, minChars])
+
+  // Two frames: the shell focuses main one frame after the route changes; this lands after it.
+  useEffect(() => {
+    if (!focusOnArrival) return
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [focusOnArrival])
 
   const clear = () => {
     setDraft('')

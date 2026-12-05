@@ -21,6 +21,9 @@ export const ATTENDANCE_BOARD_HREF = '/academics/classrooms?tab=attendance'
 /** Where "N invoices not issued yet" lands: Invoices filtered to Draft, the place it names (§6.1). */
 export const DRAFT_INVOICES_HREF = `/finance/invoices?filters=${encodeFilters({ status: ['draft'] })}`
 
+/** Where "Find a student" lands: Accounts with its search focused (#777 QA A-8). */
+export const FIND_A_STUDENT_HREF = '/finance/accounts?focus=search'
+
 /** Where "Take attendance" lands: the classroom's roll. */
 export const classAttendanceHref = (sectionId: string) => `/academics/classrooms/${sectionId}?tab=progress&mode=attendance`
 
