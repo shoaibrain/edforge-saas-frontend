@@ -12,8 +12,9 @@
  * and the honest filtered-empty state. A desktop `method` or `flag` link opens
  * as a chip.
  * Its rows are board F2's: the day's name over each group, and one line under
- * the name, "Grade 6 · RCP-0412 · Cash", whose receipt number is never cut
- * (#752 UI-12): the method gives way first, then the grade.
+ * the name, "Grade 6 · RCP-0412 · Cash". The method always shows whole (#777
+ * QA 4): the grade gives way first, then any refunded or twice flag, and only
+ * then does a long receipt number ellipsize (it opens whole on the receipt).
  */
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -171,7 +172,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
       <PaymentLine
         grade={p.gradeLevel && p.gradeLevel !== UNKNOWN_GRADE ? gradeLabelOf(p.gradeLevel, t) : undefined}
         receipt={p.receiptNumber}
-        rest={[phoneMethodLabel(t, p.gateway), ...flags(p)].filter(Boolean).join(' · ')}
+        method={phoneMethodLabel(t, p.gateway)}
+        flags={flags(p).filter(Boolean).join(' · ')}
       />
     ) : (
       <>
@@ -301,30 +303,36 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
 }
 
 /**
- * Board F2's line under a payment: grade · receipt · method. The receipt
- * number never shrinks; the method (with any refunded or twice flag) gives
- * way first, then the grade. Each part keeps its separator's spaces
- * (`whitespace-pre`), which a flex item would otherwise trim.
+ * Board F2's line under a payment: grade · receipt · method (· flags). The
+ * method never shrinks, so it always shows (#777 QA 4). When the line is too
+ * long the grade gives way first, then the flags, and the receipt number last.
+ * Each part keeps its separator's spaces (`whitespace-pre`), which a flex
+ * item would otherwise trim.
  */
-function PaymentLine({ grade, receipt, rest }: { grade?: string; receipt?: string | null; rest: string }) {
+function PaymentLine({ grade, receipt, method, flags }: { grade?: string; receipt?: string | null; method: string; flags: string }) {
   const sep = ' · '
+  const fit = 'min-w-0 overflow-hidden text-ellipsis whitespace-pre'
   return (
     <span className="flex min-w-0">
       {grade && (
-        <span data-part="grade" className="min-w-0 overflow-hidden text-ellipsis whitespace-pre">
+        <span data-part="grade" className={`${fit} shrink-[1000]`}>
           {grade}
-          {receipt || rest ? sep : ''}
+          {receipt ? sep : ''}
         </span>
       )}
       {receipt && (
-        <span data-part="receipt" className="flex-none whitespace-pre">
+        <span data-part="receipt" className={`${fit} shrink`}>
           {receipt}
         </span>
       )}
-      {rest && (
-        <span data-part="method" className="min-w-0 shrink-[1000] overflow-hidden text-ellipsis whitespace-pre">
-          {receipt ? sep : ''}
-          {rest}
+      <span data-part="method" className="flex-none whitespace-pre">
+        {grade || receipt ? sep : ''}
+        {method}
+      </span>
+      {flags && (
+        <span data-part="flags" className={`${fit} shrink-[100]`}>
+          {sep}
+          {flags}
         </span>
       )}
     </span>
