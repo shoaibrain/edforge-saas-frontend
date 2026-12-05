@@ -84,6 +84,10 @@ beforeEach(() => {
   ]
 })
 
+/** The receipt part of an upright payment line: after a grade it carries its " · " in front. */
+const receiptPart = (root: HTMLElement, receipt: string) =>
+  [...root.querySelectorAll<HTMLElement>('[data-part="receipt"]')].find((e) => e.textContent?.replace(/^ · /, '') === receipt) as HTMLElement
+
 const navigatedSearch = () => {
   const call = h.navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
   return call.search({})
@@ -144,13 +148,13 @@ describe('PhonePayments', () => {
     expect(today.textContent).not.toMatch(/NPR 15,500/)
     expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
     expect(within(today).getByText('RS').getAttribute('aria-hidden')).toBe('true')
-    const line = within(today).getByText('R-1182').parentElement as HTMLElement
+    const line = receiptPart(today, 'R-1182').parentElement as HTMLElement
     expect(line.textContent).toBe('Grade 6 · R-1182 · Cash')
-    // The method always shows whole (#777 QA 4): the grade gives way first, then a long receipt number.
+    // The method always shows whole (#777 QA 4); a long receipt number gives way first, the grade last (A-3).
     expect(line.querySelector('[data-part="method"]')?.className).toContain('flex-none')
     expect(line.querySelector('[data-part="method"]')?.className).not.toContain('text-ellipsis')
-    expect(line.querySelector('[data-part="grade"]')?.className).toContain('shrink-[1000]')
-    expect(within(today).getByText('R-1182').className).toContain('text-ellipsis')
+    expect(receiptPart(today, 'R-1182').className).toContain('shrink-[1000]')
+    expect(line.querySelector('[data-part="grade"]')?.className).toMatch(/text-ellipsis.* shrink$/)
     // No grade on the payment, no grade on the line; the method in the sheet's own word.
     expect((within(today).getByText('R-1181').parentElement as HTMLElement).textContent).toBe('R-1181 · Bank')
     const earlier = screen.getByRole('region', { name: 'November 20, 2026' })
@@ -163,12 +167,27 @@ describe('PhonePayments', () => {
   it('keeps the method whole beside a grade and a long receipt number, with any flag after it (#777 QA 4)', () => {
     h.rows = [pay('p9', 'RCP-420-2612-0006', 'Test Student', '2026-11-22T05:55:00Z', 8000, { gradeLevel: '8', refunds: [{ amount: 1000, status: 'completed' }], status: 'partially_refunded' })]
     render(<PaymentsPage />)
-    const line = screen.getByText('RCP-420-2612-0006').parentElement as HTMLElement
+    const line = receiptPart(document.body, 'RCP-420-2612-0006').parentElement as HTMLElement
     expect([...line.children].map((c) => c.getAttribute('data-part'))).toEqual(['grade', 'receipt', 'method', 'flags'])
     expect(line.querySelector('[data-part="method"]')?.textContent).toBe(' · Cash')
     expect(line.textContent).toBe('Grade 8 · RCP-420-2612-0006 · Cash · refunded')
-    // The flag gives way before the receipt does; the grade before both.
+    // The receipt gives way first, then the flag; the grade last.
     expect(line.querySelector('[data-part="flags"]')?.className).toContain('shrink-[100]')
+  })
+
+  it('leaves out a blank part with its separator: no empty "· " for a blank section or receipt (#777 A-3)', () => {
+    h.rows = [
+      pay('b1', 'RCP-420-2612-0005', 'Test Student', '2026-11-22T05:55:00Z', 8000, { gradeLevel: 'Grade 8 · ' }),
+      pay('b2', '  ', 'Test Student 2', '2026-11-22T05:10:00Z', 7000, { gradeLevel: '8' }),
+    ]
+    render(<PaymentsPage />)
+    const today = screen.getByRole('region', { name: 'Today' })
+    const first = receiptPart(today, 'RCP-420-2612-0005').parentElement as HTMLElement
+    expect(first.textContent).toBe('Grade 8 · RCP-420-2612-0005 · Cash')
+    expect([...first.children].every((c) => c.textContent?.replace(/[\s·]/g, ''))).toBe(true)
+    const second = [...today.querySelectorAll('[data-part="grade"]')].map((g) => g.parentElement as HTMLElement).find((l) => !l.querySelector('[data-part="receipt"]')) as HTMLElement
+    expect(second.textContent).toBe('Grade 8 · Cash')
+    expect([...second.children].map((c) => c.getAttribute('data-part'))).toEqual(['grade', 'method'])
   })
 
   it("on its side, keeps each day's total and the receipt on its own line", () => {
