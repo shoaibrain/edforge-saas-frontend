@@ -157,6 +157,27 @@ describe('Classes on an upright phone', () => {
     expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
   })
 
+  it('writes its counts and section names in Nepali digits in Nepali, whatever digits the browser gives the locale (#777 QA 5)', async () => {
+    // The QA phone's number data wrote Latin digits for ne-NP: so must this one.
+    const RealNumberFormat = Intl.NumberFormat
+    const latin = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      return new RealNumberFormat(String(locale).startsWith('ne') ? 'en-US' : locale, options)
+    } as never)
+    const i18n = initI18n()
+    await i18n.changeLanguage('ne')
+    try {
+      show(ADMIN)
+      const six = await screen.findByRole('link', { name: /६ B/ })
+      expect(six).toHaveTextContent('३५ विद्यार्थी')
+      expect(screen.getByRole('region', { name: 'आज हाजिरी लिइयो · १ कक्षा' })).toBeInTheDocument()
+      // Section letters and the teachers' names are the school's own; every figure is Nepali.
+      expect(document.body.textContent).not.toMatch(/[0-9]/)
+    } finally {
+      latin.mockRestore()
+      await i18n.changeLanguage('en')
+    }
+  })
+
   it('a lead filters grade sections by Attendance, and searches by section or teacher', async () => {
     const user = userEvent.setup()
     show(ADMIN)

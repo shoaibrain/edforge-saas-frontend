@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Avatar, AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, SearchBar } from '@edforge/ui'
-import { useAcademicsI18n } from '../../../../lib/i18n'
+import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useCanListFamilies, useFamilies, useFamilySearch } from '../../../../hooks/useFamily'
 import { useDebounce } from '../../../../hooks/useDebounce'
@@ -23,7 +23,9 @@ export const FAMILY_LIST = { limit: 200 } as const
 const WARN = 'text-[rgb(var(--state-warning-fg))]'
 
 export function PhoneFamilies() {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
+  // Upright, counts in the UI language's digits (P9); on its side as before.
+  const formatNumber = usePhoneNumber()
   const push = usePush()
   const schoolId = useActiveSchoolId() || ''
   const allowed = useCanListFamilies(schoolId)

@@ -40,7 +40,7 @@ import {
   type FilterGroup,
   type FilterValue,
 } from '@edforge/ui'
-import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { classLeadGroups, classTeacherGroups, type ClassRowLike } from '../../../lib/phone-list-filters'
@@ -66,7 +66,10 @@ function dayNames(days: readonly number[], language: string): string {
 }
 
 export function PhoneClassrooms() {
-  const { t, formatNumber, i18n } = useAcademicsI18n()
+  const { t, i18n } = useAcademicsI18n()
+  // Upright, counts in the UI language's digits (P9); on its side as before.
+  const n = usePhoneNumber()
+  const digits = usePhoneDigits()
   const navigate = useNavigate()
   const router = useRouter()
   const search = useSearch({ strict: false }) as ClassroomsModuleSearch
@@ -76,7 +79,6 @@ export function PhoneClassrooms() {
   const view: 'sections' | 'mine' | 'list' = !portrait ? 'list' : lead ? 'sections' : 'mine'
   const periods = useSchoolClassPeriods(data.schoolId, view === 'mine')
   const query = search.q ?? ''
-  const n = (v: number) => formatNumber(v)
 
   const sectionOf = useMemo(() => new Map(data.sections.flatMap((s) => s.classroomIds.map((id) => [id, s] as const))), [data.sections])
   // Named as its grade section is: a course over several grades puts each classroom in the grade its identifier names.
@@ -89,8 +91,8 @@ export function PhoneClassrooms() {
   const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows
   const gradesHere = useMemo(() => sortGradeCodes([...new Set(items.map((r) => r.grade).filter(Boolean))]), [items])
   const groupsDef = useMemo<FilterGroup<ClassRowLike>[]>(
-    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => gradeName(g, t)) : classTeacherGroups(t, items)),
-    [lead, view, t, items, gradesHere],
+    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => digits(gradeName(g, t))) : classTeacherGroups(t, items)),
+    [lead, view, t, items, gradesHere, digits],
   )
   const set = (patch: Partial<ClassroomsModuleSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
   const value = useMemo(() => decodeFilters(search.filters), [search.filters])
@@ -160,7 +162,7 @@ export function PhoneClassrooms() {
                   <ListRow
                     key={r.id}
                     title={className(r, t, n)}
-                    subtitle={[start ? periodClock(start) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
+                    subtitle={[start ? digits(periodClock(start)) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
                     status={pill === 'taken' ? takenPill : pill === 'notTaken' ? notTakenPill : undefined}
                     accessory="none"
                     {...open(r.id)}
@@ -197,7 +199,7 @@ export function PhoneClassrooms() {
     for (const r of shown.filter((x) => !x.mine)) by.set(r.grade, [...(by.get(r.grade) ?? []), r])
     const order = sortGradeCodes([...by.keys()].filter(Boolean))
     if (by.has('')) order.push('')
-    for (const g of order) groups.push({ key: g || 'none', label: g ? gradeName(g, t) : t('classrooms.phone.noGrade'), rows: (by.get(g) ?? []).sort(byTitle) })
+    for (const g of order) groups.push({ key: g || 'none', label: g ? digits(gradeName(g, t)) : t('classrooms.phone.noGrade'), rows: (by.get(g) ?? []).sort(byTitle) })
     if (shown.length > 0) {
       body = groups.map((g) => (
         <GroupedList key={g.key} header={g.label}>

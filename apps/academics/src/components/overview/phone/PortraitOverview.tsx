@@ -20,7 +20,7 @@ import { BookOpen, ClipboardCheck, GraduationCap, Presentation } from 'lucide-re
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, SetupRow } from '@edforge/ui'
-import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearExams } from '../../../hooks/useExams'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
@@ -47,7 +47,9 @@ function Unknown({ label }: { label: string }) {
 }
 
 export function PortraitOverview() {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
+  const n = usePhoneNumber()
+  const digits = usePhoneDigits()
   const navigate = useNavigate()
   const router = useRouter()
   const k = (key: string, o?: Record<string, unknown>) => t(`moduleOverview.phone.portrait.${key}`, o)
@@ -86,7 +88,6 @@ export function PortraitOverview() {
     )
   }
 
-  const n = (v: number) => formatNumber(v)
   const unknown = <Unknown label={k('unavailable')} />
   // Until the year is known the reads that need it have not started: still pending.
   const studentsFigure = overview.totalEnrolled !== null ? n(overview.totalEnrolled) : classes.yearsLoading || overview.isLoading ? <Pending /> : unknown
@@ -151,7 +152,7 @@ export function PortraitOverview() {
           </h2>
           <GroupedList aria-label={k('byGrade')}>
             {byGrade.map((g) => {
-              const label = gradeName(g.grade, t)
+              const label = digits(gradeName(g.grade, t))
               const rate = g.state === 'rate' ? g.rate : null
               return (
                 <li

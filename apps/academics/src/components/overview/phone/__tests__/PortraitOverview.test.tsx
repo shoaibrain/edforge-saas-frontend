@@ -191,6 +191,32 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
   })
 
+  it('writes every figure in Nepali digits in Nepali, whatever digits the browser gives the locale (#777 QA 5)', async () => {
+    // The QA phone's number data wrote Latin digits for ne-NP: so must this one.
+    const RealNumberFormat = Intl.NumberFormat
+    const latin = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      return new RealNumberFormat(String(locale).startsWith('ne') ? 'en-US' : locale, options)
+    } as never)
+    const i18n = initI18n()
+    await i18n.changeLanguage('ne')
+    try {
+      render(<PortraitOverview />)
+      expect(within(screen.getByRole('link', { name: /विद्यार्थी/ })).getByText('६१०')).toBeInTheDocument()
+      const classesTile = screen.getByRole('link', { name: /कक्षाहरू/ })
+      expect(within(classesTile).getByText('४')).toBeInTheDocument()
+      expect(within(classesTile).getByText('आज २ कक्षाको हाजिरी बाँकी')).toBeInTheDocument()
+      expect(within(screen.getByRole('link', { name: /परीक्षा/ })).getByText('२')).toBeInTheDocument()
+      const curriculum = screen.getByRole('link', { name: /पाठ्यक्रम/ })
+      expect(within(curriculum).getByText('३')).toBeInTheDocument()
+      expect(within(curriculum).getByText('विषय · १ जाँच्नुपर्ने')).toBeInTheDocument()
+      expect(screen.getByText('९५%')).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/[0-9]/)
+    } finally {
+      latin.mockRestore()
+      await i18n.changeLanguage('en')
+    }
+  })
+
   it('opens the account sheet from the setup row', async () => {
     const user = userEvent.setup()
     render(<PortraitOverview />)
