@@ -4,7 +4,8 @@
  * `fields[]` to grow. Columns that do not make the cut live on the detail
  * screen; they are never squeezed into the meta line. On a phone a row is
  * min 56 high with a meta line or an avatar (52 without), padding 8 / 14,
- * with its title at 15 (#756 §3.2, §3.3).
+ * with its title at 15 (#756 §3.2, §3.3); upright, no chevron: the boards' list
+ * rows have none (L2, L4, F10), so the width goes to the meta line.
  */
 import { Fragment, type ReactElement, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -80,7 +81,7 @@ export function MobileCardRow({
         {trailing !== undefined && trailing !== null && (
           <span className="flex-none text-end text-base font-semibold tabular-nums phone-portrait:text-phone-subhead">{trailing}</span>
         )}
-        {pressable && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />}
+        {pressable && <ChevronRight aria-hidden="true" data-row-chevron="" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))] phone-portrait:hidden" />}
       </Pressable>
       {control && <span className="flex-none pe-3">{control}</span>}
     </li>

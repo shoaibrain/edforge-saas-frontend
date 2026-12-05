@@ -1,16 +1,37 @@
 /**
- * Invoices on a phone (#717 A3, M3): the month and what is still owed on
- * it, All / Late / Paid, search, then a row per invoice with the balance and
- * how late it is (amber under 60 days, red from 60). The year's invoices as
- * desktop reads them, counted by the same `buildInvoicesView`, 25 rows at a
- * time. A row opens the student's account: invoice detail has no phone
- * layout yet. Repeats stay on desktop: there they mean duplicate copies.
+ * Invoices on a phone (#717 A3, M3): what is still owed, search, then a row
+ * per invoice with the balance and how late it is (amber under 60 days, red
+ * from 60), the latest first. The year's invoices as desktop reads them,
+ * ordered by the same `buildInvoicesView`, 25 rows at a time. A row opens the
+ * student's account: invoice detail has no phone layout yet. Repeats stay on
+ * desktop: there they mean duplicate copies.
+ *
+ * It is the one data view (#756 §6.5): a root page upright, the toolbar,
+ * Status (Issued, Draft, Overdue) and Month in the sheet over the year's
+ * loaded invoices (so the count is the rows it then shows), chips, and the
+ * honest filtered-empty state. The month picker and All / Late / Paid became
+ * the sheet's Month and Status; older links (Late, Drafts) open as chips.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, SearchBar, SegmentedControl, cn, lateLabel } from '@edforge/ui'
+import {
+  FilterSheet,
+  ListFilterEmpty,
+  ListToolbar,
+  MobileCardList,
+  MobileCardRow,
+  MobilePageFrame,
+  OfflineBanner,
+  RowInitials,
+  cn,
+  decodeFilters,
+  encodeFilters,
+  lateLabel,
+  useIsPhonePortrait,
+  useListFilters,
+} from '@edforge/ui'
 import { useAcademicYears, useYearInvoices } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -18,15 +39,14 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../../layouts
 import { useSchoolToday } from '../../../../hooks/useSchoolToday'
 import { useYearLabel } from '../../../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
-import { calendarKind, dayLabel, daysPastDue, isLate, monthKey, monthName, monthOf, withPageReset, yearMonths, type InvoicesSearch } from '../../../../lib/finance'
+import { calendarKind, dayLabel, daysPastDue, figuresByMonth, isLate, monthName, withPageReset, yearMonths, type InvoicesSearch } from '../../../../lib/finance'
+import { INVOICE_LEGACY_CLEARED, invoiceFilters, invoiceGroups } from '../../../../lib/phone-list-filters'
 import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../../components/billing/invoices-month/invoice-view'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { lateText } from '../../../../components/shared/late-tone'
-import { PhoneMonthPicker } from '../../../../components/shared/PhoneMonthPicker'
 
 const PAGE = 25
 const NO_FEES: ReadonlySet<string> = new Set()
-type Segment = 'all' | 'late' | 'paid'
 
 export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: InvoicesSearch }) {
   const { t, i18n } = useTranslation('payments')
@@ -40,6 +60,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const { label: labelOf } = useYearLabel()
+  const portrait = useIsPhonePortrait()
 
   const set = (patch: Partial<InvoicesSearch>) =>
     void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
@@ -50,45 +71,33 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const invoices: Invoice[] = useMemo(() => invoicesQuery.data ?? [], [invoicesQuery.data])
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
-  const currentMonthKey = monthKey(monthOf(schoolToday, calendar))
-  const effective: InvoicesSearch = useMemo(() => {
-    if (search.flag) return { ...search, month: 'all' }
-    if (search.month) return search
-    return { ...search, month: months.some((m) => monthKey(m) === currentMonthKey) ? currentMonthKey : 'all' }
-  }, [search, months, currentMonthKey])
   const signals = useMemo(() => invoiceSignals(invoices, NO_FEES), [invoices])
+  // The whole year, latest first: Status and Month are the sheet's now.
   const view = useMemo(
-    () => buildInvoicesView({ invoices, months, search: effective, view: 'due', calendar, schoolToday, signals }),
-    [invoices, months, effective, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all' }, view: 'due', calendar, schoolToday, signals }),
+    [invoices, months, search.year, search.q, calendar, schoolToday, signals],
   )
+  const groups = useMemo(
+    () => invoiceGroups(t, { invoices: view.rows, months, calendar, today: schoolToday, monthLabel: (m) => `${monthName(m, calendar, lang)} ${num(m.year)}` }),
+    [t, view.rows, months, calendar, schoolToday, lang, num],
+  )
+  const value = useMemo(() => invoiceFilters(search, decodeFilters(search.filters)), [search])
+  const filters = useListFilters(groups, value, (next) => set({ ...INVOICE_LEGACY_CLEARED, filters: encodeFilters(next), sel: undefined }))
+  const rows = filters.filter(view.rows)
 
-  const segment: Segment = search.late ? 'late' : search.chip === 'paid' ? 'paid' : 'all'
-  const pick = (next: Segment) => set({ late: next === 'late' ? true : undefined, chip: next === 'paid' ? 'paid' : undefined, status: undefined, sel: undefined })
-
-  const scope = `${effective.month}|${search.q ?? ''}|${segment}|${search.flag ?? ''}|${search.year ?? ''}`
+  const scope = `${search.q ?? ''}|${encodeFilters(filters.value) ?? ''}|${search.year ?? ''}`
   const [limit, setLimit] = useState(PAGE)
   const [shownScope, setShownScope] = useState(scope)
   if (scope !== shownScope) {
     setShownScope(scope)
     setLimit(PAGE)
   }
-  const shown = view.rows.slice(0, limit)
+  const shown = rows.slice(0, limit)
 
   const yearName = year ? labelOf(year) : ''
-  const monthLabel = view.picked ? k('dueIn', { month: `${monthName(view.picked.month, calendar, lang)} ${num(view.picked.month.year)}` }) : k('allYear', { year: yearName })
-  const monthOptions = [
-    { value: 'all', label: k('allYear', { year: yearName }) },
-    ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${num(m.year)}` })),
-  ]
-  const figures = view.picked?.figures ?? view.year
-  const filtered = !!(search.q || search.late || search.chip || search.flag)
-  const pickedName = view.picked ? monthName(view.picked.month, calendar, lang) : ''
-  const later = !!view.picked && view.picked.key > currentMonthKey
-  const emptyTitle = filtered
-    ? t('invoicesMonth.empty.filters')
-    : later
-      ? t('invoicesMonth.empty.later', { month: pickedName })
-      : t('invoicesMonth.empty.month', { month: pickedName || yearName })
+  const figures = figuresByMonth(rows, 'due', calendar).all
+  const narrowed = !!search.q || filters.on
+  const listName = t('phoneLists.invoices.list')
 
   const balance = (inv: Invoice) => {
     if (inv.status === 'draft') {
@@ -109,79 +118,71 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     )
   }
 
-  const listState = invoicesQuery.isError ? 'error' : invoicesQuery.isLoading || !settingsReady || !year ? 'loading' : view.rows.length === 0 ? 'empty' : 'ready'
+  const listState = invoicesQuery.isError ? 'error' : invoicesQuery.isLoading || !settingsReady || !year ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  const summary = listState === 'ready' ? <span className="text-[rgb(var(--text-secondary))]">{k('summary', { count: rows.length, amount: formatShort(figures.owed) })}</span> : null
 
   return (
     <>
       <OfflineBanner />
       <MobilePageFrame
-        chrome="pushed"
+        chrome={portrait ? 'root' : 'pushed'}
         title={t('invoices.title')}
         back={{ label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }}
-        subtitle={
-          <span className="flex flex-col items-start">
-            {months.length > 0 && (
-              <PhoneMonthPicker
-                label={monthLabel}
-                ariaLabel={k('changeMonth', { month: monthLabel })}
-                title={t('invoicesMonth.toolbar.month')}
-                options={monthOptions}
-                value={effective.month ?? 'all'}
-                onSelect={(month) => set({ month, flag: undefined, sel: undefined })}
-              />
-            )}
-            {listState !== 'loading' && listState !== 'error' && (
-              <span className="text-[rgb(var(--text-secondary))]">{k('summary', { count: figures.billedCount, amount: formatShort(figures.owed) })}</span>
-            )}
-          </span>
-        }
+        subtitle={portrait ? undefined : summary}
         accessory={
-          <div className="flex flex-col gap-2">
-            <SegmentedControl
-              aria-label={t('invoicesMonth.chips.label')}
-              value={segment}
-              onChange={(v) => pick(v as Segment)}
-              className="w-full"
-              tabs={[
-                { id: 'all', label: t('invoicesMonth.chips.all') },
-                { id: 'late', label: listState === 'ready' || listState === 'empty' ? k('late', { count: view.lateCount }) : t('invoicesMonth.chips.late') },
-                { id: 'paid', label: t('invoicesMonth.chips.paid') },
-              ]}
-            />
-            <SearchBar value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={k('search')} />
-          </div>
+          <ListToolbar
+            listName={listName}
+            search={search.q ?? ''}
+            onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+            chips={filters.chips}
+            onRemoveChip={filters.remove}
+            onOpenFilters={filters.openSheet}
+          />
         }
         state={yearsQuery.isError ? 'error' : 'ready'}
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        <MobileCardList
-          items={shown}
-          getKey={(inv) => inv.id}
-          aria-label={t('invoices.title')}
-          state={listState}
-          empty={{ title: emptyTitle, action: filtered ? { label: t('invoicesMonth.empty.clear'), onPress: () => set({ q: undefined, late: undefined, chip: undefined, flag: undefined, status: undefined }) } : undefined }}
-          errorTitle={t('invoicesMonth.error.title')}
-          onRetry={() => void invoicesQuery.refetch()}
-          hasMore={view.rows.length > limit}
-          onLoadMore={() => setLimit((n) => n + PAGE)}
-          pageSize={PAGE}
-          renderRow={(inv) => {
-            const grade = gradeOf(inv)
-            const meta = [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
-            return (
-              <MobileCardRow
-                leading={<Avatar name={inv.studentName} size="md" className="ring-0" />}
-                title={inv.studentName}
-                meta={meta}
-                trailing={balance(inv)}
-                href={`/finance/accounts/${inv.studentId}`}
-                onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
-              />
-            )
-          }}
-        />
+        {portrait && summary && <p className="m-0 -mb-3 px-4 text-sm">{summary}</p>}
+        {listState === 'empty' && narrowed ? (
+          <ListFilterEmpty listName={listName} onClear={() => set({ ...INVOICE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
+        ) : (
+          <MobileCardList
+            items={shown}
+            getKey={(inv) => inv.id}
+            aria-label={t('invoices.title')}
+            state={listState}
+            empty={{ title: t('invoicesMonth.empty.month', { month: yearName }) }}
+            errorTitle={t('invoicesMonth.error.title')}
+            onRetry={() => void invoicesQuery.refetch()}
+            hasMore={rows.length > limit}
+            onLoadMore={() => setLimit((n) => n + PAGE)}
+            pageSize={PAGE}
+            renderRow={(inv) => {
+              const grade = gradeOf(inv)
+              const meta = [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
+              return (
+                <MobileCardRow
+                  leading={<RowInitials name={inv.studentName} />}
+                  title={inv.studentName}
+                  meta={meta}
+                  trailing={balance(inv)}
+                  href={`/finance/accounts/${inv.studentId}`}
+                  onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
+                />
+              )
+            }}
+          />
+        )}
       </MobilePageFrame>
+      <FilterSheet
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        resultCount={(draft) => filters.filter(view.rows, draft).length}
+      />
     </>
   )
 }

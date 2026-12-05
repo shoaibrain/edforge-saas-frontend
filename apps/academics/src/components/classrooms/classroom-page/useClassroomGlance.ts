@@ -62,6 +62,8 @@ export interface ClassroomGlance {
   names: string[] | undefined
   /** Today: marked, not marked, or not known yet (null). */
   taken: boolean | null
+  /** Today's marks could not be read: the row stops waiting and shows what is known. */
+  attendanceFailed: boolean
   /** Students marked present today, once today's marks are in. */
   presentToday: number | undefined
   /** Undefined while the school's periods load. */
@@ -159,6 +161,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
     taken: takenToday(marked, seed),
+    attendanceFailed: records.isError,
     presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : undefined,
     period: periods.isSuccess && !schoolDays.isLoading ? periodToday(meetings, periods.data?.items ?? [], dayIdOf(today)) : periods.isError ? { kind: 'unset' } : undefined,
     topic: classwork.isSuccess ? currentTopic(classwork.data) : classwork.isError ? null : undefined,

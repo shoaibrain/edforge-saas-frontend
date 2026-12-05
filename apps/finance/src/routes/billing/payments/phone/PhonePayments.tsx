@@ -5,11 +5,32 @@
  * the server), counted by the same `buildPaymentsView`, shown 25 rows at a
  * time; the month's total is the server's payments summary, as on desktop.
  * A row opens its receipt.
+ *
+ * Upright it is the one data view (#756 §6.5): a root page with the toolbar,
+ * Method and Day in the sheet over the month's loaded payments (so the count
+ * is the rows it then shows), chips, and the honest filtered-empty state.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Button, FilterSheet, GroupedList, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, SearchBar, StatusBadge, useHigLabels, type FilterSheetSection } from '@edforge/ui'
+import {
+  Button,
+  FilterSheet,
+  GroupedList,
+  ListFilterEmpty,
+  ListToolbar,
+  MobileCardList,
+  MobileCardRow,
+  MobilePageFrame,
+  OfflineBanner,
+  RowInitials,
+  StatusBadge,
+  decodeFilters,
+  encodeFilters,
+  useHigLabels,
+  useIsPhonePortrait,
+  useListFilters,
+} from '@edforge/ui'
 import { useAcademicYears, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -19,7 +40,8 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../../hooks/useSchoolTo
 import { useYearLabel } from '../../../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
 import { paymentStudentLine, paymentTargetLabel } from '../../../../lib/payment-targets'
-import { PAYMENT_FLAGS, calendarKind, dayLabel, isVoided, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type MethodTotals, type PaymentMethod, type PaymentsSearch } from '../../../../lib/finance'
+import { calendarKind, dayLabel, groupByDay, isVoided, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type MethodTotals, type PaymentMethod, type PaymentsSearch } from '../../../../lib/finance'
+import { paymentFilters, paymentGroups } from '../../../../lib/phone-list-filters'
 import { buildPaymentsView, isPartRefunded, paymentTwins } from '../../../../components/billing/payments-month/payment-view'
 import { timeOf } from '../../../../components/billing/payments-month/PaymentsList'
 import { PhoneMonthPicker } from '../../../../components/shared/PhoneMonthPicker'
@@ -42,7 +64,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const { label: labelOf } = useYearLabel()
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const portrait = useIsPhonePortrait()
 
   const set = (patch: Partial<PaymentsSearch>) =>
     void navigate({ to: '/payments', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
@@ -66,7 +88,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
       buildPaymentsView({
         payments: all,
         months,
-        search: effective,
+        // Method and the flags are the sheet's now: the view gives the month's (or the search's) payments.
+        search: { ...effective, method: undefined, flag: undefined, sort: undefined },
         calendar,
         timeZone,
         schoolToday,
@@ -83,8 +106,25 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   const totals: MethodTotals = view.picked?.totals ?? view.year
   const split = METHODS.filter((m) => totals[m] > 0).map((m) => `${t(`paymentsMonth.methods.${m}`)} ${formatShort(totals[m])}`)
 
+  const yesterday = addIsoDays(schoolToday, -1)
+  const scoped = useMemo(() => view.days.flatMap((d) => d.payments), [view.days])
+  const groups = useMemo(
+    () =>
+      paymentGroups(t, {
+        payments: scoped,
+        timeZone,
+        today: schoolToday,
+        yesterday,
+        inView: (day) => !view.picked || view.searching || monthKey(monthOf(day, calendar)) === view.picked.key,
+      }),
+    [t, scoped, timeZone, schoolToday, yesterday, view.picked, view.searching, calendar],
+  )
+  const value = useMemo(() => paymentFilters(search, decodeFilters(search.filters)), [search])
+  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), method: undefined, flag: undefined, sel: undefined }))
+  const rows = filters.filter(scoped)
+
   // Back to the first 25 rows whenever what is listed changes.
-  const scope = `${effective.month}|${search.q ?? ''}|${search.method ?? ''}|${search.flag ?? ''}|${search.year ?? ''}`
+  const scope = `${effective.month}|${search.q ?? ''}|${encodeFilters(filters.value) ?? ''}|${search.year ?? ''}`
   const [limit, setLimit] = useState(PAGE)
   const [shownScope, setShownScope] = useState(scope)
   if (scope !== shownScope) {
@@ -92,7 +132,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     setLimit(PAGE)
   }
   let left = limit
-  const days = view.days
+  const days = groupByDay(rows, timeZone)
     .map((d) => {
       const payments = d.payments.slice(0, Math.max(0, left))
       left -= payments.length
@@ -105,33 +145,14 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     { value: 'all', label: k('allYear', { year: year ? labelOf(year) : '' }) },
     ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${num(m.year)}` })),
   ]
-  const yesterday = addIsoDays(schoolToday, -1)
   const dayTitle = (day: string) => (day === schoolToday ? t('paymentsMonth.table.today') : day === yesterday ? t('paymentsMonth.table.yesterday') : dayLabel(day, calendar, lang))
-  const filtered = !!(search.q || search.method || search.flag)
+  const narrowed = !!search.q || filters.on
   const pickedName = view.picked ? monthName(view.picked.month, calendar, lang) : ''
   const later = !!view.picked && view.picked.key > currentMonthKey
-  const emptyTitle = filtered
-    ? t('paymentsMonth.empty.filters')
-    : later
-      ? t('paymentsMonth.empty.later', { month: pickedName })
-      : t('paymentsMonth.empty.month', { month: pickedName || (year ? labelOf(year) : '') })
+  const emptyTitle = later ? t('paymentsMonth.empty.later', { month: pickedName }) : t('paymentsMonth.empty.month', { month: pickedName || (year ? labelOf(year) : '') })
+  const listName = t('phoneLists.payments.list')
 
   const methodWord = (p: Payment) => t(`paymentsMonth.methods.${paymentMethod(p.gateway)}`)
-  const sections: FilterSheetSection[] = [
-    {
-      id: 'method',
-      label: t('paymentsMonth.methods.label'),
-      type: 'single',
-      options: [{ value: 'all', label: t('paymentsMonth.methods.all') }, ...METHODS.filter((m) => m !== 'online' || view.methods.online > 0).map((m) => ({ value: m, label: t(`paymentsMonth.methods.${m}`) }))],
-    },
-    {
-      id: 'flag',
-      label: k('flags.label'),
-      type: 'single',
-      options: [{ value: 'all', label: k('flags.all') }, ...PAYMENT_FLAGS.map((f) => ({ value: f, label: k(`flags.${f}`) }))],
-    },
-  ]
-
   const row = (p: Payment) => {
     const voided = isVoided(p)
     const details = [methodWord(p), num(timeOf(paymentMoment(p), timeZone)), isPartRefunded(p) ? k('refunded') : '', twins.has(p.id) ? k('twice') : ''].filter(Boolean).join(' · ')
@@ -145,7 +166,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     return (
       <MobileCardRow
         key={p.id}
-        leading={<Avatar name={who(p)} size="md" className="ring-0" />}
+        leading={<RowInitials name={who(p)} />}
         title={who(p)}
         meta={meta}
         trailing={
@@ -164,50 +185,55 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
     )
   }
 
-  const listState = paymentsQuery.isError ? 'error' : paymentsQuery.isLoading || !settingsReady ? 'loading' : view.rowCount === 0 ? 'empty' : 'ready'
+  const listState = paymentsQuery.isError ? 'error' : paymentsQuery.isLoading || !settingsReady ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  const month = (
+    <span className="flex flex-col items-start">
+      {months.length > 0 && (
+        <PhoneMonthPicker
+          label={monthLabel}
+          ariaLabel={k('changeMonth', { month: monthLabel })}
+          title={t('paymentsMonth.toolbar.month')}
+          options={monthOptions}
+          value={effective.month ?? 'all'}
+          onSelect={(next) => set({ month: next, sel: undefined })}
+        />
+      )}
+      {received && (
+        <span className="text-[rgb(var(--text-secondary))]">
+          {k('summary', { amount: formatShort(received.net), count: received.count })}
+          {split.length > 0 && ` · ${split.join(', ')}`}
+        </span>
+      )}
+    </span>
+  )
 
   return (
     <>
       <OfflineBanner />
       <MobilePageFrame
-        chrome="pushed"
+        chrome={portrait ? 'root' : 'pushed'}
         title={t('paymentsList.title')}
         back={{ label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }}
         trailing={<TakePaymentLink label={t('overviewPage.takePayment')} />}
-        subtitle={
-          <span className="flex flex-col items-start">
-            {months.length > 0 && (
-              <PhoneMonthPicker
-                label={monthLabel}
-                ariaLabel={k('changeMonth', { month: monthLabel })}
-                title={t('paymentsMonth.toolbar.month')}
-                options={monthOptions}
-                value={effective.month ?? 'all'}
-                onSelect={(month) => set({ month, sel: undefined })}
-              />
-            )}
-            {received && (
-              <span className="text-[rgb(var(--text-secondary))]">
-                {k('summary', { amount: formatShort(received.net), count: received.count })}
-                {split.length > 0 && ` · ${split.join(', ')}`}
-              </span>
-            )}
-          </span>
-        }
+        subtitle={portrait ? undefined : month}
         accessory={
-          <SearchBar
-            value={search.q ?? ''}
-            onChange={(q) => set({ q: q || undefined, sel: undefined })}
-            placeholder={k('search')}
-            filterCount={(search.method ? 1 : 0) + (search.flag ? 1 : 0)}
-            onOpenFilters={() => setFiltersOpen(true)}
+          <ListToolbar
+            listName={listName}
+            search={search.q ?? ''}
+            onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+            chips={filters.chips}
+            onRemoveChip={filters.remove}
+            onOpenFilters={filters.openSheet}
           />
         }
         state={yearsQuery.isError ? 'error' : 'ready'}
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {listState === 'ready' ? (
+        {portrait && <div className="text-sm">{month}</div>}
+        {listState === 'empty' && narrowed ? (
+          <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, method: undefined, flag: undefined, sel: undefined })} />
+        ) : listState === 'ready' ? (
           <>
             {days.map((d) => (
               <GroupedList
@@ -222,7 +248,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
                 {d.payments.map(row)}
               </GroupedList>
             ))}
-            {view.rowCount > limit && (
+            {rows.length > limit && (
               <Button variant="secondary" className="self-center" onClick={() => setLimit((n) => n + PAGE)}>
                 {labels.showMore(PAGE)}
               </Button>
@@ -235,23 +261,19 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
             renderRow={row}
             state={listState}
             aria-label={t('paymentsList.title')}
-            empty={{ title: emptyTitle, action: filtered ? { label: t('paymentsMonth.empty.clear'), onPress: () => set({ q: undefined, method: undefined, flag: undefined }) } : undefined }}
+            empty={{ title: emptyTitle }}
             errorTitle={t('paymentsMonth.error.title')}
             onRetry={() => void paymentsQuery.refetch()}
           />
         )}
       </MobilePageFrame>
       <FilterSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        sections={sections}
-        value={{ method: search.method ?? 'all', flag: search.flag ?? 'all' }}
-        resetValue={{ method: 'all', flag: 'all' }}
-        onApply={(next) => {
-          const method = next.method === 'all' ? undefined : (next.method as PaymentsSearch['method'])
-          const flag = next.flag === 'all' ? undefined : (next.flag as PaymentsSearch['flag'])
-          set({ method, flag, sel: undefined })
-        }}
+        open={filters.open}
+        onClose={filters.closeSheet}
+        sections={filters.sections}
+        value={filters.value}
+        onApply={filters.apply}
+        resultCount={(draft) => filters.filter(scoped, draft).length}
       />
     </>
   )

@@ -1,20 +1,26 @@
 /**
  * Accounts on a phone, the counter's front door (#717 spec §5.2): the server
  * searches; with no search, the students who owe; owing is not red.
+ *
+ * The one data view (#756 §6.5, P4): Grade over the loaded accounts with a
+ * live count (Apply while more pages are left to load), chips, a desktop
+ * grade link read as a chip, and the filtered-empty state.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import en from '@edforge/i18n/locales/en/payments.json'
+import type * as I18n from '@edforge/i18n'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   filters: [] as unknown[],
   items: [] as unknown[],
+  hasMore: false,
 }))
 
 vi.mock('@edforge/finance-services', () => ({
-  useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: false, isFetchingNextPage: false, loadMore: vi.fn(), refetch: vi.fn() }),
+  useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: vi.fn(), refetch: vi.fn() }),
   useStudentAccountSummary: () => ({ data: { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false } }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -36,7 +42,11 @@ vi.mock('@edforge/i18n', () => {
 
 import { PhoneAccounts } from '../PhoneAccounts'
 
-beforeAll(() => setPhone())
+beforeAll(async () => {
+  setPhone()
+  const { initI18n } = await vi.importActual<typeof I18n>('@edforge/i18n')
+  await initI18n().changeLanguage('en')
+})
 afterAll(() => resetViewport())
 
 const account = (id: string, name: string, balance: number, gradeLevel?: string) => ({ id, studentId: `stu-${id}`, schoolId: 's-1', studentName: name, balance, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '', gradeLevel })
@@ -44,24 +54,34 @@ const account = (id: string, name: string, balance: number, gradeLevel?: string)
 beforeEach(() => {
   h.navigate.mockReset()
   h.filters = []
-  h.items = [account('1', 'Asha Thakur', 12500, '5'), account('2', 'Bikash Rai', 0, '2'), account('3', 'Chandra Lama', -500)]
+  h.hasMore = false
+  h.items = [account('1', 'Asha Thakur', 12500, '5'), account('2', 'Bikash Rai', 0, '2'), account('3', 'Chandra Lama', -500), account('4', 'Dipa Shah', 900, '5')]
 })
+
+const navigatedSearch = () => (h.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
 describe('PhoneAccounts', () => {
   it('opens on the students who owe, with the school total, and no table', () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
+    expect(screen.getByPlaceholderText('Search accounts')).toBeTruthy()
     expect(screen.getByText('NPR 4,25,000 owed by 132 students')).toBeTruthy()
     expect(screen.getByText('NPR 12,500')).toBeTruthy()
     expect(screen.getByText('Paid up')).toBeTruthy()
     expect(screen.getByText('In credit NPR 500')).toBeTruthy()
+    expect(screen.getByText('AT').getAttribute('aria-hidden')).toBe('true')
     expect(document.querySelector('table')).toBeNull()
   })
 
-  it('searches the server from two letters', async () => {
+  it('searches the server from two letters', () => {
+    render(<PhoneAccounts schoolId="s-1" search={{ q: 'as' }} />)
+    expect(h.filters.at(-1)).toEqual({ search: 'as' })
+  })
+
+  it('typing writes the search to the address', async () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'as' } })
-    await waitFor(() => expect(h.filters.at(-1)).toEqual({ search: 'as' }))
+    await waitFor(() => expect(navigatedSearch()).toMatchObject({ q: 'as' }))
   })
 
   it('a row opens the student’s account', () => {
@@ -73,5 +93,40 @@ describe('PhoneAccounts', () => {
   it('a link to everyone shows every account', () => {
     render(<PhoneAccounts schoolId="s-1" search={{ chip: 'all' }} />)
     expect(h.filters.at(-1)).toEqual({})
+  })
+
+  it('filters by Grade over the loaded accounts, counting the rows it then shows', () => {
+    render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const sheet = screen.getByRole('dialog', { name: 'Filters' })
+    expect(within(within(sheet).getByRole('group', { name: 'Grade' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Grade 2', 'Grade 5'])
+    expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Grade 5' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Grade 2' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show 3 results' }))
+    expect(navigatedSearch()).toMatchObject({ filters: 'grade:5,2', grade: undefined })
+  })
+
+  it('says Apply while more accounts are left to load: the count is not known', () => {
+    h.hasMore = true
+    render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Apply' })).toBeTruthy()
+  })
+
+  it('reads a desktop grade link as a chip, and says so when a search finds nothing', () => {
+    h.items = [account('2', 'Bikash Rai', 400, '2'), account('9', 'Hari Nepal', 300, '3')]
+    const { unmount } = render(<PhoneAccounts schoolId="s-1" search={{ grade: '2' }} />)
+    expect(screen.getByText('Bikash Rai')).toBeTruthy()
+    expect(screen.queryByText('Hari Nepal')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove filter Grade 2' })).toBeTruthy()
+    unmount()
+    h.items = []
+    render(<PhoneAccounts schoolId="s-1" search={{ q: 'zz' }} />)
+    expect(screen.getByText('No accounts match these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(navigatedSearch()).toMatchObject({ q: undefined, filters: undefined, grade: undefined })
   })
 })

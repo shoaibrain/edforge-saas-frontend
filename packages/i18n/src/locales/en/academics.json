@@ -7044,5 +7044,31 @@
       "remove": "Remove",
       "keep": "Keep"
     }
+  },
+  "phoneLists": {
+    "students": {
+      "list": "students",
+      "class": "Class"
+    },
+    "classes": {
+      "list": "classes",
+      "attendance": "Attendance",
+      "notTaken": "Not taken",
+      "taken": "Taken",
+      "grade": "Grade",
+      "when": "When",
+      "today": "Today",
+      "restOfWeek": "Rest of the week",
+      "needs": "Needs",
+      "attendanceNotTaken": "Attendance not taken"
+    },
+    "exams": {
+      "list": "exams",
+      "stage": "Stage",
+      "ready": "Ready to publish",
+      "marking": "Entering marks",
+      "published": "Published",
+      "grade": "Grade"
+    }
   }
 }

@@ -2406,5 +2406,24 @@
     "email": "Enter a valid email",
     "endBeforeStart": "End date is before the start date",
     "invalid": "Check this value"
+  },
+  "phoneLists": {
+    "staff": {
+      "list": "staff",
+      "signIn": "Sign-in",
+      "cantSignIn": "Can’t sign in yet",
+      "signedIn": "Signed in",
+      "role": "Role",
+      "teachers": "Teachers",
+      "office": "Office",
+      "needs": "Needs"
+    },
+    "leave": {
+      "list": "leave",
+      "when": "When",
+      "awayToday": "Away today",
+      "comingUp": "Coming up",
+      "type": "Type"
+    }
   }
 }

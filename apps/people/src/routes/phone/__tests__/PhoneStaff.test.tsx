@@ -35,41 +35,59 @@ describe('Staff on a phone (P2)', () => {
   it('groups rows by job family, one exception badge each, and pushes the person', () => {
     render(<StaffPage />)
     expect(screen.getByText('3 on staff · 2 working today')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search staff')).toBeInTheDocument()
     const teachers = screen.getByRole('region', { name: 'Teachers · 2' })
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveTextContent('On leave')
     expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent('No sign-in')
+    expect(within(teachers).getByText('AG')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('region', { name: 'Office · 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
-  it('applies a Needs attention row as the flag filter', async () => {
+  it('filters by Sign-in and Role in one sheet, counting the rows it then shows: OR within, AND across', async () => {
     const user = userEvent.setup()
     render(<StaffPage />)
-    await user.click(within(screen.getByRole('region', { name: 'Needs attention' })).getByRole('button', { name: /Invited, not signed in yet/ }))
-    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/staff', replace: true }))
-  })
-
-  it('filters by status and job in one sheet', async () => {
-    const user = userEvent.setup()
-    render(<StaffPage />)
-    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = await screen.findByRole('dialog', { name: 'Filters' })
-    await user.click(within(sheet).getByRole('radio', { name: /On leave/ }))
+    expect(within(within(sheet).getByRole('group', { name: 'Sign-in' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Can’t sign in yet', 'Signed in'])
+    expect(within(within(sheet).getByRole('group', { name: 'Role' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Teachers', 'Office'])
+    expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Can’t sign in yet' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Office' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 0 results' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Signed in' }))
+    expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
     expect(h.navigate).not.toHaveBeenCalled()
-    await user.click(within(sheet).getByRole('button', { name: 'Apply' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Show 1 result' }))
     expect(h.navigate).toHaveBeenCalledTimes(1)
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: 'signin:cant,signed;role:office', flag: undefined, login: undefined, job: undefined, chip: undefined })
   })
 
-  it('finds people by phone number and says when nobody matches', () => {
+  it('opens the People overview’s "Invited" link as the Can’t sign in yet chip', async () => {
+    h.search = { flag: 'invited' }
+    const user = userEvent.setup()
+    render(<StaffPage />)
+    expect(screen.getByRole('link', { name: /Bimala Karki/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Anita Gurung/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove filter Can’t sign in yet' }))
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
+  })
+
+  it('finds people by phone number and says when nobody matches', async () => {
     h.search = { q: '98412233' }
     const { unmount } = render(<StaffPage />)
     expect(screen.getByRole('link', { name: /Bimala Karki/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Anita Gurung/ })).not.toBeInTheDocument()
     unmount()
     h.search = { q: 'zzz' }
+    const user = userEvent.setup()
     render(<StaffPage />)
-    expect(screen.getByText('No one on staff matches “zzz”')).toBeInTheDocument()
+    expect(screen.getByText('No staff match these filters')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ q: undefined, filters: undefined })
   })
 })

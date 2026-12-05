@@ -10,7 +10,7 @@
  * applying. PickerSheet picks one value from full-bleed rows and closes
  * (paper, class, leave type, opt-in fee).
  */
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { cn, focusRing, focusRingInset } from '../../utils'
 import { Sheet } from '../Sheet'
@@ -97,7 +97,13 @@ export interface FilterSheetProps {
    * or a function of the draft, so "Show N results" counts live as chips
    * change. It must be the count the list will show (#756 §11).
    */
-  resultCount?: number | ((draft: Readonly<FilterValue>) => number)
+  resultCount?: number | ((draft: Readonly<FilterValue>) => number | undefined)
+  /**
+   * Told the draft while the sheet is open, for a list that counts on the
+   * server: it debounces the draft into one count request and passes the
+   * answer back as `resultCount` (undefined while it is on the way).
+   */
+  onDraftChange?: (draft: Readonly<FilterValue>) => void
 }
 
 const CHIP = 'inline-flex h-11 items-center gap-1.5 rounded-[22px] border-0 px-4 text-phone-subhead font-medium'
@@ -105,7 +111,7 @@ const CHIP_ON = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] shadow-[
 const CHIP_OFF = 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]'
 const SHEET_TEXT_BUTTON = 'h-11 rounded-lg border-0 bg-transparent px-2.5 text-phone-body text-[rgb(var(--tint))]'
 
-export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount }: FilterSheetProps) {
+export function FilterSheet({ open, onClose, title, sections, value, onApply, resetValue = {}, resultCount, onDraftChange }: FilterSheetProps) {
   const labels = useHigLabels()
   const [draft, setDraft] = useState<FilterValue>(() => ({ ...value }))
   const baseId = useId()
@@ -118,9 +124,24 @@ export function FilterSheet({ open, onClose, title, sections, value, onApply, re
     if (open) setDraft({ ...value })
   }
 
+  const draftChanged = useRef(onDraftChange)
+  draftChanged.current = onDraftChange
+  useEffect(() => {
+    if (open) draftChanged.current?.(draft)
+  }, [open, draft])
+
   const toggle = (section: FilterSheetSection, optionValue: string) => {
     setDraft((prev) => {
-      if (section.type === 'single') return { ...prev, [section.id]: optionValue }
+      if (section.type === 'single') {
+        const current = prev[section.id]
+        const on = Array.isArray(current) ? current.includes(optionValue) : current === optionValue
+        if (!on) return { ...prev, [section.id]: optionValue }
+        // A chip that is on turns off again: back to the reset value, or nothing.
+        const next = { ...prev }
+        if (resetValue[section.id] !== undefined && resetValue[section.id] !== optionValue) next[section.id] = resetValue[section.id]
+        else delete next[section.id]
+        return next
+      }
       const current = Array.isArray(prev[section.id]) ? (prev[section.id] as string[]) : []
       const next = current.includes(optionValue) ? current.filter((v) => v !== optionValue) : [...current, optionValue]
       return { ...prev, [section.id]: next }

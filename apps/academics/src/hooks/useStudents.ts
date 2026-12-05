@@ -176,11 +176,11 @@ export function getTotalFromPages(
 }
 
 /** The server's count of student records matching the filters; null when it sends none. */
-export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> = {}) {
+export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> = {}, options: { enabled?: boolean } = {}) {
   return useQuery<number | null, Error>({
     queryKey: [...studentKeys.list({ schoolId, ...filters }), 'total'],
     queryFn: async () => (await getStudents({ schoolId, ...filters, limit: 1, total: true })).total ?? null,
-    enabled: !!schoolId,
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
   })

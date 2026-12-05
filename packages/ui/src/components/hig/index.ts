@@ -4,6 +4,7 @@ export {
   GroupedListSkeleton,
   ListRow,
   Pressable,
+  RowInitials,
   type GroupedListProps,
   type GroupedListSkeletonProps,
   type ListRowProps,
@@ -24,7 +25,21 @@ export { useAccountBack } from './useAccountBack'
 export { CompactBar, COMPACT_BAR_HEIGHT, type CompactBarProps, type CompactBarBack } from './CompactBar'
 export { SearchBar, type SearchBarProps } from './SearchBar'
 export { ListToolbar, ListFilterEmpty, type ListToolbarProps, type ListFilterEmptyProps } from './ListToolbar'
-export { applyFilters, appliedFilters, removeFilter, type AppliedFilter, type FilterMatchers } from './filters'
+export {
+  applyFilters,
+  appliedFilters,
+  removeFilter,
+  filterSections,
+  filterMatchers,
+  offeredFilters,
+  encodeFilters,
+  decodeFilters,
+  sameFilters,
+  type AppliedFilter,
+  type FilterMatchers,
+  type FilterGroup,
+} from './filters'
+export { useListFilters, type ListFilters } from './useListFilters'
 export {
   FilterSheet,
   PickerSheet,
