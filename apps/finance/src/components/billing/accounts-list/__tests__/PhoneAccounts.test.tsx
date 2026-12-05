@@ -69,7 +69,8 @@ describe('PhoneAccounts', () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
     expect(screen.getByPlaceholderText('Search accounts')).toBeTruthy()
-    expect(screen.getByText('NPR 4,25,000 owed by 132 students')).toBeTruthy()
+    // Upright the figure says it spans every year, unlike Invoices' year (#777 QA 6b).
+    expect(screen.getByText('NPR 4,25,000 owed by 132 students, all years included')).toBeTruthy()
     expect(screen.getByText('NPR 12,500')).toBeTruthy()
     expect(screen.getByText('Paid up')).toBeTruthy()
     expect(screen.getByText('In credit NPR 500')).toBeTruthy()

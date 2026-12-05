@@ -123,7 +123,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   }
 
   const listState = invoicesQuery.isError ? 'error' : invoicesQuery.isLoading || !settingsReady || !year ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
-  const summary = listState === 'ready' ? <span className="text-[rgb(var(--text-secondary))]">{k('summary', { count: rows.length, amount: formatShort(figures.owed) })}</span> : null
+  // Upright the line names the year it counts: Accounts' figure spans every year and earlier dues, so the two differ (#777 QA 6b).
+  const summaryText = portrait ? k('summaryYear', { count: rows.length, amount: formatShort(figures.owed), year: yearName }) : k('summary', { count: rows.length, amount: formatShort(figures.owed) })
+  const summary = listState === 'ready' ? <span className="text-[rgb(var(--text-secondary))]">{summaryText}</span> : null
 
   return (
     <>

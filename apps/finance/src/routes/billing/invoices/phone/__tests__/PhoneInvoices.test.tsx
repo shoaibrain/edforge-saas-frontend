@@ -97,7 +97,8 @@ describe('PhoneInvoices', () => {
     expect(screen.getByPlaceholderText('Search invoices')).toBeTruthy()
     expect(document.querySelector('table')).toBeNull()
     expect(h.desktopOnly).not.toHaveBeenCalled()
-    expect(screen.getByText(/5 invoices · NPR 8,500 still owed/)).toBeTruthy()
+    // Upright the line names the year it counts (#777 QA 6b).
+    expect(screen.getByText(/^5 invoices in \S+ · NPR 8,500 still owed on them$/)).toBeTruthy()
     expect(screen.queryByText(/repeat/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /Change month/ })).toBeNull()
   })

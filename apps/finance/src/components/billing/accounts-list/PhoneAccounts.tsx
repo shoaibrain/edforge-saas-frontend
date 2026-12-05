@@ -74,7 +74,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
       <span className="text-sm font-normal text-[rgb(var(--text-secondary))]">{k('paidUp')}</span>
     )
 
-  const header = searching || filters.on ? undefined : summary && !everyone ? k('owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
+  // Upright it says the figure spans every year (earlier dues included), unlike Invoices' year (#777 QA 6b).
+  const header = searching || filters.on ? undefined : summary && !everyone ? k(portrait ? 'owedByAll' : 'owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
   return (
