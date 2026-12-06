@@ -146,7 +146,8 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
     if (r.request().method() !== 'GET') return r.fallback()
     const id = new URL(r.request().url()).pathname.split('/').pop()
     const found = sections.find((s) => s.sectionId === id)
-    return found ? r.fulfill(json(found)) : r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Section not found' }) })
+    // Not a seeded classroom: leave it to the rest (/sections/summary, /sections/grade-mismatches, …).
+    return found ? r.fulfill(json(found)) : r.fallback()
   })
 
   // Courses (curriculum).
