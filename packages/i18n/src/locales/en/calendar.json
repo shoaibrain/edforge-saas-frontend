@@ -245,6 +245,33 @@
         "provisional": "Provisional dates",
         "confirmed": "Confirmed dates"
       }
+    },
+    "open": {
+      "status": "Year status",
+      "button": "Open {{year}}…",
+      "opensFrom": "Opens from {{date}}",
+      "title": "Open {{year}}?",
+      "today": "Today is {{date}}.",
+      "becomes": "{{year}} becomes the open year",
+      "becomesDetail": "Attendance, marks and fees use it from now",
+      "closes": "{{year}} closes",
+      "closesDetail": "Its records stay; it can't be opened again",
+      "locks": "The year's start and end lock",
+      "locksDetail": "{{range}} · terms, holidays and bells can still change",
+      "phrase": "OPEN {{year}}",
+      "type": "Type {{phrase}} to confirm",
+      "undo": "This can't be undone.",
+      "confirm": "Open {{year}}",
+      "notYet": "Not yet",
+      "anyway": "Open anyway",
+      "refused": "The server won't open this year yet",
+      "reason": "Why open it now?",
+      "reasonShort": "Say why in at least {{n}} characters.",
+      "opened": "{{year}} is open.",
+      "makeCurrent": "Make it the current year",
+      "madeCurrent": "{{year}} is the current year.",
+      "notCurrent": "{{year}} couldn't be made the current year.",
+      "openNotCurrent": "{{year}} is open, but it couldn't be made the current year."
     }
   },
   "periods": {

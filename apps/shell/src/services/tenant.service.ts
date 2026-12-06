@@ -581,11 +581,13 @@ export async function updateAcademicYear(
 export async function updateAcademicYearStatus(
   schoolId: string,
   academicYearId: string,
-  data: UpdateAcademicYearStatusDto
+  data: UpdateAcademicYearStatusDto,
+  config?: ExtraConfig
 ): Promise<AcademicYear> {
   const result = await apiPut<any, UpdateAcademicYearStatusDto>(
     `/schools/${schoolId}/academic-years/${academicYearId}/status`,
-    data
+    data,
+    config
   )
   return mapApiAcademicYear(result, schoolId)
 }
@@ -604,10 +606,13 @@ export async function updateAcademicYearStatus(
  */
 export async function setCurrentAcademicYear(
   schoolId: string,
-  academicYearId: string
+  academicYearId: string,
+  config?: ExtraConfig
 ): Promise<AcademicYear> {
   const result = await apiPut<any>(
     `/schools/${schoolId}/academic-years/${academicYearId}/set-current`,
+    undefined,
+    config
   )
   return mapApiAcademicYear(result, schoolId)
 }

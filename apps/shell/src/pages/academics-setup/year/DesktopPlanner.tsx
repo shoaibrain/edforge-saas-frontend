@@ -7,6 +7,7 @@
  * editor instead (P-8 screen 4).
  */
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { Flag } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { Button, InlineAlert, Select, StatusBadge } from '@edforge/ui'
@@ -65,6 +66,20 @@ export function DesktopPlanner(props: PlannerProps) {
           </div>
           <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{[range, props.week.text].filter(Boolean).join(' · ')}</p>
         </div>
+        {props.write?.makeCurrent && (
+          <Button variant="outline" className="min-h-11" onClick={props.write.makeCurrent}>
+            {t('year.open.makeCurrent')}
+          </Button>
+        )}
+        {props.write?.openYear && (
+          <div className="flex flex-col items-end gap-1">
+            <Button className="min-h-11" onClick={props.write.openYear} disabled={!!props.write.opensFrom}>
+              <Flag className="h-4 w-4" aria-hidden="true" />
+              {t('year.open.button', { year: yearName(year, calendar, language) })}
+            </Button>
+            {props.write.opensFrom && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('year.open.opensFrom', { date: props.write.opensFrom })}</span>}
+          </div>
+        )}
         {props.openOldPlanner && (
           <Button variant="outline" className="min-h-11" onClick={props.openOldPlanner}>
             {t('year.actions.oldPlanner')}

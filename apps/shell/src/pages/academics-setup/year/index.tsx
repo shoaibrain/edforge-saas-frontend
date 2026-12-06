@@ -10,7 +10,8 @@ import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { useSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, useSchoolDate } from '@edforge/date-utils'
+import { toast } from 'sonner'
 import { InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
@@ -24,6 +25,8 @@ import { PhonePlanner } from './PhonePlanner'
 import { TermPanel } from './TermPanel'
 import { HolidayPanel } from './HolidayPanel'
 import { PublicHolidaysPanel } from './PublicHolidays'
+import { OpenYearDialog } from './OpenYear'
+import { useYearStatus } from './status'
 import { bsYearOf } from './plan'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
@@ -68,6 +71,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
   const [addingPublic, setAddingPublic] = useState(false)
+  const [openingYear, setOpeningYear] = useState(false)
+  const { makeCurrent } = useYearStatus(schoolId)
   const { archetype } = useTenant()
   const title = t('year.title')
   const back = useAccountBack({ label: t('year.back'), href: '/academics' })
@@ -127,6 +132,16 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           editTerm: (id) => setSearch({ select: `term:${id}` }),
           editHoliday: (id) => setSearch({ select: `holiday:${id}` }),
           addPublicHolidays: seedYear ? () => setAddingPublic(true) : null,
+          openYear: year.status === 'planning' ? () => setOpeningYear(true) : null,
+          opensFrom: year.status === 'planning' && today < year.startDate.slice(0, 10) ? formatSchoolDate(year.startDate, 'long', { calendar, language }) : null,
+          makeCurrent:
+            year.status === 'active' && !year.isCurrent
+              ? () =>
+                  makeCurrent.mutate(year, {
+                    onSuccess: () => toast.success(t('year.open.madeCurrent', { year: yearName(year, calendar, language) })),
+                    onError: () => toast.error(t('year.open.notCurrent', { year: yearName(year, calendar, language) })),
+                  })
+              : null,
         }
       : null,
     openOldPlanner: canOpenSettings
@@ -162,6 +177,17 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           language={language}
           today={today}
           onClose={() => setSearch({ select: undefined })}
+        />
+      )}
+      {openingYear && writable && year.status === 'planning' && (
+        <OpenYearDialog
+          schoolId={schoolId}
+          year={year}
+          openYear={openYear ?? null}
+          today={today}
+          calendar={calendar}
+          language={language}
+          onClose={() => setOpeningYear(false)}
         />
       )}
       {addingPublic && writable && seedYear && (

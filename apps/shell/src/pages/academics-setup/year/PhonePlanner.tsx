@@ -124,6 +124,20 @@ export function PhonePlanner(props: PlannerProps) {
     >
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
+      {(props.write?.openYear || props.write?.makeCurrent) && (
+        <GroupedList aria-label={t('year.open.status')}>
+          {props.write.openYear && (
+            <ListRow
+              title={<span className="font-semibold text-[rgb(var(--tint-ink))]">{t('year.open.button', { year: yearName(year, calendar, language) })}</span>}
+              onPress={props.write.openYear}
+              disabled={!!props.write.opensFrom}
+              disabledReason={props.write.opensFrom ? t('year.open.opensFrom', { date: props.write.opensFrom }) : undefined}
+            />
+          )}
+          {props.write.makeCurrent && <ListRow title={t('year.open.makeCurrent')} onPress={props.write.makeCurrent} />}
+        </GroupedList>
+      )}
+
       <div id="year-months" className="flex flex-col gap-5">
         {done.length > 0 && !showDone && (
           <GroupedList aria-label={t('year.phone.done')}>

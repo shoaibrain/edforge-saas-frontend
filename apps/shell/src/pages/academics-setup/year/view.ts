@@ -20,6 +20,12 @@ export interface PlannerWrite {
   editHoliday: (id: string) => void
   /** Opens the public holidays for the year's BS year; null for a Gregorian school. */
   addPublicHolidays: (() => void) | null
+  /** Opens "Open <year>?" for a year still being set up; null otherwise. */
+  openYear: (() => void) | null
+  /** "1 Baishakh 2084" while the year hasn't started: Open is turned off until then. */
+  opensFrom: string | null
+  /** Makes an open year that isn't the current one current; null otherwise. */
+  makeCurrent: (() => void) | null
 }
 
 export interface PlannerProps {
