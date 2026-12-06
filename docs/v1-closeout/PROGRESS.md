@@ -58,4 +58,5 @@ ticket's commit fills it in.
 | S3-03 | #846 | eddb20a | done |
 | S3-04 | #847 | c2dc6dd | done |
 | S3-05 | #848 | f07a412 | done |
-| S3-06 | #849 | this commit | done |
+| S3-06 | #849 | 6e65cbd | done |
+| S3-07 | #850 | this commit | done |

@@ -16,6 +16,7 @@
  * pending and failed payments hold no money.
  */
 import type { DashboardSummary, FeeType, PaymentsSummary } from '@edforge/types'
+import { isLate, isNotDue } from '@edforge/finance-services'
 import { roundMoney } from '../../utils/amount'
 import { monthFirstDay, monthLastDay } from './bill'
 import type { CalendarKind, CalendarMonth } from './calendar'
@@ -122,8 +123,8 @@ export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
     return out
   }
   return {
-    notDue: bucket((b) => b.maxDays === 0),
-    overdue: bucket((b) => b.minDays >= 1),
+    notDue: bucket(isNotDue),
+    overdue: bucket(isLate),
     over30: bucket((b) => b.minDays > 30),
   }
 }
