@@ -272,6 +272,28 @@
       "madeCurrent": "{{year}} is the current year.",
       "notCurrent": "{{year}} couldn't be made the current year.",
       "openNotCurrent": "{{year}} is open, but it couldn't be made the current year."
+    },
+    "next": {
+      "notSetUp": "{{year}} isn't set up yet",
+      "starts": "Starts {{date}}",
+      "start": "Start {{year}}",
+      "title": "Start {{year}}",
+      "preview": "{{year}} as it will be set up",
+      "dates": "Dates",
+      "week": "School week",
+      "bells": "Bell schedules carried over",
+      "terms_one": "{{n}} term carried over",
+      "terms_other": "{{n}} terms carried over",
+      "noTerms": "No terms to carry over.",
+      "holidays_one": "Add Nepal's {{n}} public holiday",
+      "holidays_other": "Add Nepal's {{n}} public holidays",
+      "exists": "{{year}} already exists.",
+      "goTo": "Show {{year}}",
+      "notNow": "Not now",
+      "retry": "Try again",
+      "started": "{{year}} is set up.",
+      "holidaysFailed_one": "{{year}} is set up, but {{n}} holiday wasn't added.",
+      "holidaysFailed_other": "{{year}} is set up, but {{n}} holidays weren't added."
     }
   },
   "periods": {

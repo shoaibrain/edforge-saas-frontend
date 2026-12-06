@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { formatSchoolDate, useSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { toast } from 'sonner'
 import { InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
@@ -27,6 +27,8 @@ import { HolidayPanel } from './HolidayPanel'
 import { PublicHolidaysPanel } from './PublicHolidays'
 import { OpenYearDialog } from './OpenYear'
 import { useYearStatus } from './status'
+import { StartYearDialog } from './StartYear'
+import { bsYearDates, nextYearAfter } from './nextYear'
 import { bsYearOf } from './plan'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
@@ -72,6 +74,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const [changingWeek, setChangingWeek] = useState(false)
   const [addingPublic, setAddingPublic] = useState(false)
   const [openingYear, setOpeningYear] = useState(false)
+  const [startingNext, setStartingNext] = useState(false)
   const { makeCurrent } = useYearStatus(schoolId)
   const { archetype } = useTenant()
   const title = t('year.title')
@@ -108,6 +111,13 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const editedHoliday = editingHoliday && editingHoliday !== 'new' ? (data.holidays.find((h) => h.holidayId === editingHoliday) ?? null) : null
   // Nepal's public holidays come from the seed list for the year's BS year (PABSON unless the workspace says otherwise).
   const seedYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
+  // The year after the latest: 2084 runs from 1 Baishakh 2084 (2027-04-14).
+  const next = writable ? nextYearAfter(data.years, year, calendar) : null
+  const nextName = next
+    ? next.bsYear
+      ? localDigits(String(next.bsYear), language)
+      : yearName({ name: '', startDate: shiftYear(year.startDate), endDate: shiftYear(year.endDate) }, calendar, language)
+    : ''
 
   const props: PlannerProps = {
     schoolId,
@@ -142,6 +152,13 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
                     onError: () => toast.error(t('year.open.notCurrent', { year: yearName(year, calendar, language) })),
                   })
               : null,
+          startNext: next
+            ? {
+                name: nextName,
+                starts: next.bsYear ? formatSchoolDate(bsYearDates(next.bsYear).start, 'long', { calendar, language, secondary: true }) : null,
+                start: () => setStartingNext(true),
+              }
+            : null,
         }
       : null,
     openOldPlanner: canOpenSettings
@@ -190,6 +207,18 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           onClose={() => setOpeningYear(false)}
         />
       )}
+      {startingNext && next && (
+        <StartYearDialog
+          schoolId={schoolId}
+          next={next}
+          name={nextName}
+          archetype={archetype ?? 'PABSON'}
+          calendar={calendar}
+          language={language}
+          showYear={(id) => setSearch({ year: id, select: undefined })}
+          onClose={() => setStartingNext(false)}
+        />
+      )}
       {addingPublic && writable && seedYear && (
         <PublicHolidaysPanel
           schoolId={schoolId}
@@ -213,4 +242,10 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
       )}
     </>
   )
+}
+
+/** The same day a year later, for a Gregorian year's name. */
+function shiftYear(iso: string): string {
+  const day = iso.slice(0, 10)
+  return `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`
 }

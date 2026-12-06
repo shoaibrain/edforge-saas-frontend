@@ -25,6 +25,8 @@ import type {
   CreateAcademicYearDto,
   UpdateAcademicYearDto,
   UpdateAcademicYearStatusDto,
+  RolloverAcademicYearDto,
+  RolloverAcademicYearResponseDto,
   UserPermissionsResponseDto,
   HolidaySeedResponse,
 } from '@aibrains/shared-types'
@@ -617,6 +619,24 @@ export async function setCurrentAcademicYear(
   return mapApiAcademicYear(result, schoolId)
 }
 
+/**
+ * Roll a year over into the next one: a dry run previews it, the same call
+ * without dryRun creates it (terms, school week and bell schedules carried).
+ * POST /schools/{schoolId}/academic-years/{yearId}/rollover
+ */
+export async function rolloverAcademicYear(
+  schoolId: string,
+  academicYearId: string,
+  data: RolloverAcademicYearDto,
+  config?: ExtraConfig
+): Promise<RolloverAcademicYearResponseDto> {
+  return apiPost<RolloverAcademicYearResponseDto, RolloverAcademicYearDto>(
+    `/schools/${schoolId}/academic-years/${academicYearId}/rollover`,
+    data,
+    config
+  )
+}
+
 // ============================================================================
 // GRADING PERIOD API
 // ============================================================================
@@ -979,6 +999,7 @@ export const tenantService = {
   updateAcademicYear,
   updateAcademicYearStatus,
   setCurrentAcademicYear,
+  rolloverAcademicYear,
 
   // Grading Periods
   getGradingPeriods,

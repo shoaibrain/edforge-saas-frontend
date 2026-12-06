@@ -26,6 +26,8 @@ export interface PlannerWrite {
   opensFrom: string | null
   /** Makes an open year that isn't the current one current; null otherwise. */
   makeCurrent: (() => void) | null
+  /** "2084 isn't set up yet": starts the year after the shown one while no later year exists; null otherwise. */
+  startNext: { name: string; starts: string | null; start: () => void } | null
 }
 
 export interface PlannerProps {

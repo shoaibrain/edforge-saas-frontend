@@ -128,6 +128,20 @@ export class HolidayReplaceError extends Error {
   }
 }
 
+/** Adds holidays one POST each; stops at a refusal. Returns the ones that failed. */
+export async function addHolidays(schoolId: string, yearId: string, bodies: readonly CreateHolidayDto[]) {
+  const failed: { body: CreateHolidayDto; error: unknown }[] = []
+  for (const body of bodies) {
+    try {
+      await tenantService.createHoliday(schoolId, yearId, body, REFUSAL_SHOWN)
+    } catch (error) {
+      failed.push({ body, error })
+      if (isRefusal(error)) break
+    }
+  }
+  return failed
+}
+
 export function useHolidayWrites(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
   const settle = () => {
@@ -162,18 +176,7 @@ export function useHolidayWrites(schoolId: string, yearId: string) {
   })
   /** Adds seed holidays one by one; stops at a refusal. Returns the ones that failed. */
   const addMany = useMutation({
-    mutationFn: async (bodies: CreateHolidayDto[]) => {
-      const failed: { body: CreateHolidayDto; error: unknown }[] = []
-      for (const body of bodies) {
-        try {
-          await tenantService.createHoliday(schoolId, yearId, body, REFUSAL_SHOWN)
-        } catch (error) {
-          failed.push({ body, error })
-          if (isRefusal(error)) break
-        }
-      }
-      return failed
-    },
+    mutationFn: (bodies: CreateHolidayDto[]) => addHolidays(schoolId, yearId, bodies),
     onSettled: settle,
   })
   return { create, remove, replace, addMany }

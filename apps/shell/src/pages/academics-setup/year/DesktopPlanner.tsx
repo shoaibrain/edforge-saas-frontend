@@ -98,6 +98,23 @@ export function DesktopPlanner(props: PlannerProps) {
         {figures && <Figure value={n(figures.closed)} label={t('year.figures.closed')} />}
       </dl>
 
+      {props.write?.startNext && (
+        <section
+          aria-label={t('year.next.notSetUp', { year: props.write.startNext.name })}
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-3"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-medium text-[rgb(var(--text-primary))]">{t('year.next.notSetUp', { year: props.write.startNext.name })}</span>
+            {props.write.startNext.starts && (
+              <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('year.next.starts', { date: props.write.startNext.starts })}</span>
+            )}
+          </span>
+          <Button variant="outline" className="min-h-11" onClick={props.write.startNext.start}>
+            {t('year.next.start', { year: props.write.startNext.name })}
+          </Button>
+        </section>
+      )}
+
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
       <Timeline {...props} />
