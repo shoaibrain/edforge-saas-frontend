@@ -16,9 +16,8 @@ const rosterArgs = vi.fn()
 let canViewAttendance = true
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => canViewAttendance }))
 let familiesAllowed = true
-let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
 const familiesArgs = vi.fn()
-const queriesAsked = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (args: unknown) => {
     rosterArgs(args)
@@ -59,7 +58,6 @@ vi.mock('../../../../hooks/useSections', () => ({
   },
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
-  familyKeys: { members: (s: string, f: string) => ['families', s, f] },
   useCanListFamilies: () => familiesAllowed,
   useFamilies: (...a: unknown[]) => {
     familiesArgs(...a)
@@ -67,9 +65,8 @@ vi.mock('../../../../hooks/useFamily', () => ({
   },
 }))
 vi.mock('@tanstack/react-query', () => ({
-  useQueries: (o: { queries: unknown[] }) => {
-    queriesAsked(o.queries.length)
-    return o.queries.map(() => ({ data: { items: [{ studentId: 'a' }] }, dataUpdatedAt: 1 }))
+  useQueries: () => {
+    throw new Error('the Students list reads no family on its own (S4-04)')
   },
 }))
 
@@ -153,18 +150,18 @@ describe('useStudentsData', () => {
       { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
       { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
     ]
-    queriesAsked.mockClear()
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })
-    expect(queriesAsked.mock.calls.every(([n]) => n === 0)).toBe(true)
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
   })
 
-  it('still reads the members of a family listed without them (an older server)', () => {
-    queriesAsked.mockClear()
-    renderHook(() => useStudentsData('school-1'))
-    expect(queriesAsked).toHaveBeenCalledWith(1)
+  it('makes no read of its own for a family listed without member ids (S4-04)', () => {
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' } }]
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(result.current.families.map((f) => f.studentIds)).toEqual([[]])
+    expect(result.current.familyOf.size).toBe(0)
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
   })
 })

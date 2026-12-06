@@ -2960,11 +2960,9 @@ export async function listFamilies(
 export async function getFamilyMembers(
   schoolId: string,
   familyId: string,
-  signal?: AbortSignal,
 ): Promise<FamilyMembersResponse> {
   return apiGet<FamilyMembersResponse>(
     `/academics/schools/${schoolId}/families/${familyId}/members`,
-    ...(signal ? ([undefined, { signal }] as const) : ([] as const)),
   )
 }
 

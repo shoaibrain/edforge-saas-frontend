@@ -14,14 +14,12 @@
  * The list carries `hasPhone` for each guardian instead of the phone, which is
  * what the no-phone check reads.
  *
- * NET-2/NET-5 (#752): the families come with their member student ids in the
- * one list read (`includeMembers=true`), not one members read per family; a
- * family the list gives without them (an older server) is still read on its
- * own. The reads stay fresh for 5 minutes and carry React Query's signal, so
+ * NET-2/NET-5 (#752, S4-04): the families come with their member student ids
+ * in the one list read (`includeMembers=true`); no family is read on its own.
+ * The reads stay fresh for 5 minutes and carry React Query's signal, so
  * leaving the page cancels what is still in flight.
  */
 import { useEffect, useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
@@ -30,8 +28,8 @@ import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useS
 import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
-import { familyKeys, useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
-import { getFamilyMembers, type StudentListView } from '../../../services/academics.service'
+import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
+import type { StudentListView } from '../../../services/academics.service'
 import { dayMarks } from '../../../lib/school/attendance'
 import {
   LOW_ATTENDANCE_THRESHOLD,
@@ -230,26 +228,16 @@ export function useStudentsData(schoolId: string): StudentsData {
   const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
   const familyList = useMemo(() => families.data?.items ?? [], [families.data])
-  // Only a family listed without its member ids is read on its own.
-  const unlisted = useMemo(() => familyList.filter((f) => !Array.isArray(f.memberStudentIds)), [familyList])
-  const members = useQueries({
-    queries: unlisted.map((f) => ({
-      queryKey: familyKeys.members(schoolId, f.id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => getFamilyMembers(schoolId, f.id, signal),
-      staleTime: STUDENTS_STALE_MS,
-    })),
-  })
-  const membersStamp = members.map((m) => m.dataUpdatedAt).join(',')
-  const familyEntries = useMemo<FamilyEntry[]>(() => {
-    const read = new Map(unlisted.map((f, i) => [f.id, (members.at(i)?.data?.items ?? []).map((m) => m.studentId)]))
-    return familyList.map((f) => ({
-      familyId: f.id,
-      name: f.name,
-      contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
-      studentIds: f.memberStudentIds ?? read.get(f.id) ?? [],
-    }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familyList, unlisted, membersStamp])
+  const familyEntries = useMemo<FamilyEntry[]>(
+    () =>
+      familyList.map((f) => ({
+        familyId: f.id,
+        name: f.name,
+        contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
+        studentIds: f.memberStudentIds ?? [],
+      })),
+    [familyList],
+  )
   const familyOf = useMemo(() => {
     const map = new Map<string, FamilyRef>()
     for (const f of familyEntries) for (const id of f.studentIds) map.set(id, { familyId: f.familyId, name: f.name })
@@ -295,6 +283,6 @@ export function useStudentsData(schoolId: string): StudentsData {
     todayMarks,
     rosterError: roster.error,
     retryRoster: roster.retry,
-    loading: { roster: rosterLoading, rates: rosterLoading && canViewAttendance, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading), duplicates: canAdd && candidates.isLoading },
+    loading: { roster: rosterLoading, rates: rosterLoading && canViewAttendance, classrooms: classrooms === null && !!yearId, families: families.isLoading, duplicates: canAdd && candidates.isLoading },
   }
 }

@@ -2,6 +2,10 @@
  * A1 (S1-03, #808): the Students list over MSW with the real hooks. The rows
  * carry their classrooms and attendance rate, so loading the list makes no
  * per-classroom roster read and no chunked student-trends read.
+ *
+ * S4-04 (#868): the families come with their member ids in one list read
+ * (`includeMembers=true`), over the real family hooks; no family is read on
+ * its own, even one the list gives without member ids.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -18,15 +22,18 @@ const { server } = (await import(/* @vite-ignore */ SERVER_MODULE)) as { server:
 // A well-formed (unsigned) token, so the API client reads its tenant without a warning.
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'ten-1' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useResourcePermissions: () => ({ create: false }) }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    usePermission: () => true,
+    useResourcePermissions: () => ({ create: false }),
+    // A principal: the family list is open to this role.
+    ABACContext: createContext({ user: { globalRole: 'User', assignments: { 'sch-1': 'Principal' } }, isFullAccess: false }),
+  }
+})
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
-}))
-vi.mock('../../../../hooks/useFamily', () => ({
-  familyKeys: { members: (s: string, f: string) => ['families', s, f] },
-  useCanListFamilies: () => true,
-  useFamilies: () => ({ data: { items: [] }, isError: false, isLoading: false }),
 }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: null }) }))
 vi.mock('../../../../hooks/useYearLabel', () => ({ useYearLabel: () => () => '2083', useYearFileLabel: () => () => '2083' }))
@@ -45,6 +52,15 @@ const rows = Array.from({ length: 120 }, (_, i) => ({
   attendanceRate: { studentId: `stu-${i}`, presentDays: 50, recordedDays: 60, rate: 83.3 },
 }))
 const sections = Array.from({ length: 10 }, (_, i) => ({ sectionId: `sec-${i}`, sectionName: `Grade ${i + 1} A`, sectionNumber: 'A' }))
+// 40 families of three; the last is listed without member ids, the way an older server listed every family.
+let families: Record<string, unknown>[]
+const familyRows = () =>
+  Array.from({ length: 40 }, (_, i) => ({
+    id: `fam-${i}`,
+    name: `Family ${i}`,
+    primaryContact: { name: `Guardian ${i}`, phone: '9841000000' },
+    ...(i < 39 ? { memberStudentIds: [`stu-${i * 3}`, `stu-${i * 3 + 1}`, `stu-${i * 3 + 2}`] } : {}),
+  }))
 
 let asked: string[]
 const log = ({ request }: { request: Request }) => {
@@ -55,6 +71,7 @@ const log = ({ request }: { request: Request }) => {
 
 beforeEach(() => {
   asked = []
+  families = familyRows()
   server.events.on('request:start', log)
   server.use(
     http.get('*/schools/:schoolId/academic-years/current', () => HttpResponse.json({ yearId: 'y83', name: '2083', startDate: '2026-04-14', endDate: '2027-04-13' })),
@@ -66,6 +83,8 @@ beforeEach(() => {
     http.get('*/academics/sections/:sectionId/students', () => HttpResponse.json({ students: [] })),
     http.get('*/academics/attendance/student-trends', () => HttpResponse.json({ trends: {} })),
     http.get('*/academics/attendance/alerts', () => HttpResponse.json({ alerts: [], totalAtRiskCount: 0 })),
+    http.get('*/academics/schools/:schoolId/families', () => HttpResponse.json({ items: families, hasMore: false })),
+    http.get('*/academics/schools/:schoolId/families/:familyId/members', () => HttpResponse.json({ items: [] })),
   )
 })
 afterEach(() => {
@@ -95,5 +114,22 @@ describe('Students list requests (A1)', () => {
     expect(asked.filter((u) => /\/academics\/sections\/[^/?]+\/students/.test(u))).toEqual([])
     expect(asked.filter((u) => u.startsWith('/academics/attendance/student-trends'))).toEqual([])
     expect(asked.filter((u) => u.startsWith('/academics/attendance/alerts'))).toEqual([])
+  })
+
+  it('reads the families once with their member ids, and no family on its own (S4-04)', async () => {
+    const { result } = renderHook(() => useStudentsData(SCHOOL), { wrapper })
+    await waitFor(() => expect(result.current.loading.roster).toBe(false))
+    await waitFor(() => expect(result.current.loading.families).toBe(false))
+    await waitFor(() => expect(result.current.families).toHaveLength(40))
+
+    expect(result.current.familiesOn).toBe(true)
+    expect(result.current.familyOf.get('stu-4')).toEqual({ familyId: 'fam-1', name: 'Family 1' })
+    // The family listed without member ids shows none; nothing reads them.
+    expect(result.current.families.at(-1)).toMatchObject({ familyId: 'fam-39', studentIds: [] })
+    expect(result.current.familyOf.has('stu-117')).toBe(false)
+
+    const familyReads = asked.filter((u) => u.startsWith(`/academics/schools/${SCHOOL}/families`))
+    expect(familyReads).toEqual([`/academics/schools/${SCHOOL}/families?limit=200&includeMembers=true`])
+    expect(asked.filter((u) => /\/families\/[^/?]+\/members/.test(u))).toEqual([])
   })
 })
