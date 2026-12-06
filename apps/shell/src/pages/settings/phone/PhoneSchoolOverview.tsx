@@ -1,32 +1,27 @@
 /**
- * The school's page on a phone (G3, #717 plan §4 A1; SH-11): a focused
- * screen on the header's school.
+ * The school's profile on a phone (G3, #717 plan §4 A1; SH-11; S2-13, D1,
+ * L-24): settings, not a dashboard.
  * - Identity: a 56px monogram beside the full name (wraps, never cut), and a
  *   status dot and word · place · code.
- * - Counts (Students, Staff) only when the hierarchy returned them; it
- *   answers organization admins only, so others see no counts. Classes have
- *   no source yet and are left out.
- * - This school year: "2083 · Term 3 of 4", the year as a Meter with term
- *   gaps and a Today marker, and the school days to go. It links to the year's
- *   setup in Academics, for people who may change the schedule (S2-12). A
- *   school setting up shows "Get it ready" in its place.
- * - This school's settings, then "Pause or close this school".
+ * - A school setting up shows "Get it ready".
+ * - About the school: its settings as rows. Set up in Academics: the school
+ *   year (for people who may change the schedule), grades and rooms.
+ * - "Pause or close this school".
+ * No counts and no year meter: they live on their own pages, so the page reads
+ * only the school, its configuration and (while setting up) its steps.
  */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, ChevronRight, Circle } from 'lucide-react'
+import { CheckCircle2, Circle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { academicYearLabel, formatSchoolDate, localDigits, schoolToday, useSchoolSettings } from '@edforge/date-utils'
-import { Button, GroupedList, ListRow, Meter, Sheet } from '@edforge/ui'
-import type { HierarchyNode } from '@aibrains/shared-types'
+import { localDigits } from '@edforge/date-utils'
+import { Button, GroupedList, ListRow, Sheet } from '@edforge/ui'
 import type { SchoolStatus } from '@edforge/types'
-import { monthTitle, monthsBetween, type CalendarSystem } from '@/components/calendar'
 import { DeleteDialog, StatusDialog, statusChoices, useDeleteSchool, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
-import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
 import { inSetupOrder } from '@/lib/settings/activation-order'
-import { termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
+import { useCachedYearLabel } from '@/lib/settings/cached-year'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupHref, yearSetupLink } from '@/pages/academics-setup/year/search'
@@ -46,19 +41,6 @@ const DOT: Record<string, string> = {
   success: 'bg-[rgb(var(--state-success-mark))]',
   warning: 'bg-[rgb(var(--state-warning-mark))]',
   neutral: 'bg-[rgb(var(--state-neutral-mark))]',
-}
-
-const DAY = 86_400_000
-const CARD = 'flex flex-col gap-3 px-4 py-3 text-[rgb(var(--text-primary))]'
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY)
-
-function findNode(nodes: readonly HierarchyNode[], id: string): HierarchyNode | null {
-  for (const n of nodes) {
-    if (n.id === id) return n
-    const inner = findNode(n.children ?? [], id)
-    if (inner) return inner
-  }
-  return null
 }
 
 function useLanguage() {
@@ -85,118 +67,6 @@ function Identity({ school }: { school: SchoolRecord }) {
         <span key={part}>· {part}</span>
       ))}
     </p>
-  )
-}
-
-function Counts({ school, isAdmin }: { school: SchoolRecord; isAdmin: boolean }) {
-  const { t } = useTranslation('settings')
-  const language = useLanguage()
-  const hierarchy = useOrganizationHierarchy(isAdmin)
-  const tree = hierarchy.data
-  const node = tree ? findNode([...(tree.sea ? [tree.sea] : []), ...tree.educationServiceCenters, ...tree.unassigned], school.id) : null
-  const counts = (
-    [
-      ['students', node?.studentCount],
-      ['staff', node?.staffCount],
-    ] as const
-  ).filter((c): c is readonly ['students' | 'staff', number] => typeof c[1] === 'number')
-  if (counts.length === 0) return null
-  return (
-    <dl className="m-0 flex divide-x divide-[rgb(var(--border-primary)/0.15)] rounded-xl bg-[rgb(var(--background-secondary))] py-3">
-      {counts.map(([key, value]) => (
-        <div key={key} className="flex flex-1 flex-col-reverse items-center">
-          <dt className="text-sm text-[rgb(var(--text-secondary))]">{t(`schoolPages.overview.counts.${key}`)}</dt>
-          <dd className="m-0 text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{localDigits(String(value), language)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function ThisYear({ school, schoolId }: { school: SchoolRecord; schoolId: string }) {
-  const { t } = useTranslation('settings')
-  const language = useLanguage()
-  const navigate = useNavigate()
-  const settings = useSchoolSettings()
-  const calendar: CalendarSystem = school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'
-  const data = useSchoolYearData(schoolId, calendar, { holiday: t('calendar.unnamedHoliday'), event: t('calendar.unnamedEvent') })
-  // The year is set up in Academics (S2-12): only people who may change the schedule get the link.
-  const canSetUp = usePermission('edit', 'scheduling', schoolId)
-  const open = () => void navigate(yearSetupLink())
-  const start = data.year?.startDate?.slice(0, 10)
-  const end = data.year?.endDate?.slice(0, 10)
-
-  if (!start || !end) {
-    if (data.isLoading) return null
-    return (
-      <GroupedList header={t('schoolPages.overview.year.title')} footer={t('schoolPages.overview.year.none')}>
-        {canSetUp && <ListRow title={t('schoolPages.overview.year.setUp')} href={yearSetupHref()} onPress={open} />}
-      </GroupedList>
-    )
-  }
-
-  const today = schoolToday(settings?.timezone)
-  const n = (v: number) => localDigits(String(v), language)
-  const year = localDigits(academicYearLabel(data.year ?? {}, calendar) || data.year?.name || '', language)
-  const termNo = termNumberOn(data.terms, today)
-  const total = Math.max(daysBetween(start, end), 1)
-  const elapsed = Math.min(Math.max(daysBetween(start, today), 0), total)
-  const months = monthsBetween(start, end, calendar)
-  const first = months[0] ? monthTitle(months[0], calendar, language).name : ''
-  const last = months.length ? monthTitle(months[months.length - 1], calendar, language).name : ''
-  const toGo = data.stats?.instructionalDaysRemaining
-  const title = termNo ? t('schoolPages.phone.yearTerm', { year, n: n(termNo), of: n(data.terms.length) }) : year
-  const todayLabel = t('schoolPages.overview.year.today', { date: formatSchoolDate(today, 'medium', { calendar, language }) })
-
-  const card = (
-    <>
-      <span className="flex items-baseline gap-2">
-        <b className="min-w-0 flex-1 text-lg font-semibold">{title}</b>
-        {canSetUp && (
-          <span className="flex flex-none items-center text-sm text-[rgb(var(--text-secondary))]">
-            {t('schoolPages.phone.calendar')}
-            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" />
-          </span>
-        )}
-      </span>
-      <span className="flex flex-col">
-        <Meter
-          value={elapsed}
-          max={total}
-          tone="neutral"
-          segments={data.terms.slice(0, -1).map((term) => daysBetween(start, term.end) + 1)}
-          marker={today >= start && today <= end ? { at: elapsed, label: todayLabel } : undefined}
-          label={title}
-        />
-        <span aria-hidden="true" className="flex justify-between text-xs text-[rgb(var(--text-secondary))]">
-          <span>{first}</span>
-          <span>{last}</span>
-        </span>
-      </span>
-      {typeof toGo === 'number' && <span className="text-base">{t('schoolPages.overview.year.toGo', { count: toGo, n: n(toGo) })}</span>}
-    </>
-  )
-
-  return (
-    <GroupedList header={t('schoolPages.overview.year.title')}>
-      <li>
-        {canSetUp ? (
-          <a
-            href={yearSetupHref()}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey) return
-              e.preventDefault()
-              open()
-            }}
-            className={`${CARD} no-underline active:bg-[rgb(var(--background-tertiary))]`}
-          >
-            {card}
-          </a>
-        ) : (
-          <div className={CARD}>{card}</div>
-        )}
-      </li>
-    </GroupedList>
   )
 }
 
@@ -267,8 +137,12 @@ function GetItReady({ schoolId, name, isAdmin }: { schoolId: string; name: strin
 
 function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: string; isAdmin: boolean }) {
   const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
   const language = useLanguage()
   const navigate = useNavigate()
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const canSeeBranding = usePermission('view', 'branding', schoolId)
+  const year = useCachedYearLabel(school, schoolId, language)
   const config = useQuery({
     queryKey: ['schoolConfiguration', schoolId],
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
@@ -284,31 +158,55 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
   const grades = school.enabledGradeLevels?.length ?? 0
   const policy = (config.data as { attendancePolicy?: string } | undefined)?.attendancePolicy
   const go = (to: string, search?: Record<string, string>) => () => void navigate({ to: to as never, search: search as never })
+  const academics = tNav('academics')
   return (
-    <GroupedList header={t('schoolPages.overview.areas.label')}>
-      <ListRow
-        title={t('schoolPages.overview.areas.about')}
-        value={missing ? <span className="font-medium text-[rgb(var(--state-warning-fg))]">{t(`schoolPages.phone.${missing}`)}</span> : undefined}
-        href="/settings/school/about"
-        onPress={go('/settings/school/about')}
-      />
-      <ListRow
-        title={t('schoolPages.overview.areas.grades')}
-        value={grades ? t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }) : t('schoolPages.overview.chip.notSet')}
-        href="/academics/setup/grades"
-        onPress={go('/academics/setup/grades')}
-      />
-      <ListRow title={t('schoolPages.overview.areas.rooms')} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
-      <ListRow
-        title={t('schoolPages.overview.areas.attendance')}
-        value={policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : undefined}
-        href="/settings/school/attendance"
-        onPress={go('/settings/school/attendance')}
-      />
-      {isAdmin && (
-        <ListRow title={t('schoolPages.overview.areas.history')} href={`/settings/audit?school=${schoolId}`} onPress={go('/settings/audit', { school: schoolId })} />
-      )}
-    </GroupedList>
+    <>
+      <GroupedList header={t('schoolPages.overview.areas.about')}>
+        <ListRow
+          title={t('schoolPages.overview.areas.aboutSub')}
+          value={missing ? <span className="font-medium text-[rgb(var(--state-warning-fg))]">{t(`schoolPages.phone.${missing}`)}</span> : undefined}
+          href="/settings/school/about"
+          onPress={go('/settings/school/about')}
+        />
+        <ListRow
+          title={t('schoolPages.overview.areas.attendance')}
+          subtitle={t('schoolPages.overview.areas.attendanceSub')}
+          value={policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : undefined}
+          href="/settings/school/attendance"
+          onPress={go('/settings/school/attendance')}
+        />
+        {canSeeBranding && (
+          <ListRow title={t('schoolPages.overview.areas.branding')} subtitle={t('schoolPages.overview.areas.brandingSub')} href="/settings/branding" onPress={go('/settings/branding')} />
+        )}
+        {isAdmin && (
+          <ListRow
+            title={t('schoolPages.overview.areas.history')}
+            subtitle={t('schoolPages.overview.areas.historySub')}
+            href={`/settings/audit?school=${schoolId}`}
+            onPress={go('/settings/audit', { school: schoolId })}
+          />
+        )}
+      </GroupedList>
+      <GroupedList header={t('schoolPages.overview.setUp.title')}>
+        {canSetUp && (
+          <ListRow
+            title={t('schoolPages.overview.setUp.year')}
+            subtitle={year ? t('schoolPages.overview.setUp.yearOpen', { year }) : t('schoolPages.overview.setUp.yearSub')}
+            value={academics}
+            href={yearSetupHref()}
+            onPress={() => void navigate(yearSetupLink())}
+          />
+        )}
+        <ListRow
+          title={t('schoolPages.overview.areas.grades')}
+          subtitle={grades ? t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }) : t('schoolPages.overview.chip.notSet')}
+          value={academics}
+          href="/academics/setup/grades"
+          onPress={go('/academics/setup/grades')}
+        />
+        <ListRow title={t('schoolPages.overview.areas.rooms')} subtitle={t('schoolPages.overview.areas.roomsSub')} value={academics} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
+      </GroupedList>
+    </>
   )
 }
 
@@ -359,8 +257,7 @@ export function PhoneSchoolOverview() {
       {(school, schoolId) => (
         <>
           <Identity school={school} />
-          <Counts school={school} isAdmin={page.isAdmin} />
-          {school.status === 'setup' ? <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} /> : <ThisYear school={school} schoolId={schoolId} />}
+          {school.status === 'setup' && <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} />}
           <Areas school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
           {page.isAdmin && <PauseOrClose school={school} schoolId={schoolId} />}
         </>

@@ -75,9 +75,9 @@
     "desktop": 16
   },
   "/settings/school": {
-    "phone": 16,
-    "tablet": 21,
-    "desktop": 21
+    "phone": 12,
+    "tablet": 12,
+    "desktop": 12
   },
   "/academics/setup/year": {
     "phone": 14,

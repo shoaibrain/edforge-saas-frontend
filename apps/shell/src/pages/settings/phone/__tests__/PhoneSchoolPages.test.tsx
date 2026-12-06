@@ -97,42 +97,43 @@ describe('School page — phone (G3)', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
-  it('shows the counts the hierarchy returned, and leaves Classes out', async () => {
+  it('shows no counts and no year meter, even when the hierarchy has counts (S2-13)', async () => {
     state.hierarchy = { sea: null, educationServiceCenters: [], unassigned: [{ id: 'school-sm', name: SCHOOL.name, type: 'school', status: 'Active', studentCount: 412, staffCount: 38, children: [] }] }
     renderPage('overview')
-    expect(await screen.findByText('412')).toBeInTheDocument()
-    expect(screen.getByText('38')).toBeInTheDocument()
-    expect(screen.queryByText('Classes')).not.toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: SCHOOL.name })
+    expect(screen.queryByText('412')).not.toBeInTheDocument()
+    expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Term/ })).not.toBeInTheDocument()
   })
 
-  it('shows the year as Term N of M with a meter, days to go, and links to its setup in Academics (S2-12)', async () => {
+  it('links the school year, grades and rooms to Academics (S2-12, S2-13)', async () => {
     renderPage('overview')
-    const year = await screen.findByRole('link', { name: /Term 3 of 4/ })
+    const year = await screen.findByRole('link', { name: /School year/ })
     expect(year).toHaveAttribute('href', '/academics/setup/year')
-    expect(within(year).getByRole('img', { name: /Term 3 of 4/ })).toBeInTheDocument()
-    expect(year).toHaveTextContent('103 school days to go')
+    expect(year).toHaveTextContent('Academics')
+    expect(screen.getByRole('link', { name: /Grades and classes/ })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(screen.getByRole('link', { name: /Rooms and departments/ })).toHaveAttribute('href', '/academics/setup/rooms')
     fireEvent.click(year)
     expect(state.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: {} })
   })
 
-  it('shows the year without a link for someone who may not change the schedule (S2-12)', async () => {
+  it('has no school year row for someone who may not change the schedule (S2-12)', async () => {
     access.scheduling = false
     renderPage('overview')
-    expect(await screen.findByText('103 school days to go')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Term 3 of 4/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Grades and classes/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /School year/ })).not.toBeInTheDocument()
     access.scheduling = true
   })
 
   it('flags a missing phone on About the school', async () => {
     renderPage('overview')
-    expect(await screen.findByRole('link', { name: /About the school/ })).toHaveTextContent('Phone missing')
+    expect(await screen.findByRole('link', { name: /Name, codes, place and contact/ })).toHaveTextContent('Phone missing')
   })
 
-  it('a school setting up shows "Get it ready" in place of the year', async () => {
+  it('a school setting up shows "Get it ready"', async () => {
     svc.getSchool.mockResolvedValue({ ...SCHOOL, status: 'setup' })
     renderPage('overview')
     expect(await screen.findByRole('heading', { name: 'Get it ready' })).toBeInTheDocument()
-    expect(screen.queryByText(/Term 3 of 4/)).not.toBeInTheDocument()
   })
 
   it('Pause or close lists the allowed moves for an organization admin only', async () => {

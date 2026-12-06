@@ -2882,7 +2882,7 @@
       "lead": "Its name, codes, place and contact, and the school day."
     },
     "overview": {
-      "title": "School overview",
+      "title": "School profile",
       "status": {
         "active": "Open",
         "setup": "Setting up",
@@ -2928,6 +2928,12 @@
           "students": "Enrol students",
           "fees": "Set your fees"
         }
+      },
+      "setUp": {
+        "title": "Set up in Academics",
+        "year": "School year",
+        "yearSub": "Terms, holidays and exam days",
+        "yearOpen": "{{year}} · opens the year planner"
       },
       "areas": {
         "label": "This school's settings",
