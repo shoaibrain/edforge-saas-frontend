@@ -207,7 +207,22 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       totalStudents: PARITY.enrolled,
       totalRecorded: recorded,
       attendanceRate: Math.round((present / recorded) * 100),
-      sectionCompletion: { totalSections: PARITY.classrooms, sectionsWithAttendance: PARITY.classroomsTaken, sections: [] },
+      sectionCompletion: {
+        totalSections: PARITY.classrooms,
+        sectionsWithAttendance: PARITY.classroomsTaken,
+        sections: PARITY_CLASSROOMS.map(([name, n, p], i) => ({
+          sectionId: `sec-${i + 1}`,
+          sectionNumber: 'A',
+          courseName: name,
+          studentCount: n,
+          recordedCount: p === null ? 0 : n,
+          ...(p === null ? {} : { presentCount: p, takenBy: 'Class teacher', takenAt: `${today()}T03:30:00.000Z` }),
+          isComplete: p !== null,
+          meetsToday: true,
+          keepsDailyRegister: true,
+          expected: true,
+        })),
+      },
     })),
   ))
   await page.route('**/api/academics/attendance/alerts**', get((r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 }))))
@@ -242,9 +257,28 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (studentId) rows = rows.filter((p) => p.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route('**/api/finance/schools/*/payments/summary**', get((r) =>
-    r.fulfill(json({ totalCollected: PARITY.monthCollected, paymentCount: PARITY.monthPayments, byGateway: {} })),
-  ))
+  await page.route('**/api/finance/schools/*/payments/summary**', get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const from = params.get('from') ?? '0000-00-00'
+    const to = params.get('to') ?? '9999-99-99'
+    const rows = PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) >= from && p.paidAt.slice(0, 10) <= to)
+    const amount = rows.reduce((a, p) => a + p.amount, 0)
+    const none = { count: 0, amount: 0 }
+    return r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      completed: { count: rows.length, amount },
+      partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 },
+      refunded: none,
+      voided: none,
+      pending: none,
+      failed: none,
+      netCollected: amount,
+      totalRefunded: 0,
+      totalCount: rows.length,
+      generatedAt: NOW,
+      truncated: false,
+    }))
+  }))
   await page.route('**/api/finance/schools/*/student-accounts?**', get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)

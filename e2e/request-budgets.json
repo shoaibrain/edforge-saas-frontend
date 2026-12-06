@@ -1,6 +1,6 @@
 {
   "/home": {
-    "phone": 17,
+    "phone": 15,
     "tablet": 18,
     "desktop": 18
   },
@@ -30,14 +30,14 @@
     "desktop": 17
   },
   "/finance": {
-    "phone": 15,
+    "phone": 13,
     "tablet": 42,
     "desktop": 42
   },
   "/finance/payments": {
-    "phone": 15,
-    "tablet": 18,
-    "desktop": 18
+    "phone": 13,
+    "tablet": 14,
+    "desktop": 14
   },
   "/finance/invoices": {
     "phone": 24,
@@ -61,8 +61,8 @@
   },
   "/finance/payments/record": {
     "phone": 10,
-    "tablet": 16,
-    "desktop": 16
+    "tablet": 14,
+    "desktop": 14
   },
   "/people": {
     "phone": 16,

@@ -91,6 +91,13 @@ export default defineConfig({
       testDir: './e2e/preview',
       use: { ...devices['Desktop Chrome'], baseURL: process.env.PREVIEW_URL ?? baseURL },
     },
+    // Signed-in screenshots for parity evidence (S0-06): routes in e2e/screens/routes.ts
+    // at 375 / 820 / 1280 in light and dark → e2e/screens/out/*.png (CI artifact).
+    {
+      name: 'screens',
+      testDir: './e2e/screens',
+      use: { ...devices['Desktop Chrome'] },
+    },
     // Nightly / on-demand: everything except the agent seed harness.
     {
       name: 'full',

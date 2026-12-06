@@ -47,6 +47,7 @@ lerna-debug.log*
 
 # Playwright artifacts
 e2e/test-results/
+e2e/screens/out/
 playwright-report/
 
 # Runtime data

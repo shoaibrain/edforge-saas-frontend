@@ -25,6 +25,7 @@
     "test:e2e:full": "playwright test --project=full --project=phone-portrait --project=phone-landscape",
     "test:e2e:phone": "playwright test --project=phone-portrait --project=phone-landscape",
     "test:e2e:preview": "playwright test --project=preview",
+    "test:e2e:screens": "playwright test --project=screens",
     "test:e2e:ui": "playwright test --project=full --ui",
     "test:e2e:headed": "playwright test --project=full --headed",
     "test:e2e:report": "playwright show-report",
