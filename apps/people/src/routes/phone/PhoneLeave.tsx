@@ -38,11 +38,12 @@ import {
   useListFilters,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../../hooks/usePeopleData'
+import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
+import { useBoardLeave } from '../../hooks/useBoardLeave'
 import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthOf, shiftMonth, type LeaveSearch, type LeaveState } from '../../lib/people'
 import { LEAVE_LEGACY_CLEARED, leaveFilters, leaveGroups } from '../../lib/people/list-filters'
 import { LeaveDecisionSheet } from './LeaveDecisionSheet'
-import { useLeaveDecisions } from './decisions'
+import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
 import { usePush } from './push'
 
 const STATE_TONE: Record<LeaveState, 'warning' | 'success' | 'neutral'> = { wait: 'warning', ok: 'success', away: 'neutral', taken: 'neutral', no: 'neutral', cancelled: 'neutral' }
@@ -63,15 +64,9 @@ export function PhoneLeave() {
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId)
-  const around = rosterLeaveWindow(today)
-  const inWindow = month.from >= around.from && month.to <= around.to
-  const monthQuery = useSchoolLeave(schoolId, month.from, month.to, isLead && !inWindow)
-  const windowQuery = useSchoolLeave(schoolId, around.from, around.to, isLead)
-  const leaves = useMemo(() => {
-    const byId = new Map((windowQuery.data?.items ?? []).map((l) => [l.leaveId, l]))
-    if (!inWindow) for (const l of monthQuery.data?.items ?? []) byId.set(l.leaveId, l)
-    return [...byId.values()]
-  }, [windowQuery.data, monthQuery.data, inWindow])
+  // The window around today and the month on show, merged as on the desktop board (S3-18).
+  const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
+  const leaves = leaveQuery.leaves
   const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
   const board = useMemo(() => buildLeaveBoard({ leaves, month, today, schoolDays, chip: 'all', jobOf }), [leaves, month, today, schoolDays, jobOf])
   // Waiting requests first, then by start; a search by name or reason.
@@ -118,8 +113,8 @@ export function PhoneLeave() {
     )
   }
 
-  const failed = windowQuery.isError || (!inWindow && monthQuery.isError)
-  const loading = !windowQuery.isSuccess || (!inWindow && !monthQuery.isSuccess)
+  const failed = leaveQuery.isError
+  const loading = !leaveQuery.isSuccess
   const state = failed ? 'error' : loading ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
   const listName = t('phoneLists.leave.list')
   const monthButton = (
@@ -167,10 +162,7 @@ export function PhoneLeave() {
           renderRow={() => <MobileCardRow title="" />}
           state={state}
           errorTitle={t('leaveBoard.error')}
-          onRetry={() => {
-            void windowQuery.refetch()
-            if (!inWindow) void monthQuery.refetch()
-          }}
+          onRetry={leaveQuery.refetch}
           empty={{ title: t('leaveBoard.empty.filtered') }}
         />
       ) : (

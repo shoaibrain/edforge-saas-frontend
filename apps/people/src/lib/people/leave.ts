@@ -6,7 +6,7 @@
  * Leave types are chart series (`--chart-cat-*`), never status colours: red
  * stays for danger (suspended, login off, left but still signs in).
  */
-import type { LeaveStatus, LeaveType } from '@aibrains/shared-types'
+import type { LeaveRequestResponseDto, LeaveStatus, LeaveType } from '@aibrains/shared-types'
 
 export const LEAVE_SERIES = ['sick', 'casual', 'annual', 'long', 'training'] as const
 export type LeaveSeries = (typeof LEAVE_SERIES)[number] | 'other'
@@ -118,4 +118,21 @@ export function covers(leave: { startDate: string; endDate: string }, day: strin
 /** Open days when the school says nothing: Sunday to Friday for PABSON, Monday to Friday otherwise. */
 export function defaultSchoolDays(archetype: string | null | undefined): number[] {
   return archetype === 'PABSON' ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]
+}
+
+/**
+ * The leave a board shows (W2-E3, S3-18): the window around today (the
+ * roster's read, shared) and, for a month outside it, that month's read; one
+ * entry per request, the month's copy winning. Two reads, never one range
+ * spanning both: an old month would stretch it past the server's 400 days.
+ */
+export function mergeLeaves(window: readonly LeaveRequestResponseDto[] | undefined, month?: readonly LeaveRequestResponseDto[]): LeaveRequestResponseDto[] {
+  const byId = new Map((window ?? []).map((l) => [l.leaveId, l]))
+  for (const l of month ?? []) byId.set(l.leaveId, l)
+  return [...byId.values()]
+}
+
+/** Other people's approved or under-way leave overlapping this request, for "Who else is off". */
+export function othersOff(leaves: readonly LeaveRequestResponseDto[], leave: Pick<LeaveRequestResponseDto, 'leaveId' | 'staffId' | 'startDate' | 'endDate'>): LeaveRequestResponseDto[] {
+  return leaves.filter((o) => o.leaveId !== leave.leaveId && o.staffId !== leave.staffId && isTaken(o.status) && o.startDate <= leave.endDate && o.endDate >= leave.startDate)
 }

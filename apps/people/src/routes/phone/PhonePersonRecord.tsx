@@ -21,7 +21,7 @@ import { navigateApp } from '@edforge/config/school-context-channel'
 import { isHalfDay, isTaken, isWaiting, jobKey, leaveTypeKey, workingDaysOff, type LeaveState, type ProfileTab, type SectionLite } from '../../lib/people'
 import { AssignToSchoolModal, CredentialsSection, EditAssignmentModal, EmploymentHistory, TrainingsSection } from '../../components/staff'
 import { LeaveDecisionSheet, type LeaveDecision } from './LeaveDecisionSheet'
-import { useLeaveDecisions } from './decisions'
+import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
 import { usePerson } from './person'
 import { usePush } from './push'
 

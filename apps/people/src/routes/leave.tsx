@@ -11,26 +11,25 @@
  * around today so requests waiting for later days show too. Each read stays
  * inside the server's 400-day range however far back the month is.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
-import { useApproveLeave, useCancelLeave, useCreateLeaveRequest, useRejectLeave } from '../hooks/useStaff'
-import { parseApiError } from '../services/people.service'
+import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
+import { useBoardLeave } from '../hooks/useBoardLeave'
+import { useLeaveDecisions, useRecordLeave } from '../hooks/useLeaveDecisions'
 import {
   BOARD_CHIPS,
   buildLeaveBoard,
   calendarKindOf,
   JOB_FAMILIES,
   LEAVE_SERIES,
-  isTaken,
+  othersOff,
   jobKey,
   leaveSeries,
   offeredLeaveTypes,
@@ -70,49 +69,22 @@ function DesktopLeave() {
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId)
-  // The month on show, and the window around today (the roster's read, so it is
-  // shared) for requests waiting for later days. Two reads, never one range
-  // spanning both: an old month would stretch it past the server's 400 days.
-  const around = rosterLeaveWindow(today)
-  const inWindow = month.from >= around.from && month.to <= around.to
-  const monthQuery = useSchoolLeave(schoolId, month.from, month.to, isLead && !inWindow)
-  const windowQuery = useSchoolLeave(schoolId, around.from, around.to, isLead)
-  const leaveQuery = {
-    isSuccess: windowQuery.isSuccess && (inWindow || monthQuery.isSuccess),
-    isError: windowQuery.isError || (!inWindow && monthQuery.isError),
-    truncated: !!windowQuery.data?.truncated || (!inWindow && !!monthQuery.data?.truncated),
-    refetch: () => {
-      void windowQuery.refetch()
-      if (!inWindow) void monthQuery.refetch()
-    },
-  }
-  const leaves = useMemo(() => {
-    const byId = new Map((windowQuery.data?.items ?? []).map((l) => [l.leaveId, l]))
-    if (!inWindow) for (const l of monthQuery.data?.items ?? []) byId.set(l.leaveId, l)
-    return [...byId.values()]
-  }, [windowQuery.data, monthQuery.data, inWindow])
+  // The window around today and the month on show, merged (W2-E3, S3-18).
+  const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
+  const leaves = leaveQuery.leaves
   const chip: BoardChip = (search.f && ([...BOARD_CHIPS, 'back'] as readonly string[]).includes(search.f) ? search.f : 'wait') as BoardChip
   const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
   const board = useMemo(
     () => buildLeaveBoard({ leaves, month, today, schoolDays, chip, day: search.day, q: search.q, type: search.type, job: search.job, jobOf, sort: search.sort }),
     [leaves, month, today, schoolDays, chip, search.day, search.q, search.type, search.job, jobOf, search.sort],
   )
-  const approve = useApproveLeave()
-  const reject = useRejectLeave()
-  const cancel = useCancelLeave()
-  const create = useCreateLeaveRequest()
-  const [busyId, setBusyId] = useState<string>()
-  const [recordBusy, setRecordBusy] = useState(false)
+  const decisions = useLeaveDecisions()
   const [turnDownId, setTurnDownId] = useState<string>()
-  /**
-   * The request Record leave created whose approval has not gone through yet,
-   * keyed by what was asked for. A retry approves it instead of creating a
-   * second request; a different person, dates, type or length start afresh.
-   */
-  const created = useRef<{ key: string; leaveId: string; staffName: string } | undefined>(undefined)
+  const recorder = useRecordLeave()
+  const { forget } = recorder
   useEffect(() => {
-    if (!search.rec) created.current = undefined
-  }, [search.rec])
+    if (!search.rec) forget()
+  }, [search.rec, forget])
 
   /** Opening or closing Record leave drops the person a profile handed in, unless the patch names one. */
   const set = (patch: Partial<LeaveSearch>) =>
@@ -124,46 +96,16 @@ function DesktopLeave() {
   const n = (v: number) => localDigits(v, i18n.language)
   const offDays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !schoolDays.includes(w)).map((w) => weekdayName(w).slice(0, 3))
 
-  const decide = async (row: LeaveRow, run: () => Promise<unknown>, done: string) => {
-    setBusyId(row.leave.leaveId)
-    try {
-      await run()
-      toast.success(done)
-    } catch (err) {
-      toast.error(parseApiError(err).message)
-    } finally {
-      setBusyId(undefined)
-    }
-  }
-  const onApprove = (row: LeaveRow, note = '') =>
-    void decide(row, () => approve.mutateAsync({ staffId: row.leave.staffId, leaveId: row.leave.leaveId, data: note ? { approvalNotes: note } : {} }), t('leaveBoard.done.approved', { name: row.leave.staffName }))
-  const onTurnDown = (row: LeaveRow, reason: string) =>
-    void decide(row, () => reject.mutateAsync({ staffId: row.leave.staffId, leaveId: row.leave.leaveId, data: { rejectionReason: reason } }), t('leaveBoard.done.turnedDown', { name: row.leave.staffName }))
-  const onCancel = (row: LeaveRow, reason: string) =>
-    void decide(row, () => cancel.mutateAsync({ staffId: row.leave.staffId, leaveId: row.leave.leaveId, data: { cancellationReason: reason } }), t('leaveBoard.done.cancelled', { name: row.leave.staffName }))
+  const onApprove = (row: LeaveRow, note = '') => decisions.approve(row, undefined, note)
+  const onTurnDown = (row: LeaveRow, reason: string) => decisions.turnDown(row, reason)
+  const onCancel = (row: LeaveRow, reason: string) => decisions.cancel(row, reason)
 
   const record = async (input: RecordLeaveInput) => {
-    setRecordBusy(true)
-    const key = [input.staffId, input.startDate, input.endDate, input.leaveType, input.half].join('|')
-    if (created.current?.key !== key) created.current = undefined
-    try {
-      if (!created.current) {
-        const made = await create.mutateAsync({
-          staffId: input.staffId,
-          data: { leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.half ? 'half_day_pm' : 'full_day', ...(input.reason && { reason: input.reason }) },
-        })
-        created.current = { key, leaveId: made.leaveId, staffName: made.staffName }
-      }
-      const made = created.current
-      await approve.mutateAsync({ staffId: input.staffId, leaveId: made.leaveId, data: { approvalNotes: t('leaveBoard.record.note') } })
-      created.current = undefined
-      toast.success(t('leaveBoard.done.recorded', { name: made.staffName }))
-      set({ rec: undefined, sel: made.leaveId, f: 'all' })
-    } catch (err) {
-      toast.error(parseApiError(err).message)
-    } finally {
-      setRecordBusy(false)
-    }
+    const made = await recorder.submit(
+      { staffId: input.staffId, leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.half ? 'half_day_pm' : 'full_day', reason: input.reason },
+      true,
+    )
+    if (made) set({ rec: undefined, sel: made.leaveId, f: 'all' })
   }
 
   if (!schoolId) return null
@@ -176,7 +118,7 @@ function DesktopLeave() {
     )
   }
 
-  const othersFor = (row: LeaveRow) => leaves.filter((o) => o.leaveId !== row.leave.leaveId && o.staffId !== row.leave.staffId && isTaken(o.status) && o.startDate <= row.leave.endDate && o.endDate >= row.leave.startDate)
+  const othersFor = (row: LeaveRow) => othersOff(leaves, row.leave)
   const searching = !!search.q?.trim()
   const ready = leaveQuery.isSuccess
   const panelOpen = !!selected || !!search.rec
@@ -328,7 +270,7 @@ function DesktopLeave() {
             rows={board.rows}
             selectedId={selected?.leave.leaveId}
             canDecide={isAdmin}
-            busyId={busyId}
+            busyId={decisions.busy}
             onOpen={(r) => set({ sel: r.leave.leaveId, rec: undefined })}
             onApprove={(r) => onApprove(r)}
             onReview={(r) => set({ sel: r.leave.leaveId, rec: undefined })}
@@ -347,7 +289,7 @@ function DesktopLeave() {
           />
           {search.rec && isAdmin && (
             <div className="xl:sticky xl:top-4">
-              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recordBusy} defaultDay={search.day} defaultStaffId={search.who} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
+              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
             </div>
           )}
           {selected && !search.rec && (
@@ -362,7 +304,7 @@ function DesktopLeave() {
                 yearStart={roster.yearStart}
                 others={othersFor(selected)}
                 canDecide={isAdmin}
-                busy={busyId === selected.leave.leaveId}
+                busy={decisions.busy === selected.leave.leaveId}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.leave.leaveId)}
                 onApprove={(note) => onApprove(selected, note)}
