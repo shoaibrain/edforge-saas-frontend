@@ -705,7 +705,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const grades = gradesData?.grades ?? []
   const unjudged = isPrePrimary(student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel)
 
-  // Client-side GPA computation when backend returns null (same pattern as report-card.tsx:81-83)
+  // Client-side GPA computation when backend returns null
   const computedGpa = useMemo(() => {
     if (gpa?.cumulativeGpa != null) return gpa
     const withGpa = grades.filter((g: any) => g.gpaPoints != null && g.numericGrade != null)

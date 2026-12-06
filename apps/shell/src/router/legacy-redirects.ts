@@ -88,6 +88,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/academics/students/import/iemis', to: '/academics/students/import' },
   // The Teachers page is deleted (S2-06, Q3): Staff, filtered to teachers.
   { from: '/academics/teachers', to: '/people/staff', search: { job: 'teacher' } },
+  // The A–F/GPA report card is deleted (S2-07, Q4): Students.
+  { from: '/academics/classrooms/report-card', to: '/academics/students' },
   // The old official-returns page moved into Students › Reports.
   { from: '/academics/reports/government', to: '/academics/students/reports' },
 

@@ -189,9 +189,9 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */
 export function pushedParent(pathname: string): string | null {
   const path = normalise(pathname)
-  // A classroom's own screen (D7); `create` and `report-card` are siblings of the list.
+  // A classroom's own screen (D7); `create` is a sibling of the list.
   const classroom = /^\/academics\/classrooms\/([^/]+)$/.exec(path)
-  if (classroom && classroom[1] !== 'create' && classroom[1] !== 'report-card') return '/academics/classrooms'
+  if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null

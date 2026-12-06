@@ -8,7 +8,6 @@
  * - /classrooms/create → Section create page
  * - /classrooms/$sectionId → Classroom detail page
  * - /classrooms/$sectionId/edit → Section edit page
- * - /classrooms/report-card → Report card page
  * - /curriculum → Curriculum module (courses, grade levels, standards)
  * - /curriculum/create → Add course page
  * - /curriculum/$courseId/edit → Edit course page
@@ -45,7 +44,6 @@ import { ExamEditPage } from './routes/exams/$examId.edit'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
-import { ReportCardPage } from './routes/grades/report-card'
 import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
@@ -178,13 +176,6 @@ const classroomsCreateRoute = createRoute({
     component: SectionCreatePage,
 })
 
-// Report Card: /classrooms/report-card
-const reportCardRoute = createRoute({
-    getParentRoute: () => classroomsLayoutRoute,
-    path: '/report-card',
-    component: ReportCardPage,
-})
-
 // Detail: /classrooms/$sectionId
 const classroomDetailRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
@@ -286,7 +277,6 @@ const routeTree = rootRoute.addChildren([
     classroomsLayoutRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
-        reportCardRoute,
         classroomEditRoute,
         classroomDetailRoute,
     ]),

@@ -156,10 +156,13 @@ describe('deriveDock rules', () => {
     }
   })
 
-  it('a classroom list sibling (create, report card) is not a pushed record', () => {
-    expect(pushedParent('/academics/classrooms/report-card')).toBeNull()
-    expect(dock('/academics/classrooms/report-card', 'admin').level).toBe('module')
+  it('a classroom list sibling (create) is not a pushed record', () => {
+    expect(pushedParent('/academics/classrooms/create')).toBeNull()
     expect(pushedParent('/academics/classrooms')).toBeNull()
+  })
+
+  it('the old report-card URL (deleted, S2-07) is no longer a list sibling: it redirects before the dock sees it', () => {
+    expect(pushedParent('/academics/classrooms/sec-1')).toBe('/academics/classrooms')
   })
 
   it('a trailing slash changes nothing', () => {

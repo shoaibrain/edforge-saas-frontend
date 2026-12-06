@@ -97,6 +97,10 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/academics/teachers', { q: 'x' })).toEqual({ to: '/people/staff', search: { job: 'teacher' } })
   })
 
+  it('report card (S2-07): the old A–F/GPA report card is Students', () => {
+    expect(legacyTarget('/academics/classrooms/report-card', { studentId: 'stu-1' })).toEqual({ to: '/academics/students', search: {} })
+  })
+
   it('a page that is not in the table is left alone', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()
