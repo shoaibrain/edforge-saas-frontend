@@ -8,6 +8,7 @@ import { PhoneCompactBar, PhoneHeader } from './PhoneHeader'
 import { TabBar } from './TabBar'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
+import { SignOutGuard } from './SignOutGuard'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
@@ -99,6 +100,7 @@ export function AppShell({ children }: AppShellProps) {
       {portrait && !pushed && <PhoneHeader landscape={false} showTabs={showTabs} chrome={chrome} />}
       {children}
       <SchoolTransitionOverlay />
+      <SignOutGuard />
     </main>
   )
 

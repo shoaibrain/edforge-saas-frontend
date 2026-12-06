@@ -19,13 +19,13 @@ import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import { useThemeStore } from '../../../stores/theme.store'
 import { currentAcademicYearKey } from '../../../services/home.service'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, logout: vi.fn() }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, signOut: vi.fn() }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
 const getSchools = vi.hoisted(() => vi.fn())
 const updatePreferences = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, logout: state.logout }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, signOut: state.signOut }),
 }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: state.activeSchoolId, isSchoolTransitioning: false }),
@@ -361,10 +361,10 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     }
   })
 
-  it('signs out', async () => {
+  it('signs out through the unsent-roll-call guard (S1-10)', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Sign out' }))
-    expect(state.logout).toHaveBeenCalledTimes(1)
+    expect(state.signOut).toHaveBeenCalledTimes(1)
   })
 
   it('reads in Nepali', async () => {

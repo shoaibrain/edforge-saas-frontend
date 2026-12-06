@@ -7,6 +7,7 @@
  *   - 403: Toast notification on write operations
  */
 
+import { purgeUserScopedStorage } from '@edforge/config/user-storage'
 import { toast } from 'sonner'
 import { clearPersistedAuth, isSessionRevokedError, isSigningOut, SESSION_REVOKED_REASON } from '@edforge/auth'
 import {
@@ -71,6 +72,9 @@ api.interceptors.response.use(
       })
 
       clearPersistedAuth()
+      // A revoked session (this device was signed out elsewhere) takes its drafts with it;
+      // an expired one keeps them for the same person signing back in (S1-10).
+      purgeUserScopedStorage({ keepDrafts: !revoked })
 
       // Sign out from Cognito (local only)
       try {

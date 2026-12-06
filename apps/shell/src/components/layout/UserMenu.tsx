@@ -35,7 +35,7 @@ const Rule = () => <div className="my-1 border-t border-[rgb(var(--border-second
 /** What the avatar opens: identity, appearance, language, your pages, sign out. */
 function AccountPanel({ close }: { close: () => void }) {
   const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
+  const signOut = useAuthStore((s) => s.signOut)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { activeSchool } = useActiveSchool()
   const { t, i18n } = useTranslation('nav')
@@ -96,7 +96,7 @@ function AccountPanel({ close }: { close: () => void }) {
         type="button"
         onClick={() => {
           close()
-          void logout()
+          void signOut()
         }}
         className={cn(
           'mb-1 flex min-h-11 w-full items-center gap-3 px-3.5 text-left text-sm text-[rgb(var(--text-primary))]',

@@ -14,7 +14,7 @@ import { PERSONAS, SCHOOLS } from '@/test/personas'
 const state = vi.hoisted(() => ({
   user: null as UserIdentity | null,
   activeSchoolId: null as string | null,
-  logout: vi.fn(),
+  signOut: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -25,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, logout: state.logout }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, signOut: state.signOut }),
 }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: state.activeSchoolId }),
@@ -106,9 +106,9 @@ describe('UserMenu', () => {
     expect(within(group).getByRole('button', { name: 'This device' })).toBeInTheDocument()
   })
 
-  it('signs out', () => {
+  it('signs out through the unsent-roll-call guard (S1-10)', () => {
     renderMenu(PERSONAS.teacher)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(state.logout).toHaveBeenCalledTimes(1)
+    expect(state.signOut).toHaveBeenCalledTimes(1)
   })
 })

@@ -22,6 +22,7 @@ import {
   type CognitoIdTokenPayload,
   type SchoolAssignment,
 } from '@edforge/auth'
+import { purgeForeignDrafts, sendUnsentDrafts, setStorageOwnerSource } from '@edforge/config/user-storage'
 import { revokeSession } from '../services/users.service'
 import { useAppStore } from './app.store'
 import { resetUserScopedState } from '../lib/user-scope'
@@ -47,7 +48,16 @@ export interface AuthStore {
   initializeAuth: () => Promise<void>
   setUser: (user: UserIdentity, assignments?: SchoolAssignment[]) => void
   setSessionId: (sessionId: string | null) => void
-  logout: () => Promise<void>
+  /**
+   * This person's roll calls kept on the device and not sent, when sign-out
+   * could not send them: the shell asks before signing out (S1-10).
+   */
+  unsentOnSignOut: number | null
+  /** Sign out from the menu: send what is unsent first, and ask if any is left. */
+  signOut: () => Promise<void>
+  cancelSignOut: () => void
+  /** `keepDrafts` for an expired session: the same person signing back in keeps them. */
+  logout: (opts?: { keepDrafts?: boolean }) => Promise<void>
   setError: (error: string | null) => void
 
   // Helpers
@@ -88,14 +98,16 @@ const SIGN_OUT_REVOKE_TIMEOUT_MS = 5000
 // reload the page, so a different person signing in next starts from nothing.
 let cacheOwnerId: string | null = null
 
-function claimUserScope(userId: string, restoredId: string | null | undefined): void {
+function claimUserScope(user: { id: string; tenantId: string }, restoredId: string | null | undefined): void {
   const previous = cacheOwnerId ?? restoredId ?? null
-  if (previous && previous !== userId) resetUserScopedState()
-  cacheOwnerId = userId
+  if (previous && previous !== user.id) resetUserScopedState()
+  // A draft another user or tenant left on this device is never theirs to see (S1-10).
+  purgeForeignDrafts({ userId: user.id, tenantId: user.tenantId })
+  cacheOwnerId = user.id
 }
 
-function releaseUserScope(): void {
-  resetUserScopedState()
+function releaseUserScope(opts: { keepDrafts?: boolean } = {}): void {
+  resetUserScopedState(opts)
   cacheOwnerId = null
 }
 
@@ -115,6 +127,7 @@ export const useAuthStore = create<AuthStore>()(
       tenantName: null,
       tenantTier: null,
       sessionId: null,
+      unsentOnSignOut: null,
 
       /**
        * Initialize authentication state on app load
@@ -176,7 +189,7 @@ export const useAuthStore = create<AuthStore>()(
           // For now, create user with empty assignments
           // Shell context will fetch assignments from API
           const user = mapCognitoToUserIdentity(payload as CognitoIdTokenPayload, [])
-          claimUserScope(user.id, get().user?.id)
+          claimUserScope(user, get().user?.id)
 
           set({
             user,
@@ -227,7 +240,17 @@ export const useAuthStore = create<AuthStore>()(
        * devices' session lists drop it, then sign out of Cognito locally.
        * The server call is best-effort and never blocks signing out.
        */
-      logout: async () => {
+      signOut: async () => {
+        const unsent = await sendUnsentDrafts()
+        if (unsent > 0) set({ unsentOnSignOut: unsent })
+        else await get().logout()
+      },
+
+      cancelSignOut: () => {
+        set({ unsentOnSignOut: null })
+      },
+
+      logout: async (opts = {}) => {
         beginSignOut()
         const { user, sessionId } = get()
         if (user && sessionId) {
@@ -250,11 +273,12 @@ export const useAuthStore = create<AuthStore>()(
             tenantTier: null,
             sessionId: null,
             error: null,
+            unsentOnSignOut: null,
           })
           // Next login must resolve the school fresh (default-school
           // preference first) and never inherit this session's context
           useAppStore.getState().clearSchoolContext()
-          releaseUserScope()
+          releaseUserScope(opts)
           // Full page reload to clear all in-memory state and navigate to root
           window.location.href = '/'
         }
@@ -309,11 +333,12 @@ if (typeof window !== 'undefined') {
           sessionId: null,
         })
         useAppStore.getState().clearSchoolContext()
-        releaseUserScope()
+        // Also the end of a session that expired (a 401): drafts stay, stamped with their owner.
+        releaseUserScope({ keepDrafts: true })
         break
       case 'tokenRefresh_failure':
-        // Token refresh failed, logout the user
-        store.logout()
+        // Token refresh failed, logout the user; their unsent drafts stay for when they sign back in
+        store.logout({ keepDrafts: true })
         break
     }
   })
@@ -339,3 +364,9 @@ export function getUserRoleCategory(
   if (!role) return null
   return getRoleCategory(role)
 }
+
+// Drafts kept on the device name the user and tenant that wrote them (S1-10).
+setStorageOwnerSource(() => {
+  const user = useAuthStore.getState().user
+  return user ? { userId: user.id, tenantId: user.tenantId } : null
+})

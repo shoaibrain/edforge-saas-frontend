@@ -13,7 +13,16 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { AttendanceStatus, BulkAttendanceResponse } from '../services/academics.service'
-import { ATTENDANCE_DRAFT_PREFIX as STORAGE_PREFIX, attendanceDraftKey } from '@edforge/config/user-storage'
+import {
+  ATTENDANCE_DRAFT_PREFIX as STORAGE_PREFIX,
+  attendanceDraftKey,
+  draftOwner,
+  isOwnDraft,
+  registerDraftSender,
+  unsentRollCallKeys,
+  type StorageOwner,
+} from '@edforge/config/user-storage'
+import { recordBulkSectionAttendance } from '../services/academics.service'
 
 export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'error'
 
@@ -29,6 +38,8 @@ interface OfflineAttendanceState {
   entries: AttendanceEntry[]
   lastSavedAt: number | null
   dirty: boolean
+  /** Who took it: another user's or tenant's roll call is never read (S1-10). */
+  owner?: StorageOwner | null
 }
 
 const AUTO_SAVE_INTERVAL_MS = 30 * 1000 // 30 seconds
@@ -42,13 +53,15 @@ function loadFromStorage(key: string): OfflineAttendanceState | null {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return null
-    return JSON.parse(raw) as OfflineAttendanceState
+    const state = JSON.parse(raw) as OfflineAttendanceState
+    return isOwnDraft(state) ? state : null
   } catch {
     return null
   }
 }
 
-function saveToStorage(key: string, state: OfflineAttendanceState) {
+function saveToStorage(key: string, unstamped: OfflineAttendanceState) {
+  const state = { ...unstamped, owner: draftOwner() }
   try {
     localStorage.setItem(key, JSON.stringify(state))
   } catch (error: any) {
@@ -105,6 +118,34 @@ function cleanupOldEntries() {
     // Silently ignore cleanup errors
   }
 }
+
+/**
+ * Sign-out sends what is kept here first (S1-10): every roll call this user
+ * took and did not send, by the school, classroom and day in its key. A
+ * record the server refuses stays kept; the rest are marked sent.
+ */
+export async function sendStoredRollCalls(): Promise<void> {
+  for (const key of unsentRollCallKeys()) {
+    const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
+    const state = loadFromStorage(key)
+    if (!schoolId || !sectionId || !date || !state) continue
+    const records = state.entries
+      .filter((e) => e.status !== null)
+      .map((e) => ({ studentId: e.studentId, status: e.status as AttendanceStatus, notes: e.notes || undefined, excuseReason: e.excuseReason || undefined }))
+    if (records.length === 0) continue
+    try {
+      const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records })
+      const failed = new Set((result?.errors ?? []).map((e) => e.studentId))
+      saveToStorage(key, failed.size > 0
+        ? { entries: state.entries.filter((e) => failed.has(e.studentId)), lastSavedAt: Date.now(), dirty: true }
+        : { entries: state.entries, lastSavedAt: Date.now(), dirty: false })
+    } catch {
+      // Still offline or refused: it stays kept, and sign-out asks.
+    }
+  }
+}
+
+registerDraftSender(sendStoredRollCalls)
 
 interface UseOfflineAttendanceOptions {
   schoolId: string

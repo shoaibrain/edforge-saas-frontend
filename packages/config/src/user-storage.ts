@@ -72,15 +72,53 @@ export function isUserScopedKey(key: string): boolean {
   return USER_SCOPED_KEY_PREFIXES.some((p) => key.startsWith(p))
 }
 
-function purgeFrom(store: Storage | undefined): string[] {
-  if (!store) return []
-  const doomed: string[] = []
-  for (let i = 0; i < store.length; i++) {
-    const key = store.key(i)
-    if (key && isUserScopedKey(key)) doomed.push(key)
+/** Drafts of work not yet on the server: the roll calls and mark sheets. */
+export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX]
+
+function isDraftKey(key: string): boolean {
+  return DRAFT_KEY_PREFIXES.some((p) => key.startsWith(p))
+}
+
+// ---------------------------------------------------------------------------
+// Whose drafts these are (S1-10): every draft carries the user and tenant that
+// wrote it, and a reader ignores one that is not its own.
+// ---------------------------------------------------------------------------
+
+export interface StorageOwner {
+  userId: string
+  tenantId: string
+}
+
+let ownerSource: () => StorageOwner | null = () => null
+
+/** The shell names the signed-in user once; the apps read it from here. */
+export function setStorageOwnerSource(source: () => StorageOwner | null): void {
+  ownerSource = source
+}
+
+export function storageOwner(): StorageOwner | null {
+  try {
+    return ownerSource()
+  } catch {
+    return null
   }
-  for (const key of doomed) store.removeItem(key)
-  return doomed
+}
+
+/** The owner stamp a draft is written with. */
+export function draftOwner(): StorageOwner | null {
+  const o = storageOwner()
+  return o ? { userId: o.userId, tenantId: o.tenantId } : null
+}
+
+/**
+ * Whether a stored draft belongs to the signed-in user and tenant. With nobody
+ * signed in, only an unstamped draft is anyone's; once someone is signed in an
+ * unstamped draft (written before drafts were stamped) is not theirs.
+ */
+export function isOwnDraft(draft: unknown, who: StorageOwner | null = storageOwner()): boolean {
+  const theirs = (draft as { owner?: StorageOwner | null } | null)?.owner
+  if (!who) return theirs == null
+  return !!theirs && theirs.userId === who.userId && theirs.tenantId === who.tenantId
 }
 
 function storage(name: 'localStorage' | 'sessionStorage'): Storage | undefined {
@@ -91,18 +129,107 @@ function storage(name: 'localStorage' | 'sessionStorage'): Storage | undefined {
   }
 }
 
+function keysOf(store: Storage, match: (key: string) => boolean): string[] {
+  const keys: string[] = []
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i)
+    if (key && match(key)) keys.push(key)
+  }
+  return keys
+}
+
+function readJson(store: Storage, key: string): unknown {
+  try {
+    const raw = store.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+/** Remove every draft this user did not write (a switch of user or tenant). */
+export function purgeForeignDrafts(who: StorageOwner | null = storageOwner()): string[] {
+  const store = storage('localStorage')
+  if (!store) return []
+  try {
+    const doomed = keysOf(store, isDraftKey).filter((key) => !isOwnDraft(readJson(store, key), who))
+    for (const key of doomed) store.removeItem(key)
+    return doomed
+  } catch {
+    return []
+  }
+}
+
 /**
  * Remove every user-scoped key from localStorage and sessionStorage. Returns
- * the keys removed. Never throws: a blocked store is skipped.
+ * the keys removed. Never throws: a blocked store is skipped. `keepDrafts`
+ * leaves the (owner-stamped) roll-call and mark drafts for a session that
+ * merely expired, so the same person signing back in still has them.
  */
-export function purgeUserScopedStorage(): string[] {
+export function purgeUserScopedStorage(opts: { keepDrafts?: boolean } = {}): string[] {
   const removed: string[] = []
   for (const name of ['localStorage', 'sessionStorage'] as const) {
     try {
-      removed.push(...purgeFrom(storage(name)))
+      const store = storage(name)
+      if (!store) continue
+      const doomed = keysOf(store, (key) => isUserScopedKey(key) && !(opts.keepDrafts && isDraftKey(key)))
+      for (const key of doomed) store.removeItem(key)
+      removed.push(...doomed)
     } catch {
       // a store that refuses access mid-scan: leave it
     }
   }
   return removed
+}
+
+// ---------------------------------------------------------------------------
+// Unsent roll calls on sign-out (S1-10): sign-out first tries to send them.
+// The academics module registers its sender when it loads; until then there
+// is no sender and whatever is unsent is counted and asked about.
+// ---------------------------------------------------------------------------
+
+type DraftSender = () => Promise<void>
+const senders = new Set<DraftSender>()
+
+export function registerDraftSender(send: DraftSender): () => void {
+  senders.add(send)
+  return () => {
+    senders.delete(send)
+  }
+}
+
+interface StoredRollCall {
+  entries?: { status?: unknown }[]
+  dirty?: boolean
+  owner?: StorageOwner | null
+}
+
+/** Roll calls this user kept on the device and has not sent yet. */
+export function unsentRollCallKeys(who: StorageOwner | null = storageOwner()): string[] {
+  const store = storage('localStorage')
+  if (!store) return []
+  try {
+    return keysOf(store, (key) => key.startsWith(ATTENDANCE_DRAFT_PREFIX)).filter((key) => {
+      const d = readJson(store, key) as StoredRollCall | null
+      return !!d && d.dirty === true && isOwnDraft(d, who) && (d.entries ?? []).some((e) => e?.status != null)
+    })
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Try every registered sender (bounded by `timeoutMs`), then return how many
+ * roll calls are still not sent.
+ */
+export async function sendUnsentDrafts(timeoutMs = 8000): Promise<number> {
+  if (unsentRollCallKeys().length > 0 && senders.size > 0) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs)
+    })
+    await Promise.race([Promise.allSettled([...senders].map((send) => send())), timeout])
+    clearTimeout(timer)
+  }
+  return unsentRollCallKeys().length
 }

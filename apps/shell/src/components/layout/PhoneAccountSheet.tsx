@@ -120,7 +120,7 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
   const navigate = useNavigate()
   const opener = useLocation()
   const sheetNav = useSheetNavigation()
-  const logout = useAuthStore((s) => s.logout)
+  const signOut = useAuthStore((s) => s.signOut)
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
   const settings = useSettings()
@@ -247,7 +247,7 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
         type="button"
         onClick={() => {
           close()
-          void logout()
+          void signOut()
         }}
         className={cn(
           'mx-4 min-h-13 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] text-phone-subhead font-semibold text-[rgb(var(--state-danger-fg))] active:bg-[rgb(var(--background-tertiary))]',
