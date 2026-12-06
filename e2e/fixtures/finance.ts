@@ -365,6 +365,20 @@ export function studentFamily(overrides: Dict = {}): Dict {
   }
 }
 
+/** GET /finance/schools/:sid/families/:fid/summary — every member's balance (FamilySummaryResponse). */
+export function familySummary(overrides: Dict = {}): Dict {
+  return {
+    familyId: 'fam-sharma-1',
+    familyName: 'Sharma Family',
+    members: [
+      { studentId: 'stu-aarav', studentName: 'Aarav Sharma', balance: 5000, totalPaid: 1500, lastPaymentDate: '2026-06-01', openInvoiceCount: 1, openAmountDue: 5000 },
+      { studentId: 'stu-bhavna', studentName: 'Bhavna Poudel', balance: 0, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 0, openAmountDue: 0 },
+    ],
+    totals: { balance: 5000, openAmountDue: 5000 },
+    ...overrides,
+  }
+}
+
 /** GET /finance/schools/:sid/payments/summary (FIN-8.9). */
 export function paymentsSummary(overrides: Dict = {}): Dict {
   return {
@@ -472,6 +486,8 @@ export interface FinanceMockOptions {
   /** GET /student-accounts/summary (dashboard "Account balances"). */
   studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
+  /** GET /families/:fid/summary (the student account's family card). */
+  familySummaryBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
   students?: Dict[]
@@ -686,6 +702,9 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
+  )
+  await page.route('**/api/finance/schools/*/families/*/summary**', (route) =>
+    route.fulfill(json(opts.familySummaryBody ?? familySummary())),
   )
 
   // ── Finance: payments (manual record + list) ───────────────────────────────
