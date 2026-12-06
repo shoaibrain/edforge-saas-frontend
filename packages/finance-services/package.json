@@ -18,7 +18,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.110.0",
+    "@aibrains/shared-types": "^0.111.0",
     "@edforge/api-client": "workspace:*",
     "@edforge/types": "workspace:*",
     "@tanstack/react-query": "^5.60.0"
