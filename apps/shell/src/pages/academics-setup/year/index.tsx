@@ -176,7 +176,15 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           onClose={() => setAddingPublic(false)}
         />
       )}
-      {props.week.canChange && <SchoolWeekSheet schoolId={schoolId} days={days} open={changingWeek} onClose={() => setChangingWeek(false)} />}
+      {props.week.canChange && (
+        <SchoolWeekSheet
+          schoolId={schoolId}
+          days={days}
+          open={changingWeek}
+          onClose={() => setChangingWeek(false)}
+          lockNote={year.status === 'planning' ? t('year.week.lockOnce', { year: yearName(year, calendar, language) }) : null}
+        />
+      )}
     </>
   )
 }

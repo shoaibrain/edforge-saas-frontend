@@ -182,7 +182,7 @@ describe('desktop planner (N4)', () => {
     const week = await screen.findByRole('region', { name: 'School week' })
     fireEvent.click(await within(week).findByRole('button', { name: 'Change' }))
     const sheet = await screen.findByRole('dialog', { name: 'School week' })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Friday' }))
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith(SCHOOL, { schoolDays: [0, 1, 2, 3, 4] }))
   })

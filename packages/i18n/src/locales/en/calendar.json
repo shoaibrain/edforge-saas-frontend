@@ -114,7 +114,8 @@
       "cancel": "Cancel",
       "saved": "School week saved.",
       "failed": "The school week wasn't saved. Try again.",
-      "notSet": "Not set"
+      "notSet": "Not set",
+      "lockOnce": "Locked once {{year}} opens."
     },
     "actions": {
       "more": "More actions",

@@ -1,0 +1,138 @@
+/**
+ * S5-06: the school week is the school configuration's `schoolDays`, saved
+ * from the planner with one PATCH /schools/:id/configuration (MSW logs it),
+ * never per-day calendar-date writes. After the write the configuration is
+ * read again under the shared `schoolConfigurationKey`. A year still being
+ * set up says the week locks once it opens; while a year is open there is no
+ * Change.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { toast } from 'sonner'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
+import { SCHOOL, TODAY, YEARS } from './fixtures'
+import { servePlanner } from './planner-server'
+import { schoolWeekBody } from '../SchoolWeek'
+
+const auth = vi.hoisted(() => ({ admin: true }))
+
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('@tanstack/react-router', () => ({ useSearch: () => ({}), useNavigate: () => vi.fn() }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'Principal' } }) }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+
+import SchoolYearPlannerPage from '../index'
+
+/** 2084 only, still being set up: no year is open, so the week can change. */
+const SETTING_UP = [YEARS[1]]
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <SchoolYearPlannerPage />
+    </QueryClientProvider>,
+  )
+  return qc
+}
+
+async function openWeek() {
+  const week = await screen.findByRole('region', { name: 'School week' })
+  fireEvent.click(await within(week).findByRole('button', { name: 'Change' }))
+  return screen.findByRole('dialog', { name: 'School week' })
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`))
+  broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+  auth.admin = true
+  setDesktop({ width: 1280, height: 800 })
+})
+
+afterEach(async () => {
+  vi.useRealTimers()
+  resetViewport()
+  resetSchoolContext()
+  await initI18n().changeLanguage('en')
+})
+
+describe('schoolWeekBody', () => {
+  it('sends the open days once each, Sunday = 0, in order', () => {
+    expect(schoolWeekBody([5, 0, 3, 1, 3])).toEqual({ schoolDays: [0, 1, 3, 5] })
+  })
+})
+
+describe('the configuration write (PATCH)', () => {
+  it('saves Sunday to Thursday as one PATCH of schoolDays and reads the configuration again', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    const qc = renderPage()
+    const sheet = await openWeek()
+    expect(within(sheet).getByText('Locked once 2084 opens.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('checkbox', { name: 'Saturday' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]).toEqual({ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4] } })
+    expect(api.writes.some((w) => w.path.includes('calendar-dates'))).toBe(false)
+    await waitFor(() => expect(api.reads.filter((r) => r === 'configuration')).toHaveLength(2))
+    expect(qc.getQueryState(schoolConfigurationKey(SCHOOL))?.status).toBe('success')
+    expect(toast.success).toHaveBeenCalledWith('School week saved.')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('asks for at least one day and sends nothing', async () => {
+    const api = servePlanner({ years: SETTING_UP, schoolDays: [0] })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Sunday' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByText('Pick at least one day.')).toBeInTheDocument()
+    expect(api.writes).toHaveLength(0)
+  })
+
+  it('keeps the panel open and says so when the write fails', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    api.answer('PATCH', `/schools/${SCHOOL}/configuration`, { status: 409, body: { message: 'A year is open.' } })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Saturday' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The school week wasn't saved. Try again."))
+    expect(api.writes[0].body).toEqual({ schoolDays: [0, 1, 2, 3, 4, 5, 6] })
+    expect(screen.getByRole('dialog', { name: 'School week' })).toBeInTheDocument()
+  })
+
+  it('opens as a sheet on the phone from the School week row', async () => {
+    setPhone()
+    const api = servePlanner({ years: SETTING_UP })
+    renderPage()
+    const heading = await screen.findByRole('heading', { name: 'School week' })
+    fireEvent.click(await within(heading.closest('section') as HTMLElement).findByRole('button', { name: /Sun to Fri/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'School week' })
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toEqual([{ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4] } }]))
+  })
+})
+
+describe('when the week can change', () => {
+  it('while a year is open the week is locked and there is no Change', async () => {
+    servePlanner()
+    renderPage()
+    const week = await screen.findByRole('region', { name: 'School week' })
+    await waitFor(() => expect(within(week).getByText(/Locked while 2083 is open/)).toBeInTheDocument())
+    expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
+  })
+})
