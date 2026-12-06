@@ -5878,9 +5878,8 @@
         "left": "left",
         "all": "on file"
       },
-      "showingAll": "Showing the {{count}} record on file",
-      "showingAll_other": "Showing all {{count}} records on file",
-      "showingSome": "Showing {{shown}} of {{total}} records on file",
+      "showingScopeAll": "{{total}} {{scope}}",
+      "showingScope": "Showing {{shown}} of {{total}} {{scope}}",
       "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
       "recordsNote": "Filters count student records, not this year's enrollments",
       "showAll": "Show all",

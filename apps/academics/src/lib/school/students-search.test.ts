@@ -6,9 +6,14 @@ describe('parseStudentsSearch', () => {
     expect(parseStudentsSearch({ tab: 'families', grade: 4, check: 'no_classroom', group: 'family', status: 'left' })).toMatchObject({ tab: 'families', grade: '4', check: 'no_classroom', group: 'family', status: 'left' })
   })
   it('drops what does not parse', () => {
-    expect(parseStudentsSearch({ tab: 'x', q: '   ', check: 'y', status: 'active_pending', sel: 'not-a-uuid', stage: 'z' })).toEqual({
+    expect(parseStudentsSearch({ tab: 'x', q: '   ', check: 'y', status: 'active', sel: 'not-a-uuid', stage: 'z' })).toEqual({
       tab: undefined, q: undefined, grade: undefined, check: undefined, group: undefined, status: undefined, sel: undefined, stage: undefined, year: undefined,
     })
+  })
+  it('keeps a non-default scope; active is the default and needs no ?status= (S3-04)', () => {
+    expect(parseStudentsSearch({ status: 'active_pending' }).status).toBe('active_pending')
+    expect(parseStudentsSearch({ status: 'all' }).status).toBe('all')
+    expect(parseStudentsSearch({ status: 'active' }).status).toBeUndefined()
   })
   it('keeps the family a phone opens', () => {
     expect(parseStudentsSearch({ tab: 'families', family: 'fam-1' })).toMatchObject({ tab: 'families', family: 'fam-1' })

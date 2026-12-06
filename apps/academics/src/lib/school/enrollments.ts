@@ -80,9 +80,19 @@ export function stageDate(e: EnrollmentLike): string | null {
   return e.exitWithdrawDate ?? e.withdrawalDate ?? null
 }
 
-export function stageCounts(enrollments: readonly EnrollmentLike[], pending: number): Record<Stage, number> {
-  const out: Record<Stage, number> = { pending, enrolled: 0, left: 0, finished: 0, noshow: 0 }
-  for (const e of enrollments) out[stageOf(e)]++
+/**
+ * The year's enrolments by stage, one count for the phone and desktop
+ * Enrollments pages (S3-04). `joined` is the enrolled who are new or
+ * transferred in this year (not returning); the enrolled headline itself is
+ * the server's summary where it has one.
+ */
+export function stageCounts(enrollments: readonly EnrollmentLike[], pending: number): Record<Stage, number> & { joined: number } {
+  const out: Record<Stage, number> & { joined: number } = { pending, enrolled: 0, left: 0, finished: 0, noshow: 0, joined: 0 }
+  for (const e of enrollments) {
+    const stage = stageOf(e)
+    out[stage]++
+    if (stage === 'enrolled' && joinedAs(e) !== 'returning') out.joined++
+  }
   return out
 }
 

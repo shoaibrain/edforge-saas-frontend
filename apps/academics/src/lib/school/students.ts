@@ -77,7 +77,33 @@ export interface StudentLike {
 export type StatusGroup = 'active' | 'pending' | 'suspended' | 'left'
 export type StatusFilter = 'active_pending' | StatusGroup | 'all'
 
-export const STATUS_FILTERS: readonly StatusFilter[] = ['active_pending', 'active', 'pending', 'suspended', 'left', 'all']
+export const STATUS_FILTERS: readonly StatusFilter[] = ['active', 'pending', 'suspended', 'left', 'active_pending', 'all']
+
+/**
+ * The Students list's one headline (S3-04, L-15): the active students, as the
+ * phone list, the Academics tile and Bill students count them. Every other
+ * scope (pending, suspended, left, all on file) is a Status pill option.
+ */
+export const DEFAULT_STUDENT_STATUS = 'active' satisfies StatusFilter
+
+export interface StudentsListModel {
+  /** Active students: the figure every surface calls "N active". */
+  active: number
+  /** The scope the list shows. */
+  status: StatusFilter
+  /** Students in that scope, before the grade, check and search narrow it. */
+  inScope: number
+}
+
+export function studentsListModel(students: readonly { status?: string | null }[], status: StatusFilter = DEFAULT_STUDENT_STATUS): StudentsListModel {
+  let active = 0
+  let inScope = 0
+  for (const s of students) {
+    if (matchesStatus(s.status ?? '', 'active')) active++
+    if (matchesStatus(s.status ?? '', status)) inScope++
+  }
+  return { active, status, inScope }
+}
 
 const LEFT = new Set(['inactive', 'withdrawn', 'transferred', 'graduated'])
 
@@ -275,7 +301,7 @@ export function filterStudents<S extends StudentLike>(
   checksOf: (s: S) => readonly StudentCheck[],
   skip?: keyof StudentFilter,
 ): S[] {
-  const status = skip === 'status' ? 'all' : f.status ?? 'active_pending'
+  const status = skip === 'status' ? 'all' : f.status ?? DEFAULT_STUDENT_STATUS
   return students.filter((s) => {
     if (!matchesStatus(s.status, status)) return false
     if (skip !== 'query' && f.query && !matchesQuery(s, f.query) && !f.queryMatches?.has(s.studentId)) return false

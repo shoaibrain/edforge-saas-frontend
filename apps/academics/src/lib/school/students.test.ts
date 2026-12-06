@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_STUDENT_STATUS,
+  STATUS_FILTERS,
+  studentsListModel,
   ageOn,
   attendanceBand,
   checkCounts,
@@ -118,16 +121,18 @@ describe('checks and filters', () => {
     expect(checkCounts(list, checksOf)).toEqual({ low_attendance: 1, no_classroom: 1, duplicate: 0, no_phone: 2, test: 1 })
   })
   it('filters by status, grade, check and search; skip leaves one out', () => {
-    expect(filterStudents(list, {}, checksOf).map((x) => x.studentId)).toEqual(['a', 'b', 'c'])
+    // Active by default (S3-04); pending is a Status option.
+    expect(filterStudents(list, {}, checksOf).map((x) => x.studentId)).toEqual(['a', 'b'])
+    expect(filterStudents(list, { status: 'active_pending' }, checksOf).map((x) => x.studentId)).toEqual(['a', 'b', 'c'])
     expect(filterStudents(list, { status: 'left' }, checksOf).map((x) => x.studentId)).toEqual(['d'])
-    expect(filterStudents(list, { grade: '6', check: 'test' }, checksOf).map((x) => x.studentId)).toEqual(['c'])
-    expect(filterStudents(list, { grade: '6', check: 'test' }, checksOf, 'grade').map((x) => x.studentId)).toEqual(['c'])
-    expect(filterStudents(list, { grade: '3' }, checksOf, 'grade')).toHaveLength(3)
+    expect(filterStudents(list, { status: 'active_pending', grade: '6', check: 'test' }, checksOf).map((x) => x.studentId)).toEqual(['c'])
+    expect(filterStudents(list, { status: 'active_pending', grade: '6', check: 'test' }, checksOf, 'grade').map((x) => x.studentId)).toEqual(['c'])
+    expect(filterStudents(list, { grade: '3' }, checksOf, 'grade')).toHaveLength(2)
   })
   it('also shows students the server matched for the search (a guardian phone the list does not carry)', () => {
     expect(filterStudents(list, { query: '9841' }, checksOf)).toHaveLength(0)
     expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf).map((x) => x.studentId)).toEqual(['a'])
-    expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf, 'query')).toHaveLength(3)
+    expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf, 'query')).toHaveLength(2)
   })
   it('finds a student by guardian name or phone digits', () => {
     expect(matchesQuery(list[0], 'hari gur')).toBe(true)
@@ -236,5 +241,21 @@ describe('pageOfGroups (NET-4)', () => {
     expect(pageOfStudent(groups, 'a49')).toBe(1)
     expect(pageOfStudent(groups, 'b0')).toBe(2)
     expect(pageOfStudent(groups, 'nobody')).toBeNull()
+  })
+})
+
+describe('studentsListModel — one "N active" (S3-04, L-15)', () => {
+  const roster = [{ status: 'active' }, { status: 'active' }, { status: 'pending' }, { status: 'suspended' }, { status: 'withdrawn' }]
+
+  it('counts the active students as the headline, whatever the scope', () => {
+    expect(studentsListModel(roster)).toEqual({ active: 2, status: 'active', inScope: 2 })
+    expect(studentsListModel(roster, 'all')).toEqual({ active: 2, status: 'all', inScope: 5 })
+    expect(studentsListModel(roster, 'active_pending').inScope).toBe(3)
+  })
+
+  it('defaults to active; the other scopes are Status options', () => {
+    expect(DEFAULT_STUDENT_STATUS).toBe('active')
+    expect(STATUS_FILTERS[0]).toBe('active')
+    expect(STATUS_FILTERS).toEqual(expect.arrayContaining(['pending', 'suspended', 'left', 'active_pending', 'all']))
   })
 })

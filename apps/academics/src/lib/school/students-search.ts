@@ -16,7 +16,8 @@ export interface StudentsModuleSearch {
   grade?: string
   check?: StudentCheck
   group?: 'family'
-  status?: Exclude<StatusFilter, 'active_pending'>
+  /** Absent means the default scope, active (S3-04). */
+  status?: Exclude<StatusFilter, 'active'>
   sel?: string
   stage?: 'pending' | 'enrolled' | 'left' | 'finished' | 'noshow'
   year?: string
@@ -36,7 +37,7 @@ export function parseStudentsSearch(search: Record<string, unknown>): StudentsMo
     grade: opt(z.coerce.string().min(1).max(20), search.grade),
     check: opt(z.enum(STUDENT_CHECKS as unknown as [StudentCheck, ...StudentCheck[]]), search.check),
     group: opt(z.enum(['family']), search.group),
-    status: opt(z.enum(STATUS_FILTERS.filter((x) => x !== 'active_pending') as [Exclude<StatusFilter, 'active_pending'>, ...Exclude<StatusFilter, 'active_pending'>[]]), search.status),
+    status: opt(z.enum(STATUS_FILTERS.filter((x) => x !== 'active') as [Exclude<StatusFilter, 'active'>, ...Exclude<StatusFilter, 'active'>[]]), search.status),
     sel: opt(z.string().uuid(), search.sel),
     stage: opt(z.enum(['pending', 'enrolled', 'left', 'finished', 'noshow']), search.stage),
     year: opt(z.string().min(1).max(64), search.year),

@@ -5878,9 +5878,8 @@
         "left": "छोडेका",
         "all": "अभिलेख दर्तामा"
       },
-      "showingAll": "दर्तामा रहेको {{count}} अभिलेख देखाइँदै",
-      "showingAll_other": "दर्तामा रहेका सबै {{count}} अभिलेख देखाइँदै",
-      "showingSome": "दर्तामा रहेका {{total}} अभिलेखमध्ये {{shown}} देखाइँदै",
+      "showingScopeAll": "{{total}} {{scope}}",
+      "showingScope": "{{total}} {{scope}} मध्ये {{shown}} देखाइँदै",
       "loadingSome": "दर्तामा रहेका {{total}} अभिलेखमध्ये {{loaded}} लोड हुँदैछन्…",
       "recordsNote": "फिल्टरले विद्यार्थीका अभिलेख गन्छ, यो वर्षको भर्ना होइन",
       "showAll": "सबै देखाउनुहोस्",

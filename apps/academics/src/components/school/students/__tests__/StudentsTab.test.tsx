@@ -215,7 +215,7 @@ describe('StudentsTab hero', () => {
     await userEvent.click(screen.getByRole('button', { name: '1in no classroom' }))
     expect(search.check).toBe('no_classroom')
     view.rerender(<StudentsTab />)
-    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quick look at Aahil Ansari' })).toBeInTheDocument()
   })
 })
@@ -239,13 +239,14 @@ describe('StudentsTab list', () => {
     expect(within(pages).getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('groups by grade in school order, active and pending only by default', () => {
+  it('groups by grade in school order, active only by default (S3-04, L-15)', () => {
     render(<StudentsTab />)
     const heads = screen.getAllByRole('rowheader').map((h) => h.textContent)
-    expect(heads).toEqual(['ECD · 1 student', 'Grade 3 · 1 student', 'Grade 6 · 3 students', 'Grade 7 · 1 student', 'Grade 8 · 1 student'])
+    expect(heads).toEqual(['ECD · 1 student', 'Grade 3 · 1 student', 'Grade 6 · 2 students', 'Grade 7 · 1 student', 'Grade 8 · 1 student'])
   })
 
   it('shows flags, classrooms, siblings, attendance and status on a row', () => {
+    search = { status: 'active_pending' }
     render(<StudentsTab />)
     const priya = screen.getByRole('button', { name: 'Quick look at Priya Adhikari' }).closest('tr') as HTMLElement
     expect(within(priya).getByText('May be re-admitted')).toBeInTheDocument()
@@ -267,25 +268,28 @@ describe('StudentsTab list', () => {
     search = { group: 'family' }
     render(<StudentsTab />)
     const heads = screen.getAllByRole('rowheader').map((h) => h.textContent)
-    expect(heads).toEqual(['Gupta family · 2 students', 'Not linked to a family · 5 students'])
+    expect(heads).toEqual(['Gupta family · 2 students', 'Not linked to a family · 4 students'])
   })
 
   it('grade chips count with other filters, and search finds a guardian', async () => {
     render(<StudentsTab />)
     const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
-    expect(chips).toEqual(['7 active or pending', 'ECD 1', 'Grade 3 1', 'Grade 6 3', 'Grade 7 1', 'Grade 8 1'])
+    expect(chips).toEqual(['6 active', 'ECD 1', 'Grade 3 1', 'Grade 6 2', 'Grade 7 1', 'Grade 8 1'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan')
-    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
 
-  it('labels the list as records on file, apart from the enrolled count', () => {
+  it('labels the list by its scope, apart from the enrolled count: one active headline (S3-04)', () => {
     const view = render(<StudentsTab />)
-    expect(screen.getByText('Showing 7 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('6 active')).toBeInTheDocument()
     expect(screen.getByText(/Filters count student records, not this year's enrollments/)).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('7 active or pending')
+    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('6 active')
+    search = { status: 'active_pending' }
+    view.rerender(<StudentsTab />)
+    expect(screen.getByText('7 active or pending')).toBeInTheDocument()
     search = { status: 'all' }
     view.rerender(<StudentsTab />)
-    expect(screen.getByText('Showing all 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('8 on file')).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('8 on file')
   })
 
@@ -301,7 +305,7 @@ describe('StudentsTab list', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Export' }))
     const [csv, name] = downloadCsv.mock.calls[0] as [string, string]
     expect(name).toBe('students-2083.csv')
-    expect(csv.split('\n')).toHaveLength(8)
+    expect(csv.split('\n')).toHaveLength(7)
     expect(csv.split('\n')[0]).toBe('Student,Student ID,Grade,Status,Primary guardian,Relationship,"Attendance, this term"')
   })
 })
@@ -445,7 +449,7 @@ describe('StudentsTab search in the URL', () => {
     search = { q: 'mohan' }
     render(<StudentsTab />)
     expect(screen.getByRole('searchbox', { name: 'Search students' })).toHaveValue('mohan')
-    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
 
   it('writes the search to ?q= once typing settles, and Show all clears it', async () => {
@@ -506,7 +510,7 @@ describe('StudentsTab duplicates and logins', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), '9841')
     await waitFor(() => expect(searchTerms.at(-1)).toBe('9841'))
     expect(screen.getByRole('button', { name: 'Quick look at Chandan Gurung' })).toBeInTheDocument()
-    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
 })
 

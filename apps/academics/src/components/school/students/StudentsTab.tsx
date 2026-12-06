@@ -35,6 +35,8 @@ import {
   canReEnroll,
   checkCounts,
   filterStudents,
+  DEFAULT_STUDENT_STATUS,
+  studentsListModel,
   groupByFamily,
   groupByGrade,
   pageOfGroups,
@@ -118,7 +120,7 @@ export function StudentsTab() {
   const enabledGrades = useSchoolEnabledGradeOptions(schoolId)
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
 
-  const status: StatusFilter = search.status ?? 'active_pending'
+  const status: StatusFilter = search.status ?? DEFAULT_STUDENT_STATUS
   const setSearch = useCallback(
     (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
@@ -253,14 +255,17 @@ export function StudentsTab() {
       `students-${data.yearFileLabel ?? 'export'}.csv`,
     )
 
+  // One headline (S3-04, L-15): the scope's count, "272 active", not every record on file.
+  const scope = studentsListModel(students, status)
+  const scopeLabel = t(`school.students.allChip.${status}`)
   const listCount =
     data.total === null
       ? null
       : data.loading.roster
         ? t('school.students.loadingSome', { loaded: students.length, total: data.total })
-        : shown.length === data.total
-          ? t('school.students.showingAll', { count: data.total })
-          : t('school.students.showingSome', { shown: shown.length, total: data.total })
+        : shown.length === scope.inScope
+          ? t('school.students.showingScopeAll', { total: scope.inScope, scope: scopeLabel })
+          : t('school.students.showingScope', { shown: shown.length, total: scope.inScope, scope: scopeLabel })
 
   const marks = data.todayMarks
   const notMarked = marks ? Math.max(0, marks.total - marks.marked) : 0
@@ -340,7 +345,7 @@ export function StudentsTab() {
         />
         <Select
           value={status}
-          onChange={(v) => v && setSearch({ status: v === 'active_pending' ? undefined : (v as StudentsModuleSearch['status']) })}
+          onChange={(v) => v && setSearch({ status: v === DEFAULT_STUDENT_STATUS ? undefined : (v as StudentsModuleSearch['status']) })}
           aria-label={t('school.students.statusLabel')}
           options={STATUS_FILTERS.map((value) => ({ value, label: t(`school.students.status.${value}`) }))}
           className="w-48"
