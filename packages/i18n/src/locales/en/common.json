@@ -168,5 +168,14 @@
       "after": "Pick a date on or before {{date}}.",
       "before": "Pick a date on or after {{date}}."
     }
+  },
+  "pager": {
+    "range": "{{from}}–{{to}} of {{total}}",
+    "shown": "{{shown}} of {{total}}",
+    "rowsPerPage": "Rows per page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "nav": "Pages"
   }
 }
