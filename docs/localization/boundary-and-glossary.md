@@ -50,6 +50,8 @@ feature explicitly owns that workflow:
 | Dark            | Dark            | अँध्यारो        | Theme option                   |
 | English         | English         | अंग्रेजी        | Language option                |
 | Nepali          | Nepali          | नेपाली          | Language option                |
+| Not marked      | Not marked      | हाजिरी बाँकी     | A classroom's attendance state today, not "Not taken" (S3-02); a teacher's own "roll call not taken" keeps its words |
+| Taken           | Taken           | लिइयो           | Every student on the classroom's roster is marked |
 
 ## Nepal Pilot Terminology Rules
 

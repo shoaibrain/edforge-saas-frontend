@@ -92,13 +92,13 @@ describe('The attendance board on a phone', () => {
 
   it('lists open classrooms by grade with what is taken, from one overview read', () => {
     wrap()
-    expect(screen.getByText('1 of 3 classrooms taken')).toBeInTheDocument()
+    expect(screen.getByText('53 of 91 marked · 1 of 3 classrooms taken')).toBeInTheDocument()
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Class 5 A')).toBeInTheDocument()
     expect(within(five).getByText('Teacher One')).toBeInTheDocument()
     expect(within(five).getByText('41 of 41 marked')).toBeInTheDocument()
     expect(within(five).getByText('12 of 30 marked')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Grade 6' })).getByText('Not taken')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Grade 6' })).getByText('Not marked')).toBeInTheDocument()
     expect(screen.queryByText('Closed room')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Class 5 A/ })).toHaveAttribute('href', '/academics/classrooms/a?tab=progress&mode=attendance')
     expect(getSectionAttendanceByDate).not.toHaveBeenCalled()

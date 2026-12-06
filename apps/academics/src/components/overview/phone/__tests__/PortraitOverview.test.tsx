@@ -2,7 +2,7 @@
 /**
  * Academics on an upright phone (board A1): four tiles that open their
  * places, "Attendance by grade" with a share present over the students marked
- * and "Not taken" (never 0 %) for a grade with a section due and no marks,
+ * and "Not marked" (never 0 %) for a grade with a section due and no marks,
  * and the setup row that opens the account sheet. A figure not read yet
  * shows no zero.
  */
@@ -156,7 +156,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(within(curriculum).getByText('courses · 1 to check')).toBeInTheDocument()
   })
 
-  it('reads attendance by grade over the students marked, and "Not taken" where a grade has no marks', () => {
+  it('reads attendance by grade over the students marked, and "Not marked" where a grade has no marks', () => {
     render(<PortraitOverview />)
     const list = screen.getByRole('region', { name: 'Attendance by grade' })
     const rows = within(list).getAllByRole('listitem')
@@ -164,11 +164,11 @@ describe('Academics overview on an upright phone (A1)', () => {
       'Nursery: 95% present',
       // 25 of the 30 marked, not of the 70 enrolled.
       'Grade 6: 83% present',
-      'Grade 9: attendance not taken',
-      // Grade 10 has students but no classroom due today: no figure, not "Not taken".
+      'Grade 9: attendance not marked',
+      // Grade 10 has students but no classroom due today: no figure, not "Not marked".
     ])
     expect(within(list).queryByText('0%')).not.toBeInTheDocument()
-    expect(within(list).getAllByText('Not taken')).toHaveLength(1)
+    expect(within(list).getAllByText('Not marked')).toHaveLength(1)
   })
 
   it('golds a grade bar below the at-risk line, the same LOW_ATTENDANCE_THRESHOLD (S3-01)', () => {
@@ -204,11 +204,11 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(within(list).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Nursery: 95% present',
       'Grade 6: 83% present',
-      'Grade 9: attendance not taken',
+      'Grade 9: attendance not marked',
     ])
   })
 
-  it('without the summary’s count, a grade whose section has marks is not called "Not taken"', () => {
+  it('without the summary’s count, a grade whose section has marks is not called "Not marked"', () => {
     classes.current = { ...baseClasses, sections: READY.map((s) => (s.key === '9|A' ? { ...s, recorded: 20, today: 'taken' as const } : s)) }
     render(<PortraitOverview />)
     const list = screen.getByRole('region', { name: 'Attendance by grade' })
@@ -256,10 +256,10 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(screen.queryByText(/marked today/)).not.toBeInTheDocument()
   })
 
-  it('on a day the school is closed, lists no grade as not taken', () => {
+  it('on a day the school is closed, lists no grade as not marked', () => {
     classes.current = { ...baseClasses, schoolDay: false, byGrade: {}, sections: READY.map((s) => ({ ...s, recorded: 0, today: null })) }
     render(<PortraitOverview />)
-    expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not marked')).not.toBeInTheDocument()
     expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
   })
 

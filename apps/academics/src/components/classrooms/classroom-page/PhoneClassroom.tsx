@@ -23,6 +23,7 @@ import { classroomTitle } from '../../../lib/add-students'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { summarizeByBucket } from '../../attendance/attendanceStatus'
 import type { AttendanceStatus } from '../../../services/academics.service'
+import { classroomToday } from '../../../lib/school/attendance'
 import { ClosedClassroomBanner } from '../ClosedClassroomBanner'
 import { PushedClassroom } from './PushedClassroom'
 
@@ -92,11 +93,15 @@ function TodayGroup({ section, schoolId, onTake }: { section: SectionResponseDto
   const records = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: !!schoolId })
   const marked = records.data ?? []
   const present = summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present
+  // Taken only once every student on the roster is marked (S3-02); part way shows how far.
+  const day = classroomToday({ studentCount: section.currentEnrollment ?? 0, recordedCount: new Set(marked.map((r) => r.studentId)).size })
   const status = records.isLoading
     ? undefined
-    : marked.length === 0
-      ? { tone: 'warning' as const, label: t('classrooms.phone.notTaken') }
-      : { tone: 'success' as const, label: t('classrooms.phone.taken', { present: formatNumber(present), total: formatNumber(section.currentEnrollment) }) }
+    : day.state === 'taken'
+      ? { tone: 'success' as const, label: t('classrooms.phone.taken', { present: formatNumber(present), total: formatNumber(day.total) }) }
+      : day.state === 'in_progress'
+        ? { tone: 'warning' as const, label: t('classrooms.phone.ofMarked', { recorded: formatNumber(day.recorded), total: formatNumber(day.total) }) }
+        : { tone: 'warning' as const, label: t('classrooms.phone.notTaken') }
   return (
     <GroupedList header={t('classrooms.phone.todayGroup')}>
       <ListRow icon={ClipboardCheck} title={t('classrooms.progress.takeAttendance')} status={status} onPress={onTake} />

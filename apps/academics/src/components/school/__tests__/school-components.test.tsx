@@ -19,7 +19,7 @@ describe('Pulse', () => {
   it('renders a labelled band with its sections', () => {
     render(
       <PulseBand label="Where the school stands" head={<span>Year strip</span>}>
-        <PulseSection tone="blue" label="Attendance" value="3 of 7" unit="classrooms" caption="3 not taken" />
+        <PulseSection tone="blue" label="Attendance" value="3 of 7" unit="classrooms" caption="3 not marked" />
       </PulseBand>,
     )
     expect(screen.getByRole('region', { name: 'Where the school stands' })).toBeInTheDocument()
@@ -28,8 +28,8 @@ describe('Pulse', () => {
   })
 
   it('names its share bar for screen readers', () => {
-    render(<StackBar label="3 taken, 1 in progress, 3 not taken" parts={[{ value: 3, tone: 'done' }, { value: 1, tone: 'part' }, { value: 3, tone: 'rest' }]} />)
-    expect(screen.getByRole('img', { name: '3 taken, 1 in progress, 3 not taken' })).toBeInTheDocument()
+    render(<StackBar label="3 taken, 1 in progress, 3 not marked" parts={[{ value: 3, tone: 'done' }, { value: 1, tone: 'part' }, { value: 3, tone: 'rest' }]} />)
+    expect(screen.getByRole('img', { name: '3 taken, 1 in progress, 3 not marked' })).toBeInTheDocument()
   })
 
   it('a flag is a pressed toggle', () => {

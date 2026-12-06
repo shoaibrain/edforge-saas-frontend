@@ -198,8 +198,9 @@ export interface TodaySummary {
   off: number
 }
 
+/** One classroom count (S3-02, L-22): a classroom with nobody on its roster has nothing to take and is not counted. */
 export function todaySummary(rows: readonly ClassroomRow[]): TodaySummary {
-  const live = rows.filter((r) => r.isActive)
+  const live = rows.filter((r) => r.isActive && r.today.total > 0)
   const count = (state: ClassroomToday['state']) => live.filter((r) => r.today.state === state).length
   const off = count('off')
   return { expected: live.length - off, taken: count('taken'), inProgress: count('in_progress'), notTaken: count('not_taken'), off }

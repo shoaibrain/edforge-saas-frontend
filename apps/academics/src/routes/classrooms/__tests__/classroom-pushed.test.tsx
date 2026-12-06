@@ -129,6 +129,9 @@ function renderPage({ list = true, detail, records, recordedToday, presentToday,
 const primary = () => getPhoneChrome()?.primaryAction?.label
 const secondary = () => getPhoneChrome()?.secondaryAction?.label
 
+/** Every one of the 34 marked. */
+const ALL_PRESENT = Array.from({ length: 34 }, (_, i) => ({ studentId: `s${i}`, status: 'present' }))
+
 describe('the classroom held upright: titled by the class (D7, #777 QA 10)', () => {
   beforeEach(() => {
     search = {}
@@ -199,7 +202,7 @@ describe('"Take attendance" in the dock', () => {
   it('is the primary action when the person may take it and today has no marks', () => {
     renderPage({ detail: listed, records: [] })
     expect(primary()).toBe('Take attendance')
-    expect(screen.getByText('Not taken')).toBeInTheDocument()
+    expect(screen.getByText('Not marked')).toBeInTheDocument()
   })
 
   it('shows from the class list’s count before today’s marks are read', () => {
@@ -208,9 +211,14 @@ describe('"Take attendance" in the dock', () => {
   })
 
   it('is not offered once today is taken', () => {
-    renderPage({ detail: listed, records: [{ studentId: 'a', status: 'present' }] })
+    renderPage({ detail: listed, records: ALL_PRESENT })
     expect(primary()).toBeUndefined()
-    expect(screen.getByText('1 of 34 present')).toBeInTheDocument()
+    expect(screen.getByText('34 of 34 present')).toBeInTheDocument()
+  })
+
+  it('is still offered while only part of the class is marked: taken is every student (S3-02)', () => {
+    renderPage({ detail: listed, records: [{ studentId: 'a', status: 'present' }] })
+    expect(primary()).toBe('Take attendance')
   })
 
   it('says who attended from the class list’s overview before today’s marks are read (#1612 B5)', () => {
@@ -276,7 +284,7 @@ describe('"Enter marks" in the dock', () => {
   })
 
   it('takes the pill once attendance is taken, so the dock never shows a lone circle', () => {
-    renderPage({ detail: listed, records: [{ studentId: 's0', status: 'present' }], marks: { finals: [false, false] } })
+    renderPage({ detail: listed, records: ALL_PRESENT, marks: { finals: [false, false] } })
     expect(primary()).toBe('Enter marks')
     expect(secondary()).toBeUndefined()
   })

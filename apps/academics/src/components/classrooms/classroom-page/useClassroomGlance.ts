@@ -167,7 +167,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
-    taken: takenToday(marked, seed?.recorded),
+    taken: takenToday(marked, seed?.recorded, students ? students.length : section.currentEnrollment ?? undefined),
     attendanceFailed: records.isError,
     // The classroom's own marks once read; until then (or when they fail) the overview's count, when it has one.
     presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : seed && seed.recorded > 0 ? seed.present : undefined,

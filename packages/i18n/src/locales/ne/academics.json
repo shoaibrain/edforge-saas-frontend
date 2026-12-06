@@ -712,9 +712,9 @@
       "board": {
         "back": "हाजिरी",
         "listLabel": "कक्षाकोठाहरू",
-        "summary": "{{total}} मध्ये {{taken}} कक्षाकोठाको हाजिरी लिइयो",
+        "summary": "{{enrolled}} मध्ये {{marked}} को हाजिरी · {{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
         "marked": "{{total}} मध्ये {{recorded}} राखियो",
-        "notTaken": "लिइएको छैन",
+        "notTaken": "हाजिरी बाँकी",
         "noSchool": "विद्यालय पात्रोले यो दिन बिदा देखाउँछ।",
         "noGrade": "कक्षा नभएका",
         "monthly": "मासिक प्रतिवेदन"
@@ -1379,7 +1379,7 @@
       "riskBreakdown": "{{critical}} गम्भीर · {{warning}} चेतावनी",
       "below90Threshold": "९०% सीमाभन्दा कम",
       "region": "मुख्य मेट्रिक्स",
-      "notTakenYet": "अझै लिइएको छैन"
+      "notTakenYet": "हाजिरी लिन बाँकी"
     },
     "needsAttention": {
       "title": "ध्यान आवश्यक"
@@ -1577,7 +1577,7 @@
         "none": "आज कुनै कक्षाको हाजिरी अझै लिइएको छैन।",
         "noGrades": "विद्यार्थी भएका कक्षा अझै छैनन्।",
         "meter": "{{grade}}: {{rate}}% उपस्थित",
-        "notYetFor": "{{grade}}: हाजिरी लिइएको छैन",
+        "notYetFor": "{{grade}}: हाजिरी बाँकी",
         "notYet": "अझै छैन",
         "open": "हाजिरी खोल्नुहोस्"
       },
@@ -1609,7 +1609,7 @@
         "promoteWhere": "विद्यालय सेटिङमा"
       },
       "also": {
-        "attendanceNotTaken": "आजको हाजिरी · अझै लिइएको छैन",
+        "attendanceNotTaken": "आजको हाजिरी · अझै बाँकी",
         "title": "यो समयमा यो पनि",
         "footer": "कार्डहरू विद्यालय वर्ष अनुसार आउँछन्। सधैं चाहिने कार्ड पिन गर्न मिलाउनुहोस् थिच्नुहोस्।",
         "attendance": "आजको हाजिरी · {{rate}}% उपस्थित",
@@ -1670,10 +1670,10 @@
         "coursesToCheck_one": "विषय · {{value}} जाँच्नुपर्ने",
         "coursesToCheck_other": "विषय · {{value}} जाँच्नुपर्ने",
         "byGrade": "कक्षाअनुसार हाजिरी",
-        "notTaken": "लिइएको छैन",
+        "notTaken": "हाजिरी बाँकी",
         "rate": "{{value}}%",
         "gradeRate": "{{grade}}: {{rate}}% उपस्थित",
-        "gradeNotTaken": "{{grade}}: हाजिरी लिइएको छैन",
+        "gradeNotTaken": "{{grade}}: हाजिरी बाँकी",
         "setup": "शैक्षिक वर्ष, पिरियड, कक्षा र कोठा शैक्षिक › सेटअपमा मिलाइन्छन्",
         "unavailable": "उपलब्ध छैन"
       }
@@ -2927,7 +2927,7 @@
       "classGroup": "कक्षा",
       "progressGroup": "प्रगति",
       "progressSub": "यो महिनाको हाजिरी र यो त्रैमासिकका अङ्क",
-      "notTaken": "आज अझै हाजिरी लिइएको छैन",
+      "notTaken": "आज अझै हाजिरी बाँकी",
       "taken": "लिइयो · {{total}} मध्ये {{present}} उपस्थित",
       "search": "नाम वा विद्यार्थी नम्बरले खोज्नुहोस्",
       "studentsCount": "{{value}} विद्यार्थी",
@@ -2942,7 +2942,7 @@
       "listSearch": "कक्षा वा शिक्षकको नामले खोज्नुहोस्",
       "noMatch": "कुनै कक्षाकोठा मिलेन। खोज वा फिल्टर हटाउनुहोस्।",
       "ofMarked": "{{total}} मध्ये {{recorded}}",
-      "notTakenShort": "लिइएको छैन",
+      "notTakenShort": "हाजिरी बाँकी",
       "gradeFilter": "कक्षा",
       "allGrades": "सबै कक्षा"
     },
@@ -3373,7 +3373,7 @@
       "presentOf": "{{total}} मध्ये {{present}} उपस्थित",
       "missingToday": "आज अनुपस्थित, ढिला वा आधा दिन: {{count}}",
       "showMissing": "को छैन हेर्नुहोस्",
-      "notTakenYet": "अहिलेसम्म लिइएको छैन",
+      "notTakenYet": "हाजिरी लिन बाँकी",
       "todayNotTaken": "यो कक्षाकोठाको आजको हाजिरी",
       "takeAttendance": "हाजिरी लिनुहोस्",
       "lowAttendance": "पछिल्ला ३० दिनमा विद्यालयको {{pct}}% हाजिरी रेखाभन्दा कम",
@@ -3426,7 +3426,7 @@
         "late": "ढिला",
         "partial": "आधा दिन",
         "excused": "बिदा स्वीकृत",
-        "none": "लिइएको छैन"
+        "none": "हाजिरी बाँकी"
       },
       "aria": {
         "attendance": "हाजिरी {{rate}} प्रतिशत",
@@ -3697,7 +3697,7 @@
       "noAssessmentsTitle": "यो त्रैमासिकमा अहिलेसम्म कुनै मूल्याङ्कन छैन",
       "noAssessmentsBody": "अंक राख्न सुरु गर्न मूल्याङ्कन थप्नुहोस्। अंक दिइने कक्षाकार्यले आफ्नै स्तम्भ थप्छ।",
       "ribbon": {
-        "notTaken": "अहिलेसम्म लिइएको छैन",
+        "notTaken": "हाजिरी लिन बाँकी",
         "todayLabel": "यो कक्षाकोठाको आजको हाजिरी",
         "absentToday": "आज अनुपस्थित, ढिला वा आधा दिन",
         "blanks": "{{count}} खाली अंक",
@@ -3721,10 +3721,10 @@
         "under_other": "{{count}} जना {{pct}}% रेखाभन्दा कम",
         "tenDays": "यो कक्षाकोठा, पछिल्ला दस विद्यालय दिन",
         "takenOf": "{{total}} मध्ये {{taken}} दिन लिइयो",
-        "notTaken": "लिइएको छैन",
+        "notTaken": "हाजिरी बाँकी",
         "today": "आज",
         "stripNote": "प्रत्येक दिनले यो कक्षाकोठामा को उपस्थित भए देखाउँछ। सुनौलो रङ {{pct}}% रेखाभन्दा कम हो। हाजिरी लिन वा सच्याउन दिन छान्नुहोस्।",
-        "noCalendar": "विद्यालय पात्रोमा अहिलेसम्म दिनहरू राखिएका छैनन्, त्यसैले सप्ताहान्त हटाइएको छ र बिदाहरू नलिइएको जस्तो देखिन सक्छ।",
+        "noCalendar": "विद्यालय पात्रोमा अहिलेसम्म दिनहरू राखिएका छैनन्, त्यसैले सप्ताहान्त हटाइएको छ र बिदाहरू हाजिरी बाँकी जस्तो देखिन सक्छन्।",
         "atSchool30": "विद्यालयमा, ३० दिन",
         "underLineSr": "हाजिरी रेखाभन्दा कम",
         "openDay": "{{date}} को हाजिरी लिनुहोस्"
@@ -3785,7 +3785,7 @@
         "excused": "छुट दिइएको",
         "remote": "टाढाबाट",
         "halfDay": "आधा दिन",
-        "notTaken": "लिइएको छैन"
+        "notTaken": "हाजिरी बाँकी"
       },
       "roll": {
         "correctTitle": "हाजिरी सच्याउनुहोस् · {{date}}",
@@ -4166,7 +4166,7 @@
       "notSchoolDay": "विद्यालय पात्रो अनुसार आज विद्यालय दिन होइन।",
       "allClear": "आज यहाँ गर्नुपर्ने केही छैन।",
       "todo": {
-        "attendance": "आजको हाजिरी लिइएको छैन",
+        "attendance": "आजको हाजिरी बाँकी",
         "attendanceDetail": "यो कक्षाकोठामा {{count}} विद्यार्थी",
         "attendanceDetail_other": "यो कक्षाकोठामा {{count}} विद्यार्थी",
         "blanks": "{{count}} खाली अंक भर्न बाँकी",
@@ -4217,7 +4217,7 @@
       "class": "कक्षा",
       "progress": "प्रगति",
       "attendance": "हाजिरी",
-      "notTaken": "लिइएको छैन",
+      "notTaken": "हाजिरी बाँकी",
       "present": "{{total}} मध्ये {{present}} उपस्थित",
       "period": "{{subject}} घण्टी",
       "periodPlain": "घण्टी",
@@ -4522,7 +4522,7 @@
       "taken": "लिइयो",
       "inProgress": "{{total}} मध्ये {{recorded}} चिन्ह लगाइयो",
       "off": "आज कक्षा छैन",
-      "notTaken": "लिइएको छैन"
+      "notTaken": "हाजिरी बाँकी"
     },
     "seats": {
       "aria": "{{max}} मध्ये {{n}} सिट भरिएको",
@@ -4549,7 +4549,7 @@
       "today": "आज",
       "taken": "लिइयो",
       "inProgressKey": "चलिरहेको",
-      "notTaken": "लिइएको छैन",
+      "notTaken": "हाजिरी बाँकी",
       "off": "आज कक्षा छैन",
       "seats": "सिट",
       "filling": "भरिँदै",
@@ -4631,14 +4631,14 @@
         "attendance": "हाजिरी · आज",
         "ofExpected": "{{expected}} मध्ये {{taken}}",
         "attendanceUnit": "आज अपेक्षित कक्षाकोठाले हाजिरी लिए",
-        "notTaken": "{{count}} ले लिएको छैन",
-        "notTaken_other": "{{count}} ले लिएका छैनन्",
+        "notTaken": "{{count}} को हाजिरी बाँकी",
+        "notTaken_other": "{{count}} को हाजिरी बाँकी",
         "inProgress": "{{count}} चलिरहेको",
         "inProgress_other": "{{count}} चलिरहेका",
         "off": "{{count}} को आज कक्षा छैन",
         "off_other": "{{count}} को आज कक्षा छैन",
         "openAttendance": "हाजिरी खोल्नुहोस् →",
-        "attendanceBar": "{{taken}} लिइयो, {{part}} चलिरहेको, {{none}} लिइएको छैन",
+        "attendanceBar": "{{taken}} लिइयो, {{part}} चलिरहेको, {{none}} बाँकी",
         "noSchool": "आज विद्यालय छैन",
         "noSchoolCaption": "विद्यालय पात्रोमा बिदा वा सप्ताहान्त।",
         "classrooms": "कक्षाकोठा",
@@ -5111,7 +5111,7 @@
       "policyExcusedAbsent": "गणना हाजिरी नीति अनुसार: ढिलो उपस्थित, छुट अनुपस्थित",
       "taken": "आज लिइयो",
       "expected": "आज अपेक्षित कक्षाकोठा",
-      "notTakenFirst": "नलिइएका पहिले ↓",
+      "notTakenFirst": "हाजिरी बाँकी भएका पहिले ↓",
       "atSchool": "हालसम्म विद्यालयमा",
       "marked": "{{total}} मध्ये {{marked}} विद्यार्थीको हाजिरी",
       "absentNoReason": "{{count}} अनुपस्थित, कारण छैन",
@@ -5132,7 +5132,7 @@
         "teacher": "शिक्षक अनुसार"
       },
       "status": {
-        "not_taken": "लिइएको छैन",
+        "not_taken": "हाजिरी बाँकी",
         "in_progress": "चलिरहेको",
         "taken": "लिइयो",
         "off": "कक्षा छैन"
@@ -5164,7 +5164,7 @@
       "retry": "फेरि प्रयास गर्नुहोस्",
       "through": "सम्म गणना",
       "toCheck": "पठाउनुअघि जाँच्नुहोस्",
-      "missingClassroomDays": "कक्षाको हाजिरी नलिइएका विद्यालय दिन: {{count}}",
+      "missingClassroomDays": "कक्षाको हाजिरी बाँकी रहेका विद्यालय दिन: {{count}}",
       "reportingIdMissing": "प्रतिवेदन परिचय नम्बर नभएका विद्यार्थी: {{count}}",
       "reportingGradeUnmapped": "प्रतिवेदन कक्षा नमिलेका विद्यार्थी: {{count}}",
       "back": "हाजिरीमा फर्कनुहोस्",
@@ -7035,7 +7035,7 @@
       "list": "कक्षाहरू",
       "title": "कक्षाहरू",
       "attendance": "हाजिरी",
-      "notTaken": "लिइएको छैन",
+      "notTaken": "हाजिरी बाँकी",
       "taken": "लिइयो",
       "present": "{{value}} उपस्थित",
       "grade": "कक्षा",
@@ -7043,7 +7043,7 @@
       "today": "आज",
       "restOfWeek": "यो हप्ताका बाँकी दिन",
       "needs": "बाँकी काम",
-      "attendanceNotTaken": "हाजिरी लिइएको छैन",
+      "attendanceNotTaken": "हाजिरी बाँकी",
       "notMarkedYet": "हाजिरी लिन बाँकी",
       "markedToday_one": "आज हाजिरी लिइयो · {{value}} कक्षा",
       "markedToday_other": "आज हाजिरी लिइयो · {{value}} कक्षा",

@@ -32,6 +32,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { downloadCsv, gradesLabel } from '../../../lib/school/classrooms'
+import { classroomsToday, isTaken } from '../../../lib/school/attendance'
 import { useAttendanceOverview, useCalendarDate } from '../../../hooks/useAttendance'
 import { flattenSectionPages, useSections } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
@@ -104,7 +105,7 @@ export function PhoneAttendanceBoard() {
           grade: grades[0] ?? '',
           recorded,
           total,
-          taken: total > 0 && recorded >= total,
+          taken: isTaken({ studentCount: total, recordedCount: recorded, isComplete: c?.isComplete }),
         }
       })
   }, [sectionsQuery.data, coursesQuery.data, overview.data])
@@ -120,7 +121,7 @@ export function PhoneAttendanceBoard() {
   const loading = years.isLoading || sectionsQuery.isLoading || (!!yearId && overview.isLoading && !overview.data)
   if (!years.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
-  const taken = rows.filter((r) => r.taken).length
+  const counts = classroomsToday(rows.map((r) => ({ studentCount: r.total, recordedCount: r.recorded, isComplete: r.taken })))
   const dateText = formatSchoolDate(day, 'weekday', { calendar, language })
   const n = (v: number) => formatNumber(v)
 
@@ -148,8 +149,10 @@ export function PhoneAttendanceBoard() {
             {day === today ? t('attendance.phone.day.today', { date: dateText }) : dateText}
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
-          {!loading && !noSchool && rows.length > 0 && (
-            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('attendance.phone.board.summary', { taken: n(taken), total: n(rows.length) })}</p>
+          {!loading && !noSchool && counts.classrooms > 0 && (
+            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+              {t('attendance.phone.board.summary', { marked: n(counts.marked), enrolled: n(counts.enrolled), taken: n(counts.classroomsTaken), total: n(counts.classrooms) })}
+            </p>
           )}
         </div>
         <MoreMenu

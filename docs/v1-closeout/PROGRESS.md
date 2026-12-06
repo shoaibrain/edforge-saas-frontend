@@ -53,4 +53,5 @@ ticket's commit fills it in.
 | S2-16 | #841 | 0881d19 | done |
 | S2-17 | #842 | 6fa9436 | done |
 | S2-18 | #843 | 4688ab7 | done |
-| S3-01 | #844 | this commit | done (Home count stays 30 days: terms would cost /home +1 over budget; asked on #844) |
+| S3-01 | #844 | 4e39b00 | done (Home count stays 30 days: terms would cost /home +1 over budget; asked on #844) |
+| S3-02 | #845 | this commit | done |

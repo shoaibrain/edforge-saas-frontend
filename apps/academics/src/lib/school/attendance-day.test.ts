@@ -37,7 +37,7 @@ describe('ratesByGrade', () => {
 describe('groupTiles', () => {
   const r = (id: string, state: 'taken' | 'not_taken' | 'in_progress', grades: string[], teacherName: string) => ({ id, isActive: true, grades, teacherName, today: { state, recorded: 0, total: 1 } }) as unknown as ClassroomRow
   const rows = [r('a', 'taken', ['5'], 'Sunita'), r('b', 'not_taken', ['4'], 'Kishor'), r('c', 'in_progress', ['9', '10'], 'Ramesh')]
-  it('puts not taken first by status', () => {
+  it('puts not marked first by status', () => {
     expect(groupTiles(rows, 'status', sortGradeCodes).map((g) => g.key)).toEqual(['not_taken', 'in_progress', 'taken'])
   })
   it('groups by grade with a two-grade classroom in both', () => {

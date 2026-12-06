@@ -6,6 +6,7 @@
  */
 import { DAY_IDS, type DayId, type Meeting } from './classroom-rules'
 import { classRate, pickTerm, periodId, sortPeriods, type ProgressPeriod } from './progress'
+import { isTaken } from './school/attendance'
 
 // ---------------------------------------------------------------------------
 // First frame (spike SH-5)
@@ -37,11 +38,20 @@ export function findCached<T>(lists: ReadonlyArray<readonly [unknown, unknown]>,
 // The dock's actions (§4.2: the pushed row)
 // ---------------------------------------------------------------------------
 
-/** Today's state for the classroom: marked (true), not marked (false), not known yet (null). */
-export function takenToday(records: readonly unknown[] | undefined, seededRecorded: number | null | undefined): boolean | null {
-  if (records) return records.length > 0
-  if (typeof seededRecorded === 'number') return seededRecorded > 0
-  return null
+/**
+ * Today's state for the classroom: taken (true), not yet (false), not known
+ * yet (null). Taken is every student on the roster marked (S3-02, one rule
+ * with classroomToday); while the roster size is unknown, any mark counts.
+ */
+export function takenToday(
+  records: ReadonlyArray<{ studentId?: string }> | undefined,
+  seededRecorded: number | null | undefined,
+  enrolled?: number,
+): boolean | null {
+  const recorded = records ? new Set(records.map((r, i) => r.studentId ?? i)).size : typeof seededRecorded === 'number' ? seededRecorded : null
+  if (recorded === null) return null
+  if (enrolled === undefined) return recorded > 0
+  return isTaken({ studentCount: enrolled, recordedCount: recorded })
 }
 
 /**

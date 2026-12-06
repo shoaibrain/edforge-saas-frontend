@@ -142,7 +142,7 @@ describe('ClassroomsTab hero', () => {
     render(<ClassroomsTab />)
     const hero = screen.getByRole('region', { name: "Where the school's classrooms stand" })
     expect(within(hero).getByText('2 of 4')).toBeInTheDocument()
-    expect(within(hero).getByText('1 not taken · 1 in progress')).toBeInTheDocument()
+    expect(within(hero).getByText('1 not marked · 1 in progress')).toBeInTheDocument()
     expect(within(hero).getByText('3 of 4')).toBeInTheDocument()
     expect(within(hero).getByText('53%')).toBeInTheDocument()
     expect(within(hero).getByText('of 120 seats filled')).toBeInTheDocument()

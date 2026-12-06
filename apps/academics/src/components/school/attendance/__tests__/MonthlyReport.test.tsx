@@ -99,7 +99,7 @@ describe('MonthlyReport', () => {
   it('lists what to check: missing registers, reporting IDs and unmapped grades', async () => {
     wrap()
     const list = await screen.findByRole('list', { name: 'To check before you send it' })
-    expect(within(list).getByText('School days with a classroom register not taken: 2')).toBeInTheDocument()
+    expect(within(list).getByText('School days with a classroom register not marked: 2')).toBeInTheDocument()
     expect(within(list).getByText('No reporting ID: 1 students')).toBeInTheDocument()
   })
 

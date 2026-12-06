@@ -59,7 +59,7 @@ describe('OverviewTab', () => {
     const user = userEvent.setup()
     render(<OverviewTab section={section} />)
     expect(screen.getByText(/Period 2 · Room not set/)).toBeInTheDocument()
-    expect(screen.getByText('Attendance not taken today')).toBeInTheDocument()
+    expect(screen.getByText('Attendance not marked today')).toBeInTheDocument()
     expect(screen.getByText('3 blank marks to fill in')).toBeInTheDocument()
     expect(screen.getByText("Students not in ECD program's grades: 2.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Take attendance' }))

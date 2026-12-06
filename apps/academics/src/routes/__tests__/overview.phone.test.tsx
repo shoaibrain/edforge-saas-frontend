@@ -1,7 +1,7 @@
 /**
  * Academics on a phone on its side (T3, T3b, #717 B5): the year strip and the
  * phase card first (teaching: attendance by grade, the lowest named, a grade
- * not taken yet says so), the sections, and the Arrange screen with its
+ * not marked yet says so), the sections, and the Arrange screen with its
  * toggle. Upright the overview is the tiles (A1, PortraitOverview.test).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,7 +80,7 @@ afterEach(() => {
 })
 
 describe('Academics on a phone on its side (T3)', () => {
-  it('leads with attendance by grade, names the lowest, and says when a grade is not taken yet', async () => {
+  it('leads with attendance by grade, names the lowest, and says when a grade is not marked yet', async () => {
     renderAs()
     // The shell's root header draws the title as the h1 (#756 §5); the frame publishes it.
     await waitFor(() => expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Academics' }))

@@ -712,9 +712,9 @@
       "board": {
         "back": "Attendance",
         "listLabel": "Classrooms",
-        "summary": "{{taken}} of {{total}} classrooms taken",
+        "summary": "{{marked}} of {{enrolled}} marked · {{taken}} of {{total}} classrooms taken",
         "marked": "{{recorded}} of {{total}} marked",
-        "notTaken": "Not taken",
+        "notTaken": "Not marked",
         "noSchool": "The school calendar marks this day off.",
         "noGrade": "No grade",
         "monthly": "Monthly report"
@@ -1379,7 +1379,7 @@
       "riskBreakdown": "{{critical}} critical · {{warning}} warning",
       "below90Threshold": "below 90% threshold",
       "region": "Key metrics",
-      "notTakenYet": "Not taken yet"
+      "notTakenYet": "Not marked yet"
     },
     "needsAttention": {
       "title": "Needs Attention"
@@ -1577,7 +1577,7 @@
         "none": "No grade has attendance taken yet today.",
         "noGrades": "No grades with students yet.",
         "meter": "{{grade}}: {{rate}}% present",
-        "notYetFor": "{{grade}}: not taken yet",
+        "notYetFor": "{{grade}}: not marked yet",
         "notYet": "Not yet",
         "open": "Open attendance"
       },
@@ -1609,7 +1609,7 @@
         "promoteWhere": "In school settings"
       },
       "also": {
-        "attendanceNotTaken": "Attendance today · not taken yet",
+        "attendanceNotTaken": "Attendance today · not marked yet",
         "title": "Also this time of year",
         "footer": "Cards follow the school year. Tap Edit to pin the ones you always want.",
         "attendance": "Attendance today · {{rate}}% present",
@@ -1670,10 +1670,10 @@
         "coursesToCheck_one": "course · {{value}} to check",
         "coursesToCheck_other": "courses · {{value}} to check",
         "byGrade": "Attendance by grade",
-        "notTaken": "Not taken",
+        "notTaken": "Not marked",
         "rate": "{{value}}%",
         "gradeRate": "{{grade}}: {{rate}}% present",
-        "gradeNotTaken": "{{grade}}: attendance not taken",
+        "gradeNotTaken": "{{grade}}: attendance not marked",
         "setup": "School year, periods, grades and rooms are set up in Academics › Setup",
         "unavailable": "Not available"
       }
@@ -2927,7 +2927,7 @@
       "classGroup": "Class",
       "progressGroup": "Progress",
       "progressSub": "Attendance this month and marks this term",
-      "notTaken": "Not taken yet today",
+      "notTaken": "Not marked yet today",
       "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
       "studentsCount": "{{value}} students",
@@ -2942,7 +2942,7 @@
       "listSearch": "Search by class or teacher",
       "noMatch": "No classroom matches. Clear the search or the filter.",
       "ofMarked": "{{recorded}} of {{total}}",
-      "notTakenShort": "Not taken",
+      "notTakenShort": "Not marked",
       "gradeFilter": "Grade",
       "allGrades": "All grades"
     },
@@ -3373,7 +3373,7 @@
       "presentOf": "{{present}} of {{total}} here",
       "missingToday": "Absent, late or part day today: {{count}}",
       "showMissing": "Show who is missing",
-      "notTakenYet": "Not taken yet",
+      "notTakenYet": "Not marked yet",
       "todayNotTaken": "Today's attendance for this classroom",
       "takeAttendance": "Take attendance",
       "lowAttendance": "Under the school's {{pct}}% attendance line, last 30 days",
@@ -3426,7 +3426,7 @@
         "late": "Late",
         "partial": "Part day",
         "excused": "Excused",
-        "none": "Not taken"
+        "none": "Not marked"
       },
       "aria": {
         "attendance": "attendance {{rate}} percent",
@@ -3697,7 +3697,7 @@
       "noAssessmentsTitle": "No assessments this term yet",
       "noAssessmentsBody": "Add an assessment to start recording marks. Marked classwork adds its own column.",
       "ribbon": {
-        "notTaken": "Not taken yet",
+        "notTaken": "Not marked yet",
         "todayLabel": "Today's attendance for this classroom",
         "absentToday": "Absent, tardy or part day today",
         "blanks": "{{count}} blank mark",
@@ -3721,10 +3721,10 @@
         "under_other": "{{count}} under the {{pct}}% line",
         "tenDays": "This classroom, last ten school days",
         "takenOf": "Taken on {{taken}} of {{total}}",
-        "notTaken": "not taken",
+        "notTaken": "not marked",
         "today": "today",
         "stripNote": "Each day shows who attended this classroom. Gold is under the {{pct}}% line. Select a day to take or correct it.",
-        "noCalendar": "The school calendar has no days set yet, so weekends are left out and holidays may show as not taken.",
+        "noCalendar": "The school calendar has no days set yet, so weekends are left out and holidays may show as not marked.",
         "atSchool30": "At school, 30 days",
         "underLineSr": "under the attendance line",
         "openDay": "Take attendance for {{date}}"
@@ -3785,7 +3785,7 @@
         "excused": "Excused",
         "remote": "Remote",
         "halfDay": "Half day",
-        "notTaken": "Not taken"
+        "notTaken": "Not marked"
       },
       "roll": {
         "correctTitle": "Correct attendance · {{date}}",
@@ -4166,7 +4166,7 @@
       "notSchoolDay": "Not a school day by the school calendar.",
       "allClear": "Nothing needs doing here today.",
       "todo": {
-        "attendance": "Attendance not taken today",
+        "attendance": "Attendance not marked today",
         "attendanceDetail": "{{count}} student in this classroom",
         "attendanceDetail_other": "{{count}} students in this classroom",
         "blanks": "{{count}} blank mark to fill in",
@@ -4217,7 +4217,7 @@
       "class": "Class",
       "progress": "Progress",
       "attendance": "Attendance",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "present": "{{present}} of {{total}} present",
       "period": "{{subject}} period",
       "periodPlain": "Period",
@@ -4522,7 +4522,7 @@
       "taken": "Taken",
       "inProgress": "{{recorded}} of {{total}} marked",
       "off": "No class today",
-      "notTaken": "Not taken"
+      "notTaken": "Not marked"
     },
     "seats": {
       "aria": "{{n}} of {{max}} seats filled",
@@ -4549,7 +4549,7 @@
       "today": "Today",
       "taken": "Taken",
       "inProgressKey": "In progress",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "off": "No class today",
       "seats": "Seats",
       "filling": "Filling",
@@ -4631,14 +4631,14 @@
         "attendance": "Attendance · today",
         "ofExpected": "{{taken}} of {{expected}}",
         "attendanceUnit": "classrooms expected today have taken it",
-        "notTaken": "{{count}} not taken",
-        "notTaken_other": "{{count}} not taken",
+        "notTaken": "{{count}} not marked",
+        "notTaken_other": "{{count}} not marked",
         "inProgress": "{{count}} in progress",
         "inProgress_other": "{{count}} in progress",
         "off": "{{count}} doesn't meet today",
         "off_other": "{{count}} don't meet today",
         "openAttendance": "Open Attendance →",
-        "attendanceBar": "{{taken}} taken, {{part}} in progress, {{none}} not taken",
+        "attendanceBar": "{{taken}} taken, {{part}} in progress, {{none}} not marked",
         "noSchool": "No school today",
         "noSchoolCaption": "A weekend or holiday on the school calendar.",
         "classrooms": "Classrooms",
@@ -5111,7 +5111,7 @@
       "policyExcusedAbsent": "Counts follow the attendance policy: tardy is present, excused is absent",
       "taken": "Taken today",
       "expected": "classrooms expected today",
-      "notTakenFirst": "Not taken first ↓",
+      "notTakenFirst": "Not marked first ↓",
       "atSchool": "At school so far",
       "marked": "{{marked}} of {{total}} students marked",
       "absentNoReason": "{{count}} absent, no reason yet",
@@ -5132,7 +5132,7 @@
         "teacher": "By teacher"
       },
       "status": {
-        "not_taken": "Not taken",
+        "not_taken": "Not marked",
         "in_progress": "In progress",
         "taken": "Taken",
         "off": "No class"
@@ -5164,7 +5164,7 @@
       "retry": "Try again",
       "through": "Counted through",
       "toCheck": "To check before you send it",
-      "missingClassroomDays": "School days with a classroom register not taken: {{count}}",
+      "missingClassroomDays": "School days with a classroom register not marked: {{count}}",
       "reportingIdMissing": "No reporting ID: {{count}} students",
       "reportingGradeUnmapped": "Grades with no reporting grade: {{count}} students",
       "back": "Back to attendance",
@@ -7035,7 +7035,7 @@
       "list": "classes",
       "title": "Classes",
       "attendance": "Attendance",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "taken": "Taken",
       "present": "{{value}} present",
       "grade": "Grade",
@@ -7043,7 +7043,7 @@
       "today": "Today",
       "restOfWeek": "Rest of the week",
       "needs": "Needs",
-      "attendanceNotTaken": "Attendance not taken",
+      "attendanceNotTaken": "Attendance not marked",
       "notMarkedYet": "Not marked yet",
       "markedToday_one": "Marked today · {{value}} class",
       "markedToday_other": "Marked today · {{value}} classes",
