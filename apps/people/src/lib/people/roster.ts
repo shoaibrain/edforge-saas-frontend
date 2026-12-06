@@ -149,6 +149,29 @@ export interface RosterInput {
   accounts?: ReadonlyMap<string, AccountInfo>
 }
 
+/**
+ * One person's roster row (W2-E3 part 2, S3-19): the roster's own row when
+ * the person is on it, else a row built from their record, with the leave
+ * known for them (their own leave read, when the screen has it, and the
+ * roster's), so a person off the roster still shows today's leave.
+ */
+export function personRow(
+  rows: readonly PersonRow[],
+  staff: StaffResponseDto,
+  ctx: { schoolId: string | null | undefined; today: string; leaves?: readonly LeaveRequestResponseDto[]; ownLeave?: readonly LeaveRequestResponseDto[] },
+): PersonRow {
+  const onRoster = rows.find((r) => r.id === staff.staffId)
+  if (onRoster) return onRoster
+  return buildRoster({ staff: [staff], schoolId: ctx.schoolId ?? staff.primarySchoolId, leaves: personLeave(staff.staffId, ctx.ownLeave, ctx.leaves), today: ctx.today })[0]
+}
+
+/** A person's leave: their own leave read first, then any of theirs the school's read holds, once each. */
+export function personLeave(staffId: string, own: readonly LeaveRequestResponseDto[] | undefined, school: readonly LeaveRequestResponseDto[] | undefined): LeaveRequestResponseDto[] {
+  const byId = new Map((own ?? []).map((l) => [l.leaveId, l]))
+  for (const l of school ?? []) if (l.staffId === staffId && !byId.has(l.leaveId)) byId.set(l.leaveId, l)
+  return [...byId.values()]
+}
+
 export function buildRoster(input: RosterInput): PersonRow[] {
   const leavesBy = new Map<string, LeaveRequestResponseDto[]>()
   for (const l of input.leaves ?? []) leavesBy.set(l.staffId, [...(leavesBy.get(l.staffId) ?? []), l])

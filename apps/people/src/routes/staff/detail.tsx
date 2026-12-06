@@ -73,7 +73,7 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, buildRoster, isWaiting, jobKey, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
@@ -1109,11 +1109,7 @@ function DesktopStaffDetail() {
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const schoolDays = useSchoolDays(schoolId)
     const ownLeave = useStaffLeaveRequests(staffId).data
-    const leaveRequests = useMemo(() => {
-        const byId = new Map((ownLeave ?? []).map((l) => [l.leaveId, l]))
-        for (const l of roster.leaves) if (l.staffId === staffId && !byId.has(l.leaveId)) byId.set(l.leaveId, l)
-        return [...byId.values()]
-    }, [ownLeave, roster.leaves, staffId])
+    const leaveRequests = useMemo(() => personLeave(staffId, ownLeave, roster.leaves), [ownLeave, roster.leaves, staffId])
     const isLead = useIsSchoolLead(schoolId)
     const audit = usePeopleAudit(schoolId, isLead).data ?? []
 
@@ -1186,9 +1182,7 @@ function DesktopStaffDetail() {
         )
     }
 
-    const row: PersonRow =
-        roster.rows.find((r) => r.id === staff.staffId) ??
-        buildRoster({ staff: [staff], schoolId: schoolId ?? staff.primarySchoolId, leaves: leaveRequests, today: roster.today })[0]
+    const row: PersonRow = personRow(roster.rows, staff, { schoolId, today: roster.today, leaves: leaveRequests })
     const openGiveLogin = isTenantAdmin && canGiveLogin(staff) ? () => setIsGiveLoginOpen(true) : undefined
     const repair = isTenantAdmin && assignments ? primaryRepair(staff, assignments, roster.today) : null
     const onFact = (fact: keyof Readiness) => {

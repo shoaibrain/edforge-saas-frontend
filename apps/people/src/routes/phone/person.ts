@@ -6,7 +6,7 @@ import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffDetail } from '../../hooks'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
-import { buildRoster, leaveTypeKey, type PersonRow } from '../../lib/people'
+import { leaveTypeKey, personRow, type PersonRow } from '../../lib/people'
 
 export function usePerson(staffId: string) {
   const schoolId = useActiveSchoolId()
@@ -14,8 +14,8 @@ export function usePerson(staffId: string) {
   const roster = usePeopleRoster(schoolId)
   const staff = detail.data
   const row: PersonRow | undefined = useMemo(
-    () => (staff ? roster.rows.find((r) => r.id === staff.staffId) ?? buildRoster({ staff: [staff], schoolId: schoolId ?? staff.primarySchoolId, today: roster.today })[0] : undefined),
-    [staff, roster.rows, roster.today, schoolId],
+    () => (staff ? personRow(roster.rows, staff, { schoolId, today: roster.today, leaves: roster.leaves }) : undefined),
+    [staff, roster.rows, roster.today, roster.leaves, schoolId],
   )
   return { schoolId, staff, row, roster, loading: detail.isLoading, error: detail.isError && !staff, refetch: () => void detail.refetch() }
 }

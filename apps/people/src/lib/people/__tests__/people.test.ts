@@ -8,6 +8,8 @@ import {
   leaveSeries,
   leaveTypeKey,
   offeredLeaveTypes,
+  personLeave,
+  personRow,
   rosterCounts,
   suggestedSignInRole,
   staffCode,
@@ -259,4 +261,33 @@ describe('URL state', () => {
     expect(validateAttendanceSearch({ mode: 'edit', date: 'soon' })).toMatchObject({ mode: undefined, date: undefined })
   })
 
+})
+
+describe('personRow and personLeave (S3-19): one row for a staff record, phone and desktop', () => {
+  it('is the roster row when the person is on the roster', () => {
+    const anita = staff()
+    const rows = buildRoster({ staff: [anita], schoolId: SCHOOL, today: TODAY })
+    expect(personRow(rows, anita, { schoolId: SCHOOL, today: TODAY })).toBe(rows[0])
+  })
+
+  it('builds a row from the record otherwise, with the leave known for them', () => {
+    const away = staff()
+    const sick = leave({ staffId: away.staffId })
+    const someoneElse = leave({ staffId: 'other' })
+    const row = personRow([], away, { schoolId: SCHOOL, today: TODAY, leaves: [sick, someoneElse] })
+    expect(row.id).toBe(away.staffId)
+    expect(row.today.kind).toBe('leave')
+    expect(personRow([], away, { schoolId: SCHOOL, today: TODAY }).today.kind).toBe('working')
+  })
+
+  it('takes their own leave read first, then the school\'s, once each', () => {
+    const own = leave({ staffId: 'p1', status: 'approved' })
+    const sameFromSchool = { ...own, status: 'pending' } as LeaveRequestResponseDto
+    const more = leave({ staffId: 'p1' })
+    const notTheirs = leave({ staffId: 'p2' })
+    const out = personLeave('p1', [own], [sameFromSchool, more, notTheirs])
+    expect(out.map((l) => l.leaveId)).toEqual([own.leaveId, more.leaveId])
+    expect(out[0].status).toBe('approved')
+    expect(personLeave('p1', undefined, undefined)).toEqual([])
+  })
 })

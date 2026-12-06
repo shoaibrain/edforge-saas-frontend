@@ -14,7 +14,7 @@ import { isCode, readApiError } from '@edforge/api-client/errors'
 import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useAddSchoolRole, useUserRoles } from '../../hooks'
-import { addableRoles, heldRoles, leadsAndKeepsAccounts, suggestedSignInRole, type SignInRole } from '../../lib/people'
+import { addableRoles, leadsAndKeepsAccounts, rolesAt, suggestedSignInRole, type SignInRole } from '../../lib/people'
 import { ChoiceChip } from '../people-ui/choices'
 import { Callout, HeadLink, PCard } from '../people-ui/kit'
 import { Chip } from '../people-ui/parts'
@@ -43,9 +43,8 @@ export function SchoolRolesCard({ staff, schoolId, schoolName, canAdd }: {
   const roles = useUserRoles(staff.userId)
   const [adding, setAdding] = useState(false)
   const roleName = (role: string) => t(`lifecycle.schoolRole.${role}`, { defaultValue: role })
-  const held = heldRoles(roles.data?.schoolRoles?.find((r) => r.schoolId === schoolId))
-  const names = held.map((h) => h.role)
-  const canAddNow = canAdd && roles.isSuccess && addableRoles(names).length > 0
+  const { held, names, addable } = rolesAt(roles.data, schoolId)
+  const canAddNow = canAdd && roles.isSuccess && addable.length > 0
 
   let body: ReactNode
   if (!staff.userId) {

@@ -29,6 +29,21 @@ export function heldRoles(row: Pick<RoleAssignmentResponseDto, 'role' | 'roles' 
     .map((role) => ({ role, sources: SOURCE_ORDER.filter((s) => row.grants?.some((g) => g.role === role && g.source === s)) }))
 }
 
+/**
+ * A person's roles at one school from `GET /users/:id/roles` (W2-E3 part 2,
+ * S3-19): what they hold, most senior first, the role names, and the sign-in
+ * roles they could still be given. One reading for the profile card and the
+ * phone's sign-in screen.
+ */
+export function rolesAt(
+  data: { schoolRoles?: ReadonlyArray<Pick<RoleAssignmentResponseDto, 'schoolId' | 'role' | 'roles' | 'grants'>> } | null | undefined,
+  schoolId: string | null | undefined,
+): { held: HeldRole[]; names: string[]; addable: SignInRole[] } {
+  const held = heldRoles(schoolId ? data?.schoolRoles?.find((r) => r.schoolId === schoolId) : undefined)
+  const names = held.map((h) => h.role)
+  return { held, names, addable: addableRoles(names) }
+}
+
 /** The sign-in roles the person doesn't hold yet, for the Add role picker. */
 export function addableRoles(held: readonly string[]): SignInRole[] {
   return SIGN_IN_ROLES.filter((r) => !held.includes(r))
