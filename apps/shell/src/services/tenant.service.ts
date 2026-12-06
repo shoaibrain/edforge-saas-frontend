@@ -660,9 +660,9 @@ interface UpdateGradingPeriodDto {
   gradesDueDate?: string
   reportCardDate?: string
   isActive?: boolean
-  /** Sprint S1: exam window inside the effective [startDate, endDate]. */
-  examStartDate?: string
-  examEndDate?: string
+  /** Sprint S1: exam window inside the effective [startDate, endDate]; null clears it. */
+  examStartDate?: string | null
+  examEndDate?: string | null
 }
 
 interface GradingPeriodResponse {
@@ -715,11 +715,13 @@ export async function getGradingPeriods(
 export async function createGradingPeriod(
   schoolId: string,
   yearId: string,
-  data: CreateGradingPeriodDto
+  data: CreateGradingPeriodDto,
+  config?: ExtraConfig
 ): Promise<GradingPeriod> {
   const result = await apiPost<any, CreateGradingPeriodDto>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`,
-    data
+    data,
+    config
   )
   return mapApiGradingPeriod(result)
 }

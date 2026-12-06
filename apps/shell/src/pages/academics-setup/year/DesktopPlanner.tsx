@@ -1,9 +1,10 @@
 /**
  * The school year planner on tablet and desktop (N4, SY-02a): the year's
  * status and switcher, its figures, the 12-month timeline (terms as bands,
- * exam weeks, closures, school days per month, today) and the school week.
- * Read-only: a term or a month can be selected (`?select=`) to read its
- * numbers; the inspector and its editors come with SY-02b.
+ * exam weeks, closures, school days per month, today), the terms list and
+ * the school week. A term or a month can be selected (`?select=`) to read
+ * its numbers; for people who can change the calendar a term opens its
+ * editor instead (P-8 screen 4).
  */
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
@@ -24,6 +25,7 @@ import {
   type PlanTerm,
 } from './plan'
 import { adMonthOf, monthName, yearName, type PlannerProps } from './view'
+import { TermsList } from './YearLists'
 
 const LABEL_COL = '7.5rem'
 const STATUS_TONE = { settingUp: 'warning', open: 'success', closing: 'info', closed: 'neutral' } as const
@@ -86,6 +88,8 @@ export function DesktopPlanner(props: PlannerProps) {
       <Timeline {...props} />
 
       <Selection {...props} />
+
+      <TermsList {...props} />
 
       <section aria-labelledby="year-week" className="rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))]">
         <div className="flex min-h-14 flex-wrap items-center gap-3 px-5 py-3">
@@ -271,11 +275,12 @@ function termMonths(months: readonly PlanMonth[], term: PlanTerm, calendar: Plan
   return span.from === span.to ? from : `${from}–${monthName(months[span.to], calendar, language)}`
 }
 
-function Selection({ months, terms, ledger, names, today, calendar, language, search, setSearch }: PlannerProps) {
+function Selection({ months, terms, ledger, names, today, calendar, language, search, setSearch, write }: PlannerProps) {
   const { t } = useTranslation('calendar')
   const n = (v: number) => localDigits(String(v), language)
   const select = search.select
-  if (!select) return null
+  // A term opens its editor for people who can change it.
+  if (!select || (write && select.startsWith('term:'))) return null
   let heading = ''
   const lines: [string, string][] = []
   if (select.startsWith('term:')) {

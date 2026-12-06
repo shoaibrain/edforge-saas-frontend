@@ -1,9 +1,10 @@
 /**
  * School year (`/academics/setup/year`, SY-01, plan §3.2): the header's
- * school's year, read-only for now. Desktop is the N4 planner (DesktopPlanner),
- * phones the G5 months by term (PhonePlanner). Shown to people who can change
- * the school's schedule (`scheduling:edit`). Opened from the phone account
- * sheet, its back reads "‹ Account" and returns there (#760).
+ * school's year. Desktop is the N4 planner (DesktopPlanner), phones the G5
+ * months by term (PhonePlanner). Shown to people who can change the school's
+ * schedule (`scheduling:edit`); people who can change the calendar
+ * (`calendar:edit`) add and edit terms there (P-8, S5). Opened from the phone
+ * account sheet, its back reads "‹ Account" and returns there (#760).
  */
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -20,6 +21,7 @@ import { allowLegacyPlanner, type YearSearch } from './search'
 import { SchoolWeekSheet } from './SchoolWeek'
 import { DesktopPlanner } from './DesktopPlanner'
 import { PhonePlanner } from './PhonePlanner'
+import { TermPanel } from './TermPanel'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
 
@@ -59,6 +61,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const canOpenSettings = usePermission('view', 'settings:school', schoolId)
+  const canEditCalendar = usePermission('edit', 'calendar', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
   const title = t('year.title')
@@ -87,6 +90,10 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const locked = openYear ? t('year.week.locked', { year: yearName(openYear, calendar, language) }) : null
   const setSearch = (next: Partial<YearSearch>) =>
     void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, ...next }), replace: true } as never)
+  // A closed year's terms and holidays stay as they were.
+  const writable = canEditCalendar && year.status !== 'completed' && year.status !== 'archived'
+  const editing = writable && search.select?.startsWith('term:') ? search.select.slice(5) : null
+  const editedTerm = editing && editing !== 'new' ? (data.terms.find((term) => term.id === editing) ?? null) : null
 
   const props: PlannerProps = {
     schoolId,
@@ -105,6 +112,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     setSearch,
     week: { days, text: weekText(days, language, t), locked, canChange: isAdmin && !locked },
     onChangeWeek: () => setChangingWeek(true),
+    write: writable ? { editTerm: (id) => setSearch({ select: `term:${id}` }) } : null,
     openOldPlanner: canOpenSettings
       ? () => {
           allowLegacyPlanner()
@@ -115,6 +123,19 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   return (
     <>
       {phone ? <PhonePlanner {...props} /> : <DesktopPlanner {...props} />}
+      {editing && (editing === 'new' || editedTerm) && (
+        <TermPanel
+          schoolId={schoolId}
+          year={year}
+          term={editedTerm}
+          terms={data.terms}
+          ledger={data.ledger}
+          calendar={calendar}
+          language={language}
+          today={today}
+          onClose={() => setSearch({ select: undefined })}
+        />
+      )}
       {props.week.canChange && <SchoolWeekSheet schoolId={schoolId} days={days} open={changingWeek} onClose={() => setChangingWeek(false)} />}
     </>
   )

@@ -4,7 +4,8 @@
  * remaining term lists its months ("25 school days · Dashain 1 to 10", the
  * current month with a "Today · 14" pill) and its exam week as a row; then the
  * terms list and the school week. The actions sheet holds what exists today:
- * the year switcher, the school week and the old planner. Read-only.
+ * the year switcher, the school week and the old planner. People who can
+ * change the calendar open a term's sheet from the terms list (P-8 screen 4).
  */
 import { useEffect, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
@@ -158,6 +159,7 @@ export function PhonePlanner(props: PlannerProps) {
           {terms.map((term) => (
             <ListRow
               key={term.id}
+              onPress={props.write ? () => props.write!.editTerm(term.id) : undefined}
               title={term.name}
               subtitle={
                 ledger
@@ -169,6 +171,7 @@ export function PhonePlanner(props: PlannerProps) {
               }
             />
           ))}
+          {props.write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.terms.add')}</span>} onPress={() => props.write!.editTerm('new')} accessory="none" />}
         </GroupedList>
       </div>
 

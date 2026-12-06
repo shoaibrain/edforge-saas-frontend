@@ -18,12 +18,13 @@ import { bsMonthName, localDigits } from '@edforge/date-utils'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 import { calendarDates2083, ledger2083, PERIODS, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 
-const perms = vi.hoisted(() => ({ edit: true, settings: true }))
+const perms = vi.hoisted(() => ({ edit: true, settings: true, calendar: false }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const auth = vi.hoisted(() => ({ admin: false }))
 
 vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : true),
+  usePermission: (action: string, resource: string) =>
+    resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : resource === 'calendar' ? perms.calendar : true,
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
@@ -79,6 +80,7 @@ beforeEach(() => {
   broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
   perms.edit = true
   perms.settings = true
+  perms.calendar = false
   auth.admin = false
   nav.search = {}
   setDesktop({ width: 1440, height: 900 })
@@ -146,7 +148,8 @@ describe('desktop planner (N4)', () => {
   it('selects a term into the URL and reads its numbers', async () => {
     serve()
     const { rerender } = renderPage()
-    const term = await screen.findByRole('button', { name: /^Term 3/ })
+    const timeline = await screen.findByRole('region', { name: 'The year by month' })
+    const term = await within(timeline).findByRole('button', { name: /^Term 3/ })
     fireEvent.click(term)
     expect(nav.navigate).toHaveBeenCalled()
     const call = nav.navigate.mock.calls[0][0] as { search: (p: object) => object }
@@ -186,7 +189,7 @@ describe('desktop planner (N4)', () => {
     serve({ ledgerFails: true })
     renderPage()
     expect(await screen.findByText(/School days can't be read right now/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Term 1/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'The year by month' })).getByRole('button', { name: /^Term 1/ })).toBeInTheDocument()
   })
 
   it('opens the old planner for people with school settings', async () => {

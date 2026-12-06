@@ -51,6 +51,8 @@ export interface PlanTerm {
   end: string
   examStart?: string
   examEnd?: string
+  sequence?: number
+  termType?: string
 }
 
 export type YearStatus = 'settingUp' | 'open' | 'closing' | 'closed'
@@ -199,17 +201,21 @@ export interface PeriodLike {
   endDate: string
   examStartDate?: string
   examEndDate?: string
+  termType?: string
 }
 
+/** The year's terms in date order (they never overlap), the sequence breaking a tie. */
 export function termsOf(periods: readonly PeriodLike[]): PlanTerm[] {
   return [...periods]
-    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0) || a.startDate.localeCompare(b.startDate))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.sequence ?? 0) - (b.sequence ?? 0))
     .map((p) => ({
       id: p.id,
       name: p.name,
       start: day(p.startDate),
       end: day(p.endDate),
       ...(p.examStartDate && p.examEndDate ? { examStart: day(p.examStartDate), examEnd: day(p.examEndDate) } : {}),
+      ...(p.sequence !== undefined ? { sequence: p.sequence } : {}),
+      ...(p.termType ? { termType: p.termType } : {}),
     }))
 }
 

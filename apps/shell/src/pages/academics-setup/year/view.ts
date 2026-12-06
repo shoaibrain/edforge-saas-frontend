@@ -11,6 +11,12 @@ export interface PlannerWeek {
   canChange: boolean
 }
 
+/** What a person who can change the calendar (`calendar:edit`) can open from the planner; null for everyone else. */
+export interface PlannerWrite {
+  /** Opens a term's editor (`?select=term:<id>`), or `new` to add one. */
+  editTerm: (id: string) => void
+}
+
 export interface PlannerProps {
   schoolId: string
   years: PlanYear[]
@@ -28,6 +34,7 @@ export interface PlannerProps {
   setSearch: (next: Partial<YearSearch>) => void
   week: PlannerWeek
   onChangeWeek: () => void
+  write: PlannerWrite | null
   /** Opens the old planner, or null when the person can't open it. */
   openOldPlanner: (() => void) | null
 }

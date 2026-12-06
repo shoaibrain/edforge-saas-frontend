@@ -153,7 +153,47 @@
     "toGo": "{{n}} to go",
     "terms_one": "{{n}} term",
     "terms_other": "{{n}} terms",
-    "viewTitle": "School year {{year}}"
+    "viewTitle": "School year {{year}}",
+    "terms": {
+      "title": "Terms",
+      "add": "Add term",
+      "exams": "exams {{range}}",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days"
+    },
+    "term": {
+      "addTitle": "Add a term",
+      "editTitle": "Edit {{name}}",
+      "name": "Name",
+      "starts": "Starts",
+      "ends": "Ends",
+      "examWeek": "Exam week",
+      "examFrom": "From",
+      "examTo": "To",
+      "save": "Save term",
+      "delete": "Delete",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteConfirm": "Delete term",
+      "keep": "Keep",
+      "saved": "{{name}} saved.",
+      "added": "{{name}} added.",
+      "deleted": "{{name}} deleted.",
+      "problems": {
+        "nameRequired": "Give the term a name.",
+        "datesRequired": "Pick when the term starts and ends.",
+        "datesOrder": "The term ends before it starts.",
+        "outsideYear": "The term's dates are outside the school year.",
+        "overlap": "These dates overlap {{term}}.",
+        "examBoth": "Pick both days of the exam week, or neither.",
+        "examOrder": "The exam week ends before it starts.",
+        "examOutside": "The exam week is outside the term."
+      }
+    },
+    "write": {
+      "refused": "Your role can't make this change.",
+      "conflict": "The server refused this change.",
+      "failed": "This change wasn't saved. Try again."
+    }
   },
   "periods": {
     "title": "Periods and bells",
