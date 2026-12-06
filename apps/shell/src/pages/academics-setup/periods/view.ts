@@ -12,8 +12,6 @@ export interface PeriodsProps {
   overlaps: PossibleOverlap[]
   selected: PeriodSet | undefined
   select: (key: string) => void
-  /** Opens the old planner on its school day step, or null when the person can't. */
-  openOldPlanner: (() => void) | null
   /** Class periods or bell schedules failed to load; the rest still shows. */
   partial: boolean
   /** Opens the bell set panel: a bell schedule's set key, or null for a new bell set. */

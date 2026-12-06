@@ -80,11 +80,6 @@ export function DesktopPlanner(props: PlannerProps) {
             {props.write.opensFrom && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('year.open.opensFrom', { date: props.write.opensFrom })}</span>}
           </div>
         )}
-        {props.openOldPlanner && (
-          <Button variant="outline" className="min-h-11" onClick={props.openOldPlanner}>
-            {t('year.actions.oldPlanner')}
-          </Button>
-        )}
       </header>
 
       <dl aria-label={t('year.figures.label')} className="m-0 flex flex-wrap gap-x-10 gap-y-3">

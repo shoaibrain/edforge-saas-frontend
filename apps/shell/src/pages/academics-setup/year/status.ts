@@ -1,6 +1,6 @@
 /**
  * The year's status from the planner header (S5-07, W1-F3, P-8 "Open
- * 2084"), moved from the remote CalendarModule: opening a year is
+ * 2084"), moved from the academics remote's old year page: opening a year is
  * PUT …/academic-years/:yid/status { status: 'active' } and the server
  * enforces the transition. When it refuses, the person may open it anyway
  * with a reason ({ override: true, overrideReason }). The open year then

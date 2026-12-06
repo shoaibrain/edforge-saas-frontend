@@ -18,13 +18,13 @@ import { bsMonthName, localDigits } from '@edforge/date-utils'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 import { calendarDates2083, ledger2083, PERIODS, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 
-const perms = vi.hoisted(() => ({ edit: true, settings: true, calendar: false }))
+const perms = vi.hoisted(() => ({ edit: true, calendar: false }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const auth = vi.hoisted(() => ({ admin: false }))
 
 vi.mock('@edforge/abac', () => ({
   usePermission: (action: string, resource: string) =>
-    resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : resource === 'calendar' ? perms.calendar : true,
+    resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'calendar' ? perms.calendar : true,
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
@@ -81,7 +81,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`))
   broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
   perms.edit = true
-  perms.settings = true
   perms.calendar = false
   auth.admin = false
   nav.search = {}
@@ -194,11 +193,11 @@ describe('desktop planner (N4)', () => {
     expect(within(screen.getByRole('region', { name: 'The year by month' })).getByRole('button', { name: /^Term 1/ })).toBeInTheDocument()
   })
 
-  it('opens the old planner for people with school settings', async () => {
+  it('has no old planner button now that it is deleted (S5-10)', async () => {
     serve()
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Open in the old planner' }))
-    expect(nav.navigate).toHaveBeenCalledWith({ to: '/settings/school/year', search: { step: 'dates' } })
+    expect(await screen.findByRole('heading', { level: 1, name: 'School year 2083' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /old planner/i })).not.toBeInTheDocument()
   })
 })
 
@@ -225,14 +224,15 @@ describe('phone planner (G5)', () => {
     })
   }
 
-  it('opens the actions sheet with the year switcher and the old planner', async () => {
+  it('opens the actions sheet with the year switcher and no old planner row (S5-10)', async () => {
     setPhone()
     serve()
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
     const sheet = await screen.findByRole('dialog', { name: 'School year' })
     expect(within(sheet).getByText('2084')).toBeInTheDocument()
-    expect(within(sheet).getByText('Open in the old planner')).toBeInTheDocument()
+    expect(within(sheet).queryByText(/old planner/i)).not.toBeInTheDocument()
+    expect(within(sheet).queryByText('Terms, holidays and the year itself are still changed there.')).not.toBeInTheDocument()
   })
 
   it('goes back to Academics, or to Account when opened from the account sheet', async () => {

@@ -1,7 +1,7 @@
 /**
  * URL state of the school year planner (`/academics/setup/year`, plan §3.2 and
- * amendment 3) and the old Settings URLs that land on it (§3.5). Kept out of
- * the page so the router can import it without loading the planner.
+ * amendment 3) and the links into it by step. Kept out of the page so the
+ * router can import it without loading the planner.
  */
 
 export const YEAR_PANELS = ['terms', 'holidays'] as const
@@ -26,9 +26,10 @@ export function validateYearSearch(search: Record<string, unknown>): YearSearch 
 }
 
 /**
- * Where an old `/settings/school/year?step=…` link lands while `calendarHomes`
- * is on, or null when it isn't the year's: `day` belongs to Periods and bells
- * (PD-01).
+ * The planner's search for a year-setup step (`dates`, `terms`, `holidays`),
+ * or null when it isn't the year's: `day` belongs to Periods and bells (PD-01).
+ * The old Settings year URL's `?step=` maps the same way in the legacy table
+ * (router/legacy-redirects.ts).
  */
 export function legacyYearTarget(step: string | undefined): YearSearch | null {
   if (step === 'day') return null
@@ -56,17 +57,4 @@ export function yearSetupLink(step?: string): YearSetupLink {
 export function yearSetupHref(step?: string): string {
   const { to, search } = yearSetupLink(step)
   return search.panel ? `${to}?panel=${search.panel}` : to
-}
-
-// "Open in the old planner" (School year, Periods and bells) lets a person reach
-// the old planner for the rest of this page load, while the new pages can't
-// write yet (plan §0.6).
-let legacyPlannerAllowed = false
-
-export function allowLegacyPlanner(): void {
-  legacyPlannerAllowed = true
-}
-
-export function isLegacyPlannerAllowed(): boolean {
-  return legacyPlannerAllowed
 }

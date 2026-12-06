@@ -49,8 +49,6 @@ export interface PlannerProps {
   week: PlannerWeek
   onChangeWeek: () => void
   write: PlannerWrite | null
-  /** Opens the old planner, or null when the person can't open it. */
-  openOldPlanner: (() => void) | null
 }
 
 export function monthName(month: PlanMonth, calendar: PlanCalendar, language: string, form: 'long' | 'short' = 'long'): string {

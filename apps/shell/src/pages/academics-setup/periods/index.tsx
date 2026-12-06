@@ -17,7 +17,6 @@ import { useClassPeriods } from '@/hooks/useClassPeriods'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import type { BellScheduleResponseDto, ClassPeriodResponseDto } from '@aibrains/shared-types'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
-import { allowLegacyPlanner } from '../year/search'
 import type { PeriodsSearch } from './search'
 import { buildPeriodSets, possibleOverlaps, schoolHours, type SourcePeriod, type SourceSchedule } from './sets'
 import { usePeriodText, usePeriodsBack, type PeriodsProps } from './view'
@@ -72,7 +71,6 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
   const back = usePeriodsBack()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as PeriodsSearch
-  const canOpenSettings = usePermission('view', 'settings:school', schoolId)
   const periodsQuery = useClassPeriods(schoolId)
   const bellsQuery = useBellSchedules(schoolId)
   /** The bell set panel: a bell schedule's id, '' for a new set, or closed. */
@@ -98,13 +96,6 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
       <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
     )
   }
-
-  const openOldPlanner = canOpenSettings
-    ? () => {
-        allowLegacyPlanner()
-        void navigate({ to: '/settings/school/year', search: { step: 'day' } })
-      }
-    : null
 
   const select = (key: string) => void navigate({ to: '/academics/setup/periods', search: { set: key }, replace: true } as never)
   const openBellSet = (key: string | null) => setBellPanel(key === null ? '' : key.replace(/^bell:/, ''))
@@ -145,11 +136,6 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
           <Button className="h-11 min-h-11" onClick={() => openBellSet(null)}>
             {t('periods.addBellSet')}
           </Button>
-          {openOldPlanner && (
-            <Button variant="outline" className="h-11 min-h-11" onClick={openOldPlanner}>
-              {t('periods.oldPlanner')}
-            </Button>
-          )}
         </div>
         {panel}
       </Frame>
@@ -162,7 +148,6 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
     overlaps: possibleOverlaps(sets),
     selected: sets.find((s) => s.key === search.set) ?? sets[0],
     select,
-    openOldPlanner,
     partial,
     openBellSet,
     openPeriod: (setKey, rowId) => setPeriodPanel({ setKey, rowId }),

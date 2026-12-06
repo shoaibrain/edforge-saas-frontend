@@ -1,8 +1,7 @@
 // spec: #717 calendar plan SY-01, SY-02a, SY-05, SY-08 (QA-01)
 // seed: e2e/tests/seed.spec.ts
 //
-// The school year planner at /academics/setup/year, behind calendarHomes (the
-// e2e dev server turns it on through VITE_CALENDAR_UI_FLAG_OVERRIDES). Phones:
+// The school year planner at /academics/setup/year. Phones:
 // months grouped by term with a Today pill, exam weeks as rows, no sideways
 // scroll at 390 and 360. Desktop: the old Settings links land on the right
 // panel, and ?step=day lands on Periods and bells (PD-01). Written, not run
@@ -89,12 +88,13 @@ test.describe('School year planner on phones — principal', () => {
     })
   }
 
-  test('the actions sheet offers the old planner @phone', async ({ page }) => {
+  test('the actions sheet has no old planner row (S5-10) @phone', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     await page.getByRole('button', { name: 'More actions' }).click()
     const sheet = page.getByRole('dialog', { name: 'School year' })
-    await expect(sheet.getByText('Open in the old planner')).toBeVisible()
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByText('Open in the old planner')).toHaveCount(0)
   })
 })
 

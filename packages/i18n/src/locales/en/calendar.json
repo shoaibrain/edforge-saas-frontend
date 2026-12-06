@@ -119,9 +119,7 @@
     },
     "actions": {
       "more": "More actions",
-      "title": "School year",
-      "oldPlanner": "Open in the old planner",
-      "oldPlannerFoot": "Terms, holidays and the year itself are still changed there."
+      "title": "School year"
     },
     "phone": {
       "toGo": "{{n}} to go",
@@ -337,8 +335,6 @@
       "label": "Possible overlap",
       "line": "{{a}} ({{aRange}}) and {{b}} ({{bRange}}) share time"
     },
-    "oldPlanner": "Edit in the old planner",
-    "oldPlannerFoot": "Periods and bell schedules are still changed there.",
     "noSchool": "Pick a school in the header to see its periods.",
     "noAccess": "You can't change this school's periods. Ask a principal or an organization admin.",
     "empty": "This school has no periods or bell schedules yet.",

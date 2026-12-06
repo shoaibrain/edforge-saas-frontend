@@ -8,7 +8,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/assessments  → /academics/classrooms?tab=gradebook
 /academics/attendance  → /academics/classrooms?tab=attendance
 /academics/attendance/dashboard  → /academics/classrooms?tab=attendance
-/academics/calendar
 /academics/calendar  → /calendar
 /academics/classrooms
 /academics/classrooms/$sectionId
@@ -130,7 +129,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/school/attendance
 /settings/school/grades  → /academics/setup/grades
 /settings/school/rooms  → /academics/setup/rooms
-/settings/school/year
+/settings/school/year  → /academics/setup/year
 /settings/security
 /settings/security-policies  → /settings/organization/roles
 /settings/workspace

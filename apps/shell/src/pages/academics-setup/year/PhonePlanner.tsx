@@ -4,7 +4,7 @@
  * remaining term lists its months ("25 school days · Dashain 1 to 10", the
  * current month with a "Today · 14" pill) and its exam week as a row; then the
  * terms list and the school week. The actions sheet holds what exists today:
- * the year switcher, the school week and the old planner. People who can
+ * the year switcher and the school week. People who can
  * change the calendar open a term's or a holiday's sheet from its list (P-8
  * screens 4 and 5) and add Nepal's public holidays.
  */
@@ -100,7 +100,7 @@ export function PhonePlanner(props: PlannerProps) {
   const doneMonths = months.filter((_, i) => byTerm[i] >= 0 && terms[byTerm[i]].end < today)
   const shownTerms = terms.map((term, index) => ({ term, index })).filter(({ term }) => showDone || term.end >= today)
   const outside = months.filter((_, i) => byTerm[i] < 0)
-  const hasActions = years.length > 1 || week.canChange || !!props.openOldPlanner
+  const hasActions = years.length > 1 || week.canChange
   const list = (items: string[]) => new Intl.ListFormat(language === 'ne' ? 'ne' : 'en', { type: 'conjunction' }).format(items)
 
   return (
@@ -235,19 +235,16 @@ export function PhonePlanner(props: PlannerProps) {
             ))}
           </GroupedList>
         )}
-        {(week.canChange || props.openOldPlanner) && (
-          <GroupedList variant="plain" headingLevel={3} aria-label={t('year.actions.title')} footer={props.openOldPlanner ? t('year.actions.oldPlannerFoot') : undefined}>
-            {week.canChange && (
-              <ListRow
-                title={t('year.week.title')}
-                value={week.text}
-                onPress={() => {
-                  setActions(false)
-                  props.onChangeWeek()
-                }}
-              />
-            )}
-            {props.openOldPlanner && <ListRow title={t('year.actions.oldPlanner')} onPress={props.openOldPlanner} />}
+        {week.canChange && (
+          <GroupedList variant="plain" headingLevel={3} aria-label={t('year.actions.title')}>
+            <ListRow
+              title={t('year.week.title')}
+              value={week.text}
+              onPress={() => {
+                setActions(false)
+                props.onChangeWeek()
+              }}
+            />
           </GroupedList>
         )}
       </Sheet>

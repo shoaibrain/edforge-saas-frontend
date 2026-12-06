@@ -3,8 +3,8 @@
  * service boundary with a PABSON school's sets: grouped by set with "Upper P3"
  * naming, clock order, school hours from the sets, possible overlaps in words,
  * days only where a bell schedule names them and never grades, phones at 390
- * and 360, Nepali labels, the old planner for writes, and only
- * `scheduling:edit` opens it. Opened from the phone account sheet, its back
+ * and 360, Nepali labels, no way back to the deleted old planner (S5-10),
+ * and only `scheduling:edit` opens it. Opened from the phone account sheet, its back
  * reads "Account" (#760).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,11 +15,11 @@ import { startAccountTrip } from '@edforge/config/account-sheet'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS } from './fixtures'
 
-const perms = vi.hoisted(() => ({ edit: true, settings: true }))
+const perms = vi.hoisted(() => ({ edit: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
 vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : false),
+  usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : false),
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
@@ -32,7 +32,6 @@ vi.mock('@/services/class-period.service', () => ({ getClassPeriods: svc.getClas
 vi.mock('@/services/bell-schedule.service', () => ({ getBellSchedules: svc.getBellSchedules }))
 
 import PeriodsAndBellsPage from '../index'
-import { isLegacyPlannerAllowed } from '../../year/search'
 
 function serve({ periods = CLASS_PERIODS as unknown[], bells = [BELL_EXAM, BELL_ACADEMIC] as unknown[], periodsFail = false } = {}) {
   svc.getClassPeriods.mockImplementation(() => (periodsFail ? Promise.reject(new Error('down')) : Promise.resolve({ items: periods, hasMore: false })))
@@ -55,7 +54,6 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   perms.edit = true
-  perms.settings = true
   nav.search = {}
   serve()
   setDesktop({ width: 1440, height: 900 })
@@ -153,25 +151,19 @@ describe('desktop (N5)', () => {
     expect(setButton('Regular day')).toBeInTheDocument()
   })
 
-  it('says so when the school has no periods, offering the old planner', async () => {
+  it('says so when the school has no periods, offering Add bell set and no old planner (S5-10)', async () => {
     serve({ periods: [], bells: [] })
     renderPage()
     expect(await screen.findByText('This school has no periods or bell schedules yet.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit in the old planner' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add bell set' })).toBeInTheDocument()
+    expect(screen.queryByText(/old planner/i)).not.toBeInTheDocument()
   })
 
-  it('hides the old planner from people without school settings', async () => {
-    perms.settings = false
+  it('has no old planner button or row now that it is deleted (S5-10)', async () => {
     renderPage()
     await screen.findByRole('list', { name: 'Period sets' })
-    expect(screen.queryByRole('button', { name: 'Edit in the old planner' })).not.toBeInTheDocument()
-  })
-
-  it('opens the old planner on its school day step, past the redirect', async () => {
-    renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit in the old planner' }))
-    expect(isLegacyPlannerAllowed()).toBe(true)
-    expect(nav.navigate).toHaveBeenCalledWith({ to: '/settings/school/year', search: { step: 'day' } })
+    expect(screen.queryByText(/old planner/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Periods and bell schedules are still changed there.')).not.toBeInTheDocument()
   })
 })
 
@@ -187,6 +179,14 @@ describe('phones', () => {
     expect(titles[2]).toBe('Recess11:30 to 11:4515 min')
     expect(screen.getByRole('region', { name: 'No set' })).toBeInTheDocument()
     expect(screen.getByText('Lower P3 (11:35 to 12:15) and Upper P3 (11:45 to 12:30) share time')).toBeInTheDocument()
+  })
+
+  it('ends the list without an old planner row (S5-10)', async () => {
+    setPhone()
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Upper' })).toBeInTheDocument()
+    expect(screen.queryByText(/old planner/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Periods and bell schedules are still changed there.')).not.toBeInTheDocument()
   })
 
   it('goes back to Academics, or to Account when opened from the account sheet', async () => {

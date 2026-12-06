@@ -78,8 +78,6 @@ const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
 const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
-// Behind calendarHomes the old year URLs land on the planner (FL-01); off, this is the old planner.
-const SchoolYearPage = lazyRouteComponent(() => import('./pages/academics-setup/year/legacy-redirect'))
 const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
 const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
@@ -652,14 +650,6 @@ const settingsEdOrgDetailRoute = createRoute({
 // "This school" (SS14): one page per area, each on the school picked in the header.
 const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
 const settingsSchoolAboutRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/about', component: SchoolAboutPage })
-const settingsSchoolYearRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/school/year',
-  component: SchoolYearPage,
-  validateSearch: (search: Record<string, unknown>) => ({
-    step: typeof search.step === 'string' ? search.step : undefined,
-  }),
-})
 const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
 
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
@@ -1044,7 +1034,6 @@ const routeTree = rootRoute.addChildren([
       settingsOrgSchoolDetailRoute,
       settingsSchoolRoute,
       settingsSchoolAboutRoute,
-      settingsSchoolYearRoute,
       settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
       settingsOrgAccessRoute,

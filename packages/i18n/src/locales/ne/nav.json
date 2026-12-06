@@ -37,7 +37,6 @@
   "calendar": "पात्रो",
   "fees": "शुल्क भुक्तानी",
   "overview": "सिंहावलोकन",
-  "schoolCalendar": "विद्यालय पात्रो",
   "documentation": "कागजात",
   "notifications": "सूचनाहरू",
   "myProfile": "मेरो प्रोफाइल",
@@ -53,7 +52,6 @@
     "confirm": "जे भए पनि साइन आउट गर्नुहोस्",
     "cancel": "साइन इनमै रहनुहोस्"
   },
-
   "tabBar": {
     "label": "मुख्य",
     "more": "थप",
@@ -68,12 +66,10 @@
     "finance": "वित्त",
     "analytics": "विश्लेषण",
     "settings": "प्रणाली प्रशासन",
-
     "finance-home": "सिंहावलोकन",
     "invoices": "इनभ्वाइसहरू",
     "student-accounts": "विद्यार्थी खाताहरू",
     "payments": "भुक्तानीहरू",
-
     "settings-home": "सिंहावलोकन",
     "my-account": "तपाईंको प्रोफाइल",
     "preferences": "प्राथमिकताहरू",
@@ -88,25 +84,20 @@
     "fee-structures": "शुल्क संरचनाहरू",
     "discount-rules": "छुट नियमहरू",
     "payment-gateways": "भुक्तानी गेटवेहरू",
-
     "academics-home": "सिंहावलोकन",
     "students": "विद्यार्थीहरू",
     "classrooms": "कक्षाकोठा",
     "exams": "परीक्षाहरू",
     "academics-calendar": "पात्रो",
-
     "people-home": "सिंहावलोकन",
     "staff-directory": "कर्मचारी",
     "people-leave": "बिदा",
     "hr-admin": "एचआर प्रशासन",
-
-
     "my-grades": "मेरो ग्रेडहरू",
     "my-attendance": "मेरो उपस्थिति",
     "my-schedule": "मेरो तालिका",
     "my-assignments": "कार्यभारहरू",
     "calendar": "पात्रो",
-
     "children-overview": "सिंहावलोकन",
     "children-grades": "ग्रेडहरू",
     "children-attendance": "उपस्थिति",
@@ -122,7 +113,6 @@
     "school-rooms": "कोठा",
     "school-attendance": "हाजिरी नीति"
   },
-
   "group": {
     "main": "मुख्य",
     "academics": "मेरो शैक्षिक",
@@ -138,7 +128,6 @@
     "activity": "गतिविधि",
     "setup": "सेटअप"
   },
-
   "module": {
     "home": "गृहपृष्ठ",
     "home-student": "मेरो पोर्टल",
@@ -153,7 +142,6 @@
     "schools": "विद्यालयहरू",
     "calendar": "पात्रो"
   },
-
   "breadcrumb": {
     "setup": "सेटअप",
     "details": "विवरण",

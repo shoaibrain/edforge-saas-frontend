@@ -13,7 +13,7 @@ import { usePeriodText, type PeriodsProps } from './view'
 import { DayBar, SetTag } from './parts'
 import { Overlaps } from './Overlaps'
 
-export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOldPlanner, partial, openBellSet, openPeriod }: PeriodsProps) {
+export function DesktopPeriods({ sets, hours, overlaps, selected, select, partial, openBellSet, openPeriod }: PeriodsProps) {
   const text = usePeriodText()
   const { t, n } = text
 
@@ -28,11 +28,6 @@ export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOl
               .join(' · ')}
           </p>
         </div>
-        {openOldPlanner && (
-          <Button variant="outline" className="min-h-11" onClick={openOldPlanner}>
-            {t('periods.oldPlanner')}
-          </Button>
-        )}
         {selected && (
           <Button className="h-11 min-h-11 gap-2 rounded-full" onClick={() => openPeriod(selected.key, null)}>
             <Plus aria-hidden="true" className="h-4 w-4" />

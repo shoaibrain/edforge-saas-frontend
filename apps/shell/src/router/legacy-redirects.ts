@@ -57,6 +57,12 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/people/roles', to: '/settings/organization/roles', keepSearch: true },
   { from: '/settings/school/rooms', to: '/academics/setup/rooms', keepSearch: true },
 
+  // The old school year planner is deleted (S5-10, W1-F4): its steps land on the School year planner's panels, the school day on Periods and bells.
+  { from: '/settings/school/year', when: { step: 'day' }, to: '/academics/setup/periods' },
+  { from: '/settings/school/year', when: { step: 'terms' }, to: '/academics/setup/year', search: { panel: 'terms' } },
+  { from: '/settings/school/year', when: { step: 'holidays' }, to: '/academics/setup/year', search: { panel: 'holidays' } },
+  { from: '/settings/school/year', to: '/academics/setup/year' },
+
   // Settings pages folded into Preferences.
   { from: '/settings/notifications', to: '/settings/preferences' },
   { from: '/settings/general', to: '/settings/preferences' },

@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnyRoute } from '@tanstack/react-router'
 import { LEGACY_REDIRECTS, legacyPaths, legacyTarget } from '../legacy-redirects'
+import { yearSetupLink } from '../../pages/academics-setup/year/search'
 import { router as shellRouter } from '../../router'
 import { router as academicsRouter } from '../../../../academics/src/router'
 import { router as financeRouter } from '../../../../finance/src/router'
@@ -106,6 +107,23 @@ describe('legacy redirects (S2-01)', () => {
   it('calendar (S2-11): the remote calendar is the shell /calendar page', () => {
     expect(legacyTarget('/academics/calendar')).toEqual({ to: '/calendar', search: {} })
     expect(legacyTarget('/academics/calendarx')).toBeNull()
+  })
+
+  it('school year (S5-10): the old planner URL lands on the School year planner, the school day on Periods and bells', () => {
+    expect(legacyTarget('/settings/school/year')).toEqual({ to: '/academics/setup/year', search: {} })
+    expect(legacyTarget('/settings/school/year', { step: 'dates' })).toEqual({ to: '/academics/setup/year', search: {} })
+    expect(legacyTarget('/settings/school/year', { step: 'terms' })).toEqual({ to: '/academics/setup/year', search: { panel: 'terms' } })
+    expect(legacyTarget('/settings/school/year', { step: 'holidays' })).toEqual({ to: '/academics/setup/year', search: { panel: 'holidays' } })
+    expect(legacyTarget('/settings/school/year', { step: 'day' })).toEqual({ to: '/academics/setup/periods', search: {} })
+    expect(legacyTarget('/settings/school/year/', { step: 'nonsense', q: 'x' })).toEqual({ to: '/academics/setup/year', search: {} })
+    expect(legacyTarget('/settings/school/yearx')).toBeNull()
+  })
+
+  it('school year (S5-10): the step map matches the planner links Settings uses', () => {
+    for (const step of [undefined, 'dates', 'terms', 'holidays', 'day']) {
+      const { to, search } = yearSetupLink(step)
+      expect(legacyTarget('/settings/school/year', step ? { step } : {}), String(step)).toEqual({ to, search })
+    }
   })
 
   it('report card (S2-07): the old A–F/GPA report card is Students', () => {

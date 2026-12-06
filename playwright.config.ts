@@ -115,8 +115,6 @@ export default defineConfig({
         env: {
           ...(process.env as Record<string, string>),
           PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
-          // The calendar homes ship behind calendarHomes (packages/config/src/calendar-flags.ts).
-          VITE_CALENDAR_UI_FLAG_OVERRIDES: process.env.VITE_CALENDAR_UI_FLAG_OVERRIDES ?? JSON.stringify({ calendarHomes: 'all' }),
         },
       }
     : undefined,

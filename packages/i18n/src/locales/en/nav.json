@@ -37,7 +37,6 @@
   "calendar": "Calendar",
   "fees": "Fee Payments",
   "overview": "Overview",
-  "schoolCalendar": "School Calendar",
   "documentation": "Documentation",
   "notifications": "Notifications",
   "myProfile": "My Profile",
@@ -53,7 +52,6 @@
     "confirm": "Sign out anyway",
     "cancel": "Stay signed in"
   },
-
   "tabBar": {
     "label": "Main",
     "more": "More",
@@ -68,12 +66,10 @@
     "finance": "Finance",
     "analytics": "Analytics",
     "settings": "Settings",
-
     "finance-home": "Overview",
     "invoices": "Invoices",
     "student-accounts": "Student accounts",
     "payments": "Payments",
-
     "settings-home": "Overview",
     "my-account": "Your profile",
     "preferences": "Preferences",
@@ -88,25 +84,20 @@
     "fee-structures": "Fee structures",
     "discount-rules": "Discount rules",
     "payment-gateways": "Payment Gateways",
-
     "academics-home": "Overview",
     "students": "Students",
     "classrooms": "Classrooms",
     "exams": "Exams",
     "academics-calendar": "Calendar",
-
     "people-home": "Overview",
     "staff-directory": "Staff",
     "people-leave": "Leave",
     "hr-admin": "HR Admin",
-
-
     "my-grades": "My Grades",
     "my-attendance": "My Attendance",
     "my-schedule": "My Schedule",
     "my-assignments": "Assignments",
     "calendar": "Calendar",
-
     "children-overview": "Overview",
     "children-grades": "Grades",
     "children-attendance": "Attendance",
@@ -122,7 +113,6 @@
     "school-rooms": "Rooms",
     "school-attendance": "Attendance policy"
   },
-
   "group": {
     "main": "MAIN",
     "academics": "MY ACADEMICS",
@@ -138,7 +128,6 @@
     "activity": "ACTIVITY",
     "setup": "SETUP"
   },
-
   "module": {
     "home": "Home",
     "home-student": "My Portal",
@@ -153,7 +142,6 @@
     "schools": "Schools",
     "calendar": "Calendar"
   },
-
   "breadcrumb": {
     "setup": "Setup",
     "details": "Details",

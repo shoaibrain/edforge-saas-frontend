@@ -2,8 +2,8 @@
  * Periods and bells on a phone (PD-02, P-8 board 7): school hours from the
  * sets, then one grouped list per set with its periods and breaks in clock
  * order (a bell set's heading opens it to edit, its Add adds a period, a row
- * opens that period), Add bell set, the possible overlaps, and the old
- * planner. The dock's pill adds a period to the chosen set.
+ * opens that period), Add bell set and the possible overlaps. The dock's pill
+ * adds a period to the chosen set.
  */
 import { Plus } from 'lucide-react'
 import { GroupedList, InlineAlert, ListRow, MobilePageFrame } from '@edforge/ui'
@@ -11,7 +11,7 @@ import { usePeriodText, usePeriodsBack, type PeriodsProps } from './view'
 import { SetTag } from './parts'
 import { Overlaps } from './Overlaps'
 
-export function PhonePeriods({ sets, hours, overlaps, selected, openOldPlanner, partial, openBellSet, openPeriod }: PeriodsProps) {
+export function PhonePeriods({ sets, hours, overlaps, selected, partial, openBellSet, openPeriod }: PeriodsProps) {
   const text = usePeriodText()
   const { t, n } = text
   const back = usePeriodsBack()
@@ -75,12 +75,6 @@ export function PhonePeriods({ sets, hours, overlaps, selected, openOldPlanner, 
       </GroupedList>
 
       <Overlaps overlaps={overlaps} />
-
-      {openOldPlanner && (
-        <GroupedList aria-label={t('periods.oldPlanner')}>
-          <ListRow title={t('periods.oldPlanner')} subtitle={t('periods.oldPlannerFoot')} onPress={openOldPlanner} />
-        </GroupedList>
-      )}
     </MobilePageFrame>
   )
 }

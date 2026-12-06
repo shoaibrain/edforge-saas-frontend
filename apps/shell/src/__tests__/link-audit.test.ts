@@ -122,3 +122,38 @@ describe('link audit (S2-04)', () => {
     expect(lost.map((l) => `${l.file}:${l.line} ${l.path}`)).toEqual([])
   })
 })
+
+describe('old school year planner (S5-10, W1-F4)', () => {
+  // Everything below was deleted with the old planner; nothing live may name it again.
+  const GONE: readonly [string, RegExp][] = [
+    ['the old planner page', /pages\/settings\/school\/year\b/],
+    ['the old academic setup and bell schedule panels', /components\/settings\/(academic-setup|bell-schedule)\b/],
+    ['RebuildCalendarCard, BlocksPanel, BlockDrawer', /\b(RebuildCalendarCard|RebuildCalendarLink|BlocksPanel|BlockDrawer)\b/],
+    ['the old year URL gate', /academics-setup\/year\/legacy-redirect\b/],
+    ['the "Open in the old planner" hatch', /\b(allowLegacyPlanner|isLegacyPlannerAllowed|openOldPlanner)\b/],
+    ['the remote calendar route', /routes\/calendar\b|\bCalendarModule\b/],
+    ['the calendarHomes flag', /\b(calendarHomes|useCalendarFlag|calendar-flags?)\b/],
+  ]
+  const PACKAGES = join(APPS, '../packages')
+  const files = [
+    ...sourceFiles(APPS),
+    ...readdirSync(PACKAGES).flatMap((p) => {
+      const src = join(PACKAGES, p, 'src')
+      try {
+        return statSync(src).isDirectory() ? sourceFiles(src) : []
+      } catch {
+        return []
+      }
+    }),
+  ]
+  const texts = files.map((file) => [relative(join(APPS, '..'), file), readFileSync(file, 'utf8')] as const)
+
+  it.each(GONE)('no live file names %s', (_what, pattern) => {
+    expect(texts.filter(([, text]) => pattern.test(text)).map(([file]) => file)).toEqual([])
+  })
+
+  it('no link or navigate goes to /settings/school/year; only the legacy table names it', () => {
+    const named = texts.filter(([, text]) => text.includes('/settings/school/year')).map(([file]) => file)
+    expect(named).toEqual([join('apps', 'shell', 'src', 'router', 'legacy-redirects.ts')])
+  })
+})

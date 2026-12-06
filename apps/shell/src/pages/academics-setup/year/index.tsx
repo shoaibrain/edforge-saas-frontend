@@ -18,7 +18,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { usePlannerData } from './usePlannerData'
-import { allowLegacyPlanner, type YearSearch } from './search'
+import type { YearSearch } from './search'
 import { SchoolWeekSheet } from './SchoolWeek'
 import { DesktopPlanner } from './DesktopPlanner'
 import { PhonePlanner } from './PhonePlanner'
@@ -68,7 +68,6 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const { today, calendar: workspaceCalendar } = useSchoolDate()
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
-  const canOpenSettings = usePermission('view', 'settings:school', schoolId)
   const canEditCalendar = usePermission('edit', 'calendar', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
@@ -159,12 +158,6 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
                 start: () => setStartingNext(true),
               }
             : null,
-        }
-      : null,
-    openOldPlanner: canOpenSettings
-      ? () => {
-          allowLegacyPlanner()
-          void navigate({ to: '/settings/school/year', search: { step: search.panel ?? 'dates' } })
         }
       : null,
   }

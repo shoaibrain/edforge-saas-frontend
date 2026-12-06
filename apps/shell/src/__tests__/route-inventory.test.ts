@@ -83,13 +83,29 @@ async function inventory(routes: Record<string, AnyRoute>, mount = ''): Promise<
   return [...lines.values()]
 }
 
-describe('route inventory', () => {
-  it('snapshots every full path the app serves, marking redirects', async () => {
-    const all = [
+let cached: Promise<string[]> | null = null
+function fullInventory(): Promise<string[]> {
+  cached ??= (async () =>
+    [
       ...(await inventory(shellRouter.routesById as Record<string, AnyRoute>)),
       ...(await Promise.all(MOUNTS.map(([mount, r]) => inventory(r.routesById as Record<string, AnyRoute>, mount)))).flat(),
-    ].sort((a, b) => a.localeCompare(b))
+    ].sort((a, b) => a.localeCompare(b)))()
+  return cached
+}
+
+describe('route inventory', () => {
+  it('snapshots every full path the app serves, marking redirects', async () => {
+    const all = await fullInventory()
     expect(all.length).toBeGreaterThan(100)
     expect(all.join('\n')).toMatchSnapshot()
+  })
+
+  it('the old school year planner and the remote calendar are gone; their URLs only redirect (S5-10)', async () => {
+    const all = await fullInventory()
+    expect(all).toContain('/settings/school/year  → /academics/setup/year')
+    expect(all).not.toContain('/settings/school/year')
+    // The academics remote no longer registers /calendar; the shell's legacy entry sends it to /calendar.
+    expect(all.filter((line) => line.startsWith('/academics/calendar'))).toEqual(['/academics/calendar  → /calendar'])
+    for (const page of ['/academics/setup/year', '/academics/setup/periods', '/calendar']) expect(all).toContain(page)
   })
 })

@@ -6,22 +6,17 @@
  */
 
 import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
-import { retrySingleHolder, retryTransient, singleHolderMessageKey } from '@edforge/api-client/errors'
-import { i18n } from '@edforge/i18n'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { retryTransient } from '@edforge/api-client/errors'
+import { useQuery } from '@tanstack/react-query'
 import {
   getSchoolProfile,
   getAcademicYears,
   getCurrentAcademicYear,
   getGradingPeriods,
-  setCurrentAcademicYear,
-  updateAcademicYearStatus,
   type SchoolProfileDto,
   type AcademicYearResponseDto,
   type GradingPeriodResponseDto,
 } from '../services/school.service'
-import { parseApiError } from '../services/academics.service'
 
 // ============================================================================
 // QUERY KEYS
@@ -114,65 +109,5 @@ export function useGradingPeriods(
     enabled: enabled && !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-  })
-}
-
-// ============================================================================
-// SET CURRENT ACADEMIC YEAR
-// ============================================================================
-
-export function useSetCurrentAcademicYear() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    AcademicYearResponseDto,
-    Error,
-    { schoolId: string; yearId: string }
-  >({
-    mutationFn: ({ schoolId, yearId }) =>
-      retrySingleHolder(() => setCurrentAcademicYear(schoolId, yearId)),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.academicYears(variables.schoolId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.currentYear(variables.schoolId),
-      })
-      toast.success('Academic year set as current')
-    },
-    onError: (error) => {
-      const holderKey = singleHolderMessageKey(error)
-      toast.error(holderKey ? String(i18n.t(`common:${holderKey}`)) : parseApiError(error).message)
-    },
-  })
-}
-
-// ============================================================================
-// UPDATE ACADEMIC YEAR STATUS
-// ============================================================================
-
-export function useUpdateAcademicYearStatus() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    AcademicYearResponseDto,
-    Error,
-    { schoolId: string; yearId: string; status: AcademicYearResponseDto['status'] }
-  >({
-    mutationFn: ({ schoolId, yearId, status }) =>
-      updateAcademicYearStatus(schoolId, yearId, status),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.academicYears(variables.schoolId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.currentYear(variables.schoolId),
-      })
-      toast.success('Academic year status updated')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
   })
 }
