@@ -12,6 +12,7 @@ import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
@@ -272,6 +273,10 @@ function DesktopInvoices() {
             exporting={exportCsv.isPending}
             onTakePayment={() => void navigate({ to: '/payments/record' })}
             onBill={() => void navigate({ to: '/invoices/generate' })}
+            more={[
+              { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
+              { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
+            ]}
             loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
           />

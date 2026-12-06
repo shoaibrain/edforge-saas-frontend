@@ -14,7 +14,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ABACContext, usePermission } from '@edforge/abac'
 import { BandAction, FactsLine, PageHero, SectionCard, TodoCards, WidgetCard, WidgetErrorBoundaryV2, WidgetGrid, type TodoCard } from '@edforge/ui'
 import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { ClipboardCheck, UserPlus } from 'lucide-react'
+import { BookOpen, ClipboardCheck, UserPlus } from 'lucide-react'
 import { NoCurrentAcademicYearEmptyState } from '../components/common'
 import { AttendanceTrendChart, AttendanceTrendChartFooter } from '../components/overview-v2/AttendanceTrendChart'
 import { AtRiskStudentsCard, AtRiskStudentsCardFooter } from '../components/overview-v2/AtRiskStudentsCard'
@@ -39,6 +39,7 @@ export function OverviewToday() {
   const data = useAcademicsOverviewV2(ctx.schoolId)
   const canEnrol = usePermission('create', 'students', ctx.schoolId)
   const canTake = usePermission('create', 'attendance', ctx.schoolId)
+  const canSeeCourses = usePermission('view', 'courses', ctx.schoolId)
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => (ctx.perms.view ? (year.data?.items ?? []) : null), [ctx.perms.view, year.data])
   const draftIds = useMemo(() => (exams ?? []).filter((e) => e.status === 'draft').map((e) => e.examId), [exams])
@@ -89,6 +90,8 @@ export function OverviewToday() {
         secondary={
           <>
             {canEnrol && <BandAction tone="blue" icon={<UserPlus className="h-4 w-4" />} onClick={() => navigate({ to: '/students/new', search: {} as never })}>{k('enrol')}</BandAction>}
+            {/* Curriculum left the sidebar (S2-15): a header link until the overviews sprint. */}
+            {canSeeCourses && <BandAction tone="violet" icon={<BookOpen className="h-4 w-4" />} onClick={() => navigate({ to: '/curriculum', search: {} as never })}>{k('curriculum')}</BandAction>}
             {canTake && <BandAction tone="primary" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never })}>{k('takeAttendance')}</BandAction>}
           </>
         }

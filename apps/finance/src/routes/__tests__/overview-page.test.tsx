@@ -8,11 +8,11 @@
  * from the head.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
 import { summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, summary: { data: undefined as unknown, isSuccess: true, isError: false, refetch: vi.fn() }, summaryArgs: [] as unknown[][], invoicesRefetch: vi.fn() }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, summary: { data: undefined as unknown, isSuccess: true, isError: false, refetch: vi.fn() }, summaryArgs: [] as unknown[][], invoicesRefetch: vi.fn(), manages: true }))
 const inv = (id: string, issued: string, total: number, paid: number, status = 'issued') => ({ id, studentId: 's' + id, status, issuedDate: issued, dueDate: issued, grandTotal: total, amountPaid: paid, amountDue: total - paid, lineItems: [] })
 const pay = (id: string, day: string, amount: number, gateway = 'cash', extra = {}) => ({ id, amount, gateway, status: 'completed', paidAt: day, createdAt: `${day}T04:00:00Z`, paidBy: 'u1', refunds: [], ...extra })
 const INVOICES = [inv('1', '2026-04-20', 10000, 10000, 'paid'), { ...inv('2', '2026-11-18', 6000, 1000), dueDate: '2026-12-01' }, { ...inv('3', '2026-10-01', 3000, 0), dueDate: '2026-10-15' }]
@@ -30,6 +30,7 @@ vi.mock('@edforge/finance-services', () => ({
   useFeeStructures: () => ({ data: [] }),
   useExportFinanceAudit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
@@ -60,6 +61,7 @@ beforeEach(() => {
   h.summary = { data: YEAR, isSuccess: true, isError: false, refetch: vi.fn() }
   h.summaryArgs = []
   h.invoicesRefetch.mockReset()
+  h.manages = true
 })
 afterEach(cleanup)
 
@@ -165,5 +167,17 @@ describe('Finance Overview', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
+  })
+  it('links to Agreements from the head now it is off the sidebar (S2-15)', () => {
+    render(<Overview />)
+    const actions = screen.getByRole('group', { name: 'overviewPage.actions' })
+    expect(within(actions).getByRole('link', { name: 'overviewPage.agreements.title' })).toHaveAttribute('href', '/agreements')
+  })
+
+  it('has no Agreements link for someone who cannot manage billing (S2-15)', () => {
+    h.manages = false
+    render(<Overview />)
+    const actions = screen.getByRole('group', { name: 'overviewPage.actions' })
+    expect(within(actions).queryByRole('link', { name: 'overviewPage.agreements.title' })).not.toBeInTheDocument()
   })
 })

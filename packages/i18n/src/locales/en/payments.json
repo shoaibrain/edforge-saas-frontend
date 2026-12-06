@@ -1727,7 +1727,10 @@
     "actions": {
       "export": "Export",
       "takePayment": "Take a payment",
-      "bill": "Bill students"
+      "bill": "Bill students",
+      "more": "More",
+      "creditNotes": "Credit notes",
+      "billedTwice": "Fees billed twice"
     },
     "strip": {
       "label": "Due in month",

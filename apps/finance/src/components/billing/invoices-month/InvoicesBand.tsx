@@ -18,6 +18,7 @@ import {
   type MonthStripMonth,
   type YearOption,
 } from '@edforge/ui'
+import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { monthName, monthShort, type CalendarKind, type InvoicesSearch, type MonthView } from '../../../lib/finance'
 import type { InvoicesView } from './invoice-view'
 
@@ -45,6 +46,8 @@ export interface InvoicesBandProps {
   onTakePayment: () => void
   onBill: () => void
   onMonthReport: () => void
+  /** The head's ⋯ menu: pages that open from Invoices rather than the sidebar (S2-15). */
+  more?: ActionsMenuItem[]
   /** The year is still loading: say so instead of "nothing late". */
   loading?: boolean
 }
@@ -129,6 +132,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
               {k('actions.bill')}
             </button>
           </span>
+          {p.more && <ActionsMenu items={p.more} label={k('actions.more')} />}
         </>
       }
       lead={

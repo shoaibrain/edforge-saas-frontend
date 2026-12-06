@@ -22,14 +22,11 @@ import {
   UsersRound,
   CreditCard,
   Wallet,
-  FileSignature,
-  TicketPercent,
   BadgePercent,
   type LucideIcon,
   Calendars,
   ClipboardPlus,
   ClipboardList,
-  BookOpen,
   Calendar,
   Baby,
   Bug,
@@ -490,15 +487,6 @@ const academicsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          // Curriculum: Courses main view; Grade Levels/Standards in "Configure"
-          id: 'curriculum',
-          label: 'Curriculum',
-          icon: BookOpen,
-          href: '/academics/curriculum',
-          permission: { action: 'view', resource: 'courses' },
-          requiresActiveSchool: true,
-        },
-        {
           // Exams: school + academic-year scoped exam management (term exams,
           // scores, result cards). School-scoped, not per-section.
           id: 'exams',
@@ -506,6 +494,16 @@ const academicsModule: ModuleConfig = {
           icon: ClipboardList,
           href: '/academics/exams',
           permission: { action: 'view', resource: 'assessments' },
+          requiresActiveSchool: true,
+        },
+        {
+          // The school calendar lives at /calendar (#717 CA-01); Academics links
+          // into it (P-4 sidebars board, S2-15).
+          id: 'academics-calendar',
+          label: 'Calendar',
+          icon: CalendarDays,
+          href: '/calendar',
+          permission: { action: 'view', resource: 'calendar' },
           requiresActiveSchool: true,
         },
       ],
@@ -543,7 +541,7 @@ const academicsModule: ModuleConfig = {
         },
         {
           id: 'school-rooms',
-          label: 'Rooms and departments',
+          label: 'Rooms',
           icon: Building2,
           href: '/academics/setup/rooms',
           permission: { action: 'view', resource: 'settings:school' },
@@ -564,25 +562,19 @@ const financeModule: ModuleConfig = {
       id: 'main',
       items: [
         { id: 'finance-home', label: 'Overview', icon: GalleryVerticalEnd, href: '/finance', permission: { action: 'view', resource: 'billing' } },
-      ],
-    },
-    {
-      id: 'billing',
-      label: 'BILLING',
-      items: [
+        // Agreements, Credit notes and Fees billed twice open from links on the
+        // Overview and Invoices pages (P-4 sidebars board, S2-15).
         { id: 'invoices', label: 'Invoices', icon: CreditCard, href: '/finance/invoices', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'student-accounts', label: 'Student Accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'student-accounts', label: 'Student accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'credit-notes', label: 'Credit Notes', icon: TicketPercent, href: '/finance/credit-notes', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {
-      id: 'configuration',
-      label: 'CONFIGURATION',
+      id: 'setup',
+      label: 'Setup',
       items: [
-        { id: 'fee-structures', label: 'Fee Structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'discount-rules', label: 'Discount Rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'fee-structures', label: 'Fee structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'discount-rules', label: 'Discount rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
   ],
@@ -626,16 +618,6 @@ const peopleModule: ModuleConfig = {
           href: '/people/leave',
           permission: { action: 'view', resource: 'staff' },
           requiresActiveSchool: true,
-        },
-        {
-          // Staff attendance (hajiri): only while the school has it on (Settings › school › Attendance)
-          id: 'people-attendance',
-          label: 'Attendance',
-          icon: ClipboardList,
-          href: '/people/attendance',
-          permission: { action: 'view', resource: 'staff' },
-          requiresActiveSchool: true,
-          requiresSchoolFeature: 'staffAttendance',
         },
         // HR Admin nav intentionally omitted — HR administration (payroll,
         // reviews, contracts) is out of scope for V1 and ships in a later
@@ -806,7 +788,7 @@ const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
     group: 'setup',
     rows: [['academics-year', Calendar], ['academics-periods', Clock], ['school-grades', Presentation], ['school-rooms', LayoutGrid]],
   },
-  'finance-setup': { tone: 'gold', module: 'finance', group: 'configuration', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
+  'finance-setup': { tone: 'gold', module: 'finance', group: 'setup', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
   organization: { tone: 'orange', module: 'settings', group: 'organization', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
   you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
 }

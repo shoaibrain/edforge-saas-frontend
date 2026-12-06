@@ -13,8 +13,9 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, Plus, Wallet } from 'lucide-react'
+import { Download, FileSignature, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { InlineAlert, YearChip, cn, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useDashboardSummary, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolPaymentHistory, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
@@ -58,6 +59,7 @@ function DesktopOverview() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as OverviewSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const managesBilling = usePermission('manage', 'billing', schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -177,6 +179,13 @@ function DesktopOverview() {
       <span>{k('showing')} <b className="font-semibold text-[rgb(var(--text-primary))]">{periodName}</b></span>
       <span className="flex-1" />
       <span className="ml-auto flex items-center gap-2" role="group" aria-label={k('actions')}>
+        {/* Agreements left the sidebar (S2-15): a header link until the overviews sprint. */}
+        {managesBilling && (
+          <Link to="/agreements" className={cn(ACT, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+            <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--crayon-teal-soft))]')}><FileSignature className="h-4 w-4" aria-hidden="true" /></span>
+            {k('agreements.title')}
+          </Link>
+        )}
         <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={() => setAuditOpen(true)}>
           <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}><Download className="h-4 w-4" aria-hidden="true" /></span>
           {k('audit.action')}

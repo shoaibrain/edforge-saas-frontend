@@ -1,0 +1,111 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`module sidebars (S2-15) > what Accountant sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Calendar",
+  ],
+  "finance": [
+    "—: Overview · Invoices · Student accounts · Payments",
+    "Setup: Fee structures · Discount rules",
+  ],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what Counselor sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Calendar",
+  ],
+  "finance": [],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what Nurse sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Calendar",
+  ],
+  "finance": [],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what Principal sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Classrooms · Exams · Calendar",
+    "Setup: School year · Periods and bells · Grades and classes · Rooms",
+  ],
+  "finance": [
+    "—: Overview · Invoices · Student accounts · Payments",
+    "Setup: Fee structures · Discount rules",
+  ],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what Staff sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Classrooms · Calendar",
+  ],
+  "finance": [],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what Teacher sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Classrooms · Exams · Calendar",
+  ],
+  "finance": [],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what TenantAdmin sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Classrooms · Exams · Calendar",
+    "Setup: School year · Periods and bells · Grades and classes · Rooms",
+  ],
+  "finance": [
+    "—: Overview · Invoices · Student accounts · Payments",
+    "Setup: Fee structures · Discount rules",
+  ],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;
+
+exports[`module sidebars (S2-15) > what VicePrincipal sees in each module sidebar 1`] = `
+{
+  "academics": [
+    "—: Overview · Students · Classrooms · Exams · Calendar",
+    "Setup: School year · Periods and bells",
+  ],
+  "finance": [
+    "—: Overview · Invoices · Student accounts · Payments",
+  ],
+  "people": [
+    "—: Overview · Staff · Leave",
+  ],
+}
+`;

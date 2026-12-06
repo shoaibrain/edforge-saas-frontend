@@ -54,4 +54,15 @@ describe('Overview today (wave 4)', () => {
     expect(apiGet.mock.calls.some(([url]) => url === '/academics/exams')).toBe(false)
   })
 
+  it('links to Curriculum from the header now it is off the sidebar (S2-15)', async () => {
+    renderAs()
+    fireEvent.click(await screen.findByRole('button', { name: 'Curriculum' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/curriculum', search: {} })
+  })
+
+  it('has no Curriculum link for a role that cannot see courses (S2-15)', async () => {
+    renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['attendance:view,create', 'students:view'])
+    expect(await screen.findByRole('heading', { name: /Ram/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Curriculum' })).not.toBeInTheDocument()
+  })
 })

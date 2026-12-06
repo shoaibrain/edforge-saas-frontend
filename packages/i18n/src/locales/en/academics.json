@@ -1573,6 +1573,7 @@
       },
       "termWeek": "{{term}}, week {{week}}",
       "enrol": "Enrol student",
+      "curriculum": "Curriculum",
       "takeAttendance": "Take attendance",
       "todoTitle": "To do today",
       "todoHelp": "Most urgent first · clears as you act",

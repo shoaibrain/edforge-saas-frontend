@@ -71,7 +71,7 @@
 
     "finance-home": "Overview",
     "invoices": "Invoices",
-    "student-accounts": "Student Accounts",
+    "student-accounts": "Student accounts",
     "payments": "Payments",
     "agreements": "Agreements",
     "credit-notes": "Credit Notes",
@@ -87,8 +87,8 @@
     "branding": "Branding",
     "rbac-security": "Roles & permissions",
     "auth-debug": "Auth Debug",
-    "fee-structures": "Fee Structures",
-    "discount-rules": "Discount Rules",
+    "fee-structures": "Fee structures",
+    "discount-rules": "Discount rules",
     "payment-gateways": "Payment Gateways",
 
     "academics-home": "Overview",
@@ -123,10 +123,10 @@
     "view-schedule": "Schedule",
     "school-overview": "School profile",
     "school-year": "School year & terms",
-    "academics-year": "School year & terms",
+    "academics-year": "School year",
     "academics-periods": "Periods and bells",
     "school-grades": "Grades and classes",
-    "school-rooms": "Rooms and departments",
+    "school-rooms": "Rooms",
     "school-attendance": "Attendance policy"
   },
 
@@ -188,7 +188,7 @@
     "generate": "Bill students",
     "repeats": "Review repeats",
     "configuration": "Configuration",
-    "fee-structures": "Fee Structures",
+    "fee-structures": "Fee structures",
     "accounts": "Student Accounts",
     "payments": "Payments",
     "record": "Take a payment",
