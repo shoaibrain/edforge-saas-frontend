@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
-import { buildRegister, buildRoster, dayStatusOf, inToday, registerCounts, toEntries } from '..'
+import { buildRegister, buildRoster, dayStatusOf, inToday, markedCounts, registerCounts, toEntries } from '..'
 
 const DATE = '2026-11-27'
 const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
@@ -62,5 +62,15 @@ describe('staff attendance register', () => {
       ['ram', 'notIn'],
     ])
     expect(inToday(after, day)).toEqual({ in: 2, of: 4 })
+  })
+
+  it('counts only what was saved for the day line, never a proposal (S3-16)', () => {
+    const before = buildRegister(rows, leaves, undefined, DATE)
+    expect(Object.values(markedCounts(before)).every((v) => v === 0)).toBe(true)
+    const day = { schoolId: 'sch', date: DATE, entries: [{ staffId: 'ram', status: 'late' as const }], markedBy: 'u', markedAt: 'x', version: 1 }
+    const after = buildRegister(rows, leaves, day, DATE)
+    expect(markedCounts(after)).toEqual({ present: 0, late: 1, half_day: 0, absent: 0, on_leave: 0 })
+    // The others are on the register but not marked: they are not in.
+    expect(inToday(after, day)).toEqual({ in: 1, of: after.length })
   })
 })

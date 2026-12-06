@@ -16,7 +16,7 @@ import { AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame,
 import { useTenantContext } from '@edforge/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../../hooks/usePeopleData'
-import { awayToday, byUrgency, calendarKindOf, leaveTypeKey, monthLabel, needTone, needsYou, schoolMonthOf, type Need } from '../../lib/people'
+import { awayToday, buildRegister, byUrgency, calendarKindOf, inToday, leaveTypeKey, markedCounts, monthLabel, needTone, needsYou, schoolMonthOf, type Need } from '../../lib/people'
 import { usePush } from './push'
 
 const TONE_TEXT = { danger: 'text-[rgb(var(--state-danger-fg))]', warning: 'text-[rgb(var(--state-warning-fg))]' } as const
@@ -40,10 +40,12 @@ export function PhonePeople() {
   if (!schoolId) return null
 
   const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
-  const marked = day?.entries ?? []
-  const tally = (s: string) => marked.filter((e) => e.status === s).length
-  const inToday = day ? tally('present') + tally('late') + tally('half_day') : counts.working
-  const staffToday = day ? marked.length : counts.onStaff
+  // "In today" by the one rule (W2-E2, S3-16): people marked in, of the day's register, and nothing
+  // until the day is saved, as upright and on the day list. Never everyone on staff assumed in.
+  const lines = buildRegister(rows, leaves, day, today)
+  const register = inToday(lines, day)
+  const saved = markedCounts(lines)
+  const tally = (s: keyof typeof saved) => saved[s]
   const away = awayToday(rows)
   const needs = isLead ? byUrgency(needsYou(rows, leaves)) : []
   const month = monthLabel(schoolMonthOf(today, calendarKindOf(calendar)), ne ? 'ne' : 'en').split(' ')[0]
@@ -92,18 +94,29 @@ export function PhonePeople() {
             {attendanceOn ? (
               <ListRow
                 leading={
-                  <Ring
-                    percentage={staffToday ? (inToday / staffToday) * 100 : 0}
-                    size={56}
-                    strokeWidth={7}
-                    tone="people"
-                    label={t('peopleOverview.phone.ringLabel', { n: n(inToday), of: n(staffToday) })}
-                  />
+                  register ? (
+                    <Ring
+                      percentage={register.of ? (register.in / register.of) * 100 : 0}
+                      size={56}
+                      strokeWidth={7}
+                      tone="people"
+                      label={t('peopleOverview.phone.ringLabel', { n: n(register.in), of: n(register.of) })}
+                    />
+                  ) : undefined
                 }
                 title={
                   <span className="flex flex-col">
                     <span className="text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.phone.inToday')}</span>
-                    <span className="text-xl font-bold">{t('peopleOverview.phone.ofStaff', { n: n(inToday), of: n(staffToday) })}</span>
+                    {register ? (
+                      <span className="text-xl font-bold">{t('peopleOverview.phone.ofStaff', { n: n(register.in), of: n(register.of) })}</span>
+                    ) : (
+                      attendance.isSuccess && (
+                        <>
+                          <span className="text-xl font-bold text-[rgb(var(--state-warning-fg))]">{t('peopleOverview.phone.stat.notTaken')}</span>
+                          <span className="text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.phone.stat.notTakenSub')}</span>
+                        </>
+                      )
+                    )}
                     {dayLine.some(Boolean) && <span className="text-sm text-[rgb(var(--text-secondary))]">{dayLine.filter(Boolean).join(' · ')}</span>}
                   </span>
                 }

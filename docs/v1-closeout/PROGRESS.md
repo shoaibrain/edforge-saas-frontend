@@ -67,4 +67,5 @@ ticket's commit fills it in.
 | S3-12 | #855 | c6c4840 | done |
 | S3-13 | #856 | 29493e0 | done |
 | S3-14 | #857 | 28d86aa | done |
-| S3-15 | #858 | this commit | done |
+| S3-15 | #858 | 332b6ad | done |
+| S3-16 | #859 | this commit | done |

@@ -82,6 +82,20 @@ describe('People on a phone on its side (P1)', () => {
     expect(screen.getByRole('link', { name: /In today/ })).toHaveAttribute('href', '/people/attendance')
   })
 
+  it('"In today" is the register rule: marked in, of the day\'s register, and "Not taken" until the day is saved (S3-16)', () => {
+    h.config.mockReturnValue({ data: { schoolId: 'school-1', features: { staffAttendance: true } }, isSuccess: true })
+    h.attendance.mockReturnValue({ isSuccess: true, data: { enabled: true, days: [] } })
+    const { unmount } = render(<Overview />)
+    expect(screen.getByText('Not taken')).toBeInTheDocument()
+    expect(screen.queryByText(/of 2 staff/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /staff in today/ })).not.toBeInTheDocument()
+    unmount()
+    h.attendance.mockReturnValue({ isSuccess: true, data: { enabled: true, days: [{ date: TODAY, version: 1, entries: [{ staffId: 'anita', status: 'on_leave' }, { staffId: 'bimala', status: 'late' }] }] } })
+    render(<Overview />)
+    expect(screen.getByText('1 of 2 staff')).toBeInTheDocument()
+    expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
+  })
+
   it('has no teaching load (X-5)', () => {
     render(<Overview />)
     expect(screen.queryByText(/Teaching load|periods a week|timetable/i)).not.toBeInTheDocument()
