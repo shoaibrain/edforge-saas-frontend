@@ -74,6 +74,22 @@ describe('People overview', () => {
     expect(items[2]).toContain('prakash Rai has no login')
     expect(within(screen.getByRole('region', { name: 'Away today' })).getByText('anita Rai')).toBeInTheDocument()
   })
+
+  it('has no Staff attendance link while the school has staff attendance off (S2-16)', async () => {
+    renderUi(<Overview />)
+    const away = await screen.findByRole('region', { name: 'Away today' })
+    await within(away).findByText('anita Rai')
+    expect(within(away).queryByRole('link', { name: 'Staff attendance' })).not.toBeInTheDocument()
+  })
+
+  it('opens the staff attendance day list from Away today when the school has it on (S2-16)', async () => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string) => (url === `/schools/${SCHOOL}/configuration` ? { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: true } } : base(url)))
+    renderUi(<Overview />)
+    const away = await screen.findByRole('region', { name: 'Away today' })
+    expect(await within(away).findByRole('link', { name: 'Staff attendance' })).toHaveAttribute('href', '/attendance')
+    expect(api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/configuration`)).toHaveLength(1)
+  })
 })
 
 describe('when the school leave cannot be read', () => {

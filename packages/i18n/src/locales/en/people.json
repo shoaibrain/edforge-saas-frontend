@@ -2323,6 +2323,12 @@
     "datesNote": "dates in BS, AD beneath"
   },
   "attendance": {
+    "desktop": {
+      "noneToday": "No register saved today",
+      "noneOn": "No register saved for {{day}}",
+      "retry": "Try again",
+      "loading": "Loading staff attendance…"
+    },
     "phone": {
       "title": "Staff attendance",
       "today": "{{date}} · today",

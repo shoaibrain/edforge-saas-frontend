@@ -15,8 +15,13 @@
  * picker goes back that far) reads that month's leave as the register does,
  * on its key. Until the day is saved no one is called in or not in: only
  * approved full-day leave is known.
+ *
+ * Desktop and tablet show the same day list in the desktop page frame
+ * (`frame="desktop"`, S2-16): the title with Take attendance, the toolbar,
+ * then the rows; a day with no register saved says so instead of listing
+ * everyone as unmarked.
  */
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
@@ -25,6 +30,7 @@ import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   Button,
   EmptyState,
+  ErrorState,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -46,7 +52,8 @@ import { usePush } from './push'
 /** The board's order: who is in (by the time they came), then who is not, then who is on leave. */
 const ORDER: Record<DayStatus, number> = { in: 0, unmarked: 1, notIn: 2, leave: 3 }
 
-export function PortraitAttendance() {
+export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'desktop' } = {}) {
+  const desktop = frame === 'desktop'
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const push = usePush()
@@ -91,8 +98,19 @@ export function PortraitAttendance() {
   const listName = t('phoneLists.attendance.list')
   if (!isLead || (config.isSuccess && !enabled)) {
     const settings = '/settings/school/attendance'
+    const Frame = ({ children }: { children: ReactNode }) =>
+      desktop ? (
+        <div className="flex flex-col gap-5 p-6">
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          {children}
+        </div>
+      ) : (
+        <MobilePageFrame chrome="root" title={title}>
+          {children}
+        </MobilePageFrame>
+      )
     return (
-      <MobilePageFrame chrome="root" title={title}>
+      <Frame>
         {!isLead ? (
           <EmptyState size="card" title={t('attendance.leadsOnly')} />
         ) : (
@@ -109,7 +127,7 @@ export function PortraitAttendance() {
             }
           />
         )}
-      </MobilePageFrame>
+      </Frame>
     )
   }
 
@@ -141,64 +159,93 @@ export function PortraitAttendance() {
     return undefined
   }
 
+  const take = () => void navigate({ to: '/attendance', search: mark })
+  const retry = () => {
+    if (config.isError) void config.refetch()
+    roster.refetch()
+    void att.refetch()
+    if (!inWindow) void monthLeave.refetch()
+  }
+  const toolbar = (
+    <ListToolbar
+      listName={listName}
+      search={search.q ?? ''}
+      onSearch={(text) => set({ q: text || undefined })}
+      debounceMs={0}
+      minChars={1}
+      chips={filters.chips}
+      onRemoveChip={filters.remove}
+      onOpenFilters={filters.openSheet}
+    />
+  )
+  const list =
+    lines.length === 0 ? (
+      <EmptyState size="card" title={t('staffList.empty.none')} />
+    ) : desktop && !day ? (
+      // No register saved: no one is in or out yet, so the desktop list says so rather than list everyone unmarked.
+      <EmptyState
+        size="card"
+        title={date === today ? t('attendance.desktop.noneToday') : t('attendance.desktop.noneOn', { day: dayName })}
+      />
+    ) : rows.length === 0 ? (
+      <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
+    ) : (
+      <GroupedList header={header}>
+        {rows.map((l) => (
+          <MobileCardRow
+            key={l.row.id}
+            leading={<RowInitials name={l.row.name} />}
+            title={l.row.name}
+            meta={meta(l)}
+            trailing={pill(l)}
+            {...push({ to: '/attendance', search: mark })}
+          />
+        ))}
+      </GroupedList>
+    )
+  const sheet = (
+    <FilterSheet
+      open={filters.open}
+      onClose={filters.closeSheet}
+      sections={filters.sections}
+      value={filters.value}
+      onApply={filters.apply}
+      resultCount={(draft) => filters.filter(scoped, draft).length}
+    />
+  )
+
+  if (desktop) {
+    return (
+      <div className="flex flex-col gap-5 p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <span className="flex-1" />
+          {!day && lines.length > 0 && !loading && !failed && <Button onClick={take}>{t('attendance.phone.take')}</Button>}
+        </div>
+        <div className="max-w-2xl">{toolbar}</div>
+        <div className="max-w-2xl">
+          {failed ? (
+            <ErrorState size="card" title={t('staffList.error')} action={<Button variant="secondary" onClick={retry}>{t('attendance.desktop.retry')}</Button>} />
+          ) : loading ? (
+            <p role="status" aria-busy="true" className="text-sm text-[rgb(var(--text-secondary))]">{t('attendance.desktop.loading')}</p>
+          ) : (
+            list
+          )}
+        </div>
+        {sheet}
+      </div>
+    )
+  }
+
   return (
-    <MobilePageFrame
-      chrome="root"
-      title={title}
-      accessory={
-        <ListToolbar
-          listName={listName}
-          search={search.q ?? ''}
-          onSearch={(text) => set({ q: text || undefined })}
-          debounceMs={0}
-          minChars={1}
-          chips={filters.chips}
-          onRemoveChip={filters.remove}
-          onOpenFilters={filters.openSheet}
-        />
-      }
-      state={failed ? 'error' : loading ? 'loading' : 'ready'}
-      onRetry={() => {
-        if (config.isError) void config.refetch()
-        roster.refetch()
-        void att.refetch()
-        if (!inWindow) void monthLeave.refetch()
-      }}
-      errorTitle={t('staffList.error')}
-    >
+    <MobilePageFrame chrome="root" title={title} accessory={toolbar} state={failed ? 'error' : loading ? 'loading' : 'ready'} onRetry={retry} errorTitle={t('staffList.error')}>
       {!day && lines.length > 0 && (
-        <Button size="lg" className="mb-4 w-full" onClick={() => void navigate({ to: '/attendance', search: mark })}>
+        <Button size="lg" className="mb-4 w-full" onClick={take}>
           {t('attendance.phone.take')}
         </Button>
       )}
-
-      {lines.length === 0 ? (
-        <EmptyState size="card" title={t('staffList.empty.none')} />
-      ) : rows.length === 0 ? (
-        <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
-      ) : (
-        <GroupedList header={header}>
-          {rows.map((l) => (
-            <MobileCardRow
-              key={l.row.id}
-              leading={<RowInitials name={l.row.name} />}
-              title={l.row.name}
-              meta={meta(l)}
-              trailing={pill(l)}
-              {...push({ to: '/attendance', search: mark })}
-            />
-          ))}
-        </GroupedList>
-      )}
-
-      <FilterSheet
-        open={filters.open}
-        onClose={filters.closeSheet}
-        sections={filters.sections}
-        value={filters.value}
-        onApply={filters.apply}
-        resultCount={(draft) => filters.filter(scoped, draft).length}
-      />
+      {list}
+      {sheet}
     </MobilePageFrame>
   )
 }

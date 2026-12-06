@@ -17,7 +17,7 @@ import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
+import { usePeopleAudit, usePeopleRoster, useSchoolConfig, useSchoolDays } from '../hooks/usePeopleData'
 import { JOB_FAMILIES, addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needTone, needsYou, teaches, workingDaysOff, type ComingUp, type Need, type PersonRow, type StaffFlag } from '../lib/people'
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
 import { BandHead, HeadLink, Legend, PCard, SeriesBar, TileButton } from '../components/people-ui/kit'
@@ -73,6 +73,9 @@ function DesktopOverview() {
   const { format, formatRange } = useSchoolDate()
   const back = useBackLabel()
   const schoolDays = useSchoolDays(schoolId)
+  // The same configuration read as the school days above, so no new request.
+  const schoolConfig = useSchoolConfig(schoolId)
+  const attendanceOn = isLead && schoolConfig.data?.features?.staffAttendance === true
   const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, yearName } = usePeopleRoster(schoolId)
   const audit = usePeopleAudit(schoolId, isLead).data ?? []
   const n = (v: number) => (ready ? localDigits(v, i18n.language) : '—')
@@ -342,7 +345,11 @@ function DesktopOverview() {
               <span className="inline-flex items-center gap-1.5 text-[rgb(var(--text-secondary))]">
                 {coverRooms > 0 && t('peopleOverview.away.cover', { count: coverRooms, n: n(coverRooms) })}
               </span>
-              <Link to="/leave" search={{ f: 'away' }} className="font-semibold text-[rgb(var(--text-primary))] hover:underline">{t('peopleOverview.away.month')}</Link>
+              <span className="flex flex-wrap items-center gap-4">
+                {/* Staff attendance is not a sidebar place (S2-16): the day list opens from here. */}
+                {attendanceOn && <Link to="/attendance" search={{}} className="font-semibold text-[rgb(var(--text-primary))] hover:underline">{t('attendance.phone.title')}</Link>}
+                <Link to="/leave" search={{ f: 'away' }} className="font-semibold text-[rgb(var(--text-primary))] hover:underline">{t('peopleOverview.away.month')}</Link>
+              </span>
             </div>
           </PCard>
           {isLead && (

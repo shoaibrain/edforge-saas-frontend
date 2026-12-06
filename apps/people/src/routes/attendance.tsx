@@ -233,14 +233,14 @@ function DesktopAttendance() {
 }
 
 /**
- * On a phone held upright the address is the day list, a People place, and
- * `?mode=mark` the register, a task screen (#756 D6). On its side the
- * register stays at both, as before.
+ * On a phone held upright, and on a tablet or desktop (S2-16), the address is
+ * the day list and `?mode=mark` the register (#756 D6). A phone on its side
+ * keeps the register at both, as before.
  */
 export default function AttendancePage() {
   const phone = useIsPhone()
   const portrait = useIsPhonePortrait()
   const { mode } = useSearch({ strict: false }) as AttendanceSearch
-  if (!phone) return <DesktopAttendance />
+  if (!phone) return mode === 'mark' ? <DesktopAttendance /> : <PortraitAttendance frame="desktop" />
   return portrait && mode !== 'mark' ? <PortraitAttendance /> : <PhoneAttendance />
 }

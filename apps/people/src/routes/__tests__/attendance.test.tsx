@@ -1,15 +1,18 @@
 /**
- * People › Attendance: a save names the version of the day it was read at,
- * and a stale save (someone else saved the day since) says so plainly and
- * reads the day again.
+ * People › Attendance: on a tablet or desktop the address is the day list
+ * (S2-16): one row per person once the day is saved, and "No register saved
+ * today" until then; marking opens `?mode=mark`. In the register a save names
+ * the version of the day it was read at, and a stale save (someone else saved
+ * the day since) says so plainly and reads the day again.
  */
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
+import { resetViewport, setDesktop } from '../../../../../test-utils/phone'
 
 const SCHOOL = 'school-hill'
 const TODAY = '2026-11-27'
@@ -21,6 +24,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
   useSearch: () => route.search,
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+  useRouter: () => ({ buildLocation: (to: { to: string }) => ({ publicHref: to.to }) }),
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
@@ -66,7 +70,42 @@ beforeEach(() => {
 
 const saveButton = () => screen.findByRole('button', { name: `Save ${TODAY}` })
 
+describe('People › Attendance day list, tablet and desktop (S2-16)', () => {
+  afterEach(() => resetViewport())
+
+  it.each([['tablet', 820], ['desktop', 1280]])('on a %s lists each person once the day is saved, with no register controls', async (_name, width) => {
+    setDesktop({ width })
+    renderUi()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Staff attendance' })).toBeInTheDocument()
+    expect(await screen.findByText('anita Rai')).toBeInTheDocument()
+    expect(screen.getByText(/Today · 1 of 1 in/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Save ${TODAY}` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+  })
+
+  it('says no register is saved today, and Take attendance opens the register', async () => {
+    const user = userEvent.setup()
+    savedDays = []
+    renderUi()
+    expect(await screen.findByText('No register saved today')).toBeInTheDocument()
+    expect(screen.queryByText('anita Rai')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { mode: 'mark' } })
+  })
+
+  it('names the day when an earlier day has no register', async () => {
+    savedDays = []
+    route.search = { date: '2026-11-26' }
+    renderUi()
+    expect(await screen.findByText('No register saved for 2026-11-26')).toBeInTheDocument()
+  })
+})
+
 describe('People › Attendance', () => {
+  beforeEach(() => {
+    route.search = { mode: 'mark' }
+  })
+
   it('saves a day with the version it was read at', async () => {
     const user = userEvent.setup()
     api.apiPut.mockResolvedValue({ ...savedDays[0], version: 4 })
