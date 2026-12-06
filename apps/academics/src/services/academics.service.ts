@@ -2315,27 +2315,6 @@ export async function getAttendanceAlerts(
   return Array.isArray(res) ? res : res.alerts
 }
 
-/**
- * The alerts read with its total. The alert list is capped server-side (top 20),
- * so counts use `totalAtRiskCount` (shoaibrain/edforge#1257).
- */
-export async function getAttendanceAlertSummary(
-  schoolId: string,
-  academicYearId: string,
-  threshold: number,
-  startDate: string,
-  endDate: string,
-  signal?: AbortSignal,
-): Promise<{ alerts: AttendanceAlert[]; total: number }> {
-  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
-    '/academics/attendance/alerts',
-    { schoolId, academicYearId, threshold, startDate, endDate },
-    ...(signal ? ([{ signal }] as const) : ([] as const)),
-  )
-  if (Array.isArray(res)) return { alerts: res, total: res.length }
-  return { alerts: res.alerts ?? [], total: res.totalAtRiskCount ?? res.alerts?.length ?? 0 }
-}
-
 export interface StudentAttendanceTrend {
   rate: number
   series: number[]

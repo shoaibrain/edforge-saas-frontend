@@ -16,4 +16,5 @@ ticket's commit fills it in.
 | S0 boundary: merge origin/main (bd380b1) + budgets | #801 | faaaf0f | done |
 | S1-01 | #806 | afafea9 | done |
 | S0-02 fix-forward: families honour includeMembers | #801 | 13864f0 | done |
-| S1-02 | #807 | this commit | done |
+| S1-02 | #807 | 13b50f2 | done |
+| S1-03 | #808 | this commit | done (budget 14/21/21, not 10: shell boot alone is 11 reads) |
