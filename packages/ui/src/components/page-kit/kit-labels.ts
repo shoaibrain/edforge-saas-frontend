@@ -15,6 +15,8 @@ export function useKitText() {
       lang,
       n: (value: number) => localDigits(value, lang),
       summary: t('pageKit.summary', { defaultValue: 'Summary' }),
+      toFix: t('pageKit.toFix', { defaultValue: 'To fix' }),
+      toFixNone: t('pageKit.toFixNone', { defaultValue: 'Nothing to fix' }),
     }),
     [t, lang],
   )

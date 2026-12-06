@@ -137,17 +137,20 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
   )
 }
 
-/** A colour-coded filter: a count and a word, pressed while it filters what is below. */
+/**
+ * A colour-coded filter (round 4 `.flag`): a count and a word, pressed while
+ * it filters what is below.
+ */
 export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; /** Already in the reader's digits when a string. */ count: number | string; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
-    'inline-flex h-9 items-center gap-2 rounded-lg border border-transparent px-3 text-sm font-semibold',
+    'inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.75 text-phone-footnote font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
     FLAG[tone],
-    pressed && 'border-current shadow-[inset_0_0_0_1px_currentColor]',
+    pressed && 'shadow-[inset_0_0_0_1.5px_currentColor]',
   )
   const body = (
     <>
-      <b className="text-base font-bold tabular-nums">{count}</b>
+      <b className="text-phone-subhead font-bold tabular-nums">{count}</b>
       {label}
     </>
   )

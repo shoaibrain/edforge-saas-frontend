@@ -7,7 +7,7 @@
  */
 import { useId, useState } from 'react'
 import { FileText, Plus, Upload } from 'lucide-react'
-import { BandAction, FactsLine, MoreMenu, PageHero, PulseBand, PulseSection, SectionCard, SectionHead, Stack, StackBar, Text } from '@edforge/ui'
+import { BandAction, FactsLine, MoreMenu, PageHero, PulseBand, PulseSection, SectionCard, SectionHead, Stack, StackBar, Text, TodoCards, type FixFilterKey } from '@edforge/ui'
 
 function Frame({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -22,9 +22,10 @@ function Frame({ label, children }: { label: string; children: React.ReactNode }
 
 function PageHeadDemo() {
   const [open, setOpen] = useState(false)
+  const [fix, setFix] = useState<Partial<Record<FixFilterKey, string>>>({})
   const bandId = useId()
   return (
-    <Frame label="PageHero variant=page · FactsLine variant=summary · PulseBand strip (S6-01)">
+    <Frame label="PageHero variant=page · FactsLine variant=summary · PulseBand (S6-01) · TodoCards variant=fix (S6-02)">
       <PageHero
         variant="page"
         title="Students"
@@ -54,6 +55,17 @@ function PageHeadDemo() {
           <PulseSection tone="teal" label="Today" value="113" unit="of 272 marked · 4 of 10 classrooms taken" caption="108 present · 5 absent">
             <StackBar label="113 of 272 marked" parts={[{ value: 113, tone: 'done' }, { value: 159, tone: 'rest' }]} />
           </PulseSection>
+          <TodoCards
+            variant="fix"
+            active={fix}
+            onApply={(key, value) => setFix((f) => ({ ...f, [key]: value }))}
+            items={[
+              { id: 'below90', tone: 'red', count: 11, label: 'Below 90%', filter: { key: 'flag', value: 'below90' } },
+              { id: 'noClassroom', tone: 'orange', count: 2, label: 'Not in a classroom', filter: { key: 'check', value: 'noClassroom' } },
+              { id: 'noPhone', tone: 'gold', count: 5, label: 'No guardian phone', filter: { key: 'check', value: 'noPhone' } },
+              { id: 'duplicates', tone: 'gold', count: 2, label: 'Possible duplicates', filter: { key: 'check', value: 'duplicates' } },
+            ]}
+          />
         </PulseBand>
       </div>
       <SectionHead title="Coming up" note="from the calendar" more={{ label: 'Calendar', href: '#calendar' }} />

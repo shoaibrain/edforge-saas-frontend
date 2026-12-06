@@ -64,7 +64,9 @@
   "language": "Language",
   "theme": "Theme",
   "pageKit": {
-    "summary": "Summary"
+    "summary": "Summary",
+    "toFix": "To fix",
+    "toFixNone": "Nothing to fix"
   },
   "months": {
     "baisakh": "Baishakh",
