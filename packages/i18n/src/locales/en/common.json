@@ -187,5 +187,20 @@
     "row": "Select {{name}}",
     "rowPlain": "Select row",
     "clearSelection": "Clear selection"
+  },
+  "listState": {
+    "rows": "rows",
+    "emptyTitle": "No {{list}} yet",
+    "match": "No {{list}} match “{{q}}”",
+    "matchCause": "No {{list}} match “{{q}}” among {{cause}}",
+    "matchFilters": "No {{list}} match “{{q}}” with these filters",
+    "cause": "No {{list}} among {{cause}}",
+    "hintSearch": "Check the spelling, or search all {{list}}.",
+    "showAll": "Show all",
+    "errorTitle": "This list did not load",
+    "errorBody": "Check your connection and try again.",
+    "deniedTitle": "You do not have access to this list",
+    "deniedWho": "{{who}} can give you access.",
+    "deniedAdmin": "An organization admin can give you access."
   }
 }
