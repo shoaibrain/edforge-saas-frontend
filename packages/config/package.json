@@ -21,7 +21,8 @@
     "./acad-flags": "./src/acad-flags.ts",
     "./calendar-flags": "./src/calendar-flags.ts",
     "./attendance": "./src/attendance.ts",
-    "./carried-name": "./src/carried-name.ts"
+    "./carried-name": "./src/carried-name.ts",
+    "./user-storage": "./src/user-storage.ts"
   },
   "peerDependencies": {
     "@tanstack/react-router": "^1.82.0",

@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { AttendanceStatus, BulkAttendanceResponse } from '../services/academics.service'
+import { ATTENDANCE_DRAFT_PREFIX as STORAGE_PREFIX, attendanceDraftKey } from '@edforge/config/user-storage'
 
 export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'error'
 
@@ -30,12 +31,11 @@ interface OfflineAttendanceState {
   dirty: boolean
 }
 
-const STORAGE_PREFIX = 'attendance:'
 const AUTO_SAVE_INTERVAL_MS = 30 * 1000 // 30 seconds
 const CLEANUP_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 function getStorageKey(schoolId: string, sectionId: string, date: string) {
-  return `${STORAGE_PREFIX}${schoolId}:${sectionId}:${date}`
+  return attendanceDraftKey(schoolId, sectionId, date)
 }
 
 function loadFromStorage(key: string): OfflineAttendanceState | null {

@@ -5,9 +5,9 @@
  * on save, and drafts older than a week are dropped. The same pattern the
  * attendance queue uses.
  */
+import { MARK_DRAFT_PREFIX as PREFIX, markDraftKey } from '@edforge/config/user-storage'
 import type { MarkEdit } from '../../../../lib/exams/marks'
 
-const PREFIX = 'exam-marks:'
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 interface Stored {
@@ -16,7 +16,7 @@ interface Stored {
 }
 
 export function draftKey(examId: string, examCourseId: string, grade: string): string {
-  return `${PREFIX}${examId}:${examCourseId}:${grade}`
+  return markDraftKey(examId, examCourseId, grade)
 }
 
 export function readDraft(key: string): Record<string, MarkEdit> {
