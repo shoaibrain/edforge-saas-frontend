@@ -112,6 +112,19 @@ describe('useStudentsData', () => {
     expect(students.filter((s) => d.checksOf(s as never).includes('low_attendance')).map((s) => s.studentId)).toEqual(['a'])
   })
 
+  it('keeps a real 0 % as a rate and flags it; an unrecorded rate (null) is no rate and no flag (S1-04)', () => {
+    students.push({ studentId: 'd', firstName: 'Dipa', lastName: 'Rai', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-02-02', guardians: [{ firstName: 'Ram', lastName: 'Rai', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'd', presentDays: 0, recordedDays: 12, rate: 0 } })
+    try {
+      const { result } = renderHook(() => useStudentsData('school-1'))
+      expect(result.current.rates.get('d')).toBe(0)
+      expect(result.current.checksOf(students[3] as never)).toContain('low_attendance')
+      expect(result.current.rates.has('c')).toBe(false)
+      expect(result.current.checksOf(students[2] as never)).not.toContain('low_attendance')
+    } finally {
+      students.pop()
+    }
+  })
+
   it('asks for the classrooms alone, and shows no attendance, without attendance:view', () => {
     canViewAttendance = false
     rosterArgs.mockClear()

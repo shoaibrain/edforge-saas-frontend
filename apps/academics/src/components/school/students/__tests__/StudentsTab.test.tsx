@@ -568,3 +568,47 @@ describe('StudentsTab A1 list read', () => {
     expect(retryRoster).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('StudentsTab unrecorded attendance (S1-04)', () => {
+  // The hook leaves a student with no recorded day (rate null) out of `rates`; 0 is a real rate.
+  const swap = () => {
+    rates.set('016', 0)
+    rates.delete('098')
+  }
+  const restore = () => {
+    rates.set('016', 100)
+    rates.set('098', 100)
+  }
+
+  it('reads "—" for an unrecorded rate and "0%" for a real zero, and flags only the zero', () => {
+    swap()
+    try {
+      render(<StudentsTab />)
+      const row = (name: string) => screen.getByRole('button', { name: `Quick look at ${name}` }).closest('tr') as HTMLElement
+      expect(within(row('Aahil Ansari')).getByText('0%')).toBeInTheDocument()
+      expect(within(row('Aatif Ansari')).getByText('—')).toBeInTheDocument()
+      expect(within(row('Aatif Ansari')).queryByText('0%')).not.toBeInTheDocument()
+      expect(row('Aatif Ansari').querySelector('.rounded-full.h-1\\.5')).toBeNull()
+      expect(row('Aahil Ansari').querySelector('.rounded-full.h-1\\.5')).not.toBeNull()
+      expect(within(row('Chandan Gurung')).getByText('67%')).toBeInTheDocument()
+      // 207 (67 %), 102 (85 %) and 016 (0 %); Aatif, unrecorded, is not counted.
+      expect(screen.getByRole('button', { name: '3below 90% attendance · this term' })).toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+
+  it('says "—" in the Quick look for an unrecorded rate, with no band', () => {
+    swap()
+    search = { sel: '098' }
+    try {
+      render(<StudentsTab />)
+      const look = document.getElementById('student-quick-look') as HTMLElement
+      expect(look).toBeTruthy()
+      expect(within(look).getByText('Attendance, this term').parentElement).toHaveTextContent('Attendance, this term—')
+      expect(within(look).queryByText('Below 80%')).not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+})

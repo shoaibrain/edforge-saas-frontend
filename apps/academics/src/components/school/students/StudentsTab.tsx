@@ -676,9 +676,14 @@ function Row({
       </TableCell>}
       {!compact && showRate && <TableCell className="px-3 py-2.5">
         <span className="flex min-w-28 items-center gap-2">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-            <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${rate === undefined ? 0 : Math.min(100, rate)}%` }} />
-          </span>
+          {/* No recorded day: "—" and no bar, so it never reads as 0 % (S1-04). */}
+          {rate === undefined ? (
+            <span className="flex-1" aria-hidden="true" />
+          ) : (
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
+              <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${Math.min(100, rate)}%` }} />
+            </span>
+          )}
           <b className="w-10 text-right text-xs font-semibold tabular-nums text-[rgb(var(--text-secondary))]">{rate === undefined ? '—' : `${Math.round(rate)}%`}</b>
         </span>
       </TableCell>}
