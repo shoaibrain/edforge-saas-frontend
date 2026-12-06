@@ -143,7 +143,17 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
             {view.flags.live.length > 0 && <Flag tone="orange" count={view.flags.live.length} label={k(liveOverdue ? 'flags.liveOverdue' : 'flags.live', { count: view.flags.live.length })} pressed={flag === 'live'} onClick={() => onFlag('live')} />}
             {view.flags.failed.length > 0 && <Flag tone="red" count={view.flags.failed.length} label={k('flags.failed')} pressed={flag === 'failed'} onClick={() => onFlag('failed')} />}
             {view.flags.ready.length > 0 && (
-              <Flag tone="violet" count={view.flags.readyCards} label={view.flags.readyCapped ? k('flags.readyCapped') : k('flags.ready', { count: view.flags.readyCards })} pressed={flag === 'ready'} onClick={() => onFlag('ready')} />
+              // Counts exams; the cards are named apart once every ready exam's are counted (L-23).
+              <Flag
+                tone="violet"
+                count={view.flags.ready.length}
+                label={[
+                  k('flags.ready', { count: view.flags.ready.length }),
+                  view.flags.readyCards && k(view.flags.readyCards.capped ? 'flags.readyCardsCapped' : 'flags.readyCards', { count: view.flags.readyCards.count, n: formatNumber(view.flags.readyCards.count) }),
+                ].filter(Boolean).join(' · ')}
+                pressed={flag === 'ready'}
+                onClick={() => onFlag('ready')}
+              />
             )}
             {view.flags.empty.length > 0 && <Flag tone="gold" count={view.flags.empty.length} label={k('flags.empty', { count: view.flags.empty.length })} pressed={flag === 'empty'} onClick={() => onFlag('empty')} />}
           </span>

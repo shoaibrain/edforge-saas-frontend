@@ -198,8 +198,8 @@
       },
       "exams": {
         "label": "Exams",
-        "figure_one": "{{n}} result",
-        "figure_other": "{{n}} results",
+        "figure_one": "{{n}} exam",
+        "figure_other": "{{n}} exams",
         "caption": "ready to publish",
         "captionExam": "ready to publish for {{exam}}",
         "action": "Review"
@@ -263,8 +263,8 @@
       "classAttendance": "{{name}} attendance not taken",
       "signIns_one": "{{n}} staff can’t sign in",
       "signIns_other": "{{n}} staff can’t sign in",
-      "examResults_one": "{{n}} exam result ready to publish",
-      "examResults_other": "{{n}} exam results ready to publish",
+      "examsReady_one": "{{n}} exam ready to publish",
+      "examsReady_other": "{{n}} exams ready to publish",
       "draftInvoices_one": "{{n}} invoice not issued yet",
       "draftInvoices_other": "{{n}} invoices not issued yet",
       "overdueAccounts_one": "{{n}} account more than 30 days overdue",

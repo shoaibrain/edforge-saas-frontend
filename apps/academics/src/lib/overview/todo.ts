@@ -6,6 +6,7 @@
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { daysFrom, type Term } from '../exams/dates'
 import { mayHaveStopped } from '../exams/list-view'
+import { readyToPublish } from '../exams/buckets'
 import { schoolPartOfDay, type PartOfDay } from '@edforge/date-utils'
 
 export type TodoKind = 'examEndsToday' | 'resultsFailed' | 'attendance' | 'publish' | 'atRisk'
@@ -33,9 +34,9 @@ export function buildTodoFeed(input: TodoInput, max = 6): TodoItem[] {
   for (const e of input.exams ?? []) {
     if (e.status === 'in_progress' && e.endDate <= input.today) out.push({ id: `ends-${e.examId}`, kind: 'examEndsToday', tone: 'orange', examId: e.examId, values: { name: e.examName, late: e.endDate < input.today } })
     if (e.status === 'closed' && (e.resultGenerationStatus === 'failed' || mayHaveStopped(e))) out.push({ id: `failed-${e.examId}`, kind: 'resultsFailed', tone: 'red', examId: e.examId, values: { name: e.examName } })
-    if (e.status === 'closed' && e.resultGenerationStatus === 'generated') {
+    if (readyToPublish(e, input.draftCards)) {
       const c = input.draftCards.get(e.examId)
-      if (!c || c.drafts > 0) out.push({ id: `publish-${e.examId}`, kind: 'publish', tone: 'violet', examId: e.examId, values: { name: e.examName, count: c?.drafts ?? null, capped: !!c?.capped } })
+      out.push({ id: `publish-${e.examId}`, kind: 'publish', tone: 'violet', examId: e.examId, values: { name: e.examName, count: c?.drafts ?? null, capped: !!c?.capped } })
     }
   }
   if (input.attendance && input.attendance.total > 0 && input.attendance.recorded < input.attendance.total) {

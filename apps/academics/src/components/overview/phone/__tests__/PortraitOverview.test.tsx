@@ -148,7 +148,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(within(classesTile).getByText('2 of 4 classrooms taken')).toBeInTheDocument()
     const examsTile = screen.getByRole('link', { name: /Exams/ })
     expect(within(examsTile).getByText('2')).toBeInTheDocument()
-    expect(within(examsTile).getByText('results ready to publish')).toBeInTheDocument()
+    expect(within(examsTile).getByText('exams ready to publish')).toBeInTheDocument()
     const curriculum = screen.getByRole('link', { name: /Curriculum/ })
     expect(curriculum).toHaveAttribute('href', '/academics/curriculum')
     expect(within(curriculum).getByText('3')).toBeInTheDocument()

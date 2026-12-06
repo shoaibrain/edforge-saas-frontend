@@ -43,7 +43,7 @@ function useNeedView(): (row: NeedRow) => NeedView | null {
       case 'signIns':
         return { key: 'signIns', text: t('phoneToday.needs.signIns', { count: row.count, n: num(row.count) }), icon: KeyRound, tone: 'orange', href: '/people' }
       case 'examResults':
-        return { key: 'examResults', text: t('phoneToday.needs.examResults', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
+        return { key: 'examResults', text: t('phoneToday.needs.examsReady', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
       case 'draftInvoices':
         return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }
       case 'overdueAccounts':

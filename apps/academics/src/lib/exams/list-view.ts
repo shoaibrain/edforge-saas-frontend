@@ -7,13 +7,10 @@ import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
 import { defaultTerm, termContaining, type Term } from './dates'
 import type { ExamFlag, ExamsSearch } from './search'
 import { EXAM_STATUSES } from './status'
+import { examBuckets, readyToPublish, type DraftCardCount } from './buckets'
 
+export type { DraftCardCount }
 export type FlagKind = Exclude<ExamFlag, 'action'>
-
-export interface DraftCardCount {
-  drafts: number
-  capped: boolean
-}
 
 export interface ExamsViewInput {
   exams: readonly ExamResponseDto[]
@@ -36,7 +33,7 @@ export function examFlags(exam: ExamResponseDto, ctx: { today: string; draftsWit
   const out: FlagKind[] = []
   if (exam.status === 'in_progress' && exam.endDate <= ctx.today) out.push('live')
   if (exam.status === 'closed' && (exam.resultGenerationStatus === 'failed' || mayHaveStopped(exam))) out.push('failed')
-  if (exam.status === 'closed' && exam.resultGenerationStatus === 'generated' && (ctx.draftCards.get(exam.examId)?.drafts ?? 1) > 0) out.push('ready')
+  if (readyToPublish(exam, ctx.draftCards)) out.push('ready')
   if (exam.status === 'draft' && ctx.draftsWithoutPapers.has(exam.examId)) out.push('empty')
   return out
 }
@@ -52,7 +49,8 @@ export interface ExamsView {
   term: Term | null
   strip: StripTerm[]
   termSection: { count: number; byStatus: Record<ExamStatus, number>; grades: string[] }
-  flags: { live: string[]; failed: string[]; ready: string[]; readyCards: number; readyCapped: boolean; empty: string[] }
+  /** `ready` counts exams; `readyCards` names their draft cards apart, null until all are counted (L-23). */
+  flags: { live: string[]; failed: string[]; ready: string[]; readyCards: { count: number; capped: boolean } | null; empty: string[] }
   actionIds: Set<string>
   flagsOf: Map<string, FlagKind[]>
   chips: Record<'all' | ExamStatus, number>
@@ -82,16 +80,11 @@ export function buildExamsView(input: ExamsViewInput): ExamsView {
   const nowTerm = termContaining(terms, today)
 
   const flagsOf = new Map<string, FlagKind[]>()
-  const flags: ExamsView['flags'] = { live: [], failed: [], ready: [], readyCards: 0, readyCapped: false, empty: [] }
+  const flags: ExamsView['flags'] = { live: [], failed: [], ready: [], readyCards: examBuckets(exams, input.draftCards).cards, empty: [] }
   for (const e of exams) {
     const f = examFlags(e, input)
     flagsOf.set(e.examId, f)
     for (const k of f) flags[k].push(e.examId)
-    if (f.includes('ready')) {
-      const c = input.draftCards.get(e.examId)
-      flags.readyCards += c?.drafts ?? 0
-      if (!c || c.capped) flags.readyCapped = flags.readyCapped || !!c?.capped
-    }
   }
   const actionIds = new Set([...flags.live, ...flags.failed, ...flags.ready, ...flags.empty])
 

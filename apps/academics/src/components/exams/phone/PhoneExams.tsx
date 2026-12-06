@@ -40,8 +40,8 @@ import {
 import { useSchoolDate } from '@edforge/date-utils'
 import { useExamsContext } from '../../../hooks/useExamsContext'
 import { useYearExams } from '../../../hooks/useExams'
-import { useExamCoursesFor } from '../../../hooks/useExamCourses'
-import { useDraftCardCounts } from '../../../hooks/useResultCards'
+import { useExamBuckets } from '../../../hooks/useExamBuckets'
+import { resultsBuilt } from '../../../lib/exams/buckets'
 import { buildExamsView, type FlagKind } from '../../../lib/exams/list-view'
 import { examAbilities } from '../../../lib/exams/abilities'
 import { gradeListLabel } from '../../../lib/exams/grades'
@@ -74,11 +74,7 @@ export function PhoneExams() {
 
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
-  const draftIds = useMemo(() => exams.filter((e) => e.status === 'draft').map((e) => e.examId), [exams])
-  const draftPapers = useExamCoursesFor(draftIds, ctx.perms.view)
-  const draftsWithoutPapers = useMemo(() => new Set(draftIds.filter((id) => draftPapers.byExam.get(id)?.length === 0)), [draftIds, draftPapers.byExam])
-  const readyIds = useMemo(() => exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
-  const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
   // Upright the stages hold the whole year: no term picker.
   const view = useMemo(
     () =>
@@ -139,7 +135,7 @@ export function PhoneExams() {
   const subjects = (e: ExamResponseDto) => (e.papersTotal ? t('phoneLists.exams.subjects', { count: e.papersTotal, value: n(e.papersTotal) }) : '')
   const stageRow = (e: ExamResponseDto) => {
     const flags = view.flagsOf.get(e.examId) ?? []
-    const built = e.status === 'closed' && e.resultGenerationStatus === 'generated'
+    const built = resultsBuilt(e)
     const failed = e.status === 'closed' && e.resultGenerationStatus === 'failed'
     const warn = (text: string) => <span className="text-[rgb(var(--state-warning-fg))]">{text}</span>
     const subtitle = built

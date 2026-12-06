@@ -161,7 +161,7 @@ describe('the admin (T1)', () => {
     expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
       ['6 staff can’t sign in', '/people'],
-      ['2 exam results ready to publish', '/academics/exams'],
+      ['2 exams ready to publish', '/academics/exams'],
     ])
     expect(screen.getByText('6 staff can’t sign in')).toHaveClass('truncate')
   })
@@ -181,7 +181,7 @@ describe('the admin (T1)', () => {
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
       ['6 staff can’t sign in', '/people'],
       ['4 accounts more than 30 days overdue', '/finance/accounts'],
-      ['2 exam results ready to publish', '/academics/exams'],
+      ['2 exams ready to publish', '/academics/exams'],
     ])
   })
 
@@ -345,7 +345,7 @@ describe('the principal (T2)', () => {
     expect(within(left).getByText('2 classes')).toBeInTheDocument()
     expect(within(left).getByText('6 B and 9 A')).toBeInTheDocument()
     expect(within(left).getByRole('link', { name: 'See who' })).toBeInTheDocument()
-    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exam results ready to publish', '6 staff can’t sign in'])
+    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in'])
   })
 })
 

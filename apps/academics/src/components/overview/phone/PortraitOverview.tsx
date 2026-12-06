@@ -28,6 +28,7 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { courseFacts } from '../../../lib/school/curriculum'
+import { examBuckets } from '../../../lib/exams/buckets'
 import { attendanceByGrade, classesByDay, type GradeDay, type GradeSection } from '../../../lib/grade-sections'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
 import { gradeName } from '../../school/curriculum/labels'
@@ -72,7 +73,8 @@ export function PortraitOverview() {
     return { courses: active.length, toCheck: active.filter((f) => f.checks.length > 0).length }
   }, [courses.courses, courses.isError, courses.isLoading, schoolGrades.options, schoolGrades.isLoading])
 
-  const ready = useMemo(() => (exams.data ? exams.data.items.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').length : null), [exams.data])
+  // The Exams list's "ready to publish", counted in exams (L-23); its cards are not read here.
+  const ready = useMemo(() => (exams.data ? examBuckets(exams.data.items).readyIds.length : null), [exams.data])
 
   const byGrade: GradeDay[] = useMemo(() => {
     if (!classes.dayKnown) return []
@@ -140,7 +142,7 @@ export function PortraitOverview() {
             icon={ClipboardCheck}
             label={k('exams')}
             figure={examsFigure}
-            note={ready !== null ? k('resultsReady', { count: ready }) : undefined}
+            note={ready !== null ? k('examsReady', { count: ready }) : undefined}
             noteTone={ready ? 'info' : undefined}
             {...link('/exams')}
           />

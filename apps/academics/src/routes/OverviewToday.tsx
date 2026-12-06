@@ -22,8 +22,7 @@ import { ExamPipeline } from '../components/overview/ExamPipeline'
 import { useAcademicsOverviewV2 } from '../hooks/useAcademicsOverviewV2'
 import { useExamsContext } from '../hooks/useExamsContext'
 import { useYearExams } from '../hooks/useExams'
-import { useExamCoursesFor } from '../hooks/useExamCourses'
-import { useDraftCardCounts } from '../hooks/useResultCards'
+import { useExamBuckets } from '../hooks/useExamBuckets'
 import { buildTodoFeed, partOfDay, weekOfTerm, type TodoItem } from '../lib/overview/todo'
 import { termContaining } from '../lib/exams/dates'
 import { termOf } from '../lib/exams/list-view'
@@ -43,11 +42,7 @@ export function OverviewToday() {
   const canSeeCourses = usePermission('view', 'courses', ctx.schoolId)
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => (ctx.perms.view ? (year.data?.items ?? []) : null), [ctx.perms.view, year.data])
-  const draftIds = useMemo(() => (exams ?? []).filter((e) => e.status === 'draft').map((e) => e.examId), [exams])
-  const draftPapers = useExamCoursesFor(draftIds, ctx.perms.view)
-  const draftsWithoutPapers = useMemo(() => new Set(draftIds.filter((id) => draftPapers.byExam.get(id)?.length === 0)), [draftIds, draftPapers.byExam])
-  const readyIds = useMemo(() => (exams ?? []).filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
-  const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
 

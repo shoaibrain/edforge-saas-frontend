@@ -24,8 +24,7 @@ import { ExamsList } from '../../components/exams/list/ExamsList'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useDeleteExam, useYearExams, examKeys } from '../../hooks/useExams'
-import { useExamCoursesFor } from '../../hooks/useExamCourses'
-import { useDraftCardCounts } from '../../hooks/useResultCards'
+import { useExamBuckets } from '../../hooks/useExamBuckets'
 import { useStaffNames } from '../../hooks/useStaff'
 import { buildExamsView, termOf } from '../../lib/exams/list-view'
 import { validateExamsSearch, type ExamFlag, type ExamsSearch, type DetailTab } from '../../lib/exams/search'
@@ -57,11 +56,7 @@ export function ExamsPage() {
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
   const refused = !ctx.perms.view || readApiError(year.error).status === 403
 
-  const draftIds = useMemo(() => exams.filter((e) => e.status === 'draft').map((e) => e.examId), [exams])
-  const draftPapers = useExamCoursesFor(draftIds, ctx.perms.view)
-  const draftsWithoutPapers = useMemo(() => new Set(draftIds.filter((id) => draftPapers.byExam.get(id)?.length === 0)), [draftIds, draftPapers.byExam])
-  const readyIds = useMemo(() => exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
-  const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
 
   const typeLabel = useCallback((type: string) => t(`examModule.types.${type}`), [t])
   const view = useMemo(
