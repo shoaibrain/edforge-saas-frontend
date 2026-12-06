@@ -6,6 +6,9 @@ import { pluginReact } from '@rsbuild/plugin-react'
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
 
+// This build's id: the commit on Vercel, a timestamp otherwise (S1-13 error log, S1-17 worker cache).
+const BUILD_ID = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.COMMIT_SHA ?? '').slice(0, 12) || `local-${Date.now().toString(36)}`
+
 // Get API URL from environment (used for proxy target in dev mode)
 const API_URL = process.env.VITE_API_URL
 if (!API_URL && process.env.NODE_ENV === 'development') {
@@ -30,7 +33,7 @@ export default defineConfig({
     entry: {
       index: './src/main.tsx',
     },
-    define: publicVars,
+    define: { ...publicVars, 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
   },
   server: {
     port: 3000,

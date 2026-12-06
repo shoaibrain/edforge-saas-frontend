@@ -24,7 +24,7 @@ import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, endAppStart, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
-import { RouteError } from './components/layout/RouteError'
+import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
@@ -1188,7 +1188,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultNotFoundComponent: NotFound,
   // W1: a stale chunk reloads once; anything else gets a real page in both languages.
-  defaultErrorComponent: RouteError,
+  defaultErrorComponent: RouteErrorBoundary,
 })
 
 // A signed-in cold load keeps the index.html loader up until a route renders

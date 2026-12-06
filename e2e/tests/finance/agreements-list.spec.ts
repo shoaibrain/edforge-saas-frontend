@@ -28,7 +28,7 @@ test.describe('Finance agreements list', () => {
     await expect(chips.getByRole('button', { name: /All\s*2/ })).toBeVisible()
 
     // The module did not fall into the finance error boundary.
-    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+    await expect(page.getByText(/Something went wrong|This page didn't open/)).toHaveCount(0)
   })
 
   test('the Drafts chip shows the draft and writes the URL', async ({ page }) => {

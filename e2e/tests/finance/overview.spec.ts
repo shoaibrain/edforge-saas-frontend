@@ -41,6 +41,6 @@ test.describe('Finance overview', () => {
     await expect(page.getByRole('region', { name: 'Today at the counter' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Coming due' })).toBeVisible()
     await expect(page.getByTestId('finance-overview-kpis')).toHaveCount(0)
-    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+    await expect(page.getByText(/Something went wrong|This page didn't open/)).toHaveCount(0)
   })
 })

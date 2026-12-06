@@ -49,7 +49,7 @@ test.describe('Agreement detail', () => {
     expect(await page.getByText('Version 2').count()).toBeGreaterThan(0)
     await expect(page.getByText('Current', { exact: true })).toBeVisible()
     // Neither the finance error boundary nor the not-found state fired.
-    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+    await expect(page.getByText(/Something went wrong|This page didn't open/)).toHaveCount(0)
     await expect(page.getByText('Agreement not found in this school.')).toHaveCount(0)
   })
 
