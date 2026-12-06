@@ -1,0 +1,272 @@
+[
+ {
+  "id": "y83",
+  "title": "1 · School year 2083 (open) · start the next year",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 86,
+    "titleVisible": true,
+    "firstRow": 234,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 78,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "new",
+  "title": "2 · Start 2084",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 86,
+    "titleVisible": true,
+    "firstRow": 234,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 78,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "y84",
+  "title": "3 · School year 2084 (setting up)",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 164,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "term",
+  "title": "4 · Edit a term and its exam week",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 164,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "holiday",
+  "title": "5 · Edit a holiday or break",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 164,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "week",
+  "title": "6 · School week",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 164,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "periods",
+  "title": "7 · Periods and bells",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 206,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 82,
+    "titleVisible": true,
+    "firstRow": 584,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 313,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "period",
+  "title": "8 · Edit a period",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 206,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 82,
+    "titleVisible": true,
+    "firstRow": 584,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 313,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "open",
+  "title": "9 · Open 2084",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 226,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 248,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 84,
+    "titleVisible": true,
+    "firstRow": 164,
+    "aboveFold": true
+   }
+  ]
+ }
+]

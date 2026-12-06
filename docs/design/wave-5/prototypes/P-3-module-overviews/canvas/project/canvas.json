@@ -1,0 +1,410 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-06T04:56:20Z"
+ },
+ "title": "P-3 · Module overviews (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "today-academics-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 1 · Academics · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-academics-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 1 · Academics · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "academics-ph.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Academics · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-tb.dc.html": {
+   "x": 455,
+   "y": 1340,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Academics · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-dt.dc.html": {
+   "x": 1355,
+   "y": 1340,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Academics · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "academics-scale-ph.dc.html": {
+   "x": 0,
+   "y": 2760,
+   "w": 375,
+   "h": 812,
+   "title": "1b · Academics at scale: 114 classrooms, long names · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-scale-tb.dc.html": {
+   "x": 455,
+   "y": 2760,
+   "w": 820,
+   "h": 1180,
+   "title": "1b · Academics at scale: 114 classrooms, long names · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "academics-scale-dt.dc.html": {
+   "x": 1355,
+   "y": 2760,
+   "w": 1280,
+   "h": 800,
+   "title": "1b · Academics at scale: 114 classrooms, long names · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-finance-ph.dc.html": {
+   "x": 0,
+   "y": 4180,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 2 · Finance (organization admin) · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-finance-tb.dc.html": {
+   "x": 455,
+   "y": 4180,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 2 · Finance (organization admin) · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-finance-dt.dc.html": {
+   "x": 1355,
+   "y": 4180,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 2 · Finance (organization admin) · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "finance-ph.dc.html": {
+   "x": 0,
+   "y": 5520,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Finance (organization admin) · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "finance-tb.dc.html": {
+   "x": 455,
+   "y": 5520,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Finance (organization admin) · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "finance-dt.dc.html": {
+   "x": 1355,
+   "y": 5520,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Finance (organization admin) · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-people-ph.dc.html": {
+   "x": 0,
+   "y": 6940,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 3 · People · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-people-tb.dc.html": {
+   "x": 455,
+   "y": 6940,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 3 · People · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-people-dt.dc.html": {
+   "x": 1355,
+   "y": 6940,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 3 · People · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "people-ph.dc.html": {
+   "x": 0,
+   "y": 8280,
+   "w": 375,
+   "h": 812,
+   "title": "3 · People · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "people-tb.dc.html": {
+   "x": 455,
+   "y": 8280,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · People · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "people-dt.dc.html": {
+   "x": 1355,
+   "y": 8280,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · People · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-curriculum-dt.dc.html": {
+   "x": 1355,
+   "y": 9700,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 4 · Curriculum, opened from Academics · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "curriculum-ph.dc.html": {
+   "x": 0,
+   "y": 11040,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Curriculum, opened from Academics · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "curriculum-tb.dc.html": {
+   "x": 455,
+   "y": 11040,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Curriculum, opened from Academics · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "curriculum-dt.dc.html": {
+   "x": 1355,
+   "y": 11040,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Curriculum, opened from Academics · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "agreements-ph.dc.html": {
+   "x": 0,
+   "y": 13800,
+   "w": 375,
+   "h": 812,
+   "title": "5 · Agreements, opened from Finance · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "agreements-tb.dc.html": {
+   "x": 455,
+   "y": 13800,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · Agreements, opened from Finance · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "agreements-dt.dc.html": {
+   "x": 1355,
+   "y": 13800,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · Agreements, opened from Finance · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "today-academics-ph.dc.html",
+  "today-academics-dt.dc.html",
+  "academics-ph.dc.html",
+  "academics-tb.dc.html",
+  "academics-dt.dc.html",
+  "academics-scale-ph.dc.html",
+  "academics-scale-tb.dc.html",
+  "academics-scale-dt.dc.html",
+  "today-finance-ph.dc.html",
+  "today-finance-tb.dc.html",
+  "today-finance-dt.dc.html",
+  "finance-ph.dc.html",
+  "finance-tb.dc.html",
+  "finance-dt.dc.html",
+  "today-people-ph.dc.html",
+  "today-people-tb.dc.html",
+  "today-people-dt.dc.html",
+  "people-ph.dc.html",
+  "people-tb.dc.html",
+  "people-dt.dc.html",
+  "today-curriculum-dt.dc.html",
+  "curriculum-ph.dc.html",
+  "curriculum-tb.dc.html",
+  "curriculum-dt.dc.html",
+  "agreements-ph.dc.html",
+  "agreements-tb.dc.html",
+  "agreements-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-3 · Module overviews (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-3 · Module overviews, redrawn in round 4 on the list band’s T shape: header row, a picture strip, figure columns with their actions, then links. Finance shows the year’s billing as one strip, with Owed NPR 2.00 crore = not due 1.69 crore + late 31.4 lakh and previous dues apart (L-1). Academics shows 113 of 272 marked across the ten classrooms (L-2). People shows 22 of 24 working. Production’s overview sits beside each board.",
+   "size": "m",
+   "fill": "teal"
+  },
+  "chg-academics": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "What changed and why (L-2, L-22, L-23, L-17)\n\nProduction: phone shows “Classes 9” and “8 results ready to publish”; desktop opens on “Good morning, Admin” with 20/14/11 cards per exam, and attendance lives on a separate Classrooms › Attendance tab (“92.1% · 38 of 71 marked”, desktop/24). Proposed: one classroom count, 10, and “113 of 272 marked · 4 of 10 classrooms taken” with the ten classrooms drawn as tiles, so the Attendance tab merges here (L-2, L-22). “2 exams ready to publish · 51 report cards” (L-23). At risk is below 90% (L-17). Curriculum moves from tile and sidebar to a header link (S1).",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-academics": {
+   "x": 2715,
+   "y": 1340,
+   "w": 520,
+   "text": "1 · Academics\n\nThe band’s strip is the ten classrooms today (taken: “29 of 30” with a bar; not marked: outlined in gold); each opens Classrooms. Its columns: Attendance 113 of 272 marked, At risk 11, Exams 2, Students 272. Then the next four dates on a timeline, and Setup as a link row: School year (the planner, P-8), Periods and bells, Grades and classes, Rooms.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-academics-scale": {
+   "x": 2715,
+   "y": 2760,
+   "w": 520,
+   "text": "1b · Academics at scale: 114 classrooms, long names\n\nThe strip switches form at 12 classrooms. Up to 12: one tile each with a short code (grade number and section), never the full name; a long code ends in an ellipsis. Above 12: a grade per row. On desktop the grades sit in two columns, so 19 grades take 10 rows; the full grade name truncates with an ellipsis and shows whole on hover. Phone and tablet rows use the grade’s short name (“11 Mgmt” for “Grade 11 Management, Hotel and Travel”), and the phone counts read “1/7”. Each classroom is a 16 px square (13 px on the phone): filled when taken, outlined in gold when not marked, a red foot when 3 or more are absent. “3 of 8 taken” ends the row. Grades are sorted least taken first, so what needs a nudge is on top and finished grades sink. This is a stress test for a large school with long section names, not the sample school. A square opens that classroom. The columns count the same squares: classrooms not marked, classrooms with 3 or more absent.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-finance": {
+   "x": 2715,
+   "y": 4180,
+   "w": 520,
+   "text": "What changed and why (L-1)\n\nProduction: phone Finance implies 2.52 crore owed (Not due 2.2 crore + Overdue 31.3 lakh on 167 invoices), while desktop and phone Accounts say 2.66 crore, aged by account (60+ days 38.2 lakh). Proposed: one strip for the year’s billing, with Owed NPR 2.00 crore drawn as the bracket over not due (1.69 crore) and late (31.4 lakh, aged 1–30 / 31–60 / 60+). Previous dues sit outside it. The same total is used on every width and on Student accounts (L-1). The five Needs you rows become four figure columns in the same band, numbers first.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-finance": {
+   "x": 2715,
+   "y": 5520,
+   "w": 520,
+   "text": "2 · Finance (organization admin)\n\nTake a payment’s search comes first. The band’s strip is the year’s money: collected, not due, then late in three ages, with Owed bracketed over the last four so its definition is visible. Its columns: Late 64 accounts, Paid twice? 2, Never paid 3, Billed twice 2, each with its action. Then Collected by month (Mangsir NPR 11,00,400 from 186 payments) beside Today (NPR 1,10,700, 11 payments). Agreements, Credit notes and Fees billed twice are links, not places.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-people": {
+   "x": 2715,
+   "y": 6940,
+   "w": 520,
+   "text": "What changed and why (L-24)\n\nProduction: two tiles on the phone and three dense bands plus five Needs you rows on wide screens; the sidebar holds Users & access and Roles & permissions. Proposed: one band whose strip is the staff room as faces (away and can’t-sign-in marked on the face), with columns for Working today 22 of 24, Can’t sign in 3, Leave to decide 1 and Logins 21 of 24; then the week’s leave on a timeline and the teams as one bar. Users, access and roles move to Settings (D1); the phone’s “set up in Settings” row is the pattern everywhere.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-people": {
+   "x": 2715,
+   "y": 8280,
+   "w": 520,
+   "text": "3 · People\n\nSame figures as Today and Staff: 22 of 24 working, Prem Ojha sick until 23 Mangsir, Durga Kunwar on casual leave, 3 can’t sign in (2 invited, 1 with no login), 1 leave request. Teams: Teaching 16, Leadership 1, Support 7.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-curriculum": {
+   "x": 2715,
+   "y": 9700,
+   "w": 520,
+   "text": "What changed and why\n\nProduction: Curriculum is a sidebar place with its own TO CHECK chip panel. Proposed: it opens from the Academics header with “‹ Academics” and Overview stays lit; the list keeps the production list grammar (band, pills, presets, table). The chip panel becomes the one “things to fix” pattern (P-2).",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-curriculum": {
+   "x": 2715,
+   "y": 11040,
+   "w": 520,
+   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a place in the sidebar, rail or dock. Tablet and desktop: the existing list page (P-2): the band (48 courses by stage, 45 in the timetable, To check flags), search and Teacher pills, grade presets with Grade 7 pressed (“Showing 7 of 48”), and the table. Phone: the compact list with the Grade 7 chip.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-agreements": {
+   "x": 2715,
+   "y": 12460,
+   "w": 520,
+   "text": "What changed and why\n\nNot captured in the baseline. Production lists Agreements as a sidebar place under Billing. Proposed: it opens from Finance’s link row with “‹ Finance”, like Credit notes and Fees billed twice; Finance keeps four places (Overview, Invoices, Accounts, Payments).",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-agreements": {
+   "x": 2715,
+   "y": 13800,
+   "w": 520,
+   "text": "5 · Agreements, opened from Finance\n\nThe two agreements that are behind are the two late accounts on an agreement in Student accounts. Tablet and desktop: the existing list page: the band (5 active, 3 on track and 2 behind; NPR 1,14,000 still to pay of 1,90,000 agreed), the Status pill, the presets and the table. Phone: the compact list.",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-06T04:56:20Z"
+  }
+ ]
+}

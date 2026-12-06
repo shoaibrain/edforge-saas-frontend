@@ -1,0 +1,580 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-06T04:56:20Z"
+ },
+ "title": "P-5 · Roll call and marks (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "today-classroom-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 0 · Grade 7 A: the band, not a dark hero · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-classroom-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 0 · Grade 7 A: the band, not a dark hero · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "classroom-ph.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 375,
+   "h": 812,
+   "title": "0 · Grade 7 A: the band, not a dark hero · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "classroom-tb.dc.html": {
+   "x": 455,
+   "y": 1340,
+   "w": 820,
+   "h": 1180,
+   "title": "0 · Grade 7 A: the band, not a dark hero · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "classroom-dt.dc.html": {
+   "x": 1355,
+   "y": 1340,
+   "w": 1280,
+   "h": 800,
+   "title": "0 · Grade 7 A: the band, not a dark hero · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-rollcall-ph.dc.html": {
+   "x": 0,
+   "y": 2760,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 1 · Roll call: everyone starts present · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-tb.dc.html": {
+   "x": 455,
+   "y": 2760,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 1 · Roll call: everyone starts present · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-dt.dc.html": {
+   "x": 1355,
+   "y": 2760,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 1 · Roll call: everyone starts present · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "rollcall-ph.dc.html": {
+   "x": 0,
+   "y": 4100,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Roll call: everyone starts present · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-tb.dc.html": {
+   "x": 455,
+   "y": 4100,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Roll call: everyone starts present · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-dt.dc.html": {
+   "x": 1355,
+   "y": 4100,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Roll call: everyone starts present · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-rollcall-marked-ph.dc.html": {
+   "x": 0,
+   "y": 5520,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 2 · Roll call: five marked · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-marked-tb.dc.html": {
+   "x": 455,
+   "y": 5520,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 2 · Roll call: five marked · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-marked-dt.dc.html": {
+   "x": 1355,
+   "y": 5520,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 2 · Roll call: five marked · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "rollcall-marked-ph.dc.html": {
+   "x": 0,
+   "y": 6860,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Roll call: five marked · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-marked-tb.dc.html": {
+   "x": 455,
+   "y": 6860,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · Roll call: five marked · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-marked-dt.dc.html": {
+   "x": 1355,
+   "y": 6860,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · Roll call: five marked · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-rollcall-more-ph.dc.html": {
+   "x": 0,
+   "y": 8280,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 3 · The ⋯ control: Excused, Remote, a note · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-more-tb.dc.html": {
+   "x": 455,
+   "y": 8280,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 3 · The ⋯ control: Excused, Remote, a note · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-more-dt.dc.html": {
+   "x": 1355,
+   "y": 8280,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 3 · The ⋯ control: Excused, Remote, a note · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "rollcall-more-ph.dc.html": {
+   "x": 0,
+   "y": 9620,
+   "w": 375,
+   "h": 812,
+   "title": "3 · The ⋯ control: Excused, Remote, a note · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-more-tb.dc.html": {
+   "x": 455,
+   "y": 9620,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · The ⋯ control: Excused, Remote, a note · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-more-dt.dc.html": {
+   "x": 1355,
+   "y": 9620,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · The ⋯ control: Excused, Remote, a note · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-rollcall-saved-ph.dc.html": {
+   "x": 0,
+   "y": 11040,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 4 · Roll call: saved · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-saved-tb.dc.html": {
+   "x": 455,
+   "y": 11040,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 4 · Roll call: saved · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-rollcall-saved-dt.dc.html": {
+   "x": 1355,
+   "y": 11040,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 4 · Roll call: saved · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "rollcall-saved-ph.dc.html": {
+   "x": 0,
+   "y": 12380,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Roll call: saved · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-saved-tb.dc.html": {
+   "x": 455,
+   "y": 12380,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Roll call: saved · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-saved-dt.dc.html": {
+   "x": 1355,
+   "y": 12380,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Roll call: saved · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "rollcall-large-ph.dc.html": {
+   "x": 0,
+   "y": 15140,
+   "w": 375,
+   "h": 812,
+   "title": "5 · A group of more than 30: search appears · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-large-tb.dc.html": {
+   "x": 455,
+   "y": 15140,
+   "w": 820,
+   "h": 1180,
+   "title": "5 · A group of more than 30: search appears · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "rollcall-large-dt.dc.html": {
+   "x": 1355,
+   "y": 15140,
+   "w": 1280,
+   "h": 800,
+   "title": "5 · A group of more than 30: search appears · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-marks-ph.dc.html": {
+   "x": 0,
+   "y": 16560,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 6 · Marks entry: 20 of 26 · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "marks-ph.dc.html": {
+   "x": 0,
+   "y": 17900,
+   "w": 375,
+   "h": 812,
+   "title": "6 · Marks entry: 20 of 26 · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "marks-tb.dc.html": {
+   "x": 455,
+   "y": 17900,
+   "w": 820,
+   "h": 1180,
+   "title": "6 · Marks entry: 20 of 26 · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "marks-dt.dc.html": {
+   "x": 1355,
+   "y": 17900,
+   "w": 1280,
+   "h": 800,
+   "title": "6 · Marks entry: 20 of 26 · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-marks-saved-ph.dc.html": {
+   "x": 0,
+   "y": 19320,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 7 · Marks entry: saved · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "marks-saved-ph.dc.html": {
+   "x": 0,
+   "y": 20660,
+   "w": 375,
+   "h": 812,
+   "title": "7 · Marks entry: saved · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "marks-saved-tb.dc.html": {
+   "x": 455,
+   "y": 20660,
+   "w": 820,
+   "h": 1180,
+   "title": "7 · Marks entry: saved · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "marks-saved-dt.dc.html": {
+   "x": 1355,
+   "y": 20660,
+   "w": 1280,
+   "h": 800,
+   "title": "7 · Marks entry: saved · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "today-classroom-ph.dc.html",
+  "today-classroom-dt.dc.html",
+  "classroom-ph.dc.html",
+  "classroom-tb.dc.html",
+  "classroom-dt.dc.html",
+  "today-rollcall-ph.dc.html",
+  "today-rollcall-tb.dc.html",
+  "today-rollcall-dt.dc.html",
+  "rollcall-ph.dc.html",
+  "rollcall-tb.dc.html",
+  "rollcall-dt.dc.html",
+  "today-rollcall-marked-ph.dc.html",
+  "today-rollcall-marked-tb.dc.html",
+  "today-rollcall-marked-dt.dc.html",
+  "rollcall-marked-ph.dc.html",
+  "rollcall-marked-tb.dc.html",
+  "rollcall-marked-dt.dc.html",
+  "today-rollcall-more-ph.dc.html",
+  "today-rollcall-more-tb.dc.html",
+  "today-rollcall-more-dt.dc.html",
+  "rollcall-more-ph.dc.html",
+  "rollcall-more-tb.dc.html",
+  "rollcall-more-dt.dc.html",
+  "today-rollcall-saved-ph.dc.html",
+  "today-rollcall-saved-tb.dc.html",
+  "today-rollcall-saved-dt.dc.html",
+  "rollcall-saved-ph.dc.html",
+  "rollcall-saved-tb.dc.html",
+  "rollcall-saved-dt.dc.html",
+  "rollcall-large-ph.dc.html",
+  "rollcall-large-tb.dc.html",
+  "rollcall-large-dt.dc.html",
+  "today-marks-ph.dc.html",
+  "marks-ph.dc.html",
+  "marks-tb.dc.html",
+  "marks-dt.dc.html",
+  "today-marks-saved-ph.dc.html",
+  "marks-saved-ph.dc.html",
+  "marks-saved-tb.dc.html",
+  "marks-saved-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-5 · Roll call and marks (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-5 · Roll call and marks. Task screens: dock hidden, sticky save bar with the live count. Roll call: everyone starts present, P/A/L with E and R behind “more”, search only above 30 students, one save (Q6, Q7). Marks: theory /75 + practical /25, “20 of 26 entered”, over-limit caught in place. One title rule: Grade 7 A everywhere (L-16); no dark hero (the band instead); no duplicate Progress heading (L-18).",
+   "size": "m",
+   "fill": "teal"
+  },
+  "chg-classroom": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "What changed and why (L-16, L-18)\n\nProduction: the phone titles this classroom by its section, desktop by its course, and desktop opens on a dark hero banner no other screen uses. Progress repeats its own name as H1 and H2 (L-18). Proposed: the title is the classroom’s name on every surface, with grade and class teacher as the subtitle (L-16); the hero becomes the system’s band; each section has one heading.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-classroom": {
+   "x": 2715,
+   "y": 1340,
+   "w": 520,
+   "text": "0 · Grade 7 A: the band, not a dark hero\n\nThe band’s header row is today’s period (Science 10:30, the topic). Its strip is the class: faces, 26 students, Room 12. Its columns: Attendance today (Not marked, due by 11:00), This month 93% present, Second-term marks 4 of 7 subjects (Science 20 of 26 entered), Absent 3+ days 1. Below: Students (first three by roll, “All 26”) and today’s Timetable. Phone: the dock becomes back + Take attendance + Enter marks. Drawn for the principal; the teacher’s view is the same page with “your classroom”.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-rollcall": {
+   "x": 2715,
+   "y": 2760,
+   "w": 520,
+   "text": "What changed and why (L-16)\n\nProduction: P/A/L on the phone, P/A/L/E/R plus a note on desktop, and a back link that names the course instead of the classroom. Proposed: P, A and L on every width with E and R behind ⋯, and “Grade 7 A attendance” with “‹ Grade 7 A”.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-rollcall": {
+   "x": 2715,
+   "y": 4100,
+   "w": 520,
+   "text": "1 · Roll call: everyone starts present\n\nOpened from Today’s “Take attendance” or the classroom page. The dock hides; the save bar shows “26 present · 0 absent · 0 late”. No search: the class has 30 or fewer. Tablet and desktop put the 26 rows in two columns so the whole class fits. P / A / L is a radio group with 44 px targets; ⋯ holds Excused and Remote.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-rollcall-marked": {
+   "x": 2715,
+   "y": 5520,
+   "w": 520,
+   "text": "What changed and why\n\nProduction desktop shows five mark buttons on every row. Proposed: three, and ⋯ shows the letter once E or R is chosen (Lasata Shakya E, Sabin Adhikari R).",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-rollcall-marked": {
+   "x": 2715,
+   "y": 6860,
+   "w": 520,
+   "text": "2 · Roll call: five marked\n\nTwo absent, one late, one excused, one remote: each absence asks for a reason (Mohan Tamang: Sick; Rojina Magar: Add a reason). Remote counts as present, so the bar reads “22 present (1 remote) · 2 absent · 1 late · 1 excused”. The bar counts live and says saving marks the class as taken; until then changes stay on this device (Q6). One save writes the whole class once.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-rollcall-more": {
+   "x": 2715,
+   "y": 8280,
+   "w": 520,
+   "text": "What changed and why\n\nProduction desktop puts E, R and a note field on every row. Proposed: one menu per student, opened from ⋯: a sheet on the phone, a menu beside the row on wide screens.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-rollcall-more": {
+   "x": 2715,
+   "y": 9620,
+   "w": 520,
+   "text": "3 · The ⋯ control: Excused, Remote, a note\n\nExcused: absent with permission, counted apart, never as absent. Remote: joined from home, counts as present (as in the code today). Add a note: seen by the class teacher and the office. Choosing one closes the menu and the ⋯ shows E or R.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-rollcall-saved": {
+   "x": 2715,
+   "y": 11040,
+   "w": 520,
+   "text": "What changed and why (L-2)\n\nProduction shows a percentage on Home as soon as anyone is marked. Proposed: saving Grade 7 A moves Today to “139 of 272 marked · 5 of 10 classrooms taken”, still with no percentage.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-rollcall-saved": {
+   "x": 2715,
+   "y": 12380,
+   "w": 520,
+   "text": "4 · Roll call: saved\n\nSaved at 10:47 with the counts and the lock time (“you can change it until 4:00 today”); rows become status pills; the next step is the teacher’s next class (Grade 9 A at 12:15). Grade 7 A now counts as taken, so Today shows 139 of 272 marked and 5 of 10 classrooms taken.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-rollcall-large": {
+   "x": 2715,
+   "y": 13800,
+   "w": 520,
+   "text": "What changed and why\n\nNot captured: production has no combined group. The rule is new: search above 30 students.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-rollcall-large": {
+   "x": 2715,
+   "y": 15140,
+   "w": 520,
+   "text": "5 · A group of more than 30: search appears\n\nA combined group of 34 students gets a search field above the rows; at 30 or fewer it never shows, so a full classroom (up to 30 here) never needs it. Everything else is the same screen.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-marks": {
+   "x": 2715,
+   "y": 16560,
+   "w": 520,
+   "text": "What changed and why (L-18)\n\nProduction’s classroom Progress (where marks live on the phone) has H1 “Progress” and H2 “Progress”. Proposed: one title, “Science marks”, with the term and classroom as the subtitle.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-marks": {
+   "x": 2715,
+   "y": 17900,
+   "w": 520,
+   "text": "6 · Marks entry: 20 of 26\n\nSecond term Science for Grade 8 A: theory /75 and practical /25 per student, total and grade as you type (desktop shows the grade column; tablet in the row; phone the total). Kiran Bogati’s 82 is over 75 and is flagged in place; Save stays off and the bar offers “Go to the mark to fix”. “20 of 26 entered” is the same count as the teacher’s Today card (6 left).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-marks-saved": {
+   "x": 2715,
+   "y": 19320,
+   "w": 520,
+   "text": "What changed and why\n\nAs screen 6: one heading, and the saved state says what the average is computed from.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-marks-saved": {
+   "x": 2715,
+   "y": 20660,
+   "w": 520,
+   "text": "7 · Marks entry: saved\n\n25 entered and Manoj Rai marked AB (absent), saved at 11:20. The class average is computed from the 25 totals. Marks stay editable until results are published from Exams.",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-06T04:56:20Z"
+  }
+ ]
+}

@@ -1,0 +1,286 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-06T04:56:20Z"
+ },
+ "title": "P-6 · Schools overview (wave 5)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "today-schools-ph.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 1 · Schools: the group band, then one row per school · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-schools-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 1 · Schools: the group band, then one row per school · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "schools-ph.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 375,
+   "h": 812,
+   "title": "1 · Schools: the group band, then one row per school · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "schools-tb.dc.html": {
+   "x": 455,
+   "y": 1340,
+   "w": 820,
+   "h": 1180,
+   "title": "1 · Schools: the group band, then one row per school · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "schools-dt.dc.html": {
+   "x": 1355,
+   "y": 1340,
+   "w": 1280,
+   "h": 800,
+   "title": "1 · Schools: the group band, then one row per school · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-switcher-dt.dc.html": {
+   "x": 1355,
+   "y": 2760,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 2 · The school switcher is a menu · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "switcher-tb.dc.html": {
+   "x": 455,
+   "y": 4100,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · The school switcher is a menu · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "switcher-dt.dc.html": {
+   "x": 1355,
+   "y": 4100,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · The school switcher is a menu · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-school-academics-ph.dc.html": {
+   "x": 0,
+   "y": 5520,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 3 · A school opened: its Academics overview · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-school-academics-dt.dc.html": {
+   "x": 1355,
+   "y": 5520,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 3 · A school opened: its Academics overview · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "school-academics-ph.dc.html": {
+   "x": 0,
+   "y": 6860,
+   "w": 375,
+   "h": 812,
+   "title": "3 · A school opened: its Academics overview · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "school-academics-tb.dc.html": {
+   "x": 455,
+   "y": 6860,
+   "w": 820,
+   "h": 1180,
+   "title": "3 · A school opened: its Academics overview · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "school-academics-dt.dc.html": {
+   "x": 1355,
+   "y": 6860,
+   "w": 1280,
+   "h": 800,
+   "title": "3 · A school opened: its Academics overview · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-account-admin-ph.dc.html": {
+   "x": 0,
+   "y": 8280,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 4 · Phone: the account sheet’s school row · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "account-admin-ph.dc.html": {
+   "x": 0,
+   "y": 9620,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Phone: the account sheet’s school row · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "account-admin-tb.dc.html": {
+   "x": 455,
+   "y": 9620,
+   "w": 820,
+   "h": 1180,
+   "title": "4 · Phone: the account sheet’s school row · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "account-admin-dt.dc.html": {
+   "x": 1355,
+   "y": 9620,
+   "w": 1280,
+   "h": 800,
+   "title": "4 · Phone: the account sheet’s school row · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Main.dc.html": {
+   "x": -1480,
+   "y": 600,
+   "w": 1280,
+   "h": 800,
+   "title": "Start here · press Play to click through",
+   "is_interactive": true,
+   "radius": 12
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "today-schools-ph.dc.html",
+  "today-schools-dt.dc.html",
+  "schools-ph.dc.html",
+  "schools-tb.dc.html",
+  "schools-dt.dc.html",
+  "today-switcher-dt.dc.html",
+  "switcher-tb.dc.html",
+  "switcher-dt.dc.html",
+  "today-school-academics-ph.dc.html",
+  "today-school-academics-dt.dc.html",
+  "school-academics-ph.dc.html",
+  "school-academics-tb.dc.html",
+  "school-academics-dt.dc.html",
+  "today-account-admin-ph.dc.html",
+  "account-admin-ph.dc.html",
+  "account-admin-tb.dc.html",
+  "account-admin-dt.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -330,
+   "text": "P-6 · Schools overview (wave 5)",
+   "kind": "title1",
+   "maxW": 2600
+  },
+  "intro": {
+   "x": -1480,
+   "y": 0,
+   "w": 1280,
+   "text": "P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). One row per school, needs you first: attendance by the Today rule, labelled sparkline, fees paid by value, the top item; rows open the school. The group line adds up (532 students, 299 marked, 30% paid). Opened from the top bar’s school switcher menu (desktop and tablet) and the account sheet’s school row (phone).",
+   "size": "m",
+   "fill": "teal"
+  },
+  "chg-schools": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "What changed and why (L-21, L-25, L-26)\n\nProduction: the phone hub shows fees “39.6 lakh of 3.0 crore” while desktop Finance says 2.62 crore billed for the same school and year (L-21); desktop redirects to Organization, which says “17 schools in 6 districts” above a table of “No district” (L-25) and lists a US education authority on a PABSON tenant (L-26). Proposed: one hub on every width; each school’s fees are Finance’s figures; every school has its district and the header counts them; the group’s association is PABSON.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-schools": {
+   "x": 2715,
+   "y": 1340,
+   "w": 520,
+   "text": "1 · Schools: the group band, then one row per school\n\nThe band first: the group, its districts, a tile per school, and four figures that add up from the rows. Then phone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the labelled sparkline and the classrooms ring. Desktop: the same rows as a table. Montessori comes first: attendance was due by 10:30 and no classroom is taken, so it is the only coloured item. The switcher reads “All schools”; no module badges here. Click Suryodaya Secondary School.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-switcher": {
+   "x": 2715,
+   "y": 2760,
+   "w": 520,
+   "text": "What changed and why\n\nProduction desktop sends /schools to Settings › Organization. Proposed: the switcher menu’s “All schools” opens the hub.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-switcher": {
+   "x": 2715,
+   "y": 4100,
+   "w": 520,
+   "text": "2 · The school switcher is a menu\n\nDesktop and tablet: the switcher in the top bar always has a chevron and opens a menu: Find a school, All schools (this page), then each school by its full name. Picking a school makes it active and opens its Academics overview. The phone reaches the same through the account sheet (screen 4).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-school-academics": {
+   "x": 2715,
+   "y": 5520,
+   "w": 520,
+   "text": "What changed and why (L-22)\n\nProduction’s Academics overview has no way back to the group. Proposed: “‹ Schools”, and the same figures as the school’s row.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-school-academics": {
+   "x": 2715,
+   "y": 6860,
+   "w": 520,
+   "text": "3 · A school opened: its Academics overview\n\nThe row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match its row: 113 of 272 marked, 4 of 10 classrooms taken. The switcher names the school by its short name, never truncated, and opens the menu again.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-account-admin": {
+   "x": 2715,
+   "y": 8280,
+   "w": 520,
+   "text": "What changed and why\n\nProduction’s phone Settings has no school switch. Proposed: the active school heads the account sheet, and “Switch school” opens /schools.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-account-admin": {
+   "x": 2715,
+   "y": 9620,
+   "w": 520,
+   "text": "4 · Phone: the account sheet’s school row\n\nA multi-school admin’s account sheet starts with the active school; “Switch school” opens /schools (W4-6). Desktop and tablet show the same account menu as a popover from the avatar.",
+   "size": "s",
+   "fill": "gray"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "EdForge",
+   "namespace": "edforge",
+   "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
+   "version": "1796081238-9236",
+   "copiedAt": "2026-12-06T04:56:20Z"
+  }
+ ]
+}

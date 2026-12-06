@@ -1,0 +1,396 @@
+[
+ {
+  "id": "students",
+  "title": "1 · Students",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 314,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 854,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 610,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-summary",
+  "title": "2 · Phone: Summary opened",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 561,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-filter",
+  "title": "3 · Filters",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 314,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 854,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 610,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-filtered",
+  "title": "4 · Filtered: below 90% attendance",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 273,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 818,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 574,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-empty",
+  "title": "5 · No match",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 244,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 780,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 536,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "student-look",
+  "title": "6 · A row opens Quick look",
+  "fold": [
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": -521,
+    "titleVisible": false,
+    "firstRow": 771,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": -341,
+    "titleVisible": false,
+    "firstRow": 190,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "students-selected",
+  "title": "7 · Rows selected",
+  "fold": [
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 854,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 610,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "student",
+  "title": "8 · The full record",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 222,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 196,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 198,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments",
+  "title": "9 · Payments",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 292,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 694,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 624,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-summary",
+  "title": "10 · Phone: Summary opened",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 562,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-filter",
+  "title": "11 · Filters",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 292,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 694,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 624,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payments-filtered",
+  "title": "12 · Filtered: cash in Mangsir",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 58,
+    "titleVisible": true,
+    "firstRow": 308,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 719,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 624,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "payment-look",
+  "title": "13 · A row opens Quick look",
+  "fold": [
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": -1571,
+    "titleVisible": false,
+    "firstRow": -956,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": -361,
+    "titleVisible": false,
+    "firstRow": 184,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "receipt",
+  "title": "14 · The receipt",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 214,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 188,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "staff",
+  "title": "15 · Staff",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 204,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 680,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 475,
+    "aboveFold": true
+   }
+  ]
+ }
+]

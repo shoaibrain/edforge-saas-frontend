@@ -1,0 +1,114 @@
+[
+ {
+  "id": "schools",
+  "title": "1 · Schools: the group band, then one row per school",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 136,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "switcher",
+  "title": "2 · The school switcher is a menu",
+  "fold": [
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "school-academics",
+  "title": "3 · A school opened: its Academics overview",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "account-admin",
+  "title": "4 · Phone: the account sheet’s school row",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ }
+]

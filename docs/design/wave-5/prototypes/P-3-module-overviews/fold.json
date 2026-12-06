@@ -1,0 +1,182 @@
+[
+ {
+  "id": "academics",
+  "title": "1 · Academics",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 56,
+    "titleVisible": true,
+    "firstRow": 102,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 120,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 122,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "academics-scale",
+  "title": "1b · Academics at scale: 114 classrooms, long names",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 56,
+    "titleVisible": true,
+    "firstRow": 102,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 120,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 122,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "finance",
+  "title": "2 · Finance (organization admin)",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 140,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 112,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 114,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "people",
+  "title": "3 · People",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "curriculum",
+  "title": "4 · Curriculum, opened from Academics",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 108,
+    "titleVisible": true,
+    "firstRow": 288,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 104,
+    "titleVisible": true,
+    "firstRow": 678,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 104,
+    "titleVisible": true,
+    "firstRow": 544,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "agreements",
+  "title": "5 · Agreements, opened from Finance",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 274,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 104,
+    "titleVisible": true,
+    "firstRow": 527,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 104,
+    "titleVisible": true,
+    "firstRow": 489,
+    "aboveFold": true
+   }
+  ]
+ }
+]
