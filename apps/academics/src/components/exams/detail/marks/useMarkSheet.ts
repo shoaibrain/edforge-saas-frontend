@@ -171,10 +171,15 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     setEdits((cur) => ({ ...cur, [enrollmentId]: fn(cur[enrollmentId]) }))
   }
 
-  /** EXM-3: marks a student as not sitting this paper (no marks, no NG), or back to a blank row. */
+  /**
+   * EXM-3: marks a student as not sitting this paper (no marks, no NG). Unticked,
+   * the row goes back to its saved mark, or to a blank field to type one when
+   * there is none or the saved score is itself Not taking.
+   */
   const setNotTaking = (enrollmentId: string, on: boolean) => {
     if (!mp) return
-    setEdit(enrollmentId, () => (on ? notTakingEdit(mp) : blankEdit(mp)))
+    const was = saved.get(enrollmentId)
+    setEdit(enrollmentId, () => (on ? notTakingEdit(mp) : was && !was.notTaking ? editFromSaved(was, mp) : blankEdit(mp)))
   }
 
   const discard = () => {
