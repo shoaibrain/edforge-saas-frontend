@@ -1,8 +1,8 @@
 /**
  * The year's drafts, above the list while it shows drafts: how many and what
- * they add up to (the server's count), how old they are (from the year's
- * invoices on the page), and Cancel old drafts for someone who may edit
- * billing.
+ * they add up to (the server's count), how old they are (from the drafts on
+ * the page, only once every one is loaded), and Cancel old drafts for
+ * someone who may edit billing.
  */
 import { useId, useMemo, useState } from 'react'
 import { PencilLine } from 'lucide-react'
@@ -21,8 +21,8 @@ export interface DraftsTrayProps {
   yearName: string
   /** The year as captions show it. */
   yearLabel: string
-  /** The year's invoices; only the drafts' ages are read from them. */
-  invoices: readonly Pick<Invoice, 'status' | 'createdAt'>[]
+  /** Every draft of the year, or null while some are not loaded: their ages are then left out. */
+  invoices: readonly Pick<Invoice, 'status' | 'createdAt'>[] | null
   schoolToday: string
   timeZone: string | undefined
   money: (amount: number) => string
@@ -36,12 +36,12 @@ export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToda
   const summary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName })
   const canCancel = usePermission('edit', 'billing', schoolId)
   const [cancelling, setCancelling] = useState(false)
-  const ages = useMemo(() => draftAges(invoices, schoolToday, timeZone), [invoices, schoolToday, timeZone])
+  const ages = useMemo(() => (invoices ? draftAges(invoices, schoolToday, timeZone) : null), [invoices, schoolToday, timeZone])
 
   const drafts = summary.data?.draftTotals
   const some = !!drafts && drafts.count > 0
   const facts = some
-    ? [k('worth', { amount: money(drafts.amount) }), ...(ages.oldestDays === null ? [] : [ages.oldestDays === 0 ? k('oldestToday') : k('oldest', { count: ages.oldestDays })])]
+    ? [k('worth', { amount: money(drafts.amount) }), ...(!ages || ages.oldestDays === null ? [] : [ages.oldestDays === 0 ? k('oldestToday') : k('oldest', { count: ages.oldestDays })])]
     : []
 
   return (
@@ -59,7 +59,7 @@ export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToda
           </button>
         )}
         {some && <p className="text-sm text-[rgb(var(--text-secondary))]">{facts.join(' · ')}</p>}
-        {some && (
+        {some && ages && (
           <ul aria-label={k('agesLabel')} className="flex flex-wrap gap-2">
             {DRAFT_AGE_CHOICES.map((days) => (
               <li key={days} className="rounded-full bg-[rgb(var(--crayon-blue-soft))] px-2.5 py-0.5 text-xs text-[rgb(var(--crayon-blue-ink))]">

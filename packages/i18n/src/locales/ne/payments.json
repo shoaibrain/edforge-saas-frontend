@@ -1709,11 +1709,6 @@
       "selectRow": "{{number}} छान्नुहोस्"
     },
     "band": "महिनाअनुसार बिलहरू",
-    "view": {
-      "label": "प्रत्येक बिल यसअनुसार राख्नुहोस्",
-      "due": "बुझाउने मिति",
-      "issued": "जारी मिति"
-    },
     "year": {
       "label": "वर्ष",
       "current": "चालु",
@@ -1723,9 +1718,6 @@
     "period": {
       "month": "{{month}} {{year}}",
       "allYear": "पूरा {{year}}",
-      "inProgress": "चलिरहेको",
-      "closed": "बन्द",
-      "notStarted": "सुरु भएको छैन",
       "today": "आज, {{date}}"
     },
     "actions": {
@@ -1736,30 +1728,15 @@
       "creditNotes": "क्रेडिट नोटहरू",
       "billedTwice": "दुई पटक बिल भएका शुल्क"
     },
-    "strip": {
-      "label": "बुझाउनुपर्ने महिना",
-      "now": "अहिले",
-      "allYear": "पूरा वर्ष",
-      "aria": "{{month}} मा बुझाउनुपर्ने: {{billed}}, {{percent}}% उठेको",
-      "allAria": "पूरा वर्ष: {{billed}} बिल गरिएको, {{percent}}% उठेको",
-      "fallsDue": "महिनामा बुझाउनुपर्ने",
-      "issuedKey": "महिनामा बिल गरिएको",
-      "collected": "उठेको",
-      "percent": "% उठेको",
-      "labelIssued": "बिल गरिएको महिना",
-      "ariaIssued": "{{month}} मा बिल गरिएको: {{billed}}, {{percent}}% उठेको"
-    },
     "due": {
-      "label": "{{month}} मा बुझाउनुपर्ने",
-      "labelYear": "{{year}} मा बिल गरिएको",
-      "unit_one": "{{count}} जारी बिलमा",
-      "unit_other": "{{count}} जारी बिलमा",
-      "drafts_one": "{{count}} मस्यौदा नगनिएको",
-      "drafts_other": "{{count}} मस्यौदा नगनिएका",
-      "caption": "{{collected}} उठेको · {{percent}}% · {{owed}} बाँकी",
-      "report": "मासिक प्रतिवेदन",
-      "bar": "{{percent}}% उठेको",
-      "labelIssued": "{{month}} मा बिल गरिएको"
+      "report": "मासिक प्रतिवेदन"
+    },
+    "owed": {
+      "label": "{{year}} मा अझै बाँकी",
+      "unit_one": "{{count}} खुला बिलमा",
+      "unit_other": "{{count}} खुला बिलमा",
+      "caption": "वर्षभरि बिल गरिएकोमध्ये {{percent}}% उठेको",
+      "bar": "{{percent}}% उठेको"
     },
     "late": {
       "label": "ढिला, पूरा विद्यालय",
@@ -1770,22 +1747,16 @@
       "bar": "उमेरअनुसार ढिला रकम",
       "age1": "१–३० दिन",
       "age2": "३१–६०",
-      "age3": "६१–९०",
-      "age4": "९०+"
+      "age60": "६०+"
     },
     "todo": {
       "label": "गर्नुपर्ने, पूरा वर्ष",
       "drafts": "जारी गर्न बाँकी मस्यौदा",
-      "sameFee_one": "शुल्कको थप प्रति",
-      "sameFee_other": "शुल्कका थप प्रति",
-      "test": "परीक्षण रेकर्डजस्ता",
       "caption": "ती बिल हेर्न एउटा छान्नुहोस्",
       "none": "मिलाउनुपर्ने केही छैन"
     },
     "toolbar": {
       "search": "बिल, विद्यार्थी वा अवधि",
-      "month": "महिना",
-      "allYear": "पूरा वर्ष",
       "grade": "कक्षा",
       "all": "सबै",
       "term": "अवधि",
@@ -1808,8 +1779,6 @@
       "late": "ढिला"
     },
     "showing": {
-      "due": "{{month}} मा बुझाउनुपर्ने देखाइँदै",
-      "issued": "{{month}} मा जारी देखाइँदै",
       "year": "पूरा {{year}} देखाइँदै",
       "search": "पूरा {{year}} मा खोजीको नतिजा",
       "flag": {
@@ -1845,7 +1814,9 @@
       "rowAria": "{{number}}, {{student}}, {{owed}} बाँकी, {{status}}",
       "rowAriaDraft": "{{number}}, {{student}}, {{total}} अझै जारी भएको छैन, {{status}}",
       "groupSum_one": "{{count}} बिल · {{owed}} बाँकी",
-      "groupSum_other": "{{count}} बिल · {{owed}} बाँकी"
+      "groupSum_other": "{{count}} बिल · {{owed}} बाँकी",
+      "groupSumLoaded_one": "{{count}} बिल · लोड भएका {{loaded}} मा {{owed}} बाँकी",
+      "groupSumLoaded_other": "{{count}} बिल · लोड भएका {{loaded}} मा {{owed}} बाँकी"
     },
     "status": {
       "draft": "मस्यौदा",
@@ -1857,16 +1828,13 @@
       "cancelled": "रद्द"
     },
     "footer": {
-      "range": "{{total}} मध्ये {{from}}–{{to}}",
-      "rowsPerPage": "प्रति पृष्ठ पङ्क्ति",
-      "previous": "अघिल्लो पृष्ठ",
-      "next": "अर्को पृष्ठ",
-      "page": "पृष्ठ {{page}}",
-      "nav": "पृष्ठहरू"
+      "loaded_one": "{{count}} बिल लोड भयो · अरू बाँकी छन्",
+      "loaded_other": "{{count}} बिल लोड भए · अरू बाँकी छन्",
+      "all_one": "{{count}} बिल",
+      "all_other": "{{count}} बिल"
     },
     "empty": {
       "month": "{{month}} मा कुनै बिल छैन",
-      "later": "{{month}} सुरु भएको छैन; अहिलेसम्म केही बुझाउनुपर्ने छैन",
       "filters": "यी फिल्टरसँग मिल्ने बिल छैन",
       "clear": "फिल्टर हटाउनुहोस्"
     },

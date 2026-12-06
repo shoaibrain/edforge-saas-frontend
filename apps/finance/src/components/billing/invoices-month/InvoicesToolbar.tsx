@@ -1,16 +1,19 @@
-/** Search, pill filters, Invoices or By student, the status chips that add up, and the Late toggle. */
+/**
+ * Search, pill filters, Invoices or By student, the status chips and the Late
+ * toggle. Search, grade and one status go to the list API (S4-08); the chips
+ * carry no counts, since the list API gives no totals and the year's summary
+ * counts would not match a filtered list. No month filter: the list API has
+ * no due-date range.
+ */
 import { useTranslation } from '@edforge/i18n'
 import { PillSelect, SearchPill, Tabs, cn, type PillSelectOption } from '@edforge/ui'
 import type { InvoicesSearch, StatusChip } from '../../../lib/finance'
-import type { InvoicesView } from './invoice-view'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../shared/chip-styles'
 import { lateText } from '../../shared/late-tone'
 
 export interface InvoicesToolbarProps {
   search: InvoicesSearch
   set: (patch: Partial<InvoicesSearch>) => void
-  view: InvoicesView
-  monthOptions: readonly PillSelectOption[]
   gradeOptions: readonly PillSelectOption[]
   termOptions: readonly PillSelectOption[]
   showing: string
@@ -18,7 +21,7 @@ export interface InvoicesToolbarProps {
 }
 
 
-export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions, termOptions, showing, bsDates }: InvoicesToolbarProps) {
+export function InvoicesToolbar({ search, set, gradeOptions, termOptions, showing, bsDates }: InvoicesToolbarProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const chips: Array<{ id: StatusChip | 'all'; label: string }> = [
@@ -33,7 +36,6 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, late: undefined, status: undefined })} placeholder={k('toolbar.search')} />
-        <PillSelect label={k('toolbar.month')} value={search.month ?? 'all'} options={monthOptions} active={!view.searching && !!search.month && search.month !== 'all'} onChange={(v) => set({ month: v, ...(v !== 'all' && { flag: undefined }), sel: undefined })} />
         <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
         {termOptions.length > 1 && <PillSelect label={k('toolbar.term')} value={search.term ?? ''} options={termOptions} active={!!search.term} onChange={(v) => set({ term: v || undefined })} />}
         <span className="flex-1" />
@@ -71,7 +73,7 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
                 className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)}
                 onClick={() => set({ chip: c.id === 'all' ? undefined : c.id, status: undefined, sel: undefined })}
               >
-                {c.label} <b className="font-semibold tabular-nums opacity-80">{view.chips[c.id]}</b>
+                {c.label}
               </button>
             )
           })}
@@ -89,7 +91,7 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
           onClick={() => set({ late: search.late ? undefined : true, sel: undefined })}
         >
           <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-warning-mark))]" />
-          {k('chips.late')} <b className="font-semibold tabular-nums">{view.lateCount}</b>
+          {k('chips.late')}
         </button>
         <span className="flex-1" />
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>

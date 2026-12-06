@@ -20,6 +20,9 @@
  * loaded rows and reads the next cursor page when those run short. While
  * pages are left, the summary, the filter counts and the filtered list say
  * they count the invoices loaded so far, as Accounts does.
+ *
+ * S4-08 (L-19): a search goes to the list API's `search` filter, over every
+ * invoice of the year, not only the loaded pages.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -44,7 +47,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { YEAR_INVOICE_PAGE, useAcademicYears, useFeeStructures, useYearInvoicePages } from '@edforge/finance-services'
+import { YEAR_INVOICE_PAGE, useAcademicYears, useFeeStructures, useInvoicesInfinite } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../../layouts/FinanceLayout'
@@ -84,8 +87,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
-  const list = useYearInvoicePages(schoolId, year?.name)
-  const invoices: Invoice[] = list.items
+  const query = search.q?.trim() ?? ''
+  const list = useInvoicesInfinite(schoolId, { academicYear: year?.name, ...(query.length >= 2 && { search: query }) }, { limit: YEAR_PAGE, enabled: !!year?.name })
+  const invoices = list.items as Invoice[]
   // More cursor pages to read: every count below is of the loaded invoices.
   const more = list.hasMore
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])

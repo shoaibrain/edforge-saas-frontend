@@ -1709,11 +1709,6 @@
       "selectRow": "Select {{number}}"
     },
     "band": "Invoices by month",
-    "view": {
-      "label": "Place each invoice by",
-      "due": "Due",
-      "issued": "Issued"
-    },
     "year": {
       "label": "Year",
       "current": "Current",
@@ -1723,9 +1718,6 @@
     "period": {
       "month": "{{month}} {{year}}",
       "allYear": "All of {{year}}",
-      "inProgress": "in progress",
-      "closed": "closed",
-      "notStarted": "not started",
       "today": "Today, {{date}}"
     },
     "actions": {
@@ -1736,30 +1728,15 @@
       "creditNotes": "Credit notes",
       "billedTwice": "Fees billed twice"
     },
-    "strip": {
-      "label": "Due in month",
-      "now": "Now",
-      "allYear": "All year",
-      "aria": "Due in {{month}}: {{billed}}, {{percent}}% collected",
-      "allAria": "All year: {{billed}} billed, {{percent}}% collected",
-      "fallsDue": "Due in the month",
-      "issuedKey": "Billed in the month",
-      "collected": "Collected on it",
-      "percent": "% collected",
-      "labelIssued": "Billed in month",
-      "ariaIssued": "Billed in {{month}}: {{billed}}, {{percent}}% collected"
-    },
     "due": {
-      "label": "Due in {{month}}",
-      "labelYear": "Billed in {{year}}",
-      "unit_one": "on {{count}} issued invoice",
-      "unit_other": "on {{count}} issued invoices",
-      "drafts_one": "{{count}} draft not counted",
-      "drafts_other": "{{count}} drafts not counted",
-      "caption": "{{collected}} collected · {{percent}}% · {{owed}} still owed",
-      "report": "Month report",
-      "bar": "{{percent}}% collected",
-      "labelIssued": "Billed in {{month}}"
+      "report": "Month report"
+    },
+    "owed": {
+      "label": "Still owed in {{year}}",
+      "unit_one": "on {{count}} open invoice",
+      "unit_other": "on {{count}} open invoices",
+      "caption": "{{percent}}% of the year's billing collected",
+      "bar": "{{percent}}% collected"
     },
     "late": {
       "label": "Late, whole school",
@@ -1770,22 +1747,16 @@
       "bar": "Late money by age",
       "age1": "1–30 days",
       "age2": "31–60",
-      "age3": "61–90",
-      "age4": "90+"
+      "age60": "60+"
     },
     "todo": {
       "label": "To do, all year",
       "drafts": "drafts to issue",
-      "sameFee_one": "extra copy of a fee",
-      "sameFee_other": "extra copies of a fee",
-      "test": "look like test records",
       "caption": "Pick one to show those invoices",
       "none": "Nothing to tidy up"
     },
     "toolbar": {
       "search": "Invoice, student or period",
-      "month": "Month",
-      "allYear": "All year",
       "grade": "Grade",
       "all": "All",
       "term": "Term",
@@ -1808,8 +1779,6 @@
       "late": "Late"
     },
     "showing": {
-      "due": "Showing due in {{month}}",
-      "issued": "Showing issued in {{month}}",
       "year": "Showing all of {{year}}",
       "search": "Search results in all of {{year}}",
       "flag": {
@@ -1845,7 +1814,9 @@
       "rowAria": "{{number}}, {{student}}, {{owed}} still owed, {{status}}",
       "rowAriaDraft": "{{number}}, {{student}}, {{total}} not issued yet, {{status}}",
       "groupSum_one": "{{count}} invoice · {{owed}} still owed",
-      "groupSum_other": "{{count}} invoices · {{owed}} still owed"
+      "groupSum_other": "{{count}} invoices · {{owed}} still owed",
+      "groupSumLoaded_one": "{{count}} invoice · {{owed}} owed on the {{loaded}} loaded",
+      "groupSumLoaded_other": "{{count}} invoices · {{owed}} owed on the {{loaded}} loaded"
     },
     "status": {
       "draft": "Draft",
@@ -1857,16 +1828,13 @@
       "cancelled": "Cancelled"
     },
     "footer": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "rowsPerPage": "Rows per page",
-      "previous": "Previous page",
-      "next": "Next page",
-      "page": "Page {{page}}",
-      "nav": "Pages"
+      "loaded_one": "{{count}} invoice loaded · more to load",
+      "loaded_other": "{{count}} invoices loaded · more to load",
+      "all_one": "{{count}} invoice",
+      "all_other": "{{count}} invoices"
     },
     "empty": {
       "month": "No invoices fall in {{month}}",
-      "later": "{{month}} has not started; nothing falls due yet",
       "filters": "No invoices match these filters",
       "clear": "Clear filters"
     },

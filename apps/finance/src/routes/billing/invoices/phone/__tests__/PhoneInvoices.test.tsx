@@ -37,6 +37,7 @@ const h = vi.hoisted(() => ({
   loadMore: vi.fn(),
   feeReads: [] as string[],
   fees: [] as unknown[],
+  listFilters: [] as Record<string, unknown>[],
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
@@ -52,7 +53,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
   YEAR_INVOICE_PAGE: 50,
   useYearInvoices: h.desktopOnly,
-  useYearInvoicePages: () => ({
+  useYearInvoicePages: h.desktopOnly,
+  // The list API (S4-08): the year's pages, with the search the server filters by.
+  useInvoicesInfinite: (_s: string, filters: Record<string, unknown>) => (h.listFilters.push(filters), {
     items: h.year.isLoading || h.year.isError ? [] : h.rows,
     isLoading: h.year.isLoading,
     error: h.year.isError ? new Error('nope') : null,
@@ -64,7 +67,7 @@ vi.mock('@edforge/finance-services', () => ({
   // Read only when a link asks for extra copies of a fee (S3-12): an empty school id is no read.
   useFeeStructures: (schoolId: string) => (h.feeReads.push(schoolId), { data: schoolId ? h.fees : undefined, isLoading: false }),
   useGradingPeriods: h.desktopOnly,
-  useInvoicesInfinite: h.desktopOnly,
+  useDashboardSummary: h.desktopOnly,
   useExportInvoicesCsv: h.desktopOnly,
 }))
 vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
@@ -110,6 +113,7 @@ beforeEach(() => {
   h.loadMore.mockReset()
   h.feeReads = []
   h.fees = []
+  h.listFilters = []
   h.search = {}
   h.year = { isLoading: false, isError: false }
   h.rows = [
@@ -129,6 +133,15 @@ const navigatedSearch = () => {
 const names = () => screen.queryAllByRole('link').map((a) => a.textContent ?? '')
 
 describe('PhoneInvoices', () => {
+  it('a search goes to the list API over the whole year, not only the loaded pages (S4-08)', () => {
+    render(<InvoicesPage />)
+    expect(h.listFilters.at(-1)).toEqual({ academicYear: '2083' })
+    cleanup()
+    h.search = { q: 'bina' }
+    render(<InvoicesPage />)
+    expect(h.listFilters.at(-1)).toEqual({ academicYear: '2083', search: 'bina' })
+  })
+
   it("upright, the accountant's Invoices is pushed from Today: the bar goes back to Today, not Finance (A-2)", async () => {
     h.accountant = true
     const { getPhoneChrome } = await import('@edforge/config/phone-chrome')

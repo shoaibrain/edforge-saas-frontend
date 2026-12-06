@@ -2,14 +2,16 @@
  * The invoice list: invoice and period, student and grade, a paid meter, what
  * is still owed, the due date (BS first for BS schools) with days late, and
  * the status in words. Rows open by click or Enter. "By student" groups rows
- * under each student with what they owe.
+ * under each student with what they owe. The rows are the server pages
+ * loaded so far: while more are left, a student's sum says it covers the
+ * loaded invoices only (S4-08, L-19), and the footer loads the next page.
  */
-import { Fragment, type KeyboardEvent } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Pager, cn } from '@edforge/ui'
+import { Avatar, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
-import { adShort, dayLabel, daysPastDue, isLate, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
+import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
 import { statusPillClass } from '../../shared/finance-status'
 import { lateText } from '../../shared/late-tone'
@@ -27,10 +29,10 @@ export interface InvoicesListProps {
   selectedId?: string
   emptyText: string
   onClear?: () => void
-  page?: number
-  size: number
-  onPage: (page: number) => void
-  onSize: (size: number) => void
+  /** Invoices loaded when more server pages are left; absent when every invoice is loaded. */
+  loaded?: number
+  /** Under the rows: how many are loaded, and Load more. */
+  footer?: ReactNode
   selected: ReadonlySet<string>
   onToggle: (id: string) => void
   onToggleAll: (ids: string[], on: boolean) => void
@@ -41,11 +43,10 @@ export interface InvoicesListProps {
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
-export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, page, size, onPage, onSize, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, loaded, footer, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
-  const slice = pageOf(rows, page, size)
-  const shown = slice.rows
+  const shown = rows
   const bs = calendar === 'bs'
 
   const onKey = (e: KeyboardEvent<HTMLTableRowElement>, inv: Invoice) => {
@@ -189,7 +190,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
                 <th scope="rowgroup" colSpan={compact ? 6 : 7} className="px-3 py-2 text-left text-sm font-normal">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.studentName}</b>
                   {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{gradeLabel(g.grade)}</span>}
-                  <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>
+                  <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{loaded !== undefined ? k('table.groupSumLoaded', { count: g.invoices.length, owed: money(g.owed), loaded }) : k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>
                 </th>
               </tr>
               {g.invoices.map(row)}
@@ -201,26 +202,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           </tbody>
         )}
       </table>
-      <Pager
-        className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"
-        page={slice.page}
-        pages={slice.pages}
-        from={slice.from}
-        to={slice.to}
-        total={slice.total}
-        size={size}
-        sizes={PAGE_SIZES}
-        onPage={onPage}
-        onSize={onSize}
-        labels={{
-          range: (from, to, total) => k('footer.range', { from, to, total }),
-          rowsPerPage: k('footer.rowsPerPage'),
-          previous: k('footer.previous'),
-          next: k('footer.next'),
-          page: (n) => k('footer.page', { page: n }),
-          nav: k('footer.nav'),
-        }}
-      />
+      {footer && <div className="border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{footer}</div>}
     </div>
   )
 }
