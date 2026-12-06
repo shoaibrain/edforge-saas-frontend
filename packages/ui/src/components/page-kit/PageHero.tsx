@@ -12,6 +12,11 @@
  * ("Students · 272 active · Sunday 21 Mangsir") and the actions at the end:
  * `secondary` from 1024 px, `secondaryMenu` (a MoreMenu holding the same
  * actions) from 768 to 1023 px. `SectionHead` is the section heading (`.sh`).
+ *
+ * `variant="overview"` is a module overview's head (P-3): the phone keeps the
+ * large title; from 768 px the breadcrumb and the sidebar name the page, so
+ * the h1 is for screen readers only and the head holds just its links
+ * (`secondary`, at every width), e.g. Curriculum on Academics.
  */
 import { useId, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
@@ -43,8 +48,8 @@ export interface PageHeroPrimary {
 }
 
 export interface PageHeroProps {
-  /** `detail` (default): the record header. `page`: the round-4 page head. */
-  variant?: 'detail' | 'page'
+  /** `detail` (default): the record header. `page`: the round-4 page head. `overview`: a module overview's head. */
+  variant?: 'detail' | 'page' | 'overview'
   /** Page head: the 13 / 600 line above a pushed page's title. */
   eyebrow?: ReactNode
   /** Page head, 768 px and up: the short line after the title. */
@@ -67,7 +72,7 @@ export interface PageHeroProps {
 }
 
 export function PageHero(props: PageHeroProps) {
-  return props.variant === 'page' ? <PageHead {...props} /> : <DetailHero {...props} />
+  return props.variant === 'page' || props.variant === 'overview' ? <PageHead {...props} /> : <DetailHero {...props} />
 }
 
 function DetailHero({ back, title, subtitle, state, steps, primary, secondary, menu, note, className }: PageHeroProps) {
@@ -143,7 +148,8 @@ function DetailHero({ back, title, subtitle, state, steps, primary, secondary, m
   )
 }
 
-function PageHead({ back, eyebrow, title, description, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
+function PageHead({ variant, back, eyebrow, title, description, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
+  const overview = variant === 'overview'
   const reasonId = useId()
   const reason = primary?.disabled && primary.reason ? reasonId : undefined
   const action = (round: boolean) =>
@@ -175,7 +181,7 @@ function PageHead({ back, eyebrow, title, description, summary, primary, seconda
         </a>
       )}
       <div className="flex items-end gap-3 md:flex-wrap md:items-center md:gap-x-2.5 md:gap-y-2">
-        <h1 className="m-0 min-w-0 flex-1 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))] md:flex-none md:text-2xl md:leading-7.5">
+        <h1 className={cn('m-0 min-w-0 flex-1 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))] md:flex-none md:text-2xl md:leading-7.5', overview && 'md:sr-only')}>
           {eyebrow && <span className="mb-0.5 block text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
           <span className={cn('block md:inline', eyebrow && 'text-phone-title2 leading-8 md:text-2xl md:leading-7.5')}>{title}</span>
         </h1>
@@ -187,7 +193,7 @@ function PageHead({ back, eyebrow, title, description, summary, primary, seconda
         )}
         {(primary || secondary || secondaryMenu || menu) && (
           <div className="flex shrink-0 items-center gap-2 md:ml-auto">
-            {secondary && <div className="hidden items-center gap-2 lg:flex">{secondary}</div>}
+            {secondary && <div className={cn('items-center gap-2', overview ? 'flex' : 'hidden lg:flex')}>{secondary}</div>}
             {secondaryMenu && <div className="hidden md:flex lg:hidden">{secondaryMenu}</div>}
             {action(true)}
             {action(false)}

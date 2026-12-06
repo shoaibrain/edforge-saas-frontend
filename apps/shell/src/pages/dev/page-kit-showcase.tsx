@@ -6,8 +6,8 @@
  * page.
  */
 import { useId, useState } from 'react'
-import { FileText, Plus, Upload } from 'lucide-react'
-import { BandAction, FactsLine, MoreMenu, PageHero, PulseBand, PulseSection, SectionCard, SectionHead, Stack, StackBar, Text, TodoCards, type FixFilterKey } from '@edforge/ui'
+import { BookOpen, CalendarDays, Clock, FileText, LayoutGrid, Plus, School, Upload } from 'lucide-react'
+import { BandAction, FactsLine, MoreMenu, OverviewLinks, OverviewPanel, PageHero, PulseBand, PulseSection, SectionCard, SectionHead, Stack, StackBar, Text, TodoCards, type FixFilterKey } from '@edforge/ui'
 
 function Frame({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -73,11 +73,42 @@ function PageHeadDemo() {
   )
 }
 
+function OverviewDemo({ strip }: { strip?: React.ReactNode }) {
+  return (
+    <Frame label="Overview kit: PageHero variant=overview · PulseBand as the hero · PulseSection go · OverviewPanel · OverviewLinks (S6-10)">
+      <PageHero variant="overview" title="Academics" secondary={<BandAction tone="neutral" icon={<BookOpen className="h-4 w-4" />} href="#curriculum">Curriculum</BandAction>} />
+      <div className="flex flex-col gap-4.5">
+        <PulseBand label="Academics today" head={<span><b className="font-semibold text-[rgb(var(--text-primary))]">Today</b> · Sunday 21 Mangsir · 10 classrooms, Grade 1 A to 10 A</span>} strip={strip}>
+          <PulseSection tone="teal" label="Attendance" value="113" unit="of 272 marked" caption="4 of 10 classrooms taken · 5 absent">
+            <StackBar label="113 of 272 marked" parts={[{ value: 113, tone: 'done' }, { value: 159, tone: 'rest' }]} />
+          </PulseSection>
+          <PulseSection tone="red" label="At risk" value="11" unit="students" caption="below 90% this term" go={{ label: 'See them', href: '#students' }} />
+          <PulseSection tone="violet" label="Exams" value="2" unit="ready to publish" caption="Grades 9 and 10 · 51 report cards" go={{ label: 'Review', href: '#exams' }} />
+          <PulseSection tone="blue" label="Students" value="272" unit="active" caption="12 joined this term · 3 pending" go={{ label: 'Open', href: '#students' }} />
+        </PulseBand>
+        <OverviewPanel title="Coming up" note="from the calendar" more={{ label: 'Calendar', href: '#calendar' }}>
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">22 Mangsir · Parent–teacher meeting · 30 Mangsir · Poush fees due</p>
+        </OverviewPanel>
+        <OverviewLinks
+          label="Set up"
+          items={[
+            { id: 'year', label: 'School year', count: '2083 open', icon: CalendarDays, tone: 'teal', href: '#year' },
+            { id: 'periods', label: 'Periods and bells', count: '3 bell sets', icon: Clock, tone: 'blue', href: '#periods' },
+            { id: 'grades', label: 'Grades and classes', count: '10 · 10', icon: LayoutGrid, tone: 'violet', href: '#grades' },
+            { id: 'rooms', label: 'Rooms', count: 16, icon: School, tone: 'gold', href: '#rooms' },
+          ]}
+        />
+      </div>
+    </Frame>
+  )
+}
+
 export function PageKitShowcase() {
   return (
     <SectionCard title="Page kit (S6)">
       <Stack space="lg">
         <PageHeadDemo />
+        <OverviewDemo />
       </Stack>
     </SectionCard>
   )

@@ -5,7 +5,7 @@
  * cards, which said the same things twice.
  */
 import type { ReactNode } from 'react'
-import { cn } from '../../utils'
+import { cn, focusRing } from '../../utils'
 
 export type PulseTone = 'blue' | 'violet' | 'orange' | 'teal' | 'gold' | 'red'
 
@@ -37,9 +37,10 @@ const HAIR = 'border-[rgb(var(--border-primary)/0.15)]'
  *
  * `lead` sits full width under the head row as it is drawn, e.g. a month
  * strip; `strip` is the padded picture row (`.bx`): the classrooms today, the
- * year's billing, the staff room.
+ * year's billing, the staff room. A band with no columns is a panel: the
+ * same surface and head row over one body (`OverviewPanel`).
  */
-export function PulseBand({ label, head, lead, strip, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; children: ReactNode; className?: string }) {
+export function PulseBand({ label, head, lead, strip, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))]', className)}>
       {head && (
@@ -48,18 +49,26 @@ export function PulseBand({ label, head, lead, strip, children, className }: { l
         </div>
       )}
       {lead && <div className={cn('border-b-[0.5px]', HAIR)}>{lead}</div>}
-      {strip && <div className={cn('grid min-w-0 gap-3 border-b-[0.5px] px-3.5 py-3 md:px-5 md:py-3.5', HAIR)}>{strip}</div>}
-      <div
-        className={cn(
-          'grid grid-cols-2 [&>*:nth-child(even)]:border-l-[0.5px] [&>*:nth-child(n+3)]:border-t-[0.5px] [&>*]:border-[rgb(var(--border-primary)/0.15)]',
-          'md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:[&>*+*]:border-l-[0.5px] md:[&>*:nth-child(n+3)]:border-t-0',
-          '[&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1',
-        )}
-      >
-        {children}
-      </div>
+      {strip && <div className={cn('grid min-w-0 gap-3 border-b-[0.5px] px-3.5 py-3 last:border-b-0 md:px-5 md:py-3.5', HAIR)}>{strip}</div>}
+      {children && (
+        <div
+          className={cn(
+            'grid grid-cols-2 [&>*:nth-child(even)]:border-l-[0.5px] [&>*:nth-child(n+3)]:border-t-[0.5px] [&>*]:border-[rgb(var(--border-primary)/0.15)]',
+            'md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:[&>*+*]:border-l-[0.5px] md:[&>*:nth-child(n+3)]:border-t-0',
+            '[&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1',
+          )}
+        >
+          {children}
+        </div>
+      )}
     </section>
   )
+}
+
+export interface PulseGo {
+  label: ReactNode
+  href?: string
+  onClick?: () => void
 }
 
 export function PulseSection({
@@ -70,6 +79,7 @@ export function PulseSection({
   children,
   caption,
   action,
+  go,
 }: {
   tone: PulseTone
   label: string
@@ -78,6 +88,8 @@ export function PulseSection({
   children?: ReactNode
   caption?: ReactNode
   action?: ReactNode
+  /** The column's one action as an overview draws it (`.cap .go`): "See them →". */
+  go?: PulseGo
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
@@ -92,10 +104,20 @@ export function PulseSection({
         </span>
       )}
       {children}
-      {(caption || action) && (
+      {(caption || action || go) && (
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
           {caption && <span>{caption}</span>}
           {action && <span className="ml-auto">{action}</span>}
+          {go && (
+            <a
+              href={go.href ?? '#'}
+              onClick={go.onClick ? (e) => { e.preventDefault(); go.onClick?.() } : undefined}
+              className={cn('ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-md font-semibold text-[rgb(var(--tint))] no-underline md:min-h-11 lg:min-h-0', focusRing)}
+            >
+              {go.label}
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
         </span>
       )}
     </div>
