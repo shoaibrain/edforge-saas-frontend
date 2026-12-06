@@ -13,7 +13,7 @@ import { useIsConcessionApprover } from '@edforge/abac'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, keptAmount, paymentMoment } from '../../../lib/finance'
+import { calendarKind, counterOwed, keptAmount, paymentMoment } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
 import { timeOf } from '../payments-month/PaymentsList'
@@ -43,7 +43,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const sendPending = () => backendPending(k('pending.send'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
   const included = p.children.filter((c) => !p.left.has(c.studentId))
   const collectOf = (id: string) => p.lines.filter((l) => l.studentId === id && p.included.has(l.key)).reduce((n, l) => n + l.owed, 0)
-  const owesAll = p.lines.filter((l) => !l.duplicate).reduce((n, l) => n + l.owed, 0)
+  const owesAll = counterOwed(p.lines)
 
   return (
     <div className="flex flex-col gap-6 p-6">

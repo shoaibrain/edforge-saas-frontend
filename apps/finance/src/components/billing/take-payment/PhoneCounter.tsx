@@ -27,7 +27,7 @@ import {
 import { useSearchStudents } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { OFFLINE_METHODS, calendarKind, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type ManualMethod } from '../../../lib/finance'
+import { OFFLINE_METHODS, calendarKind, counterOwed, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type ManualMethod } from '../../../lib/finance'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
@@ -52,7 +52,8 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   const child = p.children[0]
   const name = child?.name || p.payerAccount?.studentFullName || p.payerAccount?.studentName || (p.payer?.kind === 'student' ? p.payer.name : '')
   const several = p.children.length > 1
-  const owedAll = p.lines.reduce((n, l) => n + l.owed, 0)
+  // The same total as the desktop counter: a fee billed twice counts once (S1-11).
+  const owedAll = counterOwed(p.lines)
   const late = p.lines.filter((l) => l.daysLate > 0)
   const lateAmount = late.reduce((n, l) => n + l.owed, 0)
   const lateDays = late.reduce((n, l) => Math.max(n, l.daysLate), 0)
