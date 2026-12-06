@@ -91,6 +91,18 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     expect(h.mark).toHaveBeenCalledWith(expect.objectContaining({ entries: expect.arrayContaining([{ staffId: 'rajan', status: 'absent', note: 'Phoned in unwell' }]) }))
   })
 
+  it('on a version conflict says someone else saved the day, reads it again and stays on the register (S3-17)', async () => {
+    h.search = { mode: 'mark', date: '2026-11-30' }
+    const refetch = vi.fn()
+    h.attendance.mockReturnValue({ isPending: false, isError: false, data: { enabled: true, days: [] }, refetch })
+    h.mark.mockRejectedValue({ response: { status: 409, data: { code: 'STAFF_ATTENDANCE_VERSION_CONFLICT', message: 'Version conflict' } } })
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    await vi.waitFor(() => expect(refetch).toHaveBeenCalled())
+    expect(h.navigate).not.toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
+  })
+
   it('says so when the school has staff attendance off', () => {
     h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: {} } })
     render(<AttendancePage />)

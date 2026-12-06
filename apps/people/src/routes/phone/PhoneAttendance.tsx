@@ -12,21 +12,17 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, Lock } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
-import { readApiError } from '@edforge/api-client/errors'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { Avatar, Button, EmptyState, GroupedList, MobileCardRow, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
-import { parseApiError } from '../../services/people.service'
+import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
 import {
   ATTENDANCE_TONE,
-  STAFF_ATTENDANCE_VERSION_CONFLICT,
   buildRegister,
   calendarKindOf,
   isHalfDay,
@@ -34,13 +30,13 @@ import {
   leaveTypeKey,
   registerCounts,
   schoolMonthOf,
-  toEntries,
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
   type StaffAttendanceStatus,
 } from '../../lib/people'
 import { usePush } from './push'
+import { useSaveStaffDay } from '../../hooks/useSaveStaffDay'
 
 const CHOICES: Array<Exclude<StaffAttendanceStatus, 'on_leave'>> = ['present', 'late', 'half_day', 'absent']
 
@@ -67,8 +63,8 @@ export function PhoneAttendance() {
   const roster = usePeopleRoster(schoolId)
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
-  const mark = useMarkStaffAttendance(schoolId ?? '')
   const savedDay = att.data?.days.find((d) => d.date === date)
+  const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
   const [lines, setLines] = useState<RegisterLine[]>(base)
   const [lateFor, setLateFor] = useState<RegisterLine | null>(null)
@@ -91,21 +87,10 @@ export function PhoneAttendance() {
   }))
 
   const save = async () => {
-    try {
-      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
-      setNotesOpen(false)
-      toast.success(t('attendance.saved', { date: format(date, 'medium') }))
-      // The task is done: back to the day list, which now shows the day as saved.
-      if (marking) void navigate({ to: '/attendance', search: dayList })
-    } catch (err) {
-      const parsed = parseApiError(err)
-      if (readApiError(err).status === 409 && parsed.code === STAFF_ATTENDANCE_VERSION_CONFLICT) {
-        toast.error(t('attendance.conflict'))
-        void att.refetch()
-        return
-      }
-      toast.error(parsed.message)
-    }
+    if ((await saveDay(lines)) !== 'saved') return
+    setNotesOpen(false)
+    // The task is done: back to the day list, which now shows the day as saved.
+    if (marking) void navigate({ to: '/attendance', search: dayList })
   }
   const onSave = () => (absentNoLeave.length > 0 ? setNotesOpen(true) : void save())
 
@@ -172,7 +157,7 @@ export function PhoneAttendance() {
           <StickySaveBar
             summary={summary.map((s, i) => <span key={i}>{i > 0 && ' · '}{s}</span>)}
             status={counts.on_leave ? t('attendance.phone.count.on_leave', { count: counts.on_leave, n: n(counts.on_leave) }) : undefined}
-            primary={{ label: t('attendance.phone.save'), onPress: onSave, busy: mark.isPending }}
+            primary={{ label: t('attendance.phone.save'), onPress: onSave, busy: saving }}
           />
         ) : undefined
       }
@@ -238,10 +223,10 @@ export function PhoneAttendance() {
         open={notesOpen}
         onClose={() => setNotesOpen(false)}
         closeOnBack
-        closeDisabled={mark.isPending}
+        closeDisabled={saving}
         title={t('attendance.phone.notesTitle', { count: absentNoLeave.length, n: n(absentNoLeave.length) })}
         description={t('attendance.phone.notesBody')}
-        footer={<Button size="lg" className="w-full" onClick={() => void save()} isLoading={mark.isPending}>{t('attendance.phone.save')}</Button>}
+        footer={<Button size="lg" className="w-full" onClick={() => void save()} isLoading={saving}>{t('attendance.phone.save')}</Button>}
       >
         <div className="flex flex-col gap-4">
           {absentNoLeave.map((l) => (

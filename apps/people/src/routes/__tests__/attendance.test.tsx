@@ -133,7 +133,7 @@ describe('People › Attendance', () => {
     await screen.findByText(/Marked by Gita/)
     const before = attendanceReads()
     await user.click(await saveButton())
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Someone else saved this day; reload to see their changes.'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Someone else saved this day after you opened it. Their register is shown now; check it and save again.'))
     await waitFor(() => expect(attendanceReads()).toBeGreaterThan(before))
   })
 })

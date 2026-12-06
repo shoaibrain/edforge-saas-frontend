@@ -12,27 +12,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn, type PulseTone } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
-import { readApiError } from '@edforge/api-client/errors'
-import { parseApiError } from '../services/people.service'
+import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
 import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_TONE,
-  STAFF_ATTENDANCE_VERSION_CONFLICT,
   addDays,
   buildRegister,
   calendarKindOf,
   dayNumber,
   registerCounts,
   schoolMonthOf,
-  toEntries,
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
@@ -43,6 +38,7 @@ import { Segmented } from '../components/people-ui/choices'
 import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
+import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
@@ -62,8 +58,8 @@ function DesktopAttendance() {
   const roster = usePeopleRoster(schoolId)
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
-  const mark = useMarkStaffAttendance(schoolId ?? '')
   const savedDay = att.data?.days.find((d) => d.date === date)
+  const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
   const [lines, setLines] = useState<RegisterLine[]>(base)
   const [dirty, setDirty] = useState(false)
@@ -86,20 +82,7 @@ function DesktopAttendance() {
   const shown = text ? lines.filter((l) => l.row.name.toLowerCase().includes(text)) : lines
 
   const save = async () => {
-    try {
-      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
-      setDirty(false)
-      toast.success(t('attendance.saved', { date: format(date, 'medium') }))
-    } catch (err) {
-      const parsed = parseApiError(err)
-      if (readApiError(err).status === 409 && parsed.code === STAFF_ATTENDANCE_VERSION_CONFLICT) {
-        // Someone saved this day after it was read: show their register.
-        toast.error(t('attendance.conflict'))
-        void att.refetch()
-        return
-      }
-      toast.error(parsed.message)
-    }
+    if ((await saveDay(lines)) === 'saved') setDirty(false)
   }
 
   if (!schoolId) return null
@@ -223,7 +206,7 @@ function DesktopAttendance() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-end gap-3">
           {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--state-warning-fg))]" role="status">{t('attendance.unsaved')}</span>}
-          <Button onClick={() => void save()} isLoading={mark.isPending} disabled={!roster.ready || lines.length === 0}>
+          <Button onClick={() => void save()} isLoading={saving} disabled={!roster.ready || lines.length === 0}>
             {t('attendance.save', { date: format(date, 'monthDay') })}
           </Button>
         </div>

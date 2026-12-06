@@ -2410,7 +2410,7 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}",
-    "conflict": "Someone else saved this day; reload to see their changes."
+    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again."
   },
   "time": {
     "today": "today",
