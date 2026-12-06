@@ -118,20 +118,19 @@ describe('Academics overview on an upright phone (A1)', () => {
       classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows([]) } as typeof baseClasses
       render(<PortraitOverview />)
       expect(note().getByText('4')).toBeInTheDocument()
-      expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
-      expect(screen.queryByText('All marked today')).not.toBeInTheDocument()
+      expect(screen.queryByText(/classrooms taken/)).not.toBeInTheDocument()
     })
 
     it('a once-a-day school counts only its register classrooms', () => {
       classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows(['9|A']) } as typeof baseClasses
       render(<PortraitOverview />)
-      expect(note().getByText('1 not marked today')).toBeInTheDocument()
+      expect(note().getByText('0 of 1 classrooms taken')).toBeInTheDocument()
     })
 
     it('a per-section school counts every section due today', () => {
       classes.current = { ...baseClasses, mode: 'per_section_granular', rows: rows([]) } as typeof baseClasses
       render(<PortraitOverview />)
-      expect(note().getByText('2 not marked today')).toBeInTheDocument()
+      expect(note().getByText('2 of 4 classrooms taken')).toBeInTheDocument()
     })
   })
 
@@ -146,7 +145,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(classesTile).toHaveAttribute('href', '/academics/classrooms')
     // Grade sections, not subject classrooms.
     expect(within(classesTile).getByText('4')).toBeInTheDocument()
-    expect(within(classesTile).getByText('2 not marked today')).toBeInTheDocument()
+    expect(within(classesTile).getByText('2 of 4 classrooms taken')).toBeInTheDocument()
     const examsTile = screen.getByRole('link', { name: /Exams/ })
     expect(within(examsTile).getByText('2')).toBeInTheDocument()
     expect(within(examsTile).getByText('results ready to publish')).toBeInTheDocument()
@@ -224,7 +223,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(screen.queryByText('0')).not.toBeInTheDocument()
     // Still reading: no dash either.
     expect(screen.queryByText('—')).not.toBeInTheDocument()
-    expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/classrooms taken/)).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Attendance by grade' })).not.toBeInTheDocument()
   })
 
@@ -260,7 +259,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     classes.current = { ...baseClasses, schoolDay: false, byGrade: {}, sections: READY.map((s) => ({ ...s, recorded: 0, today: null })) }
     render(<PortraitOverview />)
     expect(screen.queryByText('Not marked')).not.toBeInTheDocument()
-    expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/classrooms taken/)).not.toBeInTheDocument()
   })
 
   it('writes every figure in Nepali digits in Nepali, whatever digits the browser gives the locale (#777 QA 5)', async () => {
@@ -276,7 +275,7 @@ describe('Academics overview on an upright phone (A1)', () => {
       expect(within(screen.getByRole('link', { name: /विद्यार्थी/ })).getByText('६१०')).toBeInTheDocument()
       const classesTile = screen.getByRole('link', { name: /कक्षाहरू/ })
       expect(within(classesTile).getByText('४')).toBeInTheDocument()
-      expect(within(classesTile).getByText('आज २ कक्षाको हाजिरी बाँकी')).toBeInTheDocument()
+      expect(within(classesTile).getByText('४ मध्ये २ कक्षाकोठा लिइयो')).toBeInTheDocument()
       expect(within(screen.getByRole('link', { name: /परीक्षा/ })).getByText('२')).toBeInTheDocument()
       const curriculum = screen.getByRole('link', { name: /पाठ्यक्रम/ })
       expect(within(curriculum).getByText('३')).toBeInTheDocument()

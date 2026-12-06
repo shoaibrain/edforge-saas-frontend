@@ -80,6 +80,8 @@ export interface StudentCount {
   enrolled: number
   /** Present among the students marked; null until someone is marked. */
   rate: number | null
+  /** Students marked absent today, when the read counts them. */
+  absent?: number
 }
 
 /** "92%": a whole percentage that never rounds up to 100 or down to 0. */

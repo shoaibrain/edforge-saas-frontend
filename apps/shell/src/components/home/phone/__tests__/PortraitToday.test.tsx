@@ -142,8 +142,10 @@ describe('the admin (T1)', () => {
     show('admin')
     expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
     const attendance = card('Attendance')
-    expect(within(attendance).getByText('92% present')).toBeInTheDocument()
-    expect(within(attendance).getByText('561 of 610 students · 38 of 40 classes marked')).toBeInTheDocument()
+    // One sentence (S3-03, L-2): no share present until every classroom is taken.
+    expect(within(attendance).getByText('561 of 610 marked')).toBeInTheDocument()
+    expect(within(attendance).getByText('38 of 40 classrooms taken · 2 still to mark')).toBeInTheDocument()
+    expect(within(attendance).queryByText(/present/)).not.toBeInTheDocument()
     expect(within(attendance).getByRole('link', { name: 'See the 2 classes' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
     expect(within(card('Fees today')).getByText(/1,?84,?500/)).toBeInTheDocument()
     expect(within(card('Fees today')).getByText('23 payments')).toBeInTheDocument()
@@ -257,7 +259,7 @@ describe('one denominator per figure (T-1)', () => {
   it('a per-period school counts every classroom expected today', () => {
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 students · 2 of 7 classes marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('2 of 7 classrooms taken · 5 still to mark')).toBeInTheDocument()
     expect(within(card('Attendance')).getByRole('link', { name: 'See the 5 classes' })).toBeInTheDocument()
   })
 
@@ -266,7 +268,7 @@ describe('one denominator per figure (T-1)', () => {
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
     const attendance = card('Attendance')
-    expect(within(attendance).getByText('561 of 610 students · 2 of 3 classes marked')).toBeInTheDocument()
+    expect(within(attendance).getByText('2 of 3 classrooms taken · 1 still to mark')).toBeInTheDocument()
     expect(within(attendance).getByRole('link', { name: 'See the 1 class' })).toBeInTheDocument()
     expect(within(card('Not marked yet')).getByText('1 class')).toBeInTheDocument()
     expect(needs()[0]).toHaveTextContent('1 class hasn’t taken attendance')
@@ -277,14 +279,14 @@ describe('one denominator per figure (T-1)', () => {
     data.policy = 'per_section_granular'
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classes marked/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 7 classrooms taken/)).toBeInTheDocument()
   })
 
   it("the overview's effectiveMode wins over the inferred policy (#1611 T-1)", () => {
     // Inferred per-period (GENERIC, no setting); the server says once a day.
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'daily_presence' }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 students · 2 of 3 classes marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('2 of 3 classrooms taken · 1 still to mark')).toBeInTheDocument()
   })
 
   it("the overview's per-period mode wins over a once-a-day setting", () => {
@@ -292,28 +294,43 @@ describe('one denominator per figure (T-1)', () => {
     data.policy = 'daily_presence'
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'per_section_granular' }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classes marked/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 7 classrooms taken/)).toBeInTheDocument()
   })
 
   it('without effectiveMode (an older server) the inferred policy stands', () => {
     data.archetype = 'PABSON'
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: undefined }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 3 classes marked/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 3 classrooms taken/)).toBeInTheDocument()
   })
 
   it('under the server’s daily_presence with no register classroom, the class count stays unknown', () => {
     data.detail = { ...data.detail, sections: [subject('7 Science', false), subject('7 Maths', true)], effectiveMode: 'daily_presence' }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 students marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('561 of 610 marked')).toBeInTheDocument()
   })
 
   it('a once-a-day school with no register classroom shows the students alone, and the button names no count', () => {
     data.archetype = 'PABSON'
     data.detail = { ...data.detail, sections: [subject('7 Science', false)] }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 students marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('561 of 610 marked')).toBeInTheDocument()
     expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
+  })
+})
+
+describe('the attendance sentence once the day is complete (S3-03, L-2)', () => {
+  it('says how many are marked, the share present, the absent and that every classroom is taken', () => {
+    data.detail = {
+      status: 'ready',
+      sections: FORTY.map((s) => ({ ...s, isComplete: true })),
+      students: { marked: 610, enrolled: 610, rate: 93.9, absent: 37 },
+      classroomsInYear: 40,
+    }
+    show('admin')
+    const attendance = card('Attendance')
+    expect(within(attendance).getByText('610 of 610 marked')).toBeInTheDocument()
+    expect(within(attendance).getByText('94% present · 37 absent · all 40 classrooms taken')).toBeInTheDocument()
   })
 })
 

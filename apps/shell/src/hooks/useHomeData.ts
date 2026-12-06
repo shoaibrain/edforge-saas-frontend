@@ -659,7 +659,7 @@ export interface TodayAttendanceDetail {
   /** The classrooms expected to take attendance today, by name; empty until ready. */
   sections: Array<{ sectionId: string; name: string; isComplete: boolean; keepsDailyRegister?: boolean }>
   /** Students marked today of those enrolled, and the share present: the server's count per student per day. */
-  students: { marked: number; enrolled: number; rate: number | null } | null
+  students: { marked: number; enrolled: number; rate: number | null; absent?: number } | null
   /** The year's open classrooms; null until read, or when the read failed. */
   classroomsInYear: number | null
   /** The policy the overview says it counted the day under; undefined until read, or from an older server. */
@@ -693,7 +693,7 @@ export function useTodayAttendanceDetail(
     })
     const summary = data?.todaySummary
     const students = summary && summary.totalStudents > 0
-      ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary) }
+      ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary), absent: summary.absent }
       : null
     return { status, sections: named, students, classroomsInYear, effectiveMode }
   }, [data, error, isError, sections, classrooms.data])

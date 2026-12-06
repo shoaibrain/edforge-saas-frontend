@@ -28,7 +28,7 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { courseFacts } from '../../../lib/school/curriculum'
-import { attendanceByGrade, classesByDay, type GradeDay } from '../../../lib/grade-sections'
+import { attendanceByGrade, classesByDay, type GradeDay, type GradeSection } from '../../../lib/grade-sections'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
 import { gradeName } from '../../school/curriculum/labels'
 
@@ -99,15 +99,17 @@ export function PortraitOverview() {
   // As on Today: a once-a-day school counts its register classrooms, and with none marked the
   // figure is not known, so there is no note (#779 QA). The Classes list keeps every row.
   const registerIds = classes.mode === 'daily_presence' ? new Set(classes.rows.filter((r) => r.register).map((r) => r.id)) : null
-  const notMarked = !classes.dayKnown || registerIds?.size === 0
-    ? null
-    : classesByDay(classes.sections).notMarked.filter((s) => !registerIds || s.classroomIds.some((id) => registerIds.has(id))).length
+  // The classroom half of the one attendance sentence (S3-03, L-2): "4 of 10 classrooms taken".
+  const day = !classes.dayKnown || registerIds?.size === 0 ? null : classesByDay(classes.sections)
+  const counted = (list: readonly GradeSection[]) => list.filter((s) => !registerIds || s.classroomIds.some((id) => registerIds.has(id))).length
+  const notMarked = day ? counted(day.notMarked) : null
+  const taken = day ? counted(day.marked) : 0
   const classesNote: { note?: ReactNode; tone?: 'warning' } =
-    classes.error || notMarked === null || !classes.schoolDay || classes.sections.length === 0
+    classes.error || notMarked === null || !classes.schoolDay || classes.sections.length === 0 || taken + notMarked === 0
       ? {}
       : notMarked > 0
-        ? { note: k('notMarked', { value: n(notMarked) }), tone: 'warning' }
-        : { note: k('allMarked') }
+        ? { note: k('classroomsTaken', { taken: n(taken), total: n(taken + notMarked) }), tone: 'warning' }
+        : { note: k('allTaken', { total: n(taken) }) }
 
   return (
     <MobilePageFrame title={k('title')} chrome="root" titleDisplay="hidden">

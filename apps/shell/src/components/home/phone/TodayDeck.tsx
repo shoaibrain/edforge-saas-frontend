@@ -75,27 +75,31 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
       case 'quiet':
         return { ...base, title: t('phoneToday.deck.attendance.quiet'), subtitle: t('phone.today.quietSub') }
       case 'open': {
+        // One sentence on every surface (S3-03, L-2): "113 of 272 marked · 4 of 10 classrooms taken";
+        // the share present and the absent only once the day is complete.
         const { students, classes } = card
-        const rate = students && students.marked > 0 ? students.rate : null
-        const counts = {
-          marked: students && num(students.marked),
-          enrolled: students && num(students.enrolled),
-          taken: classes && num(classes.taken),
-          total: classes && num(classes.total),
-        }
-        const caption =
-          students && classes
-            ? t('phoneToday.deck.attendance.caption', counts)
-            : students
-              ? t('phoneToday.deck.attendance.captionStudents', counts)
-              : classes
-                ? t('phoneToday.deck.attendance.captionClasses', counts)
-                : undefined
         const left = classesLeft(card)
+        const complete = classes ? classes.total > 0 && classes.taken >= classes.total : !!students && students.enrolled > 0 && students.marked >= students.enrolled
+        const rate = complete && students && students.marked > 0 ? students.rate : null
+        const title = students
+          ? t('phoneToday.deck.attendance.marked', { marked: num(students.marked), enrolled: num(students.enrolled) })
+          : classes
+            ? t('phoneToday.deck.attendance.classesOnly', { taken: num(classes.taken), total: num(classes.total) })
+            : t('phoneToday.deck.attendance.noneMarked')
+        const subtitle =
+          rate != null && students
+            ? classes
+              ? t('phoneToday.deck.attendance.done', { rate: num(wholePercent(rate)), absent: num(students.absent ?? 0), total: num(classes.total) })
+              : t('phoneToday.deck.attendance.doneStudents', { rate: num(wholePercent(rate)), absent: num(students.absent ?? 0) })
+            : students && classes
+              ? left
+                ? t('phoneToday.deck.attendance.classesTaken', { taken: num(classes.taken), total: num(classes.total), left: num(left) })
+                : t('phoneToday.deck.attendance.classesOnly', { taken: num(classes.taken), total: num(classes.total) })
+              : undefined
         return {
           ...base,
-          title: rate != null ? t('phoneToday.deck.attendance.present', { rate: num(wholePercent(rate)) }) : t('phoneToday.deck.attendance.noneMarked'),
-          subtitle: caption,
+          title,
+          subtitle,
           action: left ? link(t('phone.today.seeClasses', { count: left, n: num(left) }), ATTENDANCE_BOARD_HREF) : board,
         }
       }
