@@ -4,7 +4,8 @@
  * remaining term lists its months ("25 school days · Dashain 1 to 10", the
  * current month with a "Today · 14" pill) and its exam week as a row; then the
  * terms list and the school week. The actions sheet holds what exists today:
- * the year switcher and the school week. People who can
+ * the year switcher and the school week. Close the year sits with the year's
+ * status rows for people who can promote students or close enrollments. People who can
  * change the calendar open a term's or a holiday's sheet from its list (P-8
  * screens 4 and 5) and add Nepal's public holidays.
  */
@@ -124,9 +125,9 @@ export function PhonePlanner(props: PlannerProps) {
     >
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
-      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext) && (
+      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.closeYear) && (
         <GroupedList aria-label={t('year.open.status')}>
-          {props.write.openYear && (
+          {props.write?.openYear && (
             <ListRow
               title={<span className="font-semibold text-[rgb(var(--tint-ink))]">{t('year.open.button', { year: yearName(year, calendar, language) })}</span>}
               onPress={props.write.openYear}
@@ -134,8 +135,9 @@ export function PhonePlanner(props: PlannerProps) {
               disabledReason={props.write.opensFrom ? t('year.open.opensFrom', { date: props.write.opensFrom }) : undefined}
             />
           )}
-          {props.write.makeCurrent && <ListRow title={t('year.open.makeCurrent')} onPress={props.write.makeCurrent} />}
-          {props.write.startNext && (
+          {props.write?.makeCurrent && <ListRow title={t('year.open.makeCurrent')} onPress={props.write.makeCurrent} />}
+          {props.closeYear && <ListRow title={t('year.close.button')} onPress={props.closeYear} />}
+          {props.write?.startNext && (
             <ListRow
               title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.start', { year: props.write.startNext.name })}</span>}
               subtitle={t('year.next.notSetUp', { year: props.write.startNext.name })}

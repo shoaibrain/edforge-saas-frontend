@@ -3,7 +3,9 @@
  * school's year. Desktop is the N4 planner (DesktopPlanner), phones the G5
  * months by term (PhonePlanner). Shown to people who can change the school's
  * schedule (`scheduling:edit`); people who can change the calendar
- * (`calendar:edit`) add and edit terms there (P-8, S5). Opened from the phone
+ * (`calendar:edit`) add and edit terms there (P-8, S5). Close the year opens
+ * from the current year's header for people who can promote students or close
+ * enrollments (`grades:edit`, `enrollment:edit`). Opened from the phone
  * account sheet, its back reads "‹ Account" and returns there (#760).
  */
 import { useState } from 'react'
@@ -17,6 +19,7 @@ import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
+import { YearEndFlow } from '@/components/year-end/YearEndFlow'
 import { usePlannerData } from './usePlannerData'
 import type { YearSearch } from './search'
 import { SchoolWeekSheet } from './SchoolWeek'
@@ -69,11 +72,14 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const canEditCalendar = usePermission('edit', 'calendar', schoolId)
+  const canPromote = usePermission('edit', 'grades', schoolId)
+  const canCloseEnrollment = usePermission('edit', 'enrollment', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
   const [addingPublic, setAddingPublic] = useState(false)
   const [openingYear, setOpeningYear] = useState(false)
   const [startingNext, setStartingNext] = useState(false)
+  const [closingYear, setClosingYear] = useState(false)
   const { makeCurrent } = useYearStatus(schoolId)
   const { archetype } = useTenant()
   const title = t('year.title')
@@ -104,6 +110,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, ...next }), replace: true } as never)
   // A closed year's terms and holidays stay as they were.
   const writable = canEditCalendar && year.status !== 'completed' && year.status !== 'archived'
+  // Close the year runs on the current year only, as it did on the old planner.
+  const closable = (canPromote || canCloseEnrollment) && year.isCurrent === true && year.status !== 'completed' && year.status !== 'archived'
   const editing = writable && search.select?.startsWith('term:') ? search.select.slice(5) : null
   const editedTerm = editing && editing !== 'new' ? (data.terms.find((term) => term.id === editing) ?? null) : null
   const editingHoliday = writable && search.select?.startsWith('holiday:') ? search.select.slice(8) : null
@@ -160,7 +168,9 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
             : null,
         }
       : null,
+    closeYear: closable ? () => setClosingYear(true) : null,
   }
+  const yearOption = (y: (typeof data.years)[number]) => ({ id: y.id, name: yearName(y, calendar, language), status: y.status ?? '', startDate: y.startDate, endDate: y.endDate })
   return (
     <>
       {phone ? <PhonePlanner {...props} /> : <DesktopPlanner {...props} />}
@@ -198,6 +208,17 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           calendar={calendar}
           language={language}
           onClose={() => setOpeningYear(false)}
+        />
+      )}
+      {closingYear && closable && (
+        <YearEndFlow
+          schoolId={schoolId}
+          year={yearOption(year)}
+          years={data.years.map(yearOption)}
+          calendarSystem={calendar}
+          canPromote={canPromote}
+          canClose={canCloseEnrollment}
+          onClose={() => setClosingYear(false)}
         />
       )}
       {startingNext && next && (

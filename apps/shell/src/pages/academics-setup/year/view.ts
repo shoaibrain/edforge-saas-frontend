@@ -49,6 +49,12 @@ export interface PlannerProps {
   week: PlannerWeek
   onChangeWeek: () => void
   write: PlannerWrite | null
+  /**
+   * Opens Close the year (promote students, close enrollments) on the current
+   * year, for a role that can promote (`grades:edit`) or close enrollments
+   * (`enrollment:edit`); null otherwise.
+   */
+  closeYear: (() => void) | null
 }
 
 export function monthName(month: PlanMonth, calendar: PlanCalendar, language: string, form: 'long' | 'short' = 'long'): string {

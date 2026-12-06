@@ -7,7 +7,7 @@
  * editor instead (P-8 screen 4).
  */
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
-import { Flag } from 'lucide-react'
+import { Flag, GraduationCap } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { Button, InlineAlert, Select, StatusBadge } from '@edforge/ui'
@@ -66,6 +66,12 @@ export function DesktopPlanner(props: PlannerProps) {
           </div>
           <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{[range, props.week.text].filter(Boolean).join(' · ')}</p>
         </div>
+        {props.closeYear && (
+          <Button variant="outline" className="min-h-11" onClick={props.closeYear}>
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            {t('year.close.button')}
+          </Button>
+        )}
         {props.write?.makeCurrent && (
           <Button variant="outline" className="min-h-11" onClick={props.write.makeCurrent}>
             {t('year.open.makeCurrent')}

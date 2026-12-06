@@ -271,6 +271,9 @@
       "notCurrent": "{{year}} चालु वर्ष बनाउन सकिएन।",
       "openNotCurrent": "{{year}} खुला भयो, तर चालु वर्ष बनाउन सकिएन।"
     },
+    "close": {
+      "button": "वर्ष बन्द गर्नुहोस्"
+    },
     "next": {
       "notSetUp": "{{year}} अझै तयार छैन",
       "starts": "{{date}} देखि सुरु",

@@ -271,6 +271,9 @@
       "notCurrent": "{{year}} couldn't be made the current year.",
       "openNotCurrent": "{{year}} is open, but it couldn't be made the current year."
     },
+    "close": {
+      "button": "Close the year"
+    },
     "next": {
       "notSetUp": "{{year}} isn't set up yet",
       "starts": "Starts {{date}}",
