@@ -18,4 +18,5 @@ ticket's commit fills it in.
 | S0-02 fix-forward: families honour includeMembers | #801 | 13864f0 | done |
 | S1-02 | #807 | 13b50f2 | done |
 | S1-03 | #808 | e8b3982 | done (budget 14/21/21, not 10: shell boot alone is 11 reads) |
-| S1-04 | #809 | this commit | done |
+| S1-04 | #809 | 4507e84 | done |
+| S1-05 | #810 | this commit | done |

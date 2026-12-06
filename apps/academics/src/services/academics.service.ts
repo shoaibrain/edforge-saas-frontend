@@ -6,6 +6,7 @@
  */
 
 import { readApiError } from '@edforge/api-client/errors'
+import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
@@ -2774,7 +2775,11 @@ export async function createBulkExamScores(
 }
 
 /**
- * Update a single score (while status === 'entered').
+ * Correct a saved score (B10, live): a new `rawScore`, its Theory/Practical
+ * `componentScores`, or `notTaking`. Writable while the exam is scheduled or
+ * in progress (else 409 `EXAM_NOT_SCHEDULED` / `EXAM_LOCKED`, see
+ * `scoreErrorKey`). Σ `componentScores` must equal `rawScore`: a mismatch is
+ * refused here, before anything is sent.
  * PATCH /academics/exams/{examId}/scores/{scoreId}?schoolId=…
  */
 export async function updateExamScore(
@@ -2783,10 +2788,20 @@ export async function updateExamScore(
   scoreId: string,
   data: UpdateExamScoreDto,
 ): Promise<ExamScoreResponseDto> {
+  assertComponentSum(data)
   return apiPatch<ExamScoreResponseDto>(
     `/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`,
     data,
   )
+}
+
+/**
+ * Clear a saved score (B10, live): a wrong mark or a wrong "Not taking" goes
+ * back to blank. 204 on success; the same 409s as the PATCH.
+ * DELETE /academics/exams/{examId}/scores/{scoreId}?schoolId=…
+ */
+export async function deleteExamScore(examId: string, scoreId: string, schoolId: string): Promise<void> {
+  await apiDelete<void>(`/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -3056,6 +3071,7 @@ export const academicsService = {
   createExamScore,
   createBulkExamScores,
   updateExamScore,
+  deleteExamScore,
   getResultCards,
   updateResultCardConduct,
   updateResultCardRemark,
