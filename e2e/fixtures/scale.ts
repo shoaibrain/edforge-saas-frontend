@@ -213,6 +213,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))
     if (path.endsWith('/grading-periods')) return r.fulfill(json({ items: [], hasMore: false }))
+    // The year planner's holidays and breaks (S5-02).
+    if (path.endsWith('/holidays')) return r.fulfill(json({ items: [], hasMore: false }))
     return r.fulfill(json({ items: [YEAR], hasMore: false }))
   }))
   await page.route(api('/education-organizations/hierarchy'), get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
