@@ -67,7 +67,8 @@ for (const key of process.argv.slice(2)) {
     if (!x) return '–'
     return `${x.titleVisible ? 'title ✓' : 'title ✗'} · row y ${x.firstRow ?? '–'}${x.firstRow !== null && !x.aboveFold ? ' ✗' : ''}`
   }
-  const rows = P.screens.map((s) => `| [${s.title}](boards/${s.id}.png) | ${f(s.id, 'ph')} | ${f(s.id, 'tb')} | ${f(s.id, 'dt')} |`).join('\n')
+  const g = (s, d) => (s.scrolled && (s.devices || ['ph', 'tb', 'dt']).includes(d) ? 'drawn scrolled to the list' : f(s.id, d))
+  const rows = P.screens.map((s) => `| [${s.title}](boards/${s.id}.png) | ${g(s, 'ph')} | ${g(s, 'tb')} | ${g(s, 'dt')} |`).join('\n')
   const why = P.screens.map((s) => `- **${s.title}.** ${plain(s.why || '')}`).join('\n')
   const md = `# ${P.title}
 

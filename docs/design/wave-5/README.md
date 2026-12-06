@@ -85,7 +85,10 @@ BS month spellings: Baishakh, Jestha, Asar, Shrawan, Bhadra, Ashwin, Kartik, Man
 - **Paging:** the live Students and Payments pages load every page, then filter and count on the device. Wave 5 keeps that. Server paging and totals are a backend dependency, not part of these designs.
 - **Page size:** 25 rows by default everywhere (25 / 50 / 100).
 - **Rows:**
-  - On tablet and desktop, a row click opens Quick look beside the list (`?sel=`), as today; Open full page goes to the record.
+  - On tablet and desktop, a row click opens Quick look **in the page**, as the live pages do (`?sel=`; click the row again or press Esc to close). It is never a panel over the page:
+    - At 1280 and up, it is a card beside the table (384 px on Students, 400 px on Payments) that stays in view as the list scrolls. While it is open, the table drops its secondary columns.
+    - Below 1280, it is a card in the page flow. Students puts it above the table and Payments after the list; one rule for both is an open question.
+    - The card's footer link (Open profile, Open the receipt) goes to the full record.
   - A checkbox selects a row without opening it. The selection bar (`SelectionContextBar`) shows the count and the bulk actions. The header checkbox selects the rows on this page, then offers “Select all”.
   - The phone pushes the record and has no bulk selection.
 - **Filters:**

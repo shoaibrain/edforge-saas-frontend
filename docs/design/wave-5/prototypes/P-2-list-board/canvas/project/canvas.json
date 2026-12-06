@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T01:49:53Z"
+  "at": "2026-12-06T03:56:33Z"
  },
  "title": "P-2 · List board: Students, Payments, Staff (wave 5)",
  "launch": {
@@ -463,7 +463,7 @@
    "x": 2715,
    "y": 6732,
    "w": 520,
-   "text": "6 · A row opens Quick look\n\nTablet and desktop, as today: a row click opens Quick look beside the list, and the URL gains ?sel=, so the page can be shared and Back closes it. The row stays highlighted. Open full page goes to the record. Esc or × closes it. The phone has no Quick look: a row pushes the record (screen 8).",
+   "text": "6 · A row opens Quick look\n\nAs the live Students page does (StudentsTab, StudentQuickLook): a row click sets ?sel= and the row stays highlighted with a tint bar; clicking it again closes it.\n• Desktop, 1280 and up: a 384 px card beside the table, in the page, sticky as the list scrolls. The table drops Classrooms, Family and Attendance while it is open, keeping Student, Guardian and Status.\n• Below 1280 (tablet, 1024): the same card in the page flow above the table, full width; the table is narrowed the same way.\nThe card: name, number, age, grade, status and login; Family (guardian with call and message, siblings, Open family); This year (classroom, attendance, enrolled, reporting ID); Edit, More, Open profile. Esc or × closes it and hands focus back to the row. Both frames are drawn scrolled down to the list. The phone pushes the record (screen 8).",
    "size": "s",
    "fill": "gray"
   },
@@ -519,7 +519,7 @@
    "x": 2715,
    "y": 16304,
    "w": 520,
-   "text": "13 · A row opens Quick look\n\nAs on Students: the row opens the payment beside the list (?sel=), with who paid, the method, what it paid against and what is still owed. Open receipt goes to the receipt page. The phone pushes the receipt straight away.",
+   "text": "13 · A row opens Quick look\n\nAs the live Payments page does (PaymentQuickLook in the page-kit QuickLookPanel): ?sel=, the row highlighted.\n• Desktop, 1280 and up: a 400 px column beside the list, sticky; the table drops Applied to.\n• Below 1280: the card follows the list and pager in the page flow, so a tablet scrolls down to it (drawn scrolled). Students puts its card above the table instead: one rule for both is a question for the owner.\nThe card: receipt number and status; the amount large, in words, the method and time, who paid for; Where the money went (each invoice, then Received); Receipt PDF, Send to guardian; Open the receipt, Refund, Void payment. The columns are the live ones: Receipt (with the time), Paid for, Applied to, Amount (with the method), Status.",
    "size": "s",
    "fill": "gray"
   },
@@ -546,7 +546,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T01:49:53Z"
+   "copiedAt": "2026-12-06T03:56:33Z"
   }
  ]
 }

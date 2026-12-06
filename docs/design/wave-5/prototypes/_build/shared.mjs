@@ -231,8 +231,8 @@ function studentsBand(to, { flagOn } = {}) {
 // Attendance (this term), Status. No fees column: it would need the finance
 // permission on an Academics page.
 const studentsCols = [
-  { label: 'Student', w: 'minmax(0,1.7fr)' }, { label: 'Classrooms', w: 'minmax(0,.8fr)', tb: false }, { label: 'Guardian', w: 'minmax(0,1.3fr)' },
-  { label: 'Family', w: 'minmax(0,.8fr)', tb: false }, { label: 'Attendance', w: 'minmax(0,1fr)' }, { label: 'Status', w: '92px', r: true },
+  { label: 'Student', w: 'minmax(0,1.7fr)' }, { label: 'Classrooms', w: 'minmax(0,.8fr)', tb: false, ql: false }, { label: 'Guardian', w: 'minmax(0,1.3fr)' },
+  { label: 'Family', w: 'minmax(0,.8fr)', tb: false, ql: false }, { label: 'Attendance', w: 'minmax(0,1fr)', ql: false }, { label: 'Status', w: '92px', r: true },
 ]
 const studentCells = (s, i) => [nm(s.name, `${s.cls} · Roll ${s.roll}`), `<span class="c2">1 classroom</span>`, nm(s.guardian[0], s.guardian[1], false), sibCell(i + s.roll), rateCell(s.rate), '<span class="pill ok">Active</span>']
 function byGrade(rows, to, full) {
@@ -267,11 +267,14 @@ function studentsWide(dev, to, { filtered, empty, statusOpen, persona, look, sel
   else {
     const groups = byGrade(ROSTER.slice(0, 25), to, true)
     groups[0].rows = groups[0].rows.map((r, i) => ({ ...r, look: look && i === 0, sel: selected && i < 3 }))
-    listHtml = dtable(dev, studentsCols, groups) + fpager({ from: 1, to: 25, total: F.enrolled, page: 1, pages: 24, size: 25, next: EXT })
+    listHtml = dtable(dev, studentsCols, groups, { quick: look }) + fpager({ from: 1, to: 25, total: F.enrolled, page: 1, pages: 24, size: 25, next: EXT })
   }
+  // Quick look sits in the page, not over it (StudentsTab): beside the table at 1280 and up (384 px, sticky),
+  // above the table (order-first) below 1280. The frame is drawn scrolled down to the list.
+  if (look) listHtml = dev === 'dt' ? `<div class="qlrow"><div class="qlmain">${listHtml}</div>${quickLook(to, 384)}</div>` : `<div class="qlstack">${quickLook(to)}${listHtml}</div>`
   const body = `${head}${studentsBand(to, { flagOn: filtered || empty })}${tb}${chips}${key}${listHtml}`
-  const overlay = look ? quickLook(dev, to) : selected ? `<div class="selbar" role="toolbar" aria-label="3 students selected"><b>3 selected</b><span class="sb">${icon('userCheck', 16, 2.2)}Add to a classroom</span><span class="sb">${icon('bell', 16, 2.2)}Message guardians</span><span class="sb">${icon('download', 16, 2.2)}Export</span>${A(to('students'), 'sb x', 'Clear')}</div>` : ''
-  return frame(dev, navFor(persona, to, { module: persona === 'teacher' ? undefined : 'academics', place: 'students' }), body, overlay)
+  const overlay = look ? '' : selected ? `<div class="selbar" role="toolbar" aria-label="3 students selected"><b>3 selected</b><span class="sb">${icon('userCheck', 16, 2.2)}Add to a classroom</span><span class="sb">${icon('bell', 16, 2.2)}Message guardians</span><span class="sb">${icon('download', 16, 2.2)}Export</span>${A(to('students'), 'sb x', 'Clear')}</div>` : ''
+  return frame(dev, navFor(persona, to, { module: persona === 'teacher' ? undefined : 'academics', place: 'students' }), body, overlay, { scroll: look ? (dev === 'dt' ? 420 : 600) : 0 })
 }
 
 export function studentsList(dev, to, { filtered = false, stuck = false, empty = false, overlay = '', persona = 'principal', statusOpen = false, look = false, selected = false } = {}) {
@@ -352,15 +355,20 @@ function paymentsBand(to) {
     ],
   })
 }
-const payCols = [{ label: 'Paid by', w: 'minmax(0,1.6fr)' }, { label: 'Receipt', w: 'minmax(0,1fr)', tb: false }, { label: 'Method', w: 'minmax(0,.7fr)' }, { label: 'Time', w: 'minmax(0,.6fr)', sort: 'desc' }, { label: 'Amount', w: 'minmax(0,.9fr)', r: true }]
-const methodPill = (m) => `<span class="pill" style="background:var(--${m === 'Cash' ? 'orange' : m === 'Bank' ? 'blue' : 'violet'}-s);color:var(--${m === 'Cash' ? 'orange' : m === 'Bank' ? 'blue' : 'violet'}-i)">${m}</span>`
+const payCols = [{ label: 'Receipt', w: 'minmax(0,1fr)' }, { label: 'Paid for', w: 'minmax(0,1.4fr)' }, { label: 'Applied to', w: 'minmax(0,1.3fr)', ql: false }, { label: 'Amount', w: 'minmax(0,1fr)', r: true }, { label: 'Status', w: '96px' }]
+const appliedTo = (p) => (p[4] >= 10000 ? 'Mangsir tuition + transport' : 'Mangsir tuition')
+const methodPill = (m) => { const h = m === 'Cash' ? 'orange' : m.startsWith('Bank') ? 'blue' : 'violet'; return `<span class="pill" style="background:var(--${h}-s);color:var(--${h}-i)">${m}</span>` }
 
-function paymentLook(to) {
-  return `<aside class="panel ql" aria-label="Quick look: payment R-2083-4411"><div class="phd">${av('Bibek Thapa')}<span class="rt"><b>${money(24000)}</b><small>Bibek Thapa · Grade 9 B · R-2083-4411</small></span>${A(to('payments'), 'btn sec sm', icon('x', 16, 2.4), 'aria-label="Close quick look"')}</div><div class="pbody">
-${list([{ title: 'Paid', val: 'Today 10:31', first: true }, { title: 'Method', val: 'Bank · Nabil Bank' }, { title: 'Paid by', val: 'Ganga Thapa · mother' }, { title: 'Received by', val: 'Prakash Rana' }])}
-<div class="lh">Paid against</div>${list([{ title: 'Mangsir tuition', amt: money(18000) }, { title: 'Transport · Mangsir', amt: money(6000) }])}
-<div class="sum" style="margin-top:10px"><span>Still owed, not yet due</span><b style="margin-left:auto">${money(26500)}</b></div>
-</div><div class="pft">${A(to('receipt'), 'btn pri', 'Open receipt', 'style="flex:1"')}<span class="btn sec">${icon('download', 16, 2.2)}Print</span></div></aside>`
+// The live PaymentQuickLook: receipt number and status, the amount large with words, method and time, who;
+// Where the money went; Receipt PDF and Send to guardian; Open the receipt, Refund, Void payment.
+function paymentLook(to, width) {
+  const p = TODAY_PAY[1]
+  return `<aside class="qlc" aria-label="Payment quick look"${width ? ` style="width:${width}px"` : ''}><div class="qh paper"><span class="qt"><span class="rc">${rcptOf(p)}</span><span class="tag">Received</span>${qx(to, 'payments')}</span>
+<b class="big">${money(p[4])}</b><small>Twenty-four thousand rupees only</small><span class="chips">${methodPill('Bank transfer')}<small>Today · 10:31</small></span><b style="font-size:14px">${p[0]}</b></div><div class="qb">
+<section class="qk"><h3>Where the money went</h3>${l1(p[0], money(18000), 'INV-2083-0871 · Mangsir tuition')}${l1(p[0], money(6000), 'INV-2083-0872 · Transport, Mangsir')}${l1('Received', money(24000), '', 'st')}</section>
+<div class="qa"><span class="btn sec" style="color:var(--red-i)">${icon('file', 16, 2.2)}Receipt PDF</span><span class="btn sec" style="flex:none">Send to guardian</span></div>
+<div class="qf">${A(to('receipt'), 't-tint', 'Open the receipt →')}<span class="ml"><span class="t-2">Refund</span><span class="t-bad">Void payment</span></span></div>
+</div></aside>`
 }
 
 function paymentsWide(dev, to, { filtered, monthOpen, persona, look }) {
@@ -372,15 +380,19 @@ function paymentsWide(dev, to, { filtered, monthOpen, persona, look }) {
   const menu = monthOpen ? pmenu(months.map((m, i) => [m, null, i === 8, i === 8, i === 8 ? to('payments') : EXT])) : ''
   const tb = pillbar(`${spill('Search by student, receipt or guardian')}${psel({ label: 'Month', value: 'Mangsir 2083', on: true, open: monthOpen, to: to(monthOpen ? 'payments' : 'payments-filter'), menu })}`, psel({ label: 'Sort', value: 'Newest' }))
   const chips = presets([['All', 412, !filtered, to('payments')], ['Cash', 301, filtered, to(filtered ? 'payments' : 'payments-filtered')], ['Bank', 98, false], ['Cheque', 13, false]], { showing: filtered ? 'Showing cash in Mangsir 2083 · 301 payments' : 'Showing Mangsir 2083', all: filtered ? to('payments') : null })
-  const key = lkey(['<b>METHOD</b>', methodPill('Cash'), methodPill('Bank'), methodPill('Cheque')])
-  const rows = (xs) => xs.map((p) => ({ to: to('payment-look'), look: look && p === TODAY_PAY[1], cells: [nm(p[0], `Grade ${p[1]}`), `<span class="c2">${rcptOf(p)}</span>`, methodPill(p[2]), `<span class="c2">${p[3]}</span>`, `<b>${money(p[4])}</b>`] }))
+  const key = lkey(['<b>METHOD</b>', methodPill('Cash'), methodPill('Bank transfer'), methodPill('Cheque')])
+  const rows = (xs) => xs.map((p) => ({ to: to('payment-look'), look: look && p === TODAY_PAY[1], cells: [`<span class="cst l"><span class="rc">${rcptOf(p)}</span><span class="c2" style="font-size:12px">${p[3]}</span></span>`, `<b>${p[0]}</b>`, `<span class="c2">${appliedTo(p)}</span>`, `<span class="cst"><b>${money(p[4])}</b>${methodPill(p[2] === 'Bank' ? 'Bank transfer' : p[2])}</span>`, '<span class="tag">Received</span>'] }))
   const table = dtable(dev, payCols, [
     { label: 'Today · Sunday 21 Mangsir', note: `${t.length} payments · ${money(sumOf(t))}`, rows: rows(t) },
     { label: 'Friday 19 Mangsir', note: `${filtered ? 'cash · ' : ''}continues on page 2`, rows: rows(f.slice(0, Math.max(0, 25 - t.length))) },
-  ])
+  ], { quick: look, chev: false })
   const pg = filtered ? fpager({ from: 1, to: 25, total: 301, pages: 13, size: 25, next: EXT }) : fpager({ from: 1, to: 25, total: F.monthPayments, pages: 17, size: 25, next: EXT })
-  const body = `${head}${paymentsBand(to)}${tb}${chips}${key}${table}${pg}`
-  return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments' }), body, look ? paymentLook(to) : '')
+  // Quick look sits in the page (payments route): a 400 px column beside the list at 1280 and up;
+  // below 1280 it follows the list, so a tablet scrolls down to it. Drawn scrolled.
+  const list = `${table}${pg}`
+  const lists = !look ? list : dev === 'dt' ? `<div class="qlrow"><div class="qlmain">${list}</div>${paymentLook(to, 400)}</div>` : `<div class="qlstack">${list}${paymentLook(to)}</div>`
+  const body = `${head}${paymentsBand(to)}${tb}${chips}${key}${lists}`
+  return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments' }), body, '', { scroll: look ? (dev === 'dt' ? 440 : 1650) : 0 })
 }
 
 export function paymentsList(dev, to, { summaryOpen = false, overlay = '', persona = 'accountant', filtered = false, monthOpen = false, look = false } = {}) {
@@ -471,16 +483,19 @@ export function staffList(dev, to, { persona = 'principal' } = {}) {
   return frame(dev, navFor(persona, to, { module: 'people', place: 'staff' }), body)
 }
 
-// Desktop and tablet: a row opens Quick look beside the list (?sel=, as today),
-// with Open full page. The phone pushes the full page.
+// Tablet and desktop: a row opens Quick look in the page (?sel=), as StudentsTab does today:
+// header (name, number, age, grade, status, login), Family, This year, then Edit and Open profile.
 const FIRST = ROSTER[0]
-function quickLook(dev, to) {
+const qx = (to, back) => A(to(back), 'qx', icon('x', 18, 2.2), 'aria-label="Close quick look"')
+const l1 = (label, value, sub, cls = '') => `<div class="l1 ${cls}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span>${value === undefined ? '' : `<span class="v">${value}</span>`}</div>`
+function quickLook(to, width) {
   const s = FIRST
-  return `<aside class="panel ql" aria-label="Quick look: ${s.name}"><div class="phd">${av(s.name)}<span class="rt"><b>${s.name}</b><small>${s.cls} · Roll ${s.roll} · Active</small></span>${A(to('students'), 'btn sec sm', icon('x', 16, 2.4), 'aria-label="Close quick look"')}</div><div class="pbody">
-<div class="lh" style="margin-top:0">Today</div>${list([{ title: 'Attendance', val: '<span class="t-ok" style="font-weight:600">Present</span>', first: true }, { title: 'Class teacher', val: 'Nirmala Subedi' }])}
-<div class="lh">This term</div>${list([{ title: 'Attendance', val: `${s.rate}%` }, { title: 'Absent 3+ days in a row', val: 'No' }])}
-<div class="lh">Guardian</div>${list([{ lead: av(s.guardian[0]), title: s.guardian[0], sub: `${s.guardian[1]} · 98XXXXXX12` }])}
-</div><div class="pft">${A(to('student'), 'btn pri', 'Open full page', 'style="flex:1"')}<span class="btn sec">${icon('pencil', 16, 2.2)}Edit</span></div></aside>`
+  return `<aside class="qlc" aria-label="Quick look: ${s.name}"${width ? ` style="width:${width}px"` : ''}><div class="qh">${av(s.name).replace('class="av"', 'class="av" style="width:48px;height:48px;font-size:16px"')}<span class="rt"><h2>${s.name}</h2><small>SS-0412 · Girl · 4 years</small><span class="chips" style="margin-top:2px"><span class="tag tint">Nursery</span><span class="pill ok">Active</span><span class="tag">No login</span></span></span>${qx(to, 'students')}</div><div class="qb">
+<section class="qk"><h3>Family <em>1 guardian</em></h3>${l1(s.guardian[0], `<span style="display:inline-flex;gap:6px">${A(EXT, 'btn sec sm', icon('phone', 15, 2.2), 'aria-label="Call"')}${A(EXT, 'btn sec sm', icon('bell', 15, 2.2), 'aria-label="Message"')}</span>`, `${s.guardian[1]} · primary · emergency · 98XXXXXX12`)}${l1('With Pemba Sherpa', undefined, 'Grade 3 A')}${A(EXT, 't-tint', 'Open family →', 'style="font-size:14px;font-weight:600"')}</section>
+<section class="qk"><h3>This year</h3>${l1('Classrooms', 'Nursery A')}${l1('Attendance', `${s.rate}% <small class="t-3" style="display:inline">80–89%</small>`)}${l1('Enrolled', '2 Baishakh 2083')}${l1('Reporting ID', '<span class="t-3">Not issued yet</span>')}</section>
+<div class="qa"><span class="btn sec">${icon('pencil', 16, 2.2)}Edit</span><span class="btn sec" aria-label="More for ${s.name}" style="flex:none;width:44px">⋯</span></div>
+<div class="qf">${A(to('student'), 't-tint', 'Open profile →')}</div>
+</div></aside>`
 }
 
 // The full record (the phone pushes it; wide screens open it from Quick look).

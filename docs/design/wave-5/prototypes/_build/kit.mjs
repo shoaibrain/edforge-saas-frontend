@@ -369,11 +369,6 @@ a.tile:hover{box-shadow:inset 0 0 0 1px var(--hair)}
 .dt .dtbl .tr{min-height:48px}
 .dtbl .tr.sel{background:var(--tsoft)}
 .dtbl .tr.look{background:var(--tsoft);box-shadow:inset 3px 0 0 var(--tint)}
-.ql{top:56px;width:400px;border-left:1px solid var(--hair);box-shadow:-8px 0 24px rgba(29,53,51,.10)}
-.ql .phd{height:auto;padding:16px 20px;align-items:flex-start}
-.ql .phd .rt{display:flex;flex-direction:column;flex:1;line-height:1.3}
-.ql .phd .rt b{font-size:18px}
-.ql .phd .rt small{font-size:13px;color:var(--tx2)}
 .selbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border-radius:16px;background:var(--tx);color:#fff;font-size:14px;box-shadow:0 12px 32px rgba(10,20,18,.28)}
 .selbar b{margin-right:8px}
 .selbar .sb{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600}
@@ -407,7 +402,37 @@ a.tile:hover{box-shadow:inset 0 0 0 1px var(--hair)}
 .menu .mi .ck{width:16px;color:var(--tint);display:flex}
 .menu .mi em{margin-left:auto;font-style:normal;color:var(--tx3);font-size:13px;padding-left:16px}
 .menu .mh{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tx3);padding:8px 10px 4px}
-.ql{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
+.qlrow{display:flex;gap:16px;align-items:flex-start}
+.qlrow>.qlmain{flex:1;min-width:0}
+.qlstack{display:flex;flex-direction:column;gap:16px}
+.qlc{flex:none;background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 12px 28px rgba(29,53,51,.12);overflow:hidden}
+.qlc .qh{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--hair)}
+.qlc .qh.paper{background:var(--bg);flex-direction:column;gap:8px}
+.qlc .qh .qt{display:flex;align-items:center;gap:8px;width:100%}
+.qlc .qh .qt .rc{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;flex:1}
+.qlc .qh .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.qlc .qh h2{font-size:18px;font-weight:700;margin:0;line-height:1.25}
+.qlc .qh small{font-size:13px;color:var(--tx3)}
+.qlc .qh .big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.qlc .qh .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qlc .qx{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--tx2)}
+.qlc .qb{padding:14px 20px 16px;display:flex;flex-direction:column;gap:14px}
+.qlc .qk h3{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin:0 0 6px}
+.qlc .qk h3 a,.qlc .qk h3 em{font-style:normal;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--tink)}
+.qlc .l1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;padding:3px 0}
+.qlc .l1 small{display:block;font-size:12px;color:var(--tx3)}
+.qlc .l1 .v{flex:none;font-variant-numeric:tabular-nums;text-align:right}
+.qlc .l1.st{font-weight:700;border-top:1px solid var(--hair);margin-top:4px;padding-top:8px}
+.qlc .qa{display:flex;gap:8px}
+.qlc .qa .btn{flex:1;justify-content:center}
+.qlc .qf{display:flex;gap:16px;font-size:14px;font-weight:600;align-items:center}
+.qlc .qf .ml{margin-left:auto;display:flex;gap:16px}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--tert);color:var(--tx2)}
+.tag.tint{background:var(--tsoft);color:var(--tink)}
+.tag.ok{background:var(--ok-bg,var(--tsoft));color:var(--ok-fg,var(--tink))}
+.dtbl .rc{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--tx)}
+.dtbl .cst{display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.dtbl .cst.l{align-items:flex-start}
 `
 
 // Icons: lucide-style stroke paths (the round-1 set plus a few).
@@ -656,11 +681,11 @@ function topbar(nav, compact = false) {
 
 // The frame for one device. `overlay` renders above the scroll area (sheets,
 // panels, save bars).
-export function frame(dev, nav, body, overlay = '') {
+export function frame(dev, nav, body, overlay = '', { scroll = 0 } = {}) {
   const real = SIZE || dev
   const { w, h } = DEVICES[real]
   const top = dev === 'dt' ? topbar(nav) + sidebar(nav) : dev === 'tb' ? topbar(nav, true) + rail(nav) : ''
-  return `<div class="ef lt fr ${dev}" data-dev="${real}" style="width:${w}px;height:${h}px">${top}<main class="sc"><div class="pg">${body}</div></main>${dev === 'ph' ? dock(nav) : ''}${overlay}</div>`
+  return `<div class="ef lt fr ${dev}" data-dev="${real}" style="width:${w}px;height:${h}px">${top}<main class="sc"><div class="pg"${scroll ? ` style="margin-top:-${scroll}px"` : ''}>${body}</div></main>${dev === 'ph' ? dock(nav) : ''}${overlay}</div>`
 }
 
 // Toolbar of the one list data view (phone spec §6.5).
@@ -744,8 +769,9 @@ export const lkey = (items, end = 'Dates in BS') => `<div class="lkey">${items.m
 
 // The list table. cols: [{label, w, r, tb:false (hidden on tablet)}];
 // groups: [{label, note, rows:[{to, cells, sel}]}] (label null = no group row).
-export function dtable(dev, cols, groups, { check = true, chev = true } = {}) {
-  const keep = cols.map((c) => !(dev === 'tb' && c.tb === false))
+export function dtable(dev, cols, groups, { check = true, chev = true, quick = false } = {}) {
+  // Narrower tables drop columns: tablet drops c.tb === false; an open Quick look drops c.ql === false (the live 'compact' table).
+  const keep = cols.map((c) => !(dev === 'tb' && c.tb === false) && !(quick && c.ql === false))
   const cs = cols.filter((_, i) => keep[i])
   const tpl = [check ? '18px' : '', ...cs.map((c) => (dev === 'tb' && c.wt) || c.w || '1fr'), chev ? '16px' : ''].filter(Boolean).join(' ')
   // c.sort: 'asc' | 'desc' marks the sorted column (arrow + aria-sort); the Sort pill and the header stay in step.
