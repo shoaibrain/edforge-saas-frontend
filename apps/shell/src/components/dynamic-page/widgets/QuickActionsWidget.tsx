@@ -13,7 +13,6 @@ import {
   ArrowRight,
   GraduationCap,
   ClipboardCheck,
-  FileText,
   CreditCard,
   BookOpen,
   Baby,
@@ -92,7 +91,7 @@ const TEACHER_QUICK_ACTIONS: QuickAction[] = [
     labelKey: 'quickAction.myClasses',
     descriptionKey: 'quickAction.viewYourClasses',
     icon: BookOpen,
-    href: '/academics/gradebooks',
+    href: '/academics/classrooms',
     color: {
       bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
       text: 'text-[rgb(var(--state-info-fg))]',
@@ -120,7 +119,7 @@ const TEACHER_QUICK_ACTIONS: QuickAction[] = [
     labelKey: 'quickAction.gradebook',
     descriptionKey: 'quickAction.enterGrades',
     icon: GraduationCap,
-    href: '/academics/gradebooks',
+    href: '/academics/classrooms?tab=gradebook',
     color: {
       bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
       text: 'text-[rgb(var(--state-info-fg))]',
@@ -156,20 +155,6 @@ const STUDENT_QUICK_ACTIONS: QuickAction[] = [
       bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]',
       text: 'text-[rgb(var(--state-warning-fg))]',
       border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    },
-  },
-  {
-    id: 'assignments',
-    label: 'Assignments',
-    description: 'Pending homework',
-    labelKey: 'quickAction.assignments',
-    descriptionKey: 'quickAction.pendingHomework',
-    icon: FileText,
-    href: '/student-portal/assignments',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
     },
   },
 ]

@@ -76,16 +76,9 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   '/academics/students': { title: 'Students', icon: 'Users', module: 'academics' },
   '/academics/teachers': { title: 'Teachers', icon: 'UserCog', module: 'academics' },
   '/academics/classrooms': { title: 'Classrooms', icon: 'BookOpen', module: 'academics' },
-  '/academics/gradebooks': { title: 'Gradebooks', icon: 'GraduationCap', module: 'academics' },
   '/finance': { title: 'Finance', icon: 'Wallet', module: 'finance' },
-  '/finance/billing': { title: 'Billing', icon: 'Wallet', module: 'finance' },
-  '/finance/billing/invoices': { title: 'Invoices', icon: 'Wallet', module: 'finance' },
-  '/finance/billing/payments': { title: 'Payments', icon: 'Wallet', module: 'finance' },
-  '/finance/dashboard': { title: 'Financial Dashboard', icon: 'BarChart3', module: 'finance' },
-  '/finance/ledger': { title: 'Ledger', icon: 'BookOpen', module: 'finance' },
   '/people': { title: 'People', icon: 'Users', module: 'people' },
   '/people/staff': { title: 'Staff', icon: 'UserCog', module: 'people' },
-  '/people/parents': { title: 'Parents', icon: 'Users', module: 'people' },
   '/settings': { title: 'Settings', icon: 'Settings', module: 'settings' },
 }
 
@@ -201,25 +194,11 @@ export const MOCK_RECENT_PAGES: VisitedPage[] = [
     visitedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
   },
   {
-    path: '/finance/billing',
-    title: 'Billing',
-    icon: 'Wallet',
-    module: 'finance',
-    visitedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // Yesterday
-  },
-  {
     path: '/people/staff',
     title: 'Staff',
     icon: 'UserCog',
     module: 'people',
     visitedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
-  },
-  {
-    path: '/academics/gradebooks',
-    title: 'Gradebooks',
-    icon: 'GraduationCap',
-    module: 'academics',
-    visitedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), // 3 days ago
   },
 ]
 

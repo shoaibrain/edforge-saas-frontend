@@ -122,7 +122,7 @@ export function PhoneAttendance() {
             size="card"
             title={t('attendance.off.title')}
             description={isAdmin ? t('attendance.off.body') : t('attendance.off.askAdmin')}
-            action={isAdmin ? <a className="inline-flex h-11 items-center px-4 text-base font-semibold text-[rgb(var(--tint))] no-underline" href={`/settings/organization/schools/${schoolId}?tab=attendance`} onClick={appLinkClick(`/settings/organization/schools/${schoolId}?tab=attendance`)}>{t('attendance.off.turnOn')}</a> : undefined}
+            action={isAdmin ? <a className="inline-flex h-11 items-center px-4 text-base font-semibold text-[rgb(var(--tint))] no-underline" href={'/settings/school/attendance'} onClick={appLinkClick('/settings/school/attendance')}>{t('attendance.off.turnOn')}</a> : undefined}
           />
         )}
       </MobilePageFrame>

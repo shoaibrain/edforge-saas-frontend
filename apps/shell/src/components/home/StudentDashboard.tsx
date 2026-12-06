@@ -18,7 +18,6 @@ import {
   GraduationCap,
   ClipboardCheck,
   CalendarDays,
-  BookOpen,
   ArrowRight,
 } from 'lucide-react'
 import { WidgetGrid, WidgetCard } from '@edforge/ui'
@@ -54,10 +53,6 @@ const STUDENT_LINKS = [
     icon: CalendarDays,
     href: '/student-portal/schedule',
   },
-  {
-    icon: BookOpen,
-    href: '/student-portal/assignments',
-  },
 ]
 
 export function StudentDashboard({ schoolId }: StudentDashboardProps) {
@@ -70,7 +65,6 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
           { label: t('homeV2.student.grades'), description: t('homeV2.student.gradesDesc') },
           { label: t('homeV2.student.attendanceLink'), description: t('homeV2.student.attendanceDesc') },
           { label: t('homeV2.student.schedule'), description: t('homeV2.student.scheduleDesc') },
-          { label: t('homeV2.student.assignments'), description: t('homeV2.student.assignmentsDesc') },
         ]
         return { ...link, ...labels[index] }
       }),

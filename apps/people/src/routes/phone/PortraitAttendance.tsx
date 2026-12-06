@@ -90,7 +90,7 @@ export function PortraitAttendance() {
   const title = t('attendance.phone.title')
   const listName = t('phoneLists.attendance.list')
   if (!isLead || (config.isSuccess && !enabled)) {
-    const settings = `/settings/organization/schools/${schoolId}?tab=attendance`
+    const settings = '/settings/school/attendance'
     return (
       <MobilePageFrame chrome="root" title={title}>
         {!isLead ? (

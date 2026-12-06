@@ -421,7 +421,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                 title={t('homeV2.activity.recentActivity')}
                 iconSignature="overview"
                 span={showClassroomAttendance ? 4 : 6}
-                link={{ label: t('homeV2.activity.viewAll'), href: '/finance/billing' }}
+                link={{ label: t('homeV2.activity.viewAll'), href: '/finance/payments' }}
               >
                 <RecentActivityFeed items={activityFeed.items} isLoading={activityFeed.isLoading} bare />
               </WidgetCard>

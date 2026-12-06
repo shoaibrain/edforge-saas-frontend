@@ -108,7 +108,7 @@ export function RecentActivityFeed({ items, isLoading, bare }: RecentActivityFee
         </span>
         <Link
           to="/finance/$"
-          params={{ _splat: 'billing' }}
+          params={{ _splat: 'payments' }}
           className="text-xs cursor-pointer transition-opacity hover:opacity-80 text-[rgb(var(--tint-ink))]"
         >
           {t('homeV2.activity.viewAll')}

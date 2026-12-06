@@ -245,7 +245,7 @@ describe('Principal Today', () => {
 
   it('Also now: at most three rows, each a link with its description in full', () => {
     data.alerts = [
-      { id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', description: 'Collection rate 80.0%', href: '/finance/billing', module: 'finance' },
+      { id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', description: 'Collection rate 80.0%', href: '/finance/payments', module: 'finance' },
       { id: 'a2', severity: 'warning', title: '12 students below 75% attendance', description: 'Today 93.2% · 30-day average 91.0%', href: '/academics/students?check=low_attendance', module: 'academics' },
       { id: 'a3', severity: 'warning', title: 'Third', href: '/a', module: 'academics' },
       { id: 'a4', severity: 'warning', title: 'Fourth', href: '/b', module: 'academics' },
@@ -262,7 +262,7 @@ describe('Principal Today', () => {
 
   it('holds Also now on its skeleton until the alerts have answered, then draws it once (L-10)', () => {
     data.alertsLoading = true
-    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/billing', module: 'finance' }]
+    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/payments', module: 'finance' }]
     const { rerender } = show('principal')
     expect(screen.getByRole('status', { name: 'Checking what else needs you' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Also now' })).not.toBeInTheDocument()
@@ -294,7 +294,7 @@ describe('Organization admin Today', () => {
 
   it('waits for the access checks too before Also now renders (L-10)', () => {
     data.accessSettled = false
-    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/billing', module: 'finance' }]
+    data.alerts = [{ id: 'a1', severity: 'critical', title: 'NPR 90000 overdue', href: '/finance/payments', module: 'finance' }]
     show('admin')
     expect(screen.getByRole('status', { name: 'Checking what else needs you' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Also now' })).not.toBeInTheDocument()
