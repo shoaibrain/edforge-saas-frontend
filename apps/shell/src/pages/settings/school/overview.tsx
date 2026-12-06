@@ -32,6 +32,7 @@ import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useCachedYearLabel } from '@/lib/settings/cached-year'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 /** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
@@ -189,9 +190,9 @@ const SECTION_HEADING = 'm-0 px-1 text-sm font-semibold text-[rgb(var(--text-sec
 function Settings({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: string; isAdmin: boolean }) {
   const { t } = useTranslation('settings')
   const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
   const aboutComplete = !!(school.email && school.phone && (school.address?.street1 || school.address?.city || school.address?.municipality))
   const policy = (config.data as { attendancePolicy?: string } | undefined)?.attendancePolicy

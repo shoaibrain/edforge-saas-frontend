@@ -27,6 +27,7 @@ import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupHref, yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useSchoolPage } from '../school/useSchoolPage'
 import { PhoneSchoolPageFrame, SchoolMonogram } from './shared'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 /** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
@@ -144,9 +145,9 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
   const canSeeBranding = usePermission('view', 'branding', schoolId)
   const year = useCachedYearLabel(school, schoolId, language)
   const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
   const missing = !school.phone
     ? 'phoneMissing'

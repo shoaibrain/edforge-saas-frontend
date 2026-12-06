@@ -79,4 +79,5 @@ ticket's commit fills it in.
 
 | S4 | Issue | Commit | Status |
 | --- | --- | --- | --- |
-| S4-03 | #867 | this commit | partial: Attendance tab reads one `sections/summary` plus the overview, with absentees on demand (52 → 23 reads on a school day; budget spec pinned to Monday 2026-12-07). Gradebook tab blocked: the summary's gradebook lacks blank, zero-on-everything and entered/ready counts (named on #867) |
+| S4-03 | #867 | f7be16f | partial: Attendance tab reads one `sections/summary` plus the overview, with absentees on demand (52 → 23 reads on a school day; budget spec pinned to Monday 2026-12-07). Gradebook tab blocked: the summary's gradebook lacks blank, zero-on-everything and entered/ready counts (named on #867) |
+| S4-01 | #865 | this commit | done: current year and school configuration read under one shared key each with one 10-minute stale time; the second read per route is gone on /academics, the classroom tabs, /people, /people/staff and /calendar |

@@ -24,6 +24,7 @@ import {
   type PlanCalendar,
   type PlanYear,
 } from './plan'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
@@ -81,9 +82,9 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     staleTime: FIVE_MINUTES,
   })
   const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: FIVE_MINUTES,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 
   const dateRows = ((dates.data as { items?: CalendarDateLike[] } | undefined)?.items ?? []) as CalendarDateLike[]

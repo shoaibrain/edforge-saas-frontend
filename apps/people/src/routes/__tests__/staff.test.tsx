@@ -35,6 +35,7 @@ vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => roles.admin, useIsSchoolLead: () => roles.lead, usePermission: () => true }))
 vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: () => null, GiveLoginDialog: () => <div role="dialog">give-login</div> }))
 
+import { currentAcademicYearKey, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import StaffPage from '../staff'
 
 const person = (id: string, over: Record<string, unknown> = {}) => ({
@@ -61,8 +62,9 @@ const staff = [
   person('bibhuti', { role: 'principal', employmentStatus: 'terminated', accessStatus: 'active', terminationDate: '2026-10-23' }),
 ]
 
-function renderPage() {
+function renderPage(seed?: (client: QueryClient) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  seed?.(client)
   return render(
     <QueryClientProvider client={client}>
       <StaffPage />
@@ -93,6 +95,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('People › Staff', () => {
+  it("reads the school's current year and configuration from the shell's entries, never again (S4-01)", async () => {
+    renderPage((client) => {
+      // What the shell context holds after boot.
+      client.setQueryData(currentAcademicYearKey(SCHOOL), { yearId: 'y1', startDate: '2026-04-14' })
+      client.setQueryData(schoolConfigurationKey(SCHOOL), { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5] })
+    })
+    expect(await screen.findByText('sunita Rai')).toBeTruthy()
+    expect(calls(`/schools/${SCHOOL}/academic-years/current`)).toHaveLength(0)
+    expect(calls(`/schools/${SCHOOL}/configuration`)).toHaveLength(0)
+  })
+
   it('reads the whole roster and the school leave once, over a window around today', async () => {
     renderPage()
     expect(await screen.findByText('sunita Rai')).toBeTruthy()

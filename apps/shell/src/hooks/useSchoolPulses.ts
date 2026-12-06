@@ -11,6 +11,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { retryTransient } from '@edforge/api-client/errors'
 import { createRequestGate } from '@edforge/api-client/request-gate'
+import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { getDashboardSummary, owedSummary, paymentKeys } from '@edforge/finance-services'
 import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
@@ -65,7 +66,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getCurrentAcademicYear(id), signal),
       enabled: seen.has(id),
       ...base,
-      staleTime: 5 * 60 * 1000,
+      staleTime: SCHOOL_READ_STALE_MS,
     })),
   }) as Array<{ data?: AcademicYearResponse | null; isSuccess: boolean; isError: boolean }>
   const yearOf = (i: number) => years[i]?.data?.yearId

@@ -13,6 +13,7 @@ import { schoolWeek, weekdayName } from '@edforge/date-utils'
 import { Button, Sheet } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { cn } from '@/lib/utils'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 export function SchoolWeekSheet({ schoolId, days, open, onClose }: { schoolId: string; days: readonly number[]; open: boolean; onClose: () => void }) {
   const { t, i18n } = useTranslation('calendar')
@@ -35,7 +36,7 @@ export function SchoolWeekSheet({ schoolId, days, open, onClose }: { schoolId: s
     },
     onError: () => toast.error(t('year.week.failed')),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
+      void queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
       void queryClient.invalidateQueries({ queryKey: ['school-calendar-ledger'] })
     },
   })

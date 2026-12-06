@@ -10,7 +10,8 @@
     "./errors": "./src/errors.ts",
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
-    "./rate-limit": "./src/rate-limit.ts"
+    "./rate-limit": "./src/rate-limit.ts",
+    "./school-reads": "./src/school-reads.ts"
   },
   "files": ["src"],
   "scripts": {

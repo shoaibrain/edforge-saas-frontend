@@ -30,6 +30,7 @@ import { schoolProfilePatch, validateProfile, type ProfileForm } from '@/lib/set
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useSchoolPage } from '../school/useSchoolPage'
 import { PhoneSchoolPageFrame, SchoolMonogram, useBack } from './shared'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 const SHORT_MAX = 22
 
@@ -210,10 +211,10 @@ function Details({ school, schoolId }: { school: SchoolRecord; schoolId: string 
   const labels = orgLabelKeys(isPabson)
   const { data: hierarchy } = useOrganizationHierarchy()
   const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
     enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
   const [naming, setNaming] = useState(false)
   const [moving, setMoving] = useState(false)

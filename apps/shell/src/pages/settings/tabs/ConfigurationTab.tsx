@@ -42,6 +42,7 @@ import {
   type DayForm,
   type ProfileForm,
 } from '@/lib/settings/school-profile'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
 
@@ -87,10 +88,10 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
   const { data: hierarchy } = useOrganizationHierarchy()
 
   const { data: config, isLoading } = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
     enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
   const { data: academicYears } = useQuery({
     queryKey: ['academicYears', schoolId],
@@ -157,7 +158,7 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
     // Either half may have landed before the other failed: reread both.
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['school', schoolId] })
-      void queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
+      void queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
       void queryClient.invalidateQueries({ queryKey: ['schools'] })
     },
   })

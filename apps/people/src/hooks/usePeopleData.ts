@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LeaveRequestResponseDto, PeopleAuditEventDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
@@ -26,7 +27,8 @@ export const peopleKeys = {
   leave: (schoolId: string, from: string, to: string) => [...staffKeys.all, 'school-leave', schoolId, from, to] as const,
   leaveAll: (schoolId: string) => [...staffKeys.all, 'school-leave', schoolId] as const,
   sections: (schoolId: string, yearId: string) => ['people', 'sections', schoolId, yearId] as const,
-  config: (schoolId: string) => ['people', 'school-config', schoolId] as const,
+  /** The shell's own entry for the school's configuration (S4-01). */
+  config: (schoolId: string) => schoolConfigurationKey(schoolId),
   attendance: (schoolId: string, from: string, to: string) => ['people', 'staff-attendance', schoolId, from, to] as const,
   attendanceAll: (schoolId: string) => ['people', 'staff-attendance', schoolId] as const,
   audit: (schoolId: string) => ['people', 'audit', schoolId] as const,
@@ -95,7 +97,7 @@ export function useSchoolConfig(schoolId: string | null | undefined) {
   return useQuery<SchoolConfigLite>({
     queryKey: peopleKeys.config(schoolId ?? ''),
     enabled: !!schoolId,
-    staleTime: 5 * 60_000,
+    staleTime: SCHOOL_READ_STALE_MS,
     queryFn: () => apiGet<SchoolConfigLite>(`/schools/${schoolId}/configuration`),
   })
 }

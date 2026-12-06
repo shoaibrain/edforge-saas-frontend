@@ -16,7 +16,9 @@
 import type { CalendarBlockListItemDto, CalendarBlockListResponseDto, SchoolCalendarResponseDto } from '@aibrains/shared-types'
 import type { IsoRange } from '@edforge/date-utils'
 import { rangeKey } from '@edforge/date-utils'
+import type { QueryClient } from '@tanstack/react-query'
 import { readApiError } from '@edforge/api-client'
+import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { apiGet } from '../api'
 import type { CalendarSource, DayStatus, LayeredEvent, SourceChunk, SourceRead, SourceWords, TermSpan } from './source'
 import type { LayerId } from './search'
@@ -99,8 +101,17 @@ async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSigna
   return items
 }
 
-async function readTerms(schoolId: string, signal?: AbortSignal): Promise<GradingPeriodRow[]> {
-  const year = await orEmpty(apiGet<{ yearId?: string; id?: string } | null>(`/schools/${schoolId}/academic-years/current`, undefined, { signal }), null)
+type CurrentYear = { yearId?: string; id?: string } | null
+
+/**
+ * With the app's query client, the current year comes from the one entry the
+ * shell already read at boot (S4-01), so the calendar does not ask again.
+ */
+async function readTerms(schoolId: string, signal?: AbortSignal, client?: QueryClient): Promise<GradingPeriodRow[]> {
+  const read = (s?: AbortSignal) => orEmpty(apiGet<CurrentYear>(`/schools/${schoolId}/academic-years/current`, undefined, { signal: s }), null)
+  const year = client
+    ? await client.fetchQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId), queryFn: ({ signal: s }) => read(s), staleTime: SCHOOL_READ_STALE_MS })
+    : await read(signal)
   const yearId = year?.yearId ?? year?.id
   if (!yearId) return []
   const res = await apiGet<{ items?: GradingPeriodRow[] }>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods`, undefined, { signal })
@@ -120,7 +131,7 @@ async function orEmpty<T>(read: Promise<T>, empty: T): Promise<T> {
 const any = (layers: readonly LayerId[], ...ids: LayerId[]) => ids.some((id) => layers.includes(id))
 
 /** `lang` keys the reads whose items carry words ("Marks due · Term 3"). */
-export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource {
+export function createV1Source(words: SourceWords, lang = 'en', client?: QueryClient): CalendarSource {
   const source: CalendarSource = {
     version: 'v1',
     ledger(schoolId, range) {
@@ -155,7 +166,7 @@ export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource 
           key: ['calendar', 'v1', 'terms', schoolId, lang],
           layers: ['terms'],
           staleTime: FIVE_MINUTES,
-          fetch: async (signal) => termsChunk(await readTerms(schoolId, signal), words),
+          fetch: async (signal) => termsChunk(await readTerms(schoolId, signal, client), words),
         })
       }
       return reads

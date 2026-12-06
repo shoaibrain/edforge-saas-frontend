@@ -4,6 +4,7 @@
  * already closed and what failed (a second run retries those). Afterwards
  * offer to make the next year the current one.
  */
+import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
@@ -127,7 +128,7 @@ function MakeCurrent({ schoolId, year, years, nextYearId }: { schoolId: string; 
       setRefusal(null)
       setDone(chosen?.name ?? '')
       queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
-      queryClient.invalidateQueries({ queryKey: ['school', 'current-year', schoolId] })
+      queryClient.invalidateQueries({ queryKey: currentAcademicYearKey(schoolId) })
     },
     onError: (err) => {
       const holderKey = singleHolderMessageKey(err)

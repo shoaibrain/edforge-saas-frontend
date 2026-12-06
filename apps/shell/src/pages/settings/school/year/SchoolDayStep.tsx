@@ -13,6 +13,7 @@ import { BellScheduleCard } from '@/components/settings/bell-schedule/BellSchedu
 import { ClassPeriodsPanel } from '@/components/settings/bell-schedule/ClassPeriodsPanel'
 import { schoolToday } from '@edforge/date-utils'
 import { getPeriodCount } from './shared'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 // ============================================================================
 // STEP 4: BELL SCHEDULE
@@ -52,10 +53,10 @@ export function SchoolDayStep({ schoolId, bellSchedules, activeYear, calendarSys
 
   // Fetch school config for default period times
   const { data: schoolConfig } = useQuery<any>({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
     enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
   const defaultStartTime = schoolConfig?.startTime || '08:00'
   const defaultPeriodDuration = schoolConfig?.periodDuration || 45

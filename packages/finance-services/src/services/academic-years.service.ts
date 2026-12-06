@@ -6,6 +6,7 @@
  */
 
 import { apiGet } from '@edforge/api-client'
+import { readApiError } from '@edforge/api-client/errors'
 
 export interface AcademicYearOption {
   yearId: string
@@ -40,7 +41,9 @@ export async function getCurrentAcademicYear(
     return await apiGet<AcademicYearOption>(
       `/schools/${schoolId}/academic-years/current`,
     )
-  } catch {
-    return null
+  } catch (err) {
+    // 404: no year is current yet. Anything else throws, as every reader of this shared entry does (S4-01).
+    if (readApiError(err).status === 404) return null
+    throw err
   }
 }

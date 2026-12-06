@@ -6,6 +6,7 @@
  * (the shell cannot import academics MFE internal modules).
  */
 
+import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
 import type { AttendancePolicy, ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
@@ -145,13 +146,10 @@ export async function getAttendanceTrend(
   })
 }
 
-/**
- * Ticket 1.6: Only catch 404 (no academic year configured) → return null.
- * Re-throw all other errors so React Query can properly show loading/error states.
- */
-/** One cache entry for the current year, shared by the shell context and Home (#711 PR-6). */
-export const currentAcademicYearKey = (schoolId: string) => ['currentAcademicYear', schoolId] as const
+/** One cache entry for the current year, shared by every module (S4-01; #711 PR-6). 404 → null. */
+export { currentAcademicYearKey }
 
+/** 404 → null (no year is current yet); any other failure throws. Every reader of the shared entry does the same. */
 export async function getCurrentAcademicYear(
   schoolId: string,
 ): Promise<AcademicYearResponse | null> {

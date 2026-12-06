@@ -19,6 +19,7 @@ import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
 import { mapApiAcademicYear, tenantService } from '../services/tenant.service'
 import { currentAcademicYearKey, getCurrentAcademicYear } from '../services/home.service'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
 import { activeSchoolKey } from '@edforge/config/user-storage'
@@ -262,7 +263,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     },
     enabled: isAuthenticated && !!activeSchoolId,
     retry: false,
-    staleTime: 30 * 60 * 1000, // 30 minutes
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 
   // Fetch workspace settings for the tenant.
@@ -307,11 +308,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
   // Fetch school configuration when active school changes
   const { data: schoolConfigurationData } = useQuery({
-    queryKey: ['schoolConfiguration', activeSchoolId],
+    queryKey: schoolConfigurationKey(activeSchoolId),
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
     enabled: isAuthenticated && !!activeSchoolId,
     retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 
   // ============================================================================

@@ -13,6 +13,7 @@ import { usePermissionCheck } from '@edforge/abac'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
@@ -20,7 +21,7 @@ function useNavItemVisible(): (item: NavItem) => boolean {
   const checkPermission = usePermissionCheck()
   // The shell loads the active school's configuration (shell-context); read the same cache entry.
   const schoolConfig = useQuery({
-    queryKey: ['schoolConfiguration', activeSchoolId],
+    queryKey: schoolConfigurationKey(activeSchoolId),
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
     enabled: false,
   }).data as { features?: Record<string, boolean | undefined> } | undefined

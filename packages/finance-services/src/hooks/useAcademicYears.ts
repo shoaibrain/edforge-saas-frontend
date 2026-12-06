@@ -6,13 +6,14 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { getAcademicYears, getCurrentAcademicYear } from '../services/academic-years.service'
 
 export const academicYearKeys = {
   all: ['academicYears'] as const,
   list: (schoolId: string) => [...academicYearKeys.all, 'list', schoolId] as const,
-  /** The shell's own key for the current year: one cache entry, read once per school (#711 PR-6). */
-  current: (schoolId: string) => ['currentAcademicYear', schoolId] as const,
+  /** The shell's own key for the current year: one cache entry, read once per school (S4-01, #711 PR-6). */
+  current: (schoolId: string) => currentAcademicYearKey(schoolId),
 }
 
 export function useAcademicYears(schoolId: string) {
@@ -29,6 +30,6 @@ export function useCurrentAcademicYear(schoolId: string) {
     queryKey: academicYearKeys.current(schoolId),
     queryFn: () => getCurrentAcademicYear(schoolId),
     enabled: !!schoolId,
-    staleTime: 10 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 }

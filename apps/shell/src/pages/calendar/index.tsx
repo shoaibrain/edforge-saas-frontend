@@ -15,6 +15,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { Layers } from 'lucide-react'
 import {
   CalendarShell,
@@ -126,7 +127,8 @@ export default function CalendarPage() {
   const stored = useMemo(() => (user && schoolId ? readStoredLayers(user.id, schoolId) : null), [user, schoolId])
   const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, permitted), [search.layers, stored, permitted])
 
-  const source = useMemo(() => createV1Source(text.words, text.lang), [text])
+  const queryClient = useQueryClient()
+  const source = useMemo(() => createV1Source(text.words, text.lang, queryClient), [text, queryClient])
   const weekKey = `${weekFirst?.year}-${weekFirst?.month}|${weekLast?.year}-${weekLast?.month}`
   const months = useMemo(
     () => {

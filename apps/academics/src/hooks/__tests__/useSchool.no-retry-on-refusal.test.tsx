@@ -9,6 +9,7 @@ vi.mock('../../services/school.service', async (importOriginal) => ({
   getCurrentAcademicYear: service.getCurrentAcademicYear,
 }))
 
+import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
 import { useCurrentAcademicYear } from '../useSchool'
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -30,10 +31,22 @@ describe('the current school year read', () => {
     expect(service.getCurrentAcademicYear).toHaveBeenCalledTimes(1)
   })
 
-  it('asks once when the school has no current year', async () => {
-    service.getCurrentAcademicYear.mockReset().mockRejectedValue(wire(404))
+  it('reads no current year as null, asked once', async () => {
+    service.getCurrentAcademicYear.mockReset().mockResolvedValue(null)
     const { result } = renderHook(() => useCurrentAcademicYear('school-1'), { wrapper })
-    await waitFor(() => expect(result.current.isError).toBe(true))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toBeNull()
     expect(service.getCurrentAcademicYear).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the entry the shell already holds, with no second request (S4-01)', async () => {
+    service.getCurrentAcademicYear.mockReset()
+    const client = new QueryClient()
+    client.setQueryData(currentAcademicYearKey('school-1'), { yearId: 'ay-1', name: '2082/83' })
+    const { result } = renderHook(() => useCurrentAcademicYear('school-1'), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    })
+    await waitFor(() => expect(result.current.data).toMatchObject({ yearId: 'ay-1' }))
+    expect(service.getCurrentAcademicYear).not.toHaveBeenCalled()
   })
 })

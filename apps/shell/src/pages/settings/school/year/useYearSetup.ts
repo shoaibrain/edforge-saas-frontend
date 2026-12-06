@@ -4,6 +4,7 @@
  * reading), the year mutations, the terms, the calendar counts and the bell
  * schedules, and each step's done state.
  */
+import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
 import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -50,7 +51,7 @@ export function useYearSetup(schoolId: string, school: School | undefined, picke
     void queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
     void queryClient.invalidateQueries({ queryKey: ['activationRequirements', schoolId] })
     void queryClient.invalidateQueries({ queryKey: ['workspaceSettings'] })
-    void queryClient.invalidateQueries({ queryKey: ['currentAcademicYear', schoolId] })
+    void queryClient.invalidateQueries({ queryKey: currentAcademicYearKey(schoolId) })
   }
 
   // Fetch academic years
@@ -115,15 +116,14 @@ export function useYearSetup(schoolId: string, school: School | undefined, picke
 
   // Set-as-Current mutation. Flips `isCurrent=true` on the target year and
   // clears it on any other AY for the school (backend enforces the
-  // single-current invariant). Invalidates both the local list AND the
-  // academics MFE's `['school', 'current-year', schoolId]` cache so the
-  // attendance / grades / report-card tabs re-resolve in the same tick.
+  // single-current invariant). Invalidates the list and the one shared
+  // current-year entry every module reads (S4-01), so the attendance /
+  // grades / report-card tabs re-resolve in the same tick.
   const setCurrentYearMutation = useMutation({
     mutationFn: (yearId: string) =>
       retrySingleHolder(() => tenantService.setCurrentAcademicYear(schoolId, yearId)),
     onSuccess: () => {
       invalidateYears()
-      queryClient.invalidateQueries({ queryKey: ['school', 'current-year', schoolId] })
       toast.success(t('academicSetup.toasts.currentSet'))
     },
     // React Query's onError receives whatever was thrown — could be an

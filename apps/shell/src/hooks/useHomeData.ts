@@ -8,6 +8,7 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
+import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { useEffect, useMemo, useRef } from 'react'
 import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
@@ -139,7 +140,7 @@ const currentYearQuery = (schoolId: string | null) =>
   queryOptions({
     queryKey: currentAcademicYearKey(schoolId!),
     queryFn: () => getCurrentAcademicYear(schoolId!),
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
     refetchOnWindowFocus: false,
     retryDelay,
   })
