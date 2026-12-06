@@ -49,6 +49,25 @@ export {
   type ServerSearch,
 } from './hooks/useServerSearch'
 
+// ListSpec / FieldSpec (#790 S6-03)
+export {
+  LIST_PAGE_SIZES,
+  LIST_DEFAULT_PAGE_SIZE,
+  visibleFields,
+  fieldColumns,
+  cardSlots,
+  cardRow,
+  listSpecProblems,
+  type ListSpec,
+  type FieldSpec,
+  type FieldColumn,
+  type FieldPriority,
+  type CardSlot,
+  type CardSlots,
+  type ListLayout,
+  type ListSort,
+} from './list-spec'
+
 // Types
 export type {
   DataTableProps,

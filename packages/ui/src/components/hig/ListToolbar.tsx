@@ -6,9 +6,17 @@
  * tint. Pass it as MobilePageFrame's `accessory`: the frame makes it stick
  * under the compact bar and gives it the glass and the hairline when stuck.
  *
+ * On tablet and desktop (`layout="desktop"`, #790 S6-03) the same parts sit
+ * on one line, as the P-2 boards draw the pill toolbar: the search field at a
+ * fixed width, the filter controls (`controls`: pills, or the filter button
+ * with its label), then the list's own end controls (`end`: view switch,
+ * Export). The chips stay below, so the URL and the filters are the same on
+ * every width.
+ *
  * ListFilterEmpty is the list's honest empty state when filters leave nothing
  * (L3): "No {list} match these filters" and "Clear filters". It never goes blank.
  */
+import type { ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { RemovableFilterChips, type RemovableChip } from '../page-kit/FilterChips'
@@ -32,8 +40,14 @@ export interface ListToolbarProps {
   /** The applied filters, one chip each (see `appliedFilters`). */
   chips: readonly RemovableChip[]
   onRemoveChip: (id: string) => void
-  /** Opens the FilterSheet. */
-  onOpenFilters: () => void
+  /** Opens the FilterSheet. On desktop, leave it out when `controls` holds the filter pills. */
+  onOpenFilters?: () => void
+  /** `phone` (default): search and the 44 × 44 filter button. `desktop`: one line with pills and end controls. */
+  layout?: 'phone' | 'desktop'
+  /** Desktop: the filter pills beside the search (PillSelect, FilterSelect). */
+  controls?: ReactNode
+  /** Desktop: the controls at the line's end (view switch, Export). */
+  end?: ReactNode
   className?: string
 }
 
@@ -49,10 +63,63 @@ export function ListToolbar({
   chips,
   onRemoveChip,
   onOpenFilters,
+  layout = 'phone',
+  controls,
+  end,
   className,
 }: ListToolbarProps) {
   const labels = useHigLabels()
   const count = chips.length
+  if (layout === 'desktop') {
+    return (
+      <div className={cn('flex flex-col gap-2', className)} data-layout="desktop">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={onSearch}
+            placeholder={placeholder ?? labels.searchList(listName)}
+            inputMode={inputMode}
+            debounceMs={debounceMs}
+            minChars={minChars}
+            focusOnArrival={focusSearch}
+            className="w-80 max-w-full"
+          />
+          {onOpenFilters && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={count > 0 ? labels.filtersOn(count) : labels.filters}
+              data-filters-on={count > 0 ? 'true' : 'false'}
+              onClick={onOpenFilters}
+              className={cn(
+                'inline-flex h-11 flex-none items-center gap-2 rounded-xl border-0 px-3.5 text-sm font-semibold',
+                count > 0
+                  ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                  : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+                focusRing,
+              )}
+            >
+              <SlidersHorizontal aria-hidden="true" strokeWidth={2.2} className="h-4.5 w-4.5" />
+              <span aria-hidden="true">{labels.filters}</span>
+              {count > 0 && (
+                <span aria-hidden="true" className="h-4.5 min-w-4.5 rounded-[9px] bg-[rgb(var(--tint))] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums text-[rgb(var(--background-secondary))]">
+                  {labels.number(count)}
+                </span>
+              )}
+            </button>
+          )}
+          {controls}
+          {end && (
+            <>
+              <span className="flex-1" />
+              <span className="flex flex-wrap items-center gap-2">{end}</span>
+            </>
+          )}
+        </div>
+        <RemovableFilterChips chips={chips} onRemove={onRemoveChip} removeLabel={labels.removeFilter} label={labels.filters} />
+      </div>
+    )
+  }
   return (
     <div className={cn('flex flex-col', className)}>
       <div className="flex items-center gap-2">
