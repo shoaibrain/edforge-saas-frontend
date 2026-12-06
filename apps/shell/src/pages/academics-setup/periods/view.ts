@@ -1,6 +1,8 @@
 /** Props and words both layouts of Periods and bells share. */
+import { useCallback } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAccountBack } from '@edforge/ui'
+import { isRefusal, readApiError, singleHolderMessageKey } from '@edforge/api-client'
 import { localDigits, periodClock, weekdayName } from '@edforge/date-utils'
 import { clockOf, type PeriodSet, type PossibleOverlap, type SetRow } from './sets'
 
@@ -14,6 +16,30 @@ export interface PeriodsProps {
   openOldPlanner: (() => void) | null
   /** Class periods or bell schedules failed to load; the rest still shows. */
   partial: boolean
+  /** Opens the bell set panel: a bell schedule's set key, or null for a new bell set. */
+  openBellSet: (key: string | null) => void
+}
+
+/**
+ * A failed write in words: the single-holder races, a refusal, a conflict
+ * (409, in the words of what was being saved), what the server didn't accept
+ * (400/422, with its reason), or a plain retry.
+ */
+export function useWriteError(): (err: unknown, conflict: string) => string {
+  const { t } = useTranslation('calendar')
+  const common = useTranslation('common').t
+  return useCallback(
+    (err: unknown, conflict: string) => {
+      const holder = singleHolderMessageKey(err)
+      if (holder) return String(common(holder))
+      if (isRefusal(err)) return t('periods.write.refused')
+      const { status, message } = readApiError(err)
+      if (status === 409) return conflict
+      if (status === 400 || status === 422) return t('periods.write.invalid', { message })
+      return t('periods.write.failed')
+    },
+    [t, common],
+  )
 }
 
 /** "‹ Academics", or "‹ Account" when the phone account sheet opened the page. */

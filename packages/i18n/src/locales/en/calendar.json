@@ -293,7 +293,48 @@
     "noAccess": "You can't change this school's periods. Ask a principal or an organization admin.",
     "empty": "This school has no periods or bell schedules yet.",
     "loadFailed": "The periods couldn't be loaded.",
-    "partFailed": "Some periods couldn't be loaded. What shows here may be incomplete."
+    "partFailed": "Some periods couldn't be loaded. What shows here may be incomplete.",
+    "addBellSet": "Add bell set",
+    "editBellSet": "Edit bell set",
+    "edit": "Edit",
+    "editNamed": "Edit {{set}}",
+    "bellSet": {
+      "newTitle": "Add bell set",
+      "editTitle": "Edit {{name}}",
+      "startFrom": "Start from",
+      "from": {
+        "academic": "School day",
+        "exam_day": "Exam day",
+        "blank": "Blank"
+      },
+      "name": "Name",
+      "firstPeriod": "First period",
+      "makeDefault": "Make it the default",
+      "isDefault": "Default bell set",
+      "setDefault": "Make default",
+      "save": "Save bell set",
+      "delete": "Delete bell set",
+      "confirmDelete_one": "Delete {{name}} and its {{n}} period?",
+      "confirmDelete_other": "Delete {{name}} and its {{n}} periods?",
+      "created": "{{name}} added",
+      "saved": "{{name}} saved",
+      "deleted": "{{name}} deleted",
+      "defaulted": "{{name}} is now the default",
+      "conflict": "Another bell set clashes with this one. Check the name and try again."
+    },
+    "write": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "close": "Close",
+      "keep": "Keep",
+      "optional": "optional",
+      "needName": "Give it a name.",
+      "needTime": "Pick a time.",
+      "endAfterStart": "Ends must be after Starts.",
+      "refused": "You can't change this school's periods.",
+      "invalid": "That wasn't accepted: {{message}}",
+      "failed": "That couldn't be saved. Try again."
+    }
   },
   "closed": {
     "holiday": "Holiday",
