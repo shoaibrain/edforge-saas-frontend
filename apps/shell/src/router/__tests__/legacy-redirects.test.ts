@@ -78,6 +78,14 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/academics/classrooms/section-1')).toBeNull()
   })
 
+  it('finance (S2-03): the /billing prefix is flattened, the dashboard is the overview, bulk generate is the Batch tab', () => {
+    expect(legacyTarget('/finance/billing')).toEqual({ to: '/finance/invoices', search: {} })
+    expect(legacyTarget('/finance/billing/payments')).toEqual({ to: '/finance/payments', search: {} })
+    expect(legacyTarget('/finance/dashboard')).toEqual({ to: '/finance', search: {} })
+    expect(legacyTarget('/finance/invoices/bulk-generate')).toEqual({ to: '/finance/invoices/generate', search: { mode: 'batch' } })
+    expect(legacyTarget('/finance/invoices/inv-1')).toBeNull()
+  })
+
   it('a page that is not in the table is left alone', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()

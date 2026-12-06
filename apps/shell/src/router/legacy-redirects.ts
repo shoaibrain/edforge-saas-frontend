@@ -87,6 +87,15 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/academics/students/import/iemis', to: '/academics/students/import' },
   // The old official-returns page moved into Students › Reports.
   { from: '/academics/reports/government', to: '/academics/students/reports' },
+
+  // Finance (S2-03): the /billing prefix is flattened and the dashboard is the overview.
+  { from: '/finance/dashboard', to: '/finance' },
+  { from: '/finance/billing', to: '/finance/invoices' },
+  { from: '/finance/billing/invoices', to: '/finance/invoices' },
+  { from: '/finance/billing/payments', to: '/finance/payments' },
+  { from: '/finance/billing/accounts', to: '/finance/accounts' },
+  // The old Bulk Generate page is the Batch tab of Generate invoices.
+  { from: '/finance/invoices/bulk-generate', to: '/finance/invoices/generate', search: { mode: 'batch' } },
 ]
 
 /** The `$name` values of `pathname` against `pattern`, or null when it does not match. */
