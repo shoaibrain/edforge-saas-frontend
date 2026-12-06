@@ -81,10 +81,16 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
         const left = classesLeft(card)
         const complete = classes ? classes.total > 0 && classes.taken >= classes.total : !!students && students.enrolled > 0 && students.marked >= students.enrolled
         const rate = complete && students && students.marked > 0 ? students.rate : null
+        // The figure large, the rest of the sentence small (board P-1): "113 of 272 marked".
+        const figure = (value: number, rest: string) => (
+          <>
+            {num(value)} <small className="text-[0.45em] font-semibold">{rest}</small>
+          </>
+        )
         const title = students
-          ? t('phoneToday.deck.attendance.marked', { marked: num(students.marked), enrolled: num(students.enrolled) })
+          ? figure(students.marked, t('phoneToday.deck.attendance.markedRest', { enrolled: num(students.enrolled) }))
           : classes
-            ? t('phoneToday.deck.attendance.classesOnly', { taken: num(classes.taken), total: num(classes.total) })
+            ? figure(classes.taken, t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }))
             : t('phoneToday.deck.attendance.noneMarked')
         const subtitle =
           rate != null && students

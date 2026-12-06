@@ -78,6 +78,9 @@ const subject = (id: string, isComplete: boolean) => ({ sectionId: id, name: id,
 /** 40 classes expected today, 38 marked: "6 B" and "9 A" are left. */
 const FORTY = [...Array.from({ length: 38 }, (_, i) => grade(`G${i}`, true)), grade('6 B', false), grade('9 A', false)]
 
+/** The card's figure, written as a large number and a small rest: matched on its whole text. */
+const figure = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
+
 function show(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const tree = () => (
@@ -143,7 +146,7 @@ describe('the admin (T1)', () => {
     expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
     const attendance = card('Attendance')
     // One sentence (S3-03, L-2): no share present until every classroom is taken.
-    expect(within(attendance).getByText('561 of 610 marked')).toBeInTheDocument()
+    expect(within(attendance).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
     expect(within(attendance).getByText('38 of 40 classrooms taken · 2 still to mark')).toBeInTheDocument()
     expect(within(attendance).queryByText(/present/)).not.toBeInTheDocument()
     expect(within(attendance).getByRole('link', { name: 'See the 2 classes' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
@@ -307,14 +310,14 @@ describe('one denominator per figure (T-1)', () => {
   it('under the server’s daily_presence with no register classroom, the class count stays unknown', () => {
     data.detail = { ...data.detail, sections: [subject('7 Science', false), subject('7 Maths', true)], effectiveMode: 'daily_presence' }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
   })
 
   it('a once-a-day school with no register classroom shows the students alone, and the button names no count', () => {
     data.archetype = 'PABSON'
     data.detail = { ...data.detail, sections: [subject('7 Science', false)] }
     show('principal')
-    expect(within(card('Attendance')).getByText('561 of 610 marked')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
     expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
   })
 })
@@ -329,7 +332,7 @@ describe('the attendance sentence once the day is complete (S3-03, L-2)', () => 
     }
     show('admin')
     const attendance = card('Attendance')
-    expect(within(attendance).getByText('610 of 610 marked')).toBeInTheDocument()
+    expect(within(attendance).getByText(figure('610 of 610 marked'))).toBeInTheDocument()
     expect(within(attendance).getByText('94% present · 37 absent · all 40 classrooms taken')).toBeInTheDocument()
   })
 })

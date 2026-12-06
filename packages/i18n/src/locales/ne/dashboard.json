@@ -170,7 +170,8 @@
       "noSchool": "बिदा",
       "attendance": {
         "label": "हाजिरी",
-        "marked": "{{enrolled}} मध्ये {{marked}} को हाजिरी",
+        "markedRest": "{{enrolled}} मध्ये हाजिरी भयो",
+        "classesRest": "{{total}} मध्ये कक्षाकोठा लिइयो",
         "classesTaken": "{{total}} मध्ये {{taken}} कक्षाकोठा लिइयो · {{left}} बाँकी",
         "classesOnly": "{{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
         "done": "{{rate}}% उपस्थित · {{absent}} अनुपस्थित · सबै {{total}} कक्षाकोठा लिइयो",

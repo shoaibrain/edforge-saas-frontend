@@ -170,7 +170,8 @@
       "noSchool": "No school",
       "attendance": {
         "label": "Attendance",
-        "marked": "{{marked}} of {{enrolled}} marked",
+        "markedRest": "of {{enrolled}} marked",
+        "classesRest": "of {{total}} classrooms taken",
         "classesTaken": "{{taken}} of {{total}} classrooms taken · {{left}} still to mark",
         "classesOnly": "{{taken}} of {{total}} classrooms taken",
         "done": "{{rate}}% present · {{absent}} absent · all {{total}} classrooms taken",
