@@ -21,7 +21,8 @@ async function mockRollCall(page: Page, locks: unknown[] = []): Promise<{ bulkSa
     r.fulfill(json({ sectionId: SECTION_ID, students: ACADEMICS_ROSTER.map((s, i) => ({ studentId: s.studentId, studentName: s.fullName, studentNumber: s.studentNumber, rollNumber: String(i + 1) })) })),
   )
   await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
-  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
+  // Another classroom can only hold a student's day under daily presence; the roll reads locks in that mode alone (useRollCall).
+  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: locks.length ? 'daily_presence' : 'per_section_granular' })))
   await page.route('**/api/academics/attendance/presence-locks**', (r) => r.fulfill(json({ locks })))
   await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
   return captured
