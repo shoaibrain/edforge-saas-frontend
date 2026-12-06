@@ -206,7 +206,11 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     return paged(r, rows, 20)
   }))
   await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
-  await page.route(api('/academics/schools/*/families'), get((r) => paged(r, FAMILIES, 100)))
+  // NET-2: `includeMembers=true` lists each family's member ids, so the Students list needs no per-family read.
+  await page.route(api('/academics/schools/*/families'), get((r) => {
+    const withMembers = new URL(r.request().url()).searchParams.get('includeMembers') === 'true'
+    return paged(r, withMembers ? FAMILIES.map((f) => ({ ...f, memberStudentIds: f.studentIds })) : FAMILIES, 100)
+  }))
   // The family's students (Students list guardian column, sibling discounts): `{ items }` of members.
   await page.route(api('/academics/schools/*/families/*/members'), get((r) => {
     const familyId = new URL(r.request().url()).pathname.split('/').at(-2)
