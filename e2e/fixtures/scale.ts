@@ -32,7 +32,7 @@ import type { E2ERole } from './role-data.mjs'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME, tenantId: TENANT_ID } = PARITY_IDS
 const NOW = '2026-12-06T04:00:00.000Z'
-const today = () => new Date().toISOString().split('T')[0]
+const realToday = () => new Date().toISOString().split('T')[0]
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -190,8 +190,11 @@ const recorded = marked.reduce((a, [, n]) => a + n, 0)
 /**
  * Install the production-scale layer. `role` is the signed-in persona, so the
  * per-user reads (preferences, the user record) answer for that user.
+ * `today` pins the day the attendance reads answer for; pin the page clock to
+ * the same day (figure parity pins both to PARITY_TODAY).
  */
-export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin'): Promise<void> {
+export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin', { today: day }: { today?: string } = {}): Promise<void> {
+  const today = () => day ?? realToday()
   const user = ROLE_USERS[role]
 
   // ── Per-user reads the shell makes on boot ─────────────────────────────────
@@ -403,4 +406,60 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   await page.route(api('/schools/*/staff-attendance'), get((r) => r.fulfill(json({ enabled: false, days: [] }))))
   await page.route(api('/users'), get((r) => paged(r, SCALE_USERS, 100)))
   await page.route(api('/audit/people'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+}
+
+/**
+ * The calendar's school days, each classroom's roster and the day's
+ * register, from the parity school: a marked classroom has a record for every
+ * student (present, then absent), an unmarked one none. Served for the
+ * figure-parity spec (S3-21), not under the request budgets, whose counts
+ * were set without them.
+ */
+export async function serveParityRegisters(page: Page, day: string): Promise<void> {
+  const byRoom = new Map(SCALE_SECTIONS.map((s) => [s.sectionId, PARITY_STUDENTS.filter((st) => st.sectionName === s.sectionName)]))
+  const present = new Map(SCALE_SECTIONS.map((s, i) => [s.sectionId, PARITY_CLASSROOMS[i][2]]))
+  // The calendar's stored days, the same school week as the school calendar: Sunday to Friday, Saturday off.
+  await page.route(api('/schools/*/calendar-dates'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const from = params.get('startDate')
+    const to = params.get('endDate')
+    if (!from || !to) return r.fulfill(json({ items: [], hasMore: false }))
+    const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+    const items: Array<Record<string, unknown>> = []
+    for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`) && items.length < 100; t += 86_400_000) {
+      const d = new Date(t)
+      const date = d.toISOString().slice(0, 10)
+      const weekend = d.getUTCDay() === 6
+      items.push({ calendarDateId: `cal-${date}`, schoolId: SCHOOL_ID, date, isInstructionalDay: !weekend, isHoliday: false, isWeekend: weekend, dayOfWeek: WEEKDAYS[d.getUTCDay()] })
+    }
+    return r.fulfill(json({ items, hasMore: false }))
+  }))
+  await page.route(api('/academics/sections/*/students'), get((r) => {
+    const sectionId = new URL(r.request().url()).pathname.split('/')[4]
+    const students = (byRoom.get(sectionId) ?? []).map((s) => ({
+      sectionId,
+      studentId: s.studentId,
+      studentName: s.fullName,
+      studentNumber: s.studentNumber,
+      currentGradeLevel: s.currentGradeLevel,
+      enrollmentStatus: 'enrolled',
+    }))
+    return r.fulfill(json({ sectionId, sectionNumber: 'A', students, totalCount: students.length }))
+  }))
+  await page.route(api('/academics/section-attendance'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const sectionId = params.get('sectionId') ?? ''
+    const p = present.get(sectionId)
+    if (params.get('date') !== day || p === null || p === undefined) return r.fulfill(json({ items: [], hasMore: false }))
+    const items = (byRoom.get(sectionId) ?? []).map((s, k) => ({
+      sectionAttendanceId: `att-${sectionId}-${s.studentId}`,
+      studentId: s.studentId,
+      studentName: s.fullName,
+      schoolId: SCHOOL_ID,
+      sectionId,
+      date: day,
+      status: k < p ? 'present' : 'absent',
+    }))
+    return r.fulfill(json({ items, hasMore: false }))
+  }))
 }

@@ -4,7 +4,7 @@
  * Grade filter has every grade); and the to-do flags.
  */
 import { useTranslation } from '@edforge/i18n'
-import { Flag, PulseBand, PulseSection, StackBar, cn } from '@edforge/ui'
+import { Figure, Flag, PulseBand, PulseSection, StackBar, cn } from '@edforge/ui'
 import type { AccountsSearch } from '../../../lib/finance'
 import type { AccountFlag, AccountsView } from './accounts-view'
 
@@ -62,7 +62,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
       <PulseSection
         tone="red"
         label={k('owed.label')}
-        value={loading || owedMissing !== undefined ? '—' : money(b.owed)}
+        value={loading || owedMissing !== undefined ? '—' : <Figure name="owed" value={b.owed}>{money(b.owed)}</Figure>}
         unit={k('owed.unit', { count: b.owing, total: b.accounts })}
         caption={loading ? undefined : owedMissing !== undefined ? owedMissing || undefined : (
           <span className="flex flex-wrap gap-x-3 gap-y-1">

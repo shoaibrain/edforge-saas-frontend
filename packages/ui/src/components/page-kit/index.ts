@@ -27,3 +27,5 @@ export { PageHero, type PageHeroProps, type PageHeroPrimary, type PageHeroStep }
 export { MeterLine } from './MeterLine'
 export { TodoCards, type TodoCard } from './TodoCards'
 export { FactsLine } from './FactsLine'
+export { Figure } from './Figure'
+export { figureAttrs, type FigureName } from './figure-attrs'

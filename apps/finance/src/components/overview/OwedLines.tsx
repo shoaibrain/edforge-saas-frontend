@@ -4,6 +4,7 @@
  * says owed reads it from `owedSummary`, so the figures agree.
  */
 import { useTranslation } from '@edforge/i18n'
+import { Figure } from '@edforge/ui'
 import type { OwedFigures } from '@edforge/finance-services'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
@@ -16,8 +17,8 @@ export function OwedLines({ owed, short, className = '' }: { owed: OwedFigures; 
   return (
     <div className={`flex flex-col gap-1 text-sm text-[rgb(var(--text-secondary))] ${className}`}>
       <p className="m-0">
-        <b className="font-semibold text-[rgb(var(--text-primary))]">{k('owed', { amount: short(owed.owed) })}</b>
-        {rate !== null && ` · ${k('paid', { pct: Math.round(rate) })}`}
+        <b className="font-semibold text-[rgb(var(--text-primary))]"><Figure name="owed" value={owed.owed}>{k('owed', { amount: short(owed.owed) })}</Figure></b>
+        {rate !== null && <> · <Figure name="paidSoFar" value={Math.round(rate)}>{k('paid', { pct: Math.round(rate) })}</Figure></>}
       </p>
       {owed.late.amount > 0 && (
         <p className="m-0">

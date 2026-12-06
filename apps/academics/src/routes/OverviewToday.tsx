@@ -12,7 +12,7 @@
 import { useContext, useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ABACContext, usePermission } from '@edforge/abac'
-import { BandAction, FactsLine, PageHero, SectionCard, TodoCards, WidgetCard, WidgetErrorBoundaryV2, WidgetGrid, type TodoCard } from '@edforge/ui'
+import { BandAction, FactsLine, Figure, figureAttrs, PageHero, SectionCard, TodoCards, WidgetCard, WidgetErrorBoundaryV2, WidgetGrid, type TodoCard } from '@edforge/ui'
 import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { BookOpen, ClipboardCheck, UserPlus } from 'lucide-react'
 import { NoCurrentAcademicYearEmptyState } from '../components/common'
@@ -26,6 +26,7 @@ import { useExamBuckets } from '../hooks/useExamBuckets'
 import { buildTodoFeed, partOfDay, weekOfTerm, type TodoItem } from '../lib/overview/todo'
 import { termContaining } from '../lib/exams/dates'
 import { termOf } from '../lib/exams/list-view'
+import { readyToPublish } from '../lib/exams/buckets'
 import { useAcademicsI18n } from '../lib/i18n'
 import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
@@ -92,7 +93,8 @@ export function OverviewToday() {
           </>
         }
       />
-      <section aria-labelledby="todo-today" className="flex flex-col gap-3">
+      {/* One publish card per ready exam: the section carries the count the phone tile shows (L-23, S3-21). */}
+      <section aria-labelledby="todo-today" className="flex flex-col gap-3" {...(exams && year.data ? figureAttrs('readyToPublish', exams.filter((e) => readyToPublish(e, draftCards)).length) : {})}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="todo-today" className="text-lg font-semibold text-[rgb(var(--text-primary))]">{k('todoTitle')}</h2>
           {feed.length > 0 && <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-red-soft))] px-2 text-xs font-bold text-[rgb(var(--crayon-red-ink))]">{feed.length}</span>}
@@ -103,9 +105,9 @@ export function OverviewToday() {
       <FactsLine
         label={k('facts')}
         items={[
-          ...(data.overview.totalEnrolled !== null ? [{ value: formatNumber(data.overview.totalEnrolled), label: k('factStudents') }] : []),
+          ...(data.overview.totalEnrolled !== null ? [{ value: <Figure name="students" value={data.overview.totalEnrolled}>{formatNumber(data.overview.totalEnrolled)}</Figure>, label: k('factStudents') }] : []),
           ...(grades !== null ? [{ value: formatNumber(grades), label: k('factGrades') }] : []),
-          ...(data.overview.activeSections !== null ? [{ value: formatNumber(data.overview.activeSections), label: k('factSections') }] : []),
+          ...(data.overview.activeSections !== null ? [{ value: <Figure name="classrooms" value={data.overview.activeSections}>{formatNumber(data.overview.activeSections)}</Figure>, label: k('factSections') }] : []),
           ...(data.canViewAttendance && data.trend.summary ? [{ value: `${Math.round(data.trend.summary.avg)}%`, label: k('factAttendance') }] : []),
           ...(examsThisTerm !== null ? [{ value: formatNumber(examsThisTerm), label: k('factExams') }] : []),
         ]}

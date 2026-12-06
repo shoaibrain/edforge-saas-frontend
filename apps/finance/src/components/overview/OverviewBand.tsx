@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
+import { Figure, MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
 import { monthName, monthShort, type CalendarKind, type PaymentMethod, type PreviousDues } from '../../lib/finance'
 import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
@@ -123,7 +123,7 @@ export function OverviewBand(p: {
       <PulseSection
         tone="red"
         label={k('owed.label')}
-        value={L ? '—' : p.money(o.owed)}
+        value={L ? '—' : <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure>}
         unit={L ? undefined : k('owed.unit', { count: o.owing, total: o.accounts })}
         action={p.accountsLink}
         caption={L || p.paidAhead.accounts === 0 ? undefined : k('owed.ahead', { amount: p.money(p.paidAhead.amount), count: p.paidAhead.accounts })}

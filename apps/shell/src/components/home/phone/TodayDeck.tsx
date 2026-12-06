@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { CalendarClock, CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
-import { TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
+import { Figure, TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShortMoney } from '../../../hooks/useHomeData'
 import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpNextCard } from '../../../lib/today-cards'
@@ -179,7 +179,7 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           variant: 'violet',
           icon: ClipboardCheck,
           eyebrow: t('phoneToday.deck.exams.label'),
-          title: t('phoneToday.deck.exams.figure', { count: card.results, n: num(card.results) }),
+          title: <Figure name="readyToPublish" value={card.results}>{t('phoneToday.deck.exams.figure', { count: card.results, n: num(card.results) })}</Figure>,
           subtitle: card.exam ? t('phoneToday.deck.exams.captionExam', { exam: card.exam }) : t('phoneToday.deck.exams.caption'),
           action: link(t('phoneToday.deck.exams.action'), '/academics/exams'),
         }
@@ -233,7 +233,7 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           variant: 'red',
           icon: CircleAlert,
           eyebrow: t('phoneToday.deck.overdue.label'),
-          title: short(card.amount),
+          title: <Figure name="late" value={card.amount}>{short(card.amount)}</Figure>,
           // Accounts, as the server counts them; never summed from the aging buckets.
           subtitle: card.accountsOver30
             ? t('phoneToday.deck.overdue.over30', { invoices, count: card.accountsOver30, n: num(card.accountsOver30) })

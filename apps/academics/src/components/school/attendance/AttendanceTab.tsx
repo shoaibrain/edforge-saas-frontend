@@ -39,7 +39,7 @@ import { MonthlyReport } from './MonthlyReport'
 import { PhoneAttendanceBoard } from './PhoneAttendanceBoard'
 import { PhoneMonthlyReport } from './PhoneMonthlyReport'
 import { UserAvatar } from '../../common/UserAvatar'
-import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
+import { Figure, Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { DotRows, TrendLine } from '../Charts'
 import { TodayChip } from '../Chips'
 import { YearChip } from '../YearChip'
@@ -248,7 +248,7 @@ function DesktopAttendanceTab() {
           <PulseSection
             tone="blue"
             label={t('school.attendance.taken')}
-            value={t('school.classrooms.hero.ofExpected', { taken: totals.taken, expected: totals.expected })}
+            value={<Figure name="classroomsTaken" value={`${totals.taken}/${totals.expected}`}>{t('school.classrooms.hero.ofExpected', { taken: totals.taken, expected: totals.expected })}</Figure>}
             unit={t('school.attendance.expected')}
             caption={[t('school.classrooms.hero.notTaken', { count: totals.notTaken }), t('school.classrooms.hero.inProgress', { count: totals.inProgress })].join(' · ')}
             action={
@@ -269,7 +269,7 @@ function DesktopAttendanceTab() {
           tone="teal"
           label={t('school.attendance.atSchool')}
           value={school.rate === null ? '—' : `${school.rate}%`}
-          unit={t('school.attendance.marked', { marked: school.marked, total: ids.length })}
+          unit={<Figure name="marked" value={`${school.marked}/${ids.length}`}>{t('school.attendance.marked', { marked: school.marked, total: ids.length })}</Figure>}
           caption={school.marked > 0 ? [t('school.attendance.absentNoReason', { count: absentNoReason.length }), t('school.attendance.tardyPresent', { count: tardy })].join(' · ') : undefined}
           action={absentNoReason.length > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
         />

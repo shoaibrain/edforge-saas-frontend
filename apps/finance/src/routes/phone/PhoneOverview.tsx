@@ -10,7 +10,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
+import { Button, Figure, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { owedSummary, useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
@@ -83,7 +83,7 @@ export function PhoneOverview() {
             {(owed.notDue.amount > 0 || owed.late.amount > 0) && (
               <p className="m-0 mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
                 {owed.notDue.amount > 0 && <span className="text-[rgb(var(--text-secondary))]">{k('notDue', { amount: formatShort(owed.notDue.amount) })}</span>}
-                {owed.late.amount > 0 && <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{k('overdue', { amount: formatShort(owed.late.amount) })}</span>}
+                {owed.late.amount > 0 && <span className="font-semibold text-[rgb(var(--state-warning-fg))]"><Figure name="late" value={owed.late.amount}>{k('overdue', { amount: formatShort(owed.late.amount) })}</Figure></span>}
               </p>
             )}
             <OwedLines owed={owed} short={formatShort} className="mt-2" />

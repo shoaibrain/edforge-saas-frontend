@@ -72,4 +72,5 @@ ticket's commit fills it in.
 | S3-17 | #860 | 2c74eb8 | done |
 | S3-18 | #861 | 9cdc86b | done |
 | S3-19 | #862 | d4620e5 | done |
-| S3-20 | #863 | this commit | done |
+| S3-20 | #863 | f4a93a0 | done |
+| S3-21 | #864 | this commit | done (owner decision: the Classrooms › Attendance budget, 42 at tablet and desktop, was seeded on a non-school day; a school day reads each classroom's register, 52. The budget spec fails on school days until it is raised or a school-wide day read ships) |

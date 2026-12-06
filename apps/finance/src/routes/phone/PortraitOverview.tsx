@@ -29,6 +29,7 @@ import { useTranslation } from '@edforge/i18n'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import {
   Button,
+  Figure,
   GroupedList,
   GroupedListSkeleton,
   IconChip,
@@ -132,7 +133,7 @@ export function PortraitOverview() {
   const stats = owed ? (
     <div className="grid grid-cols-2 gap-3">
       <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={owedNote(byAge?.notDue, owed.notDue.invoices)} />
-      <StatTile label={t('overviewPage.owedModel.late')} figure={formatShort(owed.late.amount)} figureTone={owed.late.amount > 0 ? 'danger' : undefined} note={owedNote(byAge?.overdue, owed.late.invoices)} />
+      <StatTile label={t('overviewPage.owedModel.late')} figure={<Figure name="late" value={owed.late.amount}>{formatShort(owed.late.amount)}</Figure>} figureTone={owed.late.amount > 0 ? 'danger' : undefined} note={owedNote(byAge?.overdue, owed.late.invoices)} />
       <OwedLines owed={owed} short={formatShort} className="col-span-2" />
     </div>
   ) : model && !model.ok ? (

@@ -185,7 +185,7 @@ describe('PortraitOverview', () => {
     expect(notDue.contains(overdue)).toBe(false)
     expect(within(notDue).getByText(/22\.4 lakh/)).not.toHaveClass('text-[rgb(var(--state-danger-fg))]')
     expect(within(notDue).getByText('120 invoices')).toBeTruthy()
-    expect(within(overdue).getByText(/2\.1 lakh/)).toHaveClass('text-[rgb(var(--state-danger-fg))]')
+    expect(within(overdue).getByText(/2\.1 lakh/).parentElement).toHaveClass('text-[rgb(var(--state-danger-fg))]')
     expect(within(overdue).getByText('81 invoices')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/accounts?\b/i)
     // Owed is the two tiles together; paid so far by value (14.6 of 21.5 lakh).

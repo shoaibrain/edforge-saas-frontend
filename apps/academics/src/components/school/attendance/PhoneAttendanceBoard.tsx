@@ -15,6 +15,7 @@ import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import {
   DateInput,
+  Figure,
   GroupedList,
   InlineAlert,
   ListRow,
@@ -23,6 +24,7 @@ import {
   Sheet,
   StatusBadge,
   cn,
+  figureAttrs,
   focusRingInset,
 } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -151,8 +153,10 @@ export function PhoneAttendanceBoard() {
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
           {!loading && !noSchool && counts.classrooms > 0 && (
-            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
-              {t('attendance.phone.board.summary', { marked: n(counts.marked), enrolled: n(counts.enrolled), taken: n(counts.classroomsTaken), total: n(counts.classrooms) })}
+            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]" {...figureAttrs('marked', `${counts.marked}/${counts.enrolled}`)}>
+              <Figure name="classroomsTaken" value={`${counts.classroomsTaken}/${counts.classrooms}`}>
+                {t('attendance.phone.board.summary', { marked: n(counts.marked), enrolled: n(counts.enrolled), taken: n(counts.classroomsTaken), total: n(counts.classrooms) })}
+              </Figure>
             </p>
           )}
         </div>

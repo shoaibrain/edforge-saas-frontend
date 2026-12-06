@@ -193,6 +193,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     label: t('homeV2.kpi.owedNow'),
     shortLabel: t('homeV2.kpi.owedNowShort'),
     value: owed.data && !owed.data.truncated ? formatShort(owed.data.totalOutstanding) : '—',
+    ...(owed.data && !owed.data.truncated && { figure: { name: 'owed' as const, value: owed.data.totalOutstanding } }),
     iconSignature: 'fees',
     state: 'normal',
     // An overdue amount is a status line under the figure — never a pill over it.
@@ -213,6 +214,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       label: t('homeV2.kpi.enrolledThisYear'),
       shortLabel: t('homeV2.kpi.enrolledThisYearShort'),
       value: snapshot.totalEnrolled != null ? count(snapshot.totalEnrolled) : '—',
+      ...(snapshot.totalEnrolled != null && { figure: { name: 'students' as const, value: snapshot.totalEnrolled } }),
       iconSignature: 'students',
       state: 'normal',
       primary: true,
@@ -222,6 +224,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       label: t('homeV2.kpi.activeClassrooms'),
       shortLabel: t('homeV2.kpi.activeClassroomsShort'),
       value: snapshot.activeSections != null ? count(snapshot.activeSections) : '—',
+      ...(snapshot.activeSections != null && { figure: { name: 'classrooms' as const, value: snapshot.activeSections } }),
       iconSignature: 'sections',
       state: 'normal',
       sub: yearRefused || snapshot.sectionsRefused ? notForRole : noYear ? noYearSub : snapshot.sectionsFailed ? failed : academicYear ? t('homeV2.kpi.activeClassroomsCaption') : undefined,

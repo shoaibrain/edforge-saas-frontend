@@ -25,6 +25,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
   Button,
+  Figure,
   FilterSheet,
   ListFilterEmpty,
   ListToolbar,
@@ -116,7 +117,13 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
 
   // "NPR 2.00 crore owed this year · NPR 31.4 lakh late": the figure Finance and Today show, never a sum of the pages loaded.
   const header =
-    searching || filters.on ? undefined : everyone ? k('everyone') : owed?.ok ? k(owed.late.amount > 0 ? 'owedYearLate' : 'owedYear', { amount: formatShort(owed.owed), late: formatShort(owed.late.amount) }) : undefined
+    searching || filters.on ? undefined : everyone ? k('everyone') : owed?.ok ? (
+      <Figure name="owed" value={owed.owed}>
+        <Figure name="late" value={owed.late.amount > 0 ? owed.late.amount : null}>
+          {k(owed.late.amount > 0 ? 'owedYearLate' : 'owedYear', { amount: formatShort(owed.owed), late: formatShort(owed.late.amount) })}
+        </Figure>
+      </Figure>
+    ) : undefined
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
   // The year's summary counts invoices, not the accounts this list pages through: no "left to send" count.

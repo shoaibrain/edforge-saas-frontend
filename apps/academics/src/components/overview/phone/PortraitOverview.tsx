@@ -20,7 +20,7 @@ import { BookOpen, ClipboardCheck, GraduationCap, Presentation } from 'lucide-re
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
-import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, SetupRow } from '@edforge/ui'
+import { EmptyState, Figure, GroupedList, MobilePageFrame, OverviewTile, SetupRow } from '@edforge/ui'
 import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearExams } from '../../../hooks/useExams'
@@ -110,7 +110,7 @@ export function PortraitOverview() {
     classes.error || notMarked === null || !classes.schoolDay || classes.sections.length === 0 || taken + notMarked === 0
       ? {}
       : notMarked > 0
-        ? { note: k('classroomsTaken', { taken: n(taken), total: n(taken + notMarked) }), tone: 'warning' }
+        ? { note: <Figure name="classroomsTaken" value={`${taken}/${taken + notMarked}`}>{k('classroomsTaken', { taken: n(taken), total: n(taken + notMarked) })}</Figure>, tone: 'warning' }
         : { note: k('allTaken', { total: n(taken) }) }
 
   return (
@@ -121,7 +121,7 @@ export function PortraitOverview() {
             tone="violet"
             icon={GraduationCap}
             label={k('students')}
-            figure={studentsFigure}
+            figure={<Figure name="students" value={overview.totalEnrolled}>{studentsFigure}</Figure>}
             // Says what it counts: this year's enrolments, not every active student record (#777 QA 6a).
             note={overview.totalEnrolled !== null ? k('enrolledThisYear') : undefined}
             {...link('/students')}
@@ -141,7 +141,7 @@ export function PortraitOverview() {
             tone="blue"
             icon={ClipboardCheck}
             label={k('exams')}
-            figure={examsFigure}
+            figure={<Figure name="readyToPublish" value={ready}>{examsFigure}</Figure>}
             note={ready !== null ? k('examsReady', { count: ready }) : undefined}
             noteTone={ready ? 'info' : undefined}
             {...link('/exams')}
