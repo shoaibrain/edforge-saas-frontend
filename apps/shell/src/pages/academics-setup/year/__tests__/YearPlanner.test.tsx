@@ -1,7 +1,7 @@
 /**
  * The school year planner (/academics/setup/year, SY-01/02a/05/08), mocked at
  * the service boundary with a BS 2083 year: the figures and every month equal
- * the ADR-04 ledger, the timeline runs Baisakh to Chaitra across two AD years,
+ * the ADR-04 ledger, the timeline runs Baishakh to Chaitra across two AD years,
  * phones show months by term at 390 and 360, Nepali labels, the school week
  * and its lock, and only `scheduling:edit` opens it. Opened from the phone
  * account sheet, its back reads "Account" (#760).
@@ -124,7 +124,7 @@ describe('desktop planner (N4)', () => {
     expect(api.apiGet).toHaveBeenCalledTimes(1)
   })
 
-  it('lays out Baisakh to Chaitra with each month’s school days from the ledger (Ashadh is 32 days)', async () => {
+  it('lays out Baishakh to Chaitra with each month’s school days from the ledger (Ashadh is 32 days)', async () => {
     serve()
     renderPage()
     const timeline = await screen.findByRole('region', { name: 'The year by month' })
@@ -209,7 +209,7 @@ describe('phone planner (G5)', () => {
       const now = screen.getByRole('heading', { name: 'Term 3 · Now' })
       const group = now.closest('section') as HTMLElement
       expect(within(group).getByText('Mangsir')).toBeInTheDocument()
-      expect(within(group).getByText('Today · 16')).toBeInTheDocument()
+      expect(within(group).getByText('Today · 15')).toBeInTheDocument()
       expect(within(group).getByText(`${mangsir} school days · Bibah Panchami 10`)).toBeInTheDocument()
       expect(within(group).getByText('Exam week')).toBeInTheDocument()
       expect(within(group).getByText('Term 3 · 24 to 29 Magh')).toBeInTheDocument()
@@ -252,7 +252,7 @@ describe('phone planner (G5)', () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: `शैक्षिक वर्ष ${localDigits('2083', 'ne')}` })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Term 3 · अहिले' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText(`आज · ${localDigits('16', 'ne')}`)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(`आज · ${localDigits('15', 'ne')}`)).toBeInTheDocument())
     expect(screen.getByText(bsMonthName(8, 'ne'))).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'सत्र' })).toBeInTheDocument()
     expect(screen.getAllByText(/विद्यालय दिन/).length).toBeGreaterThan(0)

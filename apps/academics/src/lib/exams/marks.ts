@@ -4,12 +4,17 @@
  * new marks (bulk POST), changed single-part marks (PATCH) and changes the
  * backend cannot take yet (a saved Theory/Practical mark, or clearing a mark:
  * B10).
+ *
+ * EXM-3: a student who does not sit a paper (an optional subject) is marked
+ * "Not taking": saved as `notTaking: true` with no marks. It is distinct from
+ * a blank (absent, NG), counts as entered for progress, and is left out of
+ * the paper's NG and denominator, as the server does.
  */
 import type { ExamComponentDto, ExamScoreResponseDto } from '@aibrains/shared-types'
 import { newUuid } from './paging'
 
 export type SavedScore = Pick<ExamScoreResponseDto, 'examScoreId' | 'examCourseId' | 'enrollmentId' | 'rawScore'> &
-  Partial<Pick<ExamScoreResponseDto, 'componentScores' | 'updatedAt' | 'version'>>
+  Partial<Pick<ExamScoreResponseDto, 'componentScores' | 'updatedAt' | 'version' | 'notTaking'>>
 
 export interface MarkPaper {
   examCourseId: string
@@ -18,10 +23,22 @@ export interface MarkPaper {
   components?: ExamComponentDto[]
 }
 
-/** One student's typed marks: `text` for a single-part paper, `components` by part code for a split one. */
+/** One student's typed marks: `text` for a single-part paper, `components` by part code for a split one; `notTaking` when they do not sit it. */
 export interface MarkEdit {
   text?: string
   components?: Record<string, string>
+  notTaking?: boolean
+}
+
+/** The edit for a student who does not sit the paper: no marks. */
+export function notTakingEdit(paper: MarkPaper): MarkEdit {
+  return { notTaking: true, ...blankEdit(paper) }
+}
+
+/** An empty row (nothing typed, not marked Not taking). */
+export function blankEdit(paper: MarkPaper): MarkEdit {
+  const parts = paper.components ?? []
+  return parts.length > 0 ? { components: Object.fromEntries(parts.map((p) => [p.code, ''])) } : { text: '' }
 }
 
 /**
@@ -42,6 +59,7 @@ export function groupScoresByPaper<S extends SavedScore>(scores: readonly S[]): 
 
 /** The edit a saved score shows as, so an untouched row diffs to nothing. */
 export function editFromSaved(saved: SavedScore | undefined, paper: MarkPaper): MarkEdit {
+  if (saved?.notTaking) return notTakingEdit(paper)
   const parts = paper.components ?? []
   if (parts.length > 0) {
     const components: Record<string, string> = {}
@@ -62,7 +80,7 @@ function parseMark(text: string | undefined, max: number): { value: number | nul
   return { value: n, ok: true }
 }
 
-export type MarkRowState = 'notMarked' | 'passed' | 'belowPart' | 'invalid' | 'incomplete'
+export type MarkRowState = 'notMarked' | 'notTaking' | 'passed' | 'belowPart' | 'invalid' | 'incomplete'
 
 export interface EvaluatedRow {
   state: MarkRowState
@@ -74,8 +92,9 @@ export interface EvaluatedRow {
   badParts: string[]
 }
 
-/** Not marked / passed / below a pass mark (a part's on split papers) / a mark out of range / a split row half filled. */
+/** Not marked / not taking / passed / below a pass mark (a part's on split papers) / a mark out of range / a split row half filled. */
 export function markRowState(edit: MarkEdit | undefined, paper: MarkPaper): EvaluatedRow {
+  if (edit?.notTaking) return { state: 'notTaking', total: null, badParts: [] }
   const parts = paper.components ?? []
   if (parts.length > 0) {
     let filled = 0
@@ -107,19 +126,29 @@ export function markRowState(edit: MarkEdit | undefined, paper: MarkPaper): Eval
   return { state: value < paper.passingMarks ? 'belowPart' : 'passed', total: value, badParts: [] }
 }
 
+/** A new mark, or (`notTaking: true`, no rawScore) a student who does not sit the paper. */
 export interface MarkCreate {
   enrollmentId: string
-  rawScore: number
+  rawScore?: number
   componentScores?: Record<string, number>
+  notTaking?: true
 }
 
+/** A change to a saved mark: a new rawScore, or the Not taking flag set or cleared (cleared only with marks). */
 export interface MarkPatch {
   scoreId: string
   enrollmentId: string
-  rawScore: number
+  rawScore?: number
+  componentScores?: Record<string, number>
+  notTaking?: boolean
 }
 
-export type BlockedReason = 'splitEdit' | 'clear'
+/**
+ * Why a changed row is left as saved: `clear` empties a saved mark,
+ * `notTakingClear` empties a saved Not taking (it can be replaced by a mark,
+ * EXM-3), `splitEdit` changes a saved Theory/Practical mark. All wait on B10.
+ */
+export type BlockedReason = 'splitEdit' | 'clear' | 'notTakingClear'
 
 export interface MarkSheetDiff {
   creates: MarkCreate[]
@@ -150,16 +179,26 @@ export function markSheetDiff(
   for (const [enrollmentId, edit] of Object.entries(edits)) {
     const row = markRowState(edit, paper)
     const existing = saved.get(enrollmentId)
+    if (row.state === 'notTaking') {
+      if (!existing) out.creates.push({ enrollmentId, notTaking: true })
+      else if (!existing.notTaking) out.patches.push({ scoreId: existing.examScoreId, enrollmentId, notTaking: true })
+      continue
+    }
     if (row.state === 'invalid' || row.state === 'incomplete') {
       out.invalid.push(enrollmentId)
       continue
     }
     if (row.state === 'notMarked' || row.total === null) {
-      if (existing) out.blocked.push({ enrollmentId, reason: 'clear' })
+      if (existing) out.blocked.push({ enrollmentId, reason: existing.notTaking ? 'notTakingClear' : 'clear' })
       continue
     }
     if (!existing) {
       out.creates.push(split ? { enrollmentId, rawScore: row.total, componentScores: row.parts } : { enrollmentId, rawScore: row.total })
+      continue
+    }
+    if (existing.notTaking) {
+      // Was Not taking, now has marks: one PATCH clears the flag with the marks.
+      out.patches.push(split ? { scoreId: existing.examScoreId, enrollmentId, rawScore: row.total, componentScores: row.parts, notTaking: false } : { scoreId: existing.examScoreId, enrollmentId, rawScore: row.total, notTaking: false })
       continue
     }
     if (split) {
@@ -171,11 +210,18 @@ export function markSheetDiff(
   return out
 }
 
+/** Rows this save would newly mark Not taking: once saved, only a mark replaces them (EXM-3, B10). */
+export function newNotTakingCount(diff: MarkSheetDiff): number {
+  return diff.creates.filter((c) => c.notTaking).length + diff.patches.filter((p) => p.notTaking === true).length
+}
+
 /** Edits that differ from what is saved (what "unsaved changes" counts). */
 export function dirtyRows(edits: Readonly<Record<string, MarkEdit>>, saved: ReadonlyMap<string, SavedScore>, paper: MarkPaper): string[] {
   return Object.entries(edits)
     .filter(([id, edit]) => {
       const base = editFromSaved(saved.get(id), paper)
+      if (!!edit.notTaking !== !!base.notTaking) return true
+      if (edit.notTaking) return false
       if (paper.components?.length) return paper.components.some((p) => (edit.components?.[p.code] ?? '').trim() !== (base.components?.[p.code] ?? ''))
       return (edit.text ?? '').trim() !== (base.text ?? '')
     })
@@ -193,7 +239,7 @@ export function chunk<T>(items: readonly T[], size = MARKS_CHUNK): T[][] {
 /** A chunk's identity: the same marks for the same students, in any order. */
 export function chunkSignature(examCourseId: string, items: readonly MarkCreate[]): string {
   return `${examCourseId}|${items
-    .map((c) => `${c.enrollmentId}=${c.rawScore}${c.componentScores ? JSON.stringify(Object.entries(c.componentScores).sort()) : ''}`)
+    .map((c) => `${c.enrollmentId}=${c.notTaking ? 'not-taking' : c.rawScore}${c.componentScores ? JSON.stringify(Object.entries(c.componentScores).sort()) : ''}`)
     .sort()
     .join(',')}`
 }
@@ -222,7 +268,7 @@ export function changedByOthers(before: ReadonlyMap<string, SavedScore>, after: 
     const b = after.get(id)
     if (!a && !b) return false
     if (!a || !b) return true
-    return a.examScoreId !== b.examScoreId || (a.version ?? 0) !== (b.version ?? 0) || a.rawScore !== b.rawScore
+    return a.examScoreId !== b.examScoreId || (a.version ?? 0) !== (b.version ?? 0) || a.rawScore !== b.rawScore || !!a.notTaking !== !!b.notTaking
   })
 }
 
@@ -233,7 +279,7 @@ export interface SubjectProgress {
   pct: number | null
 }
 
-/** Marked = distinct students with a saved mark (duplicates do not inflate); expected comes from the roster. */
+/** Marked = distinct students with a saved mark or marked Not taking (both are entered; duplicates do not inflate); expected comes from the roster. */
 export function subjectProgress(saved: ReadonlyMap<string, SavedScore> | undefined, expected: number | null): SubjectProgress {
   const marked = saved?.size ?? 0
   const pct = expected && expected > 0 ? Math.min(100, Math.round((marked / expected) * 100)) : null

@@ -26,6 +26,7 @@ vi.mock('../../../../hooks/useSections', () => ({
   useSections: () =>
     pages(Array.from({ length: CLASSROOMS }, (_, i) => ({ sectionId: `s${i}`, courseId: 'c1', sectionName: `s${i}`, sectionNumber: '1', primaryTeacherId: 't', isActive: true, currentEnrollment: 1, maxEnrollment: 30 }))),
   flattenSectionPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
+  useSectionsSummary: () => ({ data: undefined }),
   useBulkSectionRosters: (ids: string[]) => ids.map(() => ({ data: { students: [] } })),
 }))
 vi.mock('../../../../hooks/useCourses', () => ({

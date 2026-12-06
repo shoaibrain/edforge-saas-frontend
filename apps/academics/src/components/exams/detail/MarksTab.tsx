@@ -9,6 +9,7 @@ import type { ExamResponseDto } from '@aibrains/shared-types'
 import {
   AlertChip,
   Avatar,
+  Checkbox,
   ChipsDivider,
   ChipsShowing,
   CursorPager,
@@ -32,6 +33,7 @@ import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { MarkSaveNotes } from './marks/MarkSaveNotes'
 import { useMarkSheet, type MarkSheet } from './marks/useMarkSheet'
 import { PhoneMarkEntry } from './marks/PhoneMarkEntry'
 import { RESULT_TONE } from './marks/result-tone'
@@ -65,6 +67,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
   const tableRef = useRef<HTMLTableElement>(null)
   const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
   if (!paper || !mp) return null
+  const cols = (parts ? parts.length + 1 : 1) + 3
 
   const onCellKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
@@ -114,7 +117,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
         <AlertChip label={k('chips.below')} count={counts.below} pressed={chip === 'below'} onClick={() => setChip(chip === 'below' ? 'all' : 'below')} />
         <ChipsShowing>{parts ? k('schemeSplit', { parts: parts.map((p) => `${p.label ?? p.code} ${p.fullMarks}`).join(' + ') }) : k('schemeSingle', { full: paper.maxMarks, pass: paper.passingMarks })}</ChipsShowing>
       </div>
-      <ListKey items={[mine ? k('keyYours', { list: sheet.myPapers || '—' }) : k('keyAll', { count: papers.length }), k('keyBlank')]} />
+      <ListKey items={[mine ? k('keyYours', { list: sheet.myPapers || '—' }) : k('keyAll', { count: papers.length }), k('keyBlank'), k('keyNotTaking')]} />
 
       {sheet.lock && <InlineAlert variant="info">{sheet.lock}</InlineAlert>}
       {!sheet.canRoster && <InlineAlert variant="info" title={k('noRosterTitle')}>{k('noRosterBody')}</InlineAlert>}
@@ -124,7 +127,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
         </InlineAlert>
       )}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      {diff && diff.blocked.length > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: diff.blocked.length })}</InlineAlert>}
+      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {sheet.canRoster && (
@@ -139,18 +142,19 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   </TableHead>
                 ))}
                 {parts && <TableHead scope="col" className="h-auto px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide">{k('total')}</TableHead>}
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('notTaking')}</TableHead>
                 <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('result')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {roster.isLoading && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]" role="status">{k('loadingRoster')}</TableCell>
+                  <TableCell colSpan={cols} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]" role="status">{k('loadingRoster')}</TableCell>
                 </TableRow>
               )}
               {!roster.isLoading && shown.length === 0 && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{rows.length === 0 ? k('noStudents') : k('noneMatch')}</TableCell>
+                  <TableCell colSpan={cols} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{rows.length === 0 ? k('noStudents') : k('noneMatch')}</TableCell>
                 </TableRow>
               )}
               {shown.map(({ e, row }, i) => {
@@ -158,6 +162,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                 const sec = inSection.get(e.studentId)
                 const edit = edits[e.enrollmentId] ?? {}
                 const flagged = othersChanged.includes(e.enrollmentId)
+                const notTaking = row?.state === 'notTaking'
                 return (
                   <TableRow key={e.enrollmentId} className="hover:bg-transparent">
                     <TableCell className="px-3 py-2.5">
@@ -185,8 +190,8 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                               inputMode="numeric"
                               data-col={j}
                               data-row={i}
-                              value={value}
-                              disabled={!canType}
+                              value={notTaking ? '' : value}
+                              disabled={!canType || notTaking}
                               onKeyDown={onCellKey}
                               aria-label={k('cellAria', { part: parts ? (p.label ?? p.code) : k('mark'), name, full: p.fullMarks })}
                               aria-invalid={bad || undefined}
@@ -206,6 +211,14 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                       )
                     })}
                     {parts && <TableCell className="px-3 py-2.5 text-right tabular-nums">{row?.total ?? '—'} / {paper.maxMarks}</TableCell>}
+                    <TableCell className="px-3 py-2.5">
+                      <Checkbox
+                        checked={notTaking}
+                        disabled={!canType}
+                        aria-label={k('notTakingAria', { name, subject: paper.courseName ?? paper.courseCode ?? '' })}
+                        onChange={(ev) => sheet.setNotTaking(e.enrollmentId, ev.target.checked)}
+                      />
+                    </TableCell>
                     <TableCell className="px-3 py-2.5">
                       <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', RESULT_TONE[row?.state ?? 'notMarked'])}>
                         {k(`state.${parts && row?.state === 'passed' ? 'passedParts' : row?.state ?? 'notMarked'}`)}
@@ -250,7 +263,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
           </div>
         </div>
       )}
-      <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('total2', { marked: formatNumber(saved.size) })}</p>
+      <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('total2', { count: saved.size, value: formatNumber(saved.size) })}</p>
     </div>
   )
 }

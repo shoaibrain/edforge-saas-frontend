@@ -11,12 +11,15 @@
  *   moves to the next student and centres that row above the keyboard.
  * - A paper split into parts (theory / practical) opens a sheet with one
  *   field per part.
+ * - A student who does not take the paper (an optional subject) is marked
+ *   Not taking with the row's toggle (EXM-3): no marks, no NG, and it
+ *   counts as entered.
  * - Save runs the same bulk save and changed-by-others check as the desktop
  *   sheet. Unsaved marks are kept on the device until they are saved.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { Ban, ChevronDown, ChevronUp } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -36,6 +39,7 @@ import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import type { MarkSheet, MarkChip } from './useMarkSheet'
 import { MarkPartsSheet } from './MarkPartsSheet'
+import { MarkSaveNotes } from './MarkSaveNotes'
 import { scrollToField } from './scroll-to-field'
 
 type Segment = Extract<MarkChip, 'todo' | 'done' | 'check'>
@@ -87,7 +91,10 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
   const fieldFor = (id: string) => listRef.current?.querySelector<HTMLInputElement | HTMLButtonElement>(`[data-mark-for="${id}"]`)
   const move = (step: 1 | -1) => {
     const at = visible.findIndex((x) => x.e.enrollmentId === focused)
-    const next = visible[at + step]
+    // A Not taking row has no field to type in: Next passes over it.
+    let to = at + step
+    while (!parts && visible[to]?.row?.state === 'notTaking') to += step
+    const next = visible[to]
     if (!next) {
       ;(document.activeElement as HTMLElement | null)?.blur()
       setFocused(null)
@@ -184,7 +191,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {!sheet.canRoster && <InlineAlert variant="info" title={k('noRosterTitle')}>{k('noRosterBody')}</InlineAlert>}
       {sheet.guard && dirty.length > 0 && <InlineAlert variant="warning" role="alert">{k('switchGuard', { count: dirty.length, subject: paper.courseName ?? '' })}</InlineAlert>}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      {diff && diff.blocked.length > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: diff.blocked.length })}</InlineAlert>}
+      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (
@@ -213,6 +220,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                 const sec = inSection.get(e.studentId)
                 const edit = edits[e.enrollmentId] ?? {}
                 const bad = row?.state === 'invalid'
+                const notTaking = row?.state === 'notTaking'
                 const meta = bad && !parts
                   ? <span className="font-semibold text-[rgb(var(--state-danger-fg))]">{p('upTo', { full: n(paper.maxMarks) })}</span>
                   : othersChanged.includes(e.enrollmentId)
@@ -231,38 +239,59 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                     className="flex min-h-11 min-w-20 items-center justify-end gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-transparent px-3 text-base tabular-nums text-[rgb(var(--text-primary))]"
                     aria-label={p('partsAria', { name })}
                   >
-                    {row && row.state !== 'notMarked' ? <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'}>{row.total ?? '—'}/{paper.maxMarks}</StatusBadge> : p('enter')}
+                    {notTaking ? <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge> : row && row.state !== 'notMarked' ? <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'}>{row.total ?? '—'}/{paper.maxMarks}</StatusBadge> : p('enter')}
                   </button>
                 ) : (
                   <span className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      enterKeyHint="next"
-                      autoComplete="off"
-                      data-mark-for={e.enrollmentId}
-                      value={edit.text ?? ''}
-                      readOnly={!canType}
-                      aria-label={k('cellAria', { part: k('mark'), name, full: paper.maxMarks })}
-                      aria-invalid={bad || undefined}
-                      onFocus={() => setFocused(e.enrollmentId)}
-                      onBlur={() => setFocused((cur) => (cur === e.enrollmentId ? null : cur))}
-                      onKeyDown={(ev) => {
-                        if (ev.key !== 'Enter') return
-                        ev.preventDefault()
-                        move(1)
-                      }}
-                      onChange={(ev) => {
-                        const v = ev.target.value.replace(/[^\d.]/g, '')
-                        sheet.setEdit(e.enrollmentId, () => ({ text: v }))
-                      }}
-                      placeholder="–"
-                      className={cn(
-                        'h-11 w-18 rounded-xl border-2 bg-transparent px-2 text-center text-base font-semibold tabular-nums text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus-visible:border-[rgb(var(--tint))] focus-visible:outline-none',
-                        bad ? 'border-[rgb(var(--state-danger-fg))] text-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary)/0.3)]',
-                      )}
-                    />
-                    <span className="text-sm text-[rgb(var(--text-tertiary))]">/{paper.maxMarks}</span>
+                    {notTaking ? (
+                      <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge>
+                    ) : (
+                      <>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          enterKeyHint="next"
+                          autoComplete="off"
+                          data-mark-for={e.enrollmentId}
+                          value={edit.text ?? ''}
+                          readOnly={!canType}
+                          aria-label={k('cellAria', { part: k('mark'), name, full: paper.maxMarks })}
+                          aria-invalid={bad || undefined}
+                          onFocus={() => setFocused(e.enrollmentId)}
+                          onBlur={() => setFocused((cur) => (cur === e.enrollmentId ? null : cur))}
+                          onKeyDown={(ev) => {
+                            if (ev.key !== 'Enter') return
+                            ev.preventDefault()
+                            move(1)
+                          }}
+                          onChange={(ev) => {
+                            const v = ev.target.value.replace(/[^\d.]/g, '')
+                            sheet.setEdit(e.enrollmentId, () => ({ text: v }))
+                          }}
+                          placeholder="–"
+                          className={cn(
+                            'h-11 w-18 rounded-xl border-2 bg-transparent px-2 text-center text-base font-semibold tabular-nums text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus-visible:border-[rgb(var(--tint))] focus-visible:outline-none',
+                            bad ? 'border-[rgb(var(--state-danger-fg))] text-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary)/0.3)]',
+                          )}
+                        />
+                        <span className="text-sm text-[rgb(var(--text-tertiary))]">/{paper.maxMarks}</span>
+                      </>
+                    )}
+                    {canType && (
+                      <button
+                        type="button"
+                        aria-pressed={notTaking}
+                        aria-label={p('notTakingToggle', { name })}
+                        onPointerDown={(ev) => ev.preventDefault()}
+                        onClick={() => sheet.setNotTaking(e.enrollmentId, !notTaking)}
+                        className={cn(
+                          'flex h-11 w-11 flex-none items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+                          notTaking ? 'bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]' : 'text-[rgb(var(--text-tertiary))]',
+                        )}
+                      >
+                        <Ban className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    )}
                   </span>
                 )
                 return (

@@ -144,5 +144,19 @@
     "laterIn": "{{month}}मा पछि",
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
+  },
+  "bsDatePicker": {
+    "typedLabel": "मिति टाइप गर्नुहोस् (वि.सं.)",
+    "typedHint": "YYYY/MM/DD, जस्तै {{example}}",
+    "year": "वर्ष",
+    "month": "महिना",
+    "errors": {
+      "format": "मिति वि.सं. मा YYYY/MM/DD ढाँचामा लेख्नुहोस्, जस्तै {{example}}।",
+      "year": "वर्ष {{min}} देखि {{max}} वि.सं. भित्र हुनुपर्छ।",
+      "month": "महिना ०१ देखि १२ सम्म हुनुपर्छ।",
+      "day": "{{year}} {{month}} मा {{days}} दिन छन्।",
+      "after": "{{date}} वा त्यसअघिको मिति छान्नुहोस्।",
+      "before": "{{date}} वा त्यसपछिको मिति छान्नुहोस्।"
+    }
   }
 }

@@ -110,9 +110,9 @@ export function useGenerateCalendar(schoolId: string) {
   >({
     mutationFn: ({ yearId, data }) => generateCalendar(schoolId, yearId, data),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
-      queryClient.invalidateQueries({ queryKey: calendarKeys.calendars(schoolId) })
-      queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
+      // NET-6 (#752): one invalidation. `calendarKeys.all` covers the dates,
+      // calendars and sessions; invalidating each first refetched the same
+      // queries again, cancelling the fetch before (5 calendar-dates reads).
       queryClient.invalidateQueries({ queryKey: calendarKeys.all })
       toast.success(
         `Calendar generated: ${result.instructionalDays} instructional days, ` +
@@ -175,9 +175,11 @@ export function useUpdateCalendarDate(schoolId: string) {
   return useMutation<CalendarDateResponseDto, Error, { date: string; data: UpdateCalendarDateDto }>({
     mutationFn: ({ date, data }) => updateCalendarDate(schoolId, date, data),
     onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.dates(schoolId) })
       queryClient.setQueryData(calendarKeys.date(schoolId, variables.date), result)
-      queryClient.invalidateQueries({ queryKey: calendarKeys.all })
+      // NET-6: one invalidation (`calendarKeys.all` covers the dates), and not
+      // of the day just seeded from the response.
+      const seeded = JSON.stringify(calendarKeys.date(schoolId, variables.date))
+      queryClient.invalidateQueries({ queryKey: calendarKeys.all, predicate: (q) => JSON.stringify(q.queryKey) !== seeded })
     },
     onError: (error) => { toast.error(extractApiErrorMessage(error)) },
   })

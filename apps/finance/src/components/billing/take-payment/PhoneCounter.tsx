@@ -27,14 +27,12 @@ import {
 import { useSearchStudents } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { calendarKind, dayLabel } from '../../../lib/finance'
+import { OFFLINE_METHODS, calendarKind, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type ManualMethod } from '../../../lib/finance'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
 import { PaymentDone, type PaidSnapshot } from './PaymentDone'
-import { useTakePayment, type ManualMethod, type PaySearch } from './useTakePayment'
-
-const METHODS: ManualMethod[] = ['cash', 'bank_transfer', 'cheque']
+import { useTakePayment, type PaySearch } from './useTakePayment'
 
 export function PhoneCounter({ schoolId, search }: { schoolId: string; search: PaySearch }) {
   const { t, i18n } = useTranslation('payments')
@@ -59,7 +57,8 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   const lateAmount = late.reduce((n, l) => n + l.owed, 0)
   const lateDays = late.reduce((n, l) => Math.max(n, l.daysLate), 0)
   const a = p.allocation
-  const methodWord = (m: ManualMethod) => t(`paymentsMonth.methods.${m}`)
+  const wallets = p.methods.filter(isWalletMethod)
+  const wallet = isWalletMethod(p.method)
   const firstName = (studentId: string) => p.children.find((c) => c.studentId === studentId)?.name.split(' ')[0] ?? ''
 
   const record = async () => {
@@ -202,7 +201,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
               className="text-2xl font-bold tabular-nums"
             />
             {a.overpaid ? (
-              <p role="status" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('takePayment.money.overpaid', { method: methodWord(p.method).toLowerCase(), amount: money(a.toCollect) })}</p>
+              <p role="status" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('takePayment.money.overpaid', { method: manualMethodWord(t, p.method), amount: money(a.toCollect) })}</p>
             ) : a.applied > 0 ? (
               <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('words', { words: amountInWords(a.applied, lang), count: a.paying.size })}</p>
             ) : null}
@@ -231,14 +230,36 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
             aria-label={k('method')}
             value={p.method}
             onChange={(m) => p.setMethod(m as ManualMethod)}
-            tabs={METHODS.map((m) => ({ id: m, label: methodWord(m) }))}
+            tabs={OFFLINE_METHODS.map((m) => ({ id: m, label: manualMethodLabel(t, m) }))}
             className="w-full"
           />
 
+          {wallets.length > 0 && (
+            <div role="radiogroup" aria-label={t('takePayment.money.wallets')} className="flex flex-wrap gap-2">
+              {wallets.map((m: ManualMethod) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.method === m}
+                  onClick={() => p.setMethod(m)}
+                  className={
+                    p.method === m
+                      ? 'inline-flex min-h-11 items-center rounded-full border border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.6)] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))]'
+                      : 'inline-flex min-h-11 items-center rounded-full border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-primary))] px-3.5 text-sm text-[rgb(var(--text-secondary))]'
+                  }
+                >
+                  {manualMethodLabel(t, m)}
+                </button>
+              ))}
+            </div>
+          )}
+
           {p.method !== 'cash' && (
             <label className="flex flex-col gap-1.5 text-sm font-medium text-[rgb(var(--text-secondary))]">
-              {t(p.method === 'cheque' ? 'takePayment.money.chequeNumber' : 'takePayment.money.bankReference')}
-              <Input value={p.reference} maxLength={100} onChange={(e) => p.setReference(e.target.value)} />
+              {t(wallet ? 'takePayment.money.walletReference' : p.method === 'cheque' ? 'takePayment.money.chequeNumber' : 'takePayment.money.bankReference')}
+              <Input value={p.reference} maxLength={100} onChange={(e) => p.setReference(e.target.value)} aria-describedby={wallet ? 'phone-counter-wallet-hint' : undefined} />
+              {wallet && <span id="phone-counter-wallet-hint" className="text-xs font-normal text-[rgb(var(--text-tertiary))]">{t('takePayment.money.walletHint')}</span>}
             </label>
           )}
 

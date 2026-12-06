@@ -9,7 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { examsApi, userAs } from './exams-fixtures'
+import { day, exam, examsApi, userAs } from './exams-fixtures'
 import { setLandscapePhone } from '../../../../../../test-utils/phone'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
@@ -76,6 +76,15 @@ describe('Exams on a phone on its side (E1)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
+
+  it('says when an exam ended, not "close today", when its marks are still open after the end date', async () => {
+    setLandscapePhone()
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', startDate: day(-10), endDate: day(-3) })], hasMore: false } : undefined)))
+    renderAs(<ExamsModule />)
+    const needs = await screen.findByRole('region', { name: /Needs you/ })
+    expect(await within(needs).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
+    expect(within(needs).queryByText('Marks close today')).not.toBeInTheDocument()
+  })
 })
 
 describe('One exam on a phone (E2, E3)', () => {
@@ -101,5 +110,19 @@ describe('One exam on a phone (E2, E3)', () => {
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByRole('button', { name: 'Not yet' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: /^Publish \d+ results?$/ })).toBeInTheDocument()
+  })
+
+  it('asks "Publish anyway?" in a sheet when cards have no remark or conduct (EXM-2)', async () => {
+    params.current = { examId: 'unit' }
+    apiGet.mockImplementation(
+      examsApi((url) => (url === '/academics/result-cards' ? { items: [{ cardId: 'k1', enrollmentId: 'e1', status: 'draft', courseScores: [], classTeacherRemark: null, conduct: 'Good' }], hasMore: false } : undefined)),
+    )
+    renderAs(<ExamDetailModule />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish results' }))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Publish \d+ results?$/ }))
+    const ask = await screen.findByRole('dialog', { name: '1 result card has no remark or conduct. Publish anyway?' })
+    expect(within(ask).getByRole('button', { name: 'Publish anyway' })).toBeInTheDocument()
+    expect(within(ask).getByRole('button', { name: 'Go back' })).toBeInTheDocument()
   })
 })

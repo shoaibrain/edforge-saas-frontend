@@ -6,22 +6,30 @@
  * it has no access count per employment status. While anyone on it has left
  * (terminated, resigned, retired), its access counts can't say how many people
  * on staff can't sign in, so this answers undefined rather than a figure the
- * Staff list won't match (#777 QA bug 2; the backend ask is
- * shoaibrain/edforge#1612). Undefined too when the summary has no access counts.
+ * Staff list won't match (#777 QA bug 2). Undefined too when the summary has
+ * no access counts.
+ *
+ * Servers since shoaibrain/edforge#1612 send `byAccessStatusScope: 'on_staff'`:
+ * the access counts then cover people still on staff only, so the figure is
+ * exact whoever has left.
  */
 export const ENDED_EMPLOYMENT_STATUSES = ['terminated', 'resigned', 'retired'] as const
 
 export interface StaffSummaryCounts {
   byEmploymentStatus?: Partial<Record<string, number>>
   byAccessStatus?: Partial<Record<'none' | 'invited' | 'active' | 'disabled', number>>
+  /** `'on_staff'`: `byAccessStatus` leaves out people who have left. Absent on older servers. */
+  byAccessStatusScope?: string
 }
 
 export function staffCantSignInFromSummary(summary: StaffSummaryCounts | null | undefined): number | undefined {
   const access = summary?.byAccessStatus
   if (!access) return undefined
+  const cantSignIn = (access.none ?? 0) + (access.invited ?? 0) + (access.disabled ?? 0)
+  if (summary.byAccessStatusScope === 'on_staff') return cantSignIn
   const byStatus = summary.byEmploymentStatus
   if (!byStatus) return undefined
   const left = ENDED_EMPLOYMENT_STATUSES.reduce((sum, s) => sum + (byStatus[s] ?? 0), 0)
   if (left > 0) return undefined
-  return (access.none ?? 0) + (access.invited ?? 0) + (access.disabled ?? 0)
+  return cantSignIn
 }

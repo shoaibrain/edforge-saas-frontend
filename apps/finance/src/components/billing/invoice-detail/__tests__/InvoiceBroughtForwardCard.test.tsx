@@ -5,19 +5,18 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import type { Invoice } from '@edforge/types'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { InvoiceBroughtForwardCard } from '../InvoiceBroughtForwardCard'
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
     t: (k: string, o?: Record<string, unknown>) => (o?.date ? `${k}:${o.date}` : k),
+    i18n: { language: 'en' },
   }),
+  i18n: { t: (k: string) => k },
 }))
 
-vi.mock('../../../../utils/format-date', () => ({
-  formatDate: (d: string) => d.slice(0, 10),
-}))
-
-const settings = {} as never
+const settings = { ...SYSTEM_DEFAULTS, calendarSystem: 'bikram_sambat', timezone: 'Asia/Kathmandu', dateFormat: 'DD/MM/YYYY' } as never
 const format = (n: number) => n.toFixed(2)
 const invoice = (over: Partial<Invoice> = {}): Invoice =>
   ({ id: 'inv-1', grandTotal: 4100, amountDue: 4100, amountPaid: 0, status: 'issued', ...over }) as Invoice
@@ -34,7 +33,8 @@ describe('InvoiceBroughtForwardCard', () => {
       />,
     )
 
-    expect(screen.getByText('invoiceDetail.broughtForward.titleAsOf:2026-11-11')).toBeTruthy()
+    // The school's calendar, not "11/11/2026" (#752 CAL-2): 08:15 UTC on 11 Nov is 25 Kartik 2083 in Kathmandu.
+    expect(screen.getByText('invoiceDetail.broughtForward.titleAsOf:25 Kartik 2083')).toBeTruthy()
     expect(screen.getByText('22550.00')).toBeTruthy()
     expect(screen.getByTestId('invoice-total-due-at-issue').textContent).toBe('26650.00')
   })

@@ -7,6 +7,8 @@ import {
   filterStudents,
   groupByFamily,
   groupByGrade,
+  pageOfGroups,
+  pageOfStudent,
   guardianContactMarker,
   guardianStack,
   looksLikeTest,
@@ -208,5 +210,30 @@ describe('guardian contact marker', () => {
     expect(guardianContactMarker({ contactRestricted: true })).toBe('hidden')
     expect(guardianContactMarker({ phone: '*******001', contactMasked: true })).toBe('hidden')
     expect(guardianContactMarker({ contactMasked: false })).toBeNull()
+  })
+})
+
+describe('pageOfGroups (NET-4)', () => {
+  const kid = (id: string, grade: string) => ({ studentId: id, firstName: id, lastName: 'Test', currentGradeLevel: grade, status: 'active' })
+  const groups = [
+    { key: '6', kind: 'grade' as const, label: null, students: Array.from({ length: 70 }, (_, i) => kid(`a${i}`, '6')) },
+    { key: '7', kind: 'grade' as const, label: null, students: Array.from({ length: 50 }, (_, i) => kid(`b${i}`, '7')) },
+  ]
+
+  it('cuts the grouped list into pages of 50, the groups keeping their whole counts', () => {
+    const first = pageOfGroups(groups, 1)
+    expect(first).toMatchObject({ page: 1, pages: 3, from: 1, to: 50, total: 120 })
+    expect(first.groups.map((g) => [g.key, g.students.length, g.count])).toEqual([['6', 50, 70]])
+    const second = pageOfGroups(groups, 2)
+    expect(second.groups.map((g) => [g.key, g.students.length, g.count])).toEqual([['6', 20, 70], ['7', 30, 50]])
+    expect(second.groups[1].students[0].studentId).toBe('b0')
+  })
+
+  it('clamps the page to the pages there are, and finds the page of a student', () => {
+    expect(pageOfGroups(groups, 9)).toMatchObject({ page: 3, from: 101, to: 120 })
+    expect(pageOfGroups([], 1)).toMatchObject({ page: 1, pages: 1, from: 0, to: 0, total: 0, groups: [] })
+    expect(pageOfStudent(groups, 'a49')).toBe(1)
+    expect(pageOfStudent(groups, 'b0')).toBe(2)
+    expect(pageOfStudent(groups, 'nobody')).toBeNull()
   })
 })

@@ -98,7 +98,7 @@ export function ClassroomsTab() {
   const isOnStaff = useClassroomStaffWrite()
   const canRecordIn = (r: ClassroomRow) => gradePerms.create || isOnStaff(r)
 
-  const data = useClassroomsData(schoolId, search.year)
+  const data = useClassroomsData(schoolId, search.year, undefined, undefined, { summary: true })
   const { rows, year, term, today, todayKind, calendarSystem } = data
   const yearName = useYearLabel()(year)
   const yearFile = useYearFileLabel()(year)

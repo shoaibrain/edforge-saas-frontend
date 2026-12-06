@@ -5,8 +5,10 @@
  */
 
 import { isFuturePaidDate } from '../../../utils/school-date'
+import { referenceRequired, type ManualMethod } from '../../../lib/finance/manual-methods'
 
-export type ManualPaymentGateway = 'cash' | 'bank_transfer' | 'cheque'
+/** cash | bank_transfer | cheque, and the Nepal wallets on PABSON schools (FIT-6). */
+export type ManualPaymentGateway = ManualMethod
 
 /** Backend zod cap: z.number().positive().max(10_000_000). */
 export const MANUAL_PAYMENT_MAX = 10_000_000
@@ -17,7 +19,7 @@ export interface RecordPaymentDraft {
   /** The invoice's current amount due. */
   amountDue: number
   gateway: ManualPaymentGateway
-  /** Transaction reference — required for non-cash gateways. */
+  /** Transaction reference — required for a bank transfer or cheque; optional for a wallet. */
   reference: string
   /** ISO paid date and the school's today; a later paid date is refused. */
   paidDate?: string
@@ -38,7 +40,7 @@ export function validateRecordPayment(
   if (!Number.isFinite(draft.amount) || draft.amount <= 0) return 'amount_required'
   if (draft.amount > MANUAL_PAYMENT_MAX) return 'over_cap'
   if (draft.amount > draft.amountDue) return 'overpayment'
-  if (draft.gateway !== 'cash' && draft.reference.trim().length === 0) {
+  if (referenceRequired(draft.gateway) && draft.reference.trim().length === 0) {
     return 'reference_required'
   }
   if (draft.paidDate !== undefined && draft.paidDate.trim() === '') return 'paid_date_required'

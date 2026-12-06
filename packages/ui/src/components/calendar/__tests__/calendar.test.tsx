@@ -1,5 +1,5 @@
 /**
- * Calendar kit (#717 CAL-0): Mangsir 2083 (today Tuesday 16 Mangsir, 1 Dec
+ * Calendar kit (#717 CAL-0): Mangsir 2083 (today Tuesday 15 Mangsir, 1 Dec
  * 2026) and the 6 A week the design boards share, in English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -33,21 +33,21 @@ describe('CalendarMonth', () => {
     expect(headers).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
     expect(within(grid).getAllByRole('row')).toHaveLength(6)
 
-    const today = within(grid).getByRole('button', { name: /Tuesday, 16 Mangsir 2083 · Dec 1/ })
+    const today = within(grid).getByRole('button', { name: /Tuesday, 15 Mangsir 2083 · Dec 1/ })
     expect(today).toHaveAttribute('aria-current', 'date')
     expect(today.querySelector<HTMLElement>('[data-bs-day]')!.className).toContain('bg-[rgb(var(--cal-today))]')
 
-    const selected = within(grid).getByRole('button', { name: /Friday, 19 Mangsir 2083 · Dec 4, Event/ })
+    const selected = within(grid).getByRole('button', { name: /Friday, 18 Mangsir 2083 · Dec 4, Event/ })
     expect(selected.closest('[role="gridcell"]')).toHaveAttribute('aria-selected', 'true')
     expect(selected.className).toContain('border-[rgb(var(--cal-selected-ring))]')
     expect(selected.querySelector('[data-mark="event"]')).not.toBeNull()
 
-    const closed = within(grid).getByRole('button', { name: /28 Mangsir 2083 · Dec 13, Closed/ })
+    const closed = within(grid).getByRole('button', { name: /27 Mangsir 2083 · Dec 13, Closed/ })
     expect(closed.className).toContain('bg-[rgb(var(--cal-closed-fill))]')
-    expect(within(grid).getByRole('button', { name: /Wednesday, 24 Mangsir 2083 · Dec 9, Staff day/ })).toBeInTheDocument()
+    expect(within(grid).getByRole('button', { name: /Wednesday, 23 Mangsir 2083 · Dec 9, Staff day/ })).toBeInTheDocument()
     expect(grid.querySelector('[data-day="2026-11-17"]')!.parentElement!.querySelector('[data-mark="exam"]')).not.toBeNull()
 
-    const saturday = within(grid).getByRole('button', { name: /Saturday, 6 Mangsir 2083/ })
+    const saturday = within(grid).getByRole('button', { name: /Saturday, 5 Mangsir 2083/ })
     expect(saturday.querySelector<HTMLElement>('[data-bs-day]')!.className).toContain('text-[rgb(var(--cal-day-off-text))]')
     expect(saturday.className).not.toContain('bg-')
 
@@ -76,7 +76,7 @@ describe('CalendarMonth', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'End' })
     expect(document.activeElement).toHaveAttribute('data-day', '2026-12-12')
     fireEvent.click(document.activeElement!)
-    expect(onSelect).toHaveBeenCalledWith('2026-12-12', expect.objectContaining({ bs: { year: 2083, month: 8, day: 27 } }))
+    expect(onSelect).toHaveBeenCalledWith('2026-12-12', expect.objectContaining({ bs: { year: 2083, month: 8, day: 26 } }))
 
     fireEvent.keyDown(document.activeElement!, { key: 'PageDown' })
     expect(onMonthChange).toHaveBeenLastCalledWith({ year: 2083, month: 9 })
@@ -101,7 +101,7 @@ describe('CalendarMonth', () => {
     expect(fills[0].style.width).toBe('50%')
     expect(fills[0].className).toContain('bg-[rgb(var(--cal-term-band))]')
     expect(fills[1].style.width).toBe('0%')
-    expect(screen.queryByText('Nov 16')).toBeNull()
+    expect(screen.queryByText('Nov 17')).toBeNull()
     expect(screen.queryByText('School closed')).toBeNull()
   })
 
@@ -110,8 +110,8 @@ describe('CalendarMonth', () => {
     render(<CalendarMonth year={2083} month={8} today={TODAY} />)
     const grid = screen.getByRole('grid', { name: 'मंसिर २०८३' })
     expect(within(grid).getAllByRole('columnheader')[0]).toHaveTextContent('आइत')
-    expect(screen.getAllByText('नोभे १६').length).toBeGreaterThan(0)
-    expect(within(grid).getByRole('button', { name: /मंगलबार, १६ मंसिर २०८३ · डिसे १/ })).toHaveAttribute('aria-current', 'date')
+    expect(screen.getAllByText('नोभे १७').length).toBeGreaterThan(0)
+    expect(within(grid).getByRole('button', { name: /मंगलबार, १५ मंसिर २०८३ · डिसे १/ })).toHaveAttribute('aria-current', 'date')
   })
 })
 
@@ -147,9 +147,9 @@ describe('DayPills', () => {
     const radios = within(group).getAllByRole('radio')
     expect(radios).toHaveLength(7)
     expect(radios[5]).toHaveAttribute('aria-checked', 'true')
-    expect(radios[2]).toHaveAccessibleName('Tuesday 16')
+    expect(radios[2]).toHaveAccessibleName('Tuesday 15')
     expect(radios[6]).toHaveAttribute('aria-disabled', 'true')
-    expect(radios[6]).toHaveAccessibleName('Saturday 20 Off')
+    expect(radios[6]).toHaveAccessibleName('Saturday 19 Off')
     fireEvent.keyDown(radios[5], { key: 'ArrowRight' })
     expect(onChange).toHaveBeenLastCalledWith(0)
     fireEvent.click(radios[6])
@@ -227,7 +227,7 @@ describe('AgendaList', () => {
       />,
     )
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
-    expect(headings).toEqual(['This week · 14 to 20 Mangsir', 'Later in Mangsir', 'Poush 2083'])
+    expect(headings).toEqual(['This week · 13 to 19 Mangsir', 'Later in Mangsir', 'Poush 2083'])
     const poush = screen.getByRole('region', { name: 'Poush 2083' })
     expect(within(poush).getByText('7–10')).toBeInTheDocument()
     expect(within(poush).getByText('Tue–Fri')).toBeInTheDocument()

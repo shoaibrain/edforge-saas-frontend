@@ -170,12 +170,6 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
               <dd className="text-[rgb(var(--text-primary))]">{rooms === 0 ? t('staffList.row.noClassroom') : t('leaveBoard.table.rooms', { count: rooms, n: n(rooms) })}</dd>
             </div>
           )}
-          {rooms > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[rgb(var(--text-secondary))]">{t('leaveBoard.look.cover')}</dt>
-              <dd><Pending>{t('staffLook.needsBackend')}</Pending></dd>
-            </div>
-          )}
         </dl>
       </section>
 

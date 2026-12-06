@@ -11,9 +11,15 @@
  * short total. The invoice list sits under `paymentKeys.invoices(schoolId)`
  * and the payment list under `paymentKeys.all`, so every existing mutation
  * already refreshes them.
+ *
+ * NET-3 (#752): a drain is up to 100 requests, so it is not read again just
+ * because the window got focus back; a write refreshes it, and a page that
+ * mounts after a minute reads it again.
  */
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { getInvoices, getStudentAccounts } from '../services/invoices.service'
+import { getInvoices, getStudentAccounts, type InvoiceListParams } from '../services/invoices.service'
+import type { Invoice } from '@edforge/types'
+import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { getSchoolPayments } from '../services/payments.service'
 import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
 import { drainPages } from '../utils/drain-pages'
@@ -41,6 +47,28 @@ export function useYearInvoices(schoolId: string, academicYear: string | undefin
       }),
     enabled: !!schoolId && !!academicYear,
     staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** NET-3 (#752): one server page of a year's invoices at a time. */
+export const YEAR_INVOICE_PAGE = 50
+
+/**
+ * A year's invoices one server page at a time (NET-3, UI-10 #752): the first
+ * page shows as soon as it arrives and `loadMore` reads the next cursor page,
+ * where `useYearInvoices` drains every page before showing anything. Its
+ * counts are of the pages loaded so far (`hasMore` says when there are more).
+ * It sits under `paymentKeys.invoices(schoolId)`, so invoice writes refresh it.
+ */
+export function useYearInvoicePages(schoolId: string, academicYear: string | undefined) {
+  return useFinancePaginatedQuery<Invoice, InvoiceListParams>({
+    queryKey: [...financeYearKeys.invoices(schoolId, academicYear ?? ''), 'pages'] as const,
+    queryFn: (params) => getInvoices(schoolId, params),
+    filters: { academicYear },
+    limit: YEAR_INVOICE_PAGE,
+    enabled: !!schoolId && !!academicYear,
+    staleTime: 60 * 1000,
   })
 }
 
@@ -66,6 +94,7 @@ export function useSchoolOpenInvoices(schoolId: string) {
     },
     enabled: !!schoolId,
     staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
   })
 }
 
@@ -84,6 +113,7 @@ export function useSchoolStudentAccounts(schoolId: string) {
       }),
     enabled: !!schoolId,
     staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
   })
 }
 
@@ -97,6 +127,7 @@ export function useSchoolPaymentHistory(schoolId: string, options: { enabled?: b
       }),
     enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
   })
 }
 

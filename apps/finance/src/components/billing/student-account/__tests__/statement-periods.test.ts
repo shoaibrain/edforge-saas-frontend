@@ -6,14 +6,14 @@ const byKey = (periods: ReturnType<typeof statementPeriods>) =>
 
 describe('statement periods', () => {
   it('uses Bikram Sambat months for a BS school', () => {
-    // 2026-11-12 is Kartik 27, 2083. Kartik began 2026-10-17; Ashwin 2083 has 30 days.
+    // 2026-11-12 is Kartik 26, 2083. Kartik began 2026-10-18; Ashwin 2083 has 31 days.
     const periods = byKey(statementPeriods({ today: '2026-11-12', calendarSystem: 'bikram_sambat' }))
-    expect(periods.thisMonth).toEqual({ from: '2026-10-17', to: '2026-11-12' })
-    expect(periods.lastMonth).toEqual({ from: '2026-09-17', to: '2026-10-16' })
+    expect(periods.thisMonth).toEqual({ from: '2026-10-18', to: '2026-11-12' })
+    expect(periods.lastMonth).toEqual({ from: '2026-09-17', to: '2026-10-17' })
     expect(periods.all).toEqual({ from: ALL_FROM, to: '2026-11-12' })
   })
 
-  it('crosses the BS new year: last month of Baisakh is the previous year’s Chaitra', () => {
+  it('crosses the BS new year: last month of Baishakh is the previous year’s Chaitra', () => {
     const [thisMonth, lastMonth] = statementPeriods({ today: '2026-04-20', calendarSystem: 'bikram_sambat' })
     expect(thisMonth.name).toEqual({ kind: 'bsMonth', month: 1, year: 2083 })
     expect(lastMonth.name).toEqual({ kind: 'bsMonth', month: 12, year: 2082 })

@@ -5,8 +5,8 @@ import { periodName, periodRange } from '../period-label'
 describe('periodRange', () => {
   it('names the dates in the Bikram Sambat calendar for a BS school', () => {
     const settings = { ...SYSTEM_DEFAULTS, calendarSystem: 'bikram_sambat' as const, dateFormat: 'DD/MM/YYYY', timezone: 'Asia/Kathmandu' }
-    expect(periodRange({ key: 'thisMonth', from: '2026-11-16', to: '2026-11-24', name: { kind: 'bsMonth', month: 8, year: 2083 } }, settings, 'en')).toBe(
-      '1 Mangsir 2083 – 9 Mangsir 2083 · Mangsir 2083',
+    expect(periodRange({ key: 'thisMonth', from: '2026-11-17', to: '2026-11-24', name: { kind: 'bsMonth', month: 8, year: 2083 } }, settings, 'en')).toBe(
+      '1 Mangsir 2083 – 8 Mangsir 2083 · Mangsir 2083',
     )
   })
 
@@ -20,7 +20,7 @@ describe('periodRange', () => {
 describe('periodName', () => {
   it('names the academic year and the month in Devanagari digits in Nepali', () => {
     expect(periodName({ key: 'academicYear', from: '2026-04-14', to: '2027-04-13', name: { kind: 'year', name: '2083' } }, 'ne')).toBe('२०८३')
-    expect(periodName({ key: 'thisMonth', from: '2026-11-16', to: '2026-11-24', name: { kind: 'bsMonth', month: 8, year: 2083 } }, 'ne')).toMatch(/ २०८३$/)
+    expect(periodName({ key: 'thisMonth', from: '2026-11-17', to: '2026-11-24', name: { kind: 'bsMonth', month: 8, year: 2083 } }, 'ne')).toMatch(/ २०८३$/)
     expect(periodName({ key: 'academicYear', from: '2026-04-14', to: '2027-04-13', name: { kind: 'year', name: '2083' } }, 'en')).toBe('2083')
   })
 })

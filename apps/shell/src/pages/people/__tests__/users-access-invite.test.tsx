@@ -175,7 +175,7 @@ describe('Invite a person', () => {
     const [call] = posts('/users')
     expect(call[1]).toEqual({ email: 'robin@school.example', firstName: 'Robin', lastName: 'Example', globalRole: 'TenantUser' })
     expect(keyOf(call)).toMatch(/^.{16,64}$/)
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 16 Mangsir 2083.'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 15 Mangsir 2083.'))
     expect(posts('/users/user-new/invitations')).toHaveLength(0)
     expect(apiPost).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(router.state.location.search).toEqual({ person: 'user-new' }))
@@ -197,7 +197,7 @@ describe('Invite a person', () => {
     await waitFor(() => expect(posts('/users/user-new/roles')).toHaveLength(1))
     expect(posts('/users')[0][1]).toEqual(expect.objectContaining({ globalRole: 'TenantAdmin' }))
     expect(apiPost).toHaveBeenLastCalledWith('/users/user-new/roles', { schoolId: 'school-hill', role: 'Accountant' }, quiet)
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 16 Mangsir 2083.'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 15 Mangsir 2083.'))
   })
 
   it('asks for the school role once a school is chosen', async () => {
@@ -227,7 +227,7 @@ describe('Invite a person', () => {
     await user.click(screen.getByRole('option', { name: 'Teacher' }))
     await send(user, dialog)
     await waitFor(() =>
-      expect(toast.warning).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 16 Mangsir 2083.', {
+      expect(toast.warning).toHaveBeenCalledWith('Invite sent to Robin Example. It lasts until 15 Mangsir 2083.', {
         description: "Their school role wasn't added. Add it from their details.",
       }),
     )

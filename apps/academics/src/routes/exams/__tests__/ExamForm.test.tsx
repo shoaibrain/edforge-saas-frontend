@@ -6,11 +6,13 @@
  * the reason; an edit stops when someone else changed the exam; a Scheduled
  * exam's type and grades are locked.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { examsApi, userAs, exam as makeExam, day } from './exams-fixtures'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -149,5 +151,25 @@ describe('Edit exam', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText(/Someone else changed this exam/)).toBeInTheDocument()
     expect(apiPatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('Exam dates (CAL-9)', () => {
+  afterEach(() => resetSchoolContext())
+
+  it('uses the BS date picker for a Bikram Sambat school, with the AD date under it', async () => {
+    broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, calendarSystem: 'bikram_sambat' })
+    params.current = { examId: 'send' }
+    renderPage(<ExamEditPage />)
+    const first = await screen.findByLabelText('First day')
+    expect(first.tagName).toBe('BUTTON')
+    expect(first).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.getByLabelText('Last day').tagName).toBe('BUTTON')
+    expect(document.querySelector('input[type="date"]')).toBeNull()
+  })
+
+  it('keeps the AD date field for a Gregorian school', async () => {
+    renderPage(<ExamCreatePage />)
+    expect(await screen.findByLabelText('First day')).toHaveAttribute('type', 'date')
   })
 })

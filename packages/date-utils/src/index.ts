@@ -64,9 +64,10 @@ export {
   schoolDateParts,
   schoolDateRangeParts,
   schoolDayOf,
+  schoolPartOfDay,
   schoolToday,
 } from './school-date'
-export type { SchoolDateOptions, SchoolDateParts, SchoolDateStyle } from './school-date'
+export type { PartOfDay, SchoolDateOptions, SchoolDateParts, SchoolDateStyle } from './school-date'
 
 // A short academic-year name for captions and pickers
 export { academicYearLabel, isAcademicYearSlug } from './academic-year-label'

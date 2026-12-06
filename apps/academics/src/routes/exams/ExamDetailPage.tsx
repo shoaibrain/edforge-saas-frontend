@@ -42,7 +42,7 @@ export function ExamDetailPage() {
   const generated = exam?.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, !!exam && generated && ctx.perms.viewCards)
   const stats = cardStats(cards.data?.items ?? null, ctx.scheme)
-  const staffName = useStaffNames(ctx.schoolId, t('examModule.list.quick.someone'), ctx.perms.view)
+  const staffName = useStaffNames(ctx.schoolId, t('examModule.list.quick.someone'), ctx.perms.view, [exam?.createdBy, exam?.updatedBy])
 
   const set = useCallback(
     (patch: Partial<ExamDetailSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),

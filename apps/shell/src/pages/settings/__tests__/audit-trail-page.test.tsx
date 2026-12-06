@@ -287,8 +287,8 @@ describe('Activity — people and access', () => {
     try {
       renderAt('/settings/audit')
       const feed = await screen.findByRole('region', { name: 'व्यक्ति र पहुँच' })
-      expect(await within(feed).findByRole('heading', { name: 'आज · ९ मंसिर २०८३' })).toBeInTheDocument()
-      expect(within(feed).getByRole('heading', { name: '५ मंसिर' })).toBeInTheDocument()
+      expect(await within(feed).findByRole('heading', { name: 'आज · ८ मंसिर २०८३' })).toBeInTheDocument()
+      expect(within(feed).getByRole('heading', { name: '४ मंसिर' })).toBeInTheDocument()
       const times = within(feed).getAllByText((text) => text.startsWith('११:४५'))
       expect(times).toHaveLength(2)
       for (const time of times) expect(time.textContent).not.toMatch(/[0-9]/)
@@ -415,10 +415,10 @@ describe('Activity — layout and values', () => {
     renderAt('/settings/audit')
     const feed = await screen.findByRole('region', { name: 'People and access' })
     await within(feed).findByText('Principal role added at Hillside School')
-    expect(within(feed).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Today · 9 Mangsir 2083', 'Yesterday · 8 Mangsir', '5 Mangsir'])
-    const today = within(feed).getByRole('list', { name: 'Today · 9 Mangsir 2083' })
+    expect(within(feed).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Today · 8 Mangsir 2083', 'Yesterday · 7 Mangsir', '4 Mangsir'])
+    const today = within(feed).getByRole('list', { name: 'Today · 8 Mangsir 2083' })
     expect(within(today).getByText('11:45 AM')).toBeInTheDocument()
-    expect(within(within(feed).getByRole('list', { name: '5 Mangsir' })).getByText('Account disabled')).toBeInTheDocument()
+    expect(within(within(feed).getByRole('list', { name: '4 Mangsir' })).getByText('Account disabled')).toBeInTheDocument()
     expect(feed).toHaveTextContent('3 changes shown')
   })
 
@@ -431,7 +431,7 @@ describe('Activity — layout and values', () => {
     fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
     await within(feed).findByText('Account disabled')
     expect(within(feed).getAllByRole('heading')).toHaveLength(1)
-    expect(within(feed).getByRole('list', { name: 'Today · 9 Mangsir 2083' }).querySelectorAll(':scope > li')).toHaveLength(2)
+    expect(within(feed).getByRole('list', { name: 'Today · 8 Mangsir 2083' }).querySelectorAll(':scope > li')).toHaveLength(2)
   })
 
   it("reads the server's role and capitalised values as words", async () => {

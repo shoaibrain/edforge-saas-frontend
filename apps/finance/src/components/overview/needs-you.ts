@@ -82,12 +82,14 @@ export function needsYou(input: {
   return out.sort((a, b) => b.money - a.money)
 }
 
-export type PhoneNeedId = 'late30' | 'drafts'
+export type PhoneNeedId = 'late30' | 'drafts' | 'dueWeek'
 
 export interface PhoneNeed {
   id: PhoneNeedId
-  /** Invoices: the year's summary counts invoices, not accounts. */
+  /** Accounts when `accounts` is set, else invoices. */
   count: number
+  /** The count is distinct student accounts (`overdueAccounts.over30`, `agingDueNext7Days.accountCount`), not invoices. */
+  accounts?: true
 }
 
 /**
@@ -95,14 +97,20 @@ export interface PhoneNeed {
  * the board's order: what is more than 30 days late first (the module's lead
  * item, §4.5), then the drafts not issued yet. Only what the year's dashboard
  * summary counts, so the phone reads none of the whole-school lists the rows
- * above need. The server counts invoices per age, not accounts, so the lead
- * row counts invoices until it ages accounts (edforge#1494). A row with
- * nothing to count is left out.
+ * above need. The lead row counts accounts once the server sends
+ * `overdueAccounts.over30` (edforge#1610: distinct accounts with an invoice
+ * more than 30 days past due today, whatever the year); an older server only
+ * ages invoices, so the row then counts invoices. Last, the accounts with an
+ * invoice falling due in the school's next seven days (`agingDueNext7Days`,
+ * edforge#1611), when the server sends it. A row with nothing to count is
+ * left out.
  */
-export function phoneNeedsYou(summary: Pick<DashboardSummary, 'agingReport' | 'draftTotals'>): PhoneNeed[] {
+export function phoneNeedsYou(summary: Pick<DashboardSummary, 'agingReport' | 'draftTotals' | 'overdueAccounts' | 'agingDueNext7Days'>): PhoneNeed[] {
+  const over30 = summary.overdueAccounts?.over30
   const rows: PhoneNeed[] = [
-    { id: 'late30', count: owedByAge(summary).over30.invoices },
+    over30 !== undefined ? { id: 'late30', count: over30, accounts: true } : { id: 'late30', count: owedByAge(summary).over30.invoices },
     { id: 'drafts', count: summary.draftTotals?.count ?? 0 },
+    { id: 'dueWeek', count: summary.agingDueNext7Days?.accountCount ?? 0, accounts: true },
   ]
   return rows.filter((row) => row.count > 0)
 }

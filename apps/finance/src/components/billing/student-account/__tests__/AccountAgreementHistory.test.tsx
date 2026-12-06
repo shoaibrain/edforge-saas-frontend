@@ -76,7 +76,7 @@ describe('AccountAgreementHistory', () => {
   it('dates each agreement in the school calendar: BS first, the AD dates beneath', async () => {
     h.apiGet.mockResolvedValueOnce({ items: [agreement('a-1')] })
     renderCard({ ...settings, calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' } as ResolvedSettings)
-    expect(await screen.findByText('agreement.effectivePeriod {"from":"1 Baishakh 2083","to":"29 Chaitra 2083"}')).toBeInTheDocument()
+    expect(await screen.findByText('agreement.effectivePeriod {"from":"1 Baishakh 2083","to":"30 Chaitra 2083"}')).toBeInTheDocument()
     expect(screen.getByText('Apr 14, 2026 – Apr 13, 2027')).toBeInTheDocument()
     expect(screen.queryByText(/BS:/)).toBeNull()
   })

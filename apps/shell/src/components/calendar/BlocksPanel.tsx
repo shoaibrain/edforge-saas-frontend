@@ -36,7 +36,7 @@ import {
   useDeleteCalendarBlock,
 } from '../../hooks/useCalendarBlocks'
 import { BlockDrawer } from './BlockDrawer'
-import { adToBS, bsMonthName } from '@edforge/date-utils'
+import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 
 // Descriptor → display metadata for chips and filter buttons.
 const DESCRIPTOR_META: Record<
@@ -89,12 +89,14 @@ const FILTER_OPTIONS: { value: CalendarBlockDescriptor | 'all'; label: string }[
   { value: 'other', label: 'Other' },
 ]
 
-function formatDate(isoDate: string, calendarSystem: 'gregorian' | 'bikram_sambat'): string {
+/**
+ * A block's day in the school's calendar: "1 Baishakh 2083" or "Apr 14, 2026". A date-only value is
+ * that day; a timestamp is its day in the school's time zone, never the viewer's (#752 CAL-6, CAL-8).
+ */
+function formatDate(isoDate: string, calendarSystem: 'gregorian' | 'bikram_sambat', timeZone?: string | null): string {
   if (!isoDate) return ''
-  const d = new Date(isoDate + 'T12:00:00')
-  const bs = calendarSystem === 'bikram_sambat' ? adToBS(d) : null
-  if (bs) return `${bs.day} ${bsMonthName(bs.month, 'en')} ${bs.year}`
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const text = formatSchoolDate(isoDate, 'medium', { calendar: calendarSystem, timeZone, language: 'en' })
+  return text === '—' ? '' : text
 }
 
 // ============================================================================
@@ -116,6 +118,7 @@ export function BlocksPanel({
   academicYearEndDate,
   calendarSystem,
 }: BlocksPanelProps) {
+  const timeZone = useSchoolSettings()?.timezone
   const [filter, setFilter] = useState<CalendarBlockDescriptor | 'all'>('all')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null)
@@ -268,8 +271,8 @@ export function BlocksPanel({
                       </span>
                     </div>
                     <p className="text-xs text-[rgb(var(--text-secondary))] mb-1">
-                      {formatDate(block.startDate, calendarSystem)} —{' '}
-                      {formatDate(block.endDate, calendarSystem)}
+                      {formatDate(block.startDate, calendarSystem, timeZone)} —{' '}
+                      {formatDate(block.endDate, calendarSystem, timeZone)}
                     </p>
                     <div className="flex flex-wrap gap-2 text-xs text-[rgb(var(--text-tertiary))]">
                       <span>

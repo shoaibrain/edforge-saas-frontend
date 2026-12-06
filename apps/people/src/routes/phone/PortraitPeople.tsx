@@ -111,7 +111,8 @@ export function PortraitPeople() {
   const stats = [inCard, awayCard].filter((s): s is Stat => s !== null)
 
   // The roster's own count of people on staff, the Staff list's "Can't sign in yet" group, once logins are read;
-  // until then the summary's, which is only given when it is exact (no one on it has left), as the dock's badge.
+  // until then the summary's, which is only given when it is exact (it counts people on staff only, or no one on
+  // it has left), as the dock's badge.
   const cantSignIn = rows.some((r) => r.login !== 'unknown') ? counts.cantSignIn : summaryCantSignIn
   const needs = isLead ? phoneNeeds(needsYou(rows, leaves), cantSignIn, classroomsReady) : []
   const needLink = (need: PhoneNeed) => {

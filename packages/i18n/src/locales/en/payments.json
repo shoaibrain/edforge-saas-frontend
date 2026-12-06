@@ -202,7 +202,7 @@
     "esewaDescription": "Pay using your eSewa digital wallet",
     "khalti": "Khalti",
     "khaltiDescription": "Pay using your Khalti digital wallet",
-    "fonepay": "Fonepay",
+    "fonepay": "FonePay QR",
     "fonepayDescription": "Pay via Fonepay QR or mobile banking",
     "connectips": "ConnectIPS",
     "connectipsDescription": "Pay directly from your bank account",
@@ -758,7 +758,9 @@
       "changeWarning": "If the first attempt was recorded, changing the amount, method, date, reference or note records a second, separate payment. Check this invoice's payments first.",
       "changeConfirm": "Change it anyway",
       "changeKeep": "Keep the same payment",
-      "recoveredNote": "This payment was recorded before the connection dropped."
+      "recoveredNote": "This payment was recorded before the connection dropped.",
+      "walletReferenceLabel": "Transaction ID (optional)",
+      "walletHint": "Recorded only. No wallet is charged."
     },
     "allocation": {
       "previousBalance": "Previous dues",
@@ -777,7 +779,8 @@
       }
     },
     "paidDateFuture": "The date paid can't be after today.",
-    "paidDateRequired": "Enter the date paid."
+    "paidDateRequired": "Enter the date paid.",
+    "walletReferencePlaceholder": "Transaction ID"
   },
   "asyncJobs": {
     "common": {
@@ -1007,7 +1010,7 @@
     "gatewayLabels": {
       "esewa": "eSewa",
       "khalti": "Khalti",
-      "fonepay": "Fonepay",
+      "fonepay": "FonePay QR",
       "connectips": "ConnectIPS",
       "stripe": "Stripe",
       "cash": "Cash",
@@ -1662,7 +1665,16 @@
       "late": "Late · {{count}}",
       "search": "Student or invoice number",
       "due": "due {{date}}",
-      "yearsFailed": "The academic years could not be loaded."
+      "yearsFailed": "The academic years could not be loaded.",
+      "summaryLoaded_one": "{{count}} invoice loaded so far · {{amount}} still owed on it",
+      "summaryLoaded_other": "{{count}} invoices loaded so far · {{amount}} still owed on them",
+      "summaryYearLoaded_one": "{{count}} invoice of {{year}} loaded so far · {{amount}} still owed on it",
+      "summaryYearLoaded_other": "{{count}} invoices of {{year}} loaded so far · {{amount}} still owed on them",
+      "filteredLoaded": "Filtered over the {{loaded}} invoices loaded so far. Load more to look further.",
+      "loadMore_one": "Load {{count}} more invoice",
+      "loadMore_other": "Load {{count}} more invoices",
+      "showLoaded_one": "Show {{count}} loaded",
+      "showLoaded_other": "Show {{count}} loaded"
     },
     "quick": {
       "label": "Invoice quick look",
@@ -2368,7 +2380,8 @@
         "open": "Open receipt",
         "next": "Next student",
         "shareTitle": "Receipt {{number}} · {{name}}",
-        "downloaded": "This phone can't share files, so the receipt PDF was downloaded."
+        "downloaded": "This phone can't share files, so the receipt PDF was downloaded.",
+        "received_wallet": "received by {{method}} from {{name}}"
       }
     },
     "title": "Take a payment",
@@ -2473,7 +2486,10 @@
       "paidToday": "Already paid today: {{amount}} at {{time}}, {{receipt}}",
       "paidTodayBody": "Check this is new money, not the same payment again.",
       "clearsOnly": "Clears {{cleared}} of {{total}}.",
-      "presets": "Quick amounts"
+      "presets": "Quick amounts",
+      "wallets": "Wallet",
+      "walletReference": "Transaction ID (optional)",
+      "walletHint": "Recorded only. No wallet is charged."
     },
     "blocked": {
       "who": "Pick who is paying",
@@ -3060,6 +3076,10 @@
       "search": "Search by name or student number",
       "inCredit": "In credit {{amount}}",
       "paidUp": "Paid up",
+      "overdue": "overdue",
+      "overdueAmount": "{{amount}} overdue",
+      "openInvoices_one": "{{n}} invoice",
+      "openInvoices_other": "{{n}} invoices",
       "owedBy_one": "{{amount}} owed by {{count}} student",
       "owedBy_other": "{{amount}} owed by {{count}} students",
       "owedByAll_one": "{{amount}} owed by {{count}} student, all years included",
@@ -3667,18 +3687,27 @@
       "drafts": "Drafts not issued yet",
       "pages": "Finance pages",
       "owing_one": "{{count}} owes",
-      "owing_other": "{{count}} owe"
+      "owing_other": "{{count}} owe",
+      "previousDues_one": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} student",
+      "previousDues_other": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} students",
+      "previousDuesAmount": "Previous dues, apart from these invoices: {{amount}}"
     },
     "portrait": {
       "notDue": "Not due yet",
       "overdue": "Overdue",
       "invoices_one": "{{count}} invoice",
       "invoices_other": "{{count}} invoices",
+      "accounts_one": "{{count}} account",
+      "accounts_other": "{{count}} accounts",
       "noInvoices": "No invoices",
       "figuresLoading": "Loading this year’s figures",
       "noYear": "No school year is open yet",
       "late30_one": "{{count}} invoice overdue more than 30 days",
       "late30_other": "{{count}} invoices overdue more than 30 days",
+      "late30Accounts_one": "{{count}} account overdue more than 30 days",
+      "late30Accounts_other": "{{count}} accounts overdue more than 30 days",
+      "dueWeekAccounts_one": "{{count}} account has an invoice due this week",
+      "dueWeekAccounts_other": "{{count}} accounts have an invoice due this week",
       "drafts_one": "{{count}} invoice not issued yet",
       "drafts_other": "{{count}} invoices not issued yet",
       "collected": "Collected today",
@@ -3752,7 +3781,10 @@
       "previous": "Previous dues",
       "ahead_one": "Paid ahead: {{amount}} by 1 family",
       "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
-      "link": "Student accounts →"
+      "link": "Student accounts →",
+      "previousDues_one": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} student",
+      "previousDues_other": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} students",
+      "previousDuesAmount": "Previous dues (opening balances), counted apart from invoices: {{amount}}"
     },
     "needs": {
       "title": "Needs you",

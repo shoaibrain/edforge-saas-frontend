@@ -134,16 +134,16 @@ describe('Bikram Sambat date of a timestamp names the tenant day (FIN-8.6)', () 
     enableDualDateDisplay: true,
   }
 
-  // 20:00 UTC on 12 Nov is 01:45 on 13 Nov in Kathmandu: BS 2083/07/28.
+  // 20:00 UTC on 12 Nov is 01:45 on 13 Nov in Kathmandu: BS 2083/07/27.
   it('takes the BS date from the tenant day, not the device day', () => {
     expect(tenantIsoDay('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13')
-    expect(formatDateDual('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13 (BS: 2083/07/28)')
-    expect(bsSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2083/07/28')
+    expect(formatDateDual('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13 (BS: 2083/07/27)')
+    expect(bsSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2083/07/27')
   })
 
   it('leaves a date-only value on its own day', () => {
     expect(tenantIsoDay('2026-11-12', pabson)).toBe('2026-11-12')
-    expect(formatDateDual('2026-11-12', pabson)).toBe('2026-11-12 (BS: 2083/07/27)')
+    expect(formatDateDual('2026-11-12', pabson)).toBe('2026-11-12 (BS: 2083/07/26)')
   })
 })
 
@@ -176,7 +176,7 @@ describe('a date outside the BS range is never shown as a BS date (FIN-AG.13)', 
     await initI18n().changeLanguage('en')
   })
 
-  it.each(['2083-07-23', '1900-01-01', '2034-04-15'])('%s shows the AD date and the marker', (iso) => {
+  it.each(['2083-07-23', '1900-01-01', '2034-04-14'])('%s shows the AD date and the marker', (iso) => {
     const shown = formatDateDual(iso, pabson)
     expect(shown).toBe(`${iso} (BS: outside the supported calendar range)`)
     expect(shown).not.toContain('2000/01/01')
@@ -184,6 +184,6 @@ describe('a date outside the BS range is never shown as a BS date (FIN-AG.13)', 
   })
 
   it('still converts the last supported day', () => {
-    expect(formatDateDual('2034-04-14', pabson)).toMatch(/^2034-04-14 \(BS: 2090\/\d{2}\/\d{2}\)$/)
+    expect(formatDateDual('2034-04-13', pabson)).toBe('2034-04-13 (BS: 2090/12/30)')
   })
 })

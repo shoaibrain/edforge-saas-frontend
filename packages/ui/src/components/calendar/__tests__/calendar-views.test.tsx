@@ -1,7 +1,7 @@
 /**
  * Week, Day, Year, the keyboard and the §10 edge cases (#717 CK-03b, CK-03c,
  * CK-03d keyboard, §10.2, §10.3). Mangsir 2083 is the N1/N2 fixture (today
- * Tuesday 16 Mangsir, 1 Dec 2026); Ashadh 2083/2084 have 32 days, Poush 2084
+ * Tuesday 15 Mangsir, 1 Dec 2026); Ashadh 2083/2084 have 32 days, Poush 2084
  * has 29.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -52,12 +52,12 @@ describe('WeekView (agenda style)', () => {
         today={TODAY}
         events={EVENTS}
         statuses={{ '2026-11-29': 'School day', '2026-12-05': 'Day off' }}
-        label="14 – 20 Mangsir 2083"
+        label="13 – 19 Mangsir 2083"
         onSelectDay={onSelectDay}
         onSelectEvent={vi.fn()}
       />,
     )
-    const week = screen.getByRole('region', { name: '14 – 20 Mangsir 2083' })
+    const week = screen.getByRole('region', { name: '13 – 19 Mangsir 2083' })
     const lane = within(week).getByRole('group', { name: 'All day' })
     expect(within(lane).getByRole('button', { name: /Exam · Unit test 3/ })).toHaveAttribute('data-variant', 'band')
     expect(within(lane).getByRole('button', { name: /Marks due · Unit test 3/ })).toBeInTheDocument()
@@ -66,14 +66,14 @@ describe('WeekView (agenda style)', () => {
 
     const header = week.querySelector('button[data-day="2026-12-01"]') as HTMLElement
     expect(header).toHaveAttribute('aria-current', 'date')
-    expect(header).toHaveTextContent('16')
+    expect(header).toHaveTextContent('15')
     expect(header).toHaveTextContent('Dec 1')
     expect(week.querySelector('button[data-day="2026-12-05"]')).toHaveTextContent('Sat · Day off')
 
-    const friday = within(week).getByRole('listitem', { name: 'Friday 19 Mangsir 2083' })
+    const friday = within(week).getByRole('listitem', { name: 'Friday 18 Mangsir 2083' })
     expect(within(friday).getByRole('button', { name: /1:15 · Parent–teacher meeting/ })).toHaveAttribute('data-variant', 'dot')
     expect(within(friday).queryByText('Classes end at 1:00')).toBeNull()
-    expect(within(week).getByRole('listitem', { name: 'Sunday 14 Mangsir 2083' })).toHaveTextContent('School day')
+    expect(within(week).getByRole('listitem', { name: 'Sunday 13 Mangsir 2083' })).toHaveTextContent('School day')
 
     fireEvent.click(header)
     expect(onSelectDay).toHaveBeenCalledWith('2026-12-01')
@@ -83,24 +83,24 @@ describe('WeekView (agenda style)', () => {
     const days = weekDays('2026-12-13')
     render(<WeekView days={days} today={TODAY} events={EVENTS} statuses={{ '2026-12-13': 'Closed: Bibah Panchami' }} compact onSelectEvent={vi.fn()} />)
     expect(screen.queryByRole('group', { name: 'All day' })).toBeNull()
-    const sunday = screen.getByRole('listitem', { name: 'Sunday 28 Mangsir 2083' })
+    const sunday = screen.getByRole('listitem', { name: 'Sunday 27 Mangsir 2083' })
     expect(within(sunday).getByRole('button', { name: /Bibah Panchami · closed/ })).toBeInTheDocument()
     expect(within(sunday).queryByText('Closed: Bibah Panchami')).toBeNull()
-    expect(screen.getByRole('listitem', { name: 'Monday 29 Mangsir 2083' })).toHaveTextContent('Nothing on this day')
+    expect(screen.getByRole('listitem', { name: 'Monday 28 Mangsir 2083' })).toHaveTextContent('Nothing on this day')
   })
 
-  it('crosses the BS year: the week of 1 Baisakh 2084 shows Chaitra and Baisakh days', () => {
+  it('crosses the BS year: the week of 1 Baishakh 2084 shows Chaitra and Baishakh days', () => {
     render(<WeekView days={weekDays('2027-04-15')} events={[]} compact />)
     const rows = screen.getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))
     expect(rows.some((r) => /Chaitra 2083$/.test(r!))).toBe(true)
-    expect(rows).toContain('Thursday 1 Baisakh 2084')
+    expect(rows).toContain('Wednesday 1 Baishakh 2084')
   })
 })
 
 describe('DayView', () => {
   it('shows the day, its status line, the all-day items, then timed ones in clock order', () => {
     render(<DayView day="2026-12-04" today={TODAY} events={EVENTS} status="School day 172 of 274" onSelectEvent={vi.fn()} />)
-    const day = screen.getByRole('region', { name: 'Friday 19 Mangsir 2083' })
+    const day = screen.getByRole('region', { name: 'Friday 18 Mangsir 2083' })
     expect(within(day).getByText('Dec 4, 2026')).toBeInTheDocument()
     expect(within(day).getByText('School day 172 of 274')).toBeInTheDocument()
     expect(within(within(day).getByRole('group', { name: 'All day' })).getByRole('button', { name: /Classes end at 1:00/ })).toBeInTheDocument()
@@ -123,10 +123,10 @@ describe('YearView', () => {
     const length = within(ashadh).getByText(/^32 days · starts \w{3}$/)
     expect(length).toHaveClass('font-bold')
     const poush = screen.getByRole('region', { name: 'Poush 2084' })
-    expect(within(poush).getByText('29 days · starts Fri')).toHaveClass('font-bold')
+    expect(within(poush).getByText('29 days · starts Thu')).toHaveClass('font-bold')
     expect(poush.querySelectorAll('[data-day]')).toHaveLength(29)
-    const baisakh = screen.getByRole('region', { name: 'Baisakh 2084' })
-    expect(within(baisakh).getByText(/^31 days · starts/)).not.toHaveClass('font-bold')
+    const baishakh = screen.getByRole('region', { name: 'Baishakh 2084' })
+    expect(within(baishakh).getByText(/^31 days · starts/)).not.toHaveClass('font-bold')
     expect(screen.getAllByRole('region')).toHaveLength(12)
   })
 
@@ -164,32 +164,33 @@ describe('YearView', () => {
 })
 
 describe('§10.2 in Month and the toolbar', () => {
-  it('labels the next month’s first day with its name: Poush 2084 ends on "1 Magh" (N10)', () => {
+  it('labels the next month’s first day with its name: Poush 2084 trails into "1 Magh" (N10)', () => {
     render(<MonthView year={2084} month={9} events={[]} />)
     const cells = screen.getAllByRole('gridcell')
-    const last = cells[cells.length - 1]
-    expect(last).toHaveTextContent('1Magh')
+    // 29 Poush 2084 is Thursday 13 Jan 2028: the last row trails 1 and 2 Magh.
+    expect(cells[cells.length - 2]).toHaveTextContent('1Magh')
+    expect(cells[cells.length - 1].querySelector('[data-bs]')).toHaveAttribute('data-bs', '2084-10-2')
     const inMonth = cells.filter((c) => (c.querySelector('[data-bs]') as HTMLElement).dataset.bs!.startsWith('2084-9-'))
     expect(inMonth).toHaveLength(29)
     expect(cells.length % 7).toBe(0)
   })
 
-  it('crosses Chaitra 2083 into Baisakh 2084 with the dimmed "1 Baisakh"', () => {
+  it('crosses Chaitra 2083 into Baishakh 2084 with the dimmed "1 Baishakh"', () => {
     render(<MonthView year={2083} month={12} events={[]} />)
     const next = screen.getAllByRole('gridcell').find((c) => c.querySelector('[data-bs="2084-1-1"]'))
-    expect(next).toHaveTextContent('1Baisakh')
+    expect(next).toHaveTextContent('1Baishakh')
   })
 
   it('states the AD span and the length when a month is not 30 or 31 days', () => {
     const props = { onToday: () => {}, onPrevious: () => {}, onNext: () => {}, view: 'month' as const, onViewChange: () => {} }
     const { rerender } = render(<CalendarToolbar {...props} month={{ year: 2084, month: 9 }} />)
-    expect(screen.getByText('Dec 17, 2027 – Jan 14, 2028 · 29 days')).toBeInTheDocument()
+    expect(screen.getByText('Dec 16, 2027 – Jan 13, 2028 · 29 days')).toBeInTheDocument()
     rerender(<CalendarToolbar {...props} month={{ year: 2083, month: 3 }} />)
     expect(screen.getByText(/^Jun 15 – Jul 16, 2026 · 32 days$/)).toBeInTheDocument()
     rerender(<CalendarToolbar {...props} month={{ year: 2084, month: 3 }} />)
     expect(screen.getByText(/ · 32 days$/)).toBeInTheDocument()
     rerender(<CalendarToolbar {...props} month={{ year: 2083, month: 8 }} term="Term 3" />)
-    expect(screen.getByText('Nov 16 – Dec 15, 2026 · Term 3')).toBeInTheDocument()
+    expect(screen.getByText('Nov 17 – Dec 15, 2026 · 29 days · Term 3')).toBeInTheDocument()
   })
 })
 

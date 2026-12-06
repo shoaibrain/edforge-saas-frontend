@@ -3,7 +3,7 @@
  * in a sheet, the total, and Next student. The marks stay in the sheet's draft
  * until the page's Save.
  */
-import { Button, Field, FormSection, Input, Sheet, StatusBadge } from '@edforge/ui'
+import { Button, Checkbox, Field, FormSection, Input, Sheet, StatusBadge } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { markRowState } from '../../../../lib/exams/marks'
 import type { MarkSheet } from './useMarkSheet'
@@ -24,6 +24,7 @@ export function MarkPartsSheet({ sheet, enrollmentId, name, hasNext, onNext, onC
   if (!paper || !mp || !parts) return null
   const edit = enrollmentId ? sheet.edits[enrollmentId] : undefined
   const row = enrollmentId ? markRowState(edit, mp) : null
+  const notTaking = row?.state === 'notTaking'
   return (
     <Sheet
       open={!!enrollmentId}
@@ -39,7 +40,8 @@ export function MarkPartsSheet({ sheet, enrollmentId, name, hasNext, onNext, onC
     >
       {enrollmentId && (
         <FormSection footer={row && row.total !== null ? p('total', { total: formatNumber(row.total), full: formatNumber(paper.maxMarks) }) : undefined}>
-          {parts.map((part, i) => {
+          <Checkbox label={p('notTakingPart')} checked={notTaking} disabled={!canType} onChange={(ev) => sheet.setNotTaking(enrollmentId, ev.target.checked)} />
+          {!notTaking && parts.map((part, i) => {
             const bad = row?.badParts.includes(part.code)
             return (
               <Field key={part.code} label={p('partLabel', { part: part.label ?? part.code, full: part.fullMarks })} error={bad ? p('upTo', { full: formatNumber(part.fullMarks) }) : undefined} readOnly={!canType}>
@@ -57,7 +59,7 @@ export function MarkPartsSheet({ sheet, enrollmentId, name, hasNext, onNext, onC
             )
           })}
           {row && row.state !== 'notMarked' && (
-            <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'} className="self-start">
+            <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'notTaking' ? 'info' : row.state === 'belowPart' ? 'warning' : 'danger'} className="self-start">
               {k(`state.${row.state === 'passed' ? 'passedParts' : row.state}`)}
             </StatusBadge>
           )}

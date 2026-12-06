@@ -78,7 +78,7 @@ export function bsYearOf(year: Pick<PlanYear, 'startDate' | 'endDate'>): number 
   return bsOf(mid)?.year ?? null
 }
 
-/** The year's months: Baisakh to Chaitra for a BS school, the AD months the year spans otherwise. */
+/** The year's months: Baishakh to Chaitra for a BS school, the AD months the year spans otherwise. */
 export function planMonths(calendar: PlanCalendar, year: Pick<PlanYear, 'startDate' | 'endDate'>): PlanMonth[] {
   if (calendar === 'bikram_sambat') {
     const y = bsYearOf(year)

@@ -130,9 +130,9 @@ export function ExamQuickLook({ ctx, exam, draftCards, readOnly, canDelete, staf
       </QuickLookBlock>
       <QuickLookBlock title={k('happened')}>
         {exam.updatedAt && exam.updatedAt !== exam.createdAt && (
-          <QuickLookLine label={k('changed')} sub={staffName(exam.updatedBy)} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{day(exam.updatedAt.slice(0, 10))}</span>} />
+          <QuickLookLine label={k('changed')} sub={staffName(exam.updatedBy)} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{day(exam.updatedAt)}</span>} />
         )}
-        <QuickLookLine label={k('created')} sub={staffName(exam.createdBy)} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{day(exam.createdAt.slice(0, 10))}</span>} />
+        <QuickLookLine label={k('created')} sub={staffName(exam.createdBy)} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{day(exam.createdAt)}</span>} />
       </QuickLookBlock>
     </QuickLookPanel>
   )

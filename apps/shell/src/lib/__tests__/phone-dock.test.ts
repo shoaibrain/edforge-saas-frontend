@@ -244,14 +244,20 @@ describe('deriveDock badges: one figure per module on both levels (§4.5, #777 Q
     expect(badges(dock('/home', 'principal', {}, { examsToPublish: 10 }, { allowed })).academics).toBe(10)
   })
 
-  it('Finance: accounts overdue more than 30 days has no source yet, so neither level shows draft invoices instead', () => {
+  it('Finance: accounts overdue more than 30 days leads; unknown (an older server), neither level shows draft invoices instead', () => {
     const counts = { invoicesToIssue: 213 }
     expect(level1(counts).finance).toBe(0)
     expect(Object.values(level2('/finance', counts)).every((n) => n === 0)).toBe(true)
-    // Once the count exists, Accounts leads, then drafts once nobody is overdue.
+    // With the count, Accounts leads, then drafts once nobody is overdue.
     expect(level2('/finance', { accountsOverdue30: 9, invoicesToIssue: 213 })).toMatchObject({ 'finance:accounts': 9, 'finance:invoices': 0 })
     expect(level2('/finance', { accountsOverdue30: 0, invoicesToIssue: 213 })).toMatchObject({ 'finance:accounts': 0, 'finance:invoices': 213 })
     expect(level1({ accountsOverdue30: 0, invoicesToIssue: 213 }).finance).toBe(213)
+    expect(level1({ accountsOverdue30: 280, invoicesToIssue: 213 }).finance).toBe(280)
+  })
+
+  it("the accountant's Accounts place carries the count on Level 1; unknown draws nothing", () => {
+    expect(badges(dock('/home', 'accountant', {}, { accountsOverdue30: 9 }))).toEqual({ home: 0, payments: 0, accounts: 9 })
+    expect(badges(dock('/home', 'accountant', {}, {}))).toEqual({ home: 0, payments: 0, accounts: 0 })
   })
 })
 

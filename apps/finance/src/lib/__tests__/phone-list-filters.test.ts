@@ -38,8 +38,17 @@ describe('Payments', () => {
 
   it('names a method on the rows with the same short word as its chip', () => {
     const chips = Object.fromEntries(filterSections(groups([...rows, pay('e', 'esewa', '2026-11-22')]))[0].options.map((o) => [o.value, o.label]))
-    expect(['cash', 'bank_transfer', 'cheque', 'esewa'].map((g) => phoneMethodLabel(t, g))).toEqual(['cash', 'bank', 'cheque', 'online'])
+    expect(['cash', 'bank_transfer', 'cheque', 'stripe'].map((g) => phoneMethodLabel(t, g))).toEqual(['cash', 'bank', 'cheque', 'online'])
     expect(phoneMethodLabel(t, 'bank_transfer')).toBe(chips.bank_transfer)
+    expect(chips.online).toBe('online')
+  })
+
+  it('FIT-6: a wallet recorded at the counter shows its own name on the row and is found under Online', () => {
+    const keyOf = (key: string) => key
+    expect(['esewa', 'khalti', 'fonepay', 'connectips'].map((g) => phoneMethodLabel(keyOf, g))).toEqual(['gateway.esewa', 'gateway.khalti', 'gateway.fonepay', 'gateway.connectips'])
+    const wallets = [pay('e', 'esewa', '2026-11-22'), pay('f', 'fonepay', '2026-11-22'), pay('k', 'khalti', '2026-11-21'), pay('i', 'connectips', '2026-11-21')]
+    const all = [...rows, ...wallets]
+    expect(run(all, groups(all), { method: ['online'] }).map((p) => p.id)).toEqual(['e', 'f', 'k', 'i'])
   })
 
   it('To check: twice, part refunded and voided, each offered when some payment has it or the link asks for it', () => {

@@ -148,7 +148,7 @@ describe('New agreement dates (ported from the old form)', () => {
   it('echoes each date in both calendars', async () => {
     await ready()
     typeDates('2026-11-08', '2027-04-13')
-    expect(screen.getByTestId('agreement-effectiveFrom-echo')).toHaveTextContent('"bs":"2083/07/23"')
+    expect(screen.getByTestId('agreement-effectiveFrom-echo')).toHaveTextContent('"bs":"2083/07/22"')
   })
 
   it.each([
@@ -169,7 +169,7 @@ describe('New agreement dates (ported from the old form)', () => {
     await ready()
     typeDates('2083-07-23', '2083-12-30')
     fireEvent.click(screen.getAllByRole('button', { name: /agreement\.form\.term\.useAd/ })[0])
-    expect((document.getElementById('new-agreement-effectiveFrom') as HTMLInputElement).value).toContain('2026-11-08')
+    expect((document.getElementById('new-agreement-effectiveFrom') as HTMLInputElement).value).toContain('2026-11-09')
   })
 
   it('a date beyond two years needs the acknowledgement, which is sent, and a changed date needs it again', async () => {

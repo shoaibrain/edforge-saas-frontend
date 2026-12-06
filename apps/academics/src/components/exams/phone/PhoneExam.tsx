@@ -4,6 +4,7 @@
  * still missing at or after the end date (there is no marks-due field, so
  * the end date stands in), marks by grade, and one action: enter the grade
  * furthest behind, or publish a closed exam's results (E3, a bottom sheet).
+ * Cards missing a remark or conduct ask "Publish anyway?" first (EXM-2).
  */
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto } from '@aibrains/shared-types'
@@ -13,6 +14,7 @@ import { useState } from 'react'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import { usePublishExam } from '../../../hooks/usePublishExam'
+import { IncompleteRemarksSheet } from '../detail/IncompleteRemarksSheet'
 import { useBackendPending } from '../../../lib/backend-pending'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import { daysFrom } from '../../../lib/exams/dates'
@@ -46,6 +48,7 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
   const publish = usePublishExam(exam)
   const { format, formatRange } = useSchoolDate()
   const [publishing, setPublishing] = useState(false)
+  const [askRemarks, setAskRemarks] = useState<number | null>(null)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.exam.${key}`, o)
 
   const grades = exam.gradeLevels ?? []
@@ -75,12 +78,22 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
   const canEnter = marking && ctx.perms.enterMarks && data.papers.length > 0
   const count = draftCards ?? 0
 
-  const publishNow = () => {
+  const publishNow = (acknowledgeIncompleteRemarks = false) => {
     if (exam.examType === 'final') {
       pending('publishFinal', ['POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'], { everyClick: true })
       return
     }
-    void publish.run().then((ok) => ok && setPublishing(false))
+    void publish.run({ acknowledgeIncompleteRemarks }).then((r) => {
+      if (r.missingRemarks !== undefined) {
+        setPublishing(false)
+        setAskRemarks(r.missingRemarks)
+        return
+      }
+      if (r.ok) {
+        setPublishing(false)
+        setAskRemarks(null)
+      }
+    })
   }
 
   const more = abilities.edit
@@ -153,7 +166,7 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
         presentation="sheet"
         open={publishing}
         title={t('examModule.confirm.closed_published.title')}
-        body={t('examModule.confirm.closed_published.body', { count: formatNumber(count) })}
+        body={t('examModule.confirm.closed_published.body', { count, value: formatNumber(count) })}
         checks={checkItems}
         checkStatusLabels={{ ok: t('examModule.checks.statusLabels.ok'), warn: t('examModule.checks.statusLabels.warn'), error: t('examModule.checks.statusLabels.error'), pending: t('examModule.checks.statusLabels.pending') }}
         confirmLabel={publish.failed ? t('examModule.confirm.closed_published.retry') : k('publishN', { count, value: formatNumber(count) })}
@@ -162,9 +175,21 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
         confirmDisabled={checks.blocked && exam.examType !== 'final'}
         progress={publish.running ? t('examModule.confirm.closed_published.progress', { done: publish.done, total: publish.total }) : undefined}
         error={publish.failed ? t('examModule.confirm.closed_published.partial', { done: publish.done, total: publish.total }) : undefined}
-        onConfirm={publishNow}
+        onConfirm={() => publishNow()}
         onCancel={() => {
           setPublishing(false)
+          publish.reset()
+        }}
+      />
+      <IncompleteRemarksSheet
+        presentation="sheet"
+        count={askRemarks}
+        busy={publish.running}
+        progress={publish.running ? t('examModule.confirm.closed_published.progress', { done: publish.done, total: publish.total }) : undefined}
+        error={publish.failed ? t('examModule.confirm.closed_published.partial', { done: publish.done, total: publish.total }) : undefined}
+        onConfirm={() => publishNow(true)}
+        onCancel={() => {
+          setAskRemarks(null)
           publish.reset()
         }}
       />

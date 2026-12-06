@@ -18,7 +18,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { receivedOf, type OverviewSearch } from '../../lib/finance'
+import { previousDuesOf, receivedOf, type OverviewSearch } from '../../lib/finance'
 import { TakePaymentLink } from '../../components/shared/TakePaymentLink'
 
 const CARD = 'rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5'
@@ -47,6 +47,8 @@ export function PhoneOverview() {
   const yearLabel = year ? labelOf(year) : ''
   const server = settingsReady ? yearSummary.data : undefined
   const owed = server ? yearMoneyOf(server) : null
+  // FIN-2: previous dues sit beside the invoices' Not due and Overdue, never added into them.
+  const previous = previousDuesOf(server)
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const drafts = server?.draftTotals?.count ?? 0
   const needsPending = !server && !yearSummary.isError && (!settingsReady || yearsQuery.isPending || (!!year?.name && yearSummary.isPending))
@@ -81,6 +83,11 @@ export function PhoneOverview() {
               <p className="m-0 mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
                 {owed.notDue > 0 && <span className="text-[rgb(var(--text-secondary))]">{k('notDue', { amount: formatShort(owed.notDue) })}</span>}
                 {owed.overdue > 0 && <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{k('overdue', { amount: formatShort(owed.overdue) })}</span>}
+              </p>
+            )}
+            {previous && (
+              <p className="m-0 mt-2 text-sm text-[rgb(var(--text-secondary))]">
+                {previous.accounts === undefined ? k('previousDuesAmount', { amount: formatShort(previous.amount) }) : k('previousDues', { amount: formatShort(previous.amount), count: previous.accounts })}
               </p>
             )}
             {server?.truncated && <p className="m-0 mt-2 text-sm text-[rgb(var(--text-tertiary))]">{t('overviewPage.truncated', vals({ year: yearLabel }))}</p>}

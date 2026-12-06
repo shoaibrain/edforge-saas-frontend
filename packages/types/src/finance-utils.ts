@@ -46,7 +46,7 @@ const GATEWAY_LABELS: Record<string, string> = {
   bank_transfer: "Bank transfer",
   esewa: "eSewa",
   khalti: "Khalti",
-  fonepay: "FonePay",
+  fonepay: "FonePay QR",
   connectips: "ConnectIPS",
   stripe: "Stripe",
 };

@@ -10,7 +10,8 @@ import { useTranslation } from '@edforge/i18n'
 import { Button, GroupedList, ListRow, MobilePageFrame, StickySaveBar } from '@edforge/ui'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { useShareReceipt } from '../../../lib/share-receipt'
-import type { ManualMethod, PayResult } from './useTakePayment'
+import { isWalletMethod, manualMethodLabel, type ManualMethod } from '../../../lib/finance'
+import type { PayResult } from './useTakePayment'
 
 export interface PaidSnapshot {
   name: string
@@ -67,7 +68,7 @@ export function PaymentDone({
           <Check className="h-7 w-7" />
         </span>
         <p className="m-0 text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(total)}</p>
-        <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{k(`received_${snapshot.method}`, { name: snapshot.name })}</p>
+        <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{isWalletMethod(snapshot.method) ? k('received_wallet', { name: snapshot.name, method: manualMethodLabel(t, snapshot.method) }) : k(`received_${snapshot.method}`, { name: snapshot.name })}</p>
         <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">
           {[numbers ? k('receipt', { number: numbers, count: result.recorded.length }) : '', dateLabel(snapshot.paidDate)].filter(Boolean).join(' · ')}
         </p>

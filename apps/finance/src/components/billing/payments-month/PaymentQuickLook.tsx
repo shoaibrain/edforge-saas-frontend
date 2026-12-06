@@ -5,7 +5,7 @@ import { PdfAction, QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@e
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { hasViewableReceipt } from '../../../lib/receipt-availability'
-import { completedRefunds, dayLabel, isVoided, paymentDay, paymentMethod, paymentMoment, type CalendarKind } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, paymentDay, paymentMethodLabel, paymentMoment, type CalendarKind } from '../../../lib/finance'
 import { timeOf } from './PaymentsList'
 import { METHOD_CHIP } from '../../shared/finance-status'
 import { canRefund, canVoid } from './usePaymentActions'
@@ -32,7 +32,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
   const k = (key: string, opts?: Record<string, unknown>) => t(`paymentsMonth.${key}`, opts)
   const download = useDownloadReceiptPdf()
   const pay = p.payment
-  const method = paymentMethod(pay.gateway)
+  const method = paymentMethodLabel(t, pay.gateway)
   const targets = readPaymentTargets(pay) ?? []
   const refunded = completedRefunds(pay)
   const day = paymentDay(pay, p.timeZone)
@@ -51,7 +51,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
           <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{p.money(pay.amount)}</b>
           <span className="text-xs text-[rgb(var(--text-secondary))]">{amountInWords(pay.amount, p.lang)}</span>
           <span className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-            <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', METHOD_CHIP)}>{k(`methods.${method}`)}</span>
+            <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', METHOD_CHIP)}>{method}</span>
             {k('quick.when', { date: dayLabel(day, p.calendar, p.lang), time: timeOf(paymentMoment(pay), p.timeZone) })}
           </span>
           <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{p.who}</span>

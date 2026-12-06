@@ -137,6 +137,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                 }}
                 ticked={p.included.size}
                 method={p.method}
+                methods={p.methods}
                 onMethod={p.setMethod}
                 reference={p.reference}
                 onReference={p.setReference}

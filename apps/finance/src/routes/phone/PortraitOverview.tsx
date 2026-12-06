@@ -4,23 +4,27 @@
  * - the search that finds a student to take a payment, as it worked before
  *   (F-1): it opens Student accounts on what was typed;
  * - two stat tiles, "Not due yet" and "Overdue" in danger ink: two figures,
- *   never one card (F-2);
+ *   never one card (F-2), each noted in accounts where the summary's aging
+ *   counts them exactly (`owedByAge`), otherwise in invoices;
  * - Needs you, one line each (`phoneNeedsYou`);
- * - "Collected today · amount" and the latest payments;
+ * - "Collected today · amount" and the latest payments, each with its grade
+ *   when the payment carries one ("Grade 6 · Cash · 10:12");
  * - the row that opens the account sheet, where fee structures and discount
  *   rules are set up.
  *
  * Reads: the school's years, the year's dashboard summary and today's
  * payments summary. Today reads the same two summaries under the same keys,
- * so after Today this page asks for nothing new. The summary counts invoices
- * by age, not accounts, so every count here says "invoices". A phone on its
+ * so after Today this page asks for nothing new. Needs you's lead row counts
+ * accounts more than 30 days late when the summary sends them
+ * (`overdueAccounts`), and opens Accounts; an older server counts invoices by
+ * age only, so the row then says "invoices" and opens Invoices. A phone on its
  * side keeps PhoneOverview. An accountant never lands here upright: their
  * Today is their overview, so the shell opens it for `/finance`
  * (`uprightPhoneRedirect`).
  */
 import type { ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Coins, FileText, Receipt } from 'lucide-react'
+import { CalendarClock, Coins, FileText, Receipt } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import {
@@ -46,11 +50,12 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { owedByAge, paymentDay, paymentMoment, receivedOf, type OverviewSearch } from '../../lib/finance'
+import { owedByAge, paymentDay, paymentMoment, previousDuesOf, receivedOf, type OverviewSearch, type OwedBucket } from '../../lib/finance'
 import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
 import { timeOf } from '../../components/billing/payments-month/PaymentsList'
+import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 
 /** The latest payments under "Collected today" (board F1). */
 const LATEST_PAYMENTS = 3
@@ -95,6 +100,8 @@ export function PortraitOverview() {
   const noYear = yearsQuery.isSuccess && years.length === 0
   const yearPending = !server && !yearSummary.isError && !noYear
   const owed = server ? owedByAge(server) : null
+  // FIN-2: previous dues sit beside the invoices' Not due and Overdue, never added into them.
+  const previous = previousDuesOf(server)
   const needs: PhoneNeed[] | null = server ? phoneNeedsYou(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const latest = server ? latestToday(server.recentPayments ?? [], today, timeZone) : []
@@ -109,6 +116,8 @@ export function PortraitOverview() {
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
 
   const invoices = (count: number) => (count > 0 ? k('invoices', { count }) : k('noInvoices'))
+  // Accounts where the server counts them exactly (`OwedBucket.accounts`), otherwise invoices.
+  const owedNote = (b: OwedBucket) => (b.accounts !== undefined && b.accounts > 0 ? k('accounts', { count: b.accounts }) : invoices(b.invoices))
   const retryCard = (text: string, retry: () => void): ReactNode => (
     <div role="alert" className={`${CARD} flex flex-col items-start gap-2 text-sm text-[rgb(var(--text-secondary))]`}>
       {text}
@@ -118,8 +127,13 @@ export function PortraitOverview() {
 
   const stats = owed ? (
     <div className="grid grid-cols-2 gap-3">
-      <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={invoices(owed.notDue.invoices)} />
-      <StatTile label={k('overdue')} figure={formatShort(owed.overdue.amount)} figureTone={owed.overdue.amount > 0 ? 'danger' : undefined} note={invoices(owed.overdue.invoices)} />
+      <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={owedNote(owed.notDue)} />
+      <StatTile label={k('overdue')} figure={formatShort(owed.overdue.amount)} figureTone={owed.overdue.amount > 0 ? 'danger' : undefined} note={owedNote(owed.overdue)} />
+      {previous && (
+        <p className="col-span-2 m-0 text-sm text-[rgb(var(--text-secondary))]">
+          {previous.accounts === undefined ? p('previousDuesAmount', { amount: formatShort(previous.amount) }) : p('previousDues', { amount: formatShort(previous.amount), count: previous.accounts })}
+        </p>
+      )}
     </div>
   ) : yearSummary.isError ? (
     retryCard(p('yearFailed'), () => void yearSummary.refetch())
@@ -134,6 +148,22 @@ export function PortraitOverview() {
   )
 
   const needRow = (need: PhoneNeed) => {
+    // Accounts more than 30 days late, or with an invoice due this week, open Accounts (board F1);
+    // it has no overdue or due-soon filter yet (edforge B18).
+    if (need.accounts) {
+      const late = need.id === 'late30'
+      return (
+        <ListRow
+          key={need.id}
+          title={k(late ? 'late30Accounts' : 'dueWeekAccounts', { count: need.count })}
+          icon={late ? Coins : CalendarClock}
+          iconTone={late ? 'red' : 'orange'}
+          truncate
+          href="/finance/accounts"
+          onPress={() => void navigate({ to: '/accounts' })}
+        />
+      )
+    }
     // Each row opens Invoices on the chip that lists the invoices it counts, in the same year.
     const status = need.id === 'late30' ? 'over30' : 'draft'
     const filters = encodeFilters({ status: [status] })
@@ -167,7 +197,8 @@ export function PortraitOverview() {
               key={pay.id}
               leading={who ? <RowInitials name={who} /> : <IconChip icon={Receipt} tone="teal" />}
               title={title}
-              meta={[phoneMethodLabel(t, pay.gateway), num(timeOf(paymentMoment({ paidAt: pay.paidAt ?? null, createdAt: pay.createdAt }), timeZone))].join(' · ')}
+              // The grade snapshotted on the payment (edforge#1612); older payments have none, so it is left out.
+              meta={[...(pay.gradeLevel ? [num(gradeLabelOf(pay.gradeLevel, t))] : []), phoneMethodLabel(t, pay.gateway), num(timeOf(paymentMoment({ paidAt: pay.paidAt ?? null, createdAt: pay.createdAt }), timeZone))].join(' · ')}
               trailing={formatWhole(pay.amount)}
               href={`/finance/payments/${pay.id}/receipt`}
               onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: pay.id } })}

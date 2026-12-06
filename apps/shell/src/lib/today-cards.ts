@@ -34,6 +34,15 @@ export function attendanceMode(schoolSetting: unknown, archetype: string | null 
   return getArchetypeAttendanceDefaults(archetype ?? undefined).mode
 }
 
+/**
+ * The mode the attendance overview says it counted the day under, when it
+ * says one; else the inferred one (`attendanceMode`). The server's is the
+ * school's resolved policy, so it wins.
+ */
+export function effectiveAttendanceMode(server: unknown, inferred: AttendancePolicy): AttendancePolicy {
+  return server === 'daily_presence' || server === 'per_section_granular' ? server : inferred
+}
+
 /** A classroom expected to take attendance today, as the attendance overview reports it. */
 export interface TodaySection {
   sectionId: string
@@ -171,9 +180,9 @@ export type DeckCard =
   | { id: 'yourDay'; classes: number; nextFree: string | null; lastEnd: string | null }
   | { id: 'yourStudents'; back: number }
   | { id: 'takePayment'; card: TakePaymentCard }
-  | { id: 'collected'; amount: number; payments: number }
-  | { id: 'overdue'; amount: number; invoices: number; over30: number }
-  | { id: 'dueWeek'; amount: number; invoices: number }
+  | { id: 'collected'; amount: number; payments: number; split?: CashBankSplit | null }
+  | { id: 'overdue'; amount: number; invoices: number; accountsOver30: number | null }
+  | { id: 'dueWeek'; amount: number; invoices: number; accounts: number }
 
 export type DeckId = DeckCard['id']
 
@@ -184,6 +193,35 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
   teacher: ['upNext', 'marks', 'yourDay', 'yourStudents'],
   accountant: ['takePayment', 'collected', 'overdue', 'dueWeek'],
 }
+
+/** Today's collection as cash and bank (every gateway but cash: bank transfer, cheque, wallets). */
+export interface CashBankSplit {
+  cash: number
+  bank: number
+}
+
+/**
+ * The cash and bank split of today's collection (T4 "Cash · bank"), from the
+ * dashboard summary's `cashToday`: today's money per gateway in the school's
+ * timezone. Null unless it is for `today` and its methods add up to the
+ * collected figure the card shows, so the line never disagrees with the total
+ * above it (the two come from different reads). Never the summary's
+ * `paymentsByGatewayAmount`: that covers the year, not today.
+ */
+export function cashBankSplit(
+  cashToday: { date: string; byMethod: Record<string, number> } | null | undefined,
+  today: string,
+  collected: number,
+): CashBankSplit | null {
+  if (!cashToday || cashToday.date !== today || !cashToday.byMethod) return null
+  const amounts = Object.entries(cashToday.byMethod).filter(([, amount]) => Number.isFinite(amount))
+  const total = amounts.reduce((sum, [, amount]) => sum + amount, 0)
+  if (Math.abs(total - collected) >= 0.01) return null
+  const cash = amounts.reduce((sum, [method, amount]) => (method === 'cash' ? sum + amount : sum), 0)
+  return { cash: roundCents(cash), bank: roundCents(total - cash) }
+}
+
+const roundCents = (n: number) => Math.round(n * 100) / 100
 
 /** What the cards are made from. `null` or absent: not known, so the card is left out. */
 export interface DeckInput {
@@ -203,10 +241,11 @@ export interface DeckInput {
   /** No source yet: students back today after an absence. */
   studentsBack?: number | null
   takePayment?: TakePaymentCard
-  collectedToday?: { amount: number; payments: number } | null
-  overdue?: { amount: number; invoices: number; over30: number } | null
-  /** No source yet: invoices falling due in the next seven days. */
-  dueThisWeek?: { amount: number; invoices: number } | null
+  collectedToday?: { amount: number; payments: number; split?: CashBankSplit | null } | null
+  /** The year's overdue money and invoices; `accountsOver30` is the server's account count, null when not sent. */
+  overdue?: { amount: number; invoices: number; accountsOver30: number | null } | null
+  /** Open invoices falling due in the school's next seven days, not yet overdue. */
+  dueThisWeek?: { amount: number; invoices: number; accounts: number } | null
 }
 
 const positive = (n: number | null | undefined): n is number => typeof n === 'number' && n > 0
@@ -291,7 +330,7 @@ export interface NeedsInput {
   /** A teacher's own classes still to mark today. */
   myClassesNotMarked?: Array<{ sectionId: string; name: string }> | null
   staffCantSignIn?: number | null
-  /** No source yet: the server counts overdue invoices, not accounts. */
+  /** Student accounts more than 30 days overdue (dashboard summary `overdueAccounts.over30`). */
   overdueAccounts?: number | null
   examResults?: number | null
   /** No source yet. */
@@ -335,11 +374,14 @@ export function examResultsReady(
   return { count: ready.length, exam: names.size === 1 ? ready[0].examName : null }
 }
 
-/** Overdue invoices and those more than 30 days overdue, from the year's aging buckets. */
-export function overdueInvoices(aging: ReadonlyArray<{ minDays: number; count: number }>): { invoices: number; over30: number } {
-  const overdue = aging.filter((b) => b.minDays >= 1)
-  return {
-    invoices: overdue.reduce((n, b) => n + b.count, 0),
-    over30: overdue.filter((b) => b.minDays > 30).reduce((n, b) => n + b.count, 0),
-  }
+/** The "Due this week" card's figures from the summary's `agingDueNext7Days`; null when not sent. */
+export function dueWeekOf(
+  due: { count: number; accountCount: number; amount: number } | null | undefined,
+): { amount: number; invoices: number; accounts: number } | null {
+  return due ? { amount: due.amount, invoices: due.count, accounts: due.accountCount } : null
+}
+
+/** Overdue invoices, from the year's aging buckets (`minDays` 1 and up). */
+export function overdueInvoices(aging: ReadonlyArray<{ minDays: number; count: number }>): number {
+  return aging.filter((b) => b.minDays >= 1).reduce((n, b) => n + b.count, 0)
 }

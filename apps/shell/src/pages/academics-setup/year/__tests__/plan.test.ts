@@ -20,7 +20,7 @@ import { calendarDates2083, ledger2083, PERIODS, TODAY, YEARS } from './fixtures
 const year2083 = { startDate: YEARS[0].startDate, endDate: YEARS[0].endDate }
 
 describe('planMonths', () => {
-  it('lists Baisakh to Chaitra 2083 with their real lengths, Ashadh at 32 days', () => {
+  it('lists Baishakh to Chaitra 2083 with their real lengths, Ashadh at 32 days', () => {
     const months = planMonths('bikram_sambat', year2083)
     expect(months.map((m) => m.key)).toEqual(Array.from({ length: 12 }, (_, i) => `2083-${String(i + 1).padStart(2, '0')}`))
     expect(months[2].length).toBe(32)
@@ -77,9 +77,9 @@ describe('the figures are the ledger’s', () => {
     const kartik = monthClosures(ledger, months[6], names)
     expect(kartik.named.map((g) => g.name)).toEqual(['Dashain', 'Tihar'])
     expect(kartik.other).toBe(0)
-    const baisakh = monthClosures(ledger, months[0], names)
-    expect(baisakh).toMatchObject({ days: 1, named: [], other: 1 })
-    expect(baisakh.groups.map((g) => g.name)).toEqual(['Buddha Jayanti'])
+    const baishakh = monthClosures(ledger, months[0], names)
+    expect(baishakh).toMatchObject({ days: 1, named: [], other: 1 })
+    expect(baishakh.groups.map((g) => g.name)).toEqual(['Buddha Jayanti'])
   })
 })
 

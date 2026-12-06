@@ -6,6 +6,7 @@
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { daysFrom, type Term } from '../exams/dates'
 import { mayHaveStopped } from '../exams/list-view'
+import { schoolPartOfDay, type PartOfDay } from '@edforge/date-utils'
 
 export type TodoKind = 'examEndsToday' | 'resultsFailed' | 'attendance' | 'publish' | 'atRisk'
 
@@ -53,12 +54,7 @@ export function weekOfTerm(term: Pick<Term, 'startDate'>, today: string): number
 }
 
 /** "morning" before noon, "afternoon" until 17:00, "evening" after, in the school's time zone. */
-export function partOfDay(timeZone: string | undefined, now: Date = new Date()): 'morning' | 'afternoon' | 'evening' {
-  let hour = now.getHours()
-  try {
-    hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone }).format(now)) % 24
-  } catch {
-    // keep the browser's hour
-  }
-  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
+export function partOfDay(timeZone: string | undefined, now: Date = new Date()): PartOfDay {
+  // The same buckets and clock as the Home greeting (#752 CAL-3): late night is "evening", not "morning".
+  return schoolPartOfDay(timeZone, now)
 }

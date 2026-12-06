@@ -19,7 +19,7 @@ describe('student list totals', () => {
     apiGet.mockResolvedValue({ items: [{ studentId: 'a' }], hasMore: true, lastEvaluatedKey: 'k1', total: 318 })
     const { result } = renderHook(() => useStudents({ schoolId: 'school-1', limit: 200 }), { wrapper })
     await waitFor(() => expect(result.current.data).toBeDefined())
-    expect(apiGet).toHaveBeenCalledWith('/academics/students', { schoolId: 'school-1', limit: 200, total: true })
+    expect(apiGet).toHaveBeenCalledWith('/academics/students', { schoolId: 'school-1', limit: 200, total: true }, { signal: expect.any(AbortSignal) })
     expect(getTotalFromPages(result.current.data)).toBe(318)
   })
 

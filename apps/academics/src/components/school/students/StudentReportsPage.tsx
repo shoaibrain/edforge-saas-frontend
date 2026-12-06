@@ -20,7 +20,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { longDate } from '../../../lib/school-date'
-import { useAcademicYears, useSchoolProfile } from '../../../hooks/useSchool'
+import { useAcademicYears, useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
 import { useMovements } from '../../../hooks/useEnrollments'
 import { getEveryGuardian } from '../../../services/academics.service'
 import {
@@ -37,7 +37,7 @@ import { censusCheck, classListCsv, daysBetween, directoryPhones, guardianContac
 import { MOVEMENTS_MAX_DAYS } from '../../../types/wave1'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
-import { useStudentsData } from './useStudentsData'
+import { useAllStudents, useStudentClassrooms } from './useStudentsData'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -68,7 +68,8 @@ export function StudentReportsPage() {
   const archetype = useTenantContext().archetype ?? null
   const perms = useResourcePermissions('students')
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
-  const data = useStudentsData(schoolId)
+  // NET-5 (#752): the roster only; the Students tab's rates, families and checks are not read here.
+  const data = useAllStudents(schoolId)
   const { data: profile } = useSchoolProfile(schoolId)
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(
@@ -268,9 +269,13 @@ function ReturnCard({
 }
 
 function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: string; yearStart?: string; calendarSystem: string; t: Translate }) {
-  const data = useStudentsData(schoolId)
+  const data = useAllStudents(schoolId)
   const [open, setOpen] = useState<'class' | 'contacts' | 'moves' | null>(null)
   const [by, setBy] = useState<'grade' | 'classroom'>('grade')
+  // Each classroom's roster is read only for a class list by classroom.
+  const { data: currentYear } = useCurrentAcademicYear(schoolId)
+  const byClassroom = open === 'class' && by === 'classroom'
+  const rooms = useStudentClassrooms(schoolId, currentYear?.yearId ?? null, byClassroom)
   const [from, setFrom] = useState(yearStart ?? data.today)
   const [to, setTo] = useState(data.today)
   useEffect(() => {
@@ -284,7 +289,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
 
   const makeClassList = () =>
     downloadCsv(
-      classListCsv(data.students, by, data.classroomsOf, {
+      classListCsv(data.students, by, rooms.classroomsOf, {
         headers: [t(by === 'grade' ? 'school.students.csv.grade' : 'school.students.report.classroom'), t('school.students.import.col.student'), t('school.students.report.studentId'), t('school.students.import.field.gender'), t('school.students.csv.grade')],
         grade,
         gender: (g) => (g ? t(`school.students.gender.${g}`) : ''),
@@ -370,7 +375,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.class.title')}>
           <Select value={by} onChange={(v) => v && setBy(v as 'grade' | 'classroom')} aria-label={t('school.students.report.groupBy')} className="w-48" options={[{ value: 'grade', label: t('school.students.report.byGrade') }, { value: 'classroom', label: t('school.students.report.byClassroom') }]} />
           <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.class.count', { count: data.students.filter((s) => s.status === 'active' || s.status === 'suspended').length })}</span>
-          <Button onClick={makeClassList} disabled={data.loading.roster}>
+          <Button onClick={makeClassList} disabled={data.loading || (byClassroom && rooms.loading)}>
             <Download className="h-4 w-4" aria-hidden="true" />
             {t('school.students.report.downloadList')}
           </Button>
@@ -382,7 +387,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
             {t('school.students.report.contacts.note')}
             {contacts.note && <span className="text-xs text-[rgb(var(--text-tertiary))]">{contacts.note}</span>}
           </span>
-          <Button onClick={() => void makeContacts()} disabled={data.loading.roster} isLoading={contacts.building}>
+          <Button onClick={() => void makeContacts()} disabled={data.loading} isLoading={contacts.building}>
             <Download className="h-4 w-4" aria-hidden="true" />
             {t('school.students.report.downloadList')}
           </Button>

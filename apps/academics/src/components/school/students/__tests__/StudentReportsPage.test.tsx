@@ -35,6 +35,7 @@ vi.mock('../../../reports/government-reports.helpers', () => ({ triggerBrowserDo
 vi.mock('../../../../hooks/useSchool', () => ({
   useSchoolProfile: () => ({ data: { emisSchoolCode: '123456789' } }),
   useAcademicYears: () => ({ data: [{ yearId: 'y83', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
+  useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083', isCurrent: true } }),
 }))
 let moves: { items: unknown[]; counts: { entries: number; exits: number } | null; isLoading: boolean; error: unknown } = { items: [], counts: null, isLoading: false, error: null }
 const movementsAsked = vi.fn()
@@ -52,24 +53,28 @@ vi.mock('../../../../hooks/useReportingSnapshots', () => ({
   useReportingSnapshotDownload: () => ({ mutateAsync: getDownload, isPending: false }),
   useTransitionReportingSnapshot: () => ({ mutate: transition, isPending: false }),
 }))
+const classroomsAsked = vi.fn()
 vi.mock('../useStudentsData', () => ({
-  useStudentsData: () => ({
+  useStudentClassrooms: (...a: unknown[]) => {
+    classroomsAsked(...a)
+    return { sections: [], classroomsOf: new Map(), classrooms: null, loading: false }
+  },
+  useAllStudents: () => ({
     today: '2026-11-18',
     students: [
       { studentId: '1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', status: 'active', studentNumber: 'S-1', gender: 'female', guardians: [{ guardianId: 'g1', firstName: 'Dil', lastName: 'Rai', relationship: 'mother', hasPhone: true }, { guardianId: 'g2', firstName: 'Om', lastName: 'Rai', relationship: 'father', hasPhone: false }] },
       { studentId: '2', firstName: 'Zz', lastName: 'Costredesign', currentGradeLevel: '2', status: 'active', studentNumber: 'S-2' },
       { studentId: '3', firstName: 'Kiran', lastName: 'Lama', currentGradeLevel: '5', status: 'pending' },
     ],
-    families: [],
-    classroomsOf: new Map(),
-    loading: { roster: false },
+    total: 3,
+    loading: false,
   }),
 }))
 
 beforeEach(() => {
   archetype = 'PABSON'
   snapshots = []
-  for (const m of [create, preflight, getDownload, transition, download, apiGet, movementsAsked]) m.mockReset()
+  for (const m of [create, preflight, getDownload, transition, download, apiGet, movementsAsked, classroomsAsked]) m.mockReset()
   moves = { items: [], counts: null, isLoading: false, error: null }
   create.mockResolvedValue({ snapshotId: 'new' })
 })
@@ -119,6 +124,16 @@ describe('StudentReportsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Make lists' }))
     await user.click(within(screen.getByRole('region', { name: 'Class lists' })).getByRole('button', { name: 'Download' }))
     expect(download.mock.calls[0][0].split('\n')).toEqual(['Grade,Student,Student ID,Gender,Grade', 'Grade 2,Zz Costredesign,S-2,,Grade 2', 'Grade 10,Asha Rai,S-1,Girl,Grade 10'])
+  })
+
+  it('reads no classroom rosters until a class list by classroom is asked for (NET-5)', async () => {
+    archetype = 'GENERIC'
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    expect(classroomsAsked).toHaveBeenCalled()
+    expect(classroomsAsked.mock.calls.every((c) => c[2] === false)).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Make lists' }))
+    expect(classroomsAsked.mock.calls.every((c) => c[2] === false)).toBe(true)
   })
 
   it("fills each guardian's phone from the guardian directory, by that guardian's own row, and says who has none", async () => {

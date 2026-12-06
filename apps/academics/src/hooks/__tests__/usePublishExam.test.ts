@@ -4,7 +4,7 @@ import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-ty
 import { publishRefusal, runPublish, type PublishDeps } from '../usePublishExam'
 
 const exam = { examId: 'e', schoolId: 's', status: 'closed', resultGenerationStatus: 'generated', examType: 'terminal' } as ExamResponseDto
-const card = (id: string, status = 'draft') => ({ cardId: id, enrollmentId: `en-${id}`, status }) as ResultCardResponseDto
+const card = (id: string, status = 'draft', o: Partial<ResultCardResponseDto> = {}) => ({ cardId: id, enrollmentId: `en-${id}`, status, classTeacherRemark: 'Works steadily.', conduct: 'Good', ...o }) as ResultCardResponseDto
 const conflict = () => new AxiosError('x', 'ERR', undefined, undefined, { status: 409, data: {} } as AxiosResponse)
 
 function deps(cards: ResultCardResponseDto[], fail?: string): PublishDeps & { order: string[] } {
@@ -44,5 +44,34 @@ describe('runPublish', () => {
     const d = deps([card('a')])
     expect((await runPublish({ ...exam, examType: 'final' }, d, () => {})).ok).toBe(false)
     expect(d.readCards).not.toHaveBeenCalled()
+  })
+})
+
+describe('runPublish: cards missing a remark or conduct (EXM-2)', () => {
+  const incomplete = (n: number) =>
+    new AxiosError('x', 'ERR', undefined, undefined, { status: 409, data: { statusCode: 409, code: 'EXAM_PUBLISH_INCOMPLETE_REMARKS', message: 'x', missingRemarksCount: n } } as AxiosResponse)
+
+  it('stops before publishing any card and returns how many cards lack a remark or conduct', async () => {
+    const d = deps([card('a', 'draft', { classTeacherRemark: '' }), card('b', 'draft', { conduct: null }), card('c')])
+    const r = await runPublish(exam, d, () => {})
+    expect(r).toEqual({ ok: false, done: 0, total: 3, missingRemarks: 2 })
+    expect(d.publishCard).not.toHaveBeenCalled()
+    expect(d.publishExam).not.toHaveBeenCalled()
+  })
+
+  it('publishes with acknowledgeIncompleteRemarks once acknowledged', async () => {
+    const d = deps([card('a', 'draft', { classTeacherRemark: '  ' }), card('b')])
+    const r = await runPublish(exam, d, () => {}, { acknowledgeIncompleteRemarks: true })
+    expect(r).toEqual({ ok: true, done: 2, total: 2 })
+    expect(d.publishExam).toHaveBeenCalledWith('e', 's', { acknowledgeIncompleteRemarks: true })
+  })
+
+  it("reads the server's 409 count on the exam step and asks instead of failing", async () => {
+    const d = deps([card('a')])
+    d.publishExam = vi.fn(async () => { throw incomplete(12) })
+    expect(await runPublish(exam, d, () => {})).toEqual({ ok: false, done: 1, total: 1, missingRemarks: 12 })
+    const again = deps([card('a', 'published')])
+    again.publishExam = vi.fn(async () => { throw incomplete(12) })
+    await expect(runPublish(exam, again, () => {}, { acknowledgeIncompleteRemarks: true })).rejects.toBeInstanceOf(AxiosError)
   })
 })

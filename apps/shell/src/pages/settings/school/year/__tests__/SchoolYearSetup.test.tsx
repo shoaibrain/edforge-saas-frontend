@@ -150,7 +150,7 @@ vi.mock('@edforge/date-utils', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   adToBS: () => '2083/01/01',
   BS_MONTH_NAMES_EN: [
-    'Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin',
+    'Baishakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin',
     'Kartik','Mangsir','Poush','Magh','Falgun','Chaitra',
   ],
 }))
@@ -261,13 +261,32 @@ afterEach(() => {
 describe('School year steps — year dates', () => {
   it('shows a Bikram Sambat school its years in BS with the Gregorian range second', () => {
     const { getByText } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat')
-    expect(getByText('1 Baishakh 2083 – 29 Chaitra 2083')).toBeTruthy()
+    expect(getByText('1 Baishakh 2083 – 30 Chaitra 2083')).toBeTruthy()
     expect(getByText('· Apr 14, 2026 – Apr 13, 2027')).toBeTruthy()
   })
 
   it('shows a Gregorian school its years in AD only', () => {
     const { getByText } = renderTab([ay()])
     expect(getByText('Aug 15, 2026 – Jun 15, 2027')).toBeTruthy()
+  })
+})
+
+describe('School year steps — calendar generator (#752 CAL-8)', () => {
+  const originalTz = process.env.TZ
+  afterEach(() => {
+    process.env.TZ = originalTz
+  })
+
+  it.each(['America/Chicago', 'Asia/Kathmandu'])('previews and confirms the year as Apr 14 – Apr 13 with the browser in %s', (zone) => {
+    process.env.TZ = zone
+    const { getAllByRole, getAllByText } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13', status: 'planned' })], 'gregorian', 'holidays')
+    fireEvent.click(getAllByRole('button', { name: 'Generate Calendar' })[0])
+    expect(getAllByText('Apr 14, 2026')).toHaveLength(1)
+    expect(getAllByText('Apr 13, 2027')).toHaveLength(1)
+    const buttons = getAllByRole('button', { name: 'Generate Calendar' })
+    fireEvent.click(buttons[buttons.length - 1])
+    expect(getAllByText('Apr 14, 2026')).toHaveLength(2)
+    expect(getAllByText('Apr 13, 2027')).toHaveLength(2)
   })
 })
 

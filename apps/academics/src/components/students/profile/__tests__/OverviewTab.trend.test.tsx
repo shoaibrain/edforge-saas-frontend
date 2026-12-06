@@ -35,8 +35,9 @@ vi.mock('../../../school/gradebook/useStudentRates', () => ({ useStudentTrends: 
 vi.mock('../../../../hooks/useAttendance', () => ({
   useStudentAttendance: () => ({
     data: [
-      { date: '2026-11-16', status: 'absent' },
-      { date: '2026-11-13', status: 'present' },
+      // 28 Kartik and 1 Mangsir 2083 (Mangsir starts 17 Nov 2026).
+      { date: '2026-11-17', status: 'absent' },
+      { date: '2026-11-14', status: 'present' },
     ],
     isLoading: false,
     error: null,
@@ -80,7 +81,7 @@ describe('Student Overview, attendance trend', () => {
     school('gregorian')
     render(<OverviewTab student={student} />)
     const axis = within(screen.getByRole('list', { name: 'axis' })).getAllByRole('listitem').map((li) => li.textContent)
-    expect(axis).toEqual(['Nov 13', 'Nov 16'])
-    expect(screen.getByTitle('Nov 13: present')).toBeInTheDocument()
+    expect(axis).toEqual(['Nov 14', 'Nov 17'])
+    expect(screen.getByTitle('Nov 14: present')).toBeInTheDocument()
   })
 })

@@ -66,7 +66,7 @@ export interface ClassroomGlance {
   taken: boolean | null
   /** Today's marks could not be read: the row stops waiting and shows what is known. */
   attendanceFailed: boolean
-  /** Students marked present today, once today's marks are in. */
+  /** Students marked present today, once today's marks are in, or from the class list's overview before. */
   presentToday: number | undefined
   /** Undefined while the school's periods load. */
   period: PeriodToday | undefined
@@ -84,13 +84,17 @@ export interface ClassroomGlance {
 
 type CachedOverview = readonly [readonly unknown[], AttendanceOverviewResponse | undefined]
 
-/** Today's marked count from the attendance overview the class list already read, if it did. */
-export function seededRecorded(overviews: readonly CachedOverview[], today: string, sectionId: string): number | undefined {
+/**
+ * Today's marked count, and who attended when the server counts them
+ * (`presentCount`), from the attendance overview the class list already
+ * read, if it did.
+ */
+export function seededDay(overviews: readonly CachedOverview[], today: string, sectionId: string): { recorded: number; present?: number } | undefined {
   for (const [key, data] of overviews) {
     // attendanceKeys.overview(schoolId, yearId, date): the date is the key's last part.
     if (key[key.length - 1] !== today || !data) continue
     const row = data.sectionCompletion?.sections?.find((s) => s.sectionId === sectionId)
-    if (row) return row.recordedCount
+    if (row) return { recorded: row.recordedCount, ...(row.presentCount !== undefined && { present: row.presentCount }) }
   }
   return undefined
 }
@@ -114,7 +118,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   // Today.
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: today, enabled: on })
   const seed = useMemo(
-    () => seededRecorded(client.getQueriesData<AttendanceOverviewResponse>({ queryKey: [...attendanceKeys.all, 'overview', schoolId] }), today, sectionId),
+    () => seededDay(client.getQueriesData<AttendanceOverviewResponse>({ queryKey: [...attendanceKeys.all, 'overview', schoolId] }), today, sectionId),
     [client, schoolId, today, sectionId],
   )
   const periods = useSchoolClassPeriods(schoolId, on)
@@ -163,9 +167,10 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
-    taken: takenToday(marked, seed),
+    taken: takenToday(marked, seed?.recorded),
     attendanceFailed: records.isError,
-    presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : undefined,
+    // The classroom's own marks once read; until then (or when they fail) the overview's count, when it has one.
+    presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : seed && seed.recorded > 0 ? seed.present : undefined,
     period: periods.isSuccess && !schoolDays.isLoading ? periodToday(meetings, periods.data?.items ?? [], dayIdOf(today)) : periods.isError ? { kind: 'unset' } : undefined,
     topic: classwork.isSuccess ? currentTopic(classwork.data) : classwork.isError ? null : undefined,
     timetable: schoolDays.isLoading ? undefined : timetableOf(meetings),

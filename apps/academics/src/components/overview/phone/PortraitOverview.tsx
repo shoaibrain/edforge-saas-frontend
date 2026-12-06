@@ -95,7 +95,12 @@ export function PortraitOverview() {
   // A failed read is not an empty school: a dash, never 0.
   const classesFigure = classes.error ? unknown : classes.loading ? <Pending /> : n(classes.sections.length)
   const curriculumFigure = curriculum ? n(curriculum.courses) : courses.isError ? unknown : <Pending />
-  const notMarked = classes.dayKnown ? classesByDay(classes.sections).notMarked.length : null
+  // As on Today: a once-a-day school counts its register classrooms, and with none marked the
+  // figure is not known, so there is no note (#779 QA). The Classes list keeps every row.
+  const registerIds = classes.mode === 'daily_presence' ? new Set(classes.rows.filter((r) => r.register).map((r) => r.id)) : null
+  const notMarked = !classes.dayKnown || registerIds?.size === 0
+    ? null
+    : classesByDay(classes.sections).notMarked.filter((s) => !registerIds || s.classroomIds.some((id) => registerIds.has(id))).length
   const classesNote: { note?: ReactNode; tone?: 'warning' } =
     classes.error || notMarked === null || !classes.schoolDay || classes.sections.length === 0
       ? {}
