@@ -68,7 +68,10 @@ test.describe('Take attendance on a phone', () => {
   })
 
   test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem('edforge-language', 'ne'))
+    await page.addInitScript(() => {
+      window.localStorage.setItem('edforge-language-choice', 'ne')
+      window.localStorage.setItem('edforge-language', 'ne')
+    })
     await mockRollCall(page)
     await page.goto(URL)
     const row = page.getByRole('radiogroup', { name: 'Aarav Sharma को हाजिरी' })
