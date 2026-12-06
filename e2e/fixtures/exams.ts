@@ -11,6 +11,7 @@
  */
 import type { Page, Route } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID } = E2E_TENANT
 
@@ -18,9 +19,9 @@ function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
 }
 
-const DAY = 86_400_000
+/** A day relative to the run on the school's calendar (school-day.ts), so "ends today" is the page's today. */
 export function isoDay(offsetDays = 0): string {
-  return new Date(Date.now() + offsetDays * DAY).toISOString().split('T')[0]!
+  return schoolDay(offsetDays)
 }
 
 export const EXAM_IDS = {

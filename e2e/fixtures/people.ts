@@ -22,6 +22,7 @@
 
 import type { Page } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, tenantId: TENANT_ID, schoolName: SCHOOL_NAME } = E2E_TENANT
 
@@ -62,14 +63,8 @@ export function staff(overrides: Record<string, unknown> = {}): Record<string, u
  * a principal, and a support-staff member (with no user account) so the KPI
  * tiles + role/system-access badges all have something to render.
  */
-const DAY = 86_400_000
-/**
- * A day relative to the run (YYYY-MM-DD) in the school's time zone, so "today" in the mocks is the
- * page's today: the app reads the school's day (useSchoolDate) in the workspace zone the shell mock
- * serves (network.ts, Asia/Kathmandu, UTC+5:45). A UTC day is yesterday there from 18:15 UTC.
- */
-const SCHOOL_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu', year: 'numeric', month: '2-digit', day: '2-digit' })
-export const dayFrom = (offset: number) => SCHOOL_DAY.format(new Date(Date.now() + offset * DAY))
+/** A day relative to the run on the school's calendar (school-day.ts), so "today" in the mocks is the page's today. */
+export const dayFrom = (offset: number) => schoolDay(offset)
 
 /**
  * Deterministic roster for a PABSON school: working teachers, one on sick
