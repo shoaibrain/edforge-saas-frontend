@@ -20,6 +20,7 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { perBill } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { optionalFeeChoices } from './optional-fees'
 
 type Picking = { kind: 'add' } | { kind: 'change'; fromFeeId: string }
 type Confirming = { kind: 'add'; feeId: string } | { kind: 'change'; feeId: string; fromFeeId: string } | { kind: 'end'; feeId: string }
@@ -44,13 +45,10 @@ export function PhoneOptionalFees({ schoolId, studentId, money }: { schoolId: st
 
   const byId = new Map(fees.map((f) => [f.id, f]))
   const assignedIds = new Set(assigned.map((a) => a.feeStructureId))
-  const optIn = fees.filter((f) => f.isActive && f.assignmentMode === 'opt_in')
   const nameOf = (feeId: string) => byId.get(feeId)?.name ?? kOld('unknownFee')
   const priceOf = (f: FeeStructure) => `${money(perBill(f))}${k(`per.${f.frequency}`)}`
   const choices = (p: Picking) =>
-    optIn
-      .filter((f) => !assignedIds.has(f.id) && (p.kind === 'add' || f.feeType === byId.get(p.fromFeeId)?.feeType))
-      .map((f) => ({ value: f.id, label: f.name, description: priceOf(f) }))
+    optionalFeeChoices(fees, assignedIds, today, p.kind === 'change' ? p.fromFeeId : undefined).map((f) => ({ value: f.id, label: f.name, description: priceOf(f) }))
 
   if (query.isLoading || (!canEdit && assigned.length === 0)) return null
 

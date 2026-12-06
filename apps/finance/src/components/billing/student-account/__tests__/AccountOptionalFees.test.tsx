@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   bulk: vi.fn(),
   end: vi.fn(),
   items: [] as unknown[],
+  fees: [] as unknown[],
   canEdit: true,
 }))
 
@@ -15,7 +16,7 @@ const fee = (id: string, name: string, amount: number) => ({ id, name, amount, t
 
 vi.mock('@edforge/finance-services', () => ({
   useStudentFeeAssignments: () => ({ data: h.items, isLoading: false, isError: false }),
-  useFeeStructures: () => ({ data: [fee('bus-a', 'Bus · Route A', 1500), fee('bus-b', 'Bus · Route B', 1800)] }),
+  useFeeStructures: () => ({ data: h.fees }),
   useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: h.end, isPending: false }),
 }))
@@ -35,6 +36,7 @@ beforeEach(() => {
   h.bulk.mockReset().mockResolvedValue({ action: 'assign', changed: ['stu-1'], unchanged: [], failed: [] })
   h.end.mockReset().mockResolvedValue({})
   h.items = [{ feeStructureId: 'bus-a', studentId: 'stu-1', effectiveFrom: '2026-10-01', status: 'active' }]
+  h.fees = [fee('bus-a', 'Bus · Route A', 1500), fee('bus-b', 'Bus · Route B', 1800)]
   h.canEdit = true
 })
 afterEach(cleanup)
@@ -65,6 +67,14 @@ describe('AccountOptionalFees', () => {
     expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' })
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus-b', dto: { studentIds: ['stu-1'], action: 'assign', effectiveFrom: '2026-11-29' } })
     expect(h.end.mock.invocationCallOrder[0]).toBeLessThan(h.bulk.mock.invocationCallOrder[0])
+  })
+
+  it('offers no Add when the only other fee is a copy of the one assigned (S3-14)', () => {
+    h.fees = [fee('bus-a', 'Bus · Route A', 1500), fee('bus-a-copy', 'Bus · Route A', 1500)]
+    render1()
+    expect(screen.getByText(/Bus · Route A · NPR 1500/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'studentAccount.aside.optionalFees.add' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'studentAccount.aside.optionalFees.change' })).toBeNull()
   })
 
   it('offers no write controls without billing edit', () => {
