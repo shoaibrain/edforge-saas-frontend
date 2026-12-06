@@ -133,7 +133,7 @@ export function useSaveMarks(examId: string, schoolId: string) {
         }
         const outcomes = await mapLimit(patches, 4, async (p) => {
           try {
-            await updateExamScore(examId, p.scoreId, markPatchBody(p))
+            await updateExamScore(examId, schoolId, p.scoreId, markPatchBody(p))
             return true
           } catch {
             return false
@@ -189,10 +189,10 @@ export interface UpdateExamScoreVars {
   data: UpdateExamScoreDto
 }
 
-export function useUpdateExamScore(examId: string) {
+export function useUpdateExamScore(examId: string, schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation<ExamScoreResponseDto, Error, UpdateExamScoreVars>({
-    mutationFn: ({ scoreId, data }) => updateExamScore(examId, scoreId, data),
+    mutationFn: ({ scoreId, data }) => updateExamScore(examId, schoolId, scoreId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
     },

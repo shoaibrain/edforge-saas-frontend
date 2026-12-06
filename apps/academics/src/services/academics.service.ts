@@ -2783,14 +2783,18 @@ export async function createBulkExamScores(
 
 /**
  * Update a single score (while status === 'entered').
- * PATCH /academics/exams/{examId}/scores/{scoreId}
+ * PATCH /academics/exams/{examId}/scores/{scoreId}?schoolId=…
  */
 export async function updateExamScore(
   examId: string,
+  schoolId: string,
   scoreId: string,
   data: UpdateExamScoreDto,
 ): Promise<ExamScoreResponseDto> {
-  return apiPatch<ExamScoreResponseDto>(`/academics/exams/${examId}/scores/${scoreId}`, data)
+  return apiPatch<ExamScoreResponseDto>(
+    `/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`,
+    data,
+  )
 }
 
 // ============================================================================
