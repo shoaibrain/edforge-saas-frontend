@@ -48,7 +48,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/students/reports
 /academics/teachers
 /academics/timetables  → /academics/classrooms
-/analytics/$
+/analytics/$  → /home
 /auth/callback
 /calendar
 /contact

@@ -10,7 +10,8 @@ test.describe('Legacy URLs (S2-01)', () => {
   for (const entry of LEGACY_REDIRECTS) {
     const query = new URLSearchParams({ ...(entry.when ?? {}), ...(entry.keepSearch ? { keep: '1' } : {}) })
     // A `$sectionId` segment is opened with a sample id and must arrive in the target.
-    const fill = (path: string) => path.replace(/\$[A-Za-z_]\w*/g, 'sec-legacy')
+    // A last bare `$` (a deleted area) is opened two levels deep.
+    const fill = (path: string) => path.replace(/\/\$$/, '/old/page').replace(/\$[A-Za-z_]\w*/g, 'sec-legacy')
     const from = `${fill(entry.from)}${query.size ? `?${query}` : ''}`
     test(`${from} lands on ${fill(entry.to)} @smoke`, async ({ page }) => {
       await page.goto(from)

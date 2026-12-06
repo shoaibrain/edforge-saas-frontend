@@ -140,24 +140,6 @@ const PeopleModule = React.lazy(() =>
   Promise.all([loadModuleWithRetry('people'), loadNamespaces('people')]).then(([module]) => module),
 )
 
-// Analytics is PARKED (adoption dashboard fails with a backend 403). The route
-// renders this placeholder instead of loading the module.
-// See docs/deferred/parked-mfes.md for the un-park checklist.
-function AnalyticsParked() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <div className="max-w-sm rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-8 text-center">
-        <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-          Analytics is coming soon
-        </h2>
-        <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">
-          The analytics dashboard is being finalized and is temporarily unavailable.
-        </p>
-      </div>
-    </div>
-  )
-}
-
 // ============================================================================
 // THEME SYNC COMPONENT
 // ============================================================================
@@ -862,12 +844,6 @@ const peopleRoute = createRoute({
   ),
 })
 
-const analyticsRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/analytics/$',
-  component: AnalyticsParked,
-})
-
 
 // ============================================================================
 // PORTAL ERROR COMPONENT
@@ -1100,7 +1076,6 @@ const routeTree = rootRoute.addChildren([
     peopleAccessRoute,
     peopleRolesRoute,
     peopleRoute,
-    analyticsRoute,
     paymentCallbackRoute,
     studentPortalRoute.addChildren([
       studentPortalIndexRoute,

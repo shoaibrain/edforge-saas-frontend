@@ -49,8 +49,6 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   'academics-home': 'overview',
   'finance-home': 'overview',
   'people-home': 'overview',
-  'analytics-overview': 'overview',
-  'analytics-dashboard': 'overview',
   // people-shaped sub-items (UsersRound)
   students: 'people',
   'staff-directory': 'people',

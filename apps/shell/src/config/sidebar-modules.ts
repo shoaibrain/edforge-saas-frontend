@@ -34,7 +34,6 @@ import {
   Baby,
   Bug,
   Paintbrush,
-  BarChart3,
   History,
   CircleUser,
   SlidersHorizontal,
@@ -130,7 +129,6 @@ export type SidebarModule =
   | 'academics'
   | 'finance'
   | 'people'
-  | 'analytics'
   | 'parent-portal'
   | 'student-portal'
   | 'schools'
@@ -674,38 +672,6 @@ const peopleModule: ModuleConfig = {
 }
 
 // ============================================================================
-// ANALYTICS MODULE - Tenant adoption insights, dashboards, exports
-// ============================================================================
-
-const analyticsModule: ModuleConfig = {
-  id: 'analytics',
-  title: 'Analytics',
-  icon: BarChart3,
-  backTo: { path: '/home', label: 'Back to Home' },
-  groups: [
-    {
-      id: 'main',
-      items: [
-        {
-          id: 'analytics-overview',
-          label: 'Overview',
-          icon: GalleryVerticalEnd,
-          href: '/analytics',
-          permission: { action: 'view', resource: 'analytics' },
-        },
-        {
-          id: 'analytics-dashboard',
-          label: 'Adoption Dashboard',
-          icon: BarChart3,
-          href: '/analytics/dashboard',
-          permission: { action: 'view', resource: 'analytics' },
-        },
-      ],
-    },
-  ],
-}
-
-// ============================================================================
 // STUDENT PORTAL MODULE - For navigating from sub-pages back to student home
 // ============================================================================
 
@@ -835,7 +801,6 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   academics: academicsModule,
   finance: financeModule,
   people: peopleModule,
-  analytics: analyticsModule,
   'student-portal': studentPortalModule,
   'parent-portal': parentPortalModule,
   schools: schoolsModule,
@@ -961,7 +926,6 @@ export function detectModuleFromPath(pathname: string): SidebarModule {
   if (pathname.startsWith('/academics')) return 'academics'
   if (pathname.startsWith('/finance')) return 'finance'
   if (pathname.startsWith('/people')) return 'people'
-  if (pathname.startsWith('/analytics')) return 'analytics'
   if (pathname.startsWith('/student-portal')) return 'student-portal'
   if (pathname.startsWith('/parent-portal')) return 'parent-portal'
   if (pathname === '/schools' || pathname.startsWith('/schools/')) return 'schools'

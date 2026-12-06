@@ -86,6 +86,13 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/finance/invoices/inv-1')).toBeNull()
   })
 
+  it('analytics (S2-05): the deleted area lands on Today, at any depth', () => {
+    expect(legacyTarget('/analytics')).toEqual({ to: '/home', search: {} })
+    expect(legacyTarget('/analytics/x')).toEqual({ to: '/home', search: {} })
+    expect(legacyTarget('/analytics/dashboard/adoption', { range: '30d' })).toEqual({ to: '/home', search: {} })
+    expect(legacyTarget('/analyticsx')).toBeNull()
+  })
+
   it('a page that is not in the table is left alone', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()

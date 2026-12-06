@@ -12,7 +12,8 @@
  *   person); `when` keys are dropped. Otherwise the query is dropped.
  * - `search`: query the target always gets.
  * - `$name` segments in `from` match any one segment and fill the same
- *   `$name` in `to` (a classroom id).
+ *   `$name` in `to` (a classroom id). A last bare `$` matches the rest of
+ *   the path, none included (a deleted area).
  */
 
 export interface LegacyRedirect {
@@ -96,14 +97,24 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/finance/billing/accounts', to: '/finance/accounts' },
   // The old Bulk Generate page is the Batch tab of Generate invoices.
   { from: '/finance/invoices/bulk-generate', to: '/finance/invoices/generate', search: { mode: 'batch' } },
+
+  // The analytics app is deleted (S2-05, D5): anything under /analytics is Today.
+  { from: '/analytics/$', to: '/home' },
 ]
 
 /** The `$name` values of `pathname` against `pattern`, or null when it does not match. */
 function matchPath(pattern: string, pathname: string): Record<string, string> | null {
   const want = pattern.split('/')
   const got = pathname.split('/')
-  if (want.length !== got.length) return null
   const params: Record<string, string> = {}
+  if (want[want.length - 1] === '$') {
+    // A splat: the fixed part must match, the rest is anything (or nothing).
+    const head = want.slice(0, -1)
+    if (got.length < head.length || matchPath(head.join('/') || '/', got.slice(0, head.length).join('/') || '/') === null) return null
+    params._splat = got.slice(head.length).join('/')
+    return params
+  }
+  if (want.length !== got.length) return null
   for (let i = 0; i < want.length; i++) {
     const w = want[i]!
     const g = got[i]!
