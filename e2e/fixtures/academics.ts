@@ -173,6 +173,11 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   )
   await page.route('**/api/academics/attendance/alerts**', (r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 })))
   await page.route('**/api/academics/attendance/trend**', (r) => r.fulfill(json([])))
+  // A classroom's day (its glance and the roll-call step): nothing marked yet, one register
+  // per classroom, an ordinary school day. attendance-phone.spec.ts layers its own on top.
+  await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
+  await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
 
   // Staff (overview staff-roster card + teachers page).
   await page.route('**/api/schools/*/staff**', (r) => r.fulfill(json({ items: [], total: 0 })))
