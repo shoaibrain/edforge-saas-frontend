@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T01:49:53Z"
+  "at": "2026-12-06T04:56:20Z"
  },
  "title": "P-4 · Navigation grammar and the tablet breakpoint (wave 5)",
  "launch": {
@@ -10,9 +10,36 @@
  },
  "pages": [],
  "boards": {
-  "today-admin-ph.dc.html": {
+  "today-today-admin-ph.dc.html": {
    "x": 0,
    "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 1 · Level 1: Today · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-admin-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 1 · Level 1: Today · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-admin-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 1 · Level 1: Today · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "today-admin-ph.dc.html": {
+   "x": 0,
+   "y": 1340,
    "w": 375,
    "h": 812,
    "title": "1 · Level 1: Today · Phone 375",
@@ -21,7 +48,7 @@
   },
   "today-admin-tb.dc.html": {
    "x": 455,
-   "y": 0,
+   "y": 1340,
    "w": 820,
    "h": 1180,
    "title": "1 · Level 1: Today · Tablet 820",
@@ -30,16 +57,34 @@
   },
   "today-admin-dt.dc.html": {
    "x": 1355,
-   "y": 0,
+   "y": 1340,
    "w": 1280,
    "h": 800,
    "title": "1 · Level 1: Today · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-academics-ph.dc.html": {
+   "x": 0,
+   "y": 2760,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 2 · Level 2: inside Academics · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-academics-dt.dc.html": {
+   "x": 1355,
+   "y": 2760,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 2 · Level 2: inside Academics · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
   "academics-ph.dc.html": {
    "x": 0,
-   "y": 1420,
+   "y": 4100,
    "w": 375,
    "h": 812,
    "title": "2 · Level 2: inside Academics · Phone 375",
@@ -48,7 +93,7 @@
   },
   "academics-tb.dc.html": {
    "x": 455,
-   "y": 1420,
+   "y": 4100,
    "w": 820,
    "h": 1180,
    "title": "2 · Level 2: inside Academics · Tablet 820",
@@ -57,16 +102,43 @@
   },
   "academics-dt.dc.html": {
    "x": 1355,
-   "y": 1420,
+   "y": 4100,
    "w": 1280,
    "h": 800,
    "title": "2 · Level 2: inside Academics · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-classes-ph.dc.html": {
+   "x": 0,
+   "y": 5520,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 3 · Level 2 place: Classrooms · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-classes-tb.dc.html": {
+   "x": 455,
+   "y": 5520,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 3 · Level 2 place: Classrooms · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-classes-dt.dc.html": {
+   "x": 1355,
+   "y": 5520,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 3 · Level 2 place: Classrooms · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
   "classes-ph.dc.html": {
    "x": 0,
-   "y": 2840,
+   "y": 6860,
    "w": 375,
    "h": 812,
    "title": "3 · Level 2 place: Classrooms · Phone 375",
@@ -75,7 +147,7 @@
   },
   "classes-tb.dc.html": {
    "x": 455,
-   "y": 2840,
+   "y": 6860,
    "w": 820,
    "h": 1180,
    "title": "3 · Level 2 place: Classrooms · Tablet 820",
@@ -84,43 +156,70 @@
   },
   "classes-dt.dc.html": {
    "x": 1355,
-   "y": 2840,
+   "y": 6860,
    "w": 1280,
    "h": 800,
    "title": "3 · Level 2 place: Classrooms · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
-  "classroom-ph.dc.html": {
+  "today-classroom-ph.dc.html": {
    "x": 0,
-   "y": 4260,
+   "y": 8280,
    "w": 375,
    "h": 812,
-   "title": "4 · Pushed: Class 7 B · Phone 375",
+   "title": "Today · 4 · Pushed: Grade 7 A · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-classroom-dt.dc.html": {
+   "x": 1355,
+   "y": 8280,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 4 · Pushed: Grade 7 A · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "classroom-ph.dc.html": {
+   "x": 0,
+   "y": 9620,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Pushed: Grade 7 A · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "classroom-tb.dc.html": {
    "x": 455,
-   "y": 4260,
+   "y": 9620,
    "w": 820,
    "h": 1180,
-   "title": "4 · Pushed: Class 7 B · Tablet 820",
+   "title": "4 · Pushed: Grade 7 A · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "classroom-dt.dc.html": {
    "x": 1355,
-   "y": 4260,
+   "y": 9620,
    "w": 1280,
    "h": 800,
-   "title": "4 · Pushed: Class 7 B · Desktop 1280",
+   "title": "4 · Pushed: Grade 7 A · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-account-admin-ph.dc.html": {
+   "x": 0,
+   "y": 11040,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 5 · Account: sheet and avatar menu · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
   "account-admin-ph.dc.html": {
    "x": 0,
-   "y": 5680,
+   "y": 12380,
    "w": 375,
    "h": 812,
    "title": "5 · Account: sheet and avatar menu · Phone 375",
@@ -129,7 +228,7 @@
   },
   "account-admin-tb.dc.html": {
    "x": 455,
-   "y": 5680,
+   "y": 12380,
    "w": 820,
    "h": 1180,
    "title": "5 · Account: sheet and avatar menu · Tablet 820",
@@ -138,73 +237,181 @@
   },
   "account-admin-dt.dc.html": {
    "x": 1355,
-   "y": 5680,
+   "y": 12380,
    "w": 1280,
    "h": 800,
    "title": "5 · Account: sheet and avatar menu · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
-  "classes-teacher-ph.dc.html": {
+  "today-settings-school-dt.dc.html": {
+   "x": 1355,
+   "y": 13800,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 6 · Settings › School profile, without the dashboard · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "settings-school-ph.dc.html": {
    "x": 0,
-   "y": 7100,
+   "y": 15140,
    "w": 375,
    "h": 812,
-   "title": "6 · Teacher: Classrooms · Phone 375",
+   "title": "6 · Settings › School profile, without the dashboard · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "settings-school-tb.dc.html": {
+   "x": 455,
+   "y": 15140,
+   "w": 820,
+   "h": 1180,
+   "title": "6 · Settings › School profile, without the dashboard · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "settings-school-dt.dc.html": {
+   "x": 1355,
+   "y": 15140,
+   "w": 1280,
+   "h": 800,
+   "title": "6 · Settings › School profile, without the dashboard · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "today-settings-access-dt.dc.html": {
+   "x": 1355,
+   "y": 16560,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 7 · Settings › Users & access (moved from People) · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "settings-access-ph.dc.html": {
+   "x": 0,
+   "y": 17900,
+   "w": 375,
+   "h": 812,
+   "title": "7 · Settings › Users & access (moved from People) · Phone 375",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "settings-access-tb.dc.html": {
+   "x": 455,
+   "y": 17900,
+   "w": 820,
+   "h": 1180,
+   "title": "7 · Settings › Users & access (moved from People) · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "settings-access-dt.dc.html": {
+   "x": 1355,
+   "y": 17900,
+   "w": 1280,
+   "h": 800,
+   "title": "7 · Settings › Users & access (moved from People) · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "classes-teacher-ph.dc.html": {
+   "x": 0,
+   "y": 20660,
+   "w": 375,
+   "h": 812,
+   "title": "9 · Teacher: Classrooms · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "classes-teacher-tb.dc.html": {
    "x": 455,
-   "y": 7100,
+   "y": 20660,
    "w": 820,
    "h": 1180,
-   "title": "6 · Teacher: Classrooms · Tablet 820",
+   "title": "9 · Teacher: Classrooms · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "classes-teacher-dt.dc.html": {
    "x": 1355,
-   "y": 7100,
+   "y": 20660,
    "w": 1280,
    "h": 800,
-   "title": "6 · Teacher: Classrooms · Desktop 1280",
+   "title": "9 · Teacher: Classrooms · Desktop 1280",
    "is_interactive": true,
+   "radius": 12
+  },
+  "today-accounts-ph.dc.html": {
+   "x": 0,
+   "y": 22080,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 10 · Accountant: Student accounts · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-accounts-dt.dc.html": {
+   "x": 1355,
+   "y": 22080,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 10 · Accountant: Student accounts · Desktop 1280",
+   "is_interactive": false,
    "radius": 12
   },
   "accounts-ph.dc.html": {
    "x": 0,
-   "y": 8520,
+   "y": 23420,
    "w": 375,
    "h": 812,
-   "title": "7 · Accountant: Student accounts · Phone 375",
+   "title": "10 · Accountant: Student accounts · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "accounts-tb.dc.html": {
    "x": 455,
-   "y": 8520,
+   "y": 23420,
    "w": 820,
    "h": 1180,
-   "title": "7 · Accountant: Student accounts · Tablet 820",
+   "title": "10 · Accountant: Student accounts · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "accounts-dt.dc.html": {
    "x": 1355,
-   "y": 8520,
+   "y": 23420,
    "w": 1280,
    "h": 800,
-   "title": "7 · Accountant: Student accounts · Desktop 1280",
+   "title": "10 · Accountant: Student accounts · Desktop 1280",
    "is_interactive": true,
+   "radius": 12
+  },
+  "today-sidebars-dt.dc.html": {
+   "x": 1355,
+   "y": 24840,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 8 · Sidebars: today and after the trim · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "sidebars-dt.dc.html": {
+   "x": 1355,
+   "y": 25800,
+   "w": 1280,
+   "h": 800,
+   "title": "8 · Sidebars: today and after the trim · Desktop 1280",
+   "is_interactive": false,
    "radius": 12
   },
   "landscape-tl.dc.html": {
    "x": 0,
-   "y": 9940,
+   "y": 27820,
    "w": 1180,
    "h": 820,
-   "title": "8 · Tablet in landscape: the desktop shell · Tablet landscape 1180 · desktop shell, as today",
+   "title": "11 · Tablet in landscape: the desktop shell · Tablet landscape 1180 · desktop shell, as today",
    "is_interactive": true,
    "radius": 12
   },
@@ -220,27 +427,50 @@
  },
  "order": [
   "Main.dc.html",
+  "today-today-admin-ph.dc.html",
+  "today-today-admin-tb.dc.html",
+  "today-today-admin-dt.dc.html",
   "today-admin-ph.dc.html",
   "today-admin-tb.dc.html",
   "today-admin-dt.dc.html",
+  "today-academics-ph.dc.html",
+  "today-academics-dt.dc.html",
   "academics-ph.dc.html",
   "academics-tb.dc.html",
   "academics-dt.dc.html",
+  "today-classes-ph.dc.html",
+  "today-classes-tb.dc.html",
+  "today-classes-dt.dc.html",
   "classes-ph.dc.html",
   "classes-tb.dc.html",
   "classes-dt.dc.html",
+  "today-classroom-ph.dc.html",
+  "today-classroom-dt.dc.html",
   "classroom-ph.dc.html",
   "classroom-tb.dc.html",
   "classroom-dt.dc.html",
+  "today-account-admin-ph.dc.html",
   "account-admin-ph.dc.html",
   "account-admin-tb.dc.html",
   "account-admin-dt.dc.html",
+  "today-settings-school-dt.dc.html",
+  "settings-school-ph.dc.html",
+  "settings-school-tb.dc.html",
+  "settings-school-dt.dc.html",
+  "today-settings-access-dt.dc.html",
+  "settings-access-ph.dc.html",
+  "settings-access-tb.dc.html",
+  "settings-access-dt.dc.html",
   "classes-teacher-ph.dc.html",
   "classes-teacher-tb.dc.html",
   "classes-teacher-dt.dc.html",
+  "today-accounts-ph.dc.html",
+  "today-accounts-dt.dc.html",
   "accounts-ph.dc.html",
   "accounts-tb.dc.html",
   "accounts-dt.dc.html",
+  "today-sidebars-dt.dc.html",
+  "sidebars-dt.dc.html",
   "landscape-tl.dc.html"
  ],
  "notes": {
@@ -259,67 +489,179 @@
    "size": "m",
    "fill": "teal"
   },
-  "why-today-admin": {
+  "chg-today-admin": {
    "x": 2715,
    "y": 0,
+   "w": 520,
+   "text": "What changed and why\n\nProduction: Home is a place called Home, with Calendar and Settings below. Proposed: it is called Today on every width, the rail and sidebar keep the same places, and badges count only the Needs you rows.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-today-admin": {
+   "x": 2715,
+   "y": 1340,
    "w": 520,
    "text": "1 · Level 1: Today\n\nLevel 1. Phone: the dock’s four places and the account circle. Tablet: the icon rail with the same places and badges, and the compact switcher in the top bar. Desktop: the existing shell, with the school switcher, “Good morning, Rajan” and the BS date in the top bar, and the same four places in the sidebar with the same badges, plus Calendar and Settings. Click Academics to go down a level.",
    "size": "s",
    "fill": "gray"
   },
+  "chg-academics": {
+   "x": 2715,
+   "y": 2760,
+   "w": 520,
+   "text": "What changed and why\n\nProduction’s Academics sidebar has 10 entries, including Curriculum and “School year & terms”, which also appears in Settings. Proposed: 5 places plus 4 in Setup. Curriculum opens from the header, and School year has one home, here.",
+   "size": "s",
+   "fill": "teal"
+  },
   "why-academics": {
    "x": 2715,
-   "y": 1420,
+   "y": 4100,
    "w": 520,
-   "text": "2 · Level 2: inside Academics\n\nLevel 2. The phone dock swaps to the module’s four places with a lead circle back to Today; the tablet rail does the same, with Today as its first item. On desktop the sidebar becomes “← Today”, Academics, Overview, Students, Classrooms, Exams, then the Setup group (School year, Periods and bells, Grades and classes, Rooms and departments). That is the existing sidebar, minus Curriculum and Calendar (Q3). The breadcrumb reads Today › Academics.",
+   "text": "2 · Level 2: inside Academics\n\nLevel 2. The phone dock swaps to the module’s four places with a lead circle back to Today; the tablet rail does the same, with Today as its first item. On desktop the sidebar becomes “← Today”, Academics, Overview, Students, Classrooms, Exams, Calendar, then the Setup group (School year, Periods and bells, Grades and classes, Rooms). That is the existing sidebar minus Curriculum, which opens from the Overview header (S1). The breadcrumb reads Today › Academics.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-classes": {
+   "x": 2715,
+   "y": 5520,
+   "w": 520,
+   "text": "What changed and why (L-22, L-2)\n\nProduction: “Classes 9” on the phone, 10 on desktop, and “3 of 10 taken” beside “Marked today · 4 classes” (L-22). Proposed: 10 classrooms everywhere, and the headline is the Home sentence, “113 of 272 marked · 4 of 10 classrooms taken” (L-2).",
+   "size": "s",
+   "fill": "teal"
   },
   "why-classes": {
    "x": 2715,
-   "y": 2840,
+   "y": 6860,
    "w": 520,
-   "text": "3 · Level 2 place: Classrooms\n\nA Level 2 place in the P-2 list page. Tablet and desktop: the existing Classrooms page. The band: Attendance today 14 of 40 classrooms, 212 of 598 students; Marks this term; Seats flags. Then the Teacher, Status and Sort pills and the By classroom / List switch, grade presets with counts (they add up to 40), and the table grouped by grade with each classroom’s Today and Marks. Phone: “Not marked yet” first, then “Marked today”. Every row opens the classroom.",
+   "text": "3 · Level 2 place: Classrooms\n\nA Level 2 place in the P-2 list page. Tablet and desktop: the existing Classrooms page. The band: Attendance today 4 of 10 classrooms taken, 113 of 272 marked; Marks this term 6 of 10; Seats flags. Then the Teacher, Status and Sort pills and the By classroom / List switch, presets (All 10, Not marked 6, Marked today 4), and the table with each classroom’s Today and Marks. Phone: “Not marked yet” first, then “Marked today”. Every row opens the classroom.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-classroom": {
+   "x": 2715,
+   "y": 8280,
+   "w": 520,
+   "text": "What changed and why (L-16)\n\nProduction titles the same classroom by its section on the phone and by its course on desktop and the roll-call back link (L-16). Proposed: the title is the classroom’s name, Grade 7 A, on every surface and every back link; P-5 draws the full rule.",
+   "size": "s",
+   "fill": "teal"
   },
   "why-classroom": {
    "x": 2715,
-   "y": 4260,
+   "y": 9620,
    "w": 520,
-   "text": "4 · Pushed: Class 7 B\n\nPushed. Phone: “‹ Classrooms” and the dock becomes back + “Take attendance” + an “Enter marks” circle. Tablet and desktop: the sidebar keeps Classrooms lit, the breadcrumb reads Today › Academics › Classrooms › Class 7 B, and both actions sit in the header.",
+   "text": "4 · Pushed: Grade 7 A\n\nPushed. Phone: “‹ Classrooms” and the dock becomes back + “Take attendance” + an “Enter marks” circle. Tablet and desktop: the sidebar keeps Classrooms lit, the breadcrumb reads Today › Academics › Classrooms › Grade 7 A, and both actions sit in the header.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-account-admin": {
+   "x": 2715,
+   "y": 11040,
+   "w": 520,
+   "text": "What changed and why\n\nProduction’s phone Settings is already the D1 shape. Proposed adds Users & access and Roles & permissions under Organization (they leave People), and the “Set up in their module” rows point to Academics and Finance only.",
+   "size": "s",
+   "fill": "teal"
   },
   "why-account-admin": {
    "x": 2715,
-   "y": 5680,
+   "y": 12380,
    "w": 520,
-   "text": "5 · Account: sheet and avatar menu\n\nThe account circle opens a sheet on the phone. On tablet and desktop the avatar in the top bar opens the same rows as a menu: You (profile, preferences, sign-in), This school (profile, attendance policy, branding), Organization (workspace, organization, activity log). Module setup appears only as links to its module (D1). Desktop also keeps Settings in the sidebar.",
+   "text": "5 · Account: sheet and avatar menu\n\nThe account circle opens a sheet on the phone. On tablet and desktop the avatar in the top bar opens the same rows as a menu: You (profile, preferences, sign-in & security), This school (profile, attendance policy, branding), Organization (workspace, organization, Users & access, Roles & permissions, activity log). Module setup appears only as links to its module (D1): School year, periods, grades and rooms to Academics; fee structures and discount rules to Finance. Desktop also keeps Settings in the sidebar.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-settings-school": {
+   "x": 2715,
+   "y": 13800,
+   "w": 520,
+   "text": "What changed and why (L-24)\n\nProduction’s School profile opens on a dashboard: Students, Staff and Classes tiles that show “—” while the page fetches all three (L-24), and a full school-year strip that duplicates the planner. Proposed: who the school is (name, type, place, codes), its settings as rows, and “Set up in Academics” links. School year opens the planner, its one home (P-8).",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-settings-school": {
+   "x": 2715,
+   "y": 15140,
+   "w": 520,
+   "text": "6 · Settings › School profile, without the dashboard\n\nThe page is settings, not a dashboard. The identity strip uses the overview band’s surface (name and status in the header row). The rows: Name, codes, place and contact (Complete); Attendance rules (Once a day); Branding; Change history. Then three links to Academics: School year (2083 · Term 3 of 4, opens the year planner), Grades and classes (10 grades · 10 classrooms), Rooms (16). The Settings sidebar replaces the module sidebar on desktop; tablet gets the same items on the rail; the phone pushes the page with “‹ Settings”.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-settings-access": {
+   "x": 2715,
+   "y": 16560,
+   "w": 520,
+   "text": "What changed and why\n\nProduction: Users & access and Roles & permissions sit under ACCESS in the People sidebar (“67 people with an account”, “37 invitations expired”, test accounts in the rows). Proposed: they live in Settings › Organization, because an account spans every school in the organization. People keeps Overview, Staff and Leave. The page keeps production’s columns (Person, School roles, Account, Last sign-in) and its band, with the TO CHECK panel as the To fix column.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-settings-access": {
+   "x": 2715,
+   "y": 17900,
+   "w": 520,
+   "text": "7 · Settings › Users & access (moved from People)\n\nThe band: People 30 with an account (27 active, 2 invited, 1 no account); Signed in in the last 30 days 25 of 30; To fix (3 can’t sign in, 1 invite expired). Pills: Account, Role, School; List / Cards. The rows are the staff list’s people with their school role; those who can’t sign in come first. No email addresses are drawn. Tablet drops School roles; the phone shows the compact list.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-classes-teacher": {
+   "x": 2715,
+   "y": 19320,
+   "w": 520,
+   "text": "What changed and why\n\nNot captured: the baseline was taken as the organization admin. Production shows a teacher the same sidebar with items hidden; Proposed gives them three places.",
+   "size": "s",
+   "fill": "teal"
   },
   "why-classes-teacher": {
    "x": 2715,
-   "y": 7100,
+   "y": 20660,
    "w": 520,
-   "text": "6 · Teacher: Classrooms\n\nA teacher has three Level 1 places (Today, Classrooms, Students) and no Level 2. Classrooms shows their day in time order on the Upper bells (P-8) with what each period still needs, then the rest of the week, Monday to Friday (Friday is the short day). The desktop sidebar and tablet rail have the same three, plus Calendar and Settings.",
+   "text": "9 · Teacher: Classrooms\n\nA teacher has three Level 1 places (Today, Classrooms, Students) and no Level 2. Classrooms shows their day in time order on the Upper bells (P-8) with what each period still needs, then the rest of the week, Monday to Friday (Friday is the short day). The desktop sidebar and tablet rail have the same three, plus Calendar and Settings.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-accounts": {
+   "x": 2715,
+   "y": 22080,
+   "w": 520,
+   "text": "What changed and why (L-1, L-15)\n\nProduction: phone Accounts says 2.66 crore owed while phone Finance implies 2.52 crore, and late is aged by account here but counted by invoice elsewhere (L-1). Proposed: the same Owed NPR 2.00 crore, split the same way, on Accounts, Finance and Today, on every width; the chips add up to the Students list’s 272 (L-15).",
+   "size": "s",
+   "fill": "teal"
   },
   "why-accounts": {
    "x": 2715,
-   "y": 8520,
+   "y": 23420,
    "w": 520,
-   "text": "7 · Accountant: Student accounts\n\nAn accountant’s Level 1 places are Today, Payments and Student accounts, plus “Also in Finance” links. Tablet and desktop: the live Student accounts page. The band: Owed now NPR 1.85 crore by 341 of 598 children, by age (not due 1.52 crore · 1–30 days 12.0 lakh · 31–60 8.4 · 60+ 12.2), previous dues 4.1 lakh kept apart; Most late by grade; To do (12 over 60 days late, 2 billed twice, 5 never paid). Chips: Owes 341 · Late 46 · Previous dues 18 · On an agreement 12 · Nothing owed 257 · All 598 (341 + 257 = 598, the Students list’s 598, L-4). Columns: Child, Owed, How late, Previous dues, Paid this year, Last payment. Phone: each row says “Owes 26,200 · 18,200 late”.",
+   "text": "10 · Accountant: Student accounts\n\nAn accountant’s Level 1 places are Today, Payments and Student accounts, plus “Also in Finance” links. Tablet and desktop: the live Student accounts page. The band: Owed NPR 2.00 crore by 241 of 272 children, split as on the Finance overview (not due 1.69 crore · late 31.4 lakh: 1–30 days 11.8 · 31–60 8.1 · 60+ 11.5), previous dues 1.9 lakh kept apart (L-1); Most late by grade; To fix (18 over 60 days late, 2 billed twice, 3 never paid). Chips: Owes 241 · Late 64 · Previous dues 8 · On an agreement 5 · Nothing owed 31 · All 272 (241 + 31 = 272, the Students list’s 272, L-15). Columns: Child, Owed, How late, Previous dues, Paid this year, Last payment. Phone: each row says what is owed and how much of it is late.",
    "size": "s",
    "fill": "gray"
   },
+  "chg-sidebars": {
+   "x": 2715,
+   "y": 24840,
+   "w": 520,
+   "text": "What changed and why\n\nProduction’s module sidebars have 10 (Academics), 8 (Finance) and 5 (People) entries. After S1: 5 + 4 setup, 4 + 2 setup, and 3. Curriculum, Agreements, Credit notes and Fees billed twice become links from their module; Users & access and Roles & permissions move to Settings; “School year & terms” becomes the planner, with one home.",
+   "size": "s",
+   "fill": "teal"
+  },
+  "why-sidebars": {
+   "x": 2715,
+   "y": 25800,
+   "w": 520,
+   "text": "8 · Sidebars: today and after the trim\n\nToday’s three sidebars on the top row, struck through where an entry leaves (red: reached as a link instead) or marked gold where it stays but is renamed or re-pointed. The trimmed sidebars sit underneath. Nothing killed (Teachers, Analytics, Report card, People › Attendance, the design-system page) appears in any nav, link, tile or empty state; their old URLs redirect for good (Q1).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "chg-landscape": {
+   "x": 2715,
+   "y": 26840,
+   "w": 520,
+   "text": "What changed and why\n\nNot captured in landscape. Production already gives a 1180 px tablet the desktop shell; Proposed keeps that.",
+   "size": "s",
+   "fill": "teal"
+  },
   "why-landscape": {
    "x": 2715,
-   "y": 9940,
+   "y": 27820,
    "w": 520,
-   "text": "8 · Tablet in landscape: the desktop shell\n\nDecided in round 3: a tablet held sideways is 1180 px wide, so it follows the width rule and gets the desktop shell, as the app does today (top bar and 240 px sidebar). Portrait tablets (768–1023) keep the top bar and the 68 px icon rail. Only phones (below 768) get the dock.",
+   "text": "11 · Tablet in landscape: the desktop shell\n\nDecided in round 3: a tablet held sideways is 1180 px wide, so it follows the width rule and gets the desktop shell, as the app does today (top bar and 240 px sidebar). Portrait tablets (768–1023) keep the top bar and the 68 px icon rail. Only phones (below 768) get the dock.",
    "size": "s",
    "fill": "gray"
   }
@@ -330,7 +672,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T01:49:53Z"
+   "copiedAt": "2026-12-06T04:56:20Z"
   }
  ]
 }

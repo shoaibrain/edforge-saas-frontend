@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T01:49:53Z"
+  "at": "2026-12-06T04:56:19Z"
  },
  "title": "P-1 · Home = Today, widened (wave 5)",
  "launch": {
@@ -10,9 +10,36 @@
  },
  "pages": [],
  "boards": {
-  "today-admin-ph.dc.html": {
+  "today-today-admin-ph.dc.html": {
    "x": 0,
    "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 1 · Organization admin · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-admin-tb.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 1 · Organization admin · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-admin-dt.dc.html": {
+   "x": 1355,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 1 · Organization admin · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "today-admin-ph.dc.html": {
+   "x": 0,
+   "y": 1340,
    "w": 375,
    "h": 812,
    "title": "1 · Organization admin · Phone 375",
@@ -21,7 +48,7 @@
   },
   "today-admin-tb.dc.html": {
    "x": 455,
-   "y": 0,
+   "y": 1340,
    "w": 820,
    "h": 1180,
    "title": "1 · Organization admin · Tablet 820",
@@ -30,16 +57,43 @@
   },
   "today-admin-dt.dc.html": {
    "x": 1355,
-   "y": 0,
+   "y": 1340,
    "w": 1280,
    "h": 800,
    "title": "1 · Organization admin · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-today-principal-ph.dc.html": {
+   "x": 0,
+   "y": 2760,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 2 · Principal · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-principal-tb.dc.html": {
+   "x": 455,
+   "y": 2760,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 2 · Principal · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-principal-dt.dc.html": {
+   "x": 1355,
+   "y": 2760,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 2 · Principal · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
   "today-principal-ph.dc.html": {
    "x": 0,
-   "y": 1420,
+   "y": 4100,
    "w": 375,
    "h": 812,
    "title": "2 · Principal · Phone 375",
@@ -48,7 +102,7 @@
   },
   "today-principal-tb.dc.html": {
    "x": 455,
-   "y": 1420,
+   "y": 4100,
    "w": 820,
    "h": 1180,
    "title": "2 · Principal · Tablet 820",
@@ -57,16 +111,43 @@
   },
   "today-principal-dt.dc.html": {
    "x": 1355,
-   "y": 1420,
+   "y": 4100,
    "w": 1280,
    "h": 800,
    "title": "2 · Principal · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-today-teacher-ph.dc.html": {
+   "x": 0,
+   "y": 5520,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 3 · Teacher · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-teacher-tb.dc.html": {
+   "x": 455,
+   "y": 5520,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 3 · Teacher · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-teacher-dt.dc.html": {
+   "x": 1355,
+   "y": 5520,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 3 · Teacher · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
   "today-teacher-ph.dc.html": {
    "x": 0,
-   "y": 2840,
+   "y": 6860,
    "w": 375,
    "h": 812,
    "title": "3 · Teacher · Phone 375",
@@ -75,7 +156,7 @@
   },
   "today-teacher-tb.dc.html": {
    "x": 455,
-   "y": 2840,
+   "y": 6860,
    "w": 820,
    "h": 1180,
    "title": "3 · Teacher · Tablet 820",
@@ -84,16 +165,43 @@
   },
   "today-teacher-dt.dc.html": {
    "x": 1355,
-   "y": 2840,
+   "y": 6860,
    "w": 1280,
    "h": 800,
    "title": "3 · Teacher · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
+  "today-today-accountant-ph.dc.html": {
+   "x": 0,
+   "y": 8280,
+   "w": 375,
+   "h": 812,
+   "title": "Today · 4 · Accountant · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-accountant-tb.dc.html": {
+   "x": 455,
+   "y": 8280,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 4 · Accountant · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-accountant-dt.dc.html": {
+   "x": 1355,
+   "y": 8280,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 4 · Accountant · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
   "today-accountant-ph.dc.html": {
    "x": 0,
-   "y": 4260,
+   "y": 9620,
    "w": 375,
    "h": 812,
    "title": "4 · Accountant · Phone 375",
@@ -102,7 +210,7 @@
   },
   "today-accountant-tb.dc.html": {
    "x": 455,
-   "y": 4260,
+   "y": 9620,
    "w": 820,
    "h": 1180,
    "title": "4 · Accountant · Tablet 820",
@@ -111,37 +219,64 @@
   },
   "today-accountant-dt.dc.html": {
    "x": 1355,
-   "y": 4260,
+   "y": 9620,
    "w": 1280,
    "h": 800,
    "title": "4 · Accountant · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
-  "today-done-ph.dc.html": {
+  "today-today-done-ph.dc.html": {
    "x": 0,
-   "y": 5680,
+   "y": 11040,
    "w": 375,
    "h": 812,
-   "title": "5 · Principal, after every class has marked · Phone 375",
+   "title": "Today · 5 · Principal, after every student is marked · Phone 375",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-done-tb.dc.html": {
+   "x": 455,
+   "y": 11040,
+   "w": 820,
+   "h": 1180,
+   "title": "Today · 5 · Principal, after every student is marked · Tablet 820",
+   "is_interactive": false,
+   "radius": 40
+  },
+  "today-today-done-dt.dc.html": {
+   "x": 1355,
+   "y": 11040,
+   "w": 1280,
+   "h": 800,
+   "title": "Today · 5 · Principal, after every student is marked · Desktop 1280",
+   "is_interactive": false,
+   "radius": 12
+  },
+  "today-done-ph.dc.html": {
+   "x": 0,
+   "y": 12380,
+   "w": 375,
+   "h": 812,
+   "title": "5 · Principal, after every student is marked · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "today-done-tb.dc.html": {
    "x": 455,
-   "y": 5680,
+   "y": 12380,
    "w": 820,
    "h": 1180,
-   "title": "5 · Principal, after every class has marked · Tablet 820",
+   "title": "5 · Principal, after every student is marked · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "today-done-dt.dc.html": {
    "x": 1355,
-   "y": 5680,
+   "y": 12380,
    "w": 1280,
    "h": 800,
-   "title": "5 · Principal, after every class has marked · Desktop 1280",
+   "title": "5 · Principal, after every student is marked · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
@@ -157,18 +292,33 @@
  },
  "order": [
   "Main.dc.html",
+  "today-today-admin-ph.dc.html",
+  "today-today-admin-tb.dc.html",
+  "today-today-admin-dt.dc.html",
   "today-admin-ph.dc.html",
   "today-admin-tb.dc.html",
   "today-admin-dt.dc.html",
+  "today-today-principal-ph.dc.html",
+  "today-today-principal-tb.dc.html",
+  "today-today-principal-dt.dc.html",
   "today-principal-ph.dc.html",
   "today-principal-tb.dc.html",
   "today-principal-dt.dc.html",
+  "today-today-teacher-ph.dc.html",
+  "today-today-teacher-tb.dc.html",
+  "today-today-teacher-dt.dc.html",
   "today-teacher-ph.dc.html",
   "today-teacher-tb.dc.html",
   "today-teacher-dt.dc.html",
+  "today-today-accountant-ph.dc.html",
+  "today-today-accountant-tb.dc.html",
+  "today-today-accountant-dt.dc.html",
   "today-accountant-ph.dc.html",
   "today-accountant-tb.dc.html",
   "today-accountant-dt.dc.html",
+  "today-today-done-ph.dc.html",
+  "today-today-done-tb.dc.html",
+  "today-today-done-dt.dc.html",
   "today-done-ph.dc.html",
   "today-done-tb.dc.html",
   "today-done-dt.dc.html"
@@ -185,47 +335,87 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-1 · Desktop and tablet Home = the phone’s Today, widened. Same cards per role, same Needs you, one home per figure. Honest attendance headline: “212 of 598 marked” until every class has marked; “94% present” only after.",
+   "text": "P-1 · Desktop and tablet Home = the phone’s Today, widened. Same cards per role, same Needs you, one home per figure. Honest attendance headline: “113 of 272 marked” until every enrolled student is marked; “94% present” only after. Production’s Home sits beside each board.",
    "size": "m",
+   "fill": "teal"
+  },
+  "chg-today-admin": {
+   "x": 2715,
+   "y": 0,
+   "w": 520,
+   "text": "What changed and why (L-2, L-17, L-23, L-1)\n\nProduction says “91% · 35 of 269 students marked” on the phone and “91.4% · taken in 3 of 10 classrooms” on desktop. Proposed uses one sentence on every width, “113 of 272 marked · 4 of 10 classrooms taken”, with no percentage until every enrolled student is marked (L-2). The trend chart and its 80% target leave Home with the widget grid; at risk is below 90% wherever it is shown (L-17). “Ready to publish” counts exams, and names cards apart: “2 exams · 51 report cards” (L-23). Owed now leaves Home for Finance, where it has one definition (L-1).",
+   "size": "s",
    "fill": "teal"
   },
   "why-today-admin": {
    "x": 2715,
-   "y": 0,
+   "y": 1340,
    "w": 520,
-   "text": "1 · Organization admin\n\nAdmin: Attendance, Fees today, Logins, Exams (Coming up as a card on the phone only). Needs you: 26 classes not marked, 6 staff can’t sign in, 46 accounts late, 2 results to publish; the sidebar badges are exactly those (Academics 26, People 6, Finance 46).",
+   "text": "1 · Organization admin\n\nAdmin: Attendance, Fees today, Logins, Exams (Coming up as a card on the phone only). Needs you: 6 classrooms not marked, 3 staff can’t sign in, 64 accounts late, 2 exams to publish; the sidebar badges are exactly those (Academics 6, People 3, Finance 64).",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-today-principal": {
+   "x": 2715,
+   "y": 2760,
+   "w": 520,
+   "text": "What changed and why (L-2, L-23)\n\nProduction shows every role the admin’s Home; the boards were captured as the organization admin. The principal gets the same attendance sentence and exam wording as the admin, today’s takings without opening Finance, and badges that count only their own Needs you rows.",
+   "size": "s",
+   "fill": "teal"
   },
   "why-today-principal": {
    "x": 2715,
-   "y": 1420,
+   "y": 4100,
    "w": 520,
-   "text": "2 · Principal\n\nPrincipal: Attendance, Fees today, Exams, Staff away (Coming up on the phone). The principal has no Finance place, so the fees card is read-only and opens nothing (data source: the Today summary). Needs you: 26 classes not marked, 2 results, 1 leave request; badges Academics 26 and People 1.",
+   "text": "2 · Principal\n\nPrincipal: Attendance, Fees today, Exams, Staff away (Coming up on the phone). The principal has no Finance place, so the fees card is read-only and opens nothing (data source: the Today summary). Needs you: 6 classrooms not marked, 2 exams, 1 leave request; badges Academics 6 and People 1.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-today-teacher": {
+   "x": 2715,
+   "y": 5520,
+   "w": 520,
+   "text": "What changed and why\n\nProduction shows every role the admin’s Home; the boards were captured as the organization admin. A teacher today lands on the school-wide KPI page. Proposed starts on their own day: the next classroom (Grade 7 A, roll call not taken), marks to enter, and their periods.",
+   "size": "s",
+   "fill": "teal"
   },
   "why-today-teacher": {
    "x": 2715,
-   "y": 2840,
+   "y": 6860,
    "w": 520,
-   "text": "3 · Teacher\n\nTeacher: Up next (Class 7 B at 10:30, your class: roll call not taken), Marks to enter, Your day, Your students. The day follows the Upper bell set in P-8: 9:45, 10:30, 12:15, free 1:30 to 2:10, 2:10, 2:50. Three places only (Today, Classes, Students); badge Classes 1.",
+   "text": "3 · Teacher\n\nTeacher: Up next (Grade 7 A at 10:30, your classroom: roll call not taken), Marks to enter, Your day, Your students. The day follows the Upper bell set in P-8: 9:45, 10:30, 12:15, free 1:30 to 2:10, 2:10, 2:50. Three places only (Today, Classrooms, Students); badge Classrooms 1.",
    "size": "s",
    "fill": "gray"
+  },
+  "chg-today-accountant": {
+   "x": 2715,
+   "y": 8280,
+   "w": 520,
+   "text": "What changed and why (L-1)\n\nProduction shows every role the admin’s Home; the boards were captured as the organization admin. Production shows “Owed now 2.7 crore · 31.3 lakh overdue” on Home and 2.52 crore on phone Finance. Proposed shows Late NPR 31.4 lakh with the same meaning and figure on Today, Finance and Student accounts, on every width (L-1).",
+   "size": "s",
+   "fill": "teal"
   },
   "why-today-accountant": {
    "x": 2715,
-   "y": 4260,
+   "y": 9620,
    "w": 520,
-   "text": "4 · Accountant\n\nAccountant: Take a payment, Collected today, Late, Due this week. Needs you: 46 accounts late; 2 payments may be paid twice; 5 children owe and have never paid (all three exist as flags on Payments and Student accounts). Badges Accounts 46, Payments 2. “Late NPR 32.6 lakh” is the Finance overview’s figure, to the rupee.",
+   "text": "4 · Accountant\n\nAccountant: Take a payment, Collected today, Late, Due this week. Needs you: 64 accounts late; 2 payments may be paid twice; 3 children owe and have never paid (all three exist as flags on Payments and Student accounts). Badges Accounts 64, Payments 2. “Late NPR 31.4 lakh” is the Finance overview’s figure, to the rupee.",
    "size": "s",
    "fill": "gray"
   },
+  "chg-today-done": {
+   "x": 2715,
+   "y": 11040,
+   "w": 520,
+   "text": "What changed and why (L-2)\n\nProduction shows a percentage from the first mark (91.4% with 3 of 10 classrooms taken). Proposed says “272 of 272 marked” and shows 94% present only when every enrolled student is marked; the Needs you row and the badge go together.",
+   "size": "s",
+   "fill": "teal"
+  },
   "why-today-done": {
    "x": 2715,
-   "y": 5680,
+   "y": 12380,
    "w": 520,
-   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 562 of 598 students · all 40 classes marked” and its button lists the absent. The “26 classes” row leaves Needs you and the Academics badge goes with it. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
+   "text": "5 · Principal, after every student is marked\n\nAt 2:00 every class has marked, so the headline becomes “272 of 272 marked · 94% present · 16 absent” and its button lists the absent. The “6 classrooms not marked” row leaves Needs you and the Academics badge goes with it. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
    "size": "s",
    "fill": "gray"
   }
@@ -236,7 +426,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T01:49:53Z"
+   "copiedAt": "2026-12-06T04:56:19Z"
   }
  ]
 }

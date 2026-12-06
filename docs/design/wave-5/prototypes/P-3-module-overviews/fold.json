@@ -6,9 +6,9 @@
    {
     "dev": "ph",
     "h": 812,
-    "title": 54,
+    "title": 56,
     "titleVisible": true,
-    "firstRow": 100,
+    "firstRow": 102,
     "aboveFold": true
    },
    {
@@ -16,7 +16,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 120,
     "aboveFold": true
    },
    {
@@ -24,7 +24,37 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
+    "firstRow": 122,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "academics-scale",
+  "title": "1b · Academics at scale: 114 classrooms, long names",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 56,
+    "titleVisible": true,
+    "firstRow": 102,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
     "firstRow": 120,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 122,
     "aboveFold": true
    }
   ]
@@ -38,7 +68,7 @@
     "h": 812,
     "title": 54,
     "titleVisible": true,
-    "firstRow": 162,
+    "firstRow": 140,
     "aboveFold": true
    },
    {
@@ -46,7 +76,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 180,
+    "firstRow": 112,
     "aboveFold": true
    },
    {
@@ -54,7 +84,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 182,
+    "firstRow": 114,
     "aboveFold": true
    }
   ]
@@ -76,7 +106,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -84,7 +114,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
@@ -106,7 +136,7 @@
     "h": 1180,
     "title": 104,
     "titleVisible": true,
-    "firstRow": 730,
+    "firstRow": 678,
     "aboveFold": true
    },
    {
@@ -114,7 +144,7 @@
     "h": 800,
     "title": 104,
     "titleVisible": true,
-    "firstRow": 561,
+    "firstRow": 544,
     "aboveFold": true
    }
   ]
@@ -128,7 +158,7 @@
     "h": 812,
     "title": 98,
     "titleVisible": true,
-    "firstRow": 303,
+    "firstRow": 274,
     "aboveFold": true
    },
    {

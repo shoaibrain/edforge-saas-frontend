@@ -16,7 +16,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 831,
+    "firstRow": 854,
     "aboveFold": true
    },
    {
@@ -24,7 +24,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 592,
+    "firstRow": 610,
     "aboveFold": true
    }
   ]
@@ -60,7 +60,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 831,
+    "firstRow": 854,
     "aboveFold": true
    },
    {
@@ -68,21 +68,21 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 592,
+    "firstRow": 610,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "students-filtered",
-  "title": "4 · Filtered: below 80% attendance",
+  "title": "4 · Filtered: below 90% attendance",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 64,
     "titleVisible": true,
-    "firstRow": 244,
+    "firstRow": 273,
     "aboveFold": true
    },
    {
@@ -90,7 +90,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 795,
+    "firstRow": 818,
     "aboveFold": true
    },
    {
@@ -98,7 +98,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 556,
+    "firstRow": 574,
     "aboveFold": true
    }
   ]
@@ -120,7 +120,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 757,
+    "firstRow": 780,
     "aboveFold": true
    },
    {
@@ -128,7 +128,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 518,
+    "firstRow": 536,
     "aboveFold": true
    }
   ]
@@ -142,7 +142,7 @@
     "h": 1180,
     "title": -521,
     "titleVisible": false,
-    "firstRow": 748,
+    "firstRow": 771,
     "aboveFold": true
    },
    {
@@ -150,7 +150,7 @@
     "h": 800,
     "title": -341,
     "titleVisible": false,
-    "firstRow": 172,
+    "firstRow": 190,
     "aboveFold": true
    }
   ]
@@ -164,7 +164,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 831,
+    "firstRow": 854,
     "aboveFold": true
    },
    {
@@ -172,7 +172,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 592,
+    "firstRow": 610,
     "aboveFold": true
    }
   ]
@@ -388,7 +388,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 482,
+    "firstRow": 475,
     "aboveFold": true
    }
   ]

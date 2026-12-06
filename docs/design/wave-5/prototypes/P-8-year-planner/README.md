@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| **Status** | Round 3, for owner review. It follows two independent reviews ([`review-round-3.md`](../../review-round-3.md)). Nothing is built from it until the owner approves it. |
+| **Status** | Round 4, for owner review: rebaselined against production ([`review-round-4.md`](../../review-round-4.md), [`baseline/`](../../baseline/README.md)). Nothing is built from it until the owner approves it. |
 | **Canvas** | [P-8 · New-year planner with writes (wave 5)](https://claude.ai/artifact/PTAKqzDbTY9Luc6M2dzTbX) (private Design canvas; press Play on “Start here”) |
 | **Clickable HTML** | [`index.html`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [`boards/`](boards/): one PNG per screen with the three frames side by side |
 | **Issue** | #780 (final spike analysis: decisions D1–D5, Q1–Q9, owed/accounts/tablet) |
 
-P-8 · New-year planner with writes One planner for the school year: terms, holidays and breaks, the school week, periods and bells, and the year’s status (Setting up → Open → Closing → Closed). It replaces the old planner (`/settings/school/year`, 5.1k LOC) and keeps the routes `/academics/setup/year` and `/academics/setup/periods`. Gates sprint S4 (live by 2027-03-15; 1 Baishakh 2084 = 14 Apr 2027). **Click through:** School year 2083 → Start 2084 → the 2084 planner → any term, holiday, the school week or Periods and bells → a period → Open 2084. Every write the old planner has is here: create the year (with the PABSON terms and Nepal’s public holidays), add/edit/delete a term and its exam week, add/edit/delete a holiday or break (or add the public holidays), change the school week, add/edit/delete periods and bell sets, open the year (which closes 2083). **Answers:** D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet and desktop = the existing shell (icon rail or sidebar) with side panels; phone = dock and sheets · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.
+P-8 · New-year planner with writes One planner for the school year: terms, holidays and breaks, the school week, periods and bells, and the year’s status (Setting up → Open → Closing → Closed). It replaces the old planner (`/settings/school/year`, 5.1k LOC) and keeps the routes `/academics/setup/year` and `/academics/setup/periods`. Gates sprint S4 (live by 2027-03-15; 1 Baishakh 2084 = 14 Apr 2027). **Click through:** School year 2083 → Start 2084 → the 2084 planner → any term, holiday, the school week or Periods and bells → a period → Open 2084. Every write the old planner has is here: create the year (with the PABSON terms and Nepal’s public holidays), add/edit/delete a term and its exam week, add/edit/delete a holiday or break (or add the public holidays), change the school week, add/edit/delete periods and bell sets, open the year (which closes 2083). **Round 4, rebaselined:** production’s School year planner sits beside screens 1 to 3. **One home (S1):** the planner lives under Academics › Setup › School year; Settings › School profile only links to it (P-4), and “School year & terms” leaves the Settings sidebar. **Exam weeks are never labelled as the term (L-20):** production’s calendar shows Term 3’s exam week as “Term 3 · 21 to 30 Poush”. Here terms are bands and exam weeks sit on their own “Exam weeks” row; in lists an exam week reads “Exam week · Third term · 11 to 17 Poush”. The calendar takes its labels from the same rows. **Answers:** D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet and desktop = the existing shell (icon rail or sidebar) with side panels; phone = dock and sheets · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.
 
 ## Screens and the fold check
 
@@ -25,6 +25,16 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 | [7 · Periods and bells](boards/periods.png) | title ✓ · row y 206 | title ✓ · row y 584 | title ✓ · row y 313 |
 | [8 · Edit a period](boards/period.png) | title ✓ · row y 206 | title ✓ · row y 584 | title ✓ · row y 313 |
 | [9 · Open 2084](boards/open.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
+
+## Today in production, and what changed
+
+Each screen sits beside the matching production board from [`baseline/`](../../baseline/README.md) (captured on the internal-dev test tenant as the organization admin; names masked). L-numbers are the live findings in the baseline README, §3.
+
+| Screen | Today boards | Closes | What changed and why |
+| --- | --- | --- | --- |
+| 1 · School year 2083 (open) · start the next year | [phone/17-school-year.jpg](../../baseline/phone/17-school-year.jpg), [tablet/09-school-year.jpg](../../baseline/tablet/09-school-year.jpg), [desktop/16-school-year.jpg](../../baseline/desktop/16-school-year.jpg) | – | Production’s School year page lives under Academics › Setup and also under Settings (“School year & terms”), two homes. Proposed: one home here; Settings links to it. |
+| 2 · Start 2084 | not captured | – | Not in the baseline: production creates the next year in the old planner. Proposed: one dialog with the PABSON terms and Nepal’s public holidays prefilled. |
+| 3 · School year 2084 (setting up) | [phone/18-calendar.jpg](../../baseline/phone/18-calendar.jpg), [tablet/09-school-year.jpg](../../baseline/tablet/09-school-year.jpg), [desktop/17-calendar.jpg](../../baseline/desktop/17-calendar.jpg) | L-20 | Production’s calendar (phone and desktop shown) labels the Term 3 exam week “Term 3 · 21 to 30 Poush”, as if it were the term (L-20). Proposed: the term is a band (Third term, 1 Kartik to 30 Poush) and its exam week sits on the separate Exam weeks row (“Exam week · Third term · 11 to 17 Poush” in lists); the calendar reads its labels from these rows. |
 
 ## What each screen answers
 
@@ -52,7 +62,7 @@ Where each figure comes from in the live app. **Derivable** means the page compu
 
 - **Open on 1 Baishakh by itself?** The prototype keeps “Open 2084” a deliberate action (today’s activate rules: dates lock, 2083 closes, no going back) and recommends 1 Baishakh. Should the server open the year on its first day instead? That needs a scheduled status change on the backend.
 - **Closures for some grades.** “Who it closes for: Some grades” needs grade-scoped closures on the server. Until it exists, show “Whole school” only (hide the toggle)?
-- **Grades on bell sets.** The boards label sets “Nursery to Grade 5” and “Grade 6 to Grade 10”. Today neither source stores grades (BE-CAL-1), so the build would show set names only until it does. Confirm that fallback.
+- **Grades on bell sets.** The boards label sets “Grade 1 to Grade 5” and “Grade 6 to Grade 10”. Today neither source stores grades (BE-CAL-1), so the build would show set names only until it does. Confirm that fallback.
 - **Where the planner opens from.** Back reads “‹ Academics” (module setup lives in the module, D1). The phone account sheet keeps a “School year and terms” row that opens the same page. Agreed?
 
 ## Rebuild

@@ -46,6 +46,8 @@ export const CSS = `
 .tb .pg{padding:0 24px}
 .dt .pg{padding:0 28px}
 .hd{display:flex;align-items:flex-end;gap:12px;padding-bottom:12px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hd.bare{justify-content:flex-end}
 .hd h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
 .hd .sub{display:block;font-size:13px;font-weight:600;color:var(--tx2);margin-bottom:2px;letter-spacing:0}
 .back{display:inline-flex;align-items:center;gap:2px;height:44px;color:var(--tint);font-size:17px;margin-left:-6px}
@@ -82,6 +84,125 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .tile .k{font-size:13px;font-weight:600;color:var(--tx2)}
 .tile .v{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.02em}
 .tile .d{font-size:13px;color:var(--tx2)}
+/* ---- Overview grammar (round 4, owner: "brick wall"): one picture of the module's state,
+   then action cards that lead with the number, then quiet link rows. ---- */
+.ov{display:flex;flex-direction:column;gap:18px}
+.hero{position:relative;border-radius:22px;padding:20px 22px 18px;background:radial-gradient(120% 140% at 0% 0%,var(--teal-s) 0%,var(--card) 58%);box-shadow:inset 0 0 0 1px var(--hair);display:grid;gap:16px;overflow:hidden}
+.ph .hero{padding:16px;border-radius:20px}
+.hero.money{background:radial-gradient(120% 160% at 0% 0%,var(--gold-s) 0%,var(--card) 55%)}
+.hero.staff{background:radial-gradient(120% 160% at 0% 0%,var(--blue-s) 0%,var(--card) 55%)}
+.hero .ey{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx2)}
+.hero .big{font-size:40px;line-height:44px;font-weight:750;letter-spacing:-.03em;color:var(--tx)}
+.ph .hero .big{font-size:32px;line-height:38px}
+.hero .big small{font-size:18px;font-weight:600;color:var(--tx2);letter-spacing:0}
+.hero .sub{font-size:14px;color:var(--tx2);line-height:20px}
+.hero .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center}
+.ph .hero .two,.tb .hero .two{grid-template-columns:1fr;gap:14px}
+/* money bar: billed this year, as one strip */
+.mb{display:grid;gap:6px}
+.mb .bar3{display:flex;height:30px;gap:3px}
+.mb .bar3 i{display:block;border-radius:6px;min-width:6px}
+.mb .brk{display:flex;gap:3px;font-size:12.5px;color:var(--tx2)}
+.mb .brk span{border-top:2px solid var(--hair);padding-top:4px;white-space:nowrap;overflow:visible}
+.mb .brk span.on{border-color:var(--tx);color:var(--tx);font-weight:600}
+.mb .brk span.bad{border-color:var(--red);color:var(--red-i);font-weight:600;display:flex;justify-content:flex-end}
+.ph .mb .brk:last-child,.tb .mb .brk:last-child{display:none}
+.hero>*,.mb{min-width:0}
+.lg .pd{margin-left:auto;display:inline}
+.ph .lg .pd{margin-left:0}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--tx2)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{width:10px;height:10px;border-radius:3px;display:block}
+.lg b{color:var(--tx);font-weight:650}
+/* overview bands: the list band's T shape (owner's baseline) */
+.ovb{margin:0}
+.pband .bx{display:grid;gap:12px;padding:14px 20px;border-bottom:.5px solid var(--hair);min-width:0}
+.pband.ovb>.bx:last-child{border-bottom:0}
+.pband .bh .more{margin-left:auto;color:var(--tint);font-weight:600}
+.rooms.r10{grid-template-columns:repeat(10,minmax(0,1fr))}
+.tb .rooms.r10,.ph .rooms.r10{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ph .pband .bs{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .pband .sec+.sec{border-left:0}
+.ph .pband .sec:nth-child(n+3){border-top:.5px solid var(--hair)}
+.ph .pband .sec:nth-child(even){border-left:.5px solid var(--hair)}
+.ph .pband .sec{padding:12px 14px}
+.ph .pband .bx{padding:12px 14px}
+.ph .pband .bh{padding:9px 14px}
+/* month columns */
+.mcol{display:flex;align-items:flex-end;gap:6px;height:96px}
+.mcol a,.mcol span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--tx3);height:100%}
+.mcol i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--gold-s)}
+.mcol .on i{background:var(--gold)}
+.mcol .on{color:var(--tx);font-weight:700}
+.mcol .fut i{background:repeating-linear-gradient(90deg,var(--tert) 0 4px,transparent 4px 7px);height:4px}
+/* action cards */
+.acts{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
+.ph .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ac{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 14px 12px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);min-height:132px;overflow:hidden}
+.ac::before{content:'';position:absolute;left:0;top:0;right:0;height:4px;background:var(--h)}
+.ac .t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--tx2)}
+.ac .t .cc{width:26px;height:26px;border-radius:8px}
+.ac .n{font-size:30px;line-height:34px;font-weight:750;letter-spacing:-.02em;color:var(--hi);margin-top:6px}
+.ac .n small{font-size:14px;font-weight:600;color:var(--tx2);letter-spacing:0}
+.ac .c{font-size:13px;line-height:18px;color:var(--tx2)}
+.ac .go{margin-top:auto;padding-top:8px;font-size:13.5px;font-weight:650;color:var(--hi)}
+/* link rows */
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lrow .lh2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin-right:4px}
+.lrow a,.lrow .lk{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);font-size:14px;font-weight:600;color:var(--tx)}
+.lrow a em,.lrow .lk em{font-style:normal;font-weight:600;color:var(--tx3)}
+.lrow .sep{width:1px;height:22px;background:var(--hair);margin:0 6px}
+/* classroom map and staff room */
+.rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rooms a{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:12px;font-size:12px;color:var(--tx2);background:var(--teal-s)}
+.rooms a b{font-size:17px;line-height:20px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rooms a{min-width:0}
+.rgrid{display:grid;gap:4px}
+.dt .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:28px}
+.rgrid .sf{display:none}.ph .rgrid .lf,.tb .rgrid .gl .lf{display:none}.ph .rgrid .sf,.tb .rgrid .gl .sf{display:inline}
+.rgrid .rg{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 92px;align-items:center;gap:12px;min-height:22px}
+.rgrid .gl{font-size:12.5px;color:var(--tx);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rgrid .ds{display:flex;flex-wrap:wrap;gap:4px}
+.rgrid .ds a{width:16px;height:16px;border-radius:5px;background:var(--teal);display:block}
+.rgrid .ds a.nm{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.rgrid .ds a.lo{background:var(--teal);box-shadow:inset 0 -5px 0 var(--red)}
+.rgrid .ct{font-size:12px;color:var(--tx2);text-align:right;white-space:nowrap}.rgrid .ct b{color:var(--tx)}
+.rgrid .rg.done .gl{color:var(--tx2);font-weight:500}
+.ph .rgrid .rg{grid-template-columns:72px minmax(0,1fr) 34px;gap:8px}.ph .rgrid .ds a{width:13px;height:13px;border-radius:4px}
+.tb .rgrid .rg{grid-template-columns:84px minmax(0,1fr) 80px}
+.rkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--tx2);align-items:center}
+.rkey i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.ph .rooms{gap:6px}.ph .rooms a{padding:8px;font-size:11px}
+.rooms a.nm{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold-i)}
+.rooms a .mini{height:4px;border-radius:2px;background:rgba(255,255,255,.7);margin-top:4px;overflow:hidden}
+.rooms a .mini i{display:block;height:100%;background:var(--teal)}
+.crowd{display:flex;flex-wrap:wrap;gap:6px}
+.crowd span{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--teal-s);color:var(--teal-i)}
+.crowd span.away{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--orange);color:var(--orange-i)}
+.crowd span.key::after{content:'';position:absolute;right:-1px;top:-1px;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--card)}
+.sbx{display:grid;gap:12px}.sbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sbc{background:var(--tert);border-radius:12px;padding:9px 10px 6px}.sbg.on .sbc{background:var(--teal-s)}
+.sbh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}.sbh b{font-size:14px}.sbh span{font-size:12px;color:var(--tx2)}
+.sbc ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}.sbc li{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:16px;padding:2px 6px;border-radius:6px;color:var(--tx)}
+.sbc li.g{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);padding-top:5px}
+.sbc li em{font-style:normal;font-size:11.5px;color:var(--tx2);text-align:right}
+.sbc li.out span{text-decoration:line-through;text-decoration-color:var(--red);color:var(--tx2)}.sbc li.out{box-shadow:inset 3px 0 0 var(--red)}
+.sbc li.mv{box-shadow:inset 3px 0 0 var(--gold)}
+.tline{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:0;position:relative}
+.tline::before{content:'';position:absolute;left:8px;right:8px;top:7px;height:2px;background:var(--hair)}
+.tline a,.tline div{position:relative;display:flex;flex-direction:column;gap:2px;padding:22px 10px 0 0;font-size:13px;color:var(--tx2)}
+.tline a::before,.tline div::before{content:'';position:absolute;left:2px;top:1px;width:14px;height:14px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px var(--tint)}
+.tline b{font-size:14px;color:var(--tx)}
+.tline .d{font-size:12px;font-weight:700;color:var(--tint);text-transform:uppercase;letter-spacing:.04em}
+.tline a.now::before{background:var(--gold);box-shadow:none}.tline a.now{color:var(--gold-i);font-weight:600}
+.ph .tline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+.card2{border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card2 h2{font-size:15px;font-weight:700;margin:0;display:flex;align-items:baseline;gap:8px}
+.card2 h2{flex-wrap:wrap;row-gap:2px}
+.card2 h2 small{font-size:13px;font-weight:500;color:var(--tx2);order:3;flex-basis:100%}
+.card2 h2 .more{margin-left:auto;font-size:13px;font-weight:600;color:var(--tint)}
+.duo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.ph .duo,.tb .duo{grid-template-columns:1fr}
 .cards{display:flex;gap:12px;overflow:hidden;margin:0 -16px;padding:0 16px}
 .tb .cards{margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .dt .cards{margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -115,6 +236,14 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .search{flex:1;height:44px;border-radius:12px;background:var(--tert);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--tx3);font-size:16px;min-width:0}
 .search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .search.val{color:var(--tx)}
+/* Search hints (owner comment, round 4): an empty search box cycles through real examples of
+   what it can find, each shown for 3 s. Reduced motion shows the first, static. */
+.rot{position:relative;display:block;flex:1;min-width:0;height:1.35em;overflow:hidden}
+.rot>i{position:absolute;inset:0;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:rot 12s linear infinite}
+.rot>i:nth-child(2){animation-delay:-9s}.rot>i:nth-child(3){animation-delay:-6s}.rot>i:nth-child(4){animation-delay:-3s}
+.rot>i b{font-weight:600;color:var(--tx2)}
+@keyframes rot{0%,22%{opacity:1;transform:none}25%,96%{opacity:0;transform:translateY(-70%)}96.1%{transform:translateY(70%)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rot>i{animation:none;opacity:0}.rot>i:first-child{opacity:1}}
 .dt .search{max-width:420px}
 .fbtn{position:relative;width:44px;height:44px;border-radius:12px;background:var(--tert);display:grid;place-items:center;color:var(--tx);flex:none}
 .fbtn.on{background:var(--tsoft);color:var(--tink)}
@@ -245,6 +374,9 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .pa span.p{background:var(--ok-bg);color:var(--ok-fg);box-shadow:inset 0 0 0 1.5px var(--teal)}
 .pa span.a{background:var(--bad-bg);color:var(--bad-fg);box-shadow:inset 0 0 0 1.5px var(--red)}
 .pa span.l{background:var(--warn-bg);color:var(--warn-fg);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.pa span.mo{width:36px;font-size:16px;letter-spacing:.04em}
+.pa span.e{background:var(--blue-s);color:var(--blue-i);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.pa span.r{background:var(--ok-bg);color:var(--ok-fg);box-shadow:inset 0 0 0 1.5px var(--teal);font-size:14px}
 .mk{width:72px;height:40px;border-radius:10px;background:var(--tert);display:flex;align-items:center;justify-content:flex-end;padding:0 10px;font-weight:600}
 .mk.e{color:var(--tx3);font-weight:400}
 .mk.f{box-shadow:inset 0 0 0 2px var(--tint);background:var(--card)}
@@ -455,6 +587,7 @@ export const IC = {
   away: 'M8 2v4 M16 2v4 M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18 M10 14l4 4 M14 14l-4 4',
   clock: 'M12 12m-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M12 6v6l4 2',
   alert: 'M12 12m-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M12 8v4 M12 16h.01',
+  tag: 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z M7.5 7.5h.01',
   sliders: 'M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4',
   shield: 'M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z',
   user: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M12 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
@@ -517,8 +650,12 @@ export function row(r) {
 }
 export const list = (rows, attrs = '') => `<div class="gl"${attrs ? ' ' + attrs : ''}>${rows.map(row).join('')}</div>`
 
-export const header = ({ title, sub, back, backTo, action, actions }) =>
-  `${back ? `<div>${A(backTo, 'back', `${icon('left', 22, 2.4)}${back}`)}</div>` : ''}<div class="hd"><h1>${sub ? `<span class="sub">${sub}</span>` : ''}${title}</h1>${actions || ''}${action || ''}</div>`
+// quiet: the breadcrumb and the sidebar already name the page (wide module overviews), so the
+// h1 stays for screen readers only and the row keeps just its actions (owner comment, round 4).
+export const header = ({ title, sub, back, backTo, action, actions, quiet = false }) =>
+  quiet
+    ? `<h1 class="vh">${title}</h1>${actions || action ? `<div class="hd bare">${actions || ''}${action || ''}</div>` : ''}`
+    : `${back ? `<div>${A(backTo, 'back', `${icon('left', 22, 2.4)}${back}`)}</div>` : ''}<div class="hd"><h1>${sub ? `<span class="sub">${sub}</span>` : ''}${title}</h1>${actions || ''}${action || ''}</div>`
 
 // ---- chrome ---------------------------------------------------------------
 
@@ -559,7 +696,6 @@ const L2 = {
     ['overview', 'Overview', 'grid'],
     ['staff', 'Staff', 'people'],
     ['leave', 'Leave', 'away'],
-    ['attendance', 'Attendance', 'userCheck'],
   ],
 }
 const MOD_NAME = { academics: 'Academics', finance: 'Finance', people: 'People' }
@@ -591,15 +727,30 @@ function dock(nav) {
   return `<div class="dock"><div class="capsule">${tabs(places(nav))}</div>${A(L.account, `circ acct${nav.accountOn ? ' on' : ''}`, `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
 }
 
-// Module setup on desktop (D1): kept in the module, as the existing sidebar has it.
-const SETUP = {
-  academics: ['Setup', [['School year', 'cal'], ['Periods and bells', 'clock'], ['Grades and classes', 'grid'], ['Rooms and departments', 'school']]],
-  finance: ['Configuration', [['Fee structures', 'file'], ['Discount rules', 'coins']]],
-  people: ['Access', [['Users & access', 'shield'], ['Roles & permissions', 'key']]],
+// Sidebars after the S1 trim (round 4): today 10 / 8 / 5 entries, now 9 / 6 / 3.
+// Curriculum, Agreements, Credit notes and Repeats are links from the module's pages;
+// Users & access and Roles moved to Settings (D1); /people/attendance is gone.
+const SIDE = {
+  academics: [['overview', 'Overview', 'grid'], ['students', 'Students', 'cap'], ['classes', 'Classrooms', 'board'], ['exams', 'Exams', 'clip'], ['calendar', 'Calendar', 'cal']],
+  finance: [['overview', 'Overview', 'grid'], ['invoices', 'Invoices', 'file'], ['accounts', 'Student accounts', 'coins'], ['payments', 'Payments', 'receipt']],
+  people: [['overview', 'Overview', 'grid'], ['staff', 'Staff', 'people'], ['leave', 'Leave', 'away']],
 }
+const SETUP = {
+  academics: ['Setup', [['School year', 'cal'], ['Periods and bells', 'clock'], ['Grades and classes', 'grid'], ['Rooms', 'school']]],
+  finance: ['Setup', [['Fee structures', 'sliders'], ['Discount rules', 'tag']]],
+  people: ['', []],
+}
+// Settings (D1, round 4): You, This school, Organization. Users & access and Roles & permissions
+// move here from People; School year is not here (one home: Academics › Setup › School year).
+export const SETTINGS_SIDE = [
+  ['You', [['Your profile', 'user'], ['Preferences', 'sliders'], ['Sign-in & security', 'lock']]],
+  ['This school', [['School profile', 'school'], ['Attendance policy', 'userCheck'], ['Branding', 'sun']]],
+  ['Organization', [['Workspace', 'globe'], ['Organization', 'grid'], ['Users & access', 'shield'], ['Roles & permissions', 'key'], ['Activity log', 'file']]],
+]
+const sideLink = (L, m, k) => L[`${m}.${k}`] ?? (k === 'calendar' ? L.calendar || EXT : undefined)
 // The accountant has no Level 2 (Today replaces the Finance overview), so the
 // rest of Finance sits in one group under their places.
-const ALSO_FINANCE = ['Also in Finance', [['Invoices', 'file'], ['Agreements', 'copy'], ['Credit notes', 'receipt'], ['Fee structures', 'sliders']]]
+const ALSO_FINANCE = ['Also in Finance', [['Invoices', 'file'], ['Fee structures', 'sliders']]] // Agreements and Credit notes are links, not places (S1)
 const PLACE_NAME = Object.fromEntries([...Object.values(L1).flat(), ...Object.entries(L2).flatMap(([m, xs]) => xs.map(([k, l]) => [`${m}.${k}`, l]))].map((x) => (x.length >= 3 ? [x[0], x[1]] : x)))
 
 // Desktop sidebar: the existing shell's two levels. Level 1 lists the role's
@@ -616,12 +767,15 @@ function sidebar(nav) {
   }
   const inModule = persona === 'admin' && nav.module && L2[nav.module]
   let html
-  if (inModule) {
+  if (nav.module === 'settings') {
+    html = A(L.today, 'bk', `${icon('left', 16, 2.2)}Today`) + '<div class="mt">Settings</div>' +
+      SETTINGS_SIDE.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([label, ic]) => it(null, label, ic, nav.place === label, L[`settings.${label}`] || EXT)).join('')).join('')
+  } else if (inModule) {
     const [g, items] = SETUP[nav.module]
     html = A(L.today, 'bk', `${icon('left', 16, 2.2)}Today`) +
       `<div class="mt">${MOD_NAME[nav.module]}</div>` +
-      L2[nav.module].map(([k, label, ic]) => it(`${nav.module}.${k}`, label, ic, nav.place === k)).join('') +
-      `<div class="grp">${g}</div>` + items.map(([label, ic]) => it(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
+      SIDE[nav.module].map(([k, label, ic]) => it(`${nav.module}.${k}`, label, ic, nav.place === k, sideLink(L, nav.module, k))).join('') +
+      (g ? `<div class="grp">${g}</div>` : '') + items.map(([label, ic]) => it(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
   } else {
     html = places(nav).map(([k, label, ic]) => {
       const on = persona === 'admin' ? (nav.module || 'today') === k && !nav.none : nav.place === k
@@ -642,10 +796,12 @@ function rail(nav) {
   const ri = (key, label, ic, on, to = L[key]) => A(to, on ? 'ri on' : 'ri', `${icon(ic, 22, on ? 2.3 : 1.9)}${B[key] && !on ? `<span class="bd">${B[key]}</span>` : ''}`, `aria-label="${label}" title="${label}"${on ? ' aria-current="page"' : ''}`)
   const inModule = persona === 'admin' && nav.module && L2[nav.module]
   let html
-  if (inModule) {
+  if (nav.module === 'settings') {
+    html = ri(null, 'Today', 'left', false, L.today) + SETTINGS_SIDE.map(([, items], gi) => (gi ? '<span class="rule"></span>' : '') + items.map(([label, ic]) => ri(null, label, ic, nav.place === label, L[`settings.${label}`] || EXT)).join('')).join('')
+  } else if (inModule) {
     const [, items] = SETUP[nav.module]
-    html = ri(null, 'Today', 'left', false, L.today) + L2[nav.module].map(([k, label, ic]) => ri(`${nav.module}.${k}`, label, ic, nav.place === k)).join('') +
-      '<span class="rule"></span>' + items.map(([label, ic]) => ri(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
+    html = ri(null, 'Today', 'left', false, L.today) + SIDE[nav.module].map(([k, label, ic]) => ri(`${nav.module}.${k}`, label, ic, nav.place === k, sideLink(L, nav.module, k))).join('') +
+      (items.length ? '<span class="rule"></span>' : '') + items.map(([label, ic]) => ri(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
   } else {
     html = places(nav).map(([k, label, ic]) => ri(k, label, ic, persona === 'admin' ? (nav.module || 'today') === k && !nav.none : nav.place === k)).join('')
     if (persona === 'accountant') html += '<span class="rule"></span>' + ALSO_FINANCE[1].map(([label, ic]) => ri(null, label, ic, false, L[`also.${label}`] || EXT)).join('')
@@ -690,7 +846,7 @@ export function frame(dev, nav, body, overlay = '', { scroll = 0 } = {}) {
 
 // Toolbar of the one list data view (phone spec §6.5).
 export function toolbar({ placeholder, value, count, chips = [], stuck, extra = '', filterTo }) {
-  return `<div class="tbar${stuck ? ' stuck' : ''}"><div class="tr1"><div class="search${value ? ' val' : ''}">${icon('search', 18, 2)}<span>${value || placeholder}</span></div>${A(filterTo, `fbtn${count ? ' on' : ''}`, `${icon('sliders', 20, 2)}${count ? `<em>${count}</em>` : ''}`, 'aria-label="Filters" aria-haspopup="dialog"')}${extra}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span class="chip">${c}${icon('x', 14, 2.6)}</span>`).join('')}</div>` : ''}</div>`
+  return `<div class="tbar${stuck ? ' stuck' : ''}"><div class="tr1"><div class="search${value ? ' val' : ''}">${icon('search', 18, 2)}${value ? `<span>${value}</span>` : hint(placeholder)}</div>${A(filterTo, `fbtn${count ? ' on' : ''}`, `${icon('sliders', 20, 2)}${count ? `<em>${count}</em>` : ''}`, 'aria-label="Filters" aria-haspopup="dialog"')}${extra}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span class="chip">${c}${icon('x', 14, 2.6)}</span>`).join('')}</div>` : ''}</div>`
 }
 
 // Desktop table. cols: [{label, w, r}] ; rows: [{to, cells:[html...]}]
@@ -749,10 +905,51 @@ export function pulse({ head = '', strip = '', sections }) {
   return `<section class="pband" aria-label="Summary">${head ? `<div class="bh">${head}</div>` : ''}${strip}<div class="bs"${sections.some((x) => x.w) ? ` style="grid-template-columns:${sections.map((x) => `minmax(0,${x.w || 1}fr)`).join(' ')}"` : ''}>${sections.map(sec).join('')}</div></section>`
 }
 
+// Overview grammar (round 4, owner comments on P-3). The owner picked the list band's T shape
+// as the baseline for every summary: one surface, a header row across the top, a picture strip
+// under it, then figure columns divided by hairlines (label, number, bar, caption, action).
+// No cards. Panels below the band use the same surface and header row.
+export const oband = ({ head, strip, sections }) => pulse({ head, strip: strip ? `<div class="bx">${strip}</div>` : '', sections }).replace('<section class="pband"', '<section class="pband ovb" data-row="1"')
+export const opanel = (title, body, small = '', more = '') => `<section class="pband ovb"><div class="bh"><b>${title}</b>${small ? `<span>· ${small}</span>` : ''}${more}</div><div class="bx">${body}</div></section>`
+
+// Search hints: what each box can actually find (the fields its placeholder names),
+// with an example from the sample data. The placeholder itself stays first and is the label.
+const HINTS = {
+  student: [['a name', 'Bibek Thapa'], ['a classroom', 'Grade 7 A'], ['a guardian', 'Ganga Thapa']],
+  take: [['a name', 'Asha Karki'], ['a classroom and roll', 'Grade 6 A, 12'], ['a guardian', 'Ganga Thapa']],
+  child: [['a name', 'Manish Basnet'], ['a grade', 'Grade 9'], ['a guardian', 'Sanjay KC']],
+  agreement: [['a student', 'Sagar Dahal'], ['a guardian', 'Rajendra Basnet'], ['a student', 'Gita Adhikari']],
+  payment: [['a receipt', 'R-2083-4411'], ['a student', 'Bibek Thapa'], ['a guardian', 'Ganga Thapa']],
+  staff: [['a name', 'Prem Ojha'], ['a staff ID', 'ST-014'], ['a phone', '9841…']],
+  classroom: [['a classroom', 'Grade 7 A'], ['a teacher', 'Nirmala Subedi'], ['a grade', 'Grade 9']],
+  course: [['a course', 'Science'], ['a teacher', 'Sita Karki'], ['a grade', 'Grade 7']],
+  school: [['a school', 'Suryodaya'], ['a district', 'Lalitpur'], ['a school', 'Himalaya']],
+  event: [['an event', 'Parent–teacher meeting'], ['a month', 'Poush'], ['a holiday', 'Tihar']],
+}
+const HINT_OF = (p) => {
+  const s = p.toLowerCase()
+  if (s.includes('payment') && s.startsWith('find')) return 'take'
+  if (s.includes('receipt') || s.includes('payments')) return 'payment'
+  if (s.includes('agreement') || s.includes('student or guardian')) return 'agreement'
+  if (s.includes('child')) return 'child'
+  if (s.includes('staff')) return 'staff'
+  if (s.includes('classroom')) return 'classroom'
+  if (s.includes('course')) return 'course'
+  if (s.includes('school')) return 'school'
+  if (s.includes('event')) return 'event'
+  if (s.includes('student') || s.includes('roll')) return 'student'
+  return null
+}
+export const hint = (placeholder) => {
+  const k = HINT_OF(placeholder)
+  if (!k) return `<span>${placeholder}</span>`
+  return `<span class="rot" role="img" aria-label="${placeholder}"><i>${placeholder}</i>${HINTS[k].map(([what, ex]) => `<i>Try ${what}: <b>${ex}</b></i>`).join('')}</span>`
+}
+
 // A filter pill: name quiet, value bold, gold while it narrows the list.
 export const psel = ({ label, value, on, open, to, menu = '' }) => `<span class="psw">${A(to || null, `psel${on ? ' on' : ''}${open ? ' open' : ''}`, `<span>${label}</span><b>${value}</b>${icon('down', 14, 2.2, 'opacity:.7')}`, `role="button" aria-haspopup="listbox" aria-label="${label}: ${value}"${open ? ' aria-expanded="true"' : ''}`)}${menu}</span>`
 export const pmenu = (items, head = '') => `<div class="menu" role="listbox">${head ? `<div class="mh">${head}</div>` : ''}${items.map(([l, n, on, focus, to]) => A(to || null, `mi${focus ? ' f' : ''}`, `<span class="ck">${on ? icon('check', 16, 2.6) : ''}</span>${l}${n !== undefined && n !== null ? `<em>${n}</em>` : ''}`, `role="option" aria-selected="${on ? 'true' : 'false'}"`)).join('')}</div>`
-export const spill = (placeholder, value) => `<label class="spill${value ? ' val' : ''}">${icon('search', 16, 2.2)}<span>${value || placeholder}</span>${value ? icon('x', 14, 2.4, 'color:var(--tx3)') : ''}</label>`
+export const spill = (placeholder, value) => `<label class="spill${value ? ' val' : ''}">${icon('search', 16, 2.2)}${value ? `<span>${value}</span>` : hint(placeholder)}${value ? icon('x', 14, 2.4, 'color:var(--tx3)') : ''}</label>`
 export const vseg = (opts) => `<span class="vseg" role="group">${opts.map(([l, on]) => `<span class="${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}">${l}</span>`).join('')}</span>`
 export const obtn = (label, ic = 'download') => `<span class="obtn">${icon(ic, 16, 2.2)}${label}</span>`
 
@@ -792,7 +989,7 @@ export function dtable(dev, cols, groups, { check = true, chev = true, quick = f
 
 export const nm = (name, sub, withAv = true) => `<span class="nm">${withAv ? av(name) : ''}<span class="rt"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span></span>`
 
-// "1–50 of 598", rows per page, numbered pages (page-kit Pager).
+// "1–25 of 272", rows per page, numbered pages (page-kit Pager).
 export function fpager({ from, to, total, page = 1, pages = 1, size = 50, next }) {
   const nums = pages <= 7 ? Array.from({ length: pages }, (_, i) => i + 1) : [1, 2, 3, null, pages]
   const pp = nums.map((n) => (n === null ? '<span>…</span>' : n === page ? `<span class="on" aria-current="page">${n}</span>` : A(n === page + 1 ? next || null : null, '', String(n)))).join('')

@@ -11,11 +11,11 @@ const AO = '`useAcademicsOverview`', HD = 'shell `useHomeData`'
 const SOURCES = {
   common: [
     ['Students marked of enrolled; classes marked of classes', '`useAttendanceOverview` → `/academics/attendance/overview` (`todaySummary`, `sectionCompletion`); ' + HD + ' `useClassesNotMarkedCount` applies the expected-today rule', 'Exists'],
-    ['Active enrolled (598) and per grade', AO + ' `useEnrolledThisYear` → `/academics/dashboard/overview` (`totalEnrolled`, `byGradeLevel`)', 'Exists'],
+    ['Active enrolled (272) and per grade', AO + ' `useEnrolledThisYear` → `/academics/dashboard/overview` (`totalEnrolled`, `byGradeLevel`)', 'Exists'],
   ],
   p1: [
     ['Fees today, payment count, cash and bank', '`counterDay()` over `useSchoolPaymentHistory` (whole list); `usePaymentsSummary` gives the total without the method split', 'Derivable'],
-    ['Late, 46 accounts; owe and never paid; billed twice', '`buildAccountsView` (`accounts-view.ts`): `band`, `flags.never_paid`, `flags.repeats`', 'Derivable (already computed on Student accounts)'],
+    ['Late, 64 accounts; owe and never paid; billed twice', '`buildAccountsView` (`accounts-view.ts`): `band`, `flags.never_paid`, `flags.repeats`', 'Derivable (already computed on Student accounts)'],
     ['Payments that may be paid twice', '`samePaymentTwice()` (`lib/finance/signals.ts`)', 'Derivable'],
     ['Staff can\'t sign in; away; leave to decide', '`/staff/summary` (`useStaffCantSignIn`); `usePeopleRoster` `rosterCounts.away`; People `needsYou` requests', 'Exists / derivable (Today would load the whole roster; a count read is a backend ask)'],
     ['Results to publish', HD + ' `useExamsToPublishCount` → `/academics/exams?status=closed`', 'Exists'],
@@ -74,7 +74,7 @@ for (const key of process.argv.slice(2)) {
 
 | | |
 | --- | --- |
-| **Status** | Round 3, for owner review. It follows two independent reviews ([\`review-round-3.md\`](../../review-round-3.md)). Nothing is built from it until the owner approves it. |
+| **Status** | Round 4, for owner review: rebaselined against production ([\`review-round-4.md\`](../../review-round-4.md), [\`baseline/\`](../../baseline/README.md)). Nothing is built from it until the owner approves it. |
 | **Canvas** | ${CANVAS[key] ? `[${P.title}](${CANVAS[key]}) (private Design canvas; press Play on “Start here”)` : 'to be published'} |
 | **Clickable HTML** | [\`index.html\`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [\`boards/\`](boards/): one PNG per screen with the three frames side by side |
@@ -89,6 +89,14 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 | Screen | Phone 375×812 | Tablet 820×1180 | Desktop 1280×800 |
 | --- | --- | --- | --- |
 ${rows}
+
+## Today in production, and what changed
+
+Each screen sits beside the matching production board from [\`baseline/\`](../../baseline/README.md) (captured on the internal-dev test tenant as the organization admin; names masked). L-numbers are the live findings in the baseline README, §3.
+
+| Screen | Today boards | Closes | What changed and why |
+| --- | --- | --- | --- |
+${P.screens.filter((s) => s.today).map((s) => `| ${s.title} | ${Object.values(s.today).length ? Object.values(s.today).map((x) => `[${x}](../../baseline/${x})`).join(', ') : 'not captured'} | ${(s.closes || []).join(', ') || '–'} | ${plain(s.changed || '')} |`).join('\n')}
 
 ## What each screen answers
 

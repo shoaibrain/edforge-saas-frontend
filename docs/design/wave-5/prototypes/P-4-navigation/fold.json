@@ -16,7 +16,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -24,7 +24,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
@@ -36,9 +36,9 @@
    {
     "dev": "ph",
     "h": 812,
-    "title": 54,
+    "title": 56,
     "titleVisible": true,
-    "firstRow": 100,
+    "firstRow": 102,
     "aboveFold": true
    },
    {
@@ -46,7 +46,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 120,
     "aboveFold": true
    },
    {
@@ -54,7 +54,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 122,
     "aboveFold": true
    }
   ]
@@ -76,7 +76,7 @@
     "h": 1180,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 757,
+    "firstRow": 617,
     "aboveFold": true
    },
    {
@@ -84,21 +84,21 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 558,
+    "firstRow": 464,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "classroom",
-  "title": "4 · Pushed: Class 7 B",
+  "title": "4 · Pushed: Grade 7 A",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 98,
     "titleVisible": true,
-    "firstRow": 273,
+    "firstRow": 180,
     "aboveFold": true
    },
    {
@@ -106,7 +106,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 251,
+    "firstRow": 154,
     "aboveFold": true
    },
    {
@@ -114,7 +114,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 253,
+    "firstRow": 156,
     "aboveFold": true
    }
   ]
@@ -136,7 +136,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -144,14 +144,74 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "settings-school",
+  "title": "6 · Settings › School profile, without the dashboard",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 214,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "settings-access",
+  "title": "7 · Settings › Users & access (moved from People)",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 238,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 532,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 367,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "classes-teacher",
-  "title": "6 · Teacher: Classrooms",
+  "title": "9 · Teacher: Classrooms",
   "fold": [
    {
     "dev": "ph",
@@ -181,7 +241,7 @@
  },
  {
   "id": "accounts",
-  "title": "7 · Accountant: Student accounts",
+  "title": "10 · Accountant: Student accounts",
   "fold": [
    {
     "dev": "ph",
@@ -210,15 +270,29 @@
   ]
  },
  {
+  "id": "sidebars",
+  "title": "8 · Sidebars: today and after the trim",
+  "fold": [
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
   "id": "landscape",
-  "title": "8 · Tablet in landscape: the desktop shell",
+  "title": "11 · Tablet in landscape: the desktop shell",
   "fold": [
    {
     "dev": "tl",
     "h": 820,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 621,
+    "firstRow": 631,
     "aboveFold": true
    }
   ]

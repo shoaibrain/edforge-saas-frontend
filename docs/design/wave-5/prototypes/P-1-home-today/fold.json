@@ -16,7 +16,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -24,7 +24,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
@@ -46,7 +46,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -54,7 +54,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
@@ -76,7 +76,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -84,7 +84,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
@@ -106,7 +106,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -114,14 +114,14 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "today-done",
-  "title": "5 · Principal, after every class has marked",
+  "title": "5 · Principal, after every student is marked",
   "fold": [
    {
     "dev": "ph",
@@ -136,7 +136,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 118,
+    "firstRow": 72,
     "aboveFold": true
    },
    {
@@ -144,7 +144,7 @@
     "h": 800,
     "title": 74,
     "titleVisible": true,
-    "firstRow": 120,
+    "firstRow": 74,
     "aboveFold": true
    }
   ]

@@ -16,6 +16,7 @@ mkdirSync(join(dir, 'boards'), { recursive: true })
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 2700, height: 1400 }, deviceScaleFactor: scale })
+await page.emulateMedia({ reducedMotion: 'reduce' }) // search hints show their first line, static
 const url = pathToFileURL(join(dir, 'index.html')).href
 const report = []
 for (const m of meta) {
@@ -23,7 +24,7 @@ for (const m of meta) {
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.evaluate(() => document.fonts.ready)
   const fold = await page.evaluate(() =>
-    [...document.querySelectorAll('.vw-f')].map((f) => {
+    [...document.querySelectorAll('.vw-f:not(.vw-t)')].map((f) => {
       const fr = f.querySelector('.fr')
       const top = fr.getBoundingClientRect().top
       const h1 = fr.querySelector('h1')

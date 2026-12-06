@@ -1,5 +1,35 @@
 [
  {
+  "id": "classroom",
+  "title": "0 · Grade 7 A: the band, not a dark hero",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 180,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 154,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 156,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
   "id": "rollcall",
   "title": "1 · Roll call: everyone starts present",
   "fold": [
@@ -8,7 +38,7 @@
     "h": 812,
     "title": 98,
     "titleVisible": true,
-    "firstRow": 245,
+    "firstRow": 265,
     "aboveFold": true
    },
    {
@@ -31,14 +61,44 @@
  },
  {
   "id": "rollcall-marked",
-  "title": "2 · Roll call: three marked",
+  "title": "2 · Roll call: five marked",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 98,
     "titleVisible": true,
-    "firstRow": 245,
+    "firstRow": 265,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 190,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 192,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "rollcall-more",
+  "title": "3 · The ⋯ control: Excused, Remote, a note",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 98,
+    "titleVisible": true,
+    "firstRow": 265,
     "aboveFold": true
    },
    {
@@ -61,7 +121,7 @@
  },
  {
   "id": "rollcall-saved",
-  "title": "3 · Roll call: saved",
+  "title": "4 · Roll call: saved",
   "fold": [
    {
     "dev": "ph",
@@ -76,7 +136,7 @@
     "h": 1180,
     "title": 72,
     "titleVisible": true,
-    "firstRow": 214,
+    "firstRow": 271,
     "aboveFold": true
    },
    {
@@ -91,14 +151,14 @@
  },
  {
   "id": "rollcall-large",
-  "title": "4 · A group of more than 25: search appears",
+  "title": "5 · A group of more than 30: search appears",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 98,
     "titleVisible": true,
-    "firstRow": 337,
+    "firstRow": 357,
     "aboveFold": true
    },
    {
@@ -121,7 +181,7 @@
  },
  {
   "id": "marks",
-  "title": "5 · Marks entry: 9 of 15",
+  "title": "6 · Marks entry: 20 of 26",
   "fold": [
    {
     "dev": "ph",
@@ -151,7 +211,7 @@
  },
  {
   "id": "marks-saved",
-  "title": "6 · Marks entry: saved",
+  "title": "7 · Marks entry: saved",
   "fold": [
    {
     "dev": "ph",

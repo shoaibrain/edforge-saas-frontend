@@ -2,7 +2,7 @@
 // appears on more than one board is derived from F (shared.mjs); these
 // assertions keep the parts adding up to their wholes.
 import assert from 'node:assert/strict'
-import { F, GRADE_COUNTS, MONTH_LAKH, TEACHER_DAY, STAFF } from './shared.mjs'
+import { F, GRADE_COUNTS, MONTH_LAKH, TEACHER_DAY, STAFF, METHODS, TODAY_PAY, STAGES } from './shared.mjs'
 
 const lakh = (s) => parseFloat(s) * (s.includes('crore') ? 100 : 1)
 const eq = (a, b, what, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} ≠ ${b}`)
@@ -17,5 +17,11 @@ eq(F.owes + F.nothingOwed, F.enrolled, 'owes + nothing owed = enrolled')
 eq(F.cashToday + F.bankToday, F.collectedToday, 'cash + bank = collected today')
 eq(F.staffIn + F.away, F.staff, 'working + away = on staff')
 eq(STAFF.length, F.staff, 'staff list length')
-eq(TEACHER_DAY.filter((r) => r.title.startsWith('Class')).length, 5, 'teacher has 5 classes')
+eq(TEACHER_DAY.filter((r) => r.title.startsWith('Grade')).length, 5, 'teacher has 5 classes')
+eq(METHODS.reduce((a, [, v]) => a + v, 0), F.monthCollected, 'month methods add up to month collected', 0)
+eq(METHODS.reduce((a, [, , n]) => a + n, 0), F.monthPayments, 'month method counts add up to month payments', 0)
+eq(TODAY_PAY.length, F.paymentsToday, 'today payments list length', 0)
+eq(STAGES.reduce((a, [, n]) => a + n, 0), F.enrolled, 'stages add up to enrolled', 0)
+eq(TODAY_PAY.filter((r) => r[2] === 'Cash').reduce((a, r) => a + r[4], 0), F.cashToday, 'today cash rows = cash today', 0)
+eq(TODAY_PAY.filter((r) => r[2] === 'Bank').reduce((a, r) => a + r[4], 0), F.bankToday, 'today bank rows = bank today', 0)
 console.log('figure checks passed')
