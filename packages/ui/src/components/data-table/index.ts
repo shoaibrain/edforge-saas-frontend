@@ -31,6 +31,7 @@ export {
   createSelectColumn,
   createExpandColumn,
   createActionsColumn,
+  type SelectColumnLabels,
 } from './column-helpers'
 
 // Hooks
@@ -87,6 +88,15 @@ export {
   type ListPatch,
   type ListUrlState,
 } from './list-url'
+export {
+  useListSelection,
+  useSelectionLabels,
+  type ListSelection,
+  type ListSelectionScope,
+  type PageSelectionState,
+  type SelectionCheckboxLabels,
+  type UseListSelectionOptions,
+} from './list-selection'
 
 // Types
 export type {

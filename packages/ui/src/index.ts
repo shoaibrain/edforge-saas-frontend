@@ -219,6 +219,14 @@ export {
   type ListSearch,
   type ListPatch,
   type ListUrlState,
+  useListSelection,
+  useSelectionLabels,
+  type ListSelection,
+  type ListSelectionScope,
+  type PageSelectionState,
+  type SelectionCheckboxLabels,
+  type UseListSelectionOptions,
+  type SelectColumnLabels,
   anySignal,
   type ServerSearchOptions,
   createColumnHelper,
@@ -463,6 +471,7 @@ export {
   type SignalSeverity,
   type SelectionContextBarProps,
   type SelectionContextBarLabels,
+  type SelectionContextBarVariant,
   type SelectionAction,
 } from './components/header-zone'
 

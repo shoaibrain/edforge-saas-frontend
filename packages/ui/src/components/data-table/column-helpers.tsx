@@ -6,7 +6,16 @@ import { cn, focusRingInset } from '../../utils'
 // SELECT (CHECKBOX) COLUMN
 // ============================================================================
 
-export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
+export interface SelectColumnLabels<TData> {
+  /** The header checkbox, which selects the rows on this page. */
+  page?: string
+  /** A row's checkbox, named after the row (see `useSelectionLabels`). */
+  row?: (row: TData) => string
+}
+
+export function createSelectColumn<TData>(
+  labels: SelectColumnLabels<TData> = {},
+): ColumnDef<TData, unknown> {
   return {
     id: 'select',
     size: 48,
@@ -26,7 +35,7 @@ export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
           }}
           onChange={table.getToggleAllPageRowsSelectedHandler()}
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] ${focusRingInset}`}
-          aria-label="Select all rows"
+          aria-label={labels.page ?? 'Select all rows'}
         />
       </div>
     ),
@@ -41,7 +50,7 @@ export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
           disabled={!row.getCanSelect()}
           onChange={row.getToggleSelectedHandler()}
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] disabled:opacity-50 ${focusRingInset}`}
-          aria-label="Select row"
+          aria-label={labels.row ? labels.row(row.original) : 'Select row'}
         />
       </div>
     ),
