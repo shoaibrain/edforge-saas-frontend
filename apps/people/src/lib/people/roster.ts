@@ -7,6 +7,7 @@
  * read these rows, so they always agree.
  */
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
 import { familyOf, teaches, type JobFamily } from './jobs'
 import type { SectionLite } from './types'
@@ -258,7 +259,7 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
     left: chips.left,
     isNew: chips.new,
     setUp: on.filter((r) => r.ready === r.readyOf).length,
-    cantSignIn: login.none + login.invited + login.disabled,
+    cantSignIn: CANT_SIGN_IN_STATES.reduce((sum, s) => sum + login[s], 0),
     login,
     flags,
     chips,

@@ -1,4 +1,16 @@
 /**
+ * The sign-in states that count as "can't sign in" (W2-E1, S3-15): no login,
+ * invited and not signed in yet, or login turned off. The one rule for the
+ * People lists, the roster counts, the phone badge and the summary figure.
+ */
+export const CANT_SIGN_IN_STATES = ['none', 'invited', 'disabled'] as const
+export type CantSignInState = (typeof CANT_SIGN_IN_STATES)[number]
+
+export function cantSignIn(login: string | null | undefined): boolean {
+  return (CANT_SIGN_IN_STATES as readonly string[]).includes(login ?? '')
+}
+
+/**
  * Staff who can't sign in (no login, invited, login off), from
  * `GET /staff/summary` — only when the figure is exact.
  *
@@ -25,11 +37,11 @@ export interface StaffSummaryCounts {
 export function staffCantSignInFromSummary(summary: StaffSummaryCounts | null | undefined): number | undefined {
   const access = summary?.byAccessStatus
   if (!access) return undefined
-  const cantSignIn = (access.none ?? 0) + (access.invited ?? 0) + (access.disabled ?? 0)
-  if (summary.byAccessStatusScope === 'on_staff') return cantSignIn
+  const count = CANT_SIGN_IN_STATES.reduce((sum, s) => sum + (access[s] ?? 0), 0)
+  if (summary.byAccessStatusScope === 'on_staff') return count
   const byStatus = summary.byEmploymentStatus
   if (!byStatus) return undefined
   const left = ENDED_EMPLOYMENT_STATUSES.reduce((sum, s) => sum + (byStatus[s] ?? 0), 0)
   if (left > 0) return undefined
-  return cantSignIn
+  return count
 }

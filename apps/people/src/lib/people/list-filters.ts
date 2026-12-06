@@ -11,6 +11,7 @@
  * address rather than keep a narrowing it does not show.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
+import { cantSignIn as loginCantSignIn } from '@edforge/types'
 import { dayStatusOf, type RegisterLine } from './attendance'
 import { familyOf } from './jobs'
 import { offeredLeaveTypes, leaveTypeKey } from './leave'
@@ -24,8 +25,8 @@ type T = (key: string, options?: Record<string, unknown>) => string
 // Staff
 // ---------------------------------------------------------------------------
 
-/** Can't sign in yet: no sign-in, invited and not signed in, or sign-in turned off. */
-export const cantSignIn = (r: Pick<PersonRow, 'login'>) => r.login === 'none' || r.login === 'invited' || r.login === 'disabled'
+/** Can't sign in yet: no sign-in, invited and not signed in, or sign-in turned off (`staff-utils`). */
+export const cantSignIn = (r: Pick<PersonRow, 'login'>) => loginCantSignIn(r.login)
 /**
  * Role (Teachers, Office): Teachers is the teaching family (teachers and
  * substitutes); Office is everyone else on staff, the school's own word for

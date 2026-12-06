@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cantSignIn } from '../list-filters'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
@@ -209,6 +210,8 @@ describe('buildRoster and rosterCounts', () => {
     expect(c.working + c.away + c.suspended).toBe(c.onStaff)
     expect(c.isNew).toBe(1)
     expect(c.cantSignIn).toBe(c.login.none + c.login.invited + c.login.disabled)
+    // The Staff list's Can't sign in chip counts the same people (S3-15).
+    expect(c.cantSignIn).toBe(rows.filter((r) => r.onStaff && cantSignIn(r)).length)
     expect(c.flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
     expect(c.load).toEqual([2, 1, 0, 0, 0])
   })
