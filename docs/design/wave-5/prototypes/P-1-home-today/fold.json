@@ -1,0 +1,152 @@
+[
+ {
+  "id": "today-admin",
+  "title": "1 · Organization admin",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "today-principal",
+  "title": "2 · Principal",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "today-teacher",
+  "title": "3 · Teacher",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "today-accountant",
+  "title": "4 · Accountant",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "today-done",
+  "title": "5 · Principal, after every student is marked",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 54,
+    "titleVisible": true,
+    "firstRow": 100,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 72,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 74,
+    "aboveFold": true
+   }
+  ]
+ }
+]
