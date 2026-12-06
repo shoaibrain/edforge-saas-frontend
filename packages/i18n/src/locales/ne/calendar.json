@@ -304,6 +304,7 @@
     "outside_year": "शैक्षिक वर्षबाहिर"
   },
   "terms": {
+    "examWeek": "परीक्षा हप्ता · {{term}}",
     "marksDue": "अङ्क बुझाउने दिन · {{term}}",
     "reportCards": "नतिजा पत्र · {{term}}"
   },

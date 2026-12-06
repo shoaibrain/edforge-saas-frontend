@@ -62,7 +62,7 @@ export function blockEvent(block: Pick<CalendarBlockListItemDto, 'blockId' | 'bl
   return { ...base, layer: 'events', role: 'event' }
 }
 
-export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<SourceWords, 'marksDue' | 'reportCards'>): SourceChunk {
+export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<SourceWords, 'examWeek' | 'marksDue' | 'reportCards'>): SourceChunk {
   const terms: TermSpan[] = []
   const events: LayeredEvent[] = []
   for (const p of periods) {
@@ -74,7 +74,8 @@ export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<Sou
     const examStart = day(p.examStartDate)
     const examEnd = day(p.examEndDate) ?? examStart
     if (examStart && examEnd) {
-      events.push({ id: `term:${id}:exams`, layer: 'terms', role: 'exam', title: p.name, start: examStart, ...(examEnd > examStart && { end: examEnd }) })
+      // Named as the exam week, never as the term: the term is the band (L-20).
+      events.push({ id: `term:${id}:exams`, layer: 'terms', role: 'exam', title: words.examWeek(p.name), start: examStart, ...(examEnd > examStart && { end: examEnd }) })
     }
     const due = day(p.gradesDueDate)
     if (due) events.push({ id: `term:${id}:marks`, layer: 'terms', role: 'exam', title: words.marksDue(p.name), start: due })

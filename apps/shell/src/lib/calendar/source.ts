@@ -61,6 +61,8 @@ export interface CalendarSource {
 /** The words a source needs for items that have no name of their own. */
 export interface SourceWords {
   closed: (reason: NonInstructionalReason) => string
+  /** A term's exam week, its own row apart from the term's band (L-20): "Exam week · Third term". */
+  examWeek: (term: string) => string
   marksDue: (term: string) => string
   reportCards: (term: string) => string
 }

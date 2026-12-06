@@ -14,6 +14,7 @@ export function usePageText() {
     const n = (value: string | number) => localDigits(value, lang)
     const words: SourceWords = {
       closed: (reason: NonInstructionalReason) => t(`closed.${reason}`, { defaultValue: 'Closed' }),
+      examWeek: (term: string) => t('terms.examWeek', { term }),
       marksDue: (term: string) => t('terms.marksDue', { term }),
       reportCards: (term: string) => t('terms.reportCards', { term }),
     }

@@ -304,6 +304,7 @@
     "outside_year": "Outside the school year"
   },
   "terms": {
+    "examWeek": "Exam week · {{term}}",
     "marksDue": "Marks due · {{term}}",
     "reportCards": "Report cards · {{term}}"
   },

@@ -24,6 +24,7 @@ vi.mock('../../api', () => ({ apiGet }))
 const SCHOOL = 'school-sm'
 const words = {
   closed: (reason: string) => ({ holiday: 'Holiday', vacation: 'Vacation', break: 'Break' })[reason] ?? 'Closed',
+  examWeek: (term: string) => `Exam week · ${term}`,
   marksDue: (term: string) => `Marks due · ${term}`,
   reportCards: (term: string) => `Report cards · ${term}`,
 }
@@ -189,6 +190,24 @@ describe('v1 adapter', () => {
 
     const noClosures = mergeRange([ledger, { events: blocks }, terms], ASHADH, ['events'], words)
     expect(noClosures.events.map((e) => e.title)).toEqual(['Sports week'])
+  })
+
+  it('keeps the term a band and names its exam week as its own row, never as the term (S5-03, L-20)', () => {
+    const chunk = termsChunk(
+      [
+        { termId: 't3', name: 'Third term', startDate: '2026-10-18', endDate: '2027-01-14', examStartDate: '2026-12-26', examEndDate: '2027-01-01' },
+        { termId: 't4', name: 'Fourth term', startDate: '2027-01-15', endDate: '2027-04-13' },
+      ],
+      words,
+    )
+    expect(chunk.terms).toEqual([
+      { id: 't3', name: 'Third term', start: '2026-10-18', end: '2027-01-14' },
+      { id: 't4', name: 'Fourth term', start: '2027-01-15', end: '2027-04-13' },
+    ])
+    expect(chunk.events).toEqual([
+      { id: 'term:t3:exams', layer: 'terms', role: 'exam', title: 'Exam week · Third term', start: '2026-12-26', end: '2027-01-01' },
+    ])
+    expect(chunk.events.some((e) => e.title === 'Third term')).toBe(false)
   })
 
   it('asks for one read per layer per range, and the ledger only for closures', async () => {
