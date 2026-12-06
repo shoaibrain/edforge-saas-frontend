@@ -191,7 +191,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {!sheet.canRoster && <InlineAlert variant="info" title={k('noRosterTitle')}>{k('noRosterBody')}</InlineAlert>}
       {sheet.guard && dirty.length > 0 && <InlineAlert variant="warning" role="alert">{k('switchGuard', { count: dirty.length, subject: paper.courseName ?? '' })}</InlineAlert>}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      <MarkSaveNotes diff={diff} />
+      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (

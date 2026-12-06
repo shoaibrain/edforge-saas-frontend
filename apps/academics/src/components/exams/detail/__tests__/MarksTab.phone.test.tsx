@@ -180,6 +180,19 @@ describe('Exam marks on a desktop', () => {
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's3', enrollmentId: 'e3', rawScore: 64, notTaking: false }] })
   })
+
+  it('keeps a save that did not go through on the sheet until the next edit or discard', async () => {
+    save.mockResolvedValueOnce({ created: 0, patched: 0, failed: 1, errored: true })
+    const user = userEvent.setup()
+    render(<Harness saved={new Map([['e3', { examScoreId: 's3', examCourseId: 'p1', enrollmentId: 'e3', rawScore: 0, notTaking: true, version: 1 }]])} />)
+    await user.click(screen.getByRole('checkbox', { name: 'Chandra Thapa does not take Science' }))
+    await user.type(screen.getByRole('textbox', { name: 'Mark mark for Chandra Thapa, out of 100' }), '64')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    const note = '0 saved, 1 not saved. The sheet was read again: check the marks and save again.'
+    expect(await screen.findByText(note)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Discard/ }))
+    expect(screen.queryByText(note)).not.toBeInTheDocument()
+  })
 })
 
 describe('Not taking on a phone (EXM-3)', () => {

@@ -62,6 +62,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const [edits, setEdits] = useState<Record<string, MarkEdit>>({})
   const [guard, setGuard] = useState(false)
   const [othersChanged, setOthersChanged] = useState<string[]>([])
+  // The last save that didn't go through, kept on the sheet until the next edit, save or discard (a toast is easy to miss).
+  const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number } | null>(null)
   const seededFrom = useRef<string>('')
 
   const roster = useExamRosterPage({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, cursor, enabled: canRoster && !!paper })
@@ -165,6 +167,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const setEdit = (enrollmentId: string, fn: (cur: MarkEdit | undefined) => MarkEdit) => {
     setGuard(false)
+    setSaveFailed(null)
     setEdits((cur) => ({ ...cur, [enrollmentId]: fn(cur[enrollmentId]) }))
   }
 
@@ -178,11 +181,13 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     if (!mp) return
     setEdits(Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])))
     setGuard(false)
+    setSaveFailed(null)
     if (draft) writeDraft(draft, {})
   }
 
   const onSave = async () => {
     if (!mp || !paper || !diff || diff.invalid.length) return
+    setSaveFailed(null)
     const reread = await data.scores.refetch()
     const after = (reread.data?.byPaper.get(paper.examCourseId) as Map<string, SavedScore> | undefined) ?? new Map()
     const moved = changedByOthers(saved, after, dirty)
@@ -191,6 +196,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     const d = markSheetDiff(Object.fromEntries([...keep].map((id) => [id, edits[id]!])), after, mp)
     if (d.creates.length + d.patches.length === 0) return
     const result = await save({ examCourseId: paper.examCourseId, creates: d.creates, patches: d.patches })
+    if (result.errored || result.failed > 0) setSaveFailed({ saved: result.created + result.patched, failed: Math.max(result.failed, 1) })
     if (draft && !result.errored && result.failed === 0) {
       const merged = readDraft(draft)
       for (const id of keep) delete merged[id]
@@ -231,6 +237,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     guard,
     setGuard,
     othersChanged,
+    saveFailed,
     roster,
     sections,
     inSection,
