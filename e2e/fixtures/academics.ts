@@ -37,9 +37,16 @@ export const ACADEMICS_ROSTER = [
   { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', status: 'active', studentNumber: '003' },
 ]
 
+/**
+ * The seeded classroom's id. A UUID because the classroom page refuses any other
+ * id as "Classroom not found" before it reads (routes/classrooms/$sectionId.tsx),
+ * as the server's ids always are.
+ */
+export const ACADEMICS_SECTION_ID = '3f6c1a2e-8b4d-4c7a-9e21-5d0b7f3a9c64'
+
 const SECTION = {
-  sectionId: 'sec-grade9-math',
-  id: 'sec-grade9-math',
+  sectionId: ACADEMICS_SECTION_ID,
+  id: ACADEMICS_SECTION_ID,
   schoolId: SCHOOL_ID,
   sectionName: 'Grade 9 Math',
   sectionNumber: 'A',
@@ -126,6 +133,14 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   // fixture reads `sections`; provide both to be shape-agnostic.
   await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
   await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students, total: students.length })))
+  // The classroom page reads its classroom by id (GET /academics/sections/:id); the glob's `*`
+  // stops at `/`, so the roster and the other sub-resources above keep their own mocks.
+  await page.route('**/api/academics/sections/*', (r) => {
+    if (r.request().method() !== 'GET') return r.fallback()
+    const id = new URL(r.request().url()).pathname.split('/').pop()
+    const found = sections.find((s) => s.sectionId === id)
+    return found ? r.fulfill(json(found)) : r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Section not found' }) })
+  })
 
   // Courses (curriculum).
   await page.route('**/api/academics/courses?**', (r) =>

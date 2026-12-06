@@ -4,10 +4,10 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
+import { mockAcademicsApi, ACADEMICS_ROSTER, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
-const SECTION_ID = 'sec-grade9-math'
+const SECTION_ID = ACADEMICS_SECTION_ID
 const URL = `/academics/classrooms/${SECTION_ID}?tab=progress&mode=attendance`
 
 async function mockRollCall(page: Page, locks: unknown[] = []): Promise<{ bulkSaves: Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }> {
