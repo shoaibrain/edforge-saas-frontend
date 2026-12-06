@@ -80,7 +80,7 @@ export function PhoneStaff() {
   const portrait = useIsPhonePortrait()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
-  const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId)
+  const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const remind = useSendInvitation()
   const [inviting, setInviting] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)

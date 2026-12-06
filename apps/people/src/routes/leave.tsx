@@ -68,7 +68,7 @@ function DesktopLeave() {
   const kind = calendarKindOf(calendar)
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   // The window around today and the month on show, merged (W2-E3, S3-18).
   const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
   const leaves = leaveQuery.leaves

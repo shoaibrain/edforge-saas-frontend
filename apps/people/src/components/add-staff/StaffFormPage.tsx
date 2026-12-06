@@ -132,7 +132,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const isPabson = archetype === 'PABSON'
   const { today, format } = useSchoolDate()
   const { schoolMap } = useSchools()
-  const roster = usePeopleRoster(activeSchoolId)
+  // Add staff shows the staff alone (the count, a same-name match); Edit also shows their classrooms.
+  const roster = usePeopleRoster(activeSchoolId, { classrooms: editing })
   const { data: departments = [] } = useDepartments(schoolId ?? undefined)
   const { data: history } = useStaffEmploymentHistory(editing ? staff.staffId : undefined)
   const hireDateEditable = editing && canEditHireDate(staff, history)

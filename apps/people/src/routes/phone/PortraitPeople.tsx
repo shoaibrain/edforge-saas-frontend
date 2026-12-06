@@ -6,7 +6,7 @@
  * and nothing "coming soon" (X-5).
  *
  * Every figure comes from what the People screens already read: the roster
- * (staff, leave, classrooms, accounts), today's staff attendance (the same
+ * (staff, leave, classrooms; no accounts), today's staff attendance (the same
  * read as the day list) and the staff summary the dock's Staff badge reads,
  * under its query key. A figure with no source is left out, never a zero.
  * On its side the phone keeps `PhonePeople`.
@@ -63,7 +63,7 @@ export function PortraitPeople() {
   const isAdmin = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
   const { format } = useSchoolDate()
-  const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, classroomsReady } = usePeopleRoster(schoolId)
+  const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const config = useSchoolConfig(schoolId)
   // The school's open weekdays, from the config already read: no new request.
   const schoolDays = useSchoolDays(schoolId)

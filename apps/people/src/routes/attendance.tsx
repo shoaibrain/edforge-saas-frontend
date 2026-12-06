@@ -55,8 +55,11 @@ function DesktopAttendance() {
   const schoolDays = useSchoolDays(schoolId)
   const config = useSchoolConfig(schoolId)
   const enabled = config.data?.features?.staffAttendance === true
-  const roster = usePeopleRoster(schoolId)
+  // The register shows the staff and the month's leave: no leave window around today, classrooms or accounts.
+  const roster = usePeopleRoster(schoolId, {})
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
+  /** The figures wait for the staff and the month's leave, which proposes On leave. */
+  const ready = roster.ready && !leave.isPending
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
   const savedDay = att.data?.days.find((d) => d.date === date)
   const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
@@ -162,7 +165,7 @@ function DesktopAttendance() {
         }
       >
         {ATTENDANCE_STATUSES.map((s) => (
-          <PulseSection key={s} tone={PULSE[ATTENDANCE_TONE[s]]} label={t(`attendance.status.${s}`)} value={roster.ready ? n(counts[s]) : '—'} />
+          <PulseSection key={s} tone={PULSE[ATTENDANCE_TONE[s]]} label={t(`attendance.status.${s}`)} value={ready ? n(counts[s]) : '—'} />
         ))}
       </PulseBand>
 
@@ -206,7 +209,7 @@ function DesktopAttendance() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-end gap-3">
           {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--state-warning-fg))]" role="status">{t('attendance.unsaved')}</span>}
-          <Button onClick={() => void save()} isLoading={saving} disabled={!roster.ready || lines.length === 0}>
+          <Button onClick={() => void save()} isLoading={saving} disabled={!ready || lines.length === 0}>
             {t('attendance.save', { date: format(date, 'monthDay') })}
           </Button>
         </div>

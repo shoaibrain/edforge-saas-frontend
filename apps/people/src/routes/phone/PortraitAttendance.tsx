@@ -65,7 +65,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   const date = search.date && search.date <= today ? search.date : today
   const config = useSchoolConfig(schoolId)
   const enabled = config.data?.features?.staffAttendance === true
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, { leave: true })
   const att = useStaffAttendance(schoolId, date, date, enabled && isLead)
   const day = att.data?.days.find((d) => d.date === date)
   // The roster's leave covers the days around today; an earlier day reads its month's leave, as the register does.

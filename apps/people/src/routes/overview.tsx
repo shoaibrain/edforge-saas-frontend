@@ -76,7 +76,7 @@ function DesktopOverview() {
   // The same configuration read as the school days above, so no new request.
   const schoolConfig = useSchoolConfig(schoolId)
   const attendanceOn = isLead && schoolConfig.data?.features?.staffAttendance === true
-  const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, yearName } = usePeopleRoster(schoolId)
+  const { rows, counts, leaves, today, ready, error, refetch, leaveMissing, yearName } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const audit = usePeopleAudit(schoolId, isLead).data ?? []
   const n = (v: number) => (ready ? localDigits(v, i18n.language) : '—')
 

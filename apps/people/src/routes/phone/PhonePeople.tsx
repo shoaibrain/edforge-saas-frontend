@@ -30,7 +30,7 @@ export function PhonePeople() {
   const isAdmin = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
   const { calendar } = useSchoolDate()
-  const { rows, counts, leaves, today, ready, error, refetch } = usePeopleRoster(schoolId)
+  const { rows, counts, leaves, today, ready, error, refetch } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const config = useSchoolConfig(schoolId)
   const attendanceOn = isLead && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)

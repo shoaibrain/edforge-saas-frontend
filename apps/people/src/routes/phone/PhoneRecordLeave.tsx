@@ -33,7 +33,7 @@ export function PhoneRecordLeave() {
   const archetype = useTenantContext().archetype ?? null
   const { today } = useSchoolDate()
   const schoolDays = useSchoolDays(schoolId)
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, { classrooms: true })
   const recorder = useRecordLeave()
   const offered = offeredLeaveTypes(archetype)
   const [mode, setMode] = useState<Mode>('record')

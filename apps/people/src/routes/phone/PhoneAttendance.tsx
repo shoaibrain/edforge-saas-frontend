@@ -60,7 +60,7 @@ export function PhoneAttendance() {
   const schoolDays = useSchoolDays(schoolId)
   const config = useSchoolConfig(schoolId)
   const enabled = config.data?.features?.staffAttendance === true
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, {})
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
   const savedDay = att.data?.days.find((d) => d.date === date)

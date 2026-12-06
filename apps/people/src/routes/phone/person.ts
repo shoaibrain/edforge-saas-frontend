@@ -11,7 +11,7 @@ import { leaveTypeKey, personRow, type PersonRow } from '../../lib/people'
 export function usePerson(staffId: string) {
   const schoolId = useActiveSchoolId()
   const detail = useStaffDetail(staffId)
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const staff = detail.data
   const row: PersonRow | undefined = useMemo(
     () => (staff ? personRow(roster.rows, staff, { schoolId, today: roster.today, leaves: roster.leaves }) : undefined),

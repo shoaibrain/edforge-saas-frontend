@@ -63,7 +63,7 @@ export function PhoneLeave() {
   const ne = i18n.language?.startsWith('ne')
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
-  const roster = usePeopleRoster(schoolId)
+  const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   // The window around today and the month on show, merged as on the desktop board (S3-18).
   const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
   const leaves = leaveQuery.leaves

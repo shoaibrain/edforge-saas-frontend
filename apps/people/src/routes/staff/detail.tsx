@@ -1105,7 +1105,7 @@ function DesktopStaffDetail() {
     const schoolId = useActiveSchoolId()
     const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
     const isTenantAdmin = useIsTenantAdmin()
-    const roster = usePeopleRoster(schoolId)
+    const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const schoolDays = useSchoolDays(schoolId)
     const ownLeave = useStaffLeaveRequests(staffId).data

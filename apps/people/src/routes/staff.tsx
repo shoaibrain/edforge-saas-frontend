@@ -55,7 +55,7 @@ function DesktopStaff() {
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
   const { format, calendar } = useSchoolDate()
-  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId)
+  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
