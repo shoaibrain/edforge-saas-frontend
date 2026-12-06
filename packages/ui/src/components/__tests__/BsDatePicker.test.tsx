@@ -181,4 +181,13 @@ describe('DateInput on Bikram Sambat: defaultYear (CAL-10)', () => {
     expect(onChange).toHaveBeenCalledWith(value)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('selects the shown date when the typed field gets focus, so typing replaces it (#779 re-test R12)', () => {
+    const value = bsToGregorian(2070, 5, 12)
+    render(<BsDatePicker value={value} onChange={vi.fn()} today={today} autoFocusTyped />)
+    const field = screen.getByLabelText('Type the date (BS)') as HTMLInputElement
+    expect(document.activeElement).toBe(field)
+    expect(field.value).toBe('2070/05/12')
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
+  })
 })

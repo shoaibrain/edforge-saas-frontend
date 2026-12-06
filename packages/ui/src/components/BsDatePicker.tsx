@@ -167,7 +167,11 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
   const [typedError, setTypedError] = useState<BsTypedDateError | null>(null)
   const typedRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (autoFocusTyped && !disabled) typedRef.current?.focus()
+    if (autoFocusTyped && !disabled) {
+      typedRef.current?.focus()
+      // The shown date is selected, so typing a new one replaces it instead of adding to it.
+      typedRef.current?.select()
+    }
   }, [autoFocusTyped, disabled])
 
   const example = num(bsTypedText(valueBs ?? (todayBs.day ? todayBs : { ...todayBs, day: 1 })))
@@ -228,6 +232,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           disabled={disabled}
           aria-invalid={typedError ? true : undefined}
           aria-describedby={typedError ? `${errorId} ${hintId}` : hintId}
+          onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => { setTyped(e.target.value); if (typedError) setTypedError(null) }}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
