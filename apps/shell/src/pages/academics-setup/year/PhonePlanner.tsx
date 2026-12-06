@@ -5,7 +5,8 @@
  * current month with a "Today · 14" pill) and its exam week as a row; then the
  * terms list and the school week. The actions sheet holds what exists today:
  * the year switcher, the school week and the old planner. People who can
- * change the calendar open a term's sheet from the terms list (P-8 screen 4).
+ * change the calendar open a term's or a holiday's sheet from its list (P-8
+ * screens 4 and 5) and add Nepal's public holidays.
  */
 import { useEffect, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
@@ -24,6 +25,8 @@ import {
   type PlanTerm,
 } from './plan'
 import { monthName, yearName, type PlannerProps } from './view'
+import { holidayLine } from './YearLists'
+import { kindOf } from './holidays'
 
 export function PhonePlanner(props: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -174,6 +177,22 @@ export function PhonePlanner(props: PlannerProps) {
           {props.write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.terms.add')}</span>} onPress={() => props.write!.editTerm('new')} accessory="none" />}
         </GroupedList>
       </div>
+
+      <GroupedList header={t('year.holidays.title')} footer={props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
+        {props.holidays.map((holiday) => (
+          <ListRow
+            key={holiday.holidayId}
+            title={holiday.name}
+            subtitle={holidayLine(holiday, calendar, language, t)}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${kindOf(holiday.holidayType)}`) }}
+            onPress={props.write ? () => props.write!.editHoliday(holiday.holidayId) : undefined}
+          />
+        ))}
+        {props.write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.add')}</span>} onPress={() => props.write!.editHoliday('new')} accessory="none" />}
+        {props.write?.addPublicHolidays && (
+          <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.addPublic')}</span>} onPress={props.write.addPublicHolidays} accessory="none" />
+        )}
+      </GroupedList>
 
       <GroupedList header={t('year.week.title')} footer={week.locked ?? undefined}>
         <ListRow title={week.text || t('year.week.notSet')} onPress={week.canChange ? props.onChangeWeek : undefined} />

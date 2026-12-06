@@ -193,6 +193,57 @@
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
       "failed": "This change wasn't saved. Try again."
+    },
+    "holidays": {
+      "title": "Holidays and breaks",
+      "add": "Add",
+      "addPublic": "Add Nepal's public holidays",
+      "none": "No holidays yet."
+    },
+    "holiday": {
+      "addTitle": "Add a holiday or break",
+      "editTitle": "Edit {{name}}",
+      "name": "Name",
+      "kind": "Kind",
+      "kinds": {
+        "federal": "Public holiday",
+        "break": "Break",
+        "school": "School holiday",
+        "professional_development": "Staff day"
+      },
+      "from": "From",
+      "to": "To",
+      "closes_one": "Closes the school for {{n}} school day",
+      "closes_other": "Closes the school for {{n}} school days",
+      "save": "Save",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteConfirm": "Delete holiday",
+      "saved": "{{name}} saved.",
+      "added": "{{name}} added.",
+      "deleted": "{{name}} deleted.",
+      "restored": "{{name}} was put back as it was.",
+      "notRestored": "{{name}} was deleted and couldn't be put back. Add it again.",
+      "problems": {
+        "nameRequired": "Give it a name.",
+        "datesRequired": "Pick the day it starts.",
+        "datesOrder": "It ends before it starts.",
+        "outsideYear": "These dates are outside the school year."
+      }
+    },
+    "publicHolidays": {
+      "title": "Nepal's public holidays for {{year}}",
+      "add_one": "Add {{n}} holiday",
+      "add_other": "Add {{n}} holidays",
+      "added_one": "{{n}} holiday added.",
+      "added_other": "{{n}} holidays added.",
+      "failed": "The public holidays can't be read right now.",
+      "retry": "Try again",
+      "none": "There is no public holiday list for {{year}} yet.",
+      "allAdded": "Every public holiday on the list is already in the year.",
+      "status": {
+        "provisional": "Provisional dates",
+        "confirmed": "Confirmed dates"
+      }
     }
   },
   "periods": {

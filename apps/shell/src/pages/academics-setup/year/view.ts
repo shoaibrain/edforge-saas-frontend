@@ -1,5 +1,6 @@
 /** Labels and props both planner layouts share. */
 import { academicYearLabel, adMonthShort, bsMonthName, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
+import type { Holiday } from '@/services/tenant.service'
 import type { Ledger, PlanCalendar, PlanMonth, PlanTerm, PlanYear } from './plan'
 import type { YearSearch } from './search'
 
@@ -15,6 +16,10 @@ export interface PlannerWeek {
 export interface PlannerWrite {
   /** Opens a term's editor (`?select=term:<id>`), or `new` to add one. */
   editTerm: (id: string) => void
+  /** Opens a holiday's editor (`?select=holiday:<id>`), or `new` to add one. */
+  editHoliday: (id: string) => void
+  /** Opens the public holidays for the year's BS year; null for a Gregorian school. */
+  addPublicHolidays: (() => void) | null
 }
 
 export interface PlannerProps {
@@ -24,6 +29,7 @@ export interface PlannerProps {
   title: string
   months: PlanMonth[]
   terms: PlanTerm[]
+  holidays: Holiday[]
   ledger: Ledger | undefined
   ledgerFailed: boolean
   names: ReadonlyMap<string, string>

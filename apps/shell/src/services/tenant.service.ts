@@ -809,7 +809,15 @@ export interface Holiday {
   holidayType: HolidayType
   affectsStudents: boolean
   affectsStaff: boolean
+  /** Where a seeded holiday came from (the holiday-seeds list and its status). */
+  source?: HolidaySource
   createdAt: string
+}
+
+export interface HolidaySource {
+  seedId: string
+  version: string
+  status: 'provisional' | 'confirmed'
 }
 
 export interface CreateHolidayDto {
@@ -819,6 +827,7 @@ export interface CreateHolidayDto {
   holidayType: HolidayType
   affectsStudents?: boolean
   affectsStaff?: boolean
+  source?: HolidaySource
 }
 
 interface HolidayListResponse {
@@ -871,10 +880,10 @@ export async function deleteHoliday(
 }
 
 /**
- * The archetype's holiday list for a BS year in a region.
+ * The archetype's holiday list for a BS year, in a region when one is given.
  * GET /holiday-seeds?archetype=&region=&year=
  */
-export async function getHolidaySeeds(params: { archetype?: string; region: string; year: number }): Promise<HolidaySeedResponse> {
+export async function getHolidaySeeds(params: { archetype?: string; region?: string; year: number }): Promise<HolidaySeedResponse> {
   return apiGet<HolidaySeedResponse>('/holiday-seeds', params)
 }
 
@@ -976,6 +985,7 @@ export const tenantService = {
   getHolidays,
   createHoliday,
   deleteHoliday,
+  getHolidaySeeds,
 
   // School Years (Legacy)
 

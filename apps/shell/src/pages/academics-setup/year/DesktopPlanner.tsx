@@ -1,8 +1,8 @@
 /**
  * The school year planner on tablet and desktop (N4, SY-02a): the year's
  * status and switcher, its figures, the 12-month timeline (terms as bands,
- * exam weeks, closures, school days per month, today), the terms list and
- * the school week. A term or a month can be selected (`?select=`) to read
+ * exam weeks, closures, school days per month, today), the terms and the
+ * holidays and breaks, and the school week. A term or a month can be selected (`?select=`) to read
  * its numbers; for people who can change the calendar a term opens its
  * editor instead (P-8 screen 4).
  */
@@ -25,7 +25,7 @@ import {
   type PlanTerm,
 } from './plan'
 import { adMonthOf, monthName, yearName, type PlannerProps } from './view'
-import { TermsList } from './YearLists'
+import { HolidaysList, TermsList } from './YearLists'
 
 const LABEL_COL = '7.5rem'
 const STATUS_TONE = { settingUp: 'warning', open: 'success', closing: 'info', closed: 'neutral' } as const
@@ -89,7 +89,10 @@ export function DesktopPlanner(props: PlannerProps) {
 
       <Selection {...props} />
 
-      <TermsList {...props} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <TermsList {...props} />
+        <HolidaysList {...props} />
+      </div>
 
       <section aria-labelledby="year-week" className="rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))]">
         <div className="flex min-h-14 flex-wrap items-center gap-3 px-5 py-3">

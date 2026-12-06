@@ -11,11 +11,11 @@ export interface YearSearch {
   /** The academic year shown (its id); absent = the open year. */
   year?: string
   panel?: YearPanel
-  /** What is selected on the timeline: `term:<id>` or `month:<n>` (1–12). */
+  /** What is selected: `term:<id>`, `holiday:<id>` (`new` adds one) or `month:<n>` (1–12). */
   select?: string
 }
 
-const SELECT = /^(term:.+|month:(?:[1-9]|1[0-2]))$/
+const SELECT = /^(term:.+|holiday:.+|month:(?:[1-9]|1[0-2]))$/
 
 export function validateYearSearch(search: Record<string, unknown>): YearSearch {
   const out: YearSearch = {}

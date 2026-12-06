@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
 import { InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
-import { useActiveSchool } from '@/lib/shell-context'
+import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
@@ -22,6 +22,9 @@ import { SchoolWeekSheet } from './SchoolWeek'
 import { DesktopPlanner } from './DesktopPlanner'
 import { PhonePlanner } from './PhonePlanner'
 import { TermPanel } from './TermPanel'
+import { HolidayPanel } from './HolidayPanel'
+import { PublicHolidaysPanel } from './PublicHolidays'
+import { bsYearOf } from './plan'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
 
@@ -64,6 +67,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const canEditCalendar = usePermission('edit', 'calendar', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
+  const [addingPublic, setAddingPublic] = useState(false)
+  const { archetype } = useTenant()
   const title = t('year.title')
   const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
@@ -94,6 +99,10 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const writable = canEditCalendar && year.status !== 'completed' && year.status !== 'archived'
   const editing = writable && search.select?.startsWith('term:') ? search.select.slice(5) : null
   const editedTerm = editing && editing !== 'new' ? (data.terms.find((term) => term.id === editing) ?? null) : null
+  const editingHoliday = writable && search.select?.startsWith('holiday:') ? search.select.slice(8) : null
+  const editedHoliday = editingHoliday && editingHoliday !== 'new' ? (data.holidays.find((h) => h.holidayId === editingHoliday) ?? null) : null
+  // Nepal's public holidays come from the seed list for the year's BS year (PABSON unless the workspace says otherwise).
+  const seedYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
 
   const props: PlannerProps = {
     schoolId,
@@ -102,6 +111,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     title: t('year.yearTitle', { year: yearName(year, calendar, language) }),
     months: data.months,
     terms: data.terms,
+    holidays: data.holidays,
     ledger: data.ledger,
     ledgerFailed: data.ledgerFailed,
     names: data.names,
@@ -112,7 +122,13 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     setSearch,
     week: { days, text: weekText(days, language, t), locked, canChange: isAdmin && !locked },
     onChangeWeek: () => setChangingWeek(true),
-    write: writable ? { editTerm: (id) => setSearch({ select: `term:${id}` }) } : null,
+    write: writable
+      ? {
+          editTerm: (id) => setSearch({ select: `term:${id}` }),
+          editHoliday: (id) => setSearch({ select: `holiday:${id}` }),
+          addPublicHolidays: seedYear ? () => setAddingPublic(true) : null,
+        }
+      : null,
     openOldPlanner: canOpenSettings
       ? () => {
           allowLegacyPlanner()
@@ -134,6 +150,30 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           language={language}
           today={today}
           onClose={() => setSearch({ select: undefined })}
+        />
+      )}
+      {editingHoliday && (editingHoliday === 'new' || editedHoliday) && (
+        <HolidayPanel
+          schoolId={schoolId}
+          year={year}
+          holiday={editedHoliday}
+          ledger={data.ledger}
+          calendar={calendar}
+          language={language}
+          today={today}
+          onClose={() => setSearch({ select: undefined })}
+        />
+      )}
+      {addingPublic && writable && seedYear && (
+        <PublicHolidaysPanel
+          schoolId={schoolId}
+          year={year}
+          bsYear={seedYear}
+          archetype={archetype ?? 'PABSON'}
+          holidays={data.holidays}
+          calendar={calendar}
+          language={language}
+          onClose={() => setAddingPublic(false)}
         />
       )}
       {props.week.canChange && <SchoolWeekSheet schoolId={schoolId} days={days} open={changingWeek} onClose={() => setChangingWeek(false)} />}

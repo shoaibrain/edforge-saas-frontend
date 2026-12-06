@@ -30,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'StandardUser' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -40,6 +40,7 @@ const svc = vi.hoisted(() => ({
   getAcademicYears: vi.fn(),
   getGradingPeriods: vi.fn(),
   getSchoolConfiguration: vi.fn(),
+  getHolidays: vi.fn(),
   updateSchoolConfiguration: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
@@ -54,6 +55,7 @@ function serve({ ledgerFails = false, years = YEARS } = {}) {
   svc.getAcademicYears.mockResolvedValue(years)
   svc.getGradingPeriods.mockResolvedValue(PERIODS)
   svc.getSchoolConfiguration.mockResolvedValue({ schoolDays: [0, 1, 2, 3, 4, 5] })
+  svc.getHolidays.mockResolvedValue([])
   svc.updateSchoolConfiguration.mockResolvedValue({})
   cal.getCalendarDates.mockResolvedValue(calendarDates2083())
   api.apiGet.mockImplementation((url: string, params: Record<string, string>) => {

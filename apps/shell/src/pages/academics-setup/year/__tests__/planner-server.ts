@@ -16,7 +16,13 @@ export interface Captured {
 
 type Answer = { status: number; body?: JsonBodyType } | ((body: unknown) => { status: number; body?: JsonBodyType })
 
-export function servePlanner({ years = YEARS as unknown[], periods = PERIODS as unknown[], schoolDays = [0, 1, 2, 3, 4, 5], holidays = [] as unknown[] } = {}) {
+export function servePlanner({
+  years = YEARS as unknown[],
+  periods = PERIODS as unknown[],
+  schoolDays = [0, 1, 2, 3, 4, 5],
+  holidays = [] as unknown[],
+  seed = null as unknown,
+} = {}) {
   const writes: Captured[] = []
   const reads: string[] = []
   const answers = new Map<string, Answer[]>()
@@ -55,6 +61,7 @@ export function servePlanner({ years = YEARS as unknown[], periods = PERIODS as 
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
     http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
+    http.get('*/holiday-seeds', read('holiday-seeds', () => ({ appliedFallback: seed ? 'exact' : 'none', seed }) as JsonBodyType)),
     http.post('*/schools/*', write('POST')),
     http.put('*/schools/*', write('PUT')),
     http.patch('*/schools/*', write('PATCH')),

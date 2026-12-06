@@ -83,5 +83,21 @@ export function calendarDates2083() {
   return { items, hasMore: false }
 }
 
+/** The year's holidays as `GET …/holidays` lists them (S5-02). */
+export function holidays2083() {
+  return CLOSURES.map((c) => ({
+    holidayId: `hol-${c.name.toLowerCase().replace(/\s+/g, '-')}`,
+    yearId: YEAR_ID,
+    schoolId: SCHOOL,
+    name: c.name,
+    date: c.from,
+    ...(c.to !== c.from ? { endDate: c.to } : {}),
+    holidayType: c.reason === 'vacation' ? ('break' as const) : ('federal' as const),
+    affectsStudents: true,
+    affectsStaff: true,
+    createdAt: '2026-03-01T00:00:00Z',
+  }))
+}
+
 /** 16 Mangsir 2083. */
 export const TODAY = '2026-12-01'
