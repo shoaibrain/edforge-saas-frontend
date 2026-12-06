@@ -36,7 +36,8 @@ export interface MoneyPanelProps {
   allocation: Allocation
   children: readonly Child[]
   plan: ReceiptPlan
-  paidToday?: { amount: number; time: string; receipt: string }
+  /** The payer's account says a payment came in today (S3-11): their name. */
+  paidToday?: string
   blocked: string | null
   busy: boolean
   onRecord: () => void
@@ -110,7 +111,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
           <p role="note" className="flex gap-2 rounded-xl bg-[rgb(var(--state-info-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-info-fg))]">
             <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
             <span>
-              <b className="block">{k('paidToday', { amount: p.money(p.paidToday.amount), time: p.paidToday.time, receipt: p.paidToday.receipt })}</b>
+              <b className="block">{k('paidToday', { name: p.paidToday })}</b>
               {k('paidTodayBody')}
             </span>
           </p>

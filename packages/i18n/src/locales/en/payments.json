@@ -2453,7 +2453,9 @@
       "title": "What they owe · {{count}} to collect",
       "discount": "Discount",
       "discounted": "−{{amount}} off · edit",
-      "toCollectAfter": "after {{amount}} discount"
+      "toCollectAfter": "after {{amount}} discount",
+      "late_one": "{{amount}} late · {{count}} day",
+      "late_other": "{{amount}} late · {{count}} days"
     },
     "money": {
       "label": "Money in",
@@ -2486,7 +2488,7 @@
       },
       "note": "Add a note",
       "record": "Record {{amount}} {{method}}",
-      "paidToday": "Already paid today: {{amount}} at {{time}}, {{receipt}}",
+      "paidToday": "A payment was already recorded for {{name}} today.",
       "paidTodayBody": "Check this is new money, not the same payment again.",
       "clearsOnly": "Clears {{cleared}} of {{total}}.",
       "presets": "Quick amounts",

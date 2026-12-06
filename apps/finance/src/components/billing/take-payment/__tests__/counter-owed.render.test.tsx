@@ -8,7 +8,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
-    t: (key: string, o?: Record<string, unknown>) => (o && 'amount' in o ? `${key} ${String(o.amount)}` : key),
+    t: (key: string, o?: Record<string, unknown>) => (o && 'amount' in o ? `${key} ${String(o.amount)}${'count' in o ? ` ${String(o.count)}` : ''}` : key),
     i18n: { language: 'en' },
   }),
 }))
@@ -96,5 +96,36 @@ describe('one owed total on both counters (S1-11)', () => {
     render(<PhoneCounter schoolId="sch-1" search={{} as never} />)
     expect(screen.getAllByText('Rs 1500').length).toBeGreaterThan(0)
     expect(screen.queryByText(/Rs 2000/)).toBeNull()
+  })
+})
+
+describe('one late total on both counters (S3-11, W2-D1)', () => {
+  const late = [
+    { ...lines[0]!, daysLate: 47 },
+    { ...lines[1]!, daysLate: 16 },
+    // A repeated fee is late too, but counts once, as in what is owed.
+    { ...lines[2]!, daysLate: 15 },
+  ]
+  afterEach(() => {
+    p.lines = lines
+  })
+
+  it('the desktop counter shows Rs 1500 late, 47 days at the oldest', () => {
+    p.lines = late
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.owed.late Rs 1500 47')).toBeInTheDocument()
+  })
+
+  it('the phone counter shows the same Rs 1500 late', () => {
+    p.lines = late
+    render(<PhoneCounter schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.phone.late Rs 1500 47')).toBeInTheDocument()
+  })
+
+  it('the desktop counter warns when the payer\'s account says they paid today', () => {
+    p.paidTodayOnAccount = true as never
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getAllByRole('note').some((n) => n.textContent?.includes('takePayment.money.paidToday'))).toBe(true)
+    p.paidTodayOnAccount = null
   })
 })

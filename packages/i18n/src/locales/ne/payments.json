@@ -2453,7 +2453,9 @@
       "title": "उनीहरूको बाँकी · {{count}} उठाउन",
       "discount": "छुट",
       "discounted": "−{{amount}} छुट · सम्पादन",
-      "toCollectAfter": "{{amount}} छुटपछि"
+      "toCollectAfter": "{{amount}} छुटपछि",
+      "late_one": "{{amount}} ढिलो · {{count}} दिन",
+      "late_other": "{{amount}} ढिलो · {{count}} दिन"
     },
     "money": {
       "label": "आएको रकम",
@@ -2486,7 +2488,7 @@
       },
       "note": "टिप्पणी थप्नुहोस्",
       "record": "{{amount}} {{method}} राख्नुहोस्",
-      "paidToday": "आज पहिल्यै तिरिएको: {{amount}} {{time}} मा, {{receipt}}",
+      "paidToday": "आज {{name}} को भुक्तानी पहिल्यै रेकर्ड भइसकेको छ।",
       "paidTodayBody": "यो नयाँ रकम हो, उही भुक्तानी फेरि होइन भनी जाँच्नुहोस्।",
       "clearsOnly": "{{total}} मध्ये {{cleared}} चुक्ता।",
       "presets": "छिटो रकम",

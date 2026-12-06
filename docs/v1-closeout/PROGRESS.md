@@ -61,4 +61,6 @@ ticket's commit fills it in.
 | S3-06 | #849 | 6e65cbd | done |
 | S3-07 | #850 | a460d89 | done |
 | S3-08 | #851 | 2fba665 | done |
-| S3-09 | #852 | this commit | done |
+| S3-09 | #852 | 31d0b26 | done |
+| S3-10 | #853 | — | skipped: request budget; needs backend B-5 (enrolled-only accounts filter) |
+| S3-11 | #854 | this commit | done |

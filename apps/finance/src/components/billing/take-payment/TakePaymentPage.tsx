@@ -11,12 +11,11 @@ import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-servi
 import { useCurrency } from '@edforge/types/use-currency'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, counterOwed, keptAmount, paymentMoment } from '../../../lib/finance'
+import { calendarKind, counterLate, counterOwed } from '../../../lib/finance'
+import { lateText } from '../../shared/late-tone'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
-import { timeOf } from '../payments-month/PaymentsList'
 import { MoneyPanel } from './MoneyPanel'
 import { OwedList } from './OwedList'
 import { PaidPanel } from './PaidPanel'
@@ -29,7 +28,6 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const settings = useFinanceSettings()
-  const timeZone = useSchoolTimeZone()
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => formatWhole(n)
   const calendar = calendarKind(settings.calendarSystem)
@@ -44,6 +42,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const included = p.children.filter((c) => !p.left.has(c.studentId))
   const collectOf = (id: string) => p.lines.filter((l) => l.studentId === id && p.included.has(l.key)).reduce((n, l) => n + l.owed, 0)
   const owesAll = counterOwed(p.lines)
+  const late = counterLate(p.lines)
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -105,7 +104,11 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
                   {included.length === 1 ? k('owed.titleOne', { who: included[0]!.name.split(' ')[0], count: p.included.size }) : k('owed.title', { count: p.included.size })}
                 </h2>
-                <span className="text-[rgb(var(--text-secondary))]">{k('owed.oldestFirst')}</span>
+                <span className="flex items-baseline gap-3">
+                  {/* Late by the phone counter's rule: a repeated fee counts once (S3-11). */}
+                  {late.amount > 0 && <span className={`font-semibold ${lateText(late.days)}`}>{k('owed.late', { amount: money(late.amount), count: late.days })}</span>}
+                  <span className="text-[rgb(var(--text-secondary))]">{k('owed.oldestFirst')}</span>
+                </span>
               </div>
               {p.failedToLoad ? (
                 <p role="alert" className="rounded-2xl bg-[rgb(var(--state-danger-bg)/0.2)] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">{k('loadFailed')}</p>
@@ -151,7 +154,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                 allocation={p.allocation}
                 children={included}
                 plan={p.plan}
-                paidToday={p.paidToday ? { amount: keptAmount(p.paidToday), time: timeOf(paymentMoment(p.paidToday), timeZone), receipt: p.paidToday.receiptNumber ?? '' } : undefined}
+                paidToday={p.paidTodayOnAccount ? p.children[0]?.name || p.payerAccount?.studentFullName || p.payerAccount?.studentName || (p.payer?.kind === 'student' ? p.payer.name : '') : undefined}
                 blocked={p.blocked}
                 busy={p.busy}
                 onRecord={() => void p.submit()}

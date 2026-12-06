@@ -43,7 +43,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     getStudentAccounts: vi.fn(async () => ({ items: h.account ? [h.account] : [], hasMore: false })),
     useRecordManualPayment: () => ({ mutateAsync: h.record }),
-    useStudentsPayables: (_s: string, ids: string[]) => ids.map((id) => ({ data: h.payables[id] ?? { openInvoices: [], previousBalanceRemaining: 0 }, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
+    // The payer's account comes with what they owe (S3-11): no separate account read.
+    useStudentsPayables: (_s: string, ids: string[]) => ids.map((id) => ({ data: { ...(h.payables[id] ?? { openInvoices: [], previousBalanceRemaining: 0 }), account: h.account?.studentId === id ? h.account : null }, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
     useSchoolFamilies: (...args: unknown[]) => (h.familiesArgs.push(args), { data: [] }),
