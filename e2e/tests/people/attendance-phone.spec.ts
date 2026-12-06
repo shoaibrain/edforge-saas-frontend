@@ -29,6 +29,8 @@ test.describe('Staff attendance on a phone (P7)', () => {
     } else {
       await expect(page.getByRole('heading', { level: 1, name: 'Staff attendance' })).toBeVisible()
     }
+    // The register is drawn (a working teacher's row) before the one on leave is checked for no choices.
+    await expect(page.getByRole('radiogroup', { name: /Bikash Rai/ })).toBeVisible()
     await expect(page.getByRole('radiogroup', { name: /Anita Gurung/ })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
