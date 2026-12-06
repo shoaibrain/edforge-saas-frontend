@@ -97,6 +97,11 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/academics/teachers', { q: 'x' })).toEqual({ to: '/people/staff', search: { job: 'teacher' } })
   })
 
+  it('calendar (S2-11): the remote calendar is the shell /calendar page', () => {
+    expect(legacyTarget('/academics/calendar')).toEqual({ to: '/calendar', search: {} })
+    expect(legacyTarget('/academics/calendarx')).toBeNull()
+  })
+
   it('report card (S2-07): the old A–F/GPA report card is Students', () => {
     expect(legacyTarget('/academics/classrooms/report-card', { studentId: 'stu-1' })).toEqual({ to: '/academics/students', search: {} })
   })

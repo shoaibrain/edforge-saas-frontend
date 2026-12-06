@@ -18,7 +18,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, MessageSquare } from 'lucide-react'
 import { Button, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { appLinkClick, getSchoolContext } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicYears } from '../../../hooks/useSchool'
@@ -208,9 +208,9 @@ function DesktopAttendanceTab() {
         )}
         <span className="flex-1" />
         {canCloseDay && (
-          <Link to="/calendar" className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
+          <a href="/calendar" onClick={appLinkClick('/calendar')} className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
             {t('school.attendance.markClosed')}
-          </Link>
+          </a>
         )}
         <Menu as="div" className="relative">
           <MenuButton className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">

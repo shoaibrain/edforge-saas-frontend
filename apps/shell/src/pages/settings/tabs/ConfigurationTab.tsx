@@ -11,8 +11,8 @@
  *   length and calendar type are locked (rule 11). The lock is checked
  *   whenever a locked key is present, so only changed fields are sent, per
  *   endpoint.
- * - While `calendarHomes` is on, the school days live on the school year
- *   planner (SY-05) and this tab no longer shows them.
+ * - The school days live on the school year planner (SY-05); this tab only
+ *   keeps the hours and the period length (S2-11).
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -21,7 +21,6 @@ import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { academicYearLabel, formatSchoolTime } from '@edforge/date-utils'
-import { useCalendarFlag } from '@edforge/abac'
 import { Field, InlineAlert, Input, LockedValue, Select } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useAuthStore } from '@/stores/auth.store'
@@ -45,7 +44,6 @@ import {
 } from '@/lib/settings/school-profile'
 
 const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
-const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 
 interface ConfigLike {
   schoolDays?: number[]
@@ -86,7 +84,6 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
   const isPabson = useIsPabson()
   const labels = orgLabelKeys(isPabson)
   const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
-  const showSchoolDays = !useCalendarFlag('calendarHomes')
   const { data: hierarchy } = useOrganizationHierarchy()
 
   const { data: config, isLoading } = useQuery({
@@ -263,72 +260,30 @@ export default function ConfigurationTab({ schoolId, school }: ConfigurationTabP
           <SettingsEyebrow>{t('schoolProfile.schoolDay')}</SettingsEyebrow>
           {dayLocked ? (
             <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
-              {showSchoolDays && (
-                <LockedValue
-                  label={t('schoolProfile.fields.days')}
-                  value={day.schoolDays.map((d) => t(`schoolProfile.days.${DAYS[d]}`)).join(', ')}
-                  reason={lockedReason}
-                />
-              )}
               <LockedValue label={t('schoolProfile.fields.calendar')} value={t(`workspace.page.calendars.${school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'}`)} reason={lockedReason} />
               <LockedValue label={t('schoolProfile.fields.start')} value={clock(day.startTime)} reason={lockedReason} />
               <LockedValue label={t('schoolProfile.fields.end')} value={clock(day.endTime)} reason={lockedReason} />
               <LockedValue label={t('schoolProfile.fields.period')} value={t('schoolProfile.minutes', { count: day.periodDuration })} reason={lockedReason} />
             </div>
           ) : (
-            <>
-              {showSchoolDays && (
-                <>
-                  <div role="group" aria-label={t('schoolProfile.fields.days')} className="flex flex-wrap gap-1.5">
-                    {DAYS.map((name, index) => {
-                      const on = day.schoolDays.includes(index)
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          aria-pressed={on}
-                          disabled={!canEdit}
-                          onClick={() =>
-                            setDay((d) => ({ ...d, schoolDays: on ? d.schoolDays.filter((x) => x !== index) : [...d.schoolDays, index].sort() }))
-                          }
-                          className={cn(
-                            'h-8 rounded-full border px-3 text-sm disabled:opacity-60',
-                            on
-                              ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
-                              : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
-                          )}
-                        >
-                          {t(`schoolProfile.days.${name}`)}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {errorOf(dayErrors.schoolDays) && (
-                    <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">
-                      {errorOf(dayErrors.schoolDays)}
-                    </p>
-                  )}
-                </>
-              )}
-              <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3">
-                <Field label={t('schoolProfile.fields.start')} readOnly={!canEdit} optionalText={null}>
-                  <Input type="time" value={day.startTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, startTime: e.target.value }))} />
-                </Field>
-                <Field label={t('schoolProfile.fields.end')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.endTime)}>
-                  <Input type="time" value={day.endTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, endTime: e.target.value }))} />
-                </Field>
-                <Field label={t('schoolProfile.fields.periodMinutes')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.periodDuration)}>
-                  <Input
-                    type="number"
-                    min={PERIOD_MIN}
-                    max={PERIOD_MAX}
-                    value={Number.isFinite(day.periodDuration) ? day.periodDuration : ''}
-                    disabled={!canEdit}
-                    onChange={(e) => setDay((d) => ({ ...d, periodDuration: e.target.value === '' ? Number.NaN : Number(e.target.value) }))}
-                  />
-                </Field>
-              </div>
-            </>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3">
+              <Field label={t('schoolProfile.fields.start')} readOnly={!canEdit} optionalText={null}>
+                <Input type="time" value={day.startTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, startTime: e.target.value }))} />
+              </Field>
+              <Field label={t('schoolProfile.fields.end')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.endTime)}>
+                <Input type="time" value={day.endTime} disabled={!canEdit} onChange={(e) => setDay((d) => ({ ...d, endTime: e.target.value }))} />
+              </Field>
+              <Field label={t('schoolProfile.fields.periodMinutes')} readOnly={!canEdit} optionalText={null} error={errorOf(dayErrors.periodDuration)}>
+                <Input
+                  type="number"
+                  min={PERIOD_MIN}
+                  max={PERIOD_MAX}
+                  value={Number.isFinite(day.periodDuration) ? day.periodDuration : ''}
+                  disabled={!canEdit}
+                  onChange={(e) => setDay((d) => ({ ...d, periodDuration: e.target.value === '' ? Number.NaN : Number(e.target.value) }))}
+                />
+              </Field>
+            </div>
           )}
         </section>
       </SettingsCard>

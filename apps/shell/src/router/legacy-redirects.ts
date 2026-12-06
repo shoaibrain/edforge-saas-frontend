@@ -92,6 +92,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/academics/classrooms/report-card', to: '/academics/students' },
   // The old official-returns page moved into Students › Reports.
   { from: '/academics/reports/government', to: '/academics/students/reports' },
+  // The school calendar is a shell page every module links to (S2-11, W1-C2).
+  { from: '/academics/calendar', to: '/calendar' },
 
   // Finance (S2-03): the /billing prefix is flattened and the dashboard is the overview.
   { from: '/finance/dashboard', to: '/finance' },

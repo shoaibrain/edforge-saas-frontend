@@ -9,7 +9,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/attendance  → /academics/classrooms?tab=attendance
 /academics/attendance/dashboard  → /academics/classrooms?tab=attendance
 /academics/calendar
-/academics/calendar
+/academics/calendar  → /calendar
 /academics/classrooms
 /academics/classrooms/$sectionId
 /academics/classrooms/$sectionId/edit

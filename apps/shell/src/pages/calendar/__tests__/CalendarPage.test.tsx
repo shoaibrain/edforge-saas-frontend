@@ -35,7 +35,6 @@ vi.mock('@edforge/abac', async (importOriginal) => {
   return {
     ...real,
     usePermissionCheck: () => (ctx: Parameters<typeof real.can>[1]) => real.can(state.user as UserIdentity, ctx),
-    useCalendarFlag: () => true,
   }
 })
 vi.mock('@edforge/date-utils', async (importOriginal) => ({

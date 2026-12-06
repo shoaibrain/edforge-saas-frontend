@@ -1,20 +1,18 @@
 /**
  * Academics › Setup › School year (#717 SY-01): shown only to people who can
  * change the school's schedule (`scheduling:edit`: TenantAdmin, Principal,
- * VicePrincipal), with the real role map. calendarHomes is on for every
- * tenant, so neither item waits on it (DC-4).
+ * VicePrincipal), with the real role map. No rollout flag gates either item
+ * (DC-4, S2-11).
  */
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { UserIdentity } from '@edforge/types'
-import type * as Abac from '@edforge/abac'
 
 const session = vi.hoisted(() => ({ user: null as UserIdentity | null }))
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: session.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-hill' }) }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<typeof Abac>()), useCalendarFlag: () => true }))
 
 import { ABACContext } from '@edforge/abac'
 import { SIDEBAR_MODULES } from '../../config/sidebar-modules'

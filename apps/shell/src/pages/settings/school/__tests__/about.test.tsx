@@ -13,10 +13,9 @@ import { PERSONAS } from '@/test/personas'
 import { initSchoolPagesI18n } from './school-pages-i18n'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: 'school-sm' as string | null }))
-const access = vi.hoisted(() => ({ view: true, calendarHomes: false }))
+const access = vi.hoisted(() => ({ view: true }))
 vi.mock('@edforge/abac', () => ({
   usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : true),
-  useCalendarFlag: () => access.calendarHomes,
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
@@ -71,7 +70,6 @@ beforeAll(initSchoolPagesI18n)
 beforeEach(() => {
   vi.clearAllMocks()
   access.view = true
-  access.calendarHomes = false
   state.activeSchoolId = 'school-sm'
   svc.getSchool.mockResolvedValue(SCHOOL)
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2082/83', status: 'active', isCurrent: true }])
@@ -119,20 +117,13 @@ describe('About the school', () => {
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).not.toBeInTheDocument()
   })
 
-  it('shows the school days while calendarHomes is off, open year or not', async () => {
-    renderPage(PERSONAS.orgAdmin)
-    expect(await screen.findByRole('textbox', { name: 'Open on' })).toBeInTheDocument()
-  })
-
-  it('moves the school days to the year planner while calendarHomes is on (SY-05)', async () => {
-    access.calendarHomes = true
+  it('leaves the school days to the year planner (SY-05, S2-11)', async () => {
     renderPage(PERSONAS.orgAdmin)
     expect(await screen.findByRole('textbox', { name: 'Starts' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Open on' })).not.toBeInTheDocument()
   })
 
-  it('hides the day toggles while calendarHomes is on and no year is open, and still saves the hours', async () => {
-    access.calendarHomes = true
+  it('shows no day toggles when no year is open, and still saves the hours', async () => {
     svc.getAcademicYears.mockResolvedValue([])
     svc.updateSchoolConfiguration.mockResolvedValue({})
     renderPage(PERSONAS.orgAdmin)

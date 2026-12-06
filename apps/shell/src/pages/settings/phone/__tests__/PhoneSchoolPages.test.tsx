@@ -15,8 +15,7 @@ import { PERSONAS } from '@/test/personas'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, navigate: vi.fn(), hierarchy: undefined as unknown }))
-const calendar = vi.hoisted(() => ({ homes: false }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useCalendarFlag: () => calendar.homes }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof DateUtils>()), schoolToday: () => '2026-11-30' }))
@@ -166,18 +165,10 @@ describe('About the school — phone (G4)', () => {
     await waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { shortName: 'Hillside' }))
   })
 
-  it('shows the school days while calendarHomes is off', async () => {
-    calendar.homes = false
-    renderPage('about')
-    expect(await screen.findByText('Open on')).toBeInTheDocument()
-  })
-
-  it('leaves the school days to the year planner while calendarHomes is on (SY-05)', async () => {
-    calendar.homes = true
+  it('leaves the school days to the year planner (SY-05, S2-11)', async () => {
     renderPage('about')
     expect(await screen.findByText('Hours')).toBeInTheDocument()
     expect(screen.queryByText('Open on')).not.toBeInTheDocument()
-    calendar.homes = false
   })
 
   it('a principal reads the name but cannot open the sheet', async () => {

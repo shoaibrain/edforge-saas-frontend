@@ -5,23 +5,23 @@ import { DOCK_SCROLL_STEP, DOCK_TOP_ZONE, deriveTabs, matchActiveTab, MAX_TABS, 
 
 const HOME: TabItem = { id: 'home', label: 'Home', href: '/home', icon: Home }
 
-/** What useSecureNavGroups would leave (calendar rollout flags off), minus the ids a role cannot see. */
+/** What useSecureNavGroups would leave, minus the ids a role cannot see. */
 function visible(moduleId: 'home' | 'home-parent' | 'home-student', hidden: string[] = []): NavItemGroup[] {
   return getModuleConfig(moduleId)
-    .groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.requiresCalendarFlag && !hidden.includes(i.id)) }))
+    .groups.map((g) => ({ ...g, items: g.items.filter((i) => !hidden.includes(i.id)) }))
     .filter((g) => g.items.length > 0)
 }
 
 describe('deriveTabs', () => {
-  it('admin: Home, Academics, People, Finance, Settings — five tabs, nothing behind More', () => {
+  it('admin: Home, Academics, People, Finance, then Calendar and Settings behind More', () => {
     const { tabs, more } = deriveTabs(HOME, visible('home'))
-    expect(tabs.map((t) => t.id)).toEqual(['home', 'academics', 'people', 'finance', 'settings'])
-    expect(more).toEqual([])
+    expect(tabs.map((t) => t.id)).toEqual(['home', 'academics', 'people', 'finance'])
+    expect(more.map((t) => t.id)).toEqual(['calendar', 'settings'])
   })
 
-  it('teacher without billing: no Finance tab, four tabs', () => {
+  it('teacher without billing: no Finance tab, five tabs, nothing behind More', () => {
     const { tabs, more } = deriveTabs(HOME, visible('home', ['finance']))
-    expect(tabs.map((t) => t.id)).toEqual(['home', 'academics', 'people', 'settings'])
+    expect(tabs.map((t) => t.id)).toEqual(['home', 'academics', 'people', 'calendar', 'settings'])
     expect(more).toEqual([])
   })
 
@@ -58,7 +58,8 @@ describe('matchActiveTab', () => {
     ['/academics', 'academics'],
     ['/academics/classrooms/42', 'academics'],
     ['/finance/invoices', 'finance'],
-    ['/settings/security', 'settings'],
+    ['/settings/security', 'more'],
+    ['/calendar', 'more'],
     ['/unknown', null],
   ])('%s → %s', (path, expected) => {
     expect(matchActiveTab(path, layout)).toBe(expected)

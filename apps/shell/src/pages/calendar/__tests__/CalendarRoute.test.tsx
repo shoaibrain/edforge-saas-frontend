@@ -1,7 +1,7 @@
 /**
- * The `/calendar` gate and its entry points behind `calendarHomes` (#717
- * CA-01, FL-01): flag off, nothing new shows; parents and students go to
- * their portal's calendar.
+ * The `/calendar` gate and its entry points (#717 CA-01): staff get the page,
+ * parents and students go to their portal's calendar. No rollout flag decides
+ * either any more (S2-11).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, renderHook, screen } from '@testing-library/react'
@@ -13,7 +13,7 @@ import type * as Abac from '@edforge/abac'
 import { detectModuleFromPath, getModuleConfig } from '../../../config/sidebar-modules'
 
 const SCHOOL = 'school-sm'
-const state = vi.hoisted(() => ({ flag: false, user: null as unknown, schoolId: 'school-sm' as string | null }))
+const state = vi.hoisted(() => ({ user: null as unknown, schoolId: 'school-sm' as string | null }))
 
 vi.mock('@tanstack/react-router', () => ({
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
@@ -26,7 +26,6 @@ vi.mock('@edforge/abac', async (importOriginal) => {
   const real = await importOriginal<typeof Abac>()
   return {
     ...real,
-    useCalendarFlag: () => state.flag,
     usePermissionCheck: () => (ctx: Parameters<typeof real.can>[1]) => real.can(state.user as UserIdentity, ctx),
   }
 })
@@ -44,20 +43,12 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  state.flag = false
   state.user = person('Principal')
   state.schoolId = SCHOOL
 })
 
 describe('/calendar', () => {
-  it('does not exist while the flag is off', () => {
-    render(<CalendarRoute />)
-    expect(screen.queryByText('calendar page')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
-  })
-
-  it('opens for staff while the flag is on', async () => {
-    state.flag = true
+  it('opens for staff with no rollout flag', async () => {
     render(<CalendarRoute />)
     expect(await screen.findByText('calendar page')).toBeInTheDocument()
   })
@@ -66,7 +57,6 @@ describe('/calendar', () => {
     ['Parent', '/parent-portal/attendance'],
     ['Student', '/student-portal/attendance'],
   ] as const)('sends a %s to the portal calendar', (role, to) => {
-    state.flag = true
     state.user = person(role)
     render(<CalendarRoute />)
     expect(screen.getByTestId('redirect')).toHaveTextContent(to)
@@ -85,13 +75,10 @@ describe('entry points', () => {
   )
   const ids = (groups: ReturnType<typeof useSecureNavGroups>) => groups.flatMap((g) => g.items.map((i) => i.id))
 
-  it('adds Calendar to the desktop modules only with the flag on; the Academics sections always list it (DC-4)', () => {
+  it('lists Calendar in the desktop modules and the Academics sections (DC-4), with no flag', () => {
     const home = renderHook(() => useSecureNavGroups(getModuleConfig('home').groups), { wrapper })
     const academics = renderHook(() => useSecureNavGroups(getModuleConfig('academics').groups), { wrapper })
-    expect(ids(home.result.current)).not.toContain('calendar')
-    expect(ids(academics.result.current)).toContain('academics-calendar')
-    state.flag = true
-    home.rerender()
     expect(ids(home.result.current)).toContain('calendar')
+    expect(ids(academics.result.current)).toContain('academics-calendar')
   })
 })

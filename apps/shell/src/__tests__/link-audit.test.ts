@@ -4,7 +4,9 @@
  * app serves, and never on an old URL from the legacy table (those only
  * redirect). A module's links may be relative to its mount (`/invoices` in
  * finance is `/finance/invoices`). A splat link (`to="/finance/$"`) is read
- * with its `_splat` literal. Template literals and external links are not
+ * with its `_splat` literal. An `href` that goes through `appLinkClick('…')`
+ * with the same path is a full app path, never module-relative (it crosses
+ * roots through the shell). Template literals and external links are not
  * checked. The recents title map and its sample list are held to the same
  * rule.
  */
@@ -60,6 +62,8 @@ interface Link {
   file: string
   line: number
   path: string
+  /** Written as `href="…" onClick={appLinkClick('…')}`: an app path, not module-relative. */
+  absolute?: boolean
 }
 
 function links(): Link[] {
@@ -76,7 +80,8 @@ function links(): Link[] {
       }
       const path = raw.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
       if (SKIP.test(path)) continue
-      out.push({ file: relative(APPS, file), line: text.slice(0, m.index).split('\n').length, path })
+      const absolute = text.slice(m.index, m.index + 200).includes(`appLinkClick('${raw}')`)
+      out.push({ file: relative(APPS, file), line: text.slice(0, m.index).split('\n').length, path, absolute })
     }
   }
   return out
@@ -89,7 +94,7 @@ describe('link audit (S2-04)', () => {
   /** The full paths a link can mean: as written, and under its module's mount. */
   const meanings = (l: Link) => {
     const mount = MOUNTS[appOf(l.file)]
-    return mount && !Object.values(MOUNTS).some((m) => l.path === m || l.path.startsWith(`${m}/`)) && l.path !== '/home'
+    return mount && !l.absolute && !Object.values(MOUNTS).some((m) => l.path === m || l.path.startsWith(`${m}/`)) && l.path !== '/home'
       ? [`${mount}${l.path === '/' ? '' : l.path}`, l.path]
       : [l.path]
   }

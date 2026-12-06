@@ -51,7 +51,6 @@ import { validateYearSearch } from './pages/academics-setup/year/search'
 import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
 import { validateCalendarSearch } from './lib/calendar/search'
 import { CalendarRoute } from './pages/calendar/CalendarRoute'
-import { useCalendarFlag } from '@edforge/abac'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
 import { loadAppModule, type AppModuleName } from './lib/app-modules'
@@ -779,18 +778,6 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
-/** `/academics/calendar` moves to `/calendar` behind FL-01 (plan §3.5); flag off, the remote keeps it. */
-function AcademicsCalendar() {
-  return useCalendarFlag('calendarHomes') ? <Navigate to="/calendar" replace /> : <AcademicsRemote />
-}
-
-const academicsCalendarRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/academics/calendar',
-  errorComponent: RemoteModuleError,
-  component: AcademicsCalendar,
-})
-
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -1068,7 +1055,6 @@ const routeTree = rootRoute.addChildren([
     academicsRoomsRoute,
     academicsYearRoute,
     academicsPeriodsRoute,
-    academicsCalendarRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

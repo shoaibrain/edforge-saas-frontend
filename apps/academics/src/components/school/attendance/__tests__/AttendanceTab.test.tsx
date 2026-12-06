@@ -25,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', weekStartsOn: 'sunday' } }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ appLinkClick: () => () => undefined, getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', weekStartsOn: 'sunday' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => canEditCalendar }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
@@ -115,7 +115,8 @@ describe('AttendanceTab', () => {
 
   it('offers Mark a day closed only to a role that may edit the calendar (T-15)', () => {
     const view = wrap()
-    expect(screen.getByRole('link', { name: 'Mark a day closed' })).toBeInTheDocument()
+    // The shell's /calendar, not the remote's /academics/calendar (S2-11).
+    expect(screen.getByRole('link', { name: 'Mark a day closed' })).toHaveAttribute('href', '/calendar')
     view.unmount()
     canEditCalendar = false
     wrap()

@@ -7,8 +7,8 @@
  * QuickSchoolReassign sheet, §11.2). The other details are changed on a
  * larger screen (the full form, `ConfigurationTab`).
  *
- * While `calendarHomes` is on the school days live on the school year planner
- * (SY-05), so the school day group shows only the hours and period length.
+ * The school days live on the school year planner (SY-05), so the school day
+ * group shows only the hours and period length.
  *
  * Reads the school record (shared with every school page), its configuration
  * for the school day and the hierarchy for its municipality: no more than
@@ -19,7 +19,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits } from '@edforge/date-utils'
-import { useCalendarFlag } from '@edforge/abac'
 import { GroupedList, Input, ListRow, Sheet, Textarea } from '@edforge/ui'
 import { useAuthStore } from '@/stores/auth.store'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
@@ -32,7 +31,6 @@ import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useSchoolPage } from '../school/useSchoolPage'
 import { PhoneSchoolPageFrame, SchoolMonogram, useBack } from './shared'
 
-const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 const SHORT_MAX = 22
 
 const BAR_BUTTON = 'flex h-11 min-w-11 items-center rounded-lg border-0 bg-transparent px-2 text-base font-medium text-[rgb(var(--tint))] disabled:opacity-50'
@@ -40,7 +38,6 @@ const HEADER = 'ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text
 const FOOT = 'm-0 px-4 pt-1.5 text-xs leading-snug text-[rgb(var(--text-tertiary))]'
 
 interface ConfigLike {
-  schoolDays?: number[]
   startTime?: string
   endTime?: string
   periodDuration?: number
@@ -209,7 +206,6 @@ export function SchoolNameSheet({ school, open, onClose }: { school: SchoolRecor
 function Details({ school, schoolId }: { school: SchoolRecord; schoolId: string }) {
   const { t, i18n } = useTranslation('settings')
   const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
-  const showSchoolDays = !useCalendarFlag('calendarHomes')
   const isPabson = useIsPabson()
   const labels = orgLabelKeys(isPabson)
   const { data: hierarchy } = useOrganizationHierarchy()
@@ -268,9 +264,6 @@ function Details({ school, schoolId }: { school: SchoolRecord; schoolId: string 
 
       {config.data && (
         <GroupedList header={t('schoolProfile.schoolDay')} footer={canEdit ? t('schoolPages.phone.editElsewhere') : t('schoolProfile.readOnly')}>
-          {showSchoolDays && !!c.schoolDays?.length && (
-            <ListRow title={t('schoolProfile.fields.days')} subtitle={[...c.schoolDays].sort().map((d) => t(`schoolProfile.days.${DAYS[d]}`)).join(', ')} />
-          )}
           {c.startTime && c.endTime && <ListRow title={t('schoolPages.phone.hours')} value={`${clock(c.startTime)} – ${clock(c.endTime)}`} />}
           {!!c.periodDuration && <ListRow title={t('schoolProfile.fields.period')} value={t('schoolProfile.minutes', { count: c.periodDuration })} />}
         </GroupedList>

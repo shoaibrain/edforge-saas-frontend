@@ -58,7 +58,6 @@ import {
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { CrayonHue } from '@edforge/ui'
-import type { CalendarFlag } from '@edforge/config/calendar-flags'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 import type { PhonePersona } from '../lib/phone-persona'
@@ -93,9 +92,6 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
-
-  // Shown only while this calendar rollout flag (FL-01) is on for the tenant
-  requiresCalendarFlag?: CalendarFlag
 
   // Badge for notifications/counts
   badge?: number | string
@@ -174,7 +170,6 @@ const homeModule: ModuleConfig = {
           icon: CalendarDays,
           href: '/calendar',
           permission: { action: 'view', resource: 'calendar' },
-          requiresCalendarFlag: 'calendarHomes',
         },
         // Analytics is PARKED (backend 403) — hidden from nav. The /analytics
         // route renders a placeholder. See docs/deferred/parked-mfes.md.
