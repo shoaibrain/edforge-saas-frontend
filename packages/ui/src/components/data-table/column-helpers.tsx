@@ -108,6 +108,6 @@ export function createActionsColumn<TData>(
         {config.cell({ row })}
       </div>
     ),
-    meta: { align: 'right' as const },
+    meta: { align: 'right' as const, interactive: true },
   }
 }

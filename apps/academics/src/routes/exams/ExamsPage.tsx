@@ -228,7 +228,7 @@ export function ExamsPage() {
                 canDelete={abilities.delete && selectedExam.status === 'draft'}
                 staffName={staffName}
                 onClose={() => set({ sel: undefined })}
-                returnFocus={() => rowsRef.current?.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus()}
+                returnFocus={() => rowsRef.current?.querySelector<HTMLElement>('tr[aria-selected="true"] [data-row-link]')?.focus()}
                 onOpen={(tab) => openExam(selectedExam, tab)}
                 onDelete={() => setDeleting(selectedExam)}
               />

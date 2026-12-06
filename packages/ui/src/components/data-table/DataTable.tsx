@@ -10,6 +10,7 @@ import { DataTableEmpty } from './DataTableEmpty'
 import { DataTablePagination } from './DataTablePagination'
 import { DataTableToolbar } from './DataTableToolbar'
 import { resolveDataTableLabels } from './labels'
+import { RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW } from './RowLink'
 import type {
   DataTableColumnMeta,
   DataTableProps,
@@ -44,6 +45,7 @@ export function DataTable<TData>({
   enableExpanding = false,
   renderSubComponent,
   onRowClick,
+  rowHref,
   searchPlaceholder,
   facetedFilters,
   facets,
@@ -361,6 +363,7 @@ export function DataTable<TData>({
                   row={row}
                   rowIndex={rowIndex}
                   onRowClick={onRowClick}
+                  rowHref={rowHref}
                   enableExpanding={enableExpanding}
                   renderSubComponent={renderSubComponent}
                   visibleCellCount={table.getVisibleFlatColumns().length}
@@ -393,10 +396,17 @@ export function DataTable<TData>({
 // TABLE ROW (with expansion support)
 // ============================================================================
 
+const CONTROL_COLUMNS = new Set(['select', 'expand', 'actions'])
+
+function isControlCell(id: string, meta: DataTableColumnMeta | undefined): boolean {
+  return CONTROL_COLUMNS.has(id) || !!meta?.interactive
+}
+
 function TableRowWithExpansion<TData>({
   row,
   rowIndex,
   onRowClick,
+  rowHref,
   enableExpanding,
   renderSubComponent,
   visibleCellCount,
@@ -404,6 +414,7 @@ function TableRowWithExpansion<TData>({
   row: Row<TData>
   rowIndex: number
   onRowClick?: (row: TData) => void
+  rowHref?: (row: TData) => string
   enableExpanding: boolean
   renderSubComponent?: (props: { row: Row<TData> }) => ReactNode
   visibleCellCount: number
@@ -411,7 +422,14 @@ function TableRowWithExpansion<TData>({
   const isSelected = row.getIsSelected()
   const isExpanded = enableExpanding && row.getIsExpanded()
   const isEvenRow = rowIndex % 2 === 0
-  const isInteractive = typeof onRowClick === 'function'
+  const href = rowHref?.(row.original)
+  const isLink = href !== undefined
+  // A link row is not also a button: the anchor takes the click and the keyboard.
+  const isInteractive = !isLink && typeof onRowClick === 'function'
+  const cells = row.getVisibleCells()
+  const linkCellId = isLink
+    ? cells.find((cell) => !isControlCell(cell.column.id, cell.column.columnDef.meta as DataTableColumnMeta | undefined))?.column.id
+    : undefined
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (!isInteractive) return
@@ -435,6 +453,7 @@ function TableRowWithExpansion<TData>({
               ? 'bg-[rgb(var(--background-tertiary)/0.35)]'
               : '',
           !isSelected && isInteractive && ['cursor-pointer', focusRingInset],
+          isLink && [ROW_LINK_ROW, 'cursor-pointer'],
           !isSelected && 'hover:bg-[rgb(var(--action-primary-bg)/0.06)]',
           isExpanded && 'border-b-0'
         )}
@@ -444,10 +463,11 @@ function TableRowWithExpansion<TData>({
         data-state={isSelected ? 'selected' : undefined}
         aria-selected={isSelected || undefined}
       >
-        {row.getVisibleCells().map((cell) => {
+        {cells.map((cell) => {
           const meta = cell.column.columnDef.meta as
             | DataTableColumnMeta
             | undefined
+          const content = flexRender(cell.column.columnDef.cell, cell.getContext())
           return (
             <td
               key={cell.id}
@@ -456,11 +476,18 @@ function TableRowWithExpansion<TData>({
                 'h-[var(--dt-row-h-comfortable)] [[data-density=compact]_&]:h-[var(--dt-row-h-compact)]',
                 meta?.align === 'right' && 'text-right',
                 meta?.align === 'center' && 'text-center',
+                isLink && isControlCell(cell.column.id, meta) && ROW_LINK_CONTROL,
                 meta?.className
               )}
               style={{ width: cell.column.getSize() }}
             >
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              {href !== undefined && cell.column.id === linkCellId ? (
+                <RowLink href={href} onOpen={onRowClick ? () => onRowClick(row.original) : undefined}>
+                  {content}
+                </RowLink>
+              ) : (
+                content
+              )}
             </td>
           )
         })}

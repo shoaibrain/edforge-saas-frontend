@@ -4,7 +4,7 @@
  * opens from `?sel`; read-only roles get no selection.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
@@ -75,6 +75,29 @@ describe('Exams list (wave 4)', () => {
     expect(within(panel).getByText('Mid-term Exam')).toBeInTheDocument()
     expect(await within(panel).findByText('Mathematics')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
+  })
+
+  it('makes each row a real link to its quick look; a click opens it and the open row links back out (S6-05)', async () => {
+    window.history.replaceState(null, '', '/academics/exams?term=all')
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    const link = await screen.findByRole('link', { name: /^Mid-term Exam, / })
+    expect(link).toHaveAttribute('href', '/academics/exams?term=all&sel=mid')
+    const row = link.closest('tr')!
+    expect(row).not.toHaveAttribute('tabindex')
+    expect(row).not.toHaveAttribute('role')
+    fireEvent.click(link)
+    const call = navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+    expect(call.search({})).toEqual({ sel: 'mid' })
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('links the open row back to the list without ?sel', async () => {
+    window.history.replaceState(null, '', '/academics/exams?sel=mid')
+    search.current = { sel: 'mid' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    await screen.findByRole('complementary', { name: /quick look/i })
+    expect(screen.getByRole('link', { name: /^Mid-term Exam, / })).toHaveAttribute('href', '/academics/exams')
+    window.history.replaceState(null, '', '/')
   })
 
   it('gives a read-only role no selection and "Open exam" in the quick look', async () => {

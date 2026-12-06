@@ -51,6 +51,10 @@ export {
   type ServerSearchOptions,
 } from './hooks/useServerSearch'
 
+// Rows that are real links (#790 S6-05)
+export { RowLink, ROW_LINK_ROW, ROW_LINK_CONTROL, type RowLinkProps } from './RowLink'
+export { searchHref, isModifiedClick } from './row-href'
+
 // ListSpec / FieldSpec (#790 S6-03)
 export {
   LIST_PAGE_SIZES,

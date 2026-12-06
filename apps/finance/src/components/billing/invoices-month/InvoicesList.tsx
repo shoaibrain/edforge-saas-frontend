@@ -1,14 +1,16 @@
 /**
  * The invoice list: invoice and period, student and grade, a paid meter, what
  * is still owed, the due date (BS first for BS schools) with days late, and
- * the status in words. Rows open by click or Enter. "By student" groups rows
+ * the status in words. Each row is a link to this page with `?sel=` (S6-05,
+ * L-5): a click or Enter opens the quick look, and a new tab or a copied link
+ * lands on it. "By student" groups rows
  * under each student with what they owe. The rows are the server pages
  * loaded so far: while more are left, a student's sum says it covers the
  * loaded invoices only (S4-08, L-19), and the footer loads the next page.
  */
-import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, cn } from '@edforge/ui'
+import { Avatar, RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW, cn, searchHref } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
@@ -49,13 +51,6 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
   const shown = rows
   const bs = calendar === 'bs'
 
-  const onKey = (e: KeyboardEvent<HTMLTableRowElement>, inv: Invoice) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      onOpen(inv)
-    }
-  }
-
   const row = (inv: Invoice) => {
     const draft = inv.status === 'draft'
     const late = isLate(inv, schoolToday)
@@ -66,23 +61,27 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
     return (
       <tr
         key={inv.id}
-        data-row-id={inv.id}
-        tabIndex={0}
-        aria-label={draft ? k('table.rowAriaDraft', { number: inv.invoiceNumber, student: inv.studentName, total: money(inv.grandTotal), status }) : k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: money(inv.amountDue), status })}
         aria-selected={selectedId === inv.id || undefined}
-        onClick={() => onOpen(inv)}
-        onKeyDown={(e) => onKey(e, inv)}
         className={cn(
-          'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+          ROW_LINK_ROW,
+          'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)]',
           selected.has(inv.id) && 'bg-[rgb(var(--crayon-teal-soft)/0.3)]',
           selectedId === inv.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
         )}
       >
-        <td className={cn(TD, 'pr-0')} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <td className={cn(TD, ROW_LINK_CONTROL, 'pr-0')}>
           <Checkbox size="sm" checked={selected.has(inv.id)} onChange={() => onToggle(inv.id)} aria-label={k('selection.selectRow', { number: inv.invoiceNumber })} />
         </td>
         <td className={TD}>
-          <span className="block font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{inv.invoiceNumber}</span>
+          <RowLink
+            href={searchHref({ sel: inv.id })}
+            onOpen={() => onOpen(inv)}
+            data-row-id={inv.id}
+            aria-label={draft ? k('table.rowAriaDraft', { number: inv.invoiceNumber, student: inv.studentName, total: money(inv.grandTotal), status }) : k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: money(inv.amountDue), status })}
+            className="block font-mono text-xs font-semibold text-[rgb(var(--text-primary))]"
+          >
+            {inv.invoiceNumber}
+          </RowLink>
           <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod || inv.lineItems?.[0]?.description || '—'}</span>
         </td>
         <td className={TD}>

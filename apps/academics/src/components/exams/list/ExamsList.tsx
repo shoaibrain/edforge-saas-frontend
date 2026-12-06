@@ -1,12 +1,14 @@
 /**
  * The exams table (Main.dc.html `fx-table`): checkbox · Exam (name, type ·
  * term, "no subjects yet" on empty drafts, a red note for flags) · Grades ·
- * Dates (BS line, AD beneath, ends today / in n days) · Status. Rows open the
- * quick look by click or Enter. The Marks column waits for B22.
+ * Dates (BS line, AD beneath, ends today / in n days) · Status. Each row is a
+ * link to this page with `?sel=` (S6-05, L-5): a click or Enter opens the
+ * quick look, clicking the open row closes it, and a new tab or a copied link
+ * lands on the same quick look. The Marks column waits for B22.
  */
-import { Fragment, type KeyboardEvent } from 'react'
+import { Fragment } from 'react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
-import { Pager, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Pager, RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW, cn, searchHref, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import { ExamStatusChip } from '../ExamStatusChip'
 import { examDateLines, whenNote } from '../../../lib/exams/dates'
@@ -47,13 +49,6 @@ export function ExamsList(p: ExamsListProps) {
   const shown = p.rows.slice((page - 1) * p.size, page * p.size)
   const cols = p.selectable ? 5 : 4
 
-  const onKey = (e: KeyboardEvent<HTMLTableRowElement>, exam: ExamResponseDto) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      p.onOpen(exam)
-    }
-  }
-
   const note = (e: ExamResponseDto) => {
     const f = p.flagsOf.get(e.examId) ?? []
     if (f.includes('failed')) return e.resultGenerationStatus === 'failed' ? k('table.noteFailed') : k('table.noteStopped')
@@ -73,24 +68,29 @@ export function ExamsList(p: ExamsListProps) {
     return (
       <TableRow
         key={key}
-        tabIndex={0}
         aria-selected={p.selectedId === e.examId || undefined}
-        aria-label={k('table.rowAria', { name: e.examName, status: t(`examModule.status.${e.status}`) })}
-        onClick={() => p.onOpen(e)}
-        onKeyDown={(ev) => onKey(ev, e)}
         className={cn(
-          'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+          ROW_LINK_ROW,
+          'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)]',
           sel && 'bg-[rgb(var(--tint-soft)/0.3)]',
           p.selectedId === e.examId && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
         )}
       >
         {p.selectable && (
-          <TableCell className={cn(TD, 'pr-0')} onClick={(ev) => ev.stopPropagation()} onKeyDown={(ev) => ev.stopPropagation()}>
+          <TableCell className={cn(TD, ROW_LINK_CONTROL, 'pr-0')}>
             <Checkbox size="sm" checked={sel} onChange={() => p.onToggle(e.examId)} aria-label={k('selection.selectRow', { name: e.examName })} />
           </TableCell>
         )}
         <TableCell className={TD}>
-          <span className="block font-semibold text-[rgb(var(--text-primary))]">{e.examName}</span>
+          <RowLink
+            href={searchHref({ sel: p.selectedId === e.examId ? undefined : e.examId })}
+            onOpen={() => p.onOpen(e)}
+            data-row-id={e.examId}
+            aria-label={k('table.rowAria', { name: e.examName, status: t(`examModule.status.${e.status}`) })}
+            className="block font-semibold text-[rgb(var(--text-primary))]"
+          >
+            {e.examName}
+          </RowLink>
           <span className="block text-xs text-[rgb(var(--text-secondary))]">
             {t(`examModule.types.${e.examType}`)}
             {term && ` · ${term.name}`}
