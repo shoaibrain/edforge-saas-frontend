@@ -1,0 +1,312 @@
+/**
+ * Production-scale mock layer for the request budget (S0-02) and the preview
+ * and screens harnesses (S0-05, S0-06).
+ *
+ * The shell layer's catch-all answers `200 {}`, which hides paging: a list
+ * that drains every page looks like one request. This layer serves the core
+ * lists from the parity school (test-utils/fixtures/parity-school.ts) at
+ * production scale, in pages of the `limit` each request asks for, so a
+ * drain costs what it costs in production (272 students, 2,453 invoices in
+ * 13 pages, 186 payments this month). Every endpoint the budget routes call
+ * is answered here, so `captured.unmocked` stays empty.
+ *
+ * Install it AFTER mockShellApi (the e2e `test` fixture does that first):
+ * routes registered later win in Playwright.
+ */
+
+import type { Page, Route } from '@playwright/test'
+import {
+  PARITY,
+  PARITY_ACCOUNTS,
+  PARITY_CLASSROOMS,
+  PARITY_IDS,
+  PARITY_INVOICES,
+  PARITY_PAYMENTS,
+  PARITY_STUDENTS,
+  parityPage,
+} from '../../test-utils/fixtures/parity-school'
+import { ROLE_USERS } from './role-data.mjs'
+import type { E2ERole } from './role-data.mjs'
+
+const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME, tenantId: TENANT_ID } = PARITY_IDS
+const NOW = '2026-12-06T04:00:00.000Z'
+const today = () => new Date().toISOString().split('T')[0]
+
+function json(body: unknown, status = 200) {
+  return { status, contentType: 'application/json', body: JSON.stringify(body) }
+}
+
+/** Serve `rows` as one page of the request's own `limit` and `cursor`. */
+function paged<T>(route: Route, rows: readonly T[], fallbackLimit = 20, extra: Record<string, unknown> = {}) {
+  const params = new URL(route.request().url()).searchParams
+  const limit = Number(params.get('limit') ?? fallbackLimit) || fallbackLimit
+  const page = parityPage(rows, limit, params.get('cursor'))
+  const total = params.get('total') === 'true' ? { total: rows.length } : {}
+  return route.fulfill(json({ ...page, ...total, ...extra }))
+}
+
+/** Only GETs are served here; writes fall back to the suite's own capture layer. */
+const get = (handler: (route: Route) => unknown) => (route: Route) =>
+  route.request().method() === 'GET' ? handler(route) : route.fallback()
+
+const YEAR = {
+  yearId: AY_ID,
+  schoolId: SCHOOL_ID,
+  name: AY_NAME,
+  status: 'active',
+  isCurrent: true,
+  startDate: '2026-04-14',
+  endDate: '2027-04-13',
+  terms: [],
+}
+
+export const SCALE_SECTIONS = PARITY_CLASSROOMS.map(([name, size], i) => ({
+  sectionId: `sec-${i + 1}`,
+  id: `sec-${i + 1}`,
+  schoolId: SCHOOL_ID,
+  academicYearId: AY_ID,
+  sectionName: name,
+  name,
+  gradeLevel: name.replace('Grade ', '').replace(' A', ''),
+  sectionNumber: 'A',
+  courseId: `course-${i + 1}`,
+  primaryTeacherId: `staff-${String(i + 1).padStart(3, '0')}`,
+  currentEnrollment: size,
+  maxEnrollment: 35,
+  isActive: true,
+}))
+
+const FIRST = ['Ram', 'Sita', 'Hari', 'Gita', 'Prem', 'Durga', 'Nirmala', 'Prakash', 'Sarita', 'Rajan', 'Kamala', 'Bishnu']
+const LAST = ['Ojha', 'Kunwar', 'Subedi', 'Rana', 'Pokharel', 'Bista', 'Thapa', 'Karki']
+
+export const SCALE_STAFF = Array.from({ length: PARITY.staff }, (_, i) => {
+  const firstName = FIRST[i % FIRST.length]
+  const lastName = LAST[(i * 3) % LAST.length]
+  const staffId = `staff-${String(i + 1).padStart(3, '0')}`
+  return {
+    staffId,
+    id: staffId,
+    tenantId: TENANT_ID,
+    schoolId: SCHOOL_ID,
+    firstName,
+    lastName,
+    displayName: `${firstName} ${lastName}`,
+    fullName: `${firstName} ${lastName}`,
+    email: `${staffId}@e2e.edforge.test`,
+    employmentStatus: 'active',
+    status: 'active',
+    staffType: i < 16 ? 'teacher' : 'support',
+    positionTitle: i < 16 ? 'Teacher' : 'Office staff',
+    userId: i < PARITY.staff - PARITY.cantSignIn ? `user-${staffId}` : undefined,
+    hireDate: '2020-04-14',
+    createdAt: NOW,
+    updatedAt: NOW,
+  }
+})
+
+const SCALE_USERS = SCALE_STAFF.filter((s) => s.userId).map((s) => ({
+  id: s.userId,
+  userId: s.userId,
+  email: s.email,
+  name: s.displayName,
+  firstName: s.firstName,
+  lastName: s.lastName,
+  displayName: s.displayName,
+  tenantId: TENANT_ID,
+  status: 'active',
+  globalRole: null,
+  assignments: [{ schoolId: SCHOOL_ID, role: s.staffType === 'teacher' ? 'Teacher' : 'Staff' }],
+  createdAt: NOW,
+  updatedAt: NOW,
+}))
+
+const FAMILIES = [...new Set(PARITY_STUDENTS.map((s) => s.familyId))].sort().map((familyId) => ({
+  familyId,
+  id: familyId,
+  schoolId: SCHOOL_ID,
+  name: `Family ${familyId.slice(4)}`,
+  studentIds: PARITY_STUDENTS.filter((s) => s.familyId === familyId).map((s) => s.id),
+  guardians: [],
+  createdAt: NOW,
+  updatedAt: NOW,
+}))
+
+const COURSES = PARITY_CLASSROOMS.map(([name], i) => ({
+  courseId: `course-${i + 1}`,
+  id: `course-${i + 1}`,
+  schoolId: SCHOOL_ID,
+  name: `${name} core`,
+  courseName: `${name} core`,
+  courseCode: `CORE-${i + 1}`,
+  subjectArea: 'general',
+  courseType: 'core',
+  creditType: 'standard',
+  gradeLevel: name.replace('Grade ', '').replace(' A', ''),
+  isActive: true,
+}))
+
+const FEE_STRUCTURES = [
+  { id: 'fee-tuition', feeStructureId: 'fee-tuition', schoolId: SCHOOL_ID, name: 'Tuition Fee', feeType: 'tuition', amount: 10_500, currency: 'NPR', frequency: 'monthly', isActive: true, academicYearId: AY_ID, gradeLevels: [], createdAt: NOW, updatedAt: NOW },
+  { id: 'fee-exam', feeStructureId: 'fee-exam', schoolId: SCHOOL_ID, name: 'Exam Fee', feeType: 'exam', amount: 1_500, currency: 'NPR', frequency: 'one_time', isActive: true, academicYearId: AY_ID, gradeLevels: [], createdAt: NOW, updatedAt: NOW },
+]
+
+const marked = PARITY_CLASSROOMS.filter(([, , p]) => p !== null)
+const present = marked.reduce((a, [, , p]) => a + (p ?? 0), 0)
+const recorded = marked.reduce((a, [, n]) => a + n, 0)
+
+/**
+ * Install the production-scale layer. `role` is the signed-in persona, so the
+ * per-user reads (preferences, the user record) answer for that user.
+ */
+export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin'): Promise<void> {
+  const user = ROLE_USERS[role]
+
+  // ── Per-user reads the shell makes on boot ─────────────────────────────────
+  await page.route('**/api/users/*/security/sessions**', (r) => r.fulfill(json({ ok: true }, 201)))
+  await page.route('**/api/users/*/preferences', get((r) => r.fulfill(json({ tenantId: TENANT_ID, userId: user.id, theme: 'system', language: 'en' }))))
+  await page.route(`**/api/users/${user.id}`, get((r) =>
+    r.fulfill(json({ id: user.id, email: user.email, name: user.name, firstName: user.firstName, lastName: user.lastName, displayName: user.displayName, tenantId: TENANT_ID, globalRole: user.globalRole, status: 'active', createdAt: NOW, updatedAt: NOW })),
+  ))
+  await page.route('**/api/users/*/display-name', get((r) => r.fulfill(json({ displayName: user.displayName }))))
+
+  // ── School, year, configuration ────────────────────────────────────────────
+  await page.route(`**/api/schools/${SCHOOL_ID}`, get((r) =>
+    r.fulfill(json({ schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')) })),
+  ))
+  await page.route('**/api/schools/*/academic-years**', get((r) => {
+    const path = new URL(r.request().url()).pathname
+    if (path.endsWith('/current')) return r.fulfill(json(YEAR))
+    if (path.endsWith('/grading-periods')) return r.fulfill(json({ items: [], hasMore: false }))
+    return r.fulfill(json({ items: [YEAR], hasMore: false }))
+  }))
+  await page.route('**/api/education-organizations/hierarchy**', get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
+
+  // ── Academics ──────────────────────────────────────────────────────────────
+  await page.route('**/api/academics/students?**', get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const status = params.get('status')
+    const search = (params.get('search') ?? '').toLowerCase()
+    let rows = status && status !== 'active' ? [] : PARITY_STUDENTS
+    if (search) rows = rows.filter((s) => s.fullName.toLowerCase().includes(search))
+    return paged(r, rows, 20)
+  }))
+  await page.route('**/api/academics/students/duplicate-candidates**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route('**/api/academics/schools/*/families**', get((r) => paged(r, FAMILIES, 100)))
+  await page.route('**/api/academics/sections?**', get((r) => paged(r, SCALE_SECTIONS, 200)))
+  await page.route('**/api/academics/courses?**', get((r) => paged(r, COURSES, 100)))
+  // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
+  await page.route('**/api/academics/grades/section/*', get((r) => r.fulfill(json([]))))
+  await page.route('**/api/academics/grading-policies**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route('**/api/academics/exams?**', get((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 }))))
+  await page.route('**/api/academics/exams/exam-pattern**', get((r) => r.fulfill(json({ archetype: 'PABSON', examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] }))))
+  await page.route('**/api/schools/*/staff**', get((r) => paged(r, SCALE_STAFF, 100)))
+  await page.route('**/api/academics/dashboard/overview**', get((r) =>
+    r.fulfill(json({
+      enrollment: { totalEnrolled: PARITY.enrolled, byGradeLevel: Object.fromEntries(PARITY_CLASSROOMS.map(([n, c]) => [n.replace('Grade ', '').replace(' A', ''), c])), byStatus: { active: PARITY.enrolled } },
+      activeSectionsCount: PARITY.classrooms,
+      attendance: { date: today(), totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: Math.round((present / recorded) * 100) },
+    })),
+  ))
+  await page.route('**/api/academics/attendance/overview**', get((r) =>
+    r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      date: today(),
+      totalStudents: PARITY.enrolled,
+      totalRecorded: recorded,
+      attendanceRate: Math.round((present / recorded) * 100),
+      sectionCompletion: { totalSections: PARITY.classrooms, sectionsWithAttendance: PARITY.classroomsTaken, sections: [] },
+    })),
+  ))
+  await page.route('**/api/academics/attendance/alerts**', get((r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 }))))
+  await page.route('**/api/academics/attendance/trend**', get((r) => r.fulfill(json([]))))
+  await page.route('**/api/academics/attendance/school-calendar**', get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: params.get('from') ?? YEAR.startDate, endDate: params.get('to') ?? YEAR.endDate, instructionalDays: 0, months: [] }))
+  }))
+  await page.route('**/api/academics/attendance/policy**', get((r) =>
+    r.fulfill(json({ schoolId: SCHOOL_ID, effectiveMode: 'daily_presence', modeSource: 'archetype', countingPolicy: { attendingCategories: ['present', 'late'] } })),
+  ))
+  await page.route('**/api/academics/attendance/chronic**', get((r) =>
+    r.fulfill(json({ items: [], total: 0, tooNewCount: 0, chronicThresholdPct: 90, minimumRecordedDays: 10, hasMore: false })),
+  ))
+  // Not on the backend yet (absent from @aibrains/shared-types): answer as production does.
+  await page.route('**/api/academics/students/grade-counts**', get((r) => r.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))))
+  await page.route('**/api/schools/*/calendar-dates**', get((r) => {
+    const path = new URL(r.request().url()).pathname
+    if (path.endsWith('/stats')) return r.fulfill(json({ schoolId: SCHOOL_ID, totalDays: 0, instructionalDays: 0, holidays: 0, byType: {} }))
+    if (/\/calendar-dates\/\d{4}-\d{2}-\d{2}$/.test(path)) return r.fulfill(json({ message: 'Not found' }, 404))
+    return r.fulfill(json({ items: [], hasMore: false }))
+  }))
+  await page.route('**/api/calendar-blocks?**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+
+  // ── Finance ────────────────────────────────────────────────────────────────
+  await page.route('**/api/finance/schools/*/payments**', get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const search = (params.get('search') ?? '').toLowerCase()
+    const studentId = params.get('studentId')
+    let rows = PARITY_PAYMENTS as readonly (typeof PARITY_PAYMENTS)[number][]
+    if (search) rows = rows.filter((p) => p.studentName.toLowerCase().includes(search) || p.receiptNumber.toLowerCase().includes(search))
+    if (studentId) rows = rows.filter((p) => p.studentId === studentId)
+    return paged(r, rows, PARITY.financePageLimit)
+  }))
+  await page.route('**/api/finance/schools/*/payments/summary**', get((r) =>
+    r.fulfill(json({ totalCollected: PARITY.monthCollected, paymentCount: PARITY.monthPayments, byGateway: {} })),
+  ))
+  await page.route('**/api/finance/schools/*/student-accounts?**', get((r) => {
+    const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
+    return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
+  }))
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', get((r) =>
+    r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed, totalPaid: PARITY.collectedYear, truncated: false })),
+  ))
+  await page.route('**/api/finance/schools/*/invoices?**', get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const status = params.get('status')
+    const studentId = params.get('studentId')
+    let rows = PARITY_INVOICES as readonly (typeof PARITY_INVOICES)[number][]
+    if (status) rows = rows.filter((i) => i.status === status)
+    if (studentId) rows = rows.filter((i) => i.studentId === studentId)
+    return paged(r, rows, PARITY.financePageLimit)
+  }))
+  await page.route('**/api/finance/schools/*/dashboard/summary**', get((r) =>
+    r.fulfill(json({
+      totalInvoiced: PARITY.billed,
+      totalCollected: PARITY.collectedYear,
+      outstanding: PARITY.owed,
+      overdue: PARITY.late,
+      collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
+      invoicesByStatus: Object.fromEntries(['issued', 'partially_paid', 'overdue', 'paid'].map((s) => [s, PARITY_INVOICES.filter((i) => i.status === s).length])),
+      paymentsByGateway: { cash: PARITY_PAYMENTS.filter((p) => p.gateway === 'cash').length, bank_transfer: PARITY_PAYMENTS.filter((p) => p.gateway === 'bank_transfer').length },
+      byFeeType: [],
+      agingReport: [
+        { label: '1-30', minDays: 1, maxDays: 30, count: PARITY.lateAccounts - PARITY.over60Accounts - 20, amount: PARITY.late1to30 },
+        { label: '31-60', minDays: 31, maxDays: 60, count: 20, amount: PARITY.late31to60 },
+        { label: '60+', minDays: 61, maxDays: null, count: PARITY.over60Accounts, amount: PARITY.lateOver60 },
+      ],
+      monthlyCollections: [],
+      byGradeLevel: [],
+      recentPayments: [],
+      recentInvoices: [],
+      agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
+    })),
+  ))
+  await page.route('**/api/finance/schools/*/agreements**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route('**/api/finance/schools/*/fee-structures**', get((r) => r.fulfill(json({ items: FEE_STRUCTURES, hasMore: false }))))
+  await page.route('**/api/finance/schools/*/discount-rules**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+
+  // ── People ─────────────────────────────────────────────────────────────────
+  await page.route('**/api/staff?**', get((r) => paged(r, SCALE_STAFF, 100)))
+  await page.route('**/api/staff/summary**', get((r) =>
+    r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      total: PARITY.staff,
+      byEmploymentStatus: { active: PARITY.staffIn, suspended: 0, on_leave: PARITY.staffAway, terminated: 0, retired: 0, resigned: 0 },
+      byEmploymentType: { full_time: PARITY.staff, part_time: 0, contract: 0, substitute: 0, volunteer: 0, intern: 0 },
+      withoutLogin: PARITY.cantSignIn,
+    })),
+  ))
+  await page.route('**/api/schools/*/leave?**', get((r) => r.fulfill(json({ items: [], truncated: false }))))
+  await page.route('**/api/schools/*/staff-attendance?**', get((r) => r.fulfill(json({ enabled: false, days: [] }))))
+  await page.route('**/api/users?**', get((r) => paged(r, SCALE_USERS, 100)))
+  await page.route('**/api/audit/people?**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+}

@@ -1,0 +1,92 @@
+{
+  "/home": {
+    "phone": 17,
+    "tablet": 18,
+    "desktop": 18
+  },
+  "/academics": {
+    "phone": 18,
+    "tablet": 20,
+    "desktop": 20
+  },
+  "/academics/students": {
+    "phone": 14,
+    "tablet": 17,
+    "desktop": 17
+  },
+  "/academics/classrooms": {
+    "phone": 15,
+    "tablet": 20,
+    "desktop": 20
+  },
+  "/academics/classrooms?tab=attendance": {
+    "phone": 15,
+    "tablet": 43,
+    "desktop": 43
+  },
+  "/academics/exams": {
+    "phone": 16,
+    "tablet": 17,
+    "desktop": 17
+  },
+  "/finance": {
+    "phone": 15,
+    "tablet": 37,
+    "desktop": 37
+  },
+  "/finance/payments": {
+    "phone": 15,
+    "tablet": 18,
+    "desktop": 18
+  },
+  "/finance/invoices": {
+    "phone": 24,
+    "tablet": 27,
+    "desktop": 27
+  },
+  "/finance/accounts": {
+    "phone": 12,
+    "tablet": 35,
+    "desktop": 35
+  },
+  "/finance/configuration/fee-structures": {
+    "phone": 27,
+    "tablet": 27,
+    "desktop": 27
+  },
+  "/finance/invoices/generate?mode=batch": {
+    "phone": 33,
+    "tablet": 33,
+    "desktop": 33
+  },
+  "/finance/payments/record": {
+    "phone": 10,
+    "tablet": 16,
+    "desktop": 16
+  },
+  "/people": {
+    "phone": 16,
+    "tablet": 17,
+    "desktop": 17
+  },
+  "/people/staff": {
+    "phone": 14,
+    "tablet": 14,
+    "desktop": 14
+  },
+  "/settings/school": {
+    "phone": 16,
+    "tablet": 21,
+    "desktop": 21
+  },
+  "/academics/setup/year": {
+    "phone": 14,
+    "tablet": 14,
+    "desktop": 14
+  },
+  "/calendar": {
+    "phone": 27,
+    "tablet": 21,
+    "desktop": 21
+  }
+}
