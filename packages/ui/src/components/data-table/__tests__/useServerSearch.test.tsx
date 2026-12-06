@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import { normalizeServerSearch, useServerSearch } from '../hooks/useServerSearch'
+import { anySignal, normalizeServerSearch, useServerSearch } from '../hooks/useServerSearch'
 
 describe('useServerSearch', () => {
   beforeEach(() => {
@@ -57,6 +57,69 @@ describe('useServerSearch', () => {
   it('normalizeServerSearch trims and enforces the minimum', () => {
     expect(normalizeServerSearch('  a ')).toBeUndefined()
     expect(normalizeServerSearch('  ab ')).toBe('ab')
+  })
+})
+
+describe('useServerSearch abort (S6-04)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/finance/payments')
+    vi.useFakeTimers()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('aborts the read for the old term when new input is sent, and keeps one signal per term', () => {
+    const { result } = renderHook(() => useServerSearch('finance.payments'))
+    act(() => result.current.setValue('Sun'))
+    act(() => vi.advanceTimersByTime(300))
+    const sun = result.current.signal
+    expect(sun.aborted).toBe(false)
+
+    // Typing alone does not stop the read in flight; the new term does.
+    act(() => result.current.setValue('Sunita'))
+    expect(sun.aborted).toBe(false)
+    act(() => vi.advanceTimersByTime(300))
+    expect(result.current.search).toBe('Sunita')
+    expect(sun.aborted).toBe(true)
+    const sunita = result.current.signal
+    expect(sunita.aborted).toBe(false)
+
+    // The same term again (a trailing space) keeps its read.
+    act(() => result.current.setValue('Sunita '))
+    act(() => vi.advanceTimersByTime(300))
+    expect(result.current.signal).toBe(sunita)
+    expect(sunita.aborted).toBe(false)
+  })
+
+  it('aborts on clear, on unmount and when the parent signal aborts', () => {
+    const parent = new AbortController()
+    const { result, unmount } = renderHook(() => useServerSearch('finance.payments', { signal: parent.signal }))
+    act(() => result.current.setValue('Thapa'))
+    act(() => vi.advanceTimersByTime(300))
+    const thapa = result.current.signal
+    act(() => result.current.clear())
+    expect(thapa.aborted).toBe(true)
+
+    const cleared = result.current.signal
+    expect(cleared.aborted).toBe(false)
+    act(() => parent.abort())
+    expect(cleared.aborted).toBe(true)
+
+    const second = renderHook(() => useServerSearch('finance.payments'))
+    const live = second.result.current.signal
+    second.unmount()
+    expect(live.aborted).toBe(true)
+    unmount()
+  })
+
+  it('anySignal aborts when either signal does', () => {
+    const query = new AbortController()
+    const search = new AbortController()
+    const both = anySignal(query.signal, search.signal, undefined)
+    expect(both.aborted).toBe(false)
+    search.abort()
+    expect(both.aborted).toBe(true)
+    const already = anySignal(search.signal, new AbortController().signal)
+    expect(already.aborted).toBe(true)
   })
 })
 

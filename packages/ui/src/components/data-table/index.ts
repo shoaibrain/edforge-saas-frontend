@@ -46,7 +46,9 @@ export {
   lastPagePartial,
   SERVER_SEARCH_DEBOUNCE_MS,
   SERVER_SEARCH_MIN_CHARS,
+  anySignal,
   type ServerSearch,
+  type ServerSearchOptions,
 } from './hooks/useServerSearch'
 
 // ListSpec / FieldSpec (#790 S6-03)
@@ -67,6 +69,20 @@ export {
   type ListLayout,
   type ListSort,
 } from './list-spec'
+export {
+  LIST_URL_KEYS,
+  parseListSearch,
+  listSearch,
+  listQueryKey,
+  parseListSort,
+  listSortParam,
+  useListUrlState,
+  type ListQuery,
+  type ListUrlOptions,
+  type ListSearch,
+  type ListPatch,
+  type ListUrlState,
+} from './list-url'
 
 // Types
 export type {
