@@ -66,7 +66,19 @@
   "pageKit": {
     "summary": "Summary",
     "toFix": "To fix",
-    "toFixNone": "Nothing to fix"
+    "toFixNone": "Nothing to fix",
+    "scale": {
+      "classroomsToday": "Classrooms today",
+      "byGrade": "Classrooms today, by grade",
+      "present": "{{present}} of {{students}}",
+      "notMarked": "Not marked",
+      "roomPresent": "{{name}}: {{present}} of {{students}} present",
+      "roomNotMarked": "{{name}}: not marked yet, {{students}} students",
+      "taken": "{{taken}} of {{count}} taken",
+      "keyTaken": "Taken",
+      "keyAbsent": "{{n}} or more absent",
+      "order": "Not-marked grades first"
+    }
   },
   "months": {
     "baisakh": "Baishakh",

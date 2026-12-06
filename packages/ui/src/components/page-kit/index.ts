@@ -29,6 +29,7 @@ export { PageHero, SectionHead, type PageHeroProps, type PageHeroPrimary, type P
 export { MeterLine } from './MeterLine'
 export { TodoCards, type TodoCard, type TodoCardsProps, type FixItem, type FixFilterKey } from './TodoCards'
 export { OverviewPanel, OverviewLinks, type OverviewPanelProps, type OverviewLinksProps, type OverviewLink } from './Overview'
+export { ScaleStrip, scaleCounts, SCALE_TILE_LIMIT, SCALE_ABSENT_FLAG, type ScaleRoom, type ScaleStripProps } from './ScaleStrip'
 export { FactsLine, type FactsLineProps, type FactsLineItem, type FactsLineDisclosure } from './FactsLine'
 export { Figure } from './Figure'
 export { figureAttrs, type FigureName } from './figure-attrs'

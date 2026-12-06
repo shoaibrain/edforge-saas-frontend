@@ -66,7 +66,19 @@
   "pageKit": {
     "summary": "सारांश",
     "toFix": "मिलाउनुपर्ने",
-    "toFixNone": "मिलाउनुपर्ने केही छैन"
+    "toFixNone": "मिलाउनुपर्ने केही छैन",
+    "scale": {
+      "classroomsToday": "आजका कक्षाकोठा",
+      "byGrade": "आजका कक्षाकोठा, कक्षा अनुसार",
+      "present": "{{students}} मध्ये {{present}}",
+      "notMarked": "हाजिरी बाँकी",
+      "roomPresent": "{{name}}: {{students}} मध्ये {{present}} उपस्थित",
+      "roomNotMarked": "{{name}}: हाजिरी लिन बाँकी, {{students}} विद्यार्थी",
+      "taken": "{{count}} मध्ये {{taken}} लिइयो",
+      "keyTaken": "लिइयो",
+      "keyAbsent": "{{n}} वा बढी अनुपस्थित",
+      "order": "हाजिरी बाँकी कक्षा पहिले"
+    }
   },
   "months": {
     "baisakh": "बैशाख",

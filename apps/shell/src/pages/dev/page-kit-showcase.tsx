@@ -7,7 +7,7 @@
  */
 import { useId, useState } from 'react'
 import { BookOpen, CalendarDays, Clock, FileText, LayoutGrid, Plus, School, Upload } from 'lucide-react'
-import { BandAction, FactsLine, MoreMenu, OverviewLinks, OverviewPanel, PageHero, PulseBand, PulseSection, SectionCard, SectionHead, Stack, StackBar, Text, TodoCards, type FixFilterKey } from '@edforge/ui'
+import { BandAction, FactsLine, MoreMenu, OverviewLinks, OverviewPanel, PageHero, PulseBand, PulseSection, ScaleStrip, SectionCard, SectionHead, Stack, StackBar, Text, TodoCards, type FixFilterKey, type ScaleRoom } from '@edforge/ui'
 
 function Frame({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -73,6 +73,42 @@ function PageHeadDemo() {
   )
 }
 
+/** The sample school for the scale strip: Grade 1 A to 10 A, four taken. */
+const TEN_ROOMS: ScaleRoom[] = [[29, 30], [null, 28], [27, 28], [27, 28], [25, 27], [null, 26], [null, 26], [null, 26], [null, 26], [null, 25]].map(
+  ([present, students], i) => ({ id: `g${i + 1}a`, name: `Grade ${i + 1} A`, code: `${i + 1} A`, grade: `Grade ${i + 1}`, students: students as number, present, href: '#classroom' }),
+)
+
+/** A large school: 114 classrooms in 19 grade groups, long names (the same shape as the S6-11 test fixture). */
+const BIG_ROOMS: ScaleRoom[] = (
+  [
+    ['Montessori Nursery', 4, 'Nursery'],
+    ['Lower Kindergarten', 5, 'LKG'],
+    ['Upper Kindergarten', 5, 'UKG'],
+    ...Array.from({ length: 10 }, (_, i): [string, number, string] => [`Grade ${i + 1}`, i < 4 ? 8 : i < 6 ? 7 : 6, `Grade ${i + 1}`]),
+    ['Grade 11 Science (Biology and Computer)', 5, '11 Science'],
+    ['Grade 11 Management, Hotel and Travel', 7, '11 Mgmt'],
+    ['Grade 11 Humanities', 3, '11 Hum.'],
+    ['Grade 12 Science (Biology and Computer)', 5, '12 Science'],
+    ['Grade 12 Management, Hotel and Travel', 7, '12 Mgmt'],
+    ['Grade 12 Humanities', 3, '12 Hum.'],
+  ] as Array<[string, number, string]>
+).flatMap(([grade, sections, short], gi) =>
+  Array.from({ length: sections }, (_, si) => {
+    const i = gi * 9 + si
+    const students = 24 + ((i * 7) % 11)
+    const done = gi >= 3 && gi <= 8 ? (i * 5) % 7 !== 0 : (i * 11) % 5 === 0
+    return { id: `r${gi}-${si}`, name: `${grade} ${'ABCDEFGH'[si]}`, code: `${short} ${'ABCDEFGH'[si]}`, grade, gradeShort: short, students, present: done ? students - ((i * 3) % 5) : null, href: '#classroom' }
+  }),
+)
+
+function ScaleDemo() {
+  return (
+    <Frame label="Scale strip at 114 classrooms: one row per grade, least taken first (S6-11)">
+      <PulseBand label="Academics today at scale" head={<span><b className="font-semibold text-[rgb(var(--text-primary))]">Today</b> · 114 classrooms in 19 grades</span>} strip={<ScaleStrip rooms={BIG_ROOMS} />} />
+    </Frame>
+  )
+}
+
 function OverviewDemo({ strip }: { strip?: React.ReactNode }) {
   return (
     <Frame label="Overview kit: PageHero variant=overview · PulseBand as the hero · PulseSection go · OverviewPanel · OverviewLinks (S6-10)">
@@ -108,7 +144,8 @@ export function PageKitShowcase() {
     <SectionCard title="Page kit (S6)">
       <Stack space="lg">
         <PageHeadDemo />
-        <OverviewDemo />
+        <OverviewDemo strip={<ScaleStrip rooms={TEN_ROOMS} />} />
+        <ScaleDemo />
       </Stack>
     </SectionCard>
   )
