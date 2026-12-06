@@ -29,6 +29,20 @@ const AY_ID = E2E_TENANT.academicYearId
 
 const NOW = '2026-06-01T00:00:00.000Z'
 
+/**
+ * A school day inside the e2e academic year (2025-04-14 … 2026-04-13, the
+ * year the fixtures serve). Finance pages read "today" for the year in
+ * force, an agreement's standing, the ledger window and what is late; a spec
+ * that leans on any of these pins the clock here, so the calendar moving on
+ * never ends the year under it.
+ */
+export const SCHOOL_DAY = '2026-01-15'
+
+/** Freeze the page's clock on SCHOOL_DAY, mid-morning in Kathmandu. Call before page.goto. */
+export async function pinSchoolDay(page: Page, day: string = SCHOOL_DAY): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${day}T05:15:00Z`))
+}
+
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
 }
@@ -379,6 +393,10 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
     overdue: 90000,
     collectionRate: 64,
     invoicesByStatus: { draft: 2, issued: 5, paid: 4, overdue: 1 },
+    // Required by the summary contract (packages/types DashboardSummary): the
+    // overlap of past-due and partly paid, and the drafts among the invoices.
+    pastDuePartiallyPaid: { count: 0, amount: 0 },
+    draftTotals: { count: 2, amount: 10000 },
     paymentsByGateway: { cash: 6, bank_transfer: 2 },
     byFeeType: [
       { feeType: 'tuition', invoiceCount: 8, totalAmount: 400000, collectedAmount: 260000 },
