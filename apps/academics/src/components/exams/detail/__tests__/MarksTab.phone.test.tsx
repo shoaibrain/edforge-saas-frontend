@@ -1,12 +1,13 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { MarksTab } from '../MarksTab'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../../lib/exams/abilities'
+import { initI18n } from '@edforge/i18n'
 
 const save = vi.fn(async () => ({ created: 1, patched: 0, failed: 0, errored: false }))
 const enrollments = [
@@ -235,5 +236,21 @@ describe('Not taking on a phone (EXM-3)', () => {
     expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
     expect(screen.queryByText(/saved mark can't be changed here yet/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Save \d/ })).not.toBeInTheDocument()
+  })
+
+  it('writes the Not taking note count in Nepali digits (N3)', async () => {
+    const i18n = initI18n()
+    try {
+      const user = userEvent.setup()
+      render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 0, notTaking: true, version: 1 }]])} />)
+      await user.click(screen.getByRole('button', { name: 'Done 1' }))
+      await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
+      await act(async () => {
+        await i18n.changeLanguage('ne')
+      })
+      expect(screen.getByText(/^१ विद्यार्थी नलिएको भनी सुरक्षित छ/)).toBeInTheDocument()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })

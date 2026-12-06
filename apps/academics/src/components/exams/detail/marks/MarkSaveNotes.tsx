@@ -22,8 +22,8 @@ export function MarkSaveNotes({ diff, saveFailed }: { diff: MarkSheetDiff | null
   return (
     <>
       {failedNote}
-      {clears > 0 && <InlineAlert variant="warning">{t('examModule.marks.notTakingClear', { count: clears })}</InlineAlert>}
-      {others > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: others })}</InlineAlert>}
+      {clears > 0 && <InlineAlert variant="warning">{t('examModule.marks.notTakingClear', { count: clears, value: n(clears) })}</InlineAlert>}
+      {others > 0 && <InlineAlert variant="warning">{t('examModule.marks.blockedEdits', { count: others, value: n(others) })}</InlineAlert>}
       {fresh > 0 && <InlineAlert variant="info">{t('examModule.marks.notTakingNote', { count: fresh })}</InlineAlert>}
     </>
   )
