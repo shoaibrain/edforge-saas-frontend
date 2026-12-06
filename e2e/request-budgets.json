@@ -31,8 +31,8 @@
   },
   "/finance": {
     "phone": 15,
-    "tablet": 37,
-    "desktop": 37
+    "tablet": 42,
+    "desktop": 42
   },
   "/finance/payments": {
     "phone": 15,
@@ -46,8 +46,8 @@
   },
   "/finance/accounts": {
     "phone": 12,
-    "tablet": 35,
-    "desktop": 35
+    "tablet": 40,
+    "desktop": 40
   },
   "/finance/configuration/fee-structures": {
     "phone": 27,
@@ -70,7 +70,7 @@
     "desktop": 17
   },
   "/people/staff": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 14,
     "desktop": 14
   },

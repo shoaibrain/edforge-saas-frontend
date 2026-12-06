@@ -8,4 +8,5 @@ ticket's commit fills it in.
 | --- | --- | --- | --- |
 | S0-01 | #800 | 54a27f2 | done |
 | S0-02 | #801 | d07724d | done |
-| S0-03 | #802 | this commit | done |
+| S0-03 | #802 | 0776946 | done |
+| S0-04 | #803 | this commit | done |

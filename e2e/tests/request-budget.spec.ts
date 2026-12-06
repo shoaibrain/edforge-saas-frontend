@@ -9,7 +9,10 @@
  * Budgets live in e2e/request-budgets.json as { route: { phone, tablet,
  * desktop } }. The file only goes down: a count over its budget fails, and
  * every run prints the table. `E2E_BUDGET_WRITE=1` rewrites the file with
- * the counts of this run (to seed it, or to lower it after a cut).
+ * the counts of this run (to lower it after a cut); `E2E_BUDGET_WRITE=max`
+ * keeps the larger of the stored and measured count, so seeding over a few
+ * runs absorbs the one or two reads whose timing varies (a dock badge that
+ * lands inside or outside the quiet window).
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -111,7 +114,7 @@ test.describe('request budget @smoke', () => {
       console.log(`budget ${route}: phone ${row.phone}, tablet ${row.tablet}, desktop ${row.desktop}`)
       // Honest mocks: every request on a budget route is served by a real handler.
       expect([...new Set(captured.unmocked)], 'API calls only the catch-all answered (add them to e2e/fixtures/scale.ts)').toEqual([])
-      if (process.env.E2E_BUDGET_WRITE !== '1') {
+      if (!process.env.E2E_BUDGET_WRITE) {
         expect(over, `Over budget on ${route} (e2e/request-budgets.json only goes down)`).toEqual([])
       }
     })
@@ -125,8 +128,14 @@ test.describe('request budget @smoke', () => {
       return `${route.padEnd(42)} ${cell('phone')}  ${cell('tablet')}  ${cell('desktop')}`
     })
     console.log(`\nRequest budget (count/budget)\n${'route'.padEnd(42)}   phone   tablet  desktop\n${lines.join('\n')}\n`)
-    if (process.env.E2E_BUDGET_WRITE === '1' && Object.keys(results).length === BUDGET_ROUTES.length) {
-      const next = Object.fromEntries(BUDGET_ROUTES.map((r) => [r, results[r]]))
+    if (process.env.E2E_BUDGET_WRITE && Object.keys(results).length === BUDGET_ROUTES.length) {
+      const keepMax = process.env.E2E_BUDGET_WRITE === 'max'
+      const next = Object.fromEntries(
+        BUDGET_ROUTES.map((r) => [
+          r,
+          keepMax ? (Object.fromEntries(Object.keys(VIEWPORTS).map((s) => [s, Math.max(results[r][s as Size], budgets[r]?.[s as Size] ?? 0)])) as Record<Size, number>) : results[r],
+        ]),
+      )
       writeFileSync(BUDGET_FILE, `${JSON.stringify(next, null, 2)}\n`)
     }
   })

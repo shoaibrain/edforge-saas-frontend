@@ -22,6 +22,7 @@ import {
   PARITY_IDS,
   PARITY_INVOICES,
   PARITY_PAYMENTS,
+  PARITY_STAFF,
   PARITY_STUDENTS,
   parityPage,
 } from '../../test-utils/fixtures/parity-school'
@@ -76,33 +77,25 @@ export const SCALE_SECTIONS = PARITY_CLASSROOMS.map(([name, size], i) => ({
   isActive: true,
 }))
 
-const FIRST = ['Ram', 'Sita', 'Hari', 'Gita', 'Prem', 'Durga', 'Nirmala', 'Prakash', 'Sarita', 'Rajan', 'Kamala', 'Bishnu']
-const LAST = ['Ojha', 'Kunwar', 'Subedi', 'Rana', 'Pokharel', 'Bista', 'Thapa', 'Karki']
-
-export const SCALE_STAFF = Array.from({ length: PARITY.staff }, (_, i) => {
-  const firstName = FIRST[i % FIRST.length]
-  const lastName = LAST[(i * 3) % LAST.length]
-  const staffId = `staff-${String(i + 1).padStart(3, '0')}`
-  return {
-    staffId,
-    id: staffId,
-    tenantId: TENANT_ID,
-    schoolId: SCHOOL_ID,
-    firstName,
-    lastName,
-    displayName: `${firstName} ${lastName}`,
-    fullName: `${firstName} ${lastName}`,
-    email: `${staffId}@e2e.edforge.test`,
-    employmentStatus: 'active',
-    status: 'active',
-    staffType: i < 16 ? 'teacher' : 'support',
-    positionTitle: i < 16 ? 'Teacher' : 'Office staff',
-    userId: i < PARITY.staff - PARITY.cantSignIn ? `user-${staffId}` : undefined,
-    hireDate: '2020-04-14',
-    createdAt: NOW,
-    updatedAt: NOW,
-  }
-})
+export const SCALE_STAFF = PARITY_STAFF.map((p) => ({
+  staffId: p.staffId,
+  id: p.staffId,
+  tenantId: TENANT_ID,
+  schoolId: SCHOOL_ID,
+  firstName: p.firstName,
+  lastName: p.lastName,
+  displayName: p.displayName,
+  fullName: p.displayName,
+  email: `${p.staffId}@e2e.edforge.test`,
+  employmentStatus: p.away ? 'on_leave' : 'active',
+  status: 'active',
+  staffType: p.jobType,
+  positionTitle: p.jobType === 'teacher' ? 'Teacher' : 'Office staff',
+  userId: p.signIn === 'ok' ? `user-${p.staffId}` : undefined,
+  hireDate: '2020-04-14',
+  createdAt: NOW,
+  updatedAt: NOW,
+}))
 
 const SCALE_USERS = SCALE_STAFF.filter((s) => s.userId).map((s) => ({
   id: s.userId,
