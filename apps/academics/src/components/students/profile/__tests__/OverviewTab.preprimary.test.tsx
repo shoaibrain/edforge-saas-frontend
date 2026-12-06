@@ -1,8 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * A pre-primary student's Overview shows marks without letters or GPA,
- * whatever the server stored (it keeps letters until acadPrePrimaryUnjudged
- * flips); a student in Grade 1 and up keeps both.
+ * A pre-primary student's Overview shows marks without letters, whatever
+ * the server stored (it keeps letters until acadPrePrimaryUnjudged flips); a
+ * student in Grade 1 and up keeps them. The Term / Cum. GPA tiles are gone
+ * for everyone (S2-08, L-27).
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -39,19 +40,31 @@ const student = (gradeLevel: string) =>
   }) as unknown as StudentProfileResponseDto
 
 describe('Student Overview, pre-primary', () => {
-  it('shows "Not judged" instead of letters and GPA for a pre-primary student', () => {
+  it('shows "Not judged" instead of letters for a pre-primary student', () => {
     render(<OverviewTab student={student('ECD')} />)
     expect(screen.queryByText('E')).not.toBeInTheDocument()
     expect(screen.queryByText('0.00')).not.toBeInTheDocument()
-    expect(screen.getAllByText('studentProfile.overview.notJudged')).toHaveLength(3)
+    expect(screen.getAllByText('studentProfile.overview.notJudged')).toHaveLength(1)
     expect(screen.getByText('studentProfile.overview.notJudgedNote')).toBeInTheDocument()
     expect(screen.getByText('0.0%')).toBeInTheDocument()
   })
 
-  it('keeps letters and GPA from Grade 1 up', () => {
+  it('keeps letters from Grade 1 up', () => {
     render(<OverviewTab student={student('1')} />)
     expect(screen.getByText('E')).toBeInTheDocument()
-    expect(screen.getAllByText('0.00')).toHaveLength(2)
     expect(screen.queryByText('studentProfile.overview.notJudged')).not.toBeInTheDocument()
+  })
+
+  it('shows no GPA tile, for any student (S2-08)', () => {
+    for (const grade of ['ECD', '1', '10']) {
+      const { unmount } = render(<OverviewTab student={student(grade)} />)
+      expect(screen.queryByText('stats.termGpa')).not.toBeInTheDocument()
+      expect(screen.queryByText('stats.cumGpa')).not.toBeInTheDocument()
+      expect(screen.queryByText(/GPA/)).not.toBeInTheDocument()
+      expect(screen.queryByText('0.00')).not.toBeInTheDocument()
+      expect(screen.getByText('stats.attendance')).toBeInTheDocument()
+      expect(screen.getByText('stats.classes')).toBeInTheDocument()
+      unmount()
+    }
   })
 })

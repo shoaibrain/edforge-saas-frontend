@@ -2,7 +2,7 @@
  * OverviewTab Component — Academic Dashboard
  *
  * Student overview with:
- * - Stat cards: attendance rate, classes, term GPA, cumulative GPA
+ * - Stat cards: attendance rate and classes (the GPA tiles are gone, L-27)
  * - Attendance trend chart + daily status strip
  * - Expandable course grade cards with category breakdown + assignments
  * - Current classes table
@@ -87,13 +87,6 @@ function getRateTheme(rate: number) {
   if (rate >= 90) return { accent: 'text-[rgb(var(--action-secondary-fg))]', bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', labelKey: 'performance.good' }
   if (rate >= 85) return { accent: 'text-[rgb(var(--state-warning-fg))]', bg: 'bg-[rgb(var(--state-warning-fg))]/10', labelKey: 'performance.atRisk' }
   return { accent: 'text-[rgb(var(--state-danger-fg))]', bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]', labelKey: 'performance.critical' }
-}
-
-function getGpaTheme(gpa: number) {
-  if (gpa >= 3.5) return { accent: 'text-[rgb(var(--state-success-fg))]', bg: 'bg-[rgb(var(--state-success-bg)/0.18)]' }
-  if (gpa >= 3.0) return { accent: 'text-[rgb(var(--state-info-fg))]', bg: 'bg-[rgb(var(--state-info-bg)/0.18)]' }
-  if (gpa >= 2.0) return { accent: 'text-[rgb(var(--state-warning-fg))]', bg: 'bg-[rgb(var(--state-warning-fg))]/10' }
-  return { accent: 'text-[rgb(var(--state-danger-fg))]', bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]' }
 }
 
 function getGradeColor(numericGrade: number): string {
@@ -689,7 +682,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
 
-  const { data: gradesData, isLoading: gradesLoading, error: gradesError } = useStudentGrades(
+  const { data: gradesData, error: gradesError } = useStudentGrades(
     student.studentId,
     { schoolId, academicYearId: currentYear?.yearId },
     !!student.studentId,
@@ -701,18 +694,8 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const hasNoData = classrooms.length === 0 && !recorded && !hasPermissionError
   const rateTheme = attendanceRate != null ? getRateTheme(attendanceRate) : null
 
-  const gpa = gradesData?.gpa
   const grades = gradesData?.grades ?? []
   const unjudged = isPrePrimary(student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel)
-
-  // Client-side GPA computation when backend returns null
-  const computedGpa = useMemo(() => {
-    if (gpa?.cumulativeGpa != null) return gpa
-    const withGpa = grades.filter((g: any) => g.gpaPoints != null && g.numericGrade != null)
-    if (withGpa.length === 0) return null
-    const avg = withGpa.reduce((sum: number, g: any) => sum + g.gpaPoints, 0) / withGpa.length
-    return { termGpa: avg, cumulativeGpa: avg, weightedGpa: avg }
-  }, [gpa, grades])
 
   // Course name lookup from classrooms when grade record is missing courseName
   const courseNameMap = useMemo(() => {
@@ -722,12 +705,6 @@ export function OverviewTab({ student }: OverviewTabProps) {
     }
     return map
   }, [classrooms])
-
-  const termGpaTheme = !unjudged && computedGpa?.termGpa != null ? getGpaTheme(computedGpa.termGpa) : null
-  const cumGpaTheme = !unjudged && computedGpa?.cumulativeGpa != null ? getGpaTheme(computedGpa.cumulativeGpa) : null
-  const gpaValue = (value: number | null | undefined) =>
-    unjudged ? '—' : value != null ? value.toFixed(2) : gradesLoading ? '...' : '—'
-  const gpaNote = unjudged ? tAcad('studentProfile.overview.notJudged') : undefined
 
   if (hasNoData) {
     return (
@@ -746,7 +723,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
   return (
     <div className="space-y-6">
       {/* Stat Cards — each metric exactly once */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4">
         <StatCard
           icon={Target}
           label={tAcad('stats.attendance')}
@@ -761,22 +738,6 @@ export function OverviewTab({ student }: OverviewTabProps) {
           value={classrooms.length}
           accent="text-[rgb(var(--state-info-fg))]"
           bg="bg-[rgb(var(--state-info-fg))]/10"
-        />
-        <StatCard
-          icon={GraduationCap}
-          label={tAcad('stats.termGpa')}
-          value={gpaValue(computedGpa?.termGpa)}
-          subLabel={gpaNote}
-          accent={termGpaTheme?.accent || 'text-text-tertiary'}
-          bg={termGpaTheme?.bg || 'bg-surface-tertiary'}
-        />
-        <StatCard
-          icon={GraduationCap}
-          label={tAcad('stats.cumGpa')}
-          value={gpaValue(computedGpa?.cumulativeGpa)}
-          subLabel={gpaNote}
-          accent={cumGpaTheme?.accent || 'text-text-tertiary'}
-          bg={cumGpaTheme?.bg || 'bg-surface-tertiary'}
         />
       </div>
 
@@ -843,8 +804,8 @@ export function OverviewTab({ student }: OverviewTabProps) {
 export function OverviewTabSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-4">
+        {Array.from({ length: 2 }).map((_, i) => (
           <div key={i} className="h-20 bg-surface-secondary rounded-xl animate-pulse" />
         ))}
       </div>

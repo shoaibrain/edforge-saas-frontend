@@ -41,4 +41,5 @@ ticket's commit fills it in.
 | S2-04 | #829 | 3fb8833 | done |
 | S2-05 | #830 | 91df21c | done |
 | S2-06 | #831 | 9f2a86c | done |
-| S2-07 | #832 | this commit | done |
+| S2-07 | #832 | c2f7e91 | done |
+| S2-08 | #833 | this commit | done |
