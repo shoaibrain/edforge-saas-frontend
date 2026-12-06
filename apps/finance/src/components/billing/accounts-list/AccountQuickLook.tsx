@@ -1,13 +1,14 @@
 /**
- * One account at a glance: what the child owes by age, a warning when fees
- * were billed more than once, the open invoices oldest first, the family,
- * and Take a payment or Open account.
+ * One account at a glance: what the child owes by age, the open invoices
+ * oldest first, the family, and Take a payment or Open account. The child's
+ * open invoices are read when the quick look opens (`useStudentPayables`,
+ * the read Take a payment makes), never for the whole list (S4-07).
  */
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
-import { useStudentFamily } from '@edforge/finance-services'
-import { daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
+import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
+import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
 
 export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen }: {
@@ -26,7 +27,9 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
   const family = useStudentFamily(schoolId, row.account.studentId).data
-  const a = row.age
+  const payables = useStudentPayables(schoolId, row.account.studentId)
+  const open = payables.data?.openInvoices ?? []
+  const a = ageBuckets(open, today, row.previous)
   const siblings = (family?.siblings ?? []).filter((s) => s.studentId !== row.account.studentId)
   return (
     <QuickLookPanel
@@ -40,12 +43,12 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
           <span className="flex items-center gap-3">
             <Avatar name={row.name || '?'} size="md" />
             <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
-              {[row.grade ? gradeLabel(row.grade) : '', row.onAgreement ? k('table.onAgreement') : ''].filter(Boolean).join(' · ')}
+              {row.grade ? gradeLabel(row.grade) : ''}
             </span>
           </span>
           <span className="flex items-baseline gap-2">
             <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(row.owed)}</b>
-            <span className="text-sm text-[rgb(var(--text-secondary))]">{a.oldestDaysLate > 0 ? k('quick.late', { count: a.oldestDaysLate, amount: money(a.late) }) : k('quick.owed')}</span>
+            {payables.isSuccess && <span className="text-sm text-[rgb(var(--text-secondary))]">{a.oldestDaysLate > 0 ? k('quick.late', { count: a.oldestDaysLate, amount: money(a.late) }) : k('quick.owed')}</span>}
           </span>
           {a.total > 0 && (
             <StackBar
@@ -62,18 +65,13 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
         </div>
       }
     >
-      {row.repeats.count > 0 && (
-        <div role="note" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
-          <b>{k('quick.repeats', { fees: row.repeats.fees.map((f) => f.name).join(', '), count: row.repeats.count })}</b> {k('quick.repeatsSub')}
-        </div>
-      )}
       <div>
         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.oldest')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.previous > 0 && (
             <li className="flex justify-between gap-3"><span className="text-[rgb(var(--text-primary))]">{k('quick.previous')}</span><span className="tabular-nums">{money(row.previous)}</span></li>
           )}
-          {row.open.slice(0, 6).map((inv) => {
+          {open.slice(0, 6).map((inv) => {
             const late = daysPastDue(inv.dueDate, today)
             return (
               <li key={inv.id} className="flex justify-between gap-3">
@@ -87,7 +85,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
               </li>
             )
           })}
-          {row.open.length === 0 && row.previous === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.nothing')}</li>}
+          {payables.isSuccess && open.length === 0 && row.previous === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.nothing')}</li>}
         </ul>
       </div>
       {family?.family && (

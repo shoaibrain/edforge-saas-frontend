@@ -12,11 +12,10 @@ import { useTranslation } from '@edforge/i18n'
 import { useDeleteFeeStructure, useUpdateFeeStructure } from '@edforge/finance-services'
 import type { CatalogEntry } from '../../../lib/finance'
 
-export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone }: {
+export function FeeActionDialog({ row, action, schoolId, onClose, onDone }: {
   row: CatalogEntry
   action: 'retire' | 'copies' | 'delete' | 'restore'
   schoolId: string
-  money: (n: number) => string
   onClose: () => void
   onDone: () => void
 }) {
@@ -63,10 +62,9 @@ export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone 
         <div>
           <h3 id="fee-action-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">{k(`${action}Title`, { name: row.fee.name })}</h3>
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-            {action === 'retire' ? k('retireSub', { billed: money(row.usage.billed), count: row.usage.invoices }) : action === 'copies' ? k('copiesSub', { count: targets.length }) : k(`${action}Sub`)}
+            {action === 'copies' ? k('copiesSub', { count: targets.length }) : k(`${action}Sub`)}
           </p>
           {action !== 'copies' && new Set(targets.map((m) => m.versionParentId ?? m.id)).size > 1 && <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('copies', { count: new Set(targets.map((m) => m.versionParentId ?? m.id)).size })}</p>}
-          {action === 'retire' && row.usage.drafts > 0 && <p className="mt-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('drafts', { count: row.usage.drafts })}</p>}
         </div>
         {(action === 'retire' || action === 'copies') && (
           <Field controlId="fee-retire-reason" label={k('reason')} required>

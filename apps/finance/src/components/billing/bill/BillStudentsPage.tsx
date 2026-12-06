@@ -8,12 +8,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useDashboardSummary, useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
-import { readPaymentTargets } from '@edforge/types'
+import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
+import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, copyVerdicts, daysPastDue, dayLabel, isReceived, monthName, paymentDay, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, copyVerdicts, daysPastDue, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { BillDock } from './BillDock'
@@ -57,16 +57,10 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const slots = useCalendarSlots(p, lang)
   const approver = useIsConcessionApprover(schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
-  const history = useSchoolPaymentHistory(schoolId)
   const summary = useDashboardSummary(schoolId, { academicYear: p.year?.name }, { enabled: !!p.year?.name })
   const timeZone = useSchoolTimeZone()
-  const lastPaidDay = p.one
-    ? (history.data ?? [])
-        .filter((pay) => isReceived(pay) && (readPaymentTargets(pay) ?? []).some((target) => target.studentId === p.one!.studentId))
-        .map((pay) => paymentDay(pay, timeZone))
-        .sort()
-        .at(-1)
-    : undefined
+  // The child's account says when they last paid (S4-07): no school payment list is read.
+  const lastPaidDay = p.one && p.oneSide.lastPaymentDate ? schoolDayOf(p.oneSide.lastPaymentDate, timeZone) : undefined
   const [discountFor, setDiscountFor] = useState<string | null>(null)
   const [oneOffOpen, setOneOffOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -175,7 +169,6 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
               </p>
             )}
             {existingDraft && <DraftNotice text={k('notice.draftOne', { label: firstLabel, invoice: existingDraft.invoiceNumber, amount: money(existingDraft.grandTotal) })} invoice={existingDraft} />}
-            {many && p.drafts.length > 0 && <p role="note" className="rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">{k('notice.draftsMany', { count: new Set(p.drafts.map((d) => d.studentId)).size, label: firstLabel })}</p>}
             {p.repeats.map((r) => (
               <RepeatedFeeNotice key={r.feeStructureId + r.keep.id} schoolId={schoolId} repeat={r} verdicts={verdicts} who={p.one?.name ?? ''} canCancel={approver} money={money} />
             ))}

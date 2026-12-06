@@ -246,8 +246,8 @@ export function validateOverviewSearch(raw: Raw): OverviewSearch {
 }
 
 export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
-export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
-export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const
+export const FEE_CHIPS = ['in_use', 'on_enrolment', 'retired', 'all'] as const
+export const FEE_FLAGS = ['copies', 'no_tuition', 'test'] as const
 
 export interface FeesSearch {
   /** Academic year id; absent = the current year. */

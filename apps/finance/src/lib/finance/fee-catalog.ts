@@ -94,65 +94,8 @@ export function sheetCell(fee: FeeStructure, grade: string, per: SheetPer): { am
   return { amount: roundMoney(yearly / PARTS[per]), whole: false }
 }
 
-export interface UsageLine {
-  feeStructureId?: string
-  total: number
-}
-export interface UsageInvoice {
-  id: string
-  studentId?: string | null
-  status: string
-  grandTotal: number
-  amountPaid: number
-  lineItems?: readonly UsageLine[]
-}
-
-export interface FeeUsage {
-  billed: number
-  /** Each invoice's paid share applied to its lines: an estimate until the server allocates (edforge#1511). */
-  paid: number
-  invoices: number
-  students: number
-  drafts: number
-  draftTotal: number
-}
-
-const emptyUsage = (): FeeUsage => ({ billed: 0, paid: 0, invoices: 0, students: 0, drafts: 0, draftTotal: 0 })
-
-/** What each fee family billed in these invoices, keyed by `familyOf`. Cancelled invoices count nowhere. */
-export function usageByFamily(invoices: readonly UsageInvoice[], fees: readonly FeeStructure[]): Map<string, FeeUsage> {
-  const rootOf = new Map(fees.map((f) => [f.id, familyOf(f)]))
-  const acc = new Map<string, FeeUsage & { inv: Set<string>; kids: Set<string>; draftInv: Set<string> }>()
-  for (const inv of invoices) {
-    if (inv.status === 'cancelled') continue
-    const share = inv.grandTotal > 0 ? Math.min(1, inv.amountPaid / inv.grandTotal) : 0
-    for (const line of inv.lineItems ?? []) {
-      if (!line.feeStructureId) continue
-      const root = rootOf.get(line.feeStructureId) ?? line.feeStructureId
-      let u = acc.get(root)
-      if (!u) {
-        u = { ...emptyUsage(), inv: new Set(), kids: new Set(), draftInv: new Set() }
-        acc.set(root, u)
-      }
-      if (inv.status === 'draft') {
-        u.draftInv.add(inv.id)
-        u.draftTotal += line.total
-        continue
-      }
-      u.billed += line.total
-      u.paid += line.total * share
-      u.inv.add(inv.id)
-      if (inv.studentId) u.kids.add(inv.studentId)
-    }
-  }
-  const out = new Map<string, FeeUsage>()
-  for (const [root, u] of acc) {
-    out.set(root, { billed: roundMoney(u.billed), paid: roundMoney(u.paid), invoices: u.inv.size, students: u.kids.size, drafts: u.draftInv.size, draftTotal: roundMoney(u.draftTotal) })
-  }
-  return out
-}
-
-export type FeeStanding = 'in_use' | 'never_billed' | 'retired' | 'test'
+/** Active fees are in use; what each fee billed needs a per-fee total from the server (S4-07). */
+export type FeeStanding = 'in_use' | 'retired' | 'test'
 
 export interface CatalogEntry {
   key: string
@@ -163,16 +106,15 @@ export interface CatalogEntry {
   copies: number
   versions: FeeStructure[]
   standing: FeeStanding
-  usage: FeeUsage
 }
 
 /**
  * One row per distinct fee of a year. Versions of a fee fold into their active
  * version (an earlier price is history, not a row); copies fold by
  * `catalogKey`. A fee with no active version is retired; a test-looking name
- * is a test record whatever it billed.
+ * is a test record.
  */
-export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap<string, FeeUsage>): CatalogEntry[] {
+export function catalogEntries(fees: readonly FeeStructure[]): CatalogEntry[] {
   const families = new Map<string, FeeStructure[]>()
   for (const f of fees) {
     const root = familyOf(f)
@@ -191,14 +133,9 @@ export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap
     } else byKey.set(key, { fee: head, members: [...members], roots: new Set([root]) })
   }
   return [...byKey.entries()].map(([key, e]) => {
-    const u = [...e.roots].reduce<FeeUsage>((n, r) => {
-      const x = usage.get(r)
-      if (!x) return n
-      return { billed: n.billed + x.billed, paid: n.paid + x.paid, invoices: n.invoices + x.invoices, students: n.students + x.students, drafts: n.drafts + x.drafts, draftTotal: n.draftTotal + x.draftTotal }
-    }, emptyUsage())
     const versions = e.members.filter((m) => familyOf(m) === familyOf(e.fee)).sort((a, b) => (b.version ?? 1) - (a.version ?? 1))
-    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : u.billed > 0 || u.drafts > 0 ? 'in_use' : 'never_billed'
-    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing, usage: { ...u, billed: roundMoney(u.billed), paid: roundMoney(u.paid), draftTotal: roundMoney(u.draftTotal) } }
+    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : 'in_use'
+    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing }
   })
 }
 

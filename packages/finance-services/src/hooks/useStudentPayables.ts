@@ -35,6 +35,12 @@ export interface StudentPayables {
    * (S3-11), so the counter reads no payment list.
    */
   account: StudentAccount | null
+  /**
+   * Every invoice of the student, whatever its status, from the same read:
+   * Bill students checks one child's drafts, repeats and billed months on
+   * these instead of reading the school's year of invoices (S4-07).
+   */
+  invoices: Invoice[]
 }
 
 export interface BilledFee {
@@ -89,6 +95,7 @@ export async function loadStudentPayables(
     previousBalanceRemaining: Math.max(0, account?.openingBalanceRemaining ?? 0),
     billedFees,
     account: account ?? null,
+    invoices,
   }
 }
 

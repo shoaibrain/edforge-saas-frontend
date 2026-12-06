@@ -1,9 +1,11 @@
 /**
  * Billing one student: what the server says about each fee for them
- * (billable-fees), their account (payables), the server's dry run of the
- * invoice for the first picked label, and making one invoice per label.
+ * (billable-fees), their account and invoices (payables), the server's dry
+ * run of the invoice for the first picked label, and making one invoice per
+ * label. The child's invoices this year come from payables, never from the
+ * school's year of invoices (S4-07).
  */
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useGenerateInvoice, useInvoicePreview, useStudentBillableFees, useStudentPayables, type BillableFee } from '@edforge/finance-services'
 import { feeGroup, isLate, normalisePeriodKey, type PeriodKind } from '../../../lib/finance'
@@ -13,6 +15,7 @@ import { feeApplies } from '../generate-invoice/compute'
 import { buildSingleDto, singleInvoiceTotals } from '../generate-invoice/generate-dto'
 import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
+import type { Invoice } from '@edforge/types'
 import type { PaperLine } from './BillPreview'
 import type { BillChoices, BillSide, SideRow } from './bill-side'
 
@@ -24,13 +27,13 @@ export function useBillOne(args: {
   periodKind: PeriodKind
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'> & { today: string }
-  /** The student's invoices this year: a fee already on one for the label is billed, draft or not. */
-  invoices: readonly { id: string; invoiceNumber: string; status: string; billingPeriod?: string | null; lineItems?: readonly { feeStructureId: string }[] }[]
-}): BillSide & { owes: number | null; lateCount: number | null; earlier: { amount: number; invoices: number } | null; gradeLevel?: string } {
-  const { schoolId, student, catalog, labels, periodKind, choices, settings, invoices } = args
+}): BillSide & { owes: number | null; lateCount: number | null; earlier: { amount: number; invoices: number } | null; gradeLevel?: string; invoices: Invoice[]; lastPaymentDate: string | null } {
+  const { schoolId, student, catalog, labels, periodKind, choices, settings } = args
   const { t } = useTranslation('payments')
   const id = student?.studentId ?? null
   const payables = useStudentPayables(schoolId, id)
+  /** The student's invoices this year: a fee already on one for the label is billed, draft or not. */
+  const invoices = useMemo(() => (id ? (payables.data?.invoices ?? []).filter((i) => i.studentId === id && i.academicYear === settings.academicYear) : []), [id, payables.data, settings.academicYear])
   const billable = useStudentBillableFees(schoolId, id, { academicYear: settings.academicYear, billingPeriod: labels[0] })
   const generate = useGenerateInvoice(schoolId)
   const grade = billable.data?.gradeLevel ?? student?.grade ?? ''
@@ -139,5 +142,7 @@ export function useBillOne(args: {
     lateCount: payables.data ? open.filter((i) => isLate(i, settings.today)).length : null,
     earlier: owes !== null ? { amount: owes, invoices: open.length } : null,
     gradeLevel: grade || undefined,
+    invoices,
+    lastPaymentDate: payables.data?.account?.lastPaymentDate ?? null,
   }
 }

@@ -2120,8 +2120,6 @@
     "notice": {
       "draftOne": "Already has a {{label}} draft, {{invoice}} ({{amount}}).",
       "openDraft": "Open {{invoice}}",
-      "draftsMany_one": "{{count}} student already has a {{label}} draft. Fees already on it are not billed again.",
-      "draftsMany_other": "{{count}} students already have a {{label}} draft. Fees already on them are not billed again.",
       "repeated": "{{fee}} is on {{count}} of {{who}}'s open invoices ({{amount}} extra)",
       "keptPaid": "{{invoice}} is kept: it holds a payment.",
       "keptOldest": "{{invoice}} is kept: it is the oldest.",
@@ -3120,34 +3118,12 @@
       "d31_60": "31–60",
       "d60plus": "60+",
       "previous": "Previous dues",
-      "note": "Owed is this year’s open invoices: not due and late. Previous dues are kept apart.",
-      "other": "Other balance"
-    },
-    "grades": {
-      "label": "Most late",
-      "caption": "Most late first. Pick one to show those children.",
-      "bar": "{{grade}}: {{owed}} owed, {{late}} late",
-      "more_one": "Most late first. {{count}} more grade in the Grade filter.",
-      "more_other": "Most late first. {{count}} more grades in the Grade filter."
-    },
-    "todo": {
-      "label": "To do",
-      "caption": "Pick one to show those children",
-      "none": "Nothing needs a look.",
-      "over60": "60+ days late",
-      "repeats_one": "child billed twice",
-      "repeats_other": "children billed twice",
-      "never_paid": "owe and never paid"
+      "note": "Owed is this year’s open invoices: not due and late. Previous dues are kept apart."
     },
     "toolbar": {
       "search": "Search a child",
       "grade": "Grade",
       "anyGrade": "Any grade",
-      "sort": "Sort",
-      "sortOwed": "Most owed",
-      "sortLate": "Most days late",
-      "sortName": "Name",
-      "sortLast": "Last payment",
       "view": "Children or families",
       "children": "Children",
       "families": "Families"
@@ -3155,15 +3131,10 @@
     "chips": {
       "label": "Accounts",
       "owes": "Owes",
-      "late": "Late",
-      "previous": "Previous dues",
-      "agreement": "On an agreement",
-      "clear": "Nothing owed",
       "all": "All"
     },
     "showing": {
       "search": "Searching every account",
-      "flag": "Showing {{what}}",
       "chip": "Showing {{what}}"
     },
     "empty": {
@@ -3178,32 +3149,17 @@
       "child": "Child",
       "owed": "Owed",
       "late": "How late",
-      "previous": "Previous dues",
-      "paid": "Paid this year",
       "last": "Last payment",
       "unnamed": "Name not found",
-      "sameName_one": "Same name as {{count}} other",
-      "sameName_other": "Same name as {{count}} others",
-      "repeats_one": "{{count}} fee billed twice",
-      "repeats_other": "{{count}} fees billed twice",
-      "onAgreement": "On an agreement",
       "ageBar": "Not due {{notDue}}, late {{late}}",
       "daysLate_one": "{{count}} day late",
       "daysLate_other": "{{count}} days late",
       "notDue": "Not due yet",
       "never": "Never",
-      "other": "{{amount}} not on an open invoice",
-      "ageBarPrevious": "Not due {{notDue}}, late {{late}}, previous dues {{previous}}",
-      "previousOnly": "Previous dues only",
       "inclPrevious": "incl. {{amount}} previous dues"
     },
     "footer": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "rowsPerPage": "Rows per page",
-      "previous": "Previous",
-      "next": "Next",
-      "page": "Page {{page}}",
-      "nav": "Pages"
+      "range": "{{from}}–{{to}} of {{total}}"
     },
     "quick": {
       "label": "Account quick look",
@@ -3213,9 +3169,6 @@
       "owed": "owed, none late",
       "pay": "Take a payment",
       "open": "Open account",
-      "repeats_one": "{{fees}} billed more than once ({{count}} extra).",
-      "repeats_other": "{{fees}} billed more than once ({{count}} extra).",
-      "repeatsSub": "Probably billed by mistake. Review them before taking money.",
       "oldest": "Oldest first",
       "previous": "Previous dues, from before EdForge",
       "due": "due {{date}}",
@@ -3309,11 +3262,9 @@
       "bar": "{{grade}}: {{amount}} a year",
       "barNoTuition": "{{grade}}: {{amount}} a year, no tuition fee"
     },
-    "billed": {
-      "label": "Billed from these fees",
-      "unit": "this year · {{pct}}% paid",
-      "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
-      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees"
+    "inUse": {
+      "label": "Fees in use",
+      "caption": "{{changed}} changed price · {{enrolment}} added on enrolment"
     },
     "flags": {
       "label": "Tidy up",
@@ -3326,8 +3277,7 @@
       "short": {
         "copies": "copies",
         "no_tuition": "tuition by grade",
-        "test": "test fees",
-        "never_billed": "never billed"
+        "test": "test fees"
       },
       "noTuitionMore": "grades with no tuition fee ({{grades}} and {{count}} more)"
     },
@@ -3352,7 +3302,6 @@
       "label": "Fees",
       "in_use": "In use",
       "on_enrolment": "Added on enrolment",
-      "never_billed": "Never billed",
       "retired": "Retired",
       "all": "All"
     },
@@ -3366,17 +3315,10 @@
       "price": "Price",
       "grades": "Grades",
       "since": "Since",
-      "billed": "Billed this year",
       "allGrades": "All grades",
-      "groupSum_one": "· 1 fee · billed {{billed}}",
-      "groupSum_other": "· {{count}} fees · billed {{billed}}",
+      "groupCount_one": "· 1 fee",
+      "groupCount_other": "· {{count}} fees",
       "version": "v{{version}} · was {{was}}",
-      "billedBar": "Billed {{billed}}, paid {{paid}}",
-      "billedLine_one": "{{billed}} · 1 child · {{pct}}% paid",
-      "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
-      "draftsOnly_one": "1 draft, not sent",
-      "draftsOnly_other": "{{count}} drafts, not sent",
-      "neverBilled": "Never billed",
       "chosenStudents": "assigned students only"
     },
     "per": {
@@ -3409,27 +3351,15 @@
       "everyChild": "every child",
       "whenBilled": "when billed",
       "proRate": "Part of it for a late start",
-      "thisYear": "This year",
-      "billedTo_one": "Billed to 1 child",
-      "billedTo_other": "Billed to {{count}} children",
-      "paid": "Paid",
-      "estimate": "estimate",
-      "drafts_one": "1 draft not sent",
-      "drafts_other": "{{count}} drafts not sent",
-      "agreements": "On agreements instead",
-      "agreementsCount_one": "1 agreement · {{children}} children",
-      "agreementsCount_other": "{{count}} agreements · {{children}} children",
-      "none": "none",
       "history": "Price history",
       "from": "from {{date}}",
       "now": "now",
       "edit": "Edit",
       "retire": "Retire",
-      "delete": "Delete",
       "restore": "Bring back",
       "copies_one": "Retire 1 extra copy",
       "copies_other": "Retire {{count}} extra copies",
-      "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
+      "noteTest": "Looks like a test record. Retire it so it never reaches a family.",
       "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
       "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
       "noteQuarterly": "Quarterly bills 4 times a year.",
@@ -3447,8 +3377,7 @@
       "failed": "That didn't work. Try again.",
       "notCurrent": "Someone changed this fee meanwhile. Reload the page and try again.",
       "retireTitle": "Retire {{name}}?",
-      "retireSub_one": "No new bills will use it. The {{count}} invoice it made ({{billed}}) stays as it is.",
-      "retireSub_other": "No new bills will use it. The {{count}} invoices it made ({{billed}}) stay as they are.",
+      "retireSub": "No new bills will use it. Every bill it already made stays as it is.",
       "retireConfirm": "Retire",
       "retireDone": "{{name}} retired",
       "copiesTitle": "Retire the extra copies of {{name}}?",
@@ -3465,9 +3394,7 @@
       "restoreConfirm": "Bring back",
       "restoreDone": "{{name}} is back",
       "copies_one": "This acts on the fee's one copy.",
-      "copies_other": "This acts on all {{count}} copies of the fee.",
-      "drafts_one": "1 draft still carries this fee. It is not changed.",
-      "drafts_other": "{{count}} drafts still carry this fee. They are not changed."
+      "copies_other": "This acts on all {{count}} copies of the fee."
     },
     "empty": {
       "loading": "Loading fees…",

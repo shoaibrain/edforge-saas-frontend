@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
-import { catalogEntries, usageByFamily } from '../../../../lib/finance'
+import { catalogEntries } from '../../../../lib/finance'
 import { buildFeesView, gradeSpan } from '../fees-view'
 
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
@@ -20,28 +20,26 @@ const fees = [
   fee('smk', { name: 'New Admission Fee #pe38qm', feeType: 'admission', frequency: 'one_time' }),
   fee('hst', { name: 'Hostel Fee', feeType: 'hostel', isActive: false }),
 ]
-const invoices = [
-  { id: 'i1', studentId: 'a', status: 'paid', grandTotal: 2500, amountPaid: 2500, lineItems: [{ feeStructureId: 'pri0', total: 2500 }] },
-  { id: 'i2', studentId: 'b', status: 'issued', grandTotal: 21500, amountPaid: 0, lineItems: [{ feeStructureId: 'adm', total: 20000 }, { feeStructureId: 'exam', total: 1500 }] },
-  { id: 'i3', studentId: 'c', status: 'issued', grandTotal: 900, amountPaid: 900, lineItems: [{ feeStructureId: 'hst', total: 900 }] },
-]
-const entries = catalogEntries(fees, usageByFamily(invoices, fees))
+const entries = catalogEntries(fees)
 
 describe('buildFeesView', () => {
   it('counts the chips and tidy-up flags from the rows', () => {
     const v = buildFeesView({ entries, grades: GRADES, search: {} })
-    expect(v.chips).toEqual({ in_use: 3, on_enrolment: 1, never_billed: 2, retired: 1, all: 7 })
+    expect(v.chips).toEqual({ in_use: 5, on_enrolment: 1, retired: 1, all: 7 })
     expect(v.flags).toEqual({ copies: 2, copyRows: 1, noTuition: ['11', '12'], test: 1 })
-    expect(v.rows.map((r) => r.fee.name)).toEqual(['Admission Fee', 'Examination Fee', 'Tuition · Primary'])
-    expect(v.groups.map((g) => g.group)).toEqual(['tuition', 'admission', 'exam'])
+    expect(v.rows.map((r) => r.fee.name)).toEqual(['Admission Fee', 'Examination Fee', 'Stationery Supply Fee', 'Tuition · Pre-primary', 'Tuition · Primary'])
+    expect(v.groups.map((g) => g.group)).toEqual(['tuition', 'admission', 'exam', 'other'])
   })
 
-  it('works out a year at school per grade and what the fees billed', () => {
+  it('works out a year at school per grade and counts the fees in use by type, with no billed money', () => {
     const v = buildFeesView({ entries, grades: GRADES, search: {} })
     expect(v.band.cost.find((c) => c.grade === '1')).toEqual({ grade: '1', tuition: 33600, exam: 6000, other: 4000, total: 43600 })
     expect(v.band.low).toBe(34000)
     expect(v.band.high).toBe(43600)
-    expect(v.band.billed).toBe(24900)
+    expect(v.band.inUse).toBe(5)
+    expect(v.band.byGroup).toEqual([{ group: 'tuition', count: 2 }, { group: 'admission', count: 1 }, { group: 'exam', count: 1 }, { group: 'transport', count: 0 }, { group: 'other', count: 1 }])
+    expect(v.band).not.toHaveProperty('billed')
+    expect(v.groups[0]).not.toHaveProperty('billed')
     expect(v.band.changed).toBe(1)
   })
 

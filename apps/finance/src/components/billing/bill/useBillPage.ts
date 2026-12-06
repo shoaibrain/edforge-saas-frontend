@@ -2,12 +2,14 @@
  * Everything Bill students reads and decides, in one place: the year and its
  * terms, who is billed, the period pick and the labels it makes, the fee
  * choices, the due date, and the side (one student or many) that prices and
- * makes the bills.
+ * makes the bills. The school's year of invoices is never read (S4-07): one
+ * child's drafts, repeats and billed months come from their payables; many
+ * students are checked by the server's bulk preview for the picked label.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { useAcademicYears, useFeeStructures, useGradingPeriods, useIssueInvoicesInChunks, useYearInvoices } from '@edforge/finance-services'
-import type { FeeFrequency } from '@edforge/types'
+import { useAcademicYears, useFeeStructures, useGradingPeriods, useIssueInvoicesInChunks } from '@edforge/finance-services'
+import type { FeeFrequency, Invoice } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import {
@@ -39,6 +41,7 @@ import { useBillOne } from './useBillOne'
 import { useBillWho } from './useBillWho'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
+const NO_INVOICES: Invoice[] = []
 /** The list carries the grade the invoice was billed in; the shared type does not declare it yet. */
 export const gradeOf = (i: object): string => (i as { gradeLevel?: string | null }).gradeLevel ?? ''
 
@@ -54,8 +57,6 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
   const terms = useMemo(() => termsOf(termsQuery.data ?? [], looksLikeTest).map((p) => ({ id: p.termId ?? p.periodId ?? p.name, name: p.name, startDate: p.startDate.slice(0, 10), endDate: p.endDate.slice(0, 10) })), [termsQuery.data])
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
-  const invoicesQuery = useYearInvoices(schoolId, year?.name)
-  const invoices = useMemo(() => invoicesQuery.data ?? [], [invoicesQuery.data])
 
   const who = useBillWho(schoolId, initial)
   const one = who.resolved.one
@@ -85,8 +86,9 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const [oneOffs, setOneOffs] = useState<CustomLine[]>([])
   const choices = { ticked, discounts, oneOffs }
 
-  const oneInvoices = useMemo(() => (one ? invoices.filter((i) => i.studentId === one.studentId) : []), [invoices, one])
-  const oneSide = useBillOne({ schoolId, student: one, catalog, labels, periodKind, choices, settings: { ...invoiceSettings, today }, invoices: oneInvoices })
+  const oneSide = useBillOne({ schoolId, student: one, catalog, labels, periodKind, choices, settings: { ...invoiceSettings, today } })
+  /** One child's invoices this year; for many students the bulk preview reports who is already billed. */
+  const invoices = one ? oneSide.invoices : NO_INVOICES
   const manySide = useBillMany({ schoolId, who: who.resolved, catalog, labels, periodKind, choices, settings: invoiceSettings, enabled: !one && who.resolved.count > 0 })
   const side = one ? oneSide : manySide
 
@@ -100,12 +102,10 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     setDiscounts({})
   }, [scope, side.loading, side.rows, catalog.length, who.resolved.count])
 
-  const studentInvoices = oneInvoices
+  const studentInvoices = invoices
   const onceFees = new Set(catalog.filter((r) => ONCE.includes(r.fee.frequency)).flatMap((r) => r.copyIds))
   const repeats = one ? repeatedFees(studentInvoices.map((i) => ({ ...i, lineItems: i.lineItems ?? [] })), onceFees) : []
-  const drafts = labels[0]
-    ? invoices.filter((i) => i.status === 'draft' && (who.resolved.studentIds.includes(i.studentId) || (who.resolved.target?.kind === 'grades' && who.resolved.byGrade.has(gradeOf(i)))) && labels.includes(i.billingPeriod ?? ''))
-    : []
+  const drafts = one && labels[0] ? invoices.filter((i) => i.status === 'draft' && i.studentId === one.studentId && labels.includes(i.billingPeriod ?? '')) : NO_INVOICES
 
   const issue = useIssueInvoicesInChunks(schoolId)
   const [running, setRunning] = useState<{ issue: boolean } | null>(null)

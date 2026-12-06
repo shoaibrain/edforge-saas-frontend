@@ -16,7 +16,7 @@ const view = buildFeesView({
     fee('lib', { name: 'Library Fee', feeType: 'library', frequency: 'annual', amount: 600 }),
     fee('bus', { name: 'Transport · Zone A', feeType: 'transport', amount: 900 }),
     fee('adm', { name: 'Admission Fee', feeType: 'admission', frequency: 'one_time', amount: 20000 }),
-  ], new Map()),
+  ]),
   grades: GRADES,
   search: {},
 })

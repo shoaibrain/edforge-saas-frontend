@@ -1,7 +1,7 @@
 /**
  * The Fee structures band: what a year at school costs in each grade (a grade
- * filters the list), what these fees billed this year by type, and the
- * tidy-up flags (copies of one fee, grades with no tuition, test records).
+ * filters the list), how many fees are in use by type, and the tidy-up flags
+ * (what each fee billed needs a per-fee total from the server, S4-07) (copies of one fee, grades with no tuition, test records).
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
@@ -9,12 +9,11 @@ import { Flag, PulseBand, PulseSection, cn } from '@edforge/ui'
 import type { FeesSearch } from '../../../lib/finance'
 import { GROUP_TONE, type FeeFlag, type FeesView } from './fees-view'
 
-export function FeesBand({ view, search, head, money, short, gradeLabel, loading, onGrade, onFlag }: {
+export function FeesBand({ view, search, head, money, gradeLabel, loading, onGrade, onFlag }: {
   view: FeesView
   search: FeesSearch
   head: ReactNode
   money: (n: number) => string
-  short: (n: number) => string
   gradeLabel: (g: string) => string
   loading: boolean
   onGrade: (g: string) => void
@@ -26,8 +25,7 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
   const top = Math.max(1, ...b.cost.map((c) => c.total))
   const upright = b.cost.length > 12
   const picked = b.cost.find((c) => c.grade === search.grade)
-  const paidPct = b.billed > 0 ? Math.round((b.paid / b.billed) * 100) : 0
-  const shares = b.byGroup.filter((g) => g.billed > 0)
+  const shares = b.byGroup.filter((g) => g.count > 0)
   const flags: { id: FeeFlag; tone: 'gold' | 'red' | 'blue'; count: number; label: string }[] = loading
     ? []
     : [
@@ -85,18 +83,16 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
       </PulseSection>
       <PulseSection
         tone="teal"
-        label={k('billed.label')}
-        value={loading ? '—' : money(b.billed)}
-        unit={loading ? undefined : k('billed.unit', { pct: paidPct })}
-        caption={loading ? undefined : k('billed.caption', { inUse: b.inUse, changed: b.changed, enrolment: b.onEnrolment })}
+        label={k('inUse.label')}
+        value={loading ? '—' : String(b.inUse)}
+        caption={loading ? undefined : k('inUse.caption', { changed: b.changed, enrolment: b.onEnrolment })}
       >
-        <span role="img" aria-label={shares.map((g) => `${k(`groups.${g.group}`)} ${money(g.billed)}`).join(', ')} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-          {shares.map((g) => <span key={g.group} className={cn('block h-full', GROUP_TONE[g.group])} style={{ flexGrow: g.billed, flexBasis: 0 }} />)}
+        <span role="img" aria-label={shares.map((g) => `${k(`groups.${g.group}`)} ${g.count}`).join(', ')} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+          {shares.map((g) => <span key={g.group} className={cn('block h-full', GROUP_TONE[g.group])} style={{ flexGrow: g.count, flexBasis: 0 }} />)}
         </span>
         <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
-          {shares.map((g) => <Key key={g.group} tone={GROUP_TONE[g.group]}>{k(`groups.${g.group}`)} {b.billed > 0 ? Math.round((g.billed / b.billed) * 100) : 0}% · {short(g.billed)}</Key>)}
+          {shares.map((g) => <Key key={g.group} tone={GROUP_TONE[g.group]}>{k(`groups.${g.group}`)} {g.count}</Key>)}
         </span>
-        <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('billed.estimate')}</span>
       </PulseSection>
       <PulseSection tone="orange" label={k('flags.label')} caption={loading ? undefined : flags.length ? k('flags.caption') : k('flags.none')}>
         <span className="flex flex-col items-start gap-2" role="group" aria-label={k('flags.label')}>
