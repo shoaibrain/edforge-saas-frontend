@@ -80,4 +80,11 @@ ticket's commit fills it in.
 | S4 | Issue | Commit | Status |
 | --- | --- | --- | --- |
 | S4-03 | #867 | f7be16f | partial: Attendance tab reads one `sections/summary` plus the overview, with absentees on demand (52 → 23 reads on a school day; budget spec pinned to Monday 2026-12-07). Gradebook tab blocked: the summary's gradebook lacks blank, zero-on-everything and entered/ready counts (named on #867) |
-| S4-01 | #865 | this commit | done: current year and school configuration read under one shared key each with one 10-minute stale time; the second read per route is gone on /academics, the classroom tabs, /people, /people/staff and /calendar |
+| S4-01 | #865 | 6144d46 | done: current year and school configuration read under one shared key each with one 10-minute stale time; the second read per route is gone on /academics, the classroom tabs, /people, /people/staff and /calendar |
+| S4-04 | #868 | f323c0d | done: the Students list reads no family on its own |
+| S4-02 | #866 | e2d8868 | done: each People route reads only what it shows (/people 17 → 15, /people/staff 16 → 14) |
+| S4-05 | #869 | 7eb546c | done: result cards are read only where their counts show |
+| S4-06 | #870 | aa83d9e | done: Finance overview reads summaries, never drains (42 → 15) |
+| S4-07 | #871 | 6b14070 | partial: Accounts 40 → 14, Fee structures 27 → 13, Bill students 33 → 19. Billed per fee, Never billed and fee Delete wait for a per-fee usage summary; the many-students drafts notice waits for a status on the bulk preview's duplicates (named on #871) |
+| S4-08 | #872 | 890d86f | partial: Invoices list uses server filters and one page of 50 (27 → 16); headline from the dashboard summary. Month strip, Due/Issued tabs and filter counts wait for an invoice totals endpoint (B-4, named on #872) |
+| S4-09 | #873 | this commit | partial: every budget lowered to its measured count; shell boot is 10. Nine routes stay above 15, each listed on #873 with its remaining calls and backend ask, so #633 stays open |

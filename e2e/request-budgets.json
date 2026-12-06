@@ -6,33 +6,33 @@
   },
   "/academics": {
     "phone": 18,
-    "tablet": 20,
-    "desktop": 20
+    "tablet": 19,
+    "desktop": 19
   },
   "/academics/students": {
     "phone": 14,
-    "tablet": 21,
-    "desktop": 21
-  },
-  "/academics/classrooms": {
-    "phone": 15,
     "tablet": 20,
     "desktop": 20
   },
+  "/academics/classrooms": {
+    "phone": 15,
+    "tablet": 19,
+    "desktop": 19
+  },
   "/academics/classrooms?tab=attendance": {
     "phone": 15,
-    "tablet": 23,
-    "desktop": 23
+    "tablet": 22,
+    "desktop": 22
   },
   "/academics/exams": {
-    "phone": 16,
-    "tablet": 17,
-    "desktop": 17
+    "phone": 15,
+    "tablet": 16,
+    "desktop": 16
   },
   "/finance": {
     "phone": 13,
-    "tablet": 42,
-    "desktop": 42
+    "tablet": 15,
+    "desktop": 15
   },
   "/finance/payments": {
     "phone": 13,
@@ -41,23 +41,23 @@
   },
   "/finance/invoices": {
     "phone": 12,
-    "tablet": 27,
-    "desktop": 27
+    "tablet": 16,
+    "desktop": 16
   },
   "/finance/accounts": {
     "phone": 12,
-    "tablet": 40,
-    "desktop": 40
+    "tablet": 14,
+    "desktop": 14
   },
   "/finance/configuration/fee-structures": {
-    "phone": 27,
-    "tablet": 27,
-    "desktop": 27
+    "phone": 13,
+    "tablet": 13,
+    "desktop": 13
   },
   "/finance/invoices/generate?mode=batch": {
-    "phone": 33,
-    "tablet": 33,
-    "desktop": 33
+    "phone": 19,
+    "tablet": 19,
+    "desktop": 19
   },
   "/finance/payments/record": {
     "phone": 10,
@@ -65,19 +65,19 @@
     "desktop": 14
   },
   "/people": {
-    "phone": 16,
-    "tablet": 17,
-    "desktop": 17
+    "phone": 13,
+    "tablet": 15,
+    "desktop": 15
   },
   "/people/staff": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
+    "phone": 13,
+    "tablet": 14,
+    "desktop": 14
   },
   "/settings/school": {
-    "phone": 12,
-    "tablet": 12,
-    "desktop": 12
+    "phone": 11,
+    "tablet": 11,
+    "desktop": 11
   },
   "/academics/setup/year": {
     "phone": 14,
@@ -85,8 +85,8 @@
     "desktop": 14
   },
   "/calendar": {
-    "phone": 22,
-    "tablet": 18,
-    "desktop": 18
+    "phone": 21,
+    "tablet": 17,
+    "desktop": 17
   }
 }
