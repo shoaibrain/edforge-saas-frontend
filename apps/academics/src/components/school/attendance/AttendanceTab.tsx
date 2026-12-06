@@ -30,9 +30,9 @@ import { useAttendanceOverview, useAttendancePolicy, useChronicAbsence } from '.
 import { getCalendarDays } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend } from '../../../lib/progress'
-import { atSchool, type CountingPolicy } from '../../../lib/school/attendance'
+import { summarySchoolDay, type CountingPolicy } from '../../../lib/school/attendance'
 import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/classrooms'
-import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, type TileGroup } from '../../../lib/school/attendance-day'
+import { gradeRates, groupTiles, isSchoolDay, schoolWeek, stepSchoolDay, type TileGroup } from '../../../lib/school/attendance-day'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
 import { MonthlyReport } from './MonthlyReport'
@@ -44,7 +44,7 @@ import { DotRows, TrendLine } from '../Charts'
 import { TodayChip } from '../Chips'
 import { YearChip } from '../YearChip'
 import { useClassroomsData } from '../classrooms/useClassroomsData'
-import { useStudentTrends } from '../gradebook/useStudentRates'
+import { useDayAbsentees } from '../../../hooks/useDayAbsentees'
 
 interface AttendanceSearch {
   year?: string
@@ -93,7 +93,8 @@ function DesktopAttendanceTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as AttendanceSearch
   const regional = getSchoolContext().resolvedSettings
-  const data = useClassroomsData(schoolId, search.year, undefined, search.date)
+  // One sections summary for every classroom's day (S4-03): no roster, register or gradebook read per classroom.
+  const data = useClassroomsData(schoolId, search.year, undefined, search.date, { summary: true })
   const { year, term, today, day, todayKind, calendarSystem } = data
   const policyQuery = useAttendancePolicy(schoolId)
   const policy = policyQuery.data?.countingPolicy as CountingPolicy | undefined
@@ -119,32 +120,18 @@ function DesktopAttendanceTab() {
 
   const overview = useAttendanceOverview({ schoolId, academicYearId: year?.yearId ?? '', date: day, enabled: !!year?.yearId })
 
-  const records = useMemo(() => [...data.dayRecords.values()].flat(), [data.dayRecords])
-  const school = atSchool(records.map((r) => ({ studentId: r.studentId, status: r.status })), policy)
-  const absentNoReason = records.filter((r) => r.status === 'absent' && !r.excuseReason)
-  const tardy = new Set(records.filter((r) => r.status === 'late').map((r) => r.studentId)).size
+  const items = data.summaryItems
+  const dayKnown = items !== null && todayKind === 'school'
+  const school = summarySchoolDay(items ?? [], policy)
   const totals = todaySummary(data.rows)
+  // Names only on "See who", and only from the classrooms the summary says have someone absent.
+  const absentIds = useMemo(() => (items ?? []).filter((i) => (i.attendance.byStatus?.absent ?? 0) > 0).map((i) => i.sectionId), [items])
+  const absentees = useDayAbsentees(schoolId, day, absentIds, showAbsent && dayKnown)
 
-  const students = useMemo(() => {
-    const out: { studentId: string; name: string; classroom: string; grade: string }[] = []
-    for (const r of data.rows) {
-      for (const s of data.rosters.get(r.id) ?? []) out.push({ studentId: s.studentId, name: s.studentName ?? s.studentNumber ?? s.studentId, classroom: r.title, grade: s.currentGradeLevel ?? '' })
-    }
-    return out
-  }, [data.rows, data.rosters])
-  const ids = useMemo(() => [...new Set(students.map((s) => s.studentId))], [students])
-  // Wait for every roster, so the student list stops growing and earlier reads are not cancelled.
-  const rostersLoaded = data.rows.filter((r) => r.isActive).every((r) => data.rosters.has(r.id))
   const yearStart = (year?.startDate ?? day).slice(0, 10)
-  const { trends } = useStudentTrends(schoolId, ids, yearStart, day, rostersLoaded)
   const chronic = useChronicAbsence({ schoolId, academicYearId: year?.yearId ?? '', startDate: yearStart, endDate: day, limit: WATCH_SHOWN })
-  const classroomOf = useMemo(() => {
-    const out = new Map<string, string>()
-    for (const s of students) if (!out.has(s.studentId)) out.set(s.studentId, s.classroom)
-    return out
-  }, [students])
   const chronicPct = chronic.data?.chronicThresholdPct ?? policy?.chronicThresholdPct ?? 10
-  const byGrade = ratesByGrade(students, trends, sortGradeCodes)
+  const byGrade = gradeRates(overview.data?.breakdowns?.byGrade, sortGradeCodes)
   const week = schoolWeek(weekend, regional?.weekStartsOn)
   const byWeekday = week.filter((d) => overview.data?.dayOfWeekPattern?.[d]).map((d) => ({ key: d, label: t(`school.attendance.weekday.${d}`), value: Math.round((overview.data?.dayOfWeekPattern?.[d]?.avgRate ?? 0) * 10) / 10 }))
   const recent = (overview.data?.trend ?? [])
@@ -268,10 +255,10 @@ function DesktopAttendanceTab() {
         <PulseSection
           tone="teal"
           label={t('school.attendance.atSchool')}
-          value={school.rate === null ? '—' : `${school.rate}%`}
-          unit={<Figure name="marked" value={`${school.marked}/${ids.length}`}>{t('school.attendance.marked', { marked: school.marked, total: ids.length })}</Figure>}
-          caption={school.marked > 0 ? [t('school.attendance.absentNoReason', { count: absentNoReason.length }), t('school.attendance.tardyPresent', { count: tardy })].join(' · ') : undefined}
-          action={absentNoReason.length > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
+          value={!dayKnown || school.rateSoFar === null ? '—' : `${school.rateSoFar}%`}
+          unit={dayKnown ? <Figure name="marked" value={`${school.marked}/${school.enrolled}`}>{t('school.attendance.marked', { marked: school.marked, total: school.enrolled })}</Figure> : undefined}
+          caption={dayKnown && school.marked > 0 ? [t('school.attendance.absentCount', { count: school.absent }), t('school.attendance.tardyPresent', { count: school.tardy })].join(' · ') : undefined}
+          action={dayKnown && school.absent > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
         />
         <PulseSection tone="red" label={t('school.attendance.thisYear')} caption={chronic.data ? t('school.attendance.sinceJoined', { count: chronic.data.tooNewCount }) : undefined}>
           <div className="flex flex-wrap items-center gap-2">
@@ -284,19 +271,32 @@ function DesktopAttendanceTab() {
         </PulseSection>
       </PulseBand>
 
-      {showAbsent && absentNoReason.length > 0 && (
-        <section aria-label={t('school.attendance.absentList')} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {absentNoReason.map((r) => (
-              <li key={`${r.sectionId}:${r.studentId}`} className="flex items-center gap-2.5 text-sm">
-                <UserAvatar userName={r.studentName ?? r.studentId} size="sm" />
-                <span className="min-w-0">
-                  <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</b>
-                  <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{data.rows.find((x) => x.id === r.sectionId)?.title ?? r.courseName ?? ''}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+      {showAbsent && dayKnown && school.absent > 0 && (
+        <section aria-label={t('school.attendance.absentToday')} aria-busy={absentees.isLoading} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
+          {absentees.isError ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--state-danger-fg))]">
+              <span role="alert">{t('school.attendance.absentFailed')}</span>
+              <Button variant="ghost" size="sm" onClick={absentees.refetch}>{t('school.attendance.retry')}</Button>
+            </div>
+          ) : absentees.isLoading ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: Math.min(6, school.absent) }).map((_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {absentees.records.map((r) => (
+                <li key={`${r.sectionId}:${r.studentId}`} className="flex items-center gap-2.5 text-sm">
+                  <UserAvatar userName={r.studentName ?? r.studentId} size="sm" />
+                  <span className="min-w-0">
+                    <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</b>
+                    <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
+                      {[data.rows.find((x) => x.id === r.sectionId)?.title ?? r.courseName ?? '', r.excuseReason || t('school.attendance.noReasonYet')].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
@@ -386,7 +386,7 @@ function DesktopAttendanceTab() {
                     <span className="min-w-0 flex-1">
                       <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.studentName}</b>
                       <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
-                        {t('school.attendance.watchLine', { classroom: classroomOf.get(s.studentId) ?? (s.gradeLevel ? gradesLabel([s.gradeLevel], t) : ''), missed: s.absentDays, days: s.recordedDays })}
+                        {t('school.attendance.watchLine', { classroom: s.gradeLevel ? gradesLabel([s.gradeLevel], t) : '', missed: s.absentDays, days: s.recordedDays })}
                       </span>
                     </span>
                     <b className={cn('tabular-nums', s.attendanceRate < chronicLine ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{Math.round(s.attendanceRate * 10) / 10}%</b>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atSchool, classroomToday, classroomsToday, isTaken, summaryDay } from './attendance'
+import { atSchool, classroomToday, classroomsToday, isTaken, summaryDay, summarySchoolDay } from './attendance'
 import { PARITY, PARITY_CLASSROOMS } from '../../../../../test-utils/fixtures/parity-school'
 
 describe('classroomToday', () => {
@@ -94,5 +94,36 @@ describe('classroomsToday — one rule for every surface (S3-02)', () => {
     const item = { studentCount: 6, attendance: { recordedCount: 6, byStatus: { present: 2, late: 1, half_day: 2, excused: 1 }, state: 'complete' } }
     expect(summaryDay(item)).toEqual({ studentCount: 6, recordedCount: 6, presentCount: 4, isComplete: true })
     expect(summaryDay(item, { excusedTreatment: 'present_for_rate' }).presentCount).toBe(5)
+  })
+})
+
+describe('summarySchoolDay — the Attendance tab from one sections summary (S4-03)', () => {
+  type Item = { studentCount: number; attendance: { recordedCount: number; byStatus: Record<string, number>; state: string } }
+  const item = (studentCount: number, present: number | null): Item => ({
+    studentCount,
+    attendance: present === null
+      ? { recordedCount: 0, byStatus: {}, state: 'not_started' }
+      : { recordedCount: studentCount, byStatus: { present: present - 1, late: 1, absent: studentCount - present }, state: 'complete' },
+  })
+
+  it('gives the parity school its one sentence: 113 of 272 marked, 4 of 10 classrooms taken', () => {
+    const day = summarySchoolDay(PARITY_CLASSROOMS.map(([, n, p]) => item(n, p)))
+    expect([day.marked, day.enrolled, day.classroomsTaken, day.classrooms]).toEqual([PARITY.marked, PARITY.enrolled, PARITY.classroomsTaken, PARITY.classrooms])
+    // Present so far: 29 + 27 + 27 + 25 of 113 marked; tardy counts present by default.
+    expect(day.rateSoFar).toBe(95.6)
+    expect(day.absent).toBe(113 - 108)
+    expect(day.tardy).toBe(4)
+  })
+
+  it('has no share before anyone is marked, and skips a classroom with nobody on its roster', () => {
+    const day = summarySchoolDay([item(0, null), item(30, null)])
+    expect(day.rateSoFar).toBeNull()
+    expect(day.classrooms).toBe(1)
+  })
+
+  it('follows the counting policy: excused counts present only when the school says so', () => {
+    const excused = [{ studentCount: 2, attendance: { recordedCount: 2, byStatus: { present: 1, excused: 1 }, state: 'complete' } }]
+    expect(summarySchoolDay(excused).rateSoFar).toBe(50)
+    expect(summarySchoolDay(excused, { excusedTreatment: 'present_for_rate' }).rateSoFar).toBe(100)
   })
 })

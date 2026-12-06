@@ -21,8 +21,8 @@
   },
   "/academics/classrooms?tab=attendance": {
     "phone": 15,
-    "tablet": 42,
-    "desktop": 42
+    "tablet": 23,
+    "desktop": 23
   },
   "/academics/exams": {
     "phone": 16,

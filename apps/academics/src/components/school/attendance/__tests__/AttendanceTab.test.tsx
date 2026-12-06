@@ -15,6 +15,8 @@ const backendPending = vi.fn()
 let canEditCalendar = true
 const DAY_ROWS = [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]
 let dayRows: Array<Record<string, unknown>> = DAY_ROWS
+let breakdowns: Record<string, unknown> | undefined
+const dataOptions: unknown[] = []
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -42,24 +44,26 @@ vi.mock('../../../../hooks/useAttendance', async () => ({
         { date: '2026-11-17', attendanceRate: 88 },
       ],
       dayOfWeekPattern: { Sunday: { avgRate: 95, avgAbsent: 1 }, Friday: { avgRate: 89.5, avgAbsent: 3 }, Saturday: { avgRate: 50, avgAbsent: 9 } },
+      breakdowns,
     },
   }),
-}))
-vi.mock('../../gradebook/useStudentRates', () => ({
-  useStudentTrends: () => ({ trends: new Map([['s1', { rate: 80, totalDays: 60, absentDays: 12 }], ['s2', { rate: 98, totalDays: 60, absentDays: 1 }], ['s3', { rate: 50, totalDays: 3, absentDays: 1 }]]), isLoading: false }),
 }))
 
 const row = (id: string, title: string, state: 'taken' | 'not_taken' | 'in_progress', recorded: number, total: number) =>
   ({ id, title, isActive: true, grades: ['5'], teacherName: 'Sunita Thapa', today: { state, recorded, total }, marks: null }) as unknown as ClassroomRow
 
 vi.mock('../../classrooms/useClassroomsData', () => ({
-  useClassroomsData: () => ({
+  useClassroomsData: (...args: unknown[]) => {
+    dataOptions.push(args[4])
+    return {
     rows: [row('a', 'Grade 5 B', 'taken', 2, 2), row('b', 'Social 4B', 'not_taken', 0, 1)],
-    rosters: new Map([
-      ['a', [{ studentId: 's1', studentName: 'Asha', currentGradeLevel: '5' }, { studentId: 's2', studentName: 'Bina', currentGradeLevel: '5' }]],
-      ['b', [{ studentId: 's3', studentName: 'Chet', currentGradeLevel: '4' }]],
-    ]),
-    dayRecords: new Map([['a', dayRows]]),
+    rosters: new Map(),
+    dayRecords: new Map(),
+    // The sections summary's day: Grade 5 B has one tardy and one absent, Social 4B is not taken.
+    summaryItems: [
+      { sectionId: 'a', studentCount: 2, attendance: { recordedCount: 2, byStatus: { late: 1, absent: 1 }, state: 'complete' }, gradebook: null },
+      { sectionId: 'b', studentCount: 1, attendance: { recordedCount: 0, byStatus: {}, state: 'not_started' }, gradebook: null },
+    ],
     day: '2026-11-18',
     today: '2026-11-18',
     todayKind: 'school',
@@ -68,7 +72,8 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
     year: { yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14' },
     term: { termId: 't', name: 'First term' },
     isLoading: false,
-  }),
+    }
+  },
 }))
 
 import { apiGet } from '../../../../lib/api'
@@ -90,10 +95,12 @@ beforeEach(() => {
   search = {}
   canEditCalendar = true
   dayRows = DAY_ROWS
+  breakdowns = undefined
+  dataOptions.length = 0
   navigate.mockClear()
   backendPending.mockClear()
   get.mockReset()
-  get.mockImplementation(async (url: string) => (url === '/academics/attendance/chronic' ? chronicPage() : {}))
+  get.mockImplementation(async (url: string) => (url === '/academics/attendance/chronic' ? chronicPage() : url === '/academics/section-attendance' ? { items: dayRows, hasMore: false } : {}))
 })
 
 describe('AttendanceTab', () => {
@@ -103,14 +110,40 @@ describe('AttendanceTab', () => {
     expect(within(hero).getByText('1 of 2')).toBeInTheDocument()
     expect(within(hero).getByText('50%')).toBeInTheDocument()
     expect(within(hero).getByText('2 of 3 students marked')).toBeInTheDocument()
-    expect(within(hero).getByText('1 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
+    expect(within(hero).getByText('1 absent · 1 tardy, counted present')).toBeInTheDocument()
   })
 
-  it('does not count an absence with a saved reason as having none (T-14)', () => {
-    dayRows = [DAY_ROWS[0], { ...DAY_ROWS[1], excuseReason: 'medical' }]
+  it('reads every classroom from the one sections summary: no register, roster or gradebook read per classroom (S4-03)', () => {
     wrap()
-    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
-    expect(within(hero).getByText('0 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
+    expect(dataOptions.at(-1)).toEqual({ summary: true })
+    expect(get.mock.calls.map((c) => c[0])).not.toContain('/academics/section-attendance')
+  })
+
+  it("See who reads the register of only the classrooms with someone absent, and says who has no reason yet (T-14)", async () => {
+    wrap()
+    await userEvent.click(screen.getByRole('button', { name: 'See who →' }))
+    const list = await screen.findByRole('region', { name: 'Absent today' })
+    expect(await within(list).findByText('Bina')).toBeInTheDocument()
+    expect(within(list).getByText('Grade 5 B · No reason yet')).toBeInTheDocument()
+    expect(within(list).queryByText('Asha')).not.toBeInTheDocument()
+    const reads = get.mock.calls.filter((c) => c[0] === '/academics/section-attendance')
+    expect(reads.map((c) => (c[1] as { sectionId: string }).sectionId)).toEqual(['a'])
+  })
+
+  it('names a saved reason in the absent list', async () => {
+    dayRows = [DAY_ROWS[0], { ...DAY_ROWS[1], excuseReason: 'Medical' }]
+    wrap()
+    await userEvent.click(screen.getByRole('button', { name: 'See who →' }))
+    expect(await screen.findByText('Grade 5 B · Medical')).toBeInTheDocument()
+  })
+
+  it('by grade comes from the overview breakdowns, and is left out without them', () => {
+    const view = wrap()
+    expect(screen.queryByRole('heading', { name: 'By grade, this school year' })).not.toBeInTheDocument()
+    view.unmount()
+    breakdowns = { from: '2026-04-14', to: '2026-11-18', byWeekday: [], byGrade: [{ gradeLevel: '5', students: 2, attended: 50, recorded: 60, rate: 83.33 }, { gradeLevel: '4', students: 1, attended: 0, recorded: 0, rate: null }] }
+    wrap()
+    expect(screen.getByRole('heading', { name: 'By grade, this school year' })).toBeInTheDocument()
   })
 
   it('offers Mark a day closed only to a role that may edit the calendar (T-15)', () => {
@@ -133,7 +166,7 @@ describe('AttendanceTab', () => {
     wrap()
     const watch = screen.getByRole('region', { name: 'missing 10% or more' })
     expect(await within(watch).findByText('Asha')).toBeInTheDocument()
-    expect(within(watch).getByText('Grade 5 B · missed 12 of 60 days')).toBeInTheDocument()
+    expect(within(watch).getByText('Grade 5 · missed 12 of 60 days')).toBeInTheDocument()
     expect(within(watch).getByText('80%')).toBeInTheDocument()
     expect(within(watch).getByText('1 student with fewer than 10 school days since joining is not judged yet.')).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith(

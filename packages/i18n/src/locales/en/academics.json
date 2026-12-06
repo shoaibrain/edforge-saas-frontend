@@ -5116,8 +5116,6 @@
       "notTakenFirst": "Not marked first ↓",
       "atSchool": "At school so far",
       "marked": "{{marked}} of {{total}} students marked",
-      "absentNoReason": "{{count}} absent, no reason yet",
-      "absentNoReason_other": "{{count}} absent, no reason yet",
       "tardyPresent": "{{count}} tardy, counted present",
       "tardyPresent_other": "{{count}} tardy, counted present",
       "seeWho": "See who →",
@@ -5125,7 +5123,6 @@
       "sinceJoined": "Since each student joined · {{count}} too new to judge",
       "sinceJoined_other": "Since each student joined · {{count}} too new to judge",
       "missing": "missing {{pct}}% or more",
-      "absentList": "Absent today, no reason yet",
       "classroomsToday": "Classrooms today",
       "groupLabel": "Group classrooms",
       "by": {
@@ -5159,7 +5156,12 @@
       "watchFailed": "Couldn't load who is chronically absent.",
       "retry": "Try again",
       "watchMore": "Showing the {{shown}} with the lowest attendance, of {{total}}.",
-      "watchPartial": "Some days couldn't be read, so this list may be short."
+      "watchPartial": "Some days couldn't be read, so this list may be short.",
+      "absentCount": "{{count}} absent",
+      "absentCount_other": "{{count}} absent",
+      "absentToday": "Absent today",
+      "absentFailed": "Couldn't load who is absent.",
+      "noReasonYet": "No reason yet"
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",

@@ -36,25 +36,19 @@ export function schoolWeek(weekend: readonly number[], weekStartsOn: 'sunday' | 
     .map((d) => WEEKDAYS[d])
 }
 
-export interface StudentTrend {
-  rate: number
-  totalDays: number
-  absentDays: number
-}
-
-/** Average share of school days at school, by each student's own grade. */
-export function ratesByGrade(students: readonly { studentId: string; grade: string }[], trends: ReadonlyMap<string, StudentTrend>, order: (g: string[]) => string[]): { grade: string; rate: number; count: number }[] {
-  const by = new Map<string, number[]>()
-  const seen = new Set<string>()
-  for (const s of students) {
-    const tr = trends.get(s.studentId)
-    if (!tr || seen.has(s.studentId) || !s.grade) continue
-    seen.add(s.studentId)
-    by.set(s.grade, [...(by.get(s.grade) ?? []), Math.min(100, tr.rate)])
-  }
-  return order([...by.keys()]).map((grade) => {
-    const xs = by.get(grade) ?? []
-    return { grade, rate: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10, count: xs.length }
+/**
+ * By grade from the attendance overview's breakdowns (ACAD-7.B07): the share
+ * of school days at school, each student's own grade, in one read. A grade
+ * with nothing recorded has no rate and is left out, never shown as 0.
+ */
+export function gradeRates(
+  byGrade: ReadonlyArray<{ gradeLevel: string; students: number; rate: number | null }> | undefined,
+  order: (g: string[]) => string[],
+): { grade: string; rate: number; count: number }[] {
+  const known = new Map((byGrade ?? []).filter((g) => g.gradeLevel && g.rate !== null).map((g) => [g.gradeLevel, g]))
+  return order([...known.keys()]).map((grade) => {
+    const g = known.get(grade)!
+    return { grade, rate: Math.round(Math.min(100, g.rate as number) * 10) / 10, count: g.students }
   })
 }
 

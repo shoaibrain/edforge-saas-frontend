@@ -38,6 +38,7 @@ import type { SectionWave1 } from '../../../types/wave1'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { schoolToday } from '@edforge/date-utils'
+import type { SectionSummaryItemDto } from '@aibrains/shared-types'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'
 
@@ -79,6 +80,8 @@ export interface ClassroomsData {
   day: string
   /** Each open classroom's roster and term grades, once loaded. */
   books: Map<string, ClassroomBook>
+  /** With `summary`: every open classroom's figures for `day` from the one sections summary, once loaded. */
+  summaryItems: readonly SectionSummaryItemDto[] | null
   periods: ProgressPeriod[]
   policy: PolicyInfo | null
   years: YearInfo[]
@@ -295,6 +298,7 @@ export function useClassroomsData(
     dayRecords,
     day,
     books,
+    summaryItems: summary ? (summaryQuery.data?.items ?? null) : null,
     periods,
     policy: policy as PolicyInfo | null,
     years,

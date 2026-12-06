@@ -2294,6 +2294,8 @@ export interface AttendanceOverviewResponse {
     remote: number
   }
   dayOfWeekPattern: Record<string, { avgRate: number; avgAbsent: number }>
+  /** ACAD-7.B07: attendance by each student's own grade and by weekday, when the server sends it. */
+  breakdowns?: AttendanceBreakdownsDto
 }
 
 /**
@@ -3171,7 +3173,7 @@ export const academicsService = {
 // ============================================================================
 
 import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
-import type { SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
+import type { AttendanceBreakdownsDto, SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
 
 export type PromotionRule = PromotionRuleResponseDto
 

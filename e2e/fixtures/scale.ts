@@ -242,6 +242,41 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     return r.fulfill(json({ items }))
   }))
   await page.route(api('/academics/sections'), get((r) => paged(r, SCALE_SECTIONS, 200)))
+  // A classroom's register for the day, read only on "See who": a marked classroom has a record for every student (present, then absent).
+  await page.route(api('/academics/section-attendance'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const i = SCALE_SECTIONS.findIndex((sec) => sec.sectionId === params.get('sectionId'))
+    const p = i < 0 ? null : PARITY_CLASSROOMS[i][2]
+    if (i < 0 || p === null || params.get('date') !== today()) return r.fulfill(json({ items: [], hasMore: false }))
+    const sec = SCALE_SECTIONS[i]
+    const items = PARITY_STUDENTS.filter((st) => st.sectionName === sec.sectionName).map((st, k) => ({
+      sectionAttendanceId: `att-${sec.sectionId}-${st.studentId}`,
+      studentId: st.studentId,
+      studentName: st.fullName,
+      schoolId: SCHOOL_ID,
+      sectionId: sec.sectionId,
+      date: today(),
+      status: k < p ? 'present' : 'absent',
+    }))
+    return r.fulfill(json({ items, hasMore: false }))
+  }))
+  // NET-1: every classroom's day (and the term's gradebook when asked) in one read, from the parity rows.
+  await page.route(api('/academics/sections/summary'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const date = params.get('date') ?? today()
+    const termId = params.get('termId')
+    const items = SCALE_SECTIONS.map((sec, i) => {
+      const [, n, p] = PARITY_CLASSROOMS[i]
+      const marked = date === today() && p !== null
+      return {
+        sectionId: sec.sectionId,
+        studentCount: n,
+        attendance: marked ? { recordedCount: n, byStatus: { present: p, absent: n - p }, state: 'complete' } : { recordedCount: 0, byStatus: {}, state: 'not_started' },
+        gradebook: termId ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null } : null,
+      }
+    })
+    return r.fulfill(json({ schoolId: SCHOOL_ID, date, termId, items }))
+  }))
   await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
   await page.route(api('/academics/courses'), get((r) => paged(r, COURSES, 100)))
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
@@ -409,15 +444,10 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
 }
 
 /**
- * The calendar's school days, each classroom's roster and the day's
- * register, from the parity school: a marked classroom has a record for every
- * student (present, then absent), an unmarked one none. Served for the
- * figure-parity spec (S3-21), not under the request budgets, whose counts
- * were set without them.
+ * The calendar's stored school days for the figure-parity spec (S3-21), so a
+ * desktop board knows the parity school's day is a school day.
  */
-export async function serveParityRegisters(page: Page, day: string): Promise<void> {
-  const byRoom = new Map(SCALE_SECTIONS.map((s) => [s.sectionId, PARITY_STUDENTS.filter((st) => st.sectionName === s.sectionName)]))
-  const present = new Map(SCALE_SECTIONS.map((s, i) => [s.sectionId, PARITY_CLASSROOMS[i][2]]))
+export async function serveParityCalendar(page: Page): Promise<void> {
   // The calendar's stored days, the same school week as the school calendar: Sunday to Friday, Saturday off.
   await page.route(api('/schools/*/calendar-dates'), get((r) => {
     const params = new URL(r.request().url()).searchParams
@@ -432,34 +462,6 @@ export async function serveParityRegisters(page: Page, day: string): Promise<voi
       const weekend = d.getUTCDay() === 6
       items.push({ calendarDateId: `cal-${date}`, schoolId: SCHOOL_ID, date, isInstructionalDay: !weekend, isHoliday: false, isWeekend: weekend, dayOfWeek: WEEKDAYS[d.getUTCDay()] })
     }
-    return r.fulfill(json({ items, hasMore: false }))
-  }))
-  await page.route(api('/academics/sections/*/students'), get((r) => {
-    const sectionId = new URL(r.request().url()).pathname.split('/')[4]
-    const students = (byRoom.get(sectionId) ?? []).map((s) => ({
-      sectionId,
-      studentId: s.studentId,
-      studentName: s.fullName,
-      studentNumber: s.studentNumber,
-      currentGradeLevel: s.currentGradeLevel,
-      enrollmentStatus: 'enrolled',
-    }))
-    return r.fulfill(json({ sectionId, sectionNumber: 'A', students, totalCount: students.length }))
-  }))
-  await page.route(api('/academics/section-attendance'), get((r) => {
-    const params = new URL(r.request().url()).searchParams
-    const sectionId = params.get('sectionId') ?? ''
-    const p = present.get(sectionId)
-    if (params.get('date') !== day || p === null || p === undefined) return r.fulfill(json({ items: [], hasMore: false }))
-    const items = (byRoom.get(sectionId) ?? []).map((s, k) => ({
-      sectionAttendanceId: `att-${sectionId}-${s.studentId}`,
-      studentId: s.studentId,
-      studentName: s.fullName,
-      schoolId: SCHOOL_ID,
-      sectionId,
-      date: day,
-      status: k < p ? 'present' : 'absent',
-    }))
     return r.fulfill(json({ items, hasMore: false }))
   }))
 }

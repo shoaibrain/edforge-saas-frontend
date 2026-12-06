@@ -11,7 +11,7 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/test'
-import { mockSchoolAtScale, serveParityRegisters } from '../fixtures/scale'
+import { mockSchoolAtScale, serveParityCalendar } from '../fixtures/scale'
 import { PARITY_IDS, PARITY_TODAY } from '../../test-utils/fixtures/parity-school'
 
 const VIEWPORTS = {
@@ -103,7 +103,7 @@ test.describe('figure parity @smoke', () => {
     await page.clock.setFixedTime(new Date(`${PARITY_TODAY}T05:15:00Z`))
     await mockSchoolAtScale(page, 'TenantAdmin', { today: PARITY_TODAY })
     await serveReadyExams(page)
-    await serveParityRegisters(page, PARITY_TODAY)
+    await serveParityCalendar(page)
     const readings: Reading[] = []
     for (const size of Object.keys(VIEWPORTS) as Size[]) {
       await page.setViewportSize(VIEWPORTS[size])

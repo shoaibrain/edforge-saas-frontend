@@ -13,6 +13,9 @@
  * keeps the larger of the stored and measured count, so seeding over a few
  * runs absorbs the one or two reads whose timing varies (a dock badge that
  * lands inside or outside the quiet window).
+ *
+ * The clock is pinned to a school day (a Monday), on the page and in the
+ * mock alike, so a weekend run never measures a day with no registers.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -22,6 +25,8 @@ import { test, expect } from '../fixtures/test'
 import { mockSchoolAtScale } from '../fixtures/scale'
 
 const BUDGET_FILE = fileURLToPath(new URL('../request-budgets.json', import.meta.url))
+/** A school day under any school week: Monday, mid-morning in Kathmandu. */
+const SCHOOL_DAY = '2026-12-07'
 
 export const VIEWPORTS = {
   phone: { width: 375, height: 812 },
@@ -97,7 +102,8 @@ const results: Budgets = {}
 test.describe('request budget @smoke', () => {
   for (const route of BUDGET_ROUTES) {
     test(`${route} stays within its request budget`, async ({ page, captured }) => {
-      await mockSchoolAtScale(page)
+      await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+      await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
       const row = {} as Record<Size, number>
       const over: string[] = []
       for (const size of Object.keys(VIEWPORTS) as Size[]) {

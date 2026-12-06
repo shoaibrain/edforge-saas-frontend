@@ -73,4 +73,10 @@ ticket's commit fills it in.
 | S3-18 | #861 | 9cdc86b | done |
 | S3-19 | #862 | d4620e5 | done |
 | S3-20 | #863 | f4a93a0 | done |
-| S3-21 | #864 | this commit | done (owner decision: the Classrooms › Attendance budget, 42 at tablet and desktop, was seeded on a non-school day; a school day reads each classroom's register, 52. The budget spec fails on school days until it is raised or a school-wide day read ships) |
+| S3-21 | #864 | 4e7023a | done (the school-day attendance budget, 52, was handed to S4-03 per HQ) |
+
+**S3 tagged `v1-closeout-s3` (local) on 4e7023a; origin/main merged in 5bfe3d4.**
+
+| S4 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S4-03 | #867 | this commit | partial: Attendance tab reads one `sections/summary` plus the overview, with absentees on demand (52 → 23 reads on a school day; budget spec pinned to Monday 2026-12-07). Gradebook tab blocked: the summary's gradebook lacks blank, zero-on-everything and entered/ready counts (named on #867) |

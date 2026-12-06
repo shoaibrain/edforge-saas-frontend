@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortGradeCodes } from '../../schemas/course.form'
-import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay } from './attendance-day'
+import { gradeRates, groupTiles, isSchoolDay, schoolWeek, stepSchoolDay } from './attendance-day'
 import type { ClassroomRow } from './classrooms'
 
 const saturdayOff = [6]
@@ -27,10 +27,23 @@ describe('schoolWeek', () => {
   })
 })
 
-describe('ratesByGrade', () => {
-  it('averages each student once by their own grade', () => {
-    const trends = new Map([['a', { rate: 90, totalDays: 10, absentDays: 1 }], ['b', { rate: 100, totalDays: 10, absentDays: 0 }]])
-    expect(ratesByGrade([{ studentId: 'a', grade: '5' }, { studentId: 'b', grade: '5' }, { studentId: 'a', grade: '5' }], trends, sortGradeCodes)).toEqual([{ grade: '5', rate: 95, count: 2 }])
+describe('gradeRates (by grade from the overview, S4-03)', () => {
+  it('takes each grade from the breakdowns in grade order, to one decimal', () => {
+    const byGrade = [
+      { gradeLevel: '10', students: 25, rate: 91.26 },
+      { gradeLevel: '2', students: 29, rate: 97 },
+      { gradeLevel: 'LKG', students: 18, rate: 88.04 },
+    ]
+    expect(gradeRates(byGrade, sortGradeCodes)).toEqual([
+      { grade: 'LKG', rate: 88, count: 18 },
+      { grade: '2', rate: 97, count: 29 },
+      { grade: '10', rate: 91.3, count: 25 },
+    ])
+  })
+
+  it('leaves out a grade with nothing recorded, and has nothing without breakdowns', () => {
+    expect(gradeRates([{ gradeLevel: '5', students: 27, rate: null }], sortGradeCodes)).toEqual([])
+    expect(gradeRates(undefined, sortGradeCodes)).toEqual([])
   })
 })
 
