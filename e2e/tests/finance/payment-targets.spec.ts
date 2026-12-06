@@ -26,7 +26,7 @@ test.describe('Payment targets on the Payments list', () => {
     await expect(row(page, 'RCT-2082-0002')).toContainText(/Previous dues · as of .*2026/)
     await expect(row(page, 'RCT-2082-0003')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0003')).toContainText('INV-2082-0001 + Previous dues')
-    await expect(row(page, 'RCT-2082-0004')).toContainText('2 students')
+    // A family payment names each student it paid for (the row no longer adds a count).
     await expect(row(page, 'RCT-2082-0004')).toContainText('Aarav Sharma, Sita Sharma')
     await expect(row(page, 'RCT-2082-0004')).toContainText('2 invoices')
     await expect(row(page, 'RCT-2082-0005')).toContainText('Sita Sharma')
@@ -34,8 +34,19 @@ test.describe('Payment targets on the Payments list', () => {
     await expect(row(page, 'RCT-2082-0006')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0006')).toContainText('INV-2082-0001')
     await expect(row(page, 'RCT-2082-0001')).toContainText('INV-2082-0001')
+  })
 
-    const search = page.getByPlaceholder(/search/i).first()
+  test('search finds a payment by any student or invoice it paid', async ({ page }) => {
+    const s = paymentShapes()
+    await mockFinanceApi(page, {
+      payments: [s.previousOnly, s.mixed, s.family, s.voided, s.refunded, s.plain],
+    })
+    await page.goto('/finance/payments?month=all')
+    await expect(row(page, 'RCT-2082-0004')).toBeVisible()
+
+    // The box promises "Receipt, student or invoice": a family payment is found
+    // by either child and by either invoice it paid.
+    const search = page.getByRole('searchbox', { name: 'Receipt, student or invoice' })
     await search.fill('Sita')
     await expect(row(page, 'RCT-2082-0002')).toBeVisible()
     await expect(row(page, 'RCT-2082-0004')).toBeVisible()
@@ -53,7 +64,7 @@ test.describe('Payment targets on the Payments list', () => {
     await expect(row(page, 'RCT-2082-0001')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0001')).toContainText('INV-2082-0001')
     await expect(row(page, 'RCT-2082-0002')).not.toContainText('Previous dues')
-    await expect(row(page, 'RCT-2082-0004')).not.toContainText('2 students')
+    await expect(row(page, 'RCT-2082-0004')).not.toContainText('Aarav Sharma, Sita Sharma')
   })
 })
 
@@ -96,6 +107,10 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     await mockFinanceApi(page, { payments: [s.refunded] })
     await page.goto('/finance/payments/pay-refunded/receipt')
     await expect(page.getByText('This payment was refunded in full.')).toBeVisible()
-    await expect(page.getByRole('table')).toContainText('Aarav Sharma')
+    // One invoice: the header names the student and links the invoice it paid
+    // (the table lists that invoice's fee lines).
+    const header = page.getByText('Payment for').locator('..')
+    await expect(header).toContainText('Aarav Sharma')
+    await expect(header.getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
   })
 })
