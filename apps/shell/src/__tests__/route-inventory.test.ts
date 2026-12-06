@@ -7,10 +7,18 @@
  * tree, prefixes module paths with their mount, and snapshots the sorted
  * full paths. A route whose beforeLoad throws a redirect is marked
  * `→ <target>`, so adding, removing or redirecting a URL shows up in review.
+ * It is taken in production mode, so development-only routes stay out.
  */
 
 import { describe, expect, it, vi } from 'vitest'
 import { isRedirect, type AnyRoute } from '@tanstack/react-router'
+
+// The inventory is the production app's (S2-09): development-only routes
+// such as /dev/design-system are not registered there.
+vi.hoisted(() => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('PROD', true)
+})
 import { router as shellRouter } from '../router'
 import { router as academicsRouter } from '../../../academics/src/router'
 import { router as financeRouter } from '../../../finance/src/router'

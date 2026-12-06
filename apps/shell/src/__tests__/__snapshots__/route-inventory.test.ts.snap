@@ -52,7 +52,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /auth/callback
 /calendar
 /contact
-/dev/design-system
 /finance
 /finance/$
 /finance/accounts
@@ -113,7 +112,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/access  → /people/access
 /settings/account
 /settings/audit
-/settings/auth-debug
+/settings/auth-debug  → /settings
 /settings/branding
 /settings/general  → /settings/preferences
 /settings/notifications  → /settings/preferences

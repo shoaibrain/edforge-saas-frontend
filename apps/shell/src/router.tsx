@@ -106,7 +106,9 @@ const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-porta
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
-const DesignSystemDevPage = lazyRouteComponent(() => import('./pages/dev/design-system'))
+// Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
+// so the page and its chunk never reach the bundle and no route is registered.
+const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -540,11 +542,9 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devDesignSystemRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/dev/design-system',
-  component: DesignSystemDevPage,
-})
+const devRoutes = DesignSystemDevPage
+  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })]
+  : []
 
 // ============================================================================
 // SETTINGS ROUTES
@@ -1044,7 +1044,7 @@ const routeTree = rootRoute.addChildren([
   protectedRoute.addChildren([
     homeRoute,
     schoolsRoute,
-    devDesignSystemRoute,
+    ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsAccountRoute,
