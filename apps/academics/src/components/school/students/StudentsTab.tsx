@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
-import { Button, Checkbox, Input, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Button, Checkbox, Input, Pager, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -38,6 +38,9 @@ import {
   filterStudents,
   groupByFamily,
   groupByGrade,
+  pageOfGroups,
+  pageOfStudent,
+  STUDENTS_PAGE_SIZE,
   statusGroup,
   studentsToCsv,
   type StatusFilter,
@@ -92,7 +95,7 @@ function seg(on: boolean): string {
 const GO = 'text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function StudentsTab() {
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as StudentsModuleSearch
@@ -145,6 +148,25 @@ export function StudentsTab() {
     () => (search.group === 'family' ? groupByFamily(shown, familyOf) : groupByGrade(shown)),
     [shown, search.group, familyOf],
   )
+  // NET-4 / A11Y-1 (#752): 50 rows a page keeps the table small (a full roster was ~4,000+ nodes per 100 rows).
+  const [page, setPage] = useState(1)
+  // A new filter or grouping starts again at the first page.
+  const listKey = JSON.stringify([query, search.grade, status, search.check, search.group])
+  const lastListKey = useRef(listKey)
+  useEffect(() => {
+    if (lastListKey.current === listKey) return
+    lastListKey.current = listKey
+    setPage(1)
+  }, [listKey])
+  // A student opened from a link or Back is on the page that shows their row.
+  const rosterReady = !data.loading.roster
+  useEffect(() => {
+    if (!search.sel || !rosterReady) return
+    const on = pageOfStudent(groups, search.sel)
+    if (on !== null) setPage(on)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.sel, rosterReady])
+  const paged = useMemo(() => pageOfGroups(groups, page), [groups, page])
 
   const bands = useMemo(() => {
     const out = { pre: 0, primary: 0, lower: 0, upper: 0 }
@@ -445,12 +467,12 @@ export function StudentsTab() {
                 <TableHead scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></TableHead>
               </TableRow>
             </TableHeader>
-            {groups.map((g) => (
+            {paged.groups.map((g) => (
               <TableBody key={g.key}>
                 <TableRow className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)]">
                   <TableHead scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
-                    <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.students.length })}</span>
+                    <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.count })}</span>
                   </TableHead>
                 </TableRow>
                 {g.students.map((s) => (
@@ -473,6 +495,26 @@ export function StudentsTab() {
               </TableBody>
             ))}
           </Table>
+          {paged.total > STUDENTS_PAGE_SIZE && (
+            <Pager
+              className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"
+              page={paged.page}
+              pages={paged.pages}
+              from={paged.from}
+              to={paged.to}
+              total={paged.total}
+              size={STUDENTS_PAGE_SIZE}
+              onPage={setPage}
+              labels={{
+                range: (from, to, total) => t('school.students.pager.range', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) }),
+                rowsPerPage: t('school.students.pager.rowsPerPage'),
+                previous: t('school.students.pager.previous'),
+                next: t('school.students.pager.next'),
+                page: (n) => t('school.students.pager.page', { page: formatNumber(n) }),
+                nav: t('school.students.pager.nav'),
+              }}
+            />
+          )}
         </div>
         {open && (
           <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">

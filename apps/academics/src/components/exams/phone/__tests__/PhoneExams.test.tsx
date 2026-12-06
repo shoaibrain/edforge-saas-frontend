@@ -17,6 +17,9 @@ const navigate = vi.fn()
 let search: Record<string, unknown> = {}
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+// A Bikram Sambat school: "Published 4 Mangsir".
+const SCHOOL = vi.hoisted(() => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => SCHOOL, onSchoolChange: () => () => {} }))
 vi.mock('../../../../hooks/useExamsContext', () => ({
   useExamsContext: () => ({
     schoolId: 's1',
@@ -142,5 +145,56 @@ describe('Exams on a phone', () => {
     expect(screen.getByText('No exams match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(wrote()).toEqual({ q: undefined, filters: undefined })
+  })
+
+  describe('when it was published and how many subjects (#1612 B7)', () => {
+    const later = { startDate: '2026-12-01', endDate: '2026-12-10' }
+
+    it('a published exam says when it was published, in the school’s calendar', () => {
+      items = [exam('e8', 'Term 2 exam', 'published', ['8'], { publishedAt: '2026-11-20T06:15:00.000Z' })]
+      render(<PhoneExams />)
+      const row = within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Term 2 exam/ })
+      expect(row).toHaveTextContent(/Published \d+ Mangsir/)
+    })
+
+    it('an exam published before the server recorded when keeps its dates', () => {
+      items = [exam('e9', 'Term 1 exam', 'published', ['8'])]
+      render(<PhoneExams />)
+      const row = within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Term 1 exam/ })
+      expect(row).not.toHaveTextContent('Published ')
+      expect(row).toHaveTextContent(/Kartik/)
+    })
+
+    it('an exam entering marks adds its number of subjects, and nothing without the count', () => {
+      items = [exam('e10', 'Term 3 exam', 'in_progress', ['8'], { ...later, papersTotal: 6 }), exam('e11', 'Unit test', 'in_progress', ['9'], later)]
+      render(<PhoneExams />)
+      const marking = screen.getByRole('region', { name: 'Entering marks' })
+      expect(within(marking).getByRole('link', { name: /Term 3 exam/ })).toHaveTextContent(/ · 6 subjects$/)
+      expect(within(marking).getByRole('link', { name: /Unit test/ })).not.toHaveTextContent('subject')
+      // No "4 of 6 marked": the list does not say how many papers are marked.
+      expect(marking).not.toHaveTextContent(/of 6/)
+    })
+
+    it('a published exam and one still open after its end date also say how many subjects (#779 QA)', () => {
+      items = [
+        exam('e8', 'Term 2 exam', 'published', ['8'], { publishedAt: '2026-11-20T06:15:00.000Z', papersTotal: 6 }),
+        exam('e12', 'Term 4 exam', 'in_progress', ['8'], { startDate: '2026-11-10', endDate: '2026-11-20', papersTotal: 5 }),
+      ]
+      render(<PhoneExams />)
+      expect(within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Term 2 exam/ })).toHaveTextContent(/Published \d+ Mangsir · 6 subjects$/)
+      expect(screen.getByRole('link', { name: /Term 4 exam/ })).toHaveTextContent(/Ended .+, marks still open · 5 subjects$/)
+    })
+
+    it('in Nepali, in Nepali digits', async () => {
+      await initI18n().changeLanguage('ne')
+      try {
+        items = [exam('e10', 'Term 3 exam', 'in_progress', ['8'], { ...later, papersTotal: 6 }), exam('e8', 'Term 2 exam', 'published', ['8'], { publishedAt: '2026-11-20T06:15:00.000Z' })]
+        render(<PhoneExams />)
+        expect(screen.getByRole('link', { name: /Term 3 exam/ })).toHaveTextContent('६ विषय')
+        expect(screen.getByRole('link', { name: /Term 2 exam/ })).toHaveTextContent(/मा प्रकाशित$/)
+      } finally {
+        await initI18n().changeLanguage('en')
+      }
+    })
   })
 })

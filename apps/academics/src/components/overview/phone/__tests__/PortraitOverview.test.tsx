@@ -109,6 +109,31 @@ describe('Academics overview on an upright phone (A1)', () => {
   })
   afterEach(() => resetViewport())
 
+  describe('the Classes note follows the attendance policy, as Today does (#779 QA)', () => {
+    const rows = (registers: string[]) => READY.map((s) => ({ id: s.key, register: registers.includes(s.key) }))
+    const note = () => within(screen.getByRole('link', { name: /Classes/ }))
+
+    it('a once-a-day school with no register classroom shows no "not marked" note', () => {
+      classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows([]) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('4')).toBeInTheDocument()
+      expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+      expect(screen.queryByText('All marked today')).not.toBeInTheDocument()
+    })
+
+    it('a once-a-day school counts only its register classrooms', () => {
+      classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows(['9|A']) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('1 not marked today')).toBeInTheDocument()
+    })
+
+    it('a per-section school counts every section due today', () => {
+      classes.current = { ...baseClasses, mode: 'per_section_granular', rows: rows([]) } as typeof baseClasses
+      render(<PortraitOverview />)
+      expect(note().getByText('2 not marked today')).toBeInTheDocument()
+    })
+  })
+
   it('shows four tiles that open their places, with what each needs', () => {
     render(<PortraitOverview />)
     const students = screen.getByRole('link', { name: /Students/ })
@@ -143,6 +168,33 @@ describe('Academics overview on an upright phone (A1)', () => {
     ])
     expect(within(list).queryByText('0%')).not.toBeInTheDocument()
     expect(within(list).getAllByText('Not taken')).toHaveLength(1)
+  })
+
+  it('takes which grades are marked from the summary’s count when it has one (#1612 B6)', () => {
+    // Grade 9 A's classroom has marks, but none counts for the school day; Nursery's count says it is marked.
+    classes.current = {
+      ...baseClasses,
+      sections: READY.map((s) => (s.key === '9|A' ? { ...s, recorded: 20, today: 'taken' as const } : s)),
+      byGrade: {
+        NUR: { total: 20, present: 19, absent: 1, rate: 95, recordedCount: 20 },
+        '6': { total: 70, present: 25, absent: 5, rate: 36, recordedCount: 30 },
+        '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 0 },
+      },
+    }
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    expect(within(list).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Nursery: 95% present',
+      'Grade 6: 83% present',
+      'Grade 9: attendance not taken',
+    ])
+  })
+
+  it('without the summary’s count, a grade whose section has marks is not called "Not taken"', () => {
+    classes.current = { ...baseClasses, sections: READY.map((s) => (s.key === '9|A' ? { ...s, recorded: 20, today: 'taken' as const } : s)) }
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    expect(within(list).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual(['Nursery: 95% present', 'Grade 6: 83% present'])
   })
 
   it('says nothing it does not know: no figures before the reads, no grades before the day', () => {

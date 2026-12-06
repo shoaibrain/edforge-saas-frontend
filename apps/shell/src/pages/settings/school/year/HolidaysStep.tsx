@@ -58,7 +58,9 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
   const generateCalendar = useGenerateCalendar(schoolId)
 
   const yearLabel = yearName(activeYear, calendar) || t('schoolCalendar.academicYearFallback')
-  const dateLocale = i18n.language === 'ne' ? 'ne-NP' : 'en-US'
+  // The year's first and last day are calendar days: `new Date('2026-04-14')` is UTC midnight and
+  // read as Apr 13 west of UTC (America/Chicago), so they are formatted as days, never instants (#752 CAL-8).
+  const yearDay = (day: string) => formatSchoolDate(day, 'medium', { calendar: 'gregorian', language: i18n.language })
   const totalDays = (calendarStats as any)?.totalDays || 0
   const instructionalDays = (calendarStats as any)?.instructionalDays || 0
   const holidays = (calendarStats as any)?.holidays || 0
@@ -376,9 +378,9 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <div className="bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.2)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-tertiary))] leading-relaxed">
               <strong className="text-[rgb(var(--text-primary))]">{t('academicSetup.calendar.previewLabel')}</strong>{' '}
               {t('academicSetup.calendar.previewRangePrefix')}{' '}
-              <strong className="text-[rgb(var(--tint-ink))]">{activeYear.startDate ? new Date(activeYear.startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>{' '}
+              <strong className="text-[rgb(var(--tint-ink))]">{startDate ? yearDay(startDate) : '...'}</strong>{' '}
               {t('schoolCalendar.generate.dateRangeMiddle')}{' '}
-              <strong className="text-[rgb(var(--tint-ink))]">{activeYear.endDate ? new Date(activeYear.endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}</strong>
+              <strong className="text-[rgb(var(--tint-ink))]">{endDate ? yearDay(endDate) : '...'}</strong>
               <br />
               {t('academicSetup.calendar.previewInstructional')}<br />
               {t('academicSetup.calendar.previewWeekends')}<br />
@@ -424,10 +426,10 @@ export function HolidaysStep({ schoolId, activeYear, calendarStats, localeDefaul
             <p className="text-xs text-[rgb(var(--text-secondary))] mb-3 leading-relaxed">
               {t('academicSetup.calendar.confirmIntro', { year: yearLabel })}{' '}
               <strong className="text-[rgb(var(--tint-ink))]">
-                {startDate ? new Date(startDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}
+                {startDate ? yearDay(startDate) : '...'}
               </strong>{' '}{t('schoolCalendar.generate.dateRangeMiddle')}{' '}
               <strong className="text-[rgb(var(--tint-ink))]">
-                {endDate ? new Date(endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}
+                {endDate ? yearDay(endDate) : '...'}
               </strong>.
             </p>
             <div className="space-y-1.5 text-xs text-[rgb(var(--text-tertiary))] mb-4">

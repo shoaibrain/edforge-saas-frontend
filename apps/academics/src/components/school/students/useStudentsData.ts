@@ -8,6 +8,12 @@
  *
  * The list carries `hasPhone` for each guardian instead of the phone, which is
  * what the no-phone check reads.
+ *
+ * NET-2/NET-5 (#752): the families come with their member student ids in the
+ * one list read (`includeMembers=true`), not one members read per family; a
+ * family the list gives without them (an older server) is still read on its
+ * own. The reads stay fresh for 5 minutes and carry React Query's signal, so
+ * leaving the page cancels what is still in flight.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -87,45 +93,36 @@ export interface StudentsData {
   loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
 }
 
-export function useStudentsData(schoolId: string): StudentsData {
-  const regional = getSchoolContext().resolvedSettings
-  const today = schoolToday(regional?.timezone)
-  const from = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+/** NET-5: how long the Students reads stay fresh before a revisit reads again. */
+export const STUDENTS_STALE_MS = 5 * 60 * 1000
 
-  const roster = useStudents({ schoolId, limit: 200, sort: 'name' })
+/**
+ * Every student in the school (all pages, every status, in name order), from
+ * the same cache entry the Students tabs read. The Reports page needs only
+ * this, not the rates, families and checks (NET-5).
+ */
+export function useAllStudents(schoolId: string): { students: StudentResponseDto[]; total: number | null; loading: boolean; today: string } {
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+  const roster = useStudents({ schoolId, limit: 200, sort: 'name', staleTime: STUDENTS_STALE_MS })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
   const students = useMemo(() => flattenStudentPages(roster.data) as StudentResponseDto[], [roster.data])
-  const rosterLoading = roster.isLoading || !!hasNextPage
+  return { students, total: getTotalFromPages(roster.data) ?? null, loading: roster.isLoading || !!hasNextPage, today }
+}
 
-  const { data: year } = useCurrentAcademicYear(schoolId)
-  const yearId = year?.yearId ?? null
-  const yearLabel = useYearLabel()(year) || null
-  const yearFileLabel = useYearFileLabel()(year) || null
-
-  const canViewAttendance = usePermission('view', 'attendance', schoolId)
-  const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
-  const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
-
-  const alerts = useQuery({
-    queryKey: ['attendance', 'alertSummary', schoolId, yearId, LOW_ATTENDANCE_THRESHOLD, from, today],
-    queryFn: () => getAttendanceAlertSummary(schoolId, yearId as string, LOW_ATTENDANCE_THRESHOLD, from, today),
-    enabled: !!schoolId && !!yearId && canViewAttendance,
-    staleTime: 5 * 60 * 1000,
-  })
-
-  const overview = useAcademicsOverview(schoolId || null, yearId ?? undefined)
-  const summary = overview.todayAttendanceSummary
-  const todayMarks = useMemo<TodayMarks | null>(() => {
-    if (!summary) return null
-    const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
-    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
-  }, [summary])
-
-  const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, yearId ?? undefined)
-  const sectionIds = useMemo(() => sections.map((s) => s.sectionId), [sections])
+/**
+ * This year's classrooms and who is in each, by student. `enabled: false`
+ * reads nothing (the Reports page reads them only for a list by classroom).
+ */
+export function useStudentClassrooms(
+  schoolId: string,
+  yearId: string | null,
+  enabled = true,
+): { sections: ClassroomRef[]; classroomsOf: ReadonlyMap<string, ClassroomRef[]>; classrooms: ReadonlyMap<string, number> | null; loading: boolean } {
+  const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, enabled ? yearId ?? undefined : undefined)
+  const sectionIds = useMemo(() => (enabled ? sections.map((s) => s.sectionId) : []), [enabled, sections])
   const rosters = useBulkSectionRosters(sectionIds, schoolId)
   const rostersStamp = rosters.map((r) => r.dataUpdatedAt).join(',')
   const rostersLoading = rosters.some((r) => r.isLoading)
@@ -147,32 +144,65 @@ export function useStudentsData(schoolId: string): StudentsData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectionRefs, rostersStamp])
   const classrooms = useMemo(() => {
-    if (!yearId || sectionsLoading || rostersLoading) return null
+    if (!enabled || !yearId || sectionsLoading || rostersLoading) return null
     return new Map([...classroomsOf].map(([id, list]) => [id, list.length]))
-  }, [yearId, sectionsLoading, rostersLoading, classroomsOf])
+  }, [enabled, yearId, sectionsLoading, rostersLoading, classroomsOf])
+  return { sections: sectionRefs, classroomsOf, classrooms, loading: enabled && !!yearId && (sectionsLoading || rostersLoading) }
+}
 
-  const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
+export function useStudentsData(schoolId: string): StudentsData {
+  const { students, total, loading: rosterLoading, today } = useAllStudents(schoolId)
+  const from = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+
+  const { data: year } = useCurrentAcademicYear(schoolId)
+  const yearId = year?.yearId ?? null
+  const yearLabel = useYearLabel()(year) || null
+  const yearFileLabel = useYearFileLabel()(year) || null
+
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
+  const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
+  const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
+
+  const alerts = useQuery({
+    queryKey: ['attendance', 'alertSummary', schoolId, yearId, LOW_ATTENDANCE_THRESHOLD, from, today],
+    queryFn: ({ signal }) => getAttendanceAlertSummary(schoolId, yearId as string, LOW_ATTENDANCE_THRESHOLD, from, today, signal),
+    enabled: !!schoolId && !!yearId && canViewAttendance,
+    staleTime: STUDENTS_STALE_MS,
+  })
+
+  const overview = useAcademicsOverview(schoolId || null, yearId ?? undefined)
+  const summary = overview.todayAttendanceSummary
+  const todayMarks = useMemo<TodayMarks | null>(() => {
+    if (!summary) return null
+    const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
+    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
+  }, [summary])
+
+  const { sections: sectionRefs, classroomsOf, classrooms } = useStudentClassrooms(schoolId, yearId)
+
+  const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
-  const familyList = families.data?.items ?? []
+  const familyList = useMemo(() => families.data?.items ?? [], [families.data])
+  // Only a family listed without its member ids is read on its own.
+  const unlisted = useMemo(() => familyList.filter((f) => !Array.isArray(f.memberStudentIds)), [familyList])
   const members = useQueries({
-    queries: familyList.map((f) => ({
+    queries: unlisted.map((f) => ({
       queryKey: familyKeys.members(schoolId, f.id),
-      queryFn: () => getFamilyMembers(schoolId, f.id),
-      staleTime: 60 * 1000,
+      queryFn: ({ signal }: { signal: AbortSignal }) => getFamilyMembers(schoolId, f.id, signal),
+      staleTime: STUDENTS_STALE_MS,
     })),
   })
   const membersStamp = members.map((m) => m.dataUpdatedAt).join(',')
-  const familyEntries = useMemo<FamilyEntry[]>(
-    () =>
-      familyList.map((f, i) => ({
-        familyId: f.id,
-        name: f.name,
-        contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
-        studentIds: (members.at(i)?.data?.items ?? []).map((m) => m.studentId),
-      })),
+  const familyEntries = useMemo<FamilyEntry[]>(() => {
+    const read = new Map(unlisted.map((f, i) => [f.id, (members.at(i)?.data?.items ?? []).map((m) => m.studentId)]))
+    return familyList.map((f) => ({
+      familyId: f.id,
+      name: f.name,
+      contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
+      studentIds: f.memberStudentIds ?? read.get(f.id) ?? [],
+    }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [families.data, membersStamp],
-  )
+  }, [familyList, unlisted, membersStamp])
   const familyOf = useMemo(() => {
     const map = new Map<string, FamilyRef>()
     for (const f of familyEntries) for (const id of f.studentIds) map.set(id, { familyId: f.familyId, name: f.name })
@@ -197,7 +227,7 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   return {
     students,
-    total: getTotalFromPages(roster.data) ?? null,
+    total,
     today,
     yearId,
     yearLabel,

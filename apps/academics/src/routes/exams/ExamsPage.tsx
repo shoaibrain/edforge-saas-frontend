@@ -69,8 +69,8 @@ export function ExamsPage() {
     [exams, ctx.terms, draftsWithoutPapers, draftCards, search, ctx.today, typeLabel],
   )
 
-  const staffName = useStaffNames(ctx.schoolId, k('quick.someone'), ctx.perms.view)
   const selectedExam = search.sel ? exams.find((e) => e.examId === search.sel) : undefined
+  const staffName = useStaffNames(ctx.schoolId, k('quick.someone'), ctx.perms.view, [selectedExam?.createdBy, selectedExam?.updatedBy])
   const rowsRef = useRef<HTMLDivElement>(null)
 
   const [selected, setSelected] = useState<Set<string>>(new Set())

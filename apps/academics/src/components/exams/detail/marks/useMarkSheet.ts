@@ -22,7 +22,7 @@ import { useExamRosterPage } from '../../../../hooks/useExamRosterPage'
 import { useSaveMarks } from '../../../../hooks/useExamScores'
 import { useBulkSectionRosters, useSections, flattenSectionPages } from '../../../../hooks/useSections'
 import { useDebounce } from '../../../../hooks/useDebounce'
-import { changedByOthers, dirtyRows, editFromSaved, markRowState, markSheetDiff, type MarkEdit, type MarkPaper, type SavedScore } from '../../../../lib/exams/marks'
+import { blankEdit, changedByOthers, dirtyRows, editFromSaved, markRowState, markSheetDiff, notTakingEdit, type MarkEdit, type MarkPaper, type SavedScore } from '../../../../lib/exams/marks'
 import type { ExamAbilities } from '../../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -62,12 +62,15 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const [edits, setEdits] = useState<Record<string, MarkEdit>>({})
   const [guard, setGuard] = useState(false)
   const [othersChanged, setOthersChanged] = useState<string[]>([])
+  // The last save that didn't go through, kept on the sheet until the next edit, save or discard (a toast is easy to miss).
+  const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number } | null>(null)
   const seededFrom = useRef<string>('')
 
   const roster = useExamRosterPage({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, cursor, enabled: canRoster && !!paper })
   const sectionsQuery = useSections({ schoolId: ctx.schoolId, filters: { courseId: paper?.courseId, academicYearId: exam.academicYearId }, enabled: !!paper })
   const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
   const rosters = useBulkSectionRosters(sections.map((s) => s.sectionId), ctx.schoolId)
+  const rostersStamp = rosters.map((r) => r.dataUpdatedAt).join(',')
   const inSection = useMemo(() => {
     const m = new Map<string, { sectionId: string; section: string; roll?: string }>()
     rosters.forEach((r, i) => {
@@ -75,7 +78,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
       for (const st of r.data?.students ?? []) if (s) m.set(st.studentId, { sectionId: s.sectionId, section: s.sectionNumber ?? s.sectionName ?? '', roll: (st as { rollNumber?: string }).rollNumber })
     })
     return m
-  }, [rosters, sections])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- useQueries hands back a new array on every render; the rosters change only when one of them is read again
+  }, [rostersStamp, sections])
   const rostersLoaded = rosters.every((r) => !r.isLoading)
 
   const mp = paper ? toPaper(paper) : null
@@ -163,18 +167,32 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const setEdit = (enrollmentId: string, fn: (cur: MarkEdit | undefined) => MarkEdit) => {
     setGuard(false)
+    setSaveFailed(null)
     setEdits((cur) => ({ ...cur, [enrollmentId]: fn(cur[enrollmentId]) }))
+  }
+
+  /**
+   * EXM-3: marks a student as not sitting this paper (no marks, no NG). Unticked,
+   * the row goes back to its saved mark, or to a blank field to type one when
+   * there is none or the saved score is itself Not taking.
+   */
+  const setNotTaking = (enrollmentId: string, on: boolean) => {
+    if (!mp) return
+    const was = saved.get(enrollmentId)
+    setEdit(enrollmentId, () => (on ? notTakingEdit(mp) : was && !was.notTaking ? editFromSaved(was, mp) : blankEdit(mp)))
   }
 
   const discard = () => {
     if (!mp) return
     setEdits(Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])))
     setGuard(false)
+    setSaveFailed(null)
     if (draft) writeDraft(draft, {})
   }
 
   const onSave = async () => {
     if (!mp || !paper || !diff || diff.invalid.length) return
+    setSaveFailed(null)
     const reread = await data.scores.refetch()
     const after = (reread.data?.byPaper.get(paper.examCourseId) as Map<string, SavedScore> | undefined) ?? new Map()
     const moved = changedByOthers(saved, after, dirty)
@@ -183,6 +201,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     const d = markSheetDiff(Object.fromEntries([...keep].map((id) => [id, edits[id]!])), after, mp)
     if (d.creates.length + d.patches.length === 0) return
     const result = await save({ examCourseId: paper.examCourseId, creates: d.creates, patches: d.patches })
+    if (result.errored || result.failed > 0) setSaveFailed({ saved: result.created + result.patched, failed: Math.max(result.failed, 1) })
     if (draft && !result.errored && result.failed === 0) {
       const merged = readDraft(draft)
       for (const id of keep) delete merged[id]
@@ -219,9 +238,11 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     setChip,
     edits,
     setEdit,
+    setNotTaking,
     guard,
     setGuard,
     othersChanged,
+    saveFailed,
     roster,
     sections,
     inSection,

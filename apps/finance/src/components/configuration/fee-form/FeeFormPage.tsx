@@ -19,7 +19,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
-import { calendarKind, dayLabel, monthName, monthOf, yearMonths } from '../../../lib/finance'
+import { calendarKind, dayLabel, monthName, monthShort, monthOf, yearMonths } from '../../../lib/finance'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { sanitizeAmountInput } from '../../../utils/amount'
 import { FEE_TYPES, FREQUENCIES, billingMonths, draftOf, duplicateOf, emptyDraft, isChosen, previewOf, toCreate, toUpdate, validate, type FeeDraft, type FeeField } from './fee-form-model'
@@ -215,7 +215,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                   {months.map((m, i) => (
                     <span key={`${m.year}-${m.month}`} className="flex flex-col items-center gap-0.5 text-xs text-[rgb(var(--text-tertiary))]">
                       <i className={cn('block h-4 w-full rounded-sm', bills.has(i) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]', i < startIndex && 'opacity-40')} />
-                      {monthName(m, calendar, lang).slice(0, 3)}
+                      {lang === 'en' ? monthShort(m, calendar, 'en') : monthName(m, calendar, lang).slice(0, 3)}
                     </span>
                   ))}
                 </span>

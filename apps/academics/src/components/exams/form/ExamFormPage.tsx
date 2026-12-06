@@ -20,6 +20,7 @@ import {
   ChangeDiff,
   CheckList,
   ConfirmSheet,
+  DateInput,
   ErrorSummary,
   FormStep,
   GuidedFormLayout,
@@ -535,13 +536,21 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             <div className="grid gap-4 md:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="exam-start" className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.first')}</label>
-                <Input id="exam-start" type="date" value={draft.startDate} invalid={tried && !!dp} min={term?.startDate} max={term?.endDate} onChange={(e) => set({ startDate: e.target.value })} />
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">{draft.startDate ? (ctx.bs ? day(draft.startDate) : otherCal(draft.startDate)) : ''}</span>
+                {ctx.bs ? (
+                  <DateInput id="exam-start" calendarSystem={ctx.calendar} value={draft.startDate} max={term?.endDate} today={draft.startDate || term?.startDate || ctx.today} onChange={(v) => set({ startDate: v })} />
+                ) : (
+                  <Input id="exam-start" type="date" value={draft.startDate} invalid={tried && !!dp} min={term?.startDate} max={term?.endDate} onChange={(e) => set({ startDate: e.target.value })} />
+                )}
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">{draft.startDate ? otherCal(draft.startDate) : ''}</span>
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="exam-end" className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.last')}</label>
-                <Input id="exam-end" type="date" value={draft.endDate} invalid={tried && !!dp} min={draft.startDate || term?.startDate} max={term?.endDate} onChange={(e) => set({ endDate: e.target.value })} />
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">{draft.endDate ? (ctx.bs ? day(draft.endDate) : otherCal(draft.endDate)) : ''}</span>
+                {ctx.bs ? (
+                  <DateInput id="exam-end" calendarSystem={ctx.calendar} value={draft.endDate} max={term?.endDate} today={draft.endDate || draft.startDate || term?.startDate || ctx.today} onChange={(v) => set({ endDate: v })} />
+                ) : (
+                  <Input id="exam-end" type="date" value={draft.endDate} invalid={tried && !!dp} min={draft.startDate || term?.startDate} max={term?.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+                )}
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">{draft.endDate ? otherCal(draft.endDate) : ''}</span>
               </div>
               <LockedValue label={k('fields.length')} value={draft.startDate && draft.endDate && !dp ? k('days', { count: examLength(draft.startDate, draft.endDate) }) : '—'} reason={k('lengthNote')} />
             </div>

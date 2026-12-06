@@ -29,6 +29,7 @@ vi.mock('../../../../hooks/useSchool', () => ({
 vi.mock('../../../../hooks/useSections', () => ({
   useSections: () => pages([section('ukg', 'c-ukg'), section('g5', 'c-5')]),
   flattenSectionPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
+  useSectionsSummary: () => ({ data: undefined }),
   useBulkSectionRosters: (ids: string[]) => ids.map(() => ({ data: { students: [{ studentId: 's1', studentName: 'Asha' }, { studentId: 's2', studentName: 'Bina' }] } })),
 }))
 vi.mock('../../../../hooks/useCourses', () => ({

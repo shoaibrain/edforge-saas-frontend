@@ -33,7 +33,10 @@ import { classroomName } from '../../../services/home.service'
 import type { PhonePersona } from '../../../lib/phone-persona'
 import {
   attendanceCard,
+  cashBankSplit,
   classesLeft,
+  dueWeekOf,
+  effectiveAttendanceMode,
   needsYouRows,
   overdueInvoices,
   todayDeck,
@@ -83,9 +86,11 @@ function LeaderToday({ persona, schoolId }: { persona: 'admin' | 'principal'; sc
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
   const detail = useTodayAttendanceDetail(schoolId, yearId)
-  const mode = useAttendanceMode()
+  // The overview's own mode when it sends one; else the school's setting or its archetype's default.
+  const inferredMode = useAttendanceMode()
+  const mode = effectiveAttendanceMode(detail.effectiveMode, inferredMode)
   // The dashboard summary is also what the dock's Invoices badge reads (useDraftInvoiceCount).
-  useFinanceSummary(canMoney ? schoolId : null, year.data?.name)
+  const finance = useFinanceSummary(canMoney ? schoolId : null, year.data?.name)
   const fees = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: persona === 'admin' && canMoney })
   const staff = useStaffCantSignIn(schoolId, canStaff)
   const staffLoading = useIsFetching({ queryKey: staffSummaryKey(schoolId) }) > 0
@@ -106,8 +111,15 @@ function LeaderToday({ persona, schoolId }: { persona: 'admin' | 'principal'; sc
     staffCantSignIn: canStaff ? staff : null,
     examResults: exams.data ?? null,
   })
-  const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading
-  const needs = settled ? needsYouRows(persona, { classesNotMarked: classesLeft(attendance), staffCantSignIn: staff, examResults: exams.data?.count }) : null
+  const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading && !finance.isLoading
+  const needs = settled
+    ? needsYouRows(persona, {
+        classesNotMarked: classesLeft(attendance),
+        staffCantSignIn: staff,
+        overdueAccounts: canMoney ? finance.data?.accountsOver30 : null,
+        examResults: exams.data?.count,
+      })
+    : null
   // The row waits for each card's first answer, not for a refetch of one it already has.
   const deckSettled = attendance.state !== 'loading' && !fees.isLoading && !(staffLoading && staff === undefined) && !exams.isLoading
   return <TodayBody cards={cards} settled={deckSettled} needs={needs} abilities={abilities} />
@@ -137,7 +149,9 @@ function TeacherTodayCards({ schoolId }: { schoolId: string }) {
   const attendance = useSectionAttendanceItems(schoolId, yearId)
   // The same overview and classroom reads, for each classroom's register flag.
   const detail = useTodayAttendanceDetail(schoolId, yearId)
-  const mode = useAttendanceMode()
+  // The overview's own mode when it sends one; else the school's setting or its archetype's default.
+  const inferredMode = useAttendanceMode()
+  const mode = effectiveAttendanceMode(detail.effectiveMode, inferredMode)
   const today = useTodayAttendance(schoolId, yearId)
   // The bell schedule with the first wave, not after the sections: one small read, cached.
   const periods = useClassPeriods(schoolId)
@@ -226,13 +240,17 @@ function AccountantTodayCards({ schoolId }: { schoolId: string }) {
   const drafts = useDraftInvoiceCount(schoolId, true)
 
   const paid = summary.data ? summary.data.completed.count + summary.data.partiallyRefunded.count : 0
-  const aging = finance.data ? overdueInvoices(finance.data.aging) : null
   const cards = todayDeck('accountant', {
     takePayment: summary.isLoading ? { state: 'loading' } : summary.data ? { state: 'ready', payments: paid } : { state: 'unavailable' },
-    collectedToday: summary.data ? { amount: summary.data.netCollected, payments: paid } : null,
-    overdue: finance.data && aging ? { amount: finance.data.year.overdue, ...aging } : null,
+    collectedToday: summary.data
+      ? { amount: summary.data.netCollected, payments: paid, split: cashBankSplit(finance.data?.cashToday, today, summary.data.netCollected) }
+      : null,
+    overdue: finance.data
+      ? { amount: finance.data.year.overdue, invoices: overdueInvoices(finance.data.aging), accountsOver30: finance.data.accountsOver30 ?? null }
+      : null,
+    dueThisWeek: dueWeekOf(finance.data?.dueNext7Days),
   })
-  const needs = finance.isLoading ? null : needsYouRows('accountant', { draftInvoices: drafts })
+  const needs = finance.isLoading ? null : needsYouRows('accountant', { overdueAccounts: finance.data?.accountsOver30, draftInvoices: drafts })
   const items: DayItem[] = (finance.data?.recentPayments ?? [])
     .filter((p) => p.status !== 'failed' && schoolDayOf(p.paidAt ?? p.createdAt, settings.timezone) === today)
     .slice(0, JUST_NOW)

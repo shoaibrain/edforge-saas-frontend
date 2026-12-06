@@ -8,7 +8,8 @@
  * Upright, by persona (§2 principle 6):
  * - Admin and principal (board A2): grade sections, not subject classrooms
  *   (C-2), "Not marked yet" first, then "Marked today · N classes"; each row
- *   with its class teacher, its students and "Not taken" or "Taken".
+ *   with its class teacher, its students and "Not taken" or "N present"
+ *   ("Taken" when the overview does not count who attended).
  * - Teacher (board A5): their own classes. "Today" in timetable order, each
  *   with what it still needs, then "Rest of the week" with its days.
  *
@@ -108,6 +109,8 @@ export function PhoneClassrooms() {
   const studentsLine = (count: number) => t('classrooms.phone.studentsCount', { count, value: n(count) })
   const notTakenPill = { tone: 'warning', label: t('phoneLists.classes.notTaken') } as const
   const takenPill = { tone: 'success', label: t('phoneLists.classes.taken') } as const
+  // "33 present" once the overview counts who attended (board A2); "Taken" from an older server.
+  const markedPill = (present: number | undefined) => (present !== undefined ? ({ tone: 'success', label: t('phoneLists.classes.present', { value: n(present) }) } as const) : takenPill)
 
   let body: ReactNode = null
   let countDraft: (draft: Readonly<FilterValue>) => number
@@ -122,7 +125,7 @@ export function PhoneClassrooms() {
         key={s.key}
         title={sectionName(s, t, n)}
         subtitle={[s.classTeacher ? t('phoneLists.classes.classTeacher', { name: s.classTeacher }) : '', studentsLine(s.students)].filter(Boolean).join(' · ')}
-        status={s.today === 'notTaken' ? notTakenPill : s.today === 'taken' ? takenPill : undefined}
+        status={s.today === 'notTaken' ? notTakenPill : s.today === 'taken' ? markedPill(s.present) : undefined}
         accessory="none"
         {...open(s.openId)}
       />
@@ -159,7 +162,7 @@ export function PhoneClassrooms() {
             <GroupedList header={t('phoneLists.classes.today')}>
               {today.map(({ row: r, start }) => {
                 // Its own classroom first; else its grade section's day, as the classroom page reads it.
-                const pill = sectionPill(classPill(r, start, now), sectionOf.get(r.id), isClassTeacher(r), start, now)
+                const pill = sectionPill(classPill(r, start, now), sectionOf.get(r.id), isClassTeacher(r), start, now, data.mode)
                 return (
                   <ListRow
                     key={r.id}

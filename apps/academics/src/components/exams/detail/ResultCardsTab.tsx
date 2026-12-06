@@ -121,7 +121,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
           value={stats ? (division ? (stats.avgPct === null ? '—' : `${stats.avgPct}%`) : (stats.avgGpa ?? '—')) : '—'}
           unit={division ? k('avgPctUnit') : k('avgGpaUnit')}
         />
-        <PulseSection tone="red" label={k('toCheck')} caption={exam.status === 'published' ? k('publishedOn', { date: formatSchoolDate(exam.updatedAt.slice(0, 10), 'medium', { calendar: ctx.calendar, language: ctx.lang }) }) : k('publishTogether', { count: stats?.total ?? 0 })}>
+        <PulseSection tone="red" label={k('toCheck')} caption={exam.status === 'published' ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt ?? exam.updatedAt, 'medium', { calendar: ctx.calendar, language: ctx.lang }) }) : k('publishTogether', { count: stats?.total ?? 0, value: formatNumber(stats?.total ?? 0) })}>
           {stats && (
             <span className="flex flex-wrap gap-2" role="group" aria-label={k('toCheck')}>
               {stats.withNg > 0 && <Flag tone="red" count={stats.withNg} label={division ? k('failedSubject') : k('withNg')} pressed={search.cardsChip === 'ng'} onClick={() => set({ cardsChip: search.cardsChip === 'ng' ? undefined : 'ng' })} />}
@@ -276,7 +276,7 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
           </button>
         </>
       }
-      footer={<span className="text-xs text-[rgb(var(--text-tertiary))]">{card.status === 'published' ? k('published', { date: card.publishedAt ? formatSchoolDate(card.publishedAt.slice(0, 10), 'medium', { calendar: ctx.calendar, language: ctx.lang }) : '' }) : k('withExam')}</span>}
+      footer={<span className="text-xs text-[rgb(var(--text-tertiary))]">{card.status === 'published' ? k('published', { date: card.publishedAt ? formatSchoolDate(card.publishedAt, 'medium', { calendar: ctx.calendar, language: ctx.lang }) : '' }) : k('withExam')}</span>}
     >
       {ngSubjects(card).map((c) => {
         const r = ngReason(c)

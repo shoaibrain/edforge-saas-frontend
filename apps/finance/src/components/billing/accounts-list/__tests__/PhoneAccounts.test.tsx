@@ -7,7 +7,9 @@
  * grade link read as a chip, and the filtered-empty state.
  *
  * Board F3 (#765): upright the root screen is titled Accounts, as the dock
- * names it; a balance stays in primary ink, since it is not all overdue.
+ * names it; a balance stays in primary ink, since it is not all overdue,
+ * until the server says which part is overdue (edforge#1612): then only
+ * that part is in danger ink, and the meta line counts open invoices.
  *
  * Today's "Find a student" arrives with `focus=search`: upright the search
  * field takes focus after the shell's own route focus, and the parameter is
@@ -122,6 +124,51 @@ describe('PhoneAccounts', () => {
     } finally {
       setPhone()
     }
+  })
+
+  it('upright, draws only the overdue part in danger ink and counts open invoices when the server sends them (edforge#1612)', () => {
+    const withAge = (a: ReturnType<typeof account>, overdueAmount: number, openInvoiceCount: number) => ({ ...a, overdueAmount, openInvoiceCount })
+    h.items = [
+      withAge(account('1', 'Student Alpha', 12500, '5'), 1800, 2),
+      withAge(account('2', 'Student Beta', 9600, '8'), 9600, 1),
+      withAge(account('3', 'Student Gamma', 4000, '3'), 0, 1),
+      // Previous dues only: no open invoice, nothing overdue.
+      withAge(account('4', 'Student Delta', 700), 0, 0),
+    ]
+    const { unmount } = render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    const row = (name: string) => screen.getByText(name).closest('a') as HTMLElement
+    // Partly overdue: the balance stays neutral, the overdue part beneath it in danger ink.
+    expect(within(row('Student Alpha')).getByText('NPR 12,500').className).not.toMatch(/danger/)
+    expect(within(row('Student Alpha')).getByText('NPR 1,800 overdue').className).toMatch(/danger/)
+    expect(within(row('Student Alpha')).getByText('Grade 5 · 2 invoices')).toBeTruthy()
+    // All overdue: the balance itself in danger ink, as board F3 draws it, and read out as overdue.
+    expect(within(row('Student Beta')).getByText('NPR 9,600').className).toMatch(/danger/)
+    expect(row('Student Beta').textContent).toContain('NPR 9,600 overdue')
+    expect(within(row('Student Beta')).getByText('Grade 8 · 1 invoice')).toBeTruthy()
+    // Nothing overdue: neutral, as today.
+    expect(within(row('Student Gamma')).getByText('NPR 4,000').className).not.toMatch(/danger/)
+    expect(row('Student Gamma').textContent).not.toContain('overdue')
+    expect(row('Student Delta').textContent).not.toMatch(/invoice|overdue/)
+    unmount()
+
+    // On its side a row is as before.
+    setLandscapePhone()
+    try {
+      render(<PhoneAccounts schoolId="s-1" search={{}} />)
+      expect(within(row('Student Beta')).getByText('NPR 9,600').className).not.toMatch(/danger/)
+      expect(row('Student Alpha').textContent).not.toMatch(/invoice|overdue/)
+    } finally {
+      setPhone()
+    }
+  })
+
+  it('upright, keeps a row as before when the server sends no overdue part or invoice count', () => {
+    h.items = [account('1', 'Student Alpha', 12500, '5')]
+    render(<PhoneAccounts schoolId="s-1" search={{}} />)
+    const row = screen.getByText('Student Alpha').closest('a') as HTMLElement
+    expect(within(row).getByText('NPR 12,500').className).not.toMatch(/danger/)
+    expect(within(row).getByText('Grade 5')).toBeTruthy()
+    expect(row.textContent).not.toMatch(/invoice|overdue/)
   })
 
   it('searches the server from two letters', () => {

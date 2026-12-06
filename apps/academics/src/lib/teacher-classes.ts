@@ -13,6 +13,7 @@
  * each in roll order; "Absent today" once the class's marks for today say so.
  */
 import { minutesOf } from '@edforge/date-utils'
+import type { AttendanceMode } from './grade-sections'
 
 export interface PeriodLike {
   periodId: string
@@ -85,7 +86,9 @@ export function classPill(row: TeacherClassLike, start: string | null, now: numb
  * none, while the classroom page still says "Not taken". So: "Taken" once
  * any classroom of the section has marks; "Not taken" for the section's
  * class teacher, whose register it is, once the class has started with the
- * section still unmarked. Nothing while the day is not known.
+ * section still unmarked. Nothing while the day is not known. Under
+ * `per_section_granular` (the overview's `effectiveMode`) every classroom
+ * keeps its own register, so the section never stands in for it.
  */
 export function sectionPill(
   own: ClassPill,
@@ -93,8 +96,9 @@ export function sectionPill(
   classTeacher: boolean,
   start: string | null,
   now: number,
+  mode?: AttendanceMode,
 ): ClassPill {
-  if (own !== null || !section || section.recorded === null) return own
+  if (own !== null || !section || section.recorded === null || mode === 'per_section_granular') return own
   if (section.recorded > 0) return 'taken'
   return classTeacher && (start === null || minutesOf(start) <= now) ? 'notTaken' : null
 }

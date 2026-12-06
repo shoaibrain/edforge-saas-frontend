@@ -12,7 +12,9 @@
  * is what Today counts: the server's `expected` when the overview gives it,
  * whatever the saved timetable says (a classroom with no saved days can be
  * due); the timetable only when it does not. A day the calendar says the
- * school is closed has nothing due.
+ * school is closed has nothing due. The policy behind `expected` is the
+ * overview's `effectiveMode`, when it names one: it decides how a grade
+ * section's classrooms add up to its day (`gradeSections`).
  */
 import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -30,7 +32,7 @@ import { getOwnStaffId } from '../../../services/staff.service'
 import { timetableDays, whenItMeets } from '../../../lib/phone-list-filters'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
-import { gradeSections, type ClassroomRow, type GradeSection } from '../../../lib/grade-sections'
+import { gradeSections, type AttendanceMode, type ClassroomRow, type GradeSection, type GradeTally } from '../../../lib/grade-sections'
 import type { Meeting } from '../../../lib/teacher-classes'
 import type { SectionWave1 } from '../../../types/wave1'
 import { englishText, useAcademicsI18n } from '../../../lib/i18n'
@@ -59,8 +61,10 @@ export interface PhoneClasses {
   dayKnown: boolean
   /** The calendar does not say the school is closed today. */
   schoolDay: boolean
-  /** The day's summary by grade (present, absent), when known. */
-  byGrade: Record<string, { total: number; present: number; absent: number; rate: number }> | undefined
+  /** The attendance policy the day's overview names; undefined while unknown or on an older server. */
+  mode?: AttendanceMode
+  /** The day's summary by grade (present, absent, and how many are marked when the server counts it), when known. */
+  byGrade: Record<string, GradeTally> | undefined
   staffId: string | null
   /** The person's staff record is still being looked up. */
   staffLoading: boolean
@@ -95,6 +99,7 @@ export function usePhoneClasses(): PhoneClasses {
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
   const day = overview.data && !overview.data.sectionCompletion?.unavailable ? overview.data : undefined
   const schoolDay = day?.isInstructionalDay !== false
+  const mode = day?.effectiveMode
 
   const rows = useMemo<PhoneClassRow[]>(() => {
     const byCourse = new Map(courses.courses.map((c) => [c.courseId, c]))
@@ -120,6 +125,7 @@ export function usePhoneClasses(): PhoneClasses {
           teacherId,
           students: s.currentEnrollment ?? 0,
           recorded: marks ? mark?.recordedCount ?? 0 : null,
+          ...(mark?.presentCount !== undefined && { present: mark.presentCount }),
           meetsToday,
           due: schoolDay && (mark?.expected ?? when.meetsToday),
           meetsLater: when.meetsLater,
@@ -143,8 +149,8 @@ export function usePhoneClasses(): PhoneClasses {
   }, [t, i18n])
   const sections = useMemo(() => {
     const rank = new Map(grades.map((g, i) => [g, i]))
-    return gradeSections(rows, (g) => rank.get(g) ?? Number.MAX_SAFE_INTEGER, gradeNames)
-  }, [rows, grades, gradeNames])
+    return gradeSections(rows, (g) => rank.get(g) ?? Number.MAX_SAFE_INTEGER, gradeNames, mode)
+  }, [rows, grades, gradeNames, mode])
 
   return {
     schoolId,
@@ -157,6 +163,7 @@ export function usePhoneClasses(): PhoneClasses {
     grades,
     dayKnown: !!day,
     schoolDay,
+    mode,
     byGrade: day?.todaySummary?.byGradeLevel,
     staffId,
     staffLoading: own.isLoading,

@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { bsToGregorian, getBsMonthName, gregorianToBs } from '@aibrains/shared-types'
 
+// The English fallback (defaultValue) with its values filled in, so messages read as the user sees them.
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      typeof o?.defaultValue === 'string' ? o.defaultValue.replace(/{{(\w+)}}/g, (_, n: string) => String(o[n] ?? '')) : k,
+    i18n: { language: 'en' },
+  }),
 }))
 
 import { BsDatePicker, DateInput } from '../BsDatePicker'
@@ -38,14 +43,151 @@ describe('BsDatePicker', () => {
   })
 })
 
+describe('BsDatePicker AD hint (#752 CAL-7)', () => {
+  it('names the AD months a BS month spans: Chaitra 2083 is Mar – Apr 2027', () => {
+    render(<BsDatePicker onChange={vi.fn()} today="2027-04-13" />)
+    expect(screen.getByText('Mar – Apr 2027')).toBeTruthy()
+    expect(screen.queryByText(/~2026/)).toBeNull()
+    cleanup()
+    render(<BsDatePicker onChange={vi.fn()} today="2026-12-20" />)
+    expect(screen.getByText('Dec 2026 – Jan 2027')).toBeTruthy()
+  })
+})
+
 describe('DateInput on Bikram Sambat', () => {
   it('shows the picked day first, then the month and year', () => {
     render(<DateInput value="2026-11-24" onChange={vi.fn()} calendarSystem="bikram_sambat" label="From" />)
-    expect(screen.getByText('9 Mangsir 2083')).toBeTruthy()
+    expect(screen.getByText('8 Mangsir 2083')).toBeTruthy()
   })
 
   it('names a compact field with the day-first date', () => {
     render(<DateInput value="2026-11-24" onChange={vi.fn()} calendarSystem="bikram_sambat" label="From" compact />)
-    expect(screen.getByRole('button', { name: 'From: 9 Mangsir 2083' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'From: 8 Mangsir 2083' })).toBeTruthy()
+  })
+})
+
+describe('BsDatePicker: typed date, year and month jumps, defaultYear (CAL-10)', () => {
+  const typed = () => screen.getByLabelText('Type the date (BS)') as HTMLInputElement
+  const type = (text: string) => {
+    fireEvent.change(typed(), { target: { value: text } })
+    fireEvent.keyDown(typed(), { key: 'Enter' })
+  }
+  const mangsir = getBsMonthName(8, 'en')
+
+  it('takes a typed YYYY/MM/DD in BS and emits the Gregorian day', () => {
+    const onChange = vi.fn()
+    render(<BsDatePicker onChange={onChange} today={today} />)
+    type('2083/08/15')
+    expect(onChange).toHaveBeenCalledWith(bsToGregorian(2083, 8, 15))
+  })
+
+  it('reads Nepali digits and other separators', () => {
+    const onChange = vi.fn()
+    render(<BsDatePicker onChange={onChange} today={today} />)
+    type('२०८३/०८/१५')
+    expect(onChange).toHaveBeenLastCalledWith(bsToGregorian(2083, 8, 15))
+    type('2070-1-5')
+    expect(onChange).toHaveBeenLastCalledWith(bsToGregorian(2070, 1, 5))
+  })
+
+  it('refuses a day past the real end of the BS month, and says why', () => {
+    const onChange = vi.fn()
+    render(<BsDatePicker onChange={onChange} today={today} />)
+    type('2083/08/30')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe(`${mangsir} 2083 has 29 days.`)
+    expect(typed().getAttribute('aria-invalid')).toBe('true')
+    expect(typed().getAttribute('aria-describedby')).toContain(screen.getByRole('alert').id)
+  })
+
+  it('explains the shape, an unsupported year, a bad month and a date past maxDate', () => {
+    const onChange = vi.fn()
+    render(<BsDatePicker onChange={onChange} today={today} maxDate={today} />)
+    type('15 Mangsir')
+    expect(screen.getByRole('alert').textContent).toMatch(/^Type the date as YYYY\/MM\/DD in BS/)
+    type('1990/01/01')
+    expect(screen.getByRole('alert').textContent).toBe('The year must be between 2000 and 2090 BS.')
+    type('2080/13/01')
+    expect(screen.getByRole('alert').textContent).toBe('The month must be 01 to 12.')
+    type('2083/12/01')
+    expect(screen.getByRole('alert').textContent).toBe(`Pick a date on or before ${bsToday.day} ${getBsMonthName(bsToday.month, 'en')} ${bsToday.year}.`)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('Enter in the typed field never submits the surrounding form', () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <BsDatePicker onChange={vi.fn()} today={today} />
+      </form>,
+    )
+    type('2083/08/15')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('opens on defaultYear (in today\'s month) when there is no value', () => {
+    render(<BsDatePicker onChange={vi.fn()} today={today} defaultYear={bsToday.year - 10} />)
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(
+      `Bikram Sambat calendar: ${getBsMonthName(bsToday.month, 'en')} ${bsToday.year - 10}`,
+    )
+    expect((screen.getByRole('combobox', { name: 'Year' }) as HTMLSelectElement).value).toBe(String(bsToday.year - 10))
+  })
+
+  it('a value wins over defaultYear', () => {
+    render(<BsDatePicker value="2026-11-24" onChange={vi.fn()} today={today} defaultYear={2050} />)
+    const bs = gregorianToBs('2026-11-24')
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(`Bikram Sambat calendar: ${getBsMonthName(bs.month, 'en')} ${bs.year}`)
+    expect(typed().value).toBe(`${bs.year}/${String(bs.month).padStart(2, '0')}/${String(bs.day).padStart(2, '0')}`)
+  })
+
+  it('jumps by the Year and Month selects, then a day is one click', () => {
+    const onChange = vi.fn()
+    render(<BsDatePicker onChange={onChange} today={today} maxDate={today} />)
+    const year = screen.getByRole('combobox', { name: 'Year' }) as HTMLSelectElement
+    // Years run newest first and stop at maxDate's year.
+    expect(within(year).getAllByRole('option')[0]!.textContent).toBe(`${bsToday.year} BS`)
+    fireEvent.change(year, { target: { value: '2073' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Month' }), { target: { value: '3' } })
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(`Bikram Sambat calendar: ${getBsMonthName(3, 'en')} 2073`)
+    fireEvent.click(screen.getByRole('button', { name: `5 ${getBsMonthName(3, 'en')} 2073` }))
+    expect(onChange).toHaveBeenCalledWith(bsToGregorian(2073, 3, 5))
+  })
+})
+
+describe('DateInput on Bikram Sambat: defaultYear (CAL-10)', () => {
+  it('opens the picker on defaultYear when empty, and a typed date fills the field', () => {
+    const onChange = vi.fn()
+    render(<DateInput onChange={onChange} calendarSystem="bikram_sambat" today={today} max={today} defaultYear={bsToday.year - 30} />)
+    fireEvent.click(screen.getByRole('button', { name: /Select date \(BS\)/ }))
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(
+      `Bikram Sambat calendar: ${getBsMonthName(bsToday.month, 'en')} ${bsToday.year - 30}`,
+    )
+    const field = screen.getByLabelText('Type the date (BS)')
+    fireEvent.change(field, { target: { value: '2053/04/12' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(bsToGregorian(2053, 4, 12))
+    // Picking closes the calendar.
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('closes on Enter when the typed date, in Nepali digits, is the one already picked (#779 QA F1)', () => {
+    const value = bsToGregorian(2053, 4, 12)
+    const onChange = vi.fn()
+    render(<DateInput value={value} onChange={onChange} calendarSystem="bikram_sambat" today={today} max={today} />)
+    fireEvent.click(screen.getByRole('button', { name: /2053/ }))
+    const field = screen.getByLabelText('Type the date (BS)')
+    fireEvent.change(field, { target: { value: '२०५३/०४/१२' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(value)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('selects the shown date when the typed field gets focus, so typing replaces it (#779 re-test R12)', () => {
+    const value = bsToGregorian(2070, 5, 12)
+    render(<BsDatePicker value={value} onChange={vi.fn()} today={today} autoFocusTyped />)
+    const field = screen.getByLabelText('Type the date (BS)') as HTMLInputElement
+    expect(document.activeElement).toBe(field)
+    expect(field.value).toBe('2070/05/12')
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
   })
 })

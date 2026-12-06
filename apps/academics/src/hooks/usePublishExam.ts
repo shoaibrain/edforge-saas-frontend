@@ -8,6 +8,13 @@
  * many families can already see their cards; running again skips published
  * cards. Never for a Final: publishing a Final card enrols the student in
  * next year, so a half-run loop would promote half a class (B3, D15).
+ *
+ * EXM-2: before any card is published, cards missing the class teacher's
+ * remark or conduct are counted; if there are any the run stops and returns
+ * the count so the caller can ask "Publish anyway?" (published cards can't
+ * change). The server's own 409 EXAM_PUBLISH_INCOMPLETE_REMARKS on the exam
+ * step is read the same way. Running again with `acknowledgeIncompleteRemarks`
+ * publishes and sends the acknowledgement.
  */
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,6 +22,7 @@ import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-ty
 import { readApiError } from '@edforge/api-client/errors'
 import { getResultCard, getResultCards, publishResultCard, transitionExamStatus } from '../services/academics.service'
 import { mapLimit, readAllPages } from '../lib/exams/paging'
+import { missingRemarks, transitionRefusal } from '../lib/exams/transition-guards'
 import { examKeys } from './useExams'
 import { resultCardKeys } from './useResultCards'
 
@@ -25,6 +33,20 @@ export interface PublishState {
   /** Set when a run stopped part-way. */
   failed: boolean
   finished: boolean
+  /** EXM-2: cards with no remark or conduct, when the run stopped to ask. */
+  missingRemarks: number | null
+}
+
+export interface PublishOptions {
+  acknowledgeIncompleteRemarks?: boolean
+}
+
+export interface PublishResult {
+  ok: boolean
+  done: number
+  total: number
+  /** Set when the run stopped before publishing to ask about cards missing a remark or conduct. */
+  missingRemarks?: number
 }
 
 export type PublishRefusal = 'final' | 'notReady'
@@ -39,22 +61,26 @@ export interface PublishDeps {
   readCards: (examId: string, schoolId: string) => Promise<ResultCardResponseDto[]>
   readCard: (card: ResultCardResponseDto) => Promise<ResultCardResponseDto>
   publishCard: (card: ResultCardResponseDto) => Promise<unknown>
-  publishExam: (examId: string, schoolId: string) => Promise<unknown>
+  publishExam: (examId: string, schoolId: string, opts?: PublishOptions) => Promise<unknown>
 }
 
 export const defaultPublishDeps: PublishDeps = {
   readCards: async (examId, schoolId) => (await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 100)).items,
   readCard: (card) => getResultCard(card.cardId, card.enrollmentId),
   publishCard: (card) => publishResultCard(card.cardId, card.enrollmentId),
-  publishExam: (examId, schoolId) => transitionExamStatus(examId, schoolId, 'published'),
+  publishExam: (examId, schoolId, opts) => transitionExamStatus(examId, schoolId, 'published', undefined, { acknowledgeIncompleteRemarks: opts?.acknowledgeIncompleteRemarks }),
 }
 
 /** The loop itself, testable without React. Returns whether the exam ended Published. */
-export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onProgress: (done: number, total: number) => void): Promise<{ ok: boolean; done: number; total: number }> {
+export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onProgress: (done: number, total: number) => void, opts: PublishOptions = {}): Promise<PublishResult> {
   if (publishRefusal(exam)) return { ok: false, done: 0, total: 0 }
   const cards = await deps.readCards(exam.examId, exam.schoolId)
   const total = cards.length
   let done = cards.filter((c) => c.status === 'published').length
+  if (!opts.acknowledgeIncompleteRemarks) {
+    const missing = missingRemarks(cards)
+    if (missing > 0) return { ok: false, done, total, missingRemarks: missing }
+  }
   onProgress(done, total)
   let failed = false
   await mapLimit(
@@ -74,28 +100,37 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
     },
   )
   if (failed || done < total) return { ok: false, done, total }
-  await deps.publishExam(exam.examId, exam.schoolId)
+  try {
+    await deps.publishExam(exam.examId, exam.schoolId, opts.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : undefined)
+  } catch (error) {
+    const refusal = transitionRefusal(error)
+    if (refusal?.kind === 'incompleteRemarks' && !opts.acknowledgeIncompleteRemarks) return { ok: false, done, total, missingRemarks: refusal.missing ?? missingRemarks(cards) }
+    throw error
+  }
   return { ok: true, done, total }
 }
 
+const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null }
+
 export function usePublishExam(exam: ExamResponseDto | undefined, deps: PublishDeps = defaultPublishDeps) {
   const queryClient = useQueryClient()
-  const [state, setState] = useState<PublishState>({ running: false, done: 0, total: 0, failed: false, finished: false })
-  const run = useCallback(async () => {
-    if (!exam) return false
-    setState((s) => ({ ...s, running: true, failed: false }))
+  const [state, setState] = useState<PublishState>(IDLE)
+  const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {
+    if (!exam) return { ok: false, done: 0, total: 0 }
+    setState((s) => ({ ...s, running: true, failed: false, missingRemarks: null }))
     try {
-      const r = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })))
-      setState({ running: false, done: r.done, total: r.total, failed: !r.ok, finished: r.ok })
-      return r.ok
+      const r = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
+      const asking = r.missingRemarks !== undefined
+      setState({ running: false, done: r.done, total: r.total, failed: !r.ok && !asking, finished: r.ok, missingRemarks: asking ? (r.missingRemarks ?? 0) : null })
+      return r
     } catch {
       setState((s) => ({ ...s, running: false, failed: true }))
-      return false
+      return { ok: false, done: 0, total: 0 }
     } finally {
       await queryClient.invalidateQueries({ queryKey: examKeys.all })
       await queryClient.invalidateQueries({ queryKey: resultCardKeys.all })
     }
   }, [exam, deps, queryClient])
-  const reset = useCallback(() => setState({ running: false, done: 0, total: 0, failed: false, finished: false }), [])
+  const reset = useCallback(() => setState(IDLE), [])
   return { ...state, run, reset }
 }

@@ -56,6 +56,8 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
   const next = exams.filter((e) => e.status === 'scheduled' && e.startDate >= ctx.today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
   const ts = view.termSection
   const termName = view.term?.name ?? k('allYear')
+  // 'live' is In progress at or past the end date: "ends today" only when that is true of every one.
+  const liveOverdue = exams.some((e) => view.flags.live.includes(e.examId) && e.endDate < ctx.today)
   const totalFlags = view.flags.live.length + view.flags.failed.length + view.flags.ready.length + view.flags.empty.length
 
   return (
@@ -138,7 +140,7 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
       <PulseSection tone="red" label={k('flags.label')} caption={loading ? k('counting') : totalFlags > 0 ? k('flags.hint') : k('flags.none')}>
         {totalFlags > 0 && (
           <span className="flex flex-wrap gap-2" role="group" aria-label={k('flags.label')}>
-            {view.flags.live.length > 0 && <Flag tone="orange" count={view.flags.live.length} label={k('flags.live', { count: view.flags.live.length })} pressed={flag === 'live'} onClick={() => onFlag('live')} />}
+            {view.flags.live.length > 0 && <Flag tone="orange" count={view.flags.live.length} label={k(liveOverdue ? 'flags.liveOverdue' : 'flags.live', { count: view.flags.live.length })} pressed={flag === 'live'} onClick={() => onFlag('live')} />}
             {view.flags.failed.length > 0 && <Flag tone="red" count={view.flags.failed.length} label={k('flags.failed')} pressed={flag === 'failed'} onClick={() => onFlag('failed')} />}
             {view.flags.ready.length > 0 && (
               <Flag tone="violet" count={view.flags.readyCards} label={view.flags.readyCapped ? k('flags.readyCapped') : k('flags.ready', { count: view.flags.readyCards })} pressed={flag === 'ready'} onClick={() => onFlag('ready')} />

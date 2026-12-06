@@ -29,6 +29,7 @@ import {
   type AttendanceStatus,
 } from '../services/academics.service'
 import { attendanceKeys } from './useAttendance'
+import { sectionsSummaryKeys } from './sectionsSummaryKeys'
 import { summarizeByBucket } from '../components/attendance/attendanceStatus'
 
 /** A closed classroom refuses every attendance write (409 SECTION_CLOSED), whatever the flag here. */
@@ -92,6 +93,8 @@ export function useRecordSectionAttendance() {
       queryClient.invalidateQueries({
         queryKey: attendanceKeys.all,
       })
+      // The Classrooms list reads the day's attendance from the sections summary (NET-1).
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
       toast.success('Attendance recorded')
     },
     onError: (error) => {
@@ -118,6 +121,8 @@ export function useRecordBulkSectionAttendance() {
       queryClient.invalidateQueries({
         queryKey: attendanceKeys.all,
       })
+      // The Classrooms list reads the day's attendance from the sections summary (NET-1).
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
       // F2.T2 — surface the present/absent/excused breakdown the teacher just saved
       // (Story 1: "✓ recorded for 70 students (68 present, 2 absent, 1 excused)").
       // Tardy is attending, but a teacher who just marked someone tardy expects to see it named.
@@ -170,6 +175,8 @@ export function useUpdateSectionAttendance() {
       queryClient.invalidateQueries({
         queryKey: attendanceKeys.all,
       })
+      // The Classrooms list reads the day's attendance from the sections summary (NET-1).
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
       toast.success('Attendance updated')
     },
     onError: (error, variables) => {
@@ -225,6 +232,7 @@ export function useClearSectionAttendance() {
     onSettled: (_, __, v) => {
       queryClient.invalidateQueries({ queryKey: sectionAttendanceKeys.records(v.sectionId, v.schoolId, v.date) })
       queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
     },
   })
 }

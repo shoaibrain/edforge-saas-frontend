@@ -236,14 +236,23 @@
         "action": "Find a student"
       },
       "collected": {
+        "split": "Cash {{cash}} · bank {{bank}}",
         "action": "See payments"
       },
       "overdue": {
         "label": "Overdue",
         "invoices_one": "{{n}} invoice",
         "invoices_other": "{{n}} invoices",
-        "over30": "{{invoices}}, {{n}} more than 30 days",
-        "action": "See accounts"
+        "action": "See accounts",
+        "over30_one": "{{invoices}} · {{n}} account more than 30 days",
+        "over30_other": "{{invoices}} · {{n}} accounts more than 30 days"
+      },
+      "dueWeek": {
+        "label": "Due this week",
+        "accounts_one": "From {{n}} account",
+        "accounts_other": "From {{n}} accounts",
+        "detail": "{{accounts}} · {{invoices}}",
+        "action": "See invoices"
       }
     },
     "needs": {
@@ -257,7 +266,9 @@
       "examResults_one": "{{n}} exam result ready to publish",
       "examResults_other": "{{n}} exam results ready to publish",
       "draftInvoices_one": "{{n}} invoice not issued yet",
-      "draftInvoices_other": "{{n}} invoices not issued yet"
+      "draftInvoices_other": "{{n}} invoices not issued yet",
+      "overdueAccounts_one": "{{n}} account more than 30 days overdue",
+      "overdueAccounts_other": "{{n}} accounts more than 30 days overdue"
     },
     "day": {
       "title": "Your day",

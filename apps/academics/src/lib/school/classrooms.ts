@@ -7,7 +7,7 @@
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 import type { ClassroomToday } from './attendance'
-import type { ClassroomMarks } from './marks'
+import { hasMarks, type ClassroomMarks } from './marks'
 import { seatState } from './seats'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -106,7 +106,8 @@ export function attentionScore(row: ClassroomRow): number {
   const seats = seatState(row.enrolled, row.max)
   if (seats === 'full') score += 2
   else if (seats === 'low') score += 1
-  if (row.marks && (row.marks.blanks > 0 || row.marks.zeroOnEverything.length > 0)) score += 1
+  const m = row.marks
+  if (m && (m.blanks > 0 || m.zeroOnEverything.length > 0 || (m.fromSummary && hasMarks(m) && (m.unmarked ?? 0) > 0))) score += 1
   return score
 }
 
@@ -214,7 +215,7 @@ export function marksTotals(rows: readonly ClassroomRow[]): MarksTotals {
   const live = rows.filter((r) => r.isActive)
   return {
     classrooms: live.length,
-    withMarks: live.filter((r) => (r.marks?.assessments ?? 0) > 0).length,
+    withMarks: live.filter((r) => !!r.marks && hasMarks(r.marks)).length,
     loading: live.some((r) => r.marks === null),
   }
 }
@@ -236,7 +237,7 @@ export type MarksTone = 'plain' | 'warn' | 'dim'
 export function marksText(row: Pick<ClassroomRow, 'marks' | 'prePrimary' | 'isActive'>, t: Translate): { text: string; tone: MarksTone } {
   const m = row.marks
   if (!m) return { text: row.isActive ? '…' : '—', tone: 'dim' }
-  if (m.assessments === 0) return { text: t('school.marks.none'), tone: 'dim' }
+  if (!hasMarks(m)) return { text: t('school.marks.none'), tone: 'dim' }
   const avg = m.classAverage === null ? null : `${Math.round(m.classAverage)}%`
   if (m.blanks > 0) return { text: avg ? t('school.marks.withBlanks', { avg, count: m.blanks }) : t('school.marks.blanksOnly', { count: m.blanks }), tone: 'warn' }
   if (row.prePrimary && avg) return { text: t('school.marks.notJudged', { avg }), tone: 'plain' }

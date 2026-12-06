@@ -51,9 +51,9 @@ export function OverviewToday() {
 
   const term = termContaining(ctx.terms, ctx.today)
   const first = user?.displayName || user?.name?.split(' ')[0] || ''
-  const weekday = formatSchoolDate(ctx.today, 'weekday', { calendar: ctx.calendar, language: ctx.lang })
-  const ad = ctx.bs ? formatSchoolDate(ctx.today, 'medium', { calendar: 'gregorian', language: ctx.lang }) : ''
-  const subtitle = [weekday, ad, term ? k('termWeek', { term: term.name, week: weekOfTerm(term, ctx.today) }) : ''].filter(Boolean).join(' · ')
+  // The same date line as Home: "Friday, 18 Mangsir 2083 · Dec 4" (#752 CAL-3).
+  const weekday = formatSchoolDate(ctx.today, 'weekday', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
+  const subtitle = [weekday, term ? k('termWeek', { term: term.name, week: weekOfTerm(term, ctx.today) }) : ''].filter(Boolean).join(' · ')
   const summary = data.overview.todayAttendanceSummary
   const feed = buildTodoFeed({
     today: ctx.today,

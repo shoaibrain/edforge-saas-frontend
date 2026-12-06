@@ -41,6 +41,6 @@ describe('useFamilies', () => {
   it('reads it as an Accountant', async () => {
     const { result } = renderAs('Accountant')
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families', expect.anything())
+    expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families', expect.anything(), { signal: expect.any(AbortSignal) })
   })
 })

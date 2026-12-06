@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import type { CalendarEventDescriptor } from '@aibrains/shared-types'
 import { Field, Input, Select } from '@edforge/ui'
-import { adToBS, BS_MONTH_NAMES_EN } from '@edforge/date-utils'
+import { bsMonthName, bsOf, schoolDayOf, useSchoolSettings } from '@edforge/date-utils'
 import { EVENT_TYPE_COLORS, OPERATOR_SELECTABLE_TYPES, INSTRUCTIONAL_TYPES } from '@/components/calendar/event-types'
 import { CURATED_OPTIONS_FOR_DROPDOWN, decodeCalendarEvent, encodeCuratedOption, getCuratedMeta } from '@/components/calendar/single-day-curated-options'
 import type { CuratedSingleDayKey, CalendarEventInput } from '@/components/calendar/single-day-curated-options'
@@ -56,6 +56,7 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
   isSaving: boolean
   calendarSystem?: 'gregorian' | 'bikram_sambat'
 }) {
+  const timeZone = useSchoolSettings()?.timezone
   const currentEvent = pickSpecificEvent(dateEntry)
   const currentEventType = pickSpecificEventType(dateEntry)
   const currentCuratedKey = decodeCalendarEvent(currentEvent)
@@ -84,16 +85,18 @@ export function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSy
     setIsInstructional(dateEntry?.isInstructionalDay ?? true)
   }, [dateEntry?.date])
 
-  const dateObj = dateEntry?.date ? new Date(dateEntry.date + 'T12:00:00') : null
-  const dateLabel = dateObj
-    ? dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+  // The entry's calendar day: a date-only value as is, a timestamp in the school's time zone,
+  // never the viewer's (#752 CAL-6, CAL-8). Formatted in UTC so it never moves a day.
+  const day = schoolDayOf(dateEntry?.date, timeZone)
+  const dateLabel = day
+    ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
     : ''
 
   // BS date for Nepal schools
   let bsDateLabel = ''
-  if (calendarSystem === 'bikram_sambat' && dateObj) {
-    const bs = adToBS(dateObj)
-    if (bs) bsDateLabel = `${bs.day} ${BS_MONTH_NAMES_EN[bs.month - 1] || ''} ${bs.year} BS`
+  if (calendarSystem === 'bikram_sambat' && day) {
+    const bs = bsOf(day)
+    if (bs) bsDateLabel = `${bs.day} ${bsMonthName(bs.month, 'en')} ${bs.year} BS`
   }
 
   const colorCfg = (EVENT_TYPE_COLORS as Record<string, { bg: string; dot: string; label: string }>)[effectiveEventType] || EVENT_TYPE_COLORS.other

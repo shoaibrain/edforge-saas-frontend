@@ -28,7 +28,8 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
   const term = termOf(exam, ctx.terms)
   const bs = schoolDateRangeParts(exam.startDate, exam.endDate, 'medium', { calendar: ctx.calendar, language: ctx.lang })
   const ad = schoolDateRangeParts(exam.startDate, exam.endDate, 'medium', { calendar: 'gregorian', language: ctx.lang })
-  const day = (d: string) => formatSchoolDate(d.slice(0, 10), 'medium', { calendar: ctx.calendar, language: ctx.lang })
+  // A timestamp is read in the school's zone: its UTC day can be the day before.
+  const day = (d: string) => formatSchoolDate(d, 'medium', { calendar: ctx.calendar, language: ctx.lang })
   const gradeLine = (exam.gradeLevels ?? []).map((g) => k('inGrade', { count: data.byGrade?.[g] ?? 0, grade: ctx.gradeLabel(g) })).join(' · ')
   const scheme = ctx.scheme === 'division' ? k('schemeDivision') : k('schemeLetter')
   const marking = exam.status !== 'draft' && exam.status !== 'scheduled'
@@ -51,8 +52,8 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
           tone="teal"
           label={k('marked')}
           value={!marking ? '—' : data.pct === null ? '—' : `${formatNumber(data.pct)}%`}
-          unit={!marking ? k('markedLater') : data.expected === null ? k('markedCount', { count: data.marked }) : k('markedOf', { marked: formatNumber(data.marked), expected: formatNumber(data.expected) })}
-          caption={data.students !== null ? k('markedLine', { papers: data.papers.length, students: formatNumber(data.students) }) : undefined}
+          unit={!marking ? k('markedLater') : data.expected === null ? k('markedCount', { count: data.marked }) : k('markedOf', { count: data.expected, marked: formatNumber(data.marked), expected: formatNumber(data.expected) })}
+          caption={data.students !== null ? k('markedLine', { papers: k('subjectsCount', { count: data.papers.length, value: formatNumber(data.papers.length) }), students: k('studentsCount', { count: data.students, value: formatNumber(data.students) }) }) : undefined}
         >
           {marking && data.expected !== null && <StackBar label={k('markedBar', { pct: data.pct ?? 0 })} parts={[{ value: data.marked, tone: 'done' }, { value: Math.max(0, data.expected - data.marked), tone: 'part' }]} />}
         </PulseSection>
@@ -118,7 +119,6 @@ export function ExamOverviewTab({ ctx, exam, data, cardCount, staffName, onOpenM
               <li>
                 <b className="font-semibold text-[rgb(var(--text-primary))]">{k('created')}</b> · {day(exam.createdAt)} · {staffName(exam.createdBy)}
               </li>
-              <li className="text-xs text-[rgb(var(--text-tertiary))]">{k('historyComing')}</li>
             </ul>
           </SectionCard>
         </div>

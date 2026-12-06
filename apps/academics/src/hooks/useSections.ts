@@ -5,7 +5,7 @@
  * Follows the same pattern as useCourses.ts.
  */
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { i18n } from '@edforge/i18n'
 import {
   useQuery,
@@ -24,6 +24,7 @@ import {
   updateSection,
   deleteSection,
   getSectionRoster,
+  getSectionsSummary,
   getStudentSections,
   enrollStudentInSection,
   removeStudentFromSection,
@@ -57,6 +58,8 @@ import {
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
+import type { SectionsSummaryQueryDto } from '@aibrains/shared-types'
+import { sectionsSummaryKeys } from './sectionsSummaryKeys'
 
 // ============================================================================
 // QUERY KEYS
@@ -72,6 +75,8 @@ export const sectionKeys = {
   roster: (id: string) => [...sectionKeys.rosters(), id] as const,
   eligible: (id: string) => [...sectionKeys.all, 'eligible', id] as const,
   forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
+  summaries: () => sectionsSummaryKeys.all,
+  summary: (query: SectionsSummaryQueryDto) => sectionsSummaryKeys.query(query),
 }
 
 // ============================================================================
@@ -122,9 +127,11 @@ export function useAllSchoolSections(
   schoolId: string,
   academicYearId: string | undefined,
 ): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean; retry: () => void } {
+  // The same read as the Classrooms list's (no isActive filter, D1 in #779 QA), so a page using
+  // both makes one request; inactive classrooms are dropped here.
   const query = useSections({
     schoolId,
-    filters: { academicYearId, isActive: true },
+    filters: { academicYearId },
     limit: 200,
     enabled: !!academicYearId,
   })
@@ -132,7 +139,8 @@ export function useAllSchoolSections(
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage, isError: query.isError, retry: () => void refetch() }
+  const sections = useMemo(() => flattenSectionPages(query.data).filter((s) => s.isActive !== false), [query.data])
+  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, retry: () => void refetch() }
 }
 
 /**
@@ -490,6 +498,22 @@ export function useRemoveStudent() {
 /**
  * Batch fetch rosters for multiple sections (for bulk rostering matrix)
  */
+/**
+ * NET-1 (#752): the school's classrooms with their student count, the day's
+ * attendance and the term's gradebook figures, in one read. The Classrooms
+ * list uses it in place of a roster, a gradebook and a day's records per
+ * classroom. Attendance writes invalidate it (`sectionsSummaryKeys.all`).
+ */
+export function useSectionsSummary(query: SectionsSummaryQueryDto, enabled = true) {
+  return useQuery({
+    queryKey: sectionKeys.summary(query),
+    queryFn: ({ signal }) => getSectionsSummary(query, signal),
+    enabled: enabled && !!query.schoolId,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
 export function useBulkSectionRosters(sectionIds: string[], schoolId: string) {
   return useQueries({
     queries: sectionIds.map(sectionId => ({

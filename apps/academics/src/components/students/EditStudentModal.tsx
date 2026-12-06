@@ -20,7 +20,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save, Wallet } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, DateInput } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, Select, DateInput, bsYearsBefore } from '@edforge/ui'
 import {
   useStudentAccounts,
   useSetOpeningBalance,
@@ -468,8 +468,24 @@ export function EditStudentModal({
 
         {/* DOB + Gender */}
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Date of Birth" required error={errors.dateOfBirth?.message}>
-            <Input type="date" {...register('dateOfBirth')} disabled={isSubmitting} />
+          <Field label="Date of Birth" required error={errors.dateOfBirth?.message} controlId="edit-student-dob">
+            <Controller
+              name="dateOfBirth"
+              control={control}
+              render={({ field }) => (
+                <DateInput
+                  id="edit-student-dob"
+                  value={field.value || undefined}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
+                  max={today}
+                  today={today}
+                  // CAL-10: a BS calendar opens about 10 years back, not on this month; a date can be typed.
+                  defaultYear={bsYearsBefore(today, 10)}
+                  calendarSystem={regional?.calendarSystem ?? 'bikram_sambat'}
+                />
+              )}
+            />
           </Field>
           <Controller
             name="gender"

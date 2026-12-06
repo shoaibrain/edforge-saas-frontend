@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CourseResponseDto, ExamCourseResponseDto, ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from './status'
 import { defaultTerm, examDateLines, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
@@ -50,6 +51,17 @@ describe('status', () => {
     expect(heroSentence(exam({ status: 'closed', resultGenerationStatus: 'failed' }), { today }).key).toBe('closedFailed')
     expect(heroSentence(exam({ status: 'closed', resultGenerationStatus: 'generated' }), { today, cardCount: 32 })).toEqual({ key: 'closedReady', values: { count: 32 } })
     expect(heroSentence(exam({ status: 'closed', resultGenerationStatus: 'pending' }), { today }).key).toBe('closedPending')
+  })
+
+  it('dates a published exam by its publish time, read in the school zone, never by the UTC day', () => {
+    // 22:11 UTC on 5 Dec 2026 is already 6 Dec (20 Mangsir 2083) in Kathmandu.
+    const today = '2026-12-14'
+    const at = '2026-12-05T22:11:00.000Z'
+    const s = heroSentence(exam({ status: 'published', publishedAt: at, updatedAt: '2026-12-07T09:00:00.000Z' } as Partial<ExamResponseDto>), { today })
+    expect(s).toEqual({ key: 'published', values: { date: at } })
+    expect(formatSchoolDate(s.values.date as string, 'medium', { calendar: 'bikram_sambat', timeZone: 'Asia/Kathmandu', language: 'en' })).toBe(formatSchoolDate('2026-12-06', 'medium', { calendar: 'bikram_sambat', language: 'en' }))
+    expect(formatSchoolDate(s.values.date as string, 'medium', { calendar: 'bikram_sambat', timeZone: 'Asia/Kathmandu', language: 'en' })).toMatch(/^20 Mangsir/)
+    expect(heroSentence(exam({ status: 'published', updatedAt: at }), { today }).values.date).toBe(at)
   })
 })
 

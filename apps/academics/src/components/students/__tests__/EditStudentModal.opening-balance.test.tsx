@@ -44,7 +44,8 @@ const student = {
 } as never
 
 const field = (name: string) => document.querySelector(`[name="${name}"]`) as HTMLInputElement
-const asOfInput = () => document.querySelector('input[type="date"][max]') as HTMLInputElement
+// The date of birth (CAL-10) is a dated field with a max too; the as-of is the other one.
+const asOfInput = () => document.querySelector('input[type="date"][max]:not(#edit-student-dob)') as HTMLInputElement
 const sent = () => h.setOB.mock.calls.map((c) => c[0])
 const refusal = (status: number, code: string, params?: Record<string, unknown>) =>
   Object.assign(new Error(code), { response: { status, data: { code, params } } })

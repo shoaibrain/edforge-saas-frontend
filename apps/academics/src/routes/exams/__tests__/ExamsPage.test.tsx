@@ -8,7 +8,7 @@ import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { examsApi, userAs, EXAMS } from './exams-fixtures'
+import { day, exam, examsApi, userAs, EXAMS } from './exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const navigate = vi.hoisted(() => vi.fn())
@@ -46,6 +46,13 @@ describe('Exams list (wave 4)', () => {
     expect(screen.getByRole('link', { name: /Create exam/ })).toHaveAttribute('href', '/academics/exams/new')
     expect(screen.getByRole('checkbox', { name: /Select all exams/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /ends today/ })).toBeInTheDocument()
+  })
+
+  it('does not say "ends today" for an exam whose end date has passed with marks open', async () => {
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', startDate: day(-10), endDate: day(-3) })], hasMore: false } : undefined)))
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(await screen.findByRole('button', { name: /still open after its end date/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ends today/ })).not.toBeInTheDocument()
   })
 
   it('refuses a Principal before B1 and never calls the list', async () => {

@@ -79,6 +79,28 @@ export function schoolToday(timeZone?: string | null, now: Date = new Date()): s
   return isoDateInTimeZone(timeZone ?? workspace()?.timezone, now)
 }
 
+export type PartOfDay = 'morning' | 'afternoon' | 'evening'
+
+/**
+ * The part of the school's day a greeting names, on the school's clock (the workspace zone by
+ * default), so Home and every module greet alike (#752 CAL-3): morning 05:00–11:59, afternoon
+ * 12:00–16:59, evening otherwise (late night is still "Good evening").
+ */
+export function schoolPartOfDay(timeZone?: string | null, now: Date = new Date()): PartOfDay {
+  let hour = now.getHours()
+  const zone = timeZone ?? workspace()?.timezone
+  if (zone) {
+    try {
+      hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone }).format(now)) % 24
+    } catch {
+      // An unknown zone name keeps the device's hour.
+    }
+  }
+  if (hour >= 5 && hour < 12) return 'morning'
+  if (hour >= 12 && hour < 17) return 'afternoon'
+  return 'evening'
+}
+
 /** A calendar day moved by whole days, without any time-zone arithmetic. */
 export function addIsoDays(day: string, days: number): string {
   const [y, m, d] = day.slice(0, 10).split('-').map(Number)
@@ -220,7 +242,7 @@ export function schoolDateParts(
   }
 }
 
-/** "Tuesday, 9 Mangsir 2083 · Nov 24" on Bikram Sambat with `secondary`, "Tuesday, November 24, 2026" otherwise. */
+/** "Tuesday, 8 Mangsir 2083 · Nov 24" on Bikram Sambat with `secondary`, "Tuesday, November 24, 2026" otherwise. */
 export function formatSchoolDate(
   value: string | Date | null | undefined,
   style: SchoolDateStyle = 'medium',

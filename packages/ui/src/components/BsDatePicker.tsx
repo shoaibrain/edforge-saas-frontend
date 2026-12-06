@@ -3,19 +3,26 @@
  *
  * Calendar grid displaying BS months/days. Always emits Gregorian ISO dates.
  * Accepts Gregorian ISO as value, displays in BS.
+ *
+ * CAL-10: a date can also be typed (YYYY/MM/DD in BS, Latin or Nepali
+ * digits, checked against the real month lengths), the year and month jump
+ * from two selects, and `defaultYear` sets the year the calendar opens on
+ * when there is no value (a birthday opens years back, not on this month).
  */
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect, useId } from 'react'
 import { Portal } from '@headlessui/react'
 import { useTranslation } from 'react-i18next'
 import {
   gregorianToBs,
   bsToGregorian,
   getBsMonthDays,
+  getBsSupportedRange,
   isBsYearSupported,
 } from '@aibrains/shared-types'
-import { bsMonthName, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
 import { focusRingInset } from '../utils'
+import { bsTypedText, parseBsTypedDate, type BsTypedDateError } from './bs-typed-date'
 
 interface BsDatePickerProps {
   value?: string  // Gregorian ISO date
@@ -24,41 +31,97 @@ interface BsDatePickerProps {
   maxDate?: string  // Gregorian ISO
   /** The day to open on when there is no value (e.g. the school's today); defaults to the device's day. */
   today?: string  // Gregorian ISO
+  /**
+   * The BS year the calendar opens on when there is no value (CAL-10), in
+   * today's month: e.g. about 10 years back for a student's date of birth,
+   * 30 for a staff member's. Ignored once there is a value.
+   */
+  defaultYear?: number
+  /** Put focus in the typed-date field on open, so a date can be typed straight away. */
+  autoFocusTyped?: boolean
   disabled?: boolean
   className?: string
 }
 
-export function BsDatePicker({ value, onChange, minDate, maxDate, today, disabled, className }: BsDatePickerProps) {
-  const { i18n } = useTranslation()
-  const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
+const SELECT_CLASS =
+  'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50'
 
-  // Convert current value to BS
-  const currentBs = useMemo(() => {
-    if (value) {
-      try { return gregorianToBs(value) } catch { /* fall through */ }
-    }
+function deviceToday(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+export function BsDatePicker({ value, onChange, minDate, maxDate, today, defaultYear, autoFocusTyped, disabled, className }: BsDatePickerProps) {
+  const { t, i18n } = useTranslation('common')
+  const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
+  const num = (n: number | string) => localDigits(n, bsLocale)
+  const tr = (key: string, fallback: string, options?: Record<string, unknown>) =>
+    t(`bsDatePicker.${key}`, { defaultValue: fallback, ...options })
+  const ids = useId()
+
+  // The value in BS, when there is one that converts.
+  const valueBs = useMemo(() => {
+    if (!value) return null
+    try { return gregorianToBs(value) } catch { return null }
+  }, [value])
+
+  const todayBs = useMemo(() => {
     if (today) {
       try { return gregorianToBs(today) } catch { /* fall through */ }
     }
-    const now = new Date()
-    const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    return gregorianToBs(iso)
-  }, [value, today])
+    return gregorianToBs(deviceToday())
+  }, [today])
+
+  // Where the calendar opens: the value, else `defaultYear` in today's month, else today.
+  const currentBs = useMemo(() => {
+    if (valueBs) return valueBs
+    if (defaultYear && isBsYearSupported(defaultYear)) return { year: defaultYear, month: todayBs.month, day: 0 }
+    return todayBs
+  }, [valueBs, defaultYear, todayBs])
 
   const [viewYear, setViewYear] = useState(currentBs.year)
   const [viewMonth, setViewMonth] = useState(currentBs.month)
+
+  // Years to jump to: the supported range, inside minDate…maxDate; newest first.
+  const years = useMemo(() => {
+    const range = getBsSupportedRange()
+    const yearOf = (iso: string | undefined, fallback: number) => {
+      if (!iso) return fallback
+      try { return gregorianToBs(iso).year } catch { return fallback }
+    }
+    const lo = Math.max(range.min, yearOf(minDate, range.min))
+    const hi = Math.min(range.max, yearOf(maxDate, range.max))
+    const list: number[] = []
+    for (let y = Math.max(hi, viewYear); y >= Math.min(lo, viewYear); y--) list.push(y)
+    return list
+  }, [minDate, maxDate, viewYear])
 
   const daysInMonth = useMemo(() => {
     try { return getBsMonthDays(viewYear, viewMonth) } catch { return 30 }
   }, [viewYear, viewMonth])
 
   // First day of BS month in Gregorian → get day of week
+  // Read in UTC: `new Date('2026-11-17').getDay()` is the day before west of UTC (#752 CAL-6).
   const firstDayOfWeek = useMemo(() => {
     try {
       const iso = bsToGregorian(viewYear, viewMonth, 1)
-      return new Date(iso).getDay() // 0=Sun
+      return new Date(`${iso}T00:00:00Z`).getUTCDay() // 0=Sun
     } catch { return 0 }
   }, [viewYear, viewMonth])
+
+  // The AD months the viewed BS month spans: Chaitra 2083 is "Mar – Apr 2027", not "~2026" (#752 CAL-7).
+  const adSpan = useMemo(() => {
+    try {
+      const first = bsToGregorian(viewYear, viewMonth, 1)
+      const last = bsToGregorian(viewYear, viewMonth, getBsMonthDays(viewYear, viewMonth))
+      const [fy, fm] = first.split('-').map(Number)
+      const [ly, lm] = last.split('-').map(Number)
+      const text = fy === ly
+        ? `${adMonthShort(fm, bsLocale)} – ${adMonthShort(lm, bsLocale)} ${fy}`
+        : `${adMonthShort(fm, bsLocale)} ${fy} – ${adMonthShort(lm, bsLocale)} ${ly}`
+      return localDigits(text, bsLocale)
+    } catch { return '' }
+  }, [viewYear, viewMonth, bsLocale])
 
   /** A day outside minDate…maxDate cannot be picked. */
   const isOutOfRange = useCallback((day: number) => {
@@ -95,9 +158,55 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
   }
 
   const isSelected = (day: number) =>
-    currentBs.year === viewYear && currentBs.month === viewMonth && currentBs.day === day
+    !!valueBs && valueBs.year === viewYear && valueBs.month === viewMonth && valueBs.day === day
 
   const dayNames = [0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, bsLocale, 'narrow'))
+
+  // ---- Typed entry (CAL-10) ----
+  const [typed, setTyped] = useState(() => (valueBs ? bsTypedText(valueBs) : ''))
+  const [typedError, setTypedError] = useState<BsTypedDateError | null>(null)
+  const typedRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (autoFocusTyped && !disabled) {
+      typedRef.current?.focus()
+      // The shown date is selected, so typing a new one replaces it instead of adding to it.
+      typedRef.current?.select()
+    }
+  }, [autoFocusTyped, disabled])
+
+  const example = num(bsTypedText(valueBs ?? (todayBs.day ? todayBs : { ...todayBs, day: 1 })))
+  const dateText = (iso: string) => {
+    try { const bs = gregorianToBs(iso); return `${num(bs.day)} ${bsMonthName(bs.month, bsLocale)} ${num(bs.year)}` } catch { return iso }
+  }
+  const errorText = (e: BsTypedDateError): string => {
+    switch (e.code) {
+      case 'format': return tr('errors.format', 'Type the date as YYYY/MM/DD in BS, e.g. {{example}}.', { example })
+      case 'year': return tr('errors.year', 'The year must be between {{min}} and {{max}} BS.', { min: num(e.min), max: num(e.max) })
+      case 'month': return tr('errors.month', 'The month must be 01 to 12.')
+      case 'day': return tr('errors.day', '{{month}} {{year}} has {{days}} days.', { month: bsMonthName(e.month, bsLocale), year: num(e.year), days: num(e.days) })
+      case 'after': return tr('errors.after', 'Pick a date on or before {{date}}.', { date: dateText(e.limit) })
+      case 'before': return tr('errors.before', 'Pick a date on or after {{date}}.', { date: dateText(e.limit) })
+    }
+  }
+
+  /**
+   * Read the typed text: a good date is picked (and shown); otherwise say why. Empty text does nothing.
+   * `confirm` (Enter) picks it even when it is the date already chosen, so a popup closes on it.
+   */
+  const commitTyped = (confirm = false): boolean => {
+    if (!typed.trim()) { setTypedError(null); return false }
+    const parsed = parseBsTypedDate(typed, { minDate, maxDate })
+    if (!parsed.ok) { setTypedError(parsed.error); return false }
+    setTypedError(null)
+    setViewYear(parsed.year)
+    setViewMonth(parsed.month)
+    if (confirm || parsed.iso !== value) onChange(parsed.iso)
+    return true
+  }
+
+  const typedId = `${ids}-typed`
+  const hintId = `${ids}-hint`
+  const errorId = `${ids}-error`
 
   return (
     <div
@@ -106,8 +215,47 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
       aria-modal="true"
       aria-label={`Bikram Sambat calendar: ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
     >
+      {/* Typed date (CAL-10) */}
+      <div className="mb-2">
+        <label htmlFor={typedId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1">
+          {tr('typedLabel', 'Type the date (BS)')}
+        </label>
+        <input
+          id={typedId}
+          ref={typedRef}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="YYYY/MM/DD"
+          value={typed}
+          disabled={disabled}
+          aria-invalid={typedError ? true : undefined}
+          aria-describedby={typedError ? `${errorId} ${hintId}` : hintId}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => { setTyped(e.target.value); if (typedError) setTypedError(null) }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            // Never submit the surrounding form from the picker.
+            e.preventDefault()
+            e.stopPropagation()
+            commitTyped(true)
+          }}
+          onBlur={() => { if (typed.trim() && (!valueBs || typed.trim() !== bsTypedText(valueBs))) commitTyped() }}
+          className={`w-full px-2.5 py-1.5 rounded-lg border bg-[rgb(var(--background-secondary))] text-sm font-mono tabular-nums text-[rgb(var(--text-primary))] ${typedError ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary))]'} ${focusRingInset}`}
+        />
+        <p id={hintId} className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">
+          {tr('typedHint', 'YYYY/MM/DD, e.g. {{example}}', { example })}
+        </p>
+        {typedError && (
+          <p id={errorId} role="alert" className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">
+            {errorText(typedError)}
+          </p>
+        )}
+      </div>
+
       {/* Year navigation */}
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex items-center justify-between gap-1 mb-1">
         <button
           type="button"
           onClick={() => navigateYear(-1)}
@@ -116,9 +264,17 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
         >
           &laquo;
         </button>
-        <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
-          {viewYear} BS
-        </span>
+        <select
+          aria-label={tr('year', 'Year')}
+          value={viewYear}
+          disabled={disabled}
+          onChange={(e) => setViewYear(Number(e.target.value))}
+          className={SELECT_CLASS}
+        >
+          {years.map((y) => (
+            <option key={y} value={y}>{num(y)} BS</option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={() => navigateYear(1)}
@@ -130,7 +286,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
       </div>
 
       {/* Month navigation */}
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between gap-1 mb-2">
         <button
           type="button"
           onClick={() => navigateMonth(-1)}
@@ -139,12 +295,20 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
-        <div className="text-center">
-          <div className="font-semibold text-sm text-[rgb(var(--text-primary))]">
-            {bsMonthName(viewMonth, bsLocale)}
-          </div>
+        <div className="flex flex-col items-center">
+          <select
+            aria-label={tr('month', 'Month')}
+            value={viewMonth}
+            disabled={disabled}
+            onChange={(e) => setViewMonth(Number(e.target.value))}
+            className={`${SELECT_CLASS} font-semibold text-sm`}
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>{bsMonthName(m, bsLocale)}</option>
+            ))}
+          </select>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
-            ~{viewYear - 57} AD
+            {adSpan}
           </div>
         </div>
         <button
@@ -237,9 +401,14 @@ interface DateInputProps {
   max?: string
   /** The day the BS picker opens on when there is no value (the school's today). */
   today?: string
+  /**
+   * The BS year the picker opens on when there is no value (CAL-10): about
+   * 10 years back for a student's date of birth, 30 for staff. BS only.
+   */
+  defaultYear?: number
 }
 
-export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today }: DateInputProps) {
+export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today, defaultYear }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -354,6 +523,10 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
                 onChange={(iso) => { onChange(iso); setShowPicker(false) }}
                 maxDate={max}
                 today={today}
+                defaultYear={defaultYear}
+                // With a keyboard and mouse, open straight into the typed field; on a
+                // touch screen that would raise the keyboard over the calendar.
+                autoFocusTyped={typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)')?.matches}
                 disabled={disabled}
               />
             </div>

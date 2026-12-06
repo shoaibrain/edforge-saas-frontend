@@ -18,4 +18,14 @@ describe('staffCantSignInFromSummary (#777 QA 2)', () => {
     expect(staffCantSignInFromSummary({ byAccessStatus: { none: 1 } })).toBeUndefined()
     expect(staffCantSignInFromSummary({ byEmploymentStatus: {}, byAccessStatus: { none: 0, invited: 0, active: 0, disabled: 0 } })).toBe(0)
   })
+  it("with the server's on-staff scope, exact whoever has left (#1612)", () => {
+    expect(staffCantSignInFromSummary({ byEmploymentStatus: { active: 19, terminated: 6 }, byAccessStatus: { none: 3, invited: 11, active: 5, disabled: 0 }, byAccessStatusScope: 'on_staff' })).toBe(14)
+    expect(staffCantSignInFromSummary({ byEmploymentStatus: { active: 18, on_leave: 1, suspended: 1 }, byAccessStatus: { none: 3, invited: 2, active: 14, disabled: 1 }, byAccessStatusScope: 'on_staff' })).toBe(6)
+    expect(staffCantSignInFromSummary({ byAccessStatus: { none: 1 }, byAccessStatusScope: 'on_staff' })).toBe(1)
+    expect(staffCantSignInFromSummary({ byAccessStatusScope: 'on_staff' })).toBeUndefined()
+  })
+
+  it('an unknown scope keeps the old rule', () => {
+    expect(staffCantSignInFromSummary({ byEmploymentStatus: { active: 19, terminated: 6 }, byAccessStatus: { none: 3 }, byAccessStatusScope: 'all' })).toBeUndefined()
+  })
 })

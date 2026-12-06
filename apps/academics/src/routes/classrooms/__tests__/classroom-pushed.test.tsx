@@ -87,6 +87,8 @@ interface Seed {
   detail?: SectionWave1
   records?: unknown[]
   recordedToday?: number
+  /** Who attended, as the class list's overview counts them (`presentCount`). */
+  presentToday?: number
   /** The year's terms (none: marks go to the year), the roster and its marks. */
   marks?: { finals: boolean[] }
   /** The class list's row, when it is not the default one. */
@@ -95,7 +97,7 @@ interface Seed {
   courseGrades?: string[]
 }
 
-function renderPage({ list = true, detail, records, recordedToday, marks, row = listed, courseGrades }: Seed = {}) {
+function renderPage({ list = true, detail, records, recordedToday, presentToday, marks, row = listed, courseGrades }: Seed = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const today = schoolToday()
   if (list) client.setQueryData(sectionKeys.list({ schoolId: SCHOOL, academicYearId: YEAR }), { pages: [{ items: [row] }], pageParams: [undefined] })
@@ -104,7 +106,7 @@ function renderPage({ list = true, detail, records, recordedToday, marks, row = 
   if (records) client.setQueryData(sectionAttendanceKeys.records(SECTION, SCHOOL, today), records)
   if (recordedToday !== undefined) {
     client.setQueryData(attendanceKeys.overview(SCHOOL, YEAR, today), {
-      sectionCompletion: { totalSections: 1, sectionsWithAttendance: 0, sections: [{ sectionId: SECTION, sectionNumber: 'B', courseName: 'Science', studentCount: 34, recordedCount: recordedToday, isComplete: false }] },
+      sectionCompletion: { totalSections: 1, sectionsWithAttendance: 0, sections: [{ sectionId: SECTION, sectionNumber: 'B', courseName: 'Science', studentCount: 34, recordedCount: recordedToday, ...(presentToday !== undefined && { presentCount: presentToday }), isComplete: false }] },
     })
   }
   if (marks) {
@@ -209,6 +211,18 @@ describe('"Take attendance" in the dock', () => {
     renderPage({ detail: listed, records: [{ studentId: 'a', status: 'present' }] })
     expect(primary()).toBeUndefined()
     expect(screen.getByText('1 of 34 present')).toBeInTheDocument()
+  })
+
+  it('says who attended from the class list’s overview before today’s marks are read (#1612 B5)', () => {
+    renderPage({ recordedToday: 34, presentToday: 31 })
+    expect(primary()).toBeUndefined()
+    expect(screen.getByText('31 of 34 present')).toBeInTheDocument()
+  })
+
+  it('waits for today’s marks when the overview does not count who attended', () => {
+    renderPage({ recordedToday: 34 })
+    expect(primary()).toBeUndefined()
+    expect(screen.queryByText(/present/)).not.toBeInTheDocument()
   })
 
   it('is not offered while today is not known yet', () => {

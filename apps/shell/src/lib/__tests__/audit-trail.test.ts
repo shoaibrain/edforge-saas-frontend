@@ -95,9 +95,9 @@ describe('days', () => {
 
   it('heads a day Today or Yesterday, and drops the year only within this one', () => {
     const ctx = { today, language: 'en', t }
-    expect(dayHeading('2026-11-24', ctx)).toBe('Today · 9 Mangsir 2083')
-    expect(dayHeading('2026-11-23', ctx)).toBe('Yesterday · 8 Mangsir')
-    expect(dayHeading('2026-11-20', ctx)).toBe('5 Mangsir')
+    expect(dayHeading('2026-11-24', ctx)).toBe('Today · 8 Mangsir 2083')
+    expect(dayHeading('2026-11-23', ctx)).toBe('Yesterday · 7 Mangsir')
+    expect(dayHeading('2026-11-20', ctx)).toBe('4 Mangsir')
     expect(dayHeading('2026-04-01', ctx)).toBe('18 Chaitra 2082')
     expect(dayHeading('', ctx)).toBe('Date not recorded')
   })
@@ -110,8 +110,8 @@ describe('days', () => {
     broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
     await i18n.changeLanguage('ne')
     try {
-      expect(dayHeading('2026-11-24', { today, language: 'ne', t })).toBe('आज · ९ मंसिर २०८३')
-      expect(dayHeading('2026-11-23', { today, language: 'ne', t })).toBe('हिजो · ८ मंसिर')
+      expect(dayHeading('2026-11-24', { today, language: 'ne', t })).toBe('आज · ८ मंसिर २०८३')
+      expect(dayHeading('2026-11-23', { today, language: 'ne', t })).toBe('हिजो · ७ मंसिर')
     } finally {
       await i18n.changeLanguage('en')
     }

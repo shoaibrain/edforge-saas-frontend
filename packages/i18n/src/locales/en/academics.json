@@ -128,6 +128,7 @@
   "tableHeaders": {
     "number": "#",
     "class": "Class",
+    "student": "Student",
     "subject": "Subject",
     "teacher": "Teacher",
     "grade": "Grade",
@@ -1311,7 +1312,7 @@
         "line": "{{students}} students · {{year}}",
         "add": "Add section",
         "emptyTitle": "No sections yet",
-        "emptyBody": "Add a section to put students and a teacher on this course. Exams can still use the course; students who aren't in a section of it get NG for its paper until EdForge separates “not taking” from “absent”.",
+        "emptyBody": "Add a section to put students and a teacher on this course. Exams can still use the course; students who aren't in a section of it get NG for its paper unless their mark sheet says Not taking.",
         "section": "Section {{section}}",
         "room": "Room {{room}}",
         "seats": "{{cur}} of {{max}} seats",
@@ -1798,6 +1799,7 @@
         "done": "Done",
         "need": {
           "live": "Marks close today",
+          "liveOverdue": "Ended {{date}}, marks still open",
           "failed": "Results did not build",
           "ready": "Ready to publish",
           "empty": "No subjects yet"
@@ -1829,7 +1831,10 @@
         "publishN_one": "Publish {{value}} result",
         "publishN_other": "Publish {{value}} results",
         "notYet": "Not yet"
-      }
+      },
+      "notTakingBadge": "Not taking",
+      "notTakingToggle": "Not taking: {{name}}",
+      "notTakingPart": "Does not take this subject"
     },
     "description": "Plan, run, and publish midterms, finals, and term examinations",
     "descriptionWithYear": "Plan, run, and publish exams for {{yearName}}",
@@ -2112,8 +2117,12 @@
       "savePartial": "{{saved}} saved, {{failed}} not saved. The sheet was read again: check the marks and save again.",
       "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
       "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
-      "blockedEdits_one": "{{count}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
-      "blockedEdits_other": "{{count}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved.",
+      "blockedEdits_one": "{{value}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
+      "blockedEdits_other": "{{value}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved.",
+      "notTakingClear_one": "{{value}} student is saved as Not taking. To undo it, enter their mark; clearing it to blank is waiting on EdForge.",
+      "notTakingClear_other": "{{value}} students are saved as Not taking. To undo it, enter their marks; clearing them to blank is waiting on EdForge.",
+      "notTakingNote_one": "Once saved, Not taking can be replaced with a mark, but not cleared to blank.",
+      "notTakingNote_other": "Once saved, Not taking can be replaced with marks, but not cleared to blank.",
       "alreadySaved": "These marks were already saved.",
       "noPapers": "Add papers to the exam before entering marks.",
       "search": "Student name",
@@ -2136,6 +2145,7 @@
       "keyAll_one": "All {{count}} subject (principal)",
       "keyAll_other": "All {{count}} subjects (principal)",
       "keyBlank": "Blank paper: graded NG on the result card",
+      "keyNotTaking": "Not taking: left off the result card, no NG",
       "lockBefore": "Mark sheets open when the exam starts.",
       "lockAfter": "Marks are locked because the exam is {{status}}. Result cards use them as they are.",
       "lockNotYours": "You don't teach this subject in Grade {{grades}}, so you can read these marks but not change them.",
@@ -2145,12 +2155,14 @@
       "switchGuard_other": "{{count}} unsaved marks in {{subject}}. Save or discard them before switching.",
       "othersChanged_one": "{{count}} row was saved by someone else while you were typing. It was left out: check it and save again.",
       "othersChanged_other": "{{count}} rows were saved by someone else while you were typing. They were left out: check them and save again.",
-      "notInSection_one": "{{count}} student on this page is in no section of this course. Until EdForge separates “not taking” from “absent”, they get NG for this paper if left blank.",
-      "notInSection_other": "{{count}} students on this page are in no section of this course. Until EdForge separates “not taking” from “absent”, they get NG for this paper if left blank.",
+      "notInSection_one": "{{count}} student on this page is in no section of this course. If they don't take it, mark them Not taking; left blank, they get NG for this paper.",
+      "notInSection_other": "{{count}} students on this page are in no section of this course. Mark those who don't take it Not taking; left blank, they get NG for this paper.",
       "student": "Student",
       "mark": "Mark",
       "total": "Total",
       "result": "Result",
+      "notTaking": "Not taking",
+      "notTakingAria": "{{name}} does not take {{subject}}",
       "loadingRoster": "Loading students…",
       "noStudents": "No active students in this grade.",
       "noneMatch": "No students match.",
@@ -2161,6 +2173,7 @@
       "max": "Max {{full}}",
       "state": {
         "notMarked": "Not marked",
+        "notTaking": "Not taking",
         "passed": "Passed",
         "passedParts": "Passed both parts",
         "belowPart": "Below pass mark",
@@ -2179,7 +2192,8 @@
       "discard": "Discard",
       "save": "Save marks",
       "saving": "Saving…",
-      "total2": "{{marked}} students have a saved mark on this paper."
+      "total2_one": "{{value}} student has a saved mark on this paper.",
+      "total2_other": "{{value}} students have a saved mark on this paper."
     },
     "typeLabels": {
       "unit_test": "Unit Test",
@@ -2248,7 +2262,8 @@
       "scheduled_in_progress": {
         "title": "Start this exam?",
         "body": "Mark sheets open. Subjects and marks schemes lock so every paper is marked against the same scheme.",
-        "bodyCount": "Mark sheets open for {{count}} students. Subjects and marks schemes lock.",
+        "bodyCount_one": "Mark sheets open for {{value}} student. Subjects and marks schemes lock.",
+        "bodyCount_other": "Mark sheets open for {{value}} students. Subjects and marks schemes lock.",
         "cta": "Start exam"
       },
       "in_progress_scheduled": {
@@ -2261,13 +2276,31 @@
         "body": "Marks lock and draft result cards are built for every student. This can't be undone in this version.",
         "cta": "Close exam and build results"
       },
+      "earlyClose": {
+        "body": "The last exam day is {{date}}. Closing before it needs a reason, which is kept in the exam's history.",
+        "refused": "The exam runs until {{date}}, so closing now is early. Give a reason; it's kept in the exam's history.",
+        "label": "Why close early?",
+        "help": "{{min}} to {{max}} characters",
+        "short": "Write at least {{min}} characters",
+        "long": "Keep it to {{max}} characters"
+      },
       "closed_published": {
         "title": "Publish the exam and its result cards?",
-        "body": "The exam and all {{count}} result cards become visible to students and parents. Published results are final in this version.",
-        "cta": "Publish exam and {{count}} result cards",
+        "body_one": "The exam and its {{value}} result card become visible to students and parents. Published results are final in this version.",
+        "body_other": "The exam and all {{value}} result cards become visible to students and parents. Published results are final in this version.",
+        "cta_one": "Publish exam and {{value}} result card",
+        "cta_other": "Publish exam and {{value}} result cards",
         "progress": "Publishing cards {{done}} of {{total}}…",
         "partial": "Published {{done}} of {{total}} cards. {{done}} families can already see their cards; the exam is still Closed. Try again to finish.",
         "retry": "Try again"
+      },
+      "incompleteRemarks": {
+        "title_one": "{{value}} result card has no remark or conduct. Publish anyway?",
+        "title_other": "{{value}} result cards have no remark or conduct. Publish anyway?",
+        "body_one": "Published cards can't change, so its class teacher's remark and conduct stay blank.",
+        "body_other": "Published cards can't change, so their class teacher's remarks and conduct stay blank.",
+        "cta": "Publish anyway",
+        "cancel": "Go back"
       },
       "delete": {
         "title": "Delete this exam?",
@@ -2310,7 +2343,7 @@
       "closeAllMarked": "Every paper is marked",
       "closePartial_one": "{{count}} paper is not taught in every grade: students in the other grades will get NG for it",
       "closePartial_other": "{{count}} papers are not taught in every grade: students in the other grades will get NG for them",
-      "closeOptional": "Optional subjects: students who don't take a subject still get NG for it until EdForge separates “not taking” from “absent”",
+      "closeOptional": "Optional subjects: students who don't take a subject need Not taking on its mark sheet, or they get NG for it",
       "publishLocked": "Marks are locked",
       "publishCards_one": "{{count}} draft result card ready",
       "publishCards_other": "{{count}} draft result cards ready",
@@ -2375,6 +2408,8 @@
         "none": "Nothing needs you right now.",
         "live_one": "ends today",
         "live_other": "end today",
+        "liveOverdue_one": "still open after its end date",
+        "liveOverdue_other": "still open after their end date",
         "failed": "results failed",
         "ready_one": "card to publish",
         "ready_other": "cards to publish",
@@ -2406,7 +2441,7 @@
       "showing": {
         "year": "Showing the whole year",
         "term": "Showing {{term}}",
-        "live": "Showing exams that end today with marks still open",
+        "live": "Showing exams at or past their end date with marks still open",
         "failed": "Showing exams whose results failed to build",
         "ready": "Showing exams with cards to publish",
         "empty": "Showing drafts with no subjects",
@@ -2654,7 +2689,6 @@
         "line_other": "{{count}} papers · full marks {{marks}}",
         "count_one": "{{count}} paper",
         "count_other": "{{count}} papers",
-        "taughtIn": "Courses taught in {{grades}}",
         "pickGradesFirst": "Pick the grades first.",
         "noneLeft": "Every course taught in these grades is already a paper.",
         "courseMeta": "{{grades}} · {{credits}} credit hours",
@@ -2687,7 +2721,9 @@
           "passOverFull": "Pass is above full",
           "partRange": "Parts 1–1000",
           "partPassOverFull": "A pass is above its part"
-        }
+        },
+        "taughtIn_one": "Courses taught in Grade {{grades}}",
+        "taughtIn_other": "Courses taught in Grades {{grades}}"
       },
       "checks": {
         "type": "{{type}} is in the {{pattern}} exam pattern"
@@ -2782,14 +2818,16 @@
         "scheduled": "Starts {{date}}. Papers can still change.",
         "inProgress": "Ends {{date}}. Mark sheets are open.",
         "inProgressToday": "Ends today. Mark sheets are open.",
-        "inProgressMarked": "Ends {{date}} · {{marked}} of {{expected}} papers marked.",
-        "inProgressTodayMarked": "Ends today · {{marked}} of {{expected}} papers marked.",
         "closedPending": "Building result cards…",
         "closedFailed": "Results could not be built.",
         "closedReady_one": "{{count}} result card ready to review.",
         "closedReady_other": "{{count}} result cards ready to review.",
         "closedReadyUncounted": "Result cards are ready to review.",
-        "published": "Results are with families since {{date}}."
+        "published": "Results are with families since {{date}}.",
+        "inProgressMarked_one": "Ends {{date}} · {{marked}} of {{expected}} paper marked.",
+        "inProgressMarked_other": "Ends {{date}} · {{marked}} of {{expected}} papers marked.",
+        "inProgressTodayMarked_one": "Ends today · {{marked}} of {{expected}} paper marked.",
+        "inProgressTodayMarked_other": "Ends today · {{marked}} of {{expected}} papers marked."
       },
       "blocked": {
         "noPapers": "Add at least one paper first.",
@@ -2820,8 +2858,11 @@
       "markedLater": "mark sheets open when it starts",
       "markedCount_one": "{{count}} mark entered",
       "markedCount_other": "{{count}} marks entered",
-      "markedOf": "{{marked}} of {{expected}} papers",
-      "markedLine": "{{papers}} subjects × {{students}} students",
+      "markedLine": "{{papers}} × {{students}}",
+      "subjectsCount_one": "{{value}} subject",
+      "subjectsCount_other": "{{value}} subjects",
+      "studentsCount_one": "{{value}} student",
+      "studentsCount_other": "{{value}} students",
       "markedBar": "{{pct}}% of papers marked",
       "cards": "Result cards",
       "cardsNone": "Built when the exam closes",
@@ -2853,7 +2894,8 @@
       "history": "History",
       "created": "Created",
       "changed": "Last changed",
-      "historyComing": "Earlier stage changes and mark edits aren't listed here."
+      "markedOf_one": "{{marked}} of {{expected}} paper",
+      "markedOf_other": "{{marked}} of {{expected}} papers"
     },
     "cards": {
       "none": {
@@ -2886,7 +2928,6 @@
       "withNg": "with an NG",
       "failedSubject": "failed a subject",
       "noRemark": "no remark yet",
-      "publishTogether": "All {{count}} cards publish together with the exam",
       "publishedOn": "Published with the exam on {{date}}",
       "search": "Student or EMIS number",
       "searchLabel": "Find a student",
@@ -2941,7 +2982,9 @@
         "remark": "Class teacher's remark",
         "lockedPublished": "Published cards can't change.",
         "lockedRole": "Only staff who may edit result cards change these."
-      }
+      },
+      "publishTogether_one": "The card publishes together with the exam",
+      "publishTogether_other": "All {{value}} cards publish together with the exam"
     }
   },
   "classrooms": {
@@ -6970,6 +7013,14 @@
           "noShow": "No-show",
           "yearEnd": "End of the school year"
         }
+      },
+      "pager": {
+        "range": "{{from}}–{{to}} of {{total}} students",
+        "rowsPerPage": "Rows per page",
+        "previous": "Previous page",
+        "next": "Next page",
+        "page": "Page {{page}}",
+        "nav": "Student list pages"
       }
     },
     "promotionRules": {
@@ -7088,6 +7139,7 @@
       "attendance": "Attendance",
       "notTaken": "Not taken",
       "taken": "Taken",
+      "present": "{{value}} present",
       "grade": "Grade",
       "when": "When",
       "today": "Today",
@@ -7113,6 +7165,9 @@
       "ready": "Ready to publish",
       "marking": "Entering marks",
       "published": "Published",
+      "publishedOn": "Published {{date}}",
+      "subjects_one": "{{value}} subject",
+      "subjects_other": "{{value}} subjects",
       "grade": "Grade",
       "coming": "Coming up",
       "resultsReady": "Results ready",

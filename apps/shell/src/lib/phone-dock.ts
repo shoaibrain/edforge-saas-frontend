@@ -28,7 +28,7 @@ export interface DockCounts {
   examsToPublish?: number
   /** Staff on the school's list who can't sign in (no login, invited, login off). */
   staffCantSignIn?: number
-  /** Student accounts overdue more than 30 days. */
+  /** Student accounts with an invoice overdue more than 30 days (dashboard summary `overdueAccounts.over30`). */
   accountsOverdue30?: number
   /** Draft invoices not issued yet. */
   invoicesToIssue?: number
@@ -140,7 +140,8 @@ const MODULES = Object.keys(MODULE_PLACES) as DockModule[]
  */
 const MODULE_NEEDS: Record<DockModule, ReadonlyArray<readonly [CountKey, string]>> = {
   academics: [['classesNotMarked', 'academics:classes'], ['examsToPublish', 'academics:exams']],
-  // Accounts overdue more than 30 days has no source yet (shoaibrain/edforge#1610), so Finance shows none.
+  // Accounts overdue more than 30 days: the dashboard summary's `overdueAccounts` (shoaibrain/edforge#1610);
+  // unknown from an older server, and Finance then shows none.
   finance: [['accountsOverdue30', 'finance:accounts'], ['invoicesToIssue', 'finance:invoices']],
   people: [['staffCantSignIn', 'people:staff']],
 }

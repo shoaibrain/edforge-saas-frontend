@@ -41,7 +41,7 @@ export function usePageText() {
     /** "Nov 29 – Dec 5, 2026", with both years when the span crosses the AD new year. */
     const adSpan = (start: string, end: string) =>
       t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
-    /** "14 – 20 Mangsir 2083", "28 Mangsir – 4 Poush 2083", "28 Chaitra 2083 – 3 Baisakh 2084". */
+    /** "14 – 20 Mangsir 2083", "28 Mangsir – 4 Poush 2083", "28 Chaitra 2083 – 3 Baishakh 2084". */
     const weekTitle = (start: string, end: string) => {
       const a = bsOf(start)
       const b = bsOf(end)

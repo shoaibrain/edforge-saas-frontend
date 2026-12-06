@@ -4,7 +4,8 @@
  * - "Not due yet" and "Overdue" are two separate stat tiles, overdue in
  *   danger ink (F-2), each counted in invoices, as the server counts;
  * - Needs you: more than 30 days late first, then drafts, each opening
- *   Invoices on the matching chip;
+ *   Invoices on the matching chip; once the server counts accounts more
+ *   than 30 days late, the first row counts them and opens Accounts;
  * - "Collected today · amount" and today's latest payments;
  * - the setup row opens the account sheet, never a settings page;
  * - two summary reads, the ones Today makes, and nothing else.
@@ -185,6 +186,42 @@ describe('PortraitOverview', () => {
     expect(document.body.textContent).not.toMatch(/accounts?\b/i)
   })
 
+  it('notes a tile in accounts where the server counts them exactly, else in invoices (edforge#1611)', () => {
+    const counts = [90, 20, 8, 15, 11]
+    const agingReport = SUMMARY.agingReport.map((b, n) => ({ ...b, accountCount: counts[n] }))
+    h.dashboard = { data: { ...SUMMARY, agingReport }, isError: false, refetch: vi.fn() }
+    const { unmount } = show()
+    let notDue = screen.getByText(P.notDue).parentElement as HTMLElement
+    let overdue = screen.getByText(P.overdue).parentElement as HTMLElement
+    expect(within(notDue).getByText('90 accounts')).toBeTruthy()
+    // Four overdue buckets hold invoices: their account counts can overlap, so the tile keeps invoices.
+    expect(within(overdue).getByText('81 invoices')).toBeTruthy()
+    unmount()
+
+    // Only the 1 to 30 days bucket is late: its accounts are the overdue accounts.
+    const oneLate = agingReport.map((b) => (b.minDays > 1 ? { ...b, count: 0, amount: 0, accountCount: 0 } : b))
+    h.dashboard = { data: { ...SUMMARY, agingReport: oneLate }, isError: false, refetch: vi.fn() }
+    show()
+    notDue = screen.getByText(P.notDue).parentElement as HTMLElement
+    overdue = screen.getByText(P.overdue).parentElement as HTMLElement
+    expect(within(notDue).getByText('90 accounts')).toBeTruthy()
+    expect(within(overdue).getByText('20 accounts')).toBeTruthy()
+  })
+
+  it('shows the previous dues beside not due and overdue, never added into them (FIN-2)', () => {
+    h.dashboard = { data: { ...SUMMARY, previousBalanceOutstanding: 150000, previousBalanceAccounts: 12 }, isError: false, refetch: vi.fn() }
+    show()
+    expect(screen.getByText(/^Previous dues, apart from these invoices: .*1\.5 lakh owed by 12 students$/)).toBeTruthy()
+    // The tiles keep the invoices' own figures.
+    expect(within(screen.getByText(P.notDue).parentElement as HTMLElement).getByText(/22\.4 lakh/)).toBeTruthy()
+    expect(within(screen.getByText(P.overdue).parentElement as HTMLElement).getByText(/2\.1 lakh/)).toBeTruthy()
+  })
+
+  it('says nothing of previous dues when the server sends none (FIN-2)', () => {
+    show()
+    expect(screen.queryByText(/Previous dues/)).toBeNull()
+  })
+
   it('draws nothing owed as a plain zero, not in danger ink', () => {
     h.dashboard = { data: { ...SUMMARY, agingReport: [] }, isError: false, refetch: vi.fn() }
     show()
@@ -203,6 +240,24 @@ describe('PortraitOverview', () => {
     expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:over30' } })
     fireEvent.click(rows[1])
     expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:draft' } })
+  })
+
+  it('counts accounts more than 30 days late when the server sends them, and opens Accounts (board F1)', () => {
+    h.dashboard = { data: { ...SUMMARY, overdueAccounts: { over30: 6, asOf: '2026-11-22' } }, isError: false, refetch: vi.fn() }
+    show()
+    const rows = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual(['6 accounts overdue more than 30 days', '7 invoices not issued yet'])
+    expect(rows[0].getAttribute('href')).toBe('/finance/accounts')
+    fireEvent.click(rows[0])
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/accounts' })
+  })
+
+  it('ends Needs you with the accounts that have an invoice due this week, opening Accounts (edforge#1611)', () => {
+    h.dashboard = { data: { ...SUMMARY, agingDueNext7Days: { from: '2026-11-22', to: '2026-11-28', count: 14, accountCount: 12, amount: 96000 } }, isError: false, refetch: vi.fn() }
+    show()
+    const rows = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices overdue more than 30 days', '7 invoices not issued yet', '12 accounts have an invoice due this week'])
+    expect(rows[2].getAttribute('href')).toBe('/finance/accounts')
   })
 
   it('counts as many invoices more than 30 days late as its link then lists', () => {
@@ -251,6 +306,18 @@ describe('PortraitOverview', () => {
     ])
     fireEvent.click(rows[0])
     expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'p2' } })
+  })
+
+  it('puts the grade snapshotted on a payment before its method, and leaves it out on older payments (edforge#1612)', () => {
+    const recentPayments = SUMMARY.recentPayments.map((r) => (r.id === 'p2' ? { ...r, gradeLevel: '6' } : r.id === 'p3' ? { ...r, gradeLevel: 'Nursery' } : r))
+    h.dashboard = { data: { ...SUMMARY, recentPayments }, isError: false, refetch: vi.fn() }
+    show()
+    const rows = within(screen.getByRole('region', { name: P.collected })).getAllByRole('link')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^STStudent TwoGrade 6 · Bank · 11:05NPR 8,200$/),
+      expect.stringMatching(/^STStudent ThreeNursery · Cash · .*NPR 24,000$/),
+      expect.stringMatching(/^SOStudent OneCash · .*NPR 12,500$/),
+    ])
   })
 
   it("titles a payment by its receipt when Payments hasn't been opened, never a dash (#777 QA 3)", () => {

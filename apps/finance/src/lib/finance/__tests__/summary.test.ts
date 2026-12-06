@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
-import { feeGroupsOf, monthsPeriod, owedByAge, receivedOf, yearBilledOf } from '../summary'
+import { feeGroupsOf, monthsPeriod, owedByAge, previousDuesOf, receivedOf, yearBilledOf } from '../summary'
 import { paymentsSummaryOf, summaryOf } from './summary-fixture'
 
 describe('monthsPeriod', () => {
@@ -19,7 +19,7 @@ describe('monthsPeriod', () => {
   it("ends a year's range on the year's last day, as the server's `to` is inclusive", () => {
     const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
     const months = Array.from({ length: 12 }, (_, i) => ({ year: 2083, month: i + 1 }))
-    expect(monthsPeriod(months, 'bs')?.to).toBe('2027-04-14')
+    expect(monthsPeriod(months, 'bs')?.to).toBe('2027-04-13')
     expect(monthsPeriod(months, 'bs', year)).toEqual({ from: '2026-04-14', to: '2027-04-13' })
   })
 
@@ -27,6 +27,7 @@ describe('monthsPeriod', () => {
     const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
     expect(monthsPeriod([{ year: 2083, month: 12 }], 'bs', year)).toEqual({ from: bsToGregorian(2083, 12, 1), to: '2027-04-13' })
     expect(monthsPeriod([{ year: 2083, month: 8 }], 'bs', year)).toEqual(monthsPeriod([{ year: 2083, month: 8 }], 'bs'))
+    expect(monthsPeriod([{ year: 2083, month: 12 }], 'bs', { ...year, endDate: '2027-04-10' })?.to).toBe('2027-04-10')
   })
 })
 
@@ -91,8 +92,39 @@ describe('owedByAge', () => {
     })
   })
 
+  it('counts accounts only where one bucket holds the invoices, since an account can sit in several buckets (edforge#1611)', () => {
+    const withAccounts = aging.map((b, n) => ({ ...b, accountCount: [335, 25, 9, 5][n] }))
+    const owed = owedByAge({ agingReport: withAccounts })
+    expect(owed.notDue).toEqual({ amount: 2240000, invoices: 412, accounts: 335 })
+    // Three overdue buckets hold invoices: 25 + 9 + 5 could count one account twice, so no account figure.
+    expect(owed.overdue.accounts).toBeUndefined()
+    expect(owed.over30.accounts).toBeUndefined()
+    // One overdue bucket holding everything is exact; empty buckets beside it add nothing.
+    const one = withAccounts.map((b) => (b.minDays > 1 ? { ...b, count: 0, amount: 0, accountCount: 0 } : b))
+    expect(owedByAge({ agingReport: one }).overdue).toEqual({ amount: 90000.5, invoices: 30, accounts: 25 })
+    expect(owedByAge({ agingReport: one }).over30).toEqual({ amount: 0, invoices: 0, accounts: 0 })
+  })
+
+  it('gives no account figure when the server sends none (an older server)', () => {
+    const owed = owedByAge({ agingReport: aging })
+    expect('accounts' in owed.notDue || 'accounts' in owed.overdue || 'accounts' in owed.over30).toBe(false)
+  })
+
   it('reads an empty year as nothing owed, not as missing', () => {
     const none = { amount: 0, invoices: 0 }
     expect(owedByAge({ agingReport: [] })).toEqual({ notDue: none, overdue: none, over30: none })
+  })
+})
+
+describe('previousDuesOf (FIN-2)', () => {
+  it('reads the previous dues and how many students owe them, apart from the invoiced outstanding', () => {
+    expect(previousDuesOf({ previousBalanceOutstanding: 12500.004, previousBalanceAccounts: 7 })).toEqual({ amount: 12500, accounts: 7 })
+    expect(previousDuesOf({ previousBalanceOutstanding: 800 })).toEqual({ amount: 800 })
+  })
+
+  it('is null for an older server, nothing owed, or no summary', () => {
+    expect(previousDuesOf({})).toBeNull()
+    expect(previousDuesOf({ previousBalanceOutstanding: 0, previousBalanceAccounts: 0 })).toBeNull()
+    expect(previousDuesOf(undefined)).toBeNull()
   })
 })

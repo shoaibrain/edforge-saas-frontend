@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classPill, classesLater, classesToday, clockMinutes, periodsOn, studentSections, taughtStudents, type TeacherClassLike } from '../teacher-classes'
+import { classPill, classesLater, sectionPill, classesToday, clockMinutes, periodsOn, studentSections, taughtStudents, type TeacherClassLike } from '../teacher-classes'
 
 const PERIODS = [
   { periodId: 'p1', startTime: '10:00', endTime: '10:45' },
@@ -98,5 +98,20 @@ describe('the teacher’s students', () => {
     expect(out[0]?.key).toBe('reg-7b:s2')
     // No marks read: nobody is said to be away.
     expect(taughtStudents('c', [{ studentId: 'a', studentName: 'A' }], undefined)[0]?.absent).toBe(false)
+  })
+})
+
+describe('a class’s pill from its grade section (#1611 T-1)', () => {
+  const started = 11 * 60
+  it('takes the section’s day when the overview names no policy, or a once-a-day one', () => {
+    expect(sectionPill(null, { recorded: 30 }, false, '10:00', started)).toBe('taken')
+    expect(sectionPill(null, { recorded: 30 }, false, '10:00', started, 'daily_presence')).toBe('taken')
+    expect(sectionPill(null, { recorded: 0 }, true, '10:00', started, 'daily_presence')).toBe('notTaken')
+  })
+
+  it('never lets the section stand in for the class under a per-classroom policy', () => {
+    expect(sectionPill(null, { recorded: 30 }, false, '10:00', started, 'per_section_granular')).toBeNull()
+    expect(sectionPill(null, { recorded: 0 }, true, '10:00', started, 'per_section_granular')).toBeNull()
+    expect(sectionPill('notTaken', { recorded: 30 }, true, '10:00', started, 'per_section_granular')).toBe('notTaken')
   })
 })

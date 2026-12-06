@@ -29,6 +29,7 @@ import {
   parseApiError,
   type ExamListParams,
 } from '../services/academics.service'
+import { transitionRefusal } from '../lib/exams/transition-guards'
 
 export const examKeys = {
   all: ['exams'] as const,
@@ -152,14 +153,16 @@ export interface TransitionExamStatusVars {
   schoolId: string
   targetStatus: ExamStatus
   notes?: string
+  /** EXM-1: why an exam closes before its last day (10–500 characters). */
+  overrideReason?: string
 }
 
 export function useTransitionExamStatus(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ExamResponseDto, Error, TransitionExamStatusVars>({
-    mutationFn: ({ examId, schoolId, targetStatus, notes }) =>
-      transitionExamStatus(examId, schoolId, targetStatus, notes),
+    mutationFn: ({ examId, schoolId, targetStatus, notes, overrideReason }) =>
+      transitionExamStatus(examId, schoolId, targetStatus, notes, { overrideReason }),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: [...examKeys.details(), updated.examId] })
       queryClient.invalidateQueries({ queryKey: examKeys.lists() })
@@ -167,6 +170,8 @@ export function useTransitionExamStatus(opts: { quiet?: boolean } = {}) {
       if (!opts.quiet) toast.success(t('examModule.toasts.moved', { status: t(`examModule.status.${updated.status}`) }))
     },
     onError: (error) => {
+      // A guard the caller answers in place (the early-close reason) is not a failure toast.
+      if (transitionRefusal(error)) return
       toast.error(parseApiError(error).message)
     },
   })

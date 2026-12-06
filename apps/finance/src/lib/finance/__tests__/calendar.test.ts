@@ -10,7 +10,8 @@ describe('calendar', () => {
 
   it('places dates in BS months at the year edges', () => {
     expect(monthOf('2026-04-14', 'bs')).toEqual({ year: 2083, month: 1 })
-    expect(monthOf('2027-04-14', 'bs')).toEqual({ year: 2083, month: 12 })
+    expect(monthOf('2027-04-13', 'bs')).toEqual({ year: 2083, month: 12 })
+    expect(monthOf('2027-04-14', 'bs')).toEqual({ year: 2084, month: 1 })
     expect(monthOf('2026-11-20T10:00:00Z', 'bs')).toEqual({ year: 2083, month: 8 })
   })
 
@@ -26,6 +27,7 @@ describe('calendar', () => {
 
   it('gives the month strip short labels from the one names table, so they fit at 1024 (L-19)', () => {
     expect([1, 2, 3].map((month) => monthShort({ year: 2083, month }, 'bs'))).toEqual(['Bai', 'Jes', 'Asa'])
+    expect(monthShort({ year: 2083, month: 6 }, 'bs')).toBe('Asw')
     expect(monthShort({ year: 2026, month: 11 }, 'ad')).toBe('Nov')
     expect(monthShort({ year: 2083, month: 6 }, 'bs', 'ne')).toBe('असोज')
   })
@@ -51,13 +53,13 @@ import { adShort, dayLabel } from '../calendar'
 
 describe('day labels', () => {
   it('reads a BS day first, then the month name and year, and the AD day beneath in short', () => {
-    expect(dayLabel('2026-11-24', 'bs')).toBe('9 Mangsir 2083')
+    expect(dayLabel('2026-11-24', 'bs')).toBe('8 Mangsir 2083')
     expect(adShort('2026-11-24')).toBe('Nov 24')
     expect(dayLabel('2026-11-24', 'ad')).toBe('November 24, 2026')
   })
 
   it('writes the whole day in Nepali, digits too', () => {
-    expect(dayLabel('2026-11-24', 'bs', 'ne')).toBe('९ मंसिर २०८३')
+    expect(dayLabel('2026-11-24', 'bs', 'ne')).toBe('८ मंसिर २०८३')
     expect(adShort('2026-11-24', 'ne')).toMatch(/२४/)
     expect(dayLabel('2026-11-24', 'ad', 'ne')).toMatch(/२०२६/)
   })

@@ -8,7 +8,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Payment } from '@edforge/types'
-import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethod, paymentMoment, type CalendarKind, type DayGroup } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethodLabel, paymentMoment, type CalendarKind, type DayGroup } from '../../../lib/finance'
 import { METHOD_CHIP, statusPillClass } from '../../shared/finance-status'
 
 export interface PaymentsListProps {
@@ -124,7 +124,7 @@ export function PaymentsList(p: PaymentsListProps) {
                 </th>
               </tr>
               {d.shown.map((pay) => {
-                const method = paymentMethod(pay.gateway)
+                const method = paymentMethodLabel(t, pay.gateway)
                 const refunded = completedRefunds(pay)
                 const twin = p.twinReceipt(pay)
                 const status = k(`status.${pay.status}`)
@@ -133,7 +133,7 @@ export function PaymentsList(p: PaymentsListProps) {
                     key={pay.id}
                     data-row-id={pay.id}
                     tabIndex={0}
-                    aria-label={k('table.rowAria', { receipt: pay.receiptNumber ?? k('table.noReceipt'), who: p.who(pay), amount: p.money(pay.amount), method: k(`methods.${method}`) })}
+                    aria-label={k('table.rowAria', { receipt: pay.receiptNumber ?? k('table.noReceipt'), who: p.who(pay), amount: p.money(pay.amount), method: method })}
                     aria-selected={p.selectedId === pay.id || undefined}
                     onClick={() => p.onOpen(pay)}
                     onKeyDown={(e) => onKey(e, pay)}
@@ -161,7 +161,7 @@ export function PaymentsList(p: PaymentsListProps) {
                     )}
                     <td className={cn(TD, 'text-right')}>
                       <span className="block whitespace-nowrap font-bold tabular-nums text-[rgb(var(--text-primary))]">{p.money(pay.amount)}</span>
-                      <span className={cn('mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold', METHOD_CHIP)}>{k(`methods.${method}`)}</span>
+                      <span className={cn('mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold', METHOD_CHIP)}>{method}</span>
                       {refunded > 0 && <span className="block text-xs text-[rgb(var(--state-info-fg))]">{k('table.refunded', { amount: p.money(refunded) })}</span>}
                     </td>
                     <td className={TD}>

@@ -20,16 +20,20 @@ describe('BS month lengths (§10.2)', () => {
     }
   })
 
-  it('ends Poush 2084 with 1 Magh in the last cell (N10)', () => {
-    const last = bsMonthMatrix(2084, 9).flat().at(-1)!
-    expect(last).toMatchObject({ inMonth: false, bs: { year: 2084, month: 10, day: 1 } })
+  it('ends Poush 2084 with Magh in the trailing cells, 1 Magh first (N10)', () => {
+    // 29 Poush 2084 is Thursday 13 Jan 2028, so a Sunday week trails 1 and 2 Magh.
+    const trailing = bsMonthMatrix(2084, 9).flat().slice(-2)
+    expect(trailing).toMatchObject([
+      { inMonth: false, bs: { year: 2084, month: 10, day: 1 } },
+      { inMonth: false, bs: { year: 2084, month: 10, day: 2 } },
+    ])
   })
 
-  it('meets Chaitra 2083 and Baisakh 2084 with no gap', () => {
+  it('meets Chaitra 2083 and Baishakh 2084 with no gap', () => {
     const chaitra = bsRange(2083, 12)!
-    const baisakh = bsRange(2084, 1)!
+    const baishakh = bsRange(2084, 1)!
     const next = new Date(Date.parse(`${chaitra.end}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
-    expect(next).toBe(baisakh.start)
+    expect(next).toBe(baishakh.start)
   })
 })
 
@@ -40,7 +44,7 @@ describe('weekDays', () => {
     expect(weekDays('2026-12-01', 1)[0]).toBe('2026-11-30')
   })
 
-  it('crosses the BS year: the week of 1 Baisakh 2084 starts in Chaitra 2083', () => {
+  it('crosses the BS year: the week of 1 Baishakh 2084 starts in Chaitra 2083', () => {
     const days = weekDays(bsRange(2084, 1)!.start)
     const bs = days.map((d) => bsOf(d)!)
     expect(bs[0].year).toBe(2083)

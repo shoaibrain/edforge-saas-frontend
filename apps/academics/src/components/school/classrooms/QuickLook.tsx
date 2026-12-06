@@ -11,6 +11,7 @@ import { cn } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { SeatMeter, TodayChip } from '../Chips'
 import { gradesLabel, type ClassroomRow } from '../../../lib/school/classrooms'
+import { hasMarks } from '../../../lib/school/marks'
 import { SUBJECT_COVER, subjectStyle } from '../../../lib/school/subject'
 import { ICON_BUTTON } from './styles'
 
@@ -157,11 +158,11 @@ export function QuickLook({
         <Block title={t('school.classrooms.ql.marks', { term: termName })} aside={dueLabel ? <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.classrooms.ql.due', { date: dueLabel })}</span> : undefined}>
           {!m ? (
             <span className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
-          ) : m.assessments === 0 ? (
+          ) : !hasMarks(m) ? (
             <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.marks.none')}</p>
           ) : (
             <>
-              <Line label={t('school.classrooms.ql.assessments')}>{m.assessments}</Line>
+              {!m.fromSummary && <Line label={t('school.classrooms.ql.assessments')}>{m.assessments}</Line>}
               <Line label={t('school.classrooms.ql.marked')}>
                 {t('school.classrooms.ql.markedValue', { graded: m.graded, total: row.enrolled })}
                 {m.blanks > 0 && <span className="text-[rgb(var(--state-warning-fg))]"> · {t('school.classrooms.ql.blank', { count: m.blanks })}</span>}

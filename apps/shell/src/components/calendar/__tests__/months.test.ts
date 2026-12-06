@@ -4,8 +4,8 @@ import { daysOf, monthOf, monthTitle, monthsBetween, termColor } from '../months
 
 describe('monthOf', () => {
   it('finds the Bikram Sambat month of a day', () => {
-    // 28 Nov 2026 is 13 Mangsir 2083; Mangsir 2083 runs 16 Nov – 15 Dec 2026.
-    expect(monthOf('2026-11-28', 'bikram_sambat')).toEqual({ key: '2083-08', firstDay: '2026-11-16', lastDay: '2026-12-15' })
+    // 28 Nov 2026 is 12 Mangsir 2083; Mangsir 2083 runs 17 Nov – 15 Dec 2026.
+    expect(monthOf('2026-11-28', 'bikram_sambat')).toEqual({ key: '2083-08', firstDay: '2026-11-17', lastDay: '2026-12-15' })
   })
 
   it('finds the Gregorian month of a day, leap February included', () => {

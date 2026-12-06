@@ -172,6 +172,54 @@ describe('gradeSections', () => {
   })
 })
 
+describe('who attended, per grade section (#1612 B5)', () => {
+  it('is the count of the classroom holding the section’s marks, never a sum over its classrooms', () => {
+    const [s] = gradeSections(
+      [
+        row({ id: 'sci', title: 'Science 7A', recorded: 34, present: 33 }),
+        row({ id: 'math', title: 'Maths 7A', subject: 'Maths', recorded: 20, present: 19 }),
+        row({ id: 'art', title: 'Art 7A', subject: 'Art', recorded: 0, present: 0 }),
+      ],
+      rank,
+    )
+    expect(s.recorded).toBe(34)
+    expect(s.present).toBe(33)
+  })
+
+  it('is left out when the overview does not count who attended, or nothing is marked', () => {
+    expect(gradeSections([row({ id: 'a', recorded: 30 })], rank)[0].present).toBeUndefined()
+    expect(gradeSections([row({ id: 'a', recorded: 0, present: 0 })], rank)[0].present).toBeUndefined()
+    expect(gradeSections([row({ id: 'a', recorded: null })], rank)[0].present).toBeUndefined()
+  })
+})
+
+describe('the policy the overview names (#1611 T-1)', () => {
+  // Grade 7 A: Science marked, Maths due today and not marked yet; Art not due.
+  const rows = [
+    row({ id: 'sci', title: 'Science 7A', recorded: 30 }),
+    row({ id: 'math', title: 'Maths 7A', subject: 'Maths', recorded: 0 }),
+    row({ id: 'art', title: 'Art 7A', subject: 'Art', recorded: 0, due: false }),
+  ]
+
+  it('marks a section once any classroom has marks when there is no policy, or a once-a-day one', () => {
+    expect(gradeSections(rows, rank)[0].today).toBe('taken')
+    expect(gradeSections(rows, rank, undefined, 'daily_presence')[0].today).toBe('taken')
+  })
+
+  it('keeps a section not marked while a classroom due today has none, under a per-classroom policy', () => {
+    const [s] = gradeSections(rows, rank, undefined, 'per_section_granular')
+    expect(s.today).toBe('notTaken')
+    expect(s.recorded).toBe(30)
+    // A classroom not due today owes nothing.
+    const done = gradeSections([rows[0], rows[2]], rank, undefined, 'per_section_granular')
+    expect(done[0].today).toBe('taken')
+  })
+
+  it('is still unknown while the day is not read, whatever the policy', () => {
+    expect(gradeSections([row({ id: 'a', recorded: null })], rank, undefined, 'per_section_granular')[0].today).toBeNull()
+  })
+})
+
 describe('attendanceByGrade', () => {
   it('is the share present among the students marked, and "Not taken" with no marks, never 0 %', () => {
     const due = gradeSections([row({ id: 'a', grade: '9', recorded: 0 }), row({ id: 'b', grade: '6', recorded: 0 }), row({ id: 'c', grade: '1', recorded: 0 })], rank)
@@ -226,5 +274,37 @@ describe('attendanceByGrade', () => {
   it('leaves out a grade whose sections have marks the summary did not count', () => {
     const marked = gradeSections([row({ id: 'a', grade: '9', recorded: 20 })], rank)
     expect(attendanceByGrade({ grades: ['9'], enrolled: { '9': 33 }, byGrade: {}, sections: marked, schoolDay: true })).toEqual([])
+  })
+
+  describe('with the summary’s marked count per grade (#1612 B6)', () => {
+    it('a grade with marks shows its rate; one with none says "Not taken" even when a section of it has marks', () => {
+      // Grade 9's Science classroom has marks, but none counts for the school day.
+      const sections = gradeSections([row({ id: 'a', grade: '9', recorded: 20 }), row({ id: 'b', grade: '6', recorded: 0 })], rank)
+      const out = attendanceByGrade({
+        grades: ['6', '9'],
+        enrolled: { '6': 35, '9': 33 },
+        byGrade: { '6': { total: 35, present: 30, absent: 2, rate: 86, recordedCount: 32 }, '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 0 } },
+        sections,
+        schoolDay: true,
+      })
+      expect(out).toEqual([
+        { grade: '6', state: 'rate', rate: 94 },
+        { grade: '9', state: 'notTaken' },
+      ])
+    })
+
+    it('a grade marked with no one present or absent (all excused) has no figure, never "Not taken"', () => {
+      const sections = gradeSections([row({ id: 'a', grade: '9', recorded: 0 })], rank)
+      const out = attendanceByGrade({ grades: ['9'], enrolled: { '9': 33 }, byGrade: { '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 3 } }, sections, schoolDay: true })
+      expect(out).toEqual([])
+    })
+
+    it('still says nothing for a grade with no marks that is not due, or on a closed day', () => {
+      const notDue = gradeSections([row({ id: 'a', grade: '9', recorded: 0, due: false })], rank)
+      const byGrade = { '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 0 } }
+      expect(attendanceByGrade({ grades: ['9'], enrolled: { '9': 33 }, byGrade, sections: notDue, schoolDay: true })).toEqual([])
+      const due = gradeSections([row({ id: 'a', grade: '9', recorded: 0 })], rank)
+      expect(attendanceByGrade({ grades: ['9'], enrolled: { '9': 33 }, byGrade, sections: due, schoolDay: false })).toEqual([])
+    })
   })
 })

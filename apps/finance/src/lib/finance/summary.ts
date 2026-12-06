@@ -84,8 +84,16 @@ export function feeGroupsOf(s: Pick<DashboardSummary, 'byFeeType'>): FeeGroupFig
 
 export interface OwedBucket {
   amount: number
-  /** Invoices, not accounts: `agingReport` counts invoices. */
+  /** Invoices: `agingReport` counts invoices per bucket. */
   invoices: number
+  /**
+   * Distinct student accounts, only where the server's per-bucket
+   * `accountCount` gives them exactly: the figure's invoices sit in one
+   * bucket (or none). An account can hold invoices in several buckets, so
+   * the counts of two buckets never add up to accounts. Absent otherwise,
+   * and from an older server.
+   */
+  accounts?: number
 }
 
 export interface OwedByAge {
@@ -100,14 +108,18 @@ export interface OwedByAge {
 /**
  * What the year's invoices still owe, by age, from `agingReport`, with the
  * buckets `yearMoneyOf` reads (not due: `maxDays` 0; overdue: `minDays` 1
- * and up). The server counts invoices per bucket, not accounts or students,
- * so the counts are invoices and are never shown as accounts.
+ * and up). The server counts invoices per bucket and, newer ones, distinct
+ * accounts per bucket (edforge#1611); accounts are given only where they
+ * stay exact (see `OwedBucket.accounts`).
  */
 export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
   const aging = s.agingReport ?? []
   const bucket = (keep: (b: DashboardSummary['agingReport'][number]) => boolean): OwedBucket => {
     const rows = aging.filter(keep)
-    return { amount: roundMoney(rows.reduce((n, b) => n + b.amount, 0)), invoices: rows.reduce((n, b) => n + b.count, 0) }
+    const out: OwedBucket = { amount: roundMoney(rows.reduce((n, b) => n + b.amount, 0)), invoices: rows.reduce((n, b) => n + b.count, 0) }
+    const holding = rows.filter((b) => b.count > 0)
+    if (rows.length > 0 && rows.every((b) => b.accountCount !== undefined) && holding.length <= 1) out.accounts = holding[0]?.accountCount ?? 0
+    return out
   }
   return {
     notDue: bucket((b) => b.maxDays === 0),
@@ -119,4 +131,22 @@ export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
 /** Money kept and the payments that brought it, refunded ones included, as Payments counts them. */
 export function receivedOf(s: Pick<PaymentsSummary, 'netCollected' | 'completed' | 'partiallyRefunded' | 'refunded'>): { net: number; count: number } {
   return { net: roundMoney(s.netCollected), count: s.completed.count + s.partiallyRefunded.count + s.refunded.count }
+}
+
+export interface PreviousDues {
+  amount: number
+  /** Students who still owe a previous balance; undefined when the server does not say. */
+  accounts?: number
+}
+
+/**
+ * FIN-2 (#752): previous dues (opening balances) still owed, from the
+ * dashboard summary. They are shown next to the invoiced outstanding figure,
+ * never added into it. Null when the server sends none (an older server) or
+ * nothing is owed.
+ */
+export function previousDuesOf(s: Pick<DashboardSummary, 'previousBalanceOutstanding' | 'previousBalanceAccounts'> | null | undefined): PreviousDues | null {
+  const amount = s?.previousBalanceOutstanding
+  if (typeof amount !== 'number' || roundMoney(amount) <= 0) return null
+  return { amount: roundMoney(amount), ...(typeof s?.previousBalanceAccounts === 'number' ? { accounts: s.previousBalanceAccounts } : {}) }
 }

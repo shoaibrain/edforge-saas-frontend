@@ -10,11 +10,18 @@
  * attendance overview: the overview counts a student's school-day record from
  * any classroom, so a classroom nobody has marked showed as in progress
  * (edforge#1247).
+ *
+ * With `summary` (the Classrooms list, NET-1 #752) the per-classroom roster,
+ * gradebook and day reads are replaced by one `GET /academics/sections/summary`:
+ * the same roster count and recorded count per classroom (roster students
+ * only), and the term's average, graded and passing counts. `rosters`,
+ * `dayRecords` and `books` stay empty then; the Attendance and Gradebook tabs,
+ * which need them, do not ask for the summary.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { flattenSectionPages, useBulkSectionRosters, useSections } from '../../../hooks/useSections'
+import { flattenSectionPages, useBulkSectionRosters, useSections, useSectionsSummary } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
 import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
@@ -24,7 +31,7 @@ import { getCalendarDays, getSectionAttendanceByDate, type SectionAttendanceReco
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { classroomToday } from '../../../lib/school/attendance'
-import { classroomMarks, finalizeWindowOpen } from '../../../lib/school/marks'
+import { classroomMarks, finalizeWindowOpen, summaryMarks } from '../../../lib/school/marks'
 import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
 import type { ClassroomRow } from '../../../lib/school/classrooms'
 import type { SectionWave1 } from '../../../types/wave1'
@@ -98,6 +105,11 @@ function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: bool
 export interface ClassroomsDataOptions {
   /** Read each classroom's attendance for the day. The gradebook never shows it. */
   attendance?: boolean
+  /**
+   * Read every classroom's figures from the one sections summary instead of a
+   * roster, a gradebook and a day's records per classroom (NET-1).
+   */
+  summary?: boolean
 }
 
 export function useClassroomsData(
@@ -105,7 +117,7 @@ export function useClassroomsData(
   yearParam: string | undefined,
   termParam?: string,
   dayParam?: string,
-  { attendance = true }: ClassroomsDataOptions = {},
+  { attendance = true, summary = false }: ClassroomsDataOptions = {},
 ): ClassroomsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
@@ -164,10 +176,12 @@ export function useClassroomsData(
   const term = periods.find((p) => periodId(p) === termId) ?? null
 
   const openIds = useMemo(() => sections.filter((s) => s.isActive).map((s) => s.sectionId), [sections])
-  const rosters = useBulkSectionRosters(openIds, schoolId)
-  const grades = useBulkSectionGrades(openIds, { schoolId, termId: termId ?? undefined }, !!termId)
+  // With the summary, no classroom is read one by one.
+  const detailIds = useMemo(() => (summary ? [] : openIds), [summary, openIds])
+  const rosters = useBulkSectionRosters(detailIds, schoolId)
+  const grades = useBulkSectionGrades(detailIds, { schoolId, termId: termId ?? undefined }, !!termId)
   const todayRecords = useQueries({
-    queries: openIds.map((sectionId) => ({
+    queries: detailIds.map((sectionId) => ({
       queryKey: sectionAttendanceKeys.records(sectionId, schoolId, day),
       queryFn: ({ signal }) =>
         perClassroomGate(async () => (await getSectionAttendanceByDate(sectionId, schoolId, day)).items, signal),
@@ -175,26 +189,39 @@ export function useClassroomsData(
       staleTime: 30 * 1000,
     })),
   })
+  const summaryQuery = useSectionsSummary(
+    { schoolId, academicYearId: yearId, date: day, ...(termId ? { termId } : {}) },
+    summary && !!yearId && termId !== null,
+  )
+  const summaryById = useMemo(() => new Map((summaryQuery.data?.items ?? []).map((item) => [item.sectionId, item])), [summaryQuery.data])
   const windowOpen = finalizeWindowOpen(term, today)
 
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
   const rows = useMemo<ClassroomRow[]>(() => {
-    const at = new Map(openIds.map((id, i) => [id, i]))
+    const at = new Map(detailIds.map((id, i) => [id, i]))
     return sections.map((s) => {
       const course = s.courseId ? courseById.get(s.courseId) : undefined
       const gradeLevels = sortGradeCodes(course?.gradeLevels ?? [])
       const prePrimary = isPrePrimaryCourse(gradeLevels)
       const i = at.get(s.sectionId)
+      const item = summary && s.isActive ? summaryById.get(s.sectionId) : undefined
       const roster = i === undefined ? undefined : rosters[i]?.data
       const book = i === undefined ? undefined : grades[i]?.data
-      const marks =
-        s.isActive && roster && book
-          ? classroomMarks({ roster: roster.students ?? [], grades: book.grades ?? [], passMark: pass, prePrimary, weightedCategoryIds, windowOpen })
-          : null
+      const marks = !s.isActive
+        ? null
+        : summary
+          ? item
+            ? summaryMarks(item.gradebook ?? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null }, { studentCount: item.studentCount, prePrimary })
+            : null
+          : roster && book
+            ? classroomMarks({ roster: roster.students ?? [], grades: book.grades ?? [], passMark: pass, prePrimary, weightedCategoryIds, windowOpen })
+            : null
       const records = i === undefined ? undefined : todayRecords[i]?.data
       const onRoster = roster ? new Set((roster.students ?? []).map((x) => x.studentId)) : null
-      const recorded = new Set((records ?? []).map((r) => r.studentId).filter((id) => !onRoster || onRoster.has(id))).size
-      const total = onRoster ? onRoster.size : s.currentEnrollment
+      const recorded = item
+        ? item.attendance.recordedCount
+        : new Set((records ?? []).map((r) => r.studentId).filter((id) => !onRoster || onRoster.has(id))).size
+      const total = item ? item.studentCount : onRoster ? onRoster.size : s.currentEnrollment
       const meetings = (s as SectionWave1).meetings ?? []
       const meetsToday = meetings.length === 0 || meetings.some((m) => m.dayOfWeek === weekday)
       const todayState =
@@ -221,34 +248,34 @@ export function useClassroomsData(
         hasMeetings: meetings.length > 0,
       }
     })
-  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, weekday, staffById])
+  }, [sections, detailIds, summary, summaryById, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, weekday, staffById])
 
   const rosterMap = useMemo(() => {
     const map = new Map<string, readonly RosterStudent[]>()
-    openIds.forEach((id, i) => {
+    detailIds.forEach((id, i) => {
       const roster = rosters[i]?.data
       if (roster) map.set(id, (roster.students ?? []) as RosterStudent[])
     })
     return map
-  }, [openIds, rosters])
+  }, [detailIds, rosters])
   const dayRecords = useMemo(() => {
     const map = new Map<string, readonly SectionAttendanceRecord[]>()
-    openIds.forEach((id, i) => {
+    detailIds.forEach((id, i) => {
       const records = todayRecords[i]?.data
       if (records) map.set(id, records)
     })
     return map
-  }, [openIds, todayRecords])
+  }, [detailIds, todayRecords])
 
   const books = useMemo(() => {
     const map = new Map<string, ClassroomBook>()
-    openIds.forEach((id, i) => {
+    detailIds.forEach((id, i) => {
       const roster = rosters[i]?.data
       const book = grades[i]?.data
       if (roster && book) map.set(id, { roster: roster.students ?? [], grades: book.grades ?? [] })
     })
     return map
-  }, [openIds, rosters, grades])
+  }, [detailIds, rosters, grades])
 
   const teachers = useMemo(() => {
     const ids = new Set(rows.flatMap((r) => [r.teacherId, ...r.coTeacherIds]))

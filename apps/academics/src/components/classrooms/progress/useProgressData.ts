@@ -132,11 +132,13 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
     () => (calendar.isLoading ? [] : lastSchoolDays(today, calendar.data ?? null, REGISTER_DAYS, fallbackWeekend(calendarSystem))),
     [calendar.isLoading, calendar.data, today, calendarSystem],
   )
+  // NET-6 (#752): a classroom with nobody on its roster has no register to read: one read per day was 6–7 requests for nothing.
+  const emptyRoster = roster.isSuccess && students.length === 0
   const dayQueries = useQueries({
     queries: days.map((date) => ({
       queryKey: sectionAttendanceKeys.records(section.sectionId, schoolId, date),
       queryFn: ({ signal }: { signal: AbortSignal }) => perClassroomGate(async () => (await getSectionAttendanceByDate(section.sectionId, schoolId, date)).items, signal),
-      enabled: registerOn && !!schoolId,
+      enabled: registerOn && !!schoolId && !emptyRoster,
       staleTime: 30 * 1000,
     })),
   })

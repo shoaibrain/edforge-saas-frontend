@@ -14,6 +14,9 @@ vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () 
 const rosterArgs = vi.fn()
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => true }))
 let familiesAllowed = true
+let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+const familiesArgs = vi.fn()
+const queriesAsked = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (args: unknown) => {
     rosterArgs(args)
@@ -44,12 +47,18 @@ vi.mock('../../../../hooks/useSections', () => ({
 vi.mock('../../../../hooks/useFamily', () => ({
   familyKeys: { members: (s: string, f: string) => ['families', s, f] },
   useCanListFamilies: () => familiesAllowed,
-  useFamilies: () => ({ data: { items: [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }] }, isError: false }),
+  useFamilies: (...a: unknown[]) => {
+    familiesArgs(...a)
+    return { data: { items: familyItems }, isError: false }
+  },
 }))
 vi.mock('../../gradebook/useStudentRates', () => ({ useStudentRates: () => ({ rates: new Map([['a', 67], ['b', 100]]), isLoading: false }) }))
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: { alerts: [], total: 9 } }),
-  useQueries: () => [{ data: { items: [{ studentId: 'a' }] }, dataUpdatedAt: 1 }],
+  useQueries: (o: { queries: unknown[] }) => {
+    queriesAsked(o.queries.length)
+    return o.queries.map(() => ({ data: { items: [{ studentId: 'a' }] }, dataUpdatedAt: 1 }))
+  },
 }))
 
 describe('useStudentsData', () => {
@@ -64,7 +73,7 @@ describe('useStudentsData', () => {
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
-    expect(rosterArgs).toHaveBeenCalledWith({ schoolId: 'school-1', limit: 200, sort: 'name' })
+    expect(rosterArgs).toHaveBeenCalledWith({ schoolId: 'school-1', limit: 200, sort: 'name', staleTime: 5 * 60 * 1000 })
     expect(d.duplicates.get('a')).toEqual({ otherIds: ['x'], reasons: ['name_dob_exact'], readmitted: true })
     expect(d.duplicatePairs.map((p) => p.key)).toEqual(['a|x'])
     expect(d.checksOf(students[0] as never)).toEqual(['low_attendance', 'duplicate'])
@@ -83,5 +92,25 @@ describe('useStudentsData', () => {
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(result.current.familiesOn).toBe(false)
     familiesAllowed = true
+  })
+
+  it('reads the family members with the family list, not one read per family (NET-2)', () => {
+    familyItems = [
+      { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
+      { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
+    ]
+    queriesAsked.mockClear()
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(queriesAsked.mock.calls.every(([n]) => n === 0)).toBe(true)
+    expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
+    expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+  })
+
+  it('still reads the members of a family listed without them (an older server)', () => {
+    queriesAsked.mockClear()
+    renderHook(() => useStudentsData('school-1'))
+    expect(queriesAsked).toHaveBeenCalledWith(1)
   })
 })

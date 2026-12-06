@@ -7,15 +7,15 @@ describe('bsRange', () => {
   })
 
   it('covers a 29-day month (Poush 2084) across the AD new year', () => {
-    expect(bsRange(2084, 9)).toEqual({ start: '2027-12-17', end: '2028-01-14' })
+    expect(bsRange(2084, 9)).toEqual({ start: '2027-12-16', end: '2028-01-13' })
   })
 
-  it('runs a year from 1 Baisakh to the last of Chaitra, meeting the next year with no gap', () => {
+  it('runs a year from 1 Baishakh to the last of Chaitra, meeting the next year with no gap', () => {
     const y2083 = bsRange(2083)
     expect(y2083).toEqual({ start: '2026-04-14', end: bsRange(2083, 12)?.end })
-    expect(bsRange(2083, 12)?.end).toBe('2027-04-14')
-    expect(bsRange(2084, 1)?.start).toBe('2027-04-15')
-    expect(bsRange(2084)?.start).toBe('2027-04-15')
+    expect(bsRange(2083, 12)?.end).toBe('2027-04-13')
+    expect(bsRange(2084, 1)?.start).toBe('2027-04-14')
+    expect(bsRange(2084)?.start).toBe('2027-04-14')
   })
 
   it('is null outside the converter range', () => {
@@ -72,7 +72,7 @@ describe('layoutAllDay', () => {
     expect(week.lanes).toBe(3)
   })
 
-  it('clips items to the grid and spans the Chaitra → Baisakh boundary', () => {
+  it('clips items to the grid and spans the Chaitra → Baishakh boundary', () => {
     const chaitra = bsMonthMatrix(2083, 12, 0)
     const lastRow = chaitra[chaitra.length - 1]
     const out = layoutAllDay([{ id: 'ny', start: '2027-04-13', end: '2027-04-16' }, { id: 'old', start: '2020-01-01' }], chaitra)

@@ -305,6 +305,51 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
+/** NET-4 / A11Y-1 (#752): the desktop list shows this many rows a page, so the page stays small. */
+export const STUDENTS_PAGE_SIZE = 50
+
+export interface GroupPage<S extends StudentLike> {
+  /** The page, from 1, clamped to the pages there are. */
+  page: number
+  pages: number
+  /** The rows on the page, in list order: 1-based, 0 when there are none. */
+  from: number
+  to: number
+  total: number
+  /** Each group with rows on the page, with its whole count for the heading. */
+  groups: (StudentGroup<S> & { count: number })[]
+}
+
+/** One page of the grouped list: the groups keep their order and their full counts. */
+export function pageOfGroups<S extends StudentLike>(groups: readonly StudentGroup<S>[], page: number, size = STUDENTS_PAGE_SIZE): GroupPage<S> {
+  const total = groups.reduce((n, g) => n + g.students.length, 0)
+  const pages = Math.max(1, Math.ceil(total / size))
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pages)
+  const start = (current - 1) * size
+  const end = start + size
+  const out: GroupPage<S>['groups'] = []
+  let at = 0
+  for (const g of groups) {
+    const first = at
+    at += g.students.length
+    const lo = Math.max(start, first)
+    const hi = Math.min(end, at)
+    if (lo < hi) out.push({ ...g, students: g.students.slice(lo - first, hi - first), count: g.students.length })
+  }
+  return { page: current, pages, from: total ? start + 1 : 0, to: Math.min(end, total), total, groups: out }
+}
+
+/** The page (from 1) a student's row is on, or null when the list does not show them. */
+export function pageOfStudent<S extends StudentLike>(groups: readonly StudentGroup<S>[], studentId: string, size = STUDENTS_PAGE_SIZE): number | null {
+  let at = 0
+  for (const g of groups) {
+    const i = g.students.findIndex((s) => s.studentId === studentId)
+    if (i >= 0) return Math.floor((at + i) / size) + 1
+    at += g.students.length
+  }
+  return null
+}
+
 /** Grades in school order (PG, NUR … 12); students keep the order they came in (the server sorts by name). */
 export function groupByGrade<S extends StudentLike>(students: readonly S[]): StudentGroup<S>[] {
   const grades = sortGradeCodes(students.map((s) => s.currentGradeLevel))

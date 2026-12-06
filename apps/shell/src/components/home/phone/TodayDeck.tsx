@@ -5,7 +5,7 @@
  * remainder of the figure (T-3).
  */
 import type { ReactNode } from 'react'
-import { CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
+import { CalendarClock, CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
 import { TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShortMoney } from '../../../hooks/useHomeData'
@@ -212,7 +212,9 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           icon: Coins,
           eyebrow: t('phoneToday.accountant.collectedToday'),
           title: whole(card.amount),
-          subtitle: payments(card.payments),
+          subtitle: card.split
+            ? t('phoneToday.deck.collected.split', { cash: whole(card.split.cash), bank: whole(card.split.bank) })
+            : payments(card.payments),
           action: link(t('phoneToday.deck.collected.action'), '/finance/payments'),
         }
       case 'overdue': {
@@ -222,16 +224,30 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           icon: CircleAlert,
           eyebrow: t('phoneToday.deck.overdue.label'),
           title: short(card.amount),
-          subtitle: card.over30 > 0 ? t('phoneToday.deck.overdue.over30', { invoices, n: num(card.over30) }) : invoices,
+          // Accounts, as the server counts them; never summed from the aging buckets.
+          subtitle: card.accountsOver30
+            ? t('phoneToday.deck.overdue.over30', { invoices, count: card.accountsOver30, n: num(card.accountsOver30) })
+            : invoices,
           action: link(t('phoneToday.deck.overdue.action'), '/finance/accounts'),
         }
       }
+      case 'dueWeek':
+        return {
+          variant: 'blue',
+          icon: CalendarClock,
+          eyebrow: t('phoneToday.deck.dueWeek.label'),
+          title: short(card.amount),
+          subtitle: t('phoneToday.deck.dueWeek.detail', {
+            accounts: t('phoneToday.deck.dueWeek.accounts', { count: card.accounts, n: num(card.accounts) }),
+            invoices: t('phoneToday.deck.overdue.invoices', { count: card.invoices, n: num(card.invoices) }),
+          }),
+          action: link(t('phoneToday.deck.dueWeek.action'), '/finance/invoices'),
+        }
       // No source yet (see today-cards): never built, so never drawn.
       case 'comingUp':
       case 'staffAway':
       case 'marks':
       case 'yourStudents':
-      case 'dueWeek':
         return null
     }
   }

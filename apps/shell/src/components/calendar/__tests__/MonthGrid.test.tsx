@@ -12,7 +12,7 @@ import { MonthGrid } from '../MonthGrid'
 import { monthOf } from '../months'
 import type { CalendarMark, CalendarTerm } from '../types'
 
-const TODAY = '2026-11-28' // Saturday, 13 Mangsir 2083
+const TODAY = '2026-11-28' // Saturday, 12 Mangsir 2083
 const terms: CalendarTerm[] = [
   { id: 't1', name: 'Term 1', start: '2026-04-20', end: '2026-11-30', color: 'teal', exams: [{ start: '2026-11-23', end: '2026-11-27', name: 'Midterm' }] },
   { id: 't2', name: 'Term 2', start: '2026-12-03', end: '2027-03-30', color: 'blue', exams: [{ start: '2026-12-14', end: '2026-12-15' }] },
@@ -49,7 +49,7 @@ const day = (iso: string) => dayButtons().find((b) => b.getAttribute('data-day')
 
 describe('MonthGrid layout', () => {
   it('lays a BS month out in seven columns with the right leading blanks for either week start', () => {
-    // 1 Mangsir 2083 is Monday 16 Nov 2026.
+    // 1 Mangsir 2083 is Tuesday 17 Nov 2026; Mangsir 2083 has 29 days.
     const { unmount } = renderGrid({ weekStartsOn: 'sunday' })
     expect(screen.getByTestId('weekday-headers')).toHaveClass('grid-cols-7')
     expect(screen.getByTestId('weekday-headers').children).toHaveLength(7)
@@ -57,13 +57,13 @@ describe('MonthGrid layout', () => {
       expect(week).toHaveClass('grid-cols-7')
       expect(week.children).toHaveLength(7)
     })
-    expect(leadingBlanks()).toBe(1)
-    expect(dayButtons()).toHaveLength(30)
-    expect(dayButtons()[0]).toHaveAttribute('data-day', '2026-11-16')
+    expect(leadingBlanks()).toBe(2)
+    expect(dayButtons()).toHaveLength(29)
+    expect(dayButtons()[0]).toHaveAttribute('data-day', '2026-11-17')
     unmount()
 
     renderGrid({ weekStartsOn: 'monday' })
-    expect(leadingBlanks()).toBe(0)
+    expect(leadingBlanks()).toBe(1)
     expect(within(screen.getByTestId('weekday-headers')).getAllByTitle(/day$/)[0]).toHaveAttribute('title', 'Monday')
   })
 
@@ -100,7 +100,7 @@ describe('MonthGrid day buttons', () => {
     expect(day(TODAY)).toHaveAttribute(
       'aria-label',
       [
-        testT('calendar.dayDateBs', { weekday: 'Saturday', bs: '13 Mangsir 2083', ad: 'November 28, 2026' }),
+        testT('calendar.dayDateBs', { weekday: 'Saturday', bs: '12 Mangsir 2083', ad: 'November 28, 2026' }),
         testT('calendar.today'),
         testT('calendar.holiday', { name: 'Founders Day' }),
         'Term 1',
@@ -116,7 +116,7 @@ describe('MonthGrid day buttons', () => {
 
   it('shows the BS day large and the AD day small in a BS school, the AD day alone in a Gregorian one', () => {
     const { unmount } = renderGrid()
-    expect(day(TODAY)).toHaveTextContent(/^1328$/)
+    expect(day(TODAY)).toHaveTextContent(/^1228$/)
     expect(day('2026-12-01')).toHaveTextContent('Dec 1')
     unmount()
     renderGrid({ month: monthOf(TODAY, 'gregorian'), calendar: 'gregorian' })
@@ -227,8 +227,8 @@ describe('MonthGrid in Nepali', () => {
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('मंसिर २०८३')
     const headers = within(screen.getByTestId('weekday-headers'))
     expect(headers.getByTitle('आइतबार')).toHaveTextContent('आइत')
-    expect(day(TODAY)).toHaveTextContent('१३२८')
+    expect(day(TODAY)).toHaveTextContent('१२२८')
     expect(day(TODAY).textContent).not.toMatch(/\d/)
-    expect(day(TODAY).getAttribute('aria-label')).toMatch(/^\{calendar\.dayDateBs\|weekday=शनिबार,bs=१३ मंसिर २०८३,ad=[^|]*२८[^|]*\}/)
+    expect(day(TODAY).getAttribute('aria-label')).toMatch(/^\{calendar\.dayDateBs\|weekday=शनिबार,bs=१२ मंसिर २०८३,ad=[^|]*२८[^|]*\}/)
   })
 })

@@ -15,6 +15,7 @@
 
 import type { PaymentDiscount } from '@aibrains/shared-types'
 import type { PaymentTarget } from '@aibrains/shared-types'
+import type { ManualPaymentGateway } from '@aibrains/shared-types'
 
 // ============================================================================
 // PAYMENT GATEWAY
@@ -185,7 +186,7 @@ export interface VerifyPaymentResponse {
 }
 
 // ============================================================================
-// RECORD MANUAL PAYMENT (cash, bank_transfer, cheque)
+// RECORD MANUAL PAYMENT (cash, bank_transfer, cheque; FIT-6: the Nepal wallets, recorded only)
 // ============================================================================
 
 export type ManualPaymentApplicationInput =
@@ -210,7 +211,8 @@ export interface RecordManualPaymentDto {
   applications?: ManualPaymentApplicationInput[]
   /** Family the payment is applied against, when using `applications[]`. */
   familyId?: string
-  gateway: 'cash' | 'bank_transfer' | 'cheque'
+  /** `manualPaymentGatewayEnum`: cash, bank_transfer, cheque, esewa, khalti, fonepay, connectips. */
+  gateway: ManualPaymentGateway
   amount: number // NPR
   /**
    * Optional — the backend always inherits currency from the referenced
@@ -218,7 +220,7 @@ export interface RecordManualPaymentDto {
    * Clients should omit it (mirrors `recordManualPaymentSchema`).
    */
   currency?: string
-  referenceNumber?: string // Bank ref / cheque number
+  referenceNumber?: string // Bank ref / cheque number / wallet transaction id
   notes?: string
   paidDate?: string // ISO date, defaults to today on server
   idempotencyKey?: string // UUID to prevent double-record
@@ -274,6 +276,10 @@ export interface DashboardSummary {
    * `totalCollected` or `collectionRate`. Absent on older servers.
    */
   previousBalanceCollected?: number
+  /** FIN-2: previous dues (opening balances) still owed; shown next to `outstanding`, never added into it. Absent on older servers. */
+  previousBalanceOutstanding?: number
+  /** FIN-2: how many students still owe a previous balance. Absent on older servers. */
+  previousBalanceAccounts?: number
   /** Σ amountDue of issued invoices; excludes previous dues (FIN-8.10). */
   outstanding: number
   /** FIN-8.10: what `outstanding` sums. Absent on older servers. */
@@ -290,6 +296,26 @@ export interface DashboardSummary {
   draftTotals: { count: number; amount: number }
   /** A number of completed payments per gateway, not money. */
   paymentsByGateway: Record<string, number>
+  /**
+   * Today's collections in the school's timezone, whatever the filters:
+   * completed and partly refunded payments, net of refunds. `byMethod` is
+   * money per gateway key. The server has sent it since edforge #1552; the
+   * shared schema doesn't list it, so it stays optional here.
+   */
+  cashToday?: {
+    /** The school's today, YYYY-MM-DD. */
+    date: string
+    total: number
+    paymentCount: number
+    byMethod: Record<string, number>
+    lastPaymentAt: string | null
+  }
+  /**
+   * Money of the same completed payments, under the same gateway keys as
+   * `paymentsByGateway`. Covers the summary's filtered period, not today.
+   * Absent on older servers.
+   */
+  paymentsByGatewayAmount?: Record<string, number>
   byFeeType: Array<{
     feeType: string
     invoiceCount: number
@@ -300,9 +326,30 @@ export interface DashboardSummary {
     label: string
     minDays: number
     maxDays: number | null
+    /** Invoices in the bucket. */
     count: number
     amount: number
+    /** Distinct student accounts in the bucket. Absent on older servers. */
+    accountCount?: number
   }>
+  /**
+   * Open invoices due from today through six days ahead (school timezone)
+   * that are not yet overdue. Sits beside `agingReport`, not inside it.
+   * Absent on older servers.
+   */
+  agingDueNext7Days?: {
+    from: string
+    to: string
+    count: number
+    accountCount: number
+    amount: number
+  }
+  /**
+   * Distinct student accounts with an open invoice more than 30 days past
+   * due as of `asOf` (the school's today). The date filters don't narrow it;
+   * previous dues are not counted. Absent on older servers.
+   */
+  overdueAccounts?: { over30: number; asOf: string }
   monthlyCollections: Array<{
     month: string
     collected: number
@@ -327,6 +374,8 @@ export interface DashboardSummary {
     /** Optional: present once the server resolves payment targets here too. */
     studentName?: string
     targets?: PaymentTarget[]
+    /** The grade snapshotted on the payment; older payments don't have it. */
+    gradeLevel?: string
   }>
   recentInvoices: Array<{
     id: string

@@ -16,7 +16,7 @@ function adIso(year: number, month: number, day: number): string {
 }
 
 /**
- * The AD days a BS month covers (month 1–12), or the whole BS year (1 Baisakh to the last of
+ * The AD days a BS month covers (month 1–12), or the whole BS year (1 Baishakh to the last of
  * Chaitra) when `month` is left out. Null outside BS 2000–2090.
  */
 export function bsRange(year: number, month?: number): IsoRange | null {

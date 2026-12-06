@@ -33,7 +33,7 @@ describe('Nepali digits on Finance bands', () => {
     const region = screen.getByRole('region', { name: 'creditNotes.title' })
     expect(within(region).getByText('२')).toBeTruthy()
     expect(within(region).getByText(/creditNotes\.band\.active\.students २$/)).toBeTruthy()
-    expect(within(region).getByText(/९ मंसिर २०८३/)).toBeTruthy()
+    expect(within(region).getByText(/८ मंसिर २०८३/)).toBeTruthy()
     expect(within(region).queryByText(/\d/)).toBeNull()
   })
 
@@ -51,6 +51,6 @@ describe('Nepali digits on Finance bands', () => {
     render(<CreditNotesBand band={band} todayLabel={dayLabel('2026-11-24', 'bs', 'en')} money={(n) => `Rs ${n}`} loading={false} partial={false} />)
     const region = screen.getByRole('region', { name: 'creditNotes.title' })
     expect(within(region).getByText('2')).toBeTruthy()
-    expect(within(region).getByText(/9 Mangsir 2083/)).toBeTruthy()
+    expect(within(region).getByText(/8 Mangsir 2083/)).toBeTruthy()
   })
 })

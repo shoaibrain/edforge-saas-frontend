@@ -195,7 +195,7 @@ describe('Users & Access person drawer', () => {
     const heading = within(open).getByRole('heading', { name: 'Avery Example' })
     const email = within(open).getByText('avery@school.example')
     const badge = within(open).getAllByText('Active')[0]
-    const lastIn = within(open).getByText('Last signed in 9 Mangsir 2083 · Nov 24, 2026')
+    const lastIn = within(open).getByText('Last signed in 8 Mangsir 2083 · Nov 24, 2026')
     for (const [before, after] of [[heading, email], [email, badge], [badge, lastIn]]) {
       expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
@@ -251,7 +251,7 @@ describe('Users & Access person drawer', () => {
     const access = block(await drawer(), 'Access')
     expect(within(access).getByText('Standard user')).toBeInTheDocument()
     expect(await within(access).findByText('Teacher')).toBeInTheDocument()
-    expect(within(access).getByText('Hillside School · since 1 Mangsir 2083')).toBeInTheDocument()
+    expect(within(access).getByText('Hillside School · since 30 Kartik 2083')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/users/user-a/roles')
   })
 
@@ -366,7 +366,7 @@ describe('Users & Access person drawer', () => {
     expect(within(invites).getByRole('button', { name: 'Resend invite to Avery Example' })).toBeDisabled()
     expect(within(invites).getByText('Avery has already signed in, so there is no invite to resend.')).toBeInTheDocument()
     expect(await within(invites).findByText('Invite sent by Asha Admin')).toBeInTheDocument()
-    expect(within(invites).getByText('30 Kartik 2083')).toBeInTheDocument()
+    expect(within(invites).getByText('29 Kartik 2083')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/users/user-a/invitations')
   })
 
@@ -380,7 +380,7 @@ describe('Users & Access person drawer', () => {
     const invites = block(await drawer(), 'Invitations')
     fireEvent.click(within(invites).getByRole('button', { name: 'Resend invite to Blake Example' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/users/user-b/invitations', {}))
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Blake Example. It lasts until 16 Mangsir 2083.'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Blake Example. It lasts until 15 Mangsir 2083.'))
   })
 
   it('counts the devices signed in now and signs out everywhere after confirming', async () => {

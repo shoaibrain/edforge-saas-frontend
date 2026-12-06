@@ -10,7 +10,10 @@ import {
   groupScoresByPaper,
   markRowState,
   markSheetDiff,
+  newNotTakingCount,
   subjectProgress,
+  blankEdit,
+  notTakingEdit,
   type MarkPaper,
   type SavedScore,
 } from './marks'
@@ -147,5 +150,56 @@ describe('sheet helpers', () => {
     const saved = groupScoresByPaper([score({ enrollmentId: 'e1' }), score({ enrollmentId: 'e1', examScoreId: 'x' }), score({ enrollmentId: 'e2' })]).get('p1')
     expect(subjectProgress(saved, 4)).toEqual({ marked: 2, expected: 4, pct: 50 })
     expect(subjectProgress(saved, null).pct).toBeNull()
+  })
+})
+
+describe('Not taking (EXM-3)', () => {
+  it('is its own row state, distinct from a blank (absent) row', () => {
+    expect(markRowState(notTakingEdit(single), single)).toEqual({ state: 'notTaking', total: null, badParts: [] })
+    expect(markRowState(notTakingEdit(split), split).state).toBe('notTaking')
+    expect(markRowState(blankEdit(single), single).state).toBe('notMarked')
+  })
+
+  it('seeds a saved Not taking score as Not taking and only a changed flag is dirty', () => {
+    const saved = new Map([['e1', score({ enrollmentId: 'e1', rawScore: 0, notTaking: true })]])
+    expect(editFromSaved(saved.get('e1'), single)).toEqual({ notTaking: true, text: '' })
+    expect(dirtyRows({ e1: notTakingEdit(single) }, saved, single)).toEqual([])
+    expect(dirtyRows({ e1: { text: '40' } }, saved, single)).toEqual(['e1'])
+    expect(dirtyRows({ e2: notTakingEdit(single) }, saved, single)).toEqual(['e2'])
+  })
+
+  it('sends notTaking with no rawScore, sets the flag on a saved mark, and clears it only with marks', () => {
+    const saved = new Map([
+      ['e2', score({ enrollmentId: 'e2', rawScore: 55 })],
+      ['e3', score({ enrollmentId: 'e3', rawScore: 0, notTaking: true })],
+      ['e4', score({ enrollmentId: 'e4', rawScore: 0, notTaking: true })],
+    ])
+    const d = markSheetDiff({ e1: notTakingEdit(single), e2: notTakingEdit(single), e3: { text: '62' }, e4: { text: '' } }, saved, single)
+    expect(d.creates).toEqual([{ enrollmentId: 'e1', notTaking: true }])
+    expect(d.creates[0]).not.toHaveProperty('rawScore')
+    expect(d.patches).toEqual([
+      { scoreId: 's-e2', enrollmentId: 'e2', notTaking: true },
+      { scoreId: 's-e3', enrollmentId: 'e3', rawScore: 62, notTaking: false },
+    ])
+    expect(d.blocked).toEqual([{ enrollmentId: 'e4', reason: 'notTakingClear' }])
+    expect(newNotTakingCount(d)).toBe(2)
+  })
+
+  it('patches a split paper back from Not taking with its parts', () => {
+    const saved = new Map([['e1', score({ enrollmentId: 'e1', examCourseId: 'p2', rawScore: 0, notTaking: true })]])
+    const d = markSheetDiff({ e1: { components: { TH: '50', PR: '20' } } }, saved, split)
+    expect(d.patches).toEqual([{ scoreId: 's-e1', enrollmentId: 'e1', rawScore: 70, componentScores: { TH: 50, PR: 20 }, notTaking: false }])
+  })
+
+  it('counts Not taking as entered for progress and tells a chunk with it apart', () => {
+    const saved = groupScoresByPaper([score({ enrollmentId: 'e1' }), score({ enrollmentId: 'e2', rawScore: 0, notTaking: true })]).get('p1')
+    expect(subjectProgress(saved, 2)).toEqual({ marked: 2, expected: 2, pct: 100 })
+    expect(chunkSignature('p1', [{ enrollmentId: 'e1', notTaking: true }])).not.toBe(chunkSignature('p1', [{ enrollmentId: 'e1', rawScore: 0 }]))
+  })
+
+  it('flags a row whose Not taking flag someone else changed', () => {
+    const before = new Map([['e1', score({ enrollmentId: 'e1', rawScore: 0 })]])
+    const after = new Map([['e1', score({ enrollmentId: 'e1', rawScore: 0, notTaking: true })]])
+    expect(changedByOthers(before, after, ['e1'])).toEqual(['e1'])
   })
 })

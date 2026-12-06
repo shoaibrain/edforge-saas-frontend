@@ -20,6 +20,7 @@ import {
   invoiceMonthKey,
   isLate,
   isVoided,
+  isWalletMethod,
   monthKey,
   paymentDay,
   paymentMethod,
@@ -44,8 +45,15 @@ const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].f
 
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfer: 'bank', cheque: 'cheque', online: 'online' }
 
-/** How a payment was made, in the phone's short words: the same on the rows as on the sheet's chips (Cash, Bank, Cheque, Online). */
+/**
+ * How a payment was made, in the phone's short words: the same on the rows as
+ * on the sheet's chips (Cash, Bank, Cheque, Online). A wallet recorded at the
+ * counter (FIT-6) shows its own name (eSewa, FonePay QR, …) on its row and
+ * is found under the Online chip.
+ */
 export function phoneMethodLabel(t: T, gateway: string): string {
+  const g = gateway.toLowerCase()
+  if (isWalletMethod(g)) return t(`gateway.${g}`)
   return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
 }
 

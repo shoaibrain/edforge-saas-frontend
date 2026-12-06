@@ -101,14 +101,14 @@ export function useCanListFamilies(schoolId: string): boolean {
 export function useFamilies(
   schoolId: string,
   params?: FamilyListParams,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
   return useQuery<FamilyListResponse, Error>({
     queryKey: familyKeys.list(schoolId, params),
-    queryFn: () => listFamilies(schoolId, params),
+    queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
     enabled: (options.enabled ?? true) && !!schoolId && allowed,
-    staleTime: 60 * 1000,
+    staleTime: options.staleTime ?? 60 * 1000,
   })
 }
 

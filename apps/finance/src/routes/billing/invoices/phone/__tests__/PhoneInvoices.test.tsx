@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
   desktopOnly: vi.fn(),
   accountant: false,
   appNavigate: vi.fn(),
+  more: false,
+  loadMore: vi.fn(),
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
@@ -46,7 +48,17 @@ vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
 
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
-  useYearInvoices: () => ({ data: h.rows, ...h.year, isSuccess: !h.year.isError, refetch: vi.fn() }),
+  YEAR_INVOICE_PAGE: 50,
+  useYearInvoices: h.desktopOnly,
+  useYearInvoicePages: () => ({
+    items: h.year.isLoading || h.year.isError ? [] : h.rows,
+    isLoading: h.year.isLoading,
+    error: h.year.isError ? new Error('nope') : null,
+    hasMore: h.more,
+    isFetchingNextPage: false,
+    loadMore: h.loadMore,
+    refetch: vi.fn(),
+  }),
   useFeeStructures: h.desktopOnly,
   useGradingPeriods: h.desktopOnly,
   useInvoicesInfinite: h.desktopOnly,
@@ -91,6 +103,8 @@ beforeEach(() => {
   h.desktopOnly.mockReset()
   h.accountant = false
   h.appNavigate.mockReset()
+  h.more = false
+  h.loadMore.mockReset()
   h.search = {}
   h.year = { isLoading: false, isError: false }
   h.rows = [
@@ -257,5 +271,26 @@ describe('PhoneInvoices', () => {
     h.year = { isLoading: false, isError: true }
     render(<InvoicesPage />)
     expect(screen.getByText(en.invoicesMonth.error.title)).toBeTruthy()
+  })
+
+  it('shows the first server page at once, says it counts what is loaded, and reads the next page on Show more (NET-3, UI-10)', () => {
+    h.more = true
+    h.rows = Array.from({ length: 30 }, (_, i) => inv(String(2000 + i), `Student ${i}`, '2026-11-10', 1000, 0))
+    render(<InvoicesPage />)
+    expect(names()).toHaveLength(25)
+    expect(screen.getByText(/30 invoices of 2083 loaded so far/)).toBeTruthy()
+    // 5 loaded rows are left, fewer than the next 25: Show more also reads the next cursor page.
+    fireEvent.click(screen.getByRole('button', { name: 'Show 25 more' }))
+    expect(h.loadMore).toHaveBeenCalledTimes(1)
+    expect(names()).toHaveLength(30)
+  })
+
+  it('a filter over loaded pages says so and offers the next page (NET-3)', () => {
+    h.more = true
+    h.search = { filters: 'status:over30' }
+    render(<InvoicesPage />)
+    expect(screen.getByText(/Filtered over the 5 invoices loaded so far/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Load 50 more invoices' }))
+    expect(h.loadMore).toHaveBeenCalledTimes(1)
   })
 })

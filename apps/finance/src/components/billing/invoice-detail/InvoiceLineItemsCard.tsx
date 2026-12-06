@@ -11,7 +11,6 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import { overdueDaysOf } from './invoice-detail-utils'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { utcDayStart } from '../../../utils/school-date'
 
 export interface InvoiceLineItemsCardProps {
   invoice: Invoice
@@ -22,7 +21,8 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
   const { t } = useTranslation('payments')
   const lineItems = invoice.lineItems ?? []
   const schoolToday = useSchoolToday()
-  const late = overdueDaysOf(invoice, utcDayStart(schoolToday)) > 0
+  // The due date's day is read in the workspace zone (the default), like today.
+  const late = overdueDaysOf(invoice, schoolToday) > 0
   const amountDue = invoice.amountDue ?? 0
   const amountPaid = invoice.amountPaid ?? 0
 

@@ -1201,7 +1201,6 @@
     "statusIcon": "Change status",
     "invitedAgo": "Invited {{when}}, not signed in yet",
     "cover": "Classes need cover while {{name}} is away",
-    "needsBackend": "Coming soon",
     "sent": "Invite sent again to {{name}}",
     "sendFailed": "The invite could not be sent"
   },
@@ -1411,8 +1410,7 @@
       "dayOff": "Day off",
       "classes_one": "{{n}} class",
       "classes_other": "{{n}} classes",
-      "recorded": "recorded",
-      "cover": "Cover for the days away isn't tracked yet. Classes and periods come from the timetable."
+      "recorded": "recorded"
     },
     "rooms": {
       "caption": "{{year}} · {{n}} classrooms, {{students}} students",
@@ -1423,7 +1421,6 @@
       "lineNoId": "{{n}} students",
       "fill": "{{n}} of {{max}} places taken",
       "open": "Open classroom",
-      "periods": "Periods a week",
       "periodsN": "Periods a week: {{n}}"
     },
     "leaveCard": {
@@ -1967,9 +1964,7 @@
     "directoryOnly": "Set-up and logins are for the school's leaders",
     "first": {
       "title": "Add the people who work here",
-      "body": "Start with the teachers: they need a login and their classrooms before they can take attendance. Office and support staff can follow.",
-      "import": "Import a spreadsheet",
-      "importNote": "Spreadsheet import"
+      "body": "Start with the teachers: they need a login and their classrooms before they can take attendance. Office and support staff can follow."
     },
     "needs": {
       "title": "Needs you",
@@ -2039,8 +2034,7 @@
       "captionNoYear": "classrooms per teacher · from Academics",
       "open": "Open classrooms",
       "teachers": "Teachers",
-      "worth": "Worth a look: none, or 7 or more",
-      "periods": "Periods a week"
+      "worth": "Worth a look: none, or 7 or more"
     },
     "coming": {
       "title": "Coming up",
@@ -2267,7 +2261,6 @@
       "back": "back {{date}}",
       "onDays": "On those days",
       "classes": "Classes",
-      "cover": "Cover",
       "yearT": "Leave this year",
       "noneYear": "No leave taken this year yet.",
       "policyLeft": "Days left under the school's policy",
@@ -2298,7 +2291,6 @@
     "dayOffKey": "{{days}}: day off",
     "awayUnit_one": "person · {{date}}",
     "awayUnit_other": "people · {{date}}",
-    "cover": "Cover for their classes",
     "monthUnit_one": "working days off, by {{n}} person",
     "monthUnit_other": "working days off, by {{n}} people",
     "mostly": "Most of it is {{name}}'s {{type}} leave",

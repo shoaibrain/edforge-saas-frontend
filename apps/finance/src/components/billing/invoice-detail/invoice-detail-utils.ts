@@ -2,7 +2,7 @@
  * Pure helpers shared across the invoice-detail components.
  */
 
-import { toBSString } from '@edforge/date-utils'
+import { isIsoDay, schoolDayOf, schoolToday, toBSString } from '@edforge/date-utils'
 import type { Invoice, InvoiceStatus, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { bsOutOfRangeMarker, tenantIsoDay } from '../../../utils/format-date'
@@ -22,15 +22,25 @@ export function isPayable(status: InvoiceStatus): boolean {
  * Whole days past the due date, for the "Nd late" chip and the red
  * amount-due treatment. 0 for settled/cancelled/draft invoices, unparsable
  * dates, or anything not yet due.
+ *
+ * Both ends are calendar days in the school's time zone (#752 CAL-6): `today`
+ * is the school's day (YYYY-MM-DD, as `useSchoolToday` gives it) or an instant
+ * read in `timeZone`; a timestamp due date is its day in `timeZone`. A viewer
+ * in another zone sees the same count as the school.
  */
-export function overdueDaysOf(invoice: Invoice, now: Date = new Date()): number {
+export function overdueDaysOf(
+  invoice: Invoice,
+  today: string | Date = new Date(),
+  timeZone?: string | null,
+): number {
   if (!invoice.dueDate) return 0
   if (!isPayable(invoice.status)) return 0
   if ((invoice.amountDue ?? 0) <= 0) return 0
-  const due = Date.parse(invoice.dueDate)
-  if (!Number.isFinite(due)) return 0
-  const days = Math.floor((now.getTime() - due) / 86_400_000)
-  return Math.max(0, days)
+  const dueDay = schoolDayOf(invoice.dueDate, timeZone)
+  const todayDay = typeof today === 'string' ? today : schoolToday(timeZone, today)
+  if (!dueDay || !isIsoDay(todayDay)) return 0
+  const days = Math.round((Date.parse(`${todayDay}T00:00:00Z`) - Date.parse(`${dueDay}T00:00:00Z`)) / 86_400_000)
+  return Number.isFinite(days) ? Math.max(0, days) : 0
 }
 
 /**
