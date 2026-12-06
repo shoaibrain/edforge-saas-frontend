@@ -15,6 +15,7 @@
 import type { FilterGroup, FilterValue } from '@edforge/ui'
 import type { Invoice, Payment, StudentAccount } from '@edforge/types'
 import { isPartRefunded } from '../components/billing/payments-month/payment-view'
+import { compareGrades } from '../components/billing/generate-invoice/selection'
 import {
   daysPastDue,
   invoiceMonthKey,
@@ -231,14 +232,8 @@ export const INVOICE_LEGACY_CLEARED = { late: undefined, flag: undefined, chip: 
 // Accounts
 // ---------------------------------------------------------------------------
 
-/** Pre-primary grades first, in school order, then numbered grades in order. */
-const PRE = ['PG', 'NUR', 'ECD', 'LKG', 'UKG', 'PPC', 'PK', 'K']
-const gradeRank = (g: string) => {
-  const pre = PRE.indexOf(g.toUpperCase())
-  if (pre >= 0) return pre
-  return /^\d+$/.test(g) ? 100 + Number(g) : 1000
-}
-export const byGrade = (a: string, b: string) => gradeRank(a) - gradeRank(b) || a.localeCompare(b)
+/** The finance grade order (S3-13), so the phone lists match the desktop ones. */
+export const byGrade = compareGrades
 
 /**
  * Grade, from the accounts loaded (offered when there are two or more), and

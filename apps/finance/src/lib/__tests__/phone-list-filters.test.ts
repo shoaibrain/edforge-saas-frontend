@@ -155,6 +155,8 @@ describe('Accounts', () => {
     expect(run(rows, g, { grade: ['2', 'LKG'] }).map((a) => a.id)).toEqual(['b', 'c', 'd'])
     expect(ids(accountGroups(t, [account('a', '5'), account('b', '5')], String))).toEqual([])
     expect(['UKG', '1', 'NUR'].sort(byGrade)).toEqual(['NUR', 'UKG', '1'])
+    // The one finance order (S3-13): ECD after UKG, as the bill and fee pages list it.
+    expect(['ECD', 'LKG', '1'].sort(byGrade)).toEqual(['LKG', 'ECD', '1'])
   })
 
   it('reads a desktop grade link as the Grade chip', () => {

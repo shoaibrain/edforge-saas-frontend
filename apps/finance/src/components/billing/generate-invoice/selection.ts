@@ -83,19 +83,21 @@ export interface GradeBucket {
 /** Students with no grade on record share this bucket. */
 export const UNKNOWN_GRADE = 'Unknown'
 
-const GRADE_ORDER_INDEX: ReadonlyMap<string, number> = new Map(
-  [
-    'PG', 'NUR', 'LKG', 'UKG',
-    'ECD', 'PPC',
-    '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
-  ].map((g, i) => [g, i]),
-)
+/**
+ * The one grade order for every finance list (S3-13): pre-primary grades in
+ * school order, then numbered grades by number, then any other code by name.
+ * Codes match without regard to case, so `nur` sits with `NUR`.
+ */
+const PRE_PRIMARY = ['PG', 'NUR', 'LKG', 'UKG', 'ECD', 'PPC', 'PK', 'K']
+
+function gradeRank(grade: string): number {
+  const pre = PRE_PRIMARY.indexOf(grade.trim().toUpperCase())
+  if (pre >= 0) return pre
+  return /^\d+$/.test(grade.trim()) ? 100 + Number(grade.trim()) : 10_000
+}
 
 export function compareGrades(a: string, b: string): number {
-  const ai = GRADE_ORDER_INDEX.get(a) ?? 999
-  const bi = GRADE_ORDER_INDEX.get(b) ?? 999
-  if (ai !== bi) return ai - bi
-  return a.localeCompare(b)
+  return gradeRank(a) - gradeRank(b) || a.localeCompare(b)
 }
 
 export function bucketByGrade(

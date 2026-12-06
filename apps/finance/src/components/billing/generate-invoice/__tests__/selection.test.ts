@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest'
 import {
+  compareGrades,
   toggleStudent,
   addStudents,
   removeStudents,
@@ -18,6 +19,7 @@ import {
   toggleGradeGroup,
   bucketByGrade,
 } from '../selection'
+import { byGrade } from '../../../../lib/phone-list-filters'
 import { emptySelection } from '../types'
 import type { StudentSearchResult } from '@edforge/finance-services'
 
@@ -155,5 +157,24 @@ describe('bucketByGrade', () => {
 
   it('returns empty array on empty input', () => {
     expect(bucketByGrade([])).toEqual([])
+  })
+})
+
+describe('compareGrades (the one finance grade order, S3-13)', () => {
+  it('puts pre-primary grades first, in school order, then numbered grades by number', () => {
+    expect(['10', '2', 'UKG', 'PG', '1', 'LKG', 'NUR', '12'].sort(compareGrades)).toEqual(['PG', 'NUR', 'LKG', 'UKG', '1', '2', '10', '12'])
+  })
+
+  it('orders the other pre-primary names after UKG, and matches codes without regard to case', () => {
+    expect(['K', 'ppc', '1', 'ECD', 'PK', 'nur'].sort(compareGrades)).toEqual(['nur', 'ECD', 'ppc', 'PK', 'K', '1'])
+  })
+
+  it('keeps numbered grades past 12 in number order, and any other code last, by name', () => {
+    expect(['Alumni', '13', 'A-Level', '9'].sort(compareGrades)).toEqual(['9', '13', 'A-Level', 'Alumni'])
+  })
+
+  it('is the order the phone lists use', () => {
+    const codes = ['3', 'Other', 'LKG', '11', 'PG']
+    expect([...codes].sort(byGrade)).toEqual([...codes].sort(compareGrades))
   })
 })
