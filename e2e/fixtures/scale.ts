@@ -46,6 +46,18 @@ function paged<T>(route: Route, rows: readonly T[], fallbackLimit = 20, extra: R
   return route.fulfill(json({ ...page, ...total, ...extra }))
 }
 
+/**
+ * An exact API path matcher: `*` stands for one path segment, a trailing `/**`
+ * for any rest. Playwright's glob `?` matches any character, so a glob like
+ * `sections?**` would also catch `/sections/grade-mismatches`; this does not.
+ */
+function api(pattern: string): (url: URL) => boolean {
+  const rest = pattern.endsWith('/**')
+  const body = (rest ? pattern.slice(0, -3) : pattern).replace(/\*/g, '[^/]+')
+  const re = new RegExp(`^/api${body}${rest ? '(?:/.*)?' : ''}$`)
+  return (url) => re.test(url.pathname)
+}
+
 /** Only GETs are served here; writes fall back to the suite's own capture layer. */
 const get = (handler: (route: Route) => unknown) => (route: Route) =>
   route.request().method() === 'GET' ? handler(route) : route.fallback()
@@ -75,6 +87,9 @@ export const SCALE_SECTIONS = PARITY_CLASSROOMS.map(([name, size], i) => ({
   currentEnrollment: size,
   maxEnrollment: 35,
   isActive: true,
+  status: 'active',
+  meetings: [],
+  staff: [],
 }))
 
 export const SCALE_STAFF = PARITY_STAFF.map((p) => ({
@@ -82,9 +97,15 @@ export const SCALE_STAFF = PARITY_STAFF.map((p) => ({
   id: p.staffId,
   tenantId: TENANT_ID,
   schoolId: SCHOOL_ID,
+  staffUniqueId: `EMP-${p.staffId.slice(6)}`,
   firstName: p.firstName,
   lastName: p.lastName,
+  lastSurname: p.lastName,
   displayName: p.displayName,
+  role: p.jobType === 'teacher' ? 'teacher' : 'admin_staff',
+  employmentType: 'full_time',
+  primarySchoolId: SCHOOL_ID,
+  primarySchoolName: 'EdForge E2E Secondary School',
   fullName: p.displayName,
   email: `${p.staffId}@e2e.edforge.test`,
   employmentStatus: p.away ? 'on_leave' : 'active',
@@ -118,6 +139,7 @@ const FAMILIES = [...new Set(PARITY_STUDENTS.map((s) => s.familyId))].sort().map
   id: familyId,
   schoolId: SCHOOL_ID,
   name: `Family ${familyId.slice(4)}`,
+  primaryContact: { name: `Guardian ${familyId.slice(4)}`, relationship: 'parent', hasPhone: true },
   studentIds: PARITY_STUDENTS.filter((s) => s.familyId === familyId).map((s) => s.id),
   guardians: [],
   createdAt: NOW,
@@ -155,27 +177,27 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   const user = ROLE_USERS[role]
 
   // ── Per-user reads the shell makes on boot ─────────────────────────────────
-  await page.route('**/api/users/*/security/sessions**', (r) => r.fulfill(json({ ok: true }, 201)))
-  await page.route('**/api/users/*/preferences', get((r) => r.fulfill(json({ tenantId: TENANT_ID, userId: user.id, theme: 'system', language: 'en' }))))
-  await page.route(`**/api/users/${user.id}`, get((r) =>
+  await page.route(api('/users/*/security/sessions'), (r) => r.fulfill(json({ ok: true }, 201)))
+  await page.route(api('/users/*/preferences'), get((r) => r.fulfill(json({ tenantId: TENANT_ID, userId: user.id, theme: 'system', language: 'en' }))))
+  await page.route(api(`/users/${user.id}`), get((r) =>
     r.fulfill(json({ id: user.id, email: user.email, name: user.name, firstName: user.firstName, lastName: user.lastName, displayName: user.displayName, tenantId: TENANT_ID, globalRole: user.globalRole, status: 'active', createdAt: NOW, updatedAt: NOW })),
   ))
-  await page.route('**/api/users/*/display-name', get((r) => r.fulfill(json({ displayName: user.displayName }))))
+  await page.route(api('/users/*/display-name'), get((r) => r.fulfill(json({ displayName: user.displayName }))))
 
   // ── School, year, configuration ────────────────────────────────────────────
-  await page.route(`**/api/schools/${SCHOOL_ID}`, get((r) =>
+  await page.route(api(`/schools/${SCHOOL_ID}`), get((r) =>
     r.fulfill(json({ schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')) })),
   ))
-  await page.route('**/api/schools/*/academic-years**', get((r) => {
+  await page.route(api('/schools/*/academic-years/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))
     if (path.endsWith('/grading-periods')) return r.fulfill(json({ items: [], hasMore: false }))
     return r.fulfill(json({ items: [YEAR], hasMore: false }))
   }))
-  await page.route('**/api/education-organizations/hierarchy**', get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
+  await page.route(api('/education-organizations/hierarchy'), get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
 
   // ── Academics ──────────────────────────────────────────────────────────────
-  await page.route('**/api/academics/students?**', get((r) => {
+  await page.route(api('/academics/students'), get((r) => {
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const search = (params.get('search') ?? '').toLowerCase()
@@ -183,24 +205,31 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (search) rows = rows.filter((s) => s.fullName.toLowerCase().includes(search))
     return paged(r, rows, 20)
   }))
-  await page.route('**/api/academics/students/duplicate-candidates**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
-  await page.route('**/api/academics/schools/*/families**', get((r) => paged(r, FAMILIES, 100)))
-  await page.route('**/api/academics/sections?**', get((r) => paged(r, SCALE_SECTIONS, 200)))
-  await page.route('**/api/academics/courses?**', get((r) => paged(r, COURSES, 100)))
+  await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/academics/schools/*/families'), get((r) => paged(r, FAMILIES, 100)))
+  // The family's students (Students list guardian column, sibling discounts): `{ items }` of members.
+  await page.route(api('/academics/schools/*/families/*/members'), get((r) => {
+    const familyId = new URL(r.request().url()).pathname.split('/').at(-2)
+    const items = PARITY_STUDENTS.filter((s) => s.familyId === familyId).map((s) => ({ familyId, studentId: s.id, studentName: s.fullName, addedBy: 'user-e2e-admin', createdAt: NOW }))
+    return r.fulfill(json({ items }))
+  }))
+  await page.route(api('/academics/sections'), get((r) => paged(r, SCALE_SECTIONS, 200)))
+  await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
+  await page.route(api('/academics/courses'), get((r) => paged(r, COURSES, 100)))
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
-  await page.route('**/api/academics/grades/section/*', get((r) => r.fulfill(json([]))))
-  await page.route('**/api/academics/grading-policies**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
-  await page.route('**/api/academics/exams?**', get((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 }))))
-  await page.route('**/api/academics/exams/exam-pattern**', get((r) => r.fulfill(json({ archetype: 'PABSON', examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] }))))
-  await page.route('**/api/schools/*/staff**', get((r) => paged(r, SCALE_STAFF, 100)))
-  await page.route('**/api/academics/dashboard/overview**', get((r) =>
+  await page.route(api('/academics/grades/section/*'), get((r) => r.fulfill(json([]))))
+  await page.route(api('/academics/grading-policies'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/academics/exams'), get((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 }))))
+  await page.route(api('/academics/exams/exam-pattern'), get((r) => r.fulfill(json({ archetype: 'PABSON', examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] }))))
+  await page.route(api('/schools/*/staff'), get((r) => paged(r, SCALE_STAFF, 100)))
+  await page.route(api('/academics/dashboard/overview'), get((r) =>
     r.fulfill(json({
       enrollment: { totalEnrolled: PARITY.enrolled, byGradeLevel: Object.fromEntries(PARITY_CLASSROOMS.map(([n, c]) => [n.replace('Grade ', '').replace(' A', ''), c])), byStatus: { active: PARITY.enrolled } },
       activeSectionsCount: PARITY.classrooms,
       attendance: { date: today(), totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: Math.round((present / recorded) * 100) },
     })),
   ))
-  await page.route('**/api/academics/attendance/overview**', get((r) =>
+  await page.route(api('/academics/attendance/overview'), get((r) =>
     r.fulfill(json({
       schoolId: SCHOOL_ID,
       date: today(),
@@ -225,30 +254,49 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       },
     })),
   ))
-  await page.route('**/api/academics/attendance/alerts**', get((r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 }))))
-  await page.route('**/api/academics/attendance/trend**', get((r) => r.fulfill(json([]))))
-  await page.route('**/api/academics/attendance/school-calendar**', get((r) => {
-    const params = new URL(r.request().url()).searchParams
-    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: params.get('from') ?? YEAR.startDate, endDate: params.get('to') ?? YEAR.endDate, instructionalDays: 0, months: [] }))
+  await page.route(api('/academics/attendance/alerts'), get((r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 }))))
+  // Roster sparkline (one batch per students page): a studentId → trend map, deterministic per student.
+  await page.route(api('/academics/attendance/student-trends'), get((r) => {
+    const ids = (new URL(r.request().url()).searchParams.get('studentIds') ?? '').split(',').filter(Boolean)
+    const trends = Object.fromEntries(ids.map((id) => {
+      const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0)
+      const rate = 0.8 + (n % 20) / 100
+      const totalDays = 60
+      return [id, { rate, series: [rate, rate, rate, rate], trend: 'stable', totalDays, absentDays: Math.round(totalDays * (1 - rate)) }]
+    }))
+    return r.fulfill(json({ trends }))
   }))
-  await page.route('**/api/academics/attendance/policy**', get((r) =>
+  await page.route(api('/academics/attendance/trend'), get((r) => r.fulfill(json([]))))
+  await page.route(api('/academics/attendance/school-calendar'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const from = params.get('from') ?? YEAR.startDate
+    const to = params.get('to') ?? YEAR.endDate
+    // Sunday to Friday are school days; Saturday is the weekly holiday.
+    const days: Array<{ date: string; isInstructionalDay: boolean; reason?: string }> = []
+    for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += 86_400_000) {
+      const d = new Date(t)
+      days.push(d.getUTCDay() === 6 ? { date: d.toISOString().slice(0, 10), isInstructionalDay: false, reason: 'weekend' } : { date: d.toISOString().slice(0, 10), isInstructionalDay: true })
+    }
+    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days }))
+  }))
+  await page.route(api('/academics/attendance/policy'), get((r) =>
     r.fulfill(json({ schoolId: SCHOOL_ID, effectiveMode: 'daily_presence', modeSource: 'archetype', countingPolicy: { attendingCategories: ['present', 'late'] } })),
   ))
-  await page.route('**/api/academics/attendance/chronic**', get((r) =>
+  await page.route(api('/academics/attendance/chronic'), get((r) =>
     r.fulfill(json({ items: [], total: 0, tooNewCount: 0, chronicThresholdPct: 90, minimumRecordedDays: 10, hasMore: false })),
   ))
   // Not on the backend yet (absent from @aibrains/shared-types): answer as production does.
-  await page.route('**/api/academics/students/grade-counts**', get((r) => r.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))))
-  await page.route('**/api/schools/*/calendar-dates**', get((r) => {
+  await page.route(api('/academics/students/grade-counts'), get((r) => r.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))))
+  await page.route(api('/schools/*/calendar-dates/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/stats')) return r.fulfill(json({ schoolId: SCHOOL_ID, totalDays: 0, instructionalDays: 0, holidays: 0, byType: {} }))
     if (/\/calendar-dates\/\d{4}-\d{2}-\d{2}$/.test(path)) return r.fulfill(json({ message: 'Not found' }, 404))
     return r.fulfill(json({ items: [], hasMore: false }))
   }))
-  await page.route('**/api/calendar-blocks?**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/calendar-blocks'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
   // ── Finance ────────────────────────────────────────────────────────────────
-  await page.route('**/api/finance/schools/*/payments**', get((r) => {
+  await page.route(api('/finance/schools/*/payments'), get((r) => {
     const params = new URL(r.request().url()).searchParams
     const search = (params.get('search') ?? '').toLowerCase()
     const studentId = params.get('studentId')
@@ -257,7 +305,7 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (studentId) rows = rows.filter((p) => p.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route('**/api/finance/schools/*/payments/summary**', get((r) => {
+  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
     const params = new URL(r.request().url()).searchParams
     const from = params.get('from') ?? '0000-00-00'
     const to = params.get('to') ?? '9999-99-99'
@@ -279,14 +327,14 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       truncated: false,
     }))
   }))
-  await page.route('**/api/finance/schools/*/student-accounts?**', get((r) => {
+  await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
   }))
-  await page.route('**/api/finance/schools/*/student-accounts/summary**', get((r) =>
+  await page.route(api('/finance/schools/*/student-accounts/summary'), get((r) =>
     r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed, totalPaid: PARITY.collectedYear, truncated: false })),
   ))
-  await page.route('**/api/finance/schools/*/invoices?**', get((r) => {
+  await page.route(api('/finance/schools/*/invoices'), get((r) => {
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const studentId = params.get('studentId')
@@ -295,13 +343,15 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (studentId) rows = rows.filter((i) => i.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route('**/api/finance/schools/*/dashboard/summary**', get((r) =>
+  await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({
       totalInvoiced: PARITY.billed,
       totalCollected: PARITY.collectedYear,
       outstanding: PARITY.owed,
       overdue: PARITY.late,
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
+      pastDuePartiallyPaid: { count: 0, amount: 0 },
+      draftTotals: { count: 0, amount: 0 },
       invoicesByStatus: Object.fromEntries(['issued', 'partially_paid', 'overdue', 'paid'].map((s) => [s, PARITY_INVOICES.filter((i) => i.status === s).length])),
       paymentsByGateway: { cash: PARITY_PAYMENTS.filter((p) => p.gateway === 'cash').length, bank_transfer: PARITY_PAYMENTS.filter((p) => p.gateway === 'bank_transfer').length },
       byFeeType: [],
@@ -317,13 +367,13 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
     })),
   ))
-  await page.route('**/api/finance/schools/*/agreements**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
-  await page.route('**/api/finance/schools/*/fee-structures**', get((r) => r.fulfill(json({ items: FEE_STRUCTURES, hasMore: false }))))
-  await page.route('**/api/finance/schools/*/discount-rules**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/finance/schools/*/agreements'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/finance/schools/*/fee-structures'), get((r) => r.fulfill(json({ items: FEE_STRUCTURES, hasMore: false }))))
+  await page.route(api('/finance/schools/*/discount-rules'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
   // ── People ─────────────────────────────────────────────────────────────────
-  await page.route('**/api/staff?**', get((r) => paged(r, SCALE_STAFF, 100)))
-  await page.route('**/api/staff/summary**', get((r) =>
+  await page.route(api('/staff'), get((r) => paged(r, SCALE_STAFF, 100)))
+  await page.route(api('/staff/summary'), get((r) =>
     r.fulfill(json({
       schoolId: SCHOOL_ID,
       total: PARITY.staff,
@@ -332,8 +382,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       withoutLogin: PARITY.cantSignIn,
     })),
   ))
-  await page.route('**/api/schools/*/leave?**', get((r) => r.fulfill(json({ items: [], truncated: false }))))
-  await page.route('**/api/schools/*/staff-attendance?**', get((r) => r.fulfill(json({ enabled: false, days: [] }))))
-  await page.route('**/api/users?**', get((r) => paged(r, SCALE_USERS, 100)))
-  await page.route('**/api/audit/people?**', get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/schools/*/leave'), get((r) => r.fulfill(json({ items: [], truncated: false }))))
+  await page.route(api('/schools/*/staff-attendance'), get((r) => r.fulfill(json({ enabled: false, days: [] }))))
+  await page.route(api('/users'), get((r) => paged(r, SCALE_USERS, 100)))
+  await page.route(api('/audit/people'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 }

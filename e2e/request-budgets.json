@@ -11,13 +11,13 @@
   },
   "/academics/students": {
     "phone": 14,
-    "tablet": 17,
-    "desktop": 17
+    "tablet": 214,
+    "desktop": 214
   },
   "/academics/classrooms": {
     "phone": 15,
-    "tablet": 20,
-    "desktop": 20
+    "tablet": 40,
+    "desktop": 40
   },
   "/academics/classrooms?tab=attendance": {
     "phone": 15,
@@ -71,8 +71,8 @@
   },
   "/people/staff": {
     "phone": 15,
-    "tablet": 14,
-    "desktop": 14
+    "tablet": 16,
+    "desktop": 16
   },
   "/settings/school": {
     "phone": 16,
@@ -85,8 +85,8 @@
     "desktop": 14
   },
   "/calendar": {
-    "phone": 27,
-    "tablet": 21,
-    "desktop": 21
+    "phone": 22,
+    "tablet": 18,
+    "desktop": 18
   }
 }

@@ -143,6 +143,8 @@ export interface ParityStudent {
   lastName: string
   fullName: string
   gradeLevel: string
+  /** The API's name for the grade (StudentResponseDto). */
+  currentGradeLevel: string
   sectionName: string
   studentNumber: string
   status: 'active'
@@ -166,6 +168,7 @@ export const PARITY_STUDENTS: ParityStudent[] = (() => {
         lastName,
         fullName: `${firstName} ${lastName}`,
         gradeLevel: grade,
+        currentGradeLevel: grade,
         sectionName: room,
         studentNumber: pad(i + 1, 4),
         status: 'active',

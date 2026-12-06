@@ -11,4 +11,5 @@ ticket's commit fills it in.
 | S0-03 | #802 | 0776946 | done |
 | S0-04 | #803 | 93c73bf | done |
 | S0-05 | #804 | 549e912 | done |
-| S0-06 | #805 | this commit | done |
+| S0-06 | #805 | 3a1b2ce | done |
+| S0-02 fix-forward | #801 | this commit | done (honest mock shapes; budgets re-baselined) |
