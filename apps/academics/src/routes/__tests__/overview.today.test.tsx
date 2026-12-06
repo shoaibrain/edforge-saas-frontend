@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { examsApi, userAs } from '../exams/__tests__/exams-fixtures'
+import { bucketsApi, examReads, examsApi, userAs } from '../exams/__tests__/exams-fixtures'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({}) }))
@@ -29,10 +29,12 @@ function renderAs(user = { ...userAs('Principal', 'TenantAdmin'), name: 'Sita Ra
   return render(<Overview />, { wrapper })
 }
 
+const overviewApi = (url: string) => (url.startsWith('/academics/attendance') ? [] : url === '/academics/dashboard/overview' ? { schoolId: 'school-1', academicYearId: 'y1', date: '', enrollment: { totalEnrolled: 3, byGradeLevel: { '9': 2, '10': 1 }, byStatus: {} }, activeSectionsCount: 2, attendance: { date: '', totalStudents: 3, totalRecorded: 1, present: 1, absent: 0, late: 0, excused: 0, attendanceRate: 100 } } : undefined)
+
 beforeEach(() => {
   navigate.mockReset()
   apiGet.mockReset()
-  apiGet.mockImplementation(examsApi((url) => (url.startsWith('/academics/attendance') ? [] : url === '/academics/dashboard/overview' ? { schoolId: 'school-1', academicYearId: 'y1', date: '', enrollment: { totalEnrolled: 3, byGradeLevel: { '9': 2, '10': 1 }, byStatus: {} }, activeSectionsCount: 2, attendance: { date: '', totalStudents: 3, totalRecorded: 1, present: 1, absent: 0, late: 0, excused: 0, attendanceRate: 100 } } : undefined)))
+  apiGet.mockImplementation(examsApi(overviewApi))
 })
 
 describe('Overview today (wave 4)', () => {
@@ -64,5 +66,15 @@ describe('Overview today (wave 4)', () => {
     renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['attendance:view,create', 'students:view'])
     expect(await screen.findByRole('heading', { name: /Ram/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Curriculum' })).not.toBeInTheDocument()
+  })
+
+  it('reads result cards only for closed exams with results built, and no papers (S4-05)', async () => {
+    apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params) ?? overviewApi(url)))
+    const { container } = renderAs()
+    // One publish card per ready exam, each with its draft cards counted; the section carries the shared figure.
+    expect(await screen.findByText('3 result cards are ready to review.')).toBeInTheDocument()
+    expect(screen.getByText('2 result cards are ready to review.')).toBeInTheDocument()
+    expect(container.querySelector('[data-testid="figure-readyToPublish"]')).toHaveAttribute('data-value', '2')
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
   })
 })

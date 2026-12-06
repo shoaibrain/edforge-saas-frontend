@@ -6,8 +6,9 @@
  *
  * One band, a toolbar, the table and a quick look; every figure comes from
  * `buildExamsView` over the year's exams. Subject counts and the Marks column
- * wait for the year summary (B22); only drafts get a paper read and only
- * closed, generated exams a capped draft-card read.
+ * wait for the year summary (B22). Reads: the year's exams (drafts with no
+ * papers from `papersTotal`) and a capped draft-card read for each closed,
+ * generated exam only (S4-05).
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -56,7 +57,8 @@ export function ExamsPage() {
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
   const refused = !ctx.perms.view || readApiError(year.error).status === 403
 
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
+  // The band, the table notes and the quick look show draft card counts.
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: true })
 
   const typeLabel = useCallback((type: string) => t(`examModule.types.${type}`), [t])
   const view = useMemo(

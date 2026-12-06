@@ -43,7 +43,8 @@ export function OverviewToday() {
   const canSeeCourses = usePermission('view', 'courses', ctx.schoolId)
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => (ctx.perms.view ? (year.data?.items ?? []) : null), [ctx.perms.view, year.data])
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
+  // Each publish card says how many result cards it holds (S4-05: the only result-card reads here).
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: true })
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
 

@@ -317,6 +317,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       if (failures.length) {
         setServerErrors(failures)
         await queryClient.invalidateQueries({ queryKey: examCourseKeys.list(exam.examId) })
+        // Some papers may have saved: the list's `papersTotal` is stale (read again on the next visit).
+        await queryClient.invalidateQueries({ queryKey: examKeys.all, refetchType: 'none' })
         return
       }
       toast.success(k('saved.changes'))

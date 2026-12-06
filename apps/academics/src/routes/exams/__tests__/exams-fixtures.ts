@@ -25,12 +25,51 @@ export const exam = (o: Record<string, unknown> & { examId: string; examName: st
   ...o,
 })
 
+/** List items carry `papersTotal`, as the server's do (#1612); it matches PAPERS. */
 export const EXAMS = [
-  exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress' }),
-  exam({ examId: 'send', examName: 'Send-up Exam', examType: 'send_up', status: 'scheduled', startDate: day(4), endDate: day(8), gradeLevels: ['10'] }),
-  exam({ examId: 'unit', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18) }),
-  exam({ examId: 'final', examName: 'Final Exam', examType: 'final', status: 'draft', startDate: day(30), endDate: day(40) }),
+  exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', papersTotal: 2 }),
+  exam({ examId: 'send', examName: 'Send-up Exam', examType: 'send_up', status: 'scheduled', startDate: day(4), endDate: day(8), gradeLevels: ['10'], papersTotal: 1 }),
+  exam({ examId: 'unit', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 1 }),
+  exam({ examId: 'final', examName: 'Final Exam', examType: 'final', status: 'draft', startDate: day(30), endDate: day(40), papersTotal: 0 }),
 ]
+
+/**
+ * A year with every bucket for the S4-05 request-log tests: a draft with no
+ * papers and one with papers, two closed exams with results built (3 and 2
+ * draft cards), one still building, one published and one entering marks.
+ */
+export const BUCKET_EXAMS = [
+  exam({ examId: 'd-empty', examName: 'Monthly Test', examType: 'unit_test', status: 'draft', startDate: day(30), endDate: day(30), papersTotal: 0 }),
+  exam({ examId: 'd-full', examName: 'Final Exam', examType: 'final', status: 'draft', startDate: day(40), endDate: day(45), papersTotal: 4 }),
+  exam({ examId: 'c-built-1', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 3 }),
+  exam({ examId: 'c-built-2', examName: 'Unit Test 3', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-16), endDate: day(-14), papersTotal: 3 }),
+  exam({ examId: 'c-pending', examName: 'Unit Test 4', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'pending', startDate: day(-12), endDate: day(-11), updatedAt: new Date().toISOString(), papersTotal: 3 }),
+  exam({ examId: 'pub', examName: 'First Terminal Exam', status: 'published', resultGenerationStatus: 'generated', startDate: day(-25), endDate: day(-22), publishedAt: `${day(-21)}T06:00:00.000Z`, papersTotal: 5 }),
+  exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', papersTotal: 2 }),
+]
+
+const BUCKET_DRAFT_CARDS: Record<string, number> = { 'c-built-1': 3, 'c-built-2': 2 }
+
+/** Serves BUCKET_EXAMS on one page and each built exam's draft cards. */
+export function bucketsApi(url: string, params?: Record<string, unknown>) {
+  if (url === '/academics/exams') return { items: BUCKET_EXAMS, hasMore: false }
+  if (url === '/academics/result-cards') {
+    const examId = String(params?.examId)
+    const items = Array.from({ length: BUCKET_DRAFT_CARDS[examId] ?? 0 }, (_, i) => ({ cardId: `${examId}-card-${i}`, examId, schoolId: 'school-1', status: 'draft' }))
+    return { items, hasMore: false }
+  }
+  return undefined
+}
+
+/** Who read what, from an apiGet mock: the year's exams, papers and result cards. */
+export function examReads(calls: ReadonlyArray<readonly unknown[]>) {
+  const urls = calls.map(([url]) => String(url))
+  return {
+    examLists: urls.filter((u) => u === '/academics/exams').length,
+    paperReads: urls.filter((u) => /^\/academics\/exams\/[^/]+\/courses$/.test(u)).length,
+    resultCards: calls.filter(([url]) => url === '/academics/result-cards').map(([, p]) => String((p as Record<string, unknown>)?.examId)).sort(),
+  }
+}
 
 export const PAPERS: Record<string, unknown[]> = {
   mid: [

@@ -8,7 +8,7 @@ import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { day, exam, examsApi, userAs, EXAMS } from './exams-fixtures'
+import { bucketsApi, day, exam, examReads, examsApi, userAs, EXAMS } from './exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const navigate = vi.hoisted(() => vi.fn())
@@ -86,4 +86,13 @@ describe('Exams list (wave 4)', () => {
     expect(screen.queryByText('Create exam')).not.toBeInTheDocument()
   })
 
+  it('reads the year once, no papers, and result cards only for closed exams with results built (S4-05)', async () => {
+    apiGet.mockImplementation(examsApi(bucketsApi))
+    search.current = { term: 'all' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    // The band counts exams and names their cards apart (L-23); the draft with no papers is flagged from papersTotal.
+    expect(await screen.findByRole('button', { name: /^2\s*exams ready to publish · 5 result cards$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^1\s*draft with no subjects$/ })).toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
+  })
 })

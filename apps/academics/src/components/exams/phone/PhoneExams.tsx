@@ -14,8 +14,9 @@
  * On its side: the term in view (a picker), what needs the operator, then
  * Coming up and Done, each row with its dates, grades and status word.
  *
- * Reads: the year's exams, papers for drafts only and draft-card counts for
- * closed, generated exams, the same as the desktop list (`buildExamsView`).
+ * Reads: the year's exams only (S4-05). Drafts with no papers come from
+ * `papersTotal`; no row shows a card count, so no result cards are read and
+ * "ready" is closed with results built, as on the Academics tile and Home.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -74,7 +75,8 @@ export function PhoneExams() {
 
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms)
+  // No row shows a card count, so no result cards are read: a closed, generated exam is ready (S4-05).
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: false })
   // Upright the stages hold the whole year: no term picker.
   const view = useMemo(
     () =>

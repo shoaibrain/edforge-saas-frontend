@@ -9,7 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { day, exam, examsApi, userAs } from './exams-fixtures'
+import { bucketsApi, day, exam, examReads, examsApi, userAs } from './exams-fixtures'
 import { setLandscapePhone } from '../../../../../../test-utils/phone'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
@@ -84,6 +84,28 @@ describe('Exams on a phone on its side (E1)', () => {
     const needs = await screen.findByRole('region', { name: /Needs you/ })
     expect(await within(needs).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
     expect(within(needs).queryByText('Marks close today')).not.toBeInTheDocument()
+  })
+
+  it('reads the year once and no papers or result cards: no row shows a card count (S4-05)', async () => {
+    setLandscapePhone()
+    search.current = { term: 'all' }
+    apiGet.mockImplementation(examsApi(bucketsApi))
+    renderAs(<ExamsModule />)
+    const needs = await screen.findByRole('region', { name: /Needs you/ })
+    // Closed with results built is ready, as on the Academics tile and Home; the empty draft is flagged from papersTotal.
+    expect(await within(needs).findByRole('link', { name: /Unit Test 2/ })).toBeInTheDocument()
+    expect(within(needs).getByRole('link', { name: /Unit Test 3/ })).toBeInTheDocument()
+    expect(within(needs).getAllByText('Ready to publish')).toHaveLength(2)
+    expect(within(needs).getByText('No subjects yet')).toBeInTheDocument()
+    expect(within(needs).queryByRole('link', { name: /Unit Test 4/ })).not.toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
+  })
+
+  it('upright, reads the year once and no papers or result cards (S4-05)', async () => {
+    apiGet.mockImplementation(examsApi(bucketsApi))
+    renderAs(<ExamsModule />)
+    expect(await screen.findByRole('region', { name: 'Ready to publish' })).toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 })
 
