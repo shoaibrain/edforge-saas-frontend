@@ -29,7 +29,6 @@ import { isPrePrimary } from '../../../lib/school/policy'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import {
   LOW_ATTENDANCE_THRESHOLD,
-  LOW_ATTENDANCE_WINDOW_DAYS,
   STATUS_FILTERS,
   STUDENT_CHECKS,
   attendanceBand,
@@ -183,7 +182,6 @@ export function StudentsTab() {
   const enrolledNote = enrolled.total !== null || enrolled.loading ? null : !enrolled.allowed ? 'notAllowed' : !enrolled.yearId ? 'noYear' : 'enrolledFailed'
   const bandText = t('school.students.hero.bands', { primary: bands.pre + bands.primary, lower: bands.lower, upper: bands.upper })
   const counts = checkCounts(students.filter((s) => statusGroup(s.status) === 'active' || statusGroup(s.status) === 'pending'), checksOf)
-  if (data.lowAttendanceTotal !== null) counts.low_attendance = Math.max(counts.low_attendance, data.lowAttendanceTotal)
   const flags = STUDENT_CHECKS.filter((c) => counts[c] > 0)
 
   const gradeChips = useMemo(() => {
@@ -323,7 +321,7 @@ export function StudentsTab() {
           {flags.length > 0 && (
             <div role="group" aria-label={t('school.students.hero.checkFlags')} className="flex flex-wrap gap-2">
               {flags.map((c) => (
-                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`, { pct: LOW_ATTENDANCE_THRESHOLD, days: LOW_ATTENDANCE_WINDOW_DAYS })} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
+                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`, { pct: LOW_ATTENDANCE_THRESHOLD })} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
               ))}
             </div>
           )}
@@ -387,7 +385,16 @@ export function StudentsTab() {
         )}
       </div>
 
-      {students.length > 0 && <ColourKey t={t} />}
+      {data.rosterError != null && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--text-primary))]">
+          <span className="min-w-0 flex-1">{t('school.students.listFailed')}</span>
+          <Button variant="outline" size="sm" onClick={data.retryRoster}>
+            {t('school.students.retry')}
+          </Button>
+        </div>
+      )}
+
+      {students.length > 0 && <ColourKey t={t} showRate={data.attendanceOn} />}
 
       {selected.size > 0 && (
         <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--tint-ink))]">
@@ -462,7 +469,7 @@ export function StudentsTab() {
                 {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</TableHead>}
                 <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</TableHead>
                 {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</TableHead>}
-                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</TableHead>}
+                {!compact && data.attendanceOn && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</TableHead>}
                 <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</TableHead>
                 <TableHead scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></TableHead>
               </TableRow>
@@ -470,7 +477,7 @@ export function StudentsTab() {
             {paged.groups.map((g) => (
               <TableBody key={g.key}>
                 <TableRow className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--tint-soft)/0.3)]">
-                  <TableHead scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
+                  <TableHead scope="rowgroup" colSpan={compact ? 5 : data.attendanceOn ? 8 : 7} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
                     <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.count })}</span>
                   </TableHead>
@@ -482,6 +489,7 @@ export function StudentsTab() {
                     t={t}
                     checks={checksOf(s)}
                     rate={rates.get(s.studentId)}
+                    showRate={data.attendanceOn}
                     rooms={classrooms ? classrooms.get(s.studentId) ?? 0 : null}
                     siblings={siblingsOf(s)}
                     readmitted={data.duplicates.get(s.studentId)?.readmitted ?? false}
@@ -525,6 +533,7 @@ export function StudentsTab() {
               today={data.today}
               calendarSystem={calendarSystem}
               rate={rates.get(open.studentId)}
+              showRate={data.attendanceOn}
               classrooms={classrooms ? data.classroomsOf.get(open.studentId) ?? [] : undefined}
               duplicate={data.duplicates.get(open.studentId)}
               siblings={siblingsList(open)}
@@ -596,6 +605,7 @@ function Row({
   t,
   checks,
   rate,
+  showRate,
   rooms,
   siblings,
   readmitted,
@@ -609,6 +619,7 @@ function Row({
   t: Translate
   checks: readonly StudentCheck[]
   rate: number | undefined
+  showRate: boolean
   rooms: number | null
   siblings: number
   readmitted: boolean
@@ -663,7 +674,7 @@ function Row({
           </span>
         )}
       </TableCell>}
-      {!compact && <TableCell className="px-3 py-2.5">
+      {!compact && showRate && <TableCell className="px-3 py-2.5">
         <span className="flex min-w-28 items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
             <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${rate === undefined ? 0 : Math.min(100, rate)}%` }} />
@@ -691,11 +702,11 @@ function Row({
   )
 }
 
-function ColourKey({ t }: { t: Translate }) {
+function ColourKey({ t, showRate }: { t: Translate; showRate: boolean }) {
   const k = 'font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
   return (
     <div role="group" aria-label={t('school.key.label')} className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[rgb(var(--text-secondary))]">
-      <span className="flex flex-wrap items-center gap-2.5">
+      {showRate && <span className="flex flex-wrap items-center gap-2.5">
         <span className={k}>{t('school.students.col.attendance')}</span>
         {(['good', 'low', 'bad'] as const).map((b) => (
           <span key={b} className="inline-flex items-center gap-1.5">
@@ -703,7 +714,7 @@ function ColourKey({ t }: { t: Translate }) {
             {t(`school.students.band.${b}`)}
           </span>
         ))}
-      </span>
+      </span>}
       <span className="flex flex-wrap items-center gap-1.5">
         <span className={k}>{t('school.students.col.status')}</span>
         {(['active', 'pending', 'left'] as const).map((g) => (

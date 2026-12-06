@@ -5898,7 +5898,7 @@
         "all": "All"
       },
       "check": {
-        "low_attendance": "below {{pct}}% attendance · last {{days}} days",
+        "low_attendance": "below {{pct}}% attendance · this term",
         "no_classroom": "in no classroom",
         "duplicate": "may be duplicates or re-admissions",
         "no_phone": "no guardian phone",
@@ -5936,7 +5936,7 @@
         "status": "Status",
         "guardian": "Primary guardian",
         "relationship": "Relationship",
-        "attendance": "Attendance, 30 days"
+        "attendance": "Attendance, this term"
       },
       "title": "Students",
       "tab": "Students",
@@ -5990,6 +5990,8 @@
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",
+      "listFailed": "The student list didn't load.",
+      "retry": "Try again",
       "noMatch": "No student matches these filters.",
       "listLabel": "Students",
       "col": {
@@ -5997,7 +5999,7 @@
         "classrooms": "Classrooms",
         "guardian": "Primary guardian",
         "family": "Family",
-        "attendance": "Attendance, 30 days",
+        "attendance": "Attendance, this term",
         "status": "Status",
         "open": "Open"
       },

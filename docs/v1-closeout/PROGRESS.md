@@ -15,4 +15,5 @@ ticket's commit fills it in.
 | S0-02 fix-forward | #801 | 7f0306f | done (honest mock shapes; budgets re-baselined) |
 | S0 boundary: merge origin/main (bd380b1) + budgets | #801 | faaaf0f | done |
 | S1-01 | #806 | afafea9 | done |
-| S0-02 fix-forward: families honour includeMembers | #801 | this commit | done |
+| S0-02 fix-forward: families honour includeMembers | #801 | 13864f0 | done |
+| S1-02 | #807 | this commit | done |

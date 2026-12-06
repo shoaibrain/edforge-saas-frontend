@@ -117,6 +117,9 @@ const ENROLLED = { total: 261, byGrade: { ECD: 30, '3': 40, '6': 100, '7': 50, '
 let enrolled: Record<string, unknown> = ENROLLED
 let roster: { total: number | null; loading: boolean } = { total: 8, loading: false }
 let rosterStudents: StudentLike[] = students
+let attendanceOn = true
+let rosterError: unknown = null
+const retryRoster = vi.fn()
 
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useEnrolledThisYear: () => enrolled }))
 vi.mock('../useStudentsData', () => ({
@@ -138,7 +141,9 @@ vi.mock('../useStudentsData', () => ({
     checksOf: (s: StudentLike) => studentChecks(s, { rates, classrooms, duplicates }),
     classroomsOf: new Map([['267', [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }]]]),
     sections: [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }],
-    lowAttendanceTotal: 9,
+    attendanceOn,
+    rosterError,
+    retryRoster,
     todayMarks: { present: 60, absent: 1, late: 1, marked: 62, total: 261 },
     loading: { roster: roster.loading, rates: false, classrooms: false, duplicates: dupState.loading },
   }),
@@ -158,6 +163,9 @@ beforeEach(() => {
   perms.edit = true
   perms.delete = true
   rosterStudents = students
+  attendanceOn = true
+  rosterError = null
+  retryRoster.mockClear()
   flags.clear()
   phoneMatches = null
   searchTerms.length = 0
@@ -176,7 +184,7 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByText('60')).toBeInTheDocument()
     expect(within(hero).getByText('present · 1 absent · 1 late')).toBeInTheDocument()
     expect(within(hero).getByText('199 of 261 not marked yet')).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '9below 90% attendance · last 30 days' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '2below 90% attendance · this term' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1in no classroom' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1look like test records' })).toBeInTheDocument()
   })
@@ -294,7 +302,7 @@ describe('StudentsTab list', () => {
     const [csv, name] = downloadCsv.mock.calls[0] as [string, string]
     expect(name).toBe('students-2083.csv')
     expect(csv.split('\n')).toHaveLength(8)
-    expect(csv.split('\n')[0]).toBe('Student,Student ID,Grade,Status,Primary guardian,Relationship,"Attendance, 30 days"')
+    expect(csv.split('\n')[0]).toBe('Student,Student ID,Grade,Status,Primary guardian,Relationship,"Attendance, this term"')
   })
 })
 
@@ -539,5 +547,24 @@ describe('StudentsTab test records', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
     expect(await screen.findByRole('menuitem', { name: 'Withdraw' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Mark as a test record' })).not.toBeInTheDocument()
+  })
+})
+
+describe('StudentsTab A1 list read', () => {
+  it('shows no attendance column, key or figures for a reader without attendance:view', () => {
+    attendanceOn = false
+    render(<StudentsTab />)
+    const table = screen.getByRole('table', { name: 'Students' })
+    expect(within(table).queryByRole('columnheader', { name: 'Attendance, this term' })).not.toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: 'Classrooms' })).toBeInTheDocument()
+    expect(screen.queryByText('100%')).not.toBeInTheDocument()
+  })
+
+  it('says when the list read failed and reads it again on Try again', async () => {
+    rosterError = new AxiosError('Bad Request', '400', undefined, undefined, { status: 400, data: { code: 'STUDENT_LIST_INCLUDE_INVALID', message: 'include' } } as AxiosResponse)
+    render(<StudentsTab />)
+    expect(screen.getByRole('alert')).toHaveTextContent("The student list didn't load.")
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retryRoster).toHaveBeenCalledTimes(1)
   })
 })

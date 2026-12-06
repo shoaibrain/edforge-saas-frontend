@@ -165,6 +165,23 @@ const FEE_STRUCTURES = [
   { id: 'fee-exam', feeStructureId: 'fee-exam', schoolId: SCHOOL_ID, name: 'Exam Fee', feeType: 'exam', amount: 1_500, currency: 'NPR', frequency: 'one_time', isActive: true, academicYearId: AY_ID, gradeLevels: [], createdAt: NOW, updatedAt: NOW },
 ]
 
+/** A student row as `?include=` answers it: the grade's classroom, and a rate (`null` with no recorded day). */
+function withIncludes(s: Record<string, unknown>, include: string[]): Record<string, unknown> {
+  const out = { ...s }
+  if (include.includes('sections')) {
+    const sec = SCALE_SECTIONS.find((x) => x.gradeLevel === s.currentGradeLevel)
+    out.sections = sec ? [{ sectionId: sec.sectionId, sectionName: sec.sectionName, sectionNumber: sec.sectionNumber, courseId: sec.courseId }] : []
+  }
+  if (include.includes('attendanceRate')) {
+    const id = String(s.id ?? s.studentId)
+    const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0)
+    const recordedDays = n % 17 === 0 ? 0 : 60
+    const presentDays = recordedDays === 0 ? 0 : 48 + (n % 13)
+    out.attendanceRate = { studentId: id, presentDays, recordedDays, rate: recordedDays === 0 ? null : Math.round((presentDays / recordedDays) * 1000) / 10 }
+  }
+  return out
+}
+
 const marked = PARITY_CLASSROOMS.filter(([, , p]) => p !== null)
 const present = marked.reduce((a, [, , p]) => a + (p ?? 0), 0)
 const recorded = marked.reduce((a, [, n]) => a + n, 0)
@@ -201,8 +218,11 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const search = (params.get('search') ?? '').toLowerCase()
-    let rows = status && status !== 'active' ? [] : PARITY_STUDENTS
-    if (search) rows = rows.filter((s) => s.fullName.toLowerCase().includes(search))
+    let rows: Record<string, unknown>[] = status && status !== 'active' ? [] : PARITY_STUDENTS.map((s) => ({ ...s }))
+    if (search) rows = rows.filter((s) => String(s.fullName).toLowerCase().includes(search))
+    // A1 (edforge#1615): `include=sections,attendanceRate` adds this year's classrooms and the rate.
+    const include = (params.get('include') ?? '').split(',')
+    if (include.includes('sections') || include.includes('attendanceRate')) rows = rows.map((s) => withIncludes(s, include))
     return paged(r, rows, 20)
   }))
   await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
@@ -264,9 +284,9 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const ids = (new URL(r.request().url()).searchParams.get('studentIds') ?? '').split(',').filter(Boolean)
     const trends = Object.fromEntries(ids.map((id) => {
       const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0)
-      const rate = 0.8 + (n % 20) / 100
+      const rate = 80 + (n % 20)
       const totalDays = 60
-      return [id, { rate, series: [rate, rate, rate, rate], trend: 'stable', totalDays, absentDays: Math.round(totalDays * (1 - rate)) }]
+      return [id, { rate, series: [rate, rate, rate, rate], trend: 'stable', totalDays, absentDays: Math.round((totalDays * (100 - rate)) / 100) }]
     }))
     return r.fulfill(json({ trends }))
   }))

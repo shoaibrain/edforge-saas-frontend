@@ -96,6 +96,7 @@ import type {
   PresenceLockResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
+  StudentListInclude,
   StudentProfileResponseDto,
   StudentFilterDto,
   CreateStudentDto,
@@ -463,12 +464,19 @@ export async function getDashboardOverview(
 // STUDENT CRUD OPERATIONS
 // ============================================================================
 
+/** What the students list asks the server to add to each row (`?include=`), and the window its rate covers. */
+export interface StudentListView {
+  include?: StudentListInclude[]
+  academicYearId?: string
+  termId?: string
+}
+
 /**
  * List students with optional filters and pagination
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort },
+  params: StudentFilterDto & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
   signal?: AbortSignal,
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
@@ -489,6 +497,11 @@ export async function getStudents(
   if (params.cursor) queryParams.cursor = params.cursor
   if (params.total) queryParams.total = true
   if (params.sort) queryParams.sort = params.sort
+  // A1 (edforge#1615): the rows carry their classrooms and attendance rate, so the
+  // list needs no roster or trend reads; `termId` makes the rate term-to-date.
+  if (params.include?.length) queryParams.include = params.include.join(',')
+  if (params.academicYearId) queryParams.academicYearId = params.academicYearId
+  if (params.termId) queryParams.termId = params.termId
 
   // NET-5 (#752): React Query's signal, so leaving the page cancels the read.
   if (signal) return apiGet<StudentListResponseDto>('/academics/students', queryParams, { signal })

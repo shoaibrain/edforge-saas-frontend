@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner'
 import {
   getStudents,
+  type StudentListView,
   getStudent,
   getStudentProfile,
   createStudent,
@@ -121,6 +122,8 @@ interface UseStudentsOptions {
   enabled?: boolean
   /** How long a read stays fresh; 2 minutes unless the caller says. */
   staleTime?: number
+  /** A1: what each row carries (`?include=`) and the year/term its attendance rate covers. */
+  view?: StudentListView
 }
 
 /**
@@ -134,9 +137,10 @@ export function useStudents({
   limit = 20,
   enabled = true,
   staleTime = 2 * 60 * 1000,
+  view,
 }: UseStudentsOptions) {
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit, sort }],
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }],
     // The signal cancels a page still in flight once nobody shows the list (NET-5).
     queryFn: async ({ pageParam, signal }) => {
       return getStudents(
@@ -147,6 +151,7 @@ export function useStudents({
           cursor: pageParam as string | undefined,
           total: true,
           sort,
+          ...view,
         },
         signal,
       )
