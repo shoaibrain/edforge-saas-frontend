@@ -2,10 +2,11 @@
 // the server's resolved `targets`. An older API (no `targets`) renders as
 // before.
 
+import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, paymentShapes } from '../../fixtures/finance'
 
-const row = (page: import('@playwright/test').Page, receipt: string) =>
+const row = (page: Page, receipt: string) =>
   page.getByRole('row').filter({ hasText: receipt })
 
 test.describe('Payment targets on the Payments list', () => {

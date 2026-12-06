@@ -5,11 +5,12 @@
 // Today (#765, uprightPhoneRedirect), which reads the same summaries. Remote
 // route — requires served remotes.
 
+import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { dashboardSummary, mockFinanceApi, paymentsSummary, pinSchoolDay } from '../../fixtures/finance'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
-const upright = (page: import('@playwright/test').Page) => (page.viewportSize()?.height ?? 0) > 500
+const upright = (page: Page) => (page.viewportSize()?.height ?? 0) > 500
 
 const dashboard = dashboardSummary({
   totalInvoiced: 2150000,
