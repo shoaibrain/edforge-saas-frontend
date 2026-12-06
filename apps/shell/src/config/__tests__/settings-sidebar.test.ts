@@ -7,20 +7,20 @@ const group = (id: string) => groups.find((g) => g.id === id)!
 const rows = groups.flatMap((g) => g.items).filter((i) => i.id !== 'auth-debug')
 
 describe('Settings IA (#711 HIG Settings)', () => {
-  it('is You, This school, Organization, then one Activity log row — ten rows', () => {
+  it('is You, This school, Organization, then one Activity log row — nine rows', () => {
     expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization', 'activity'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
-    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/year', '/settings/school/attendance', '/settings/branding'])
+    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/attendance', '/settings/branding'])
     expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization'])
     expect(group('activity').items.map((i) => i.href)).toEqual(['/settings/audit'])
-    expect(rows).toHaveLength(10)
+    expect(rows).toHaveLength(9)
   })
 
   it('lists every page once — no overview, no module pages, no duplicate Activity', () => {
     const hrefs = rows.map((i) => i.href)
     expect(new Set(hrefs).size).toBe(hrefs.length)
     expect(new Set(rows.map((i) => i.id)).size).toBe(rows.length)
-    for (const gone of ['/settings', '/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms']) {
+    for (const gone of ['/settings', '/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/settings/school/year']) {
       expect(hrefs).not.toContain(gone)
     }
   })

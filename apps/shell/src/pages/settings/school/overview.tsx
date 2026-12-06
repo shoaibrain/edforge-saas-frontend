@@ -36,9 +36,10 @@ import { cn } from '@/lib/utils'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { PhoneSchoolOverview } from '../phone/PhoneSchoolOverview'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
+import { yearSetupLink } from '@/pages/academics-setup/year/search'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
 
-/** Where each activation requirement is met on the School year page. */
+/** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
   current_academic_year: 'dates',
   academic_year_active: 'dates',
@@ -132,6 +133,9 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
   const { t } = useTranslation('settings')
   const settings = useSchoolSettings()
   const navigate = useNavigate()
+  // The year is set up in Academics (S2-12): only people who may change the schedule get the link.
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const setUp = yearSetupLink()
   const calendar: CalendarSystem = school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const year = useSchoolYearData(schoolId, calendar, { holiday: t('calendar.unnamedHoliday'), event: t('calendar.unnamedEvent') })
   const config = useQuery({
@@ -147,9 +151,11 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
   if (!year.year?.startDate || !year.year?.endDate) {
     return (
       <SettingsCard title={t('schoolPages.overview.year.title')} description={t('schoolPages.overview.year.none')}>
-        <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
-          {t('schoolPages.overview.year.open')}
-        </Link>
+        {canSetUp && (
+          <Link to={setUp.to} search={setUp.search} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
+            {t('schoolPages.overview.year.setUp')}
+          </Link>
+        )}
       </SettingsCard>
     )
   }
@@ -184,7 +190,7 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
         today={today}
         language={language}
         label={t('schoolPages.overview.year.title')}
-        onSelectMonth={() => void navigate({ to: '/settings/school/year' as never, search: { step: 'holidays' } as never })}
+        onSelectMonth={canSetUp ? () => void navigate(yearSetupLink('holidays')) : undefined}
       />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Fact label={t('schoolPages.overview.facts.schoolDays')} value={n(year.stats?.instructionalDays)} />
@@ -192,9 +198,11 @@ function ThisYear({ school, schoolId, language }: { school: SchoolRecord; school
         <Fact label={t('schoolPages.overview.facts.examWeeks')} value={n(year.terms.length ? examWeeks(year.terms) : undefined)} />
         <Fact label={t('schoolPages.overview.facts.hours')} value={c.startTime && c.endTime ? `${clock(c.startTime)} – ${clock(c.endTime)}` : n(undefined)} />
       </div>
-      <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
-        {t('schoolPages.overview.year.open')}
-      </Link>
+      {canSetUp && (
+        <Link to={setUp.to} search={setUp.search} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
+          {t('schoolPages.overview.year.setUp')}
+        </Link>
+      )}
     </SettingsCard>
   )
 }
@@ -205,6 +213,7 @@ const yearLabel = (year: { name?: string; startDate?: string; endDate?: string }
 function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; name: string; isAdmin: boolean; language: string }) {
   const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
   const requirements = useQuery({
     queryKey: ['activationRequirements', schoolId],
     queryFn: () => tenantService.getActivationRequirements(schoolId),
@@ -234,13 +243,14 @@ function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; n
         ))}
       </ol>
       {next ? (
-        <Link
-          to={'/settings/school/year' as never}
-          search={{ step: REQUIREMENT_STEP[next.key] ?? 'dates' } as never}
-          className="inline-flex h-10 items-center self-start rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
-        >
-          {t('schoolPages.overview.ready.next', { step: label(next.key) })}
-        </Link>
+        canSetUp && (
+          <Link
+            {...yearSetupLink(REQUIREMENT_STEP[next.key])}
+            className="inline-flex h-10 items-center self-start rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
+          >
+            {t('schoolPages.overview.ready.next', { step: label(next.key) })}
+          </Link>
+        )
       ) : isAdmin ? (
         <Button className="self-start" disabled={!requirements.data?.canActivate} onClick={() => setConfirming(true)}>
           {t('schoolProfile.setup.activate')}

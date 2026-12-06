@@ -318,10 +318,12 @@ const canSeeActivity = (user: UserIdentity, activeSchoolId: string | null) =>
   user.globalRole === 'TenantAdmin' || (!!activeSchoolId && schoolsWithRole(user, 'Principal').includes(activeSchoolId))
 
 /**
- * Settings (#711 HIG IA): ten rows in three groups plus one Activity log row.
- * This one list drives the desktop sidebar (master) and the phone root list,
- * so no link ever appears twice. Grades, rooms, users and roles belong to
- * their modules (PR-5); module shortcuts (fees, gateways) live in Finance.
+ * Settings (#711 HIG IA, D1): You, This school and Organization, plus one
+ * Activity log row. This one list drives the desktop sidebar (master) and the
+ * phone root list. Settings holds you and organization-wide admin; a module's
+ * setup lives in that module and is only linked from here: the school year,
+ * periods, grades and rooms in Academics (S2-12), fees and gateways in
+ * Finance. The school calendar is the top-level Calendar, not an Academics row.
  */
 const settingsModule: ModuleConfig = {
   id: 'settings',
@@ -365,14 +367,6 @@ const settingsModule: ModuleConfig = {
           label: 'School profile',
           icon: School,
           href: '/settings/school',
-          permission: { action: 'view', resource: 'settings:school' },
-          requiresActiveSchool: true,
-        },
-        {
-          id: 'school-year',
-          label: 'Calendar & terms',
-          icon: CalendarDays,
-          href: '/settings/school/year',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
         },
@@ -497,15 +491,6 @@ const academicsModule: ModuleConfig = {
           icon: ClipboardList,
           href: '/academics/exams',
           permission: { action: 'view', resource: 'assessments' },
-          requiresActiveSchool: true,
-        },
-        {
-          // The school calendar lives at /calendar (#717 CA-01); Academics links into it.
-          id: 'academics-calendar',
-          label: 'Calendar',
-          icon: CalendarDays,
-          href: '/calendar',
-          permission: { action: 'view', resource: 'calendar' },
           requiresActiveSchool: true,
         },
       ],

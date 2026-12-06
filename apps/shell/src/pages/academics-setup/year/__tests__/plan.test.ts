@@ -13,7 +13,7 @@ import {
   yearFigures,
   yearStatus,
 } from '../plan'
-import { legacyYearTarget, validateYearSearch } from '../search'
+import { legacyYearTarget, validateYearSearch, yearSetupHref, yearSetupLink } from '../search'
 import { weekText } from '../view'
 import { calendarDates2083, ledger2083, PERIODS, TODAY, YEARS } from './fixtures'
 
@@ -131,6 +131,16 @@ describe('URL state', () => {
     expect(legacyYearTarget('terms')).toEqual({ panel: 'terms' })
     expect(legacyYearTarget('holidays')).toEqual({ panel: 'holidays' })
     expect(legacyYearTarget('day')).toBeNull()
+  })
+
+  it('sends each old-planner step to its Academics setup page (S2-12)', () => {
+    expect(yearSetupLink()).toEqual({ to: '/academics/setup/year', search: {} })
+    expect(yearSetupLink('dates')).toEqual({ to: '/academics/setup/year', search: {} })
+    expect(yearSetupLink('terms')).toEqual({ to: '/academics/setup/year', search: { panel: 'terms' } })
+    expect(yearSetupLink('day')).toEqual({ to: '/academics/setup/periods', search: {} })
+    expect(yearSetupHref('holidays')).toBe('/academics/setup/year?panel=holidays')
+    expect(yearSetupHref('day')).toBe('/academics/setup/periods')
+    expect(yearSetupHref()).toBe('/academics/setup/year')
   })
 })
 

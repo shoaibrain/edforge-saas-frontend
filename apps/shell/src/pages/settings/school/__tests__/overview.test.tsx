@@ -15,8 +15,10 @@ import { PERSONAS } from '@/test/personas'
 import { initSchoolPagesI18n } from './school-pages-i18n'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null }))
-const access = vi.hoisted(() => ({ view: true }))
-vi.mock('@edforge/abac', () => ({ usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : true) }))
+const access = vi.hoisted(() => ({ view: true, scheduling: true }))
+vi.mock('@edforge/abac', () => ({
+  usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : resource === 'scheduling' ? access.scheduling : true),
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
@@ -72,6 +74,7 @@ beforeAll(initSchoolPagesI18n)
 beforeEach(() => {
   vi.clearAllMocks()
   access.view = true
+  access.scheduling = true
   svc.getSchool.mockResolvedValue(SCHOOL('active'))
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2083-academic-year', status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }])
   svc.getGradingPeriods.mockResolvedValue([
@@ -109,6 +112,23 @@ describe('School overview', () => {
     expect(screen.queryByText(/academic-year/)).not.toBeInTheDocument()
     expect(screen.getByText('120 school days to go')).toBeInTheDocument()
     expect(screen.getByText('190')).toBeInTheDocument()
+  })
+
+  it('links the year to its setup in Academics, for people who may change the schedule (S2-12)', async () => {
+    renderPage(PERSONAS.orgAdmin)
+    await screen.findByRole('heading', { name: 'School year 2083' })
+    expect(screen.getByRole('link', { name: 'School year — set up in Academics' })).toHaveAttribute('href', '/academics/setup/year')
+    expect(document.querySelector('a[href^="/settings/school/year"]')).toBeNull()
+  })
+
+  it('gives no year link, and no setup Next, without edit scheduling (S2-12)', async () => {
+    access.scheduling = false
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    renderPage(PERSONAS.orgAdmin)
+    const ready = await screen.findByRole('region', { name: 'Get it ready' })
+    await within(ready).findByText('1 of 5 done. Finish these, then open the school.')
+    expect(within(ready).queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'School year — set up in Academics' })).not.toBeInTheDocument()
   })
 
   it('links the six areas, Change history to Activity for organization admins only', async () => {

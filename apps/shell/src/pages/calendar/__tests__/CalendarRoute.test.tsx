@@ -75,10 +75,10 @@ describe('entry points', () => {
   )
   const ids = (groups: ReturnType<typeof useSecureNavGroups>) => groups.flatMap((g) => g.items.map((i) => i.id))
 
-  it('lists Calendar in the desktop modules and the Academics sections (DC-4), with no flag', () => {
+  it('lists Calendar once, in the desktop modules, with no flag; Academics has no Calendar row (S2-12)', () => {
     const home = renderHook(() => useSecureNavGroups(getModuleConfig('home').groups), { wrapper })
     const academics = renderHook(() => useSecureNavGroups(getModuleConfig('academics').groups), { wrapper })
     expect(ids(home.result.current)).toContain('calendar')
-    expect(ids(academics.result.current)).toContain('academics-calendar')
+    expect(ids(academics.result.current)).not.toContain('academics-calendar')
   })
 })

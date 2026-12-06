@@ -132,7 +132,8 @@ export function useGettingStarted(): GettingStartedState {
         id: 'academic-calendar',
         title: 'Configure academic calendar',
         description: 'Set up your academic year, terms, and school schedule',
-        href: '/settings/school/year',
+        // Set up in Academics (S2-12), not Settings.
+        href: '/academics/setup/year',
         icon: CalendarDays,
         completed: !!academicYear,
         blocked: needsSchool,

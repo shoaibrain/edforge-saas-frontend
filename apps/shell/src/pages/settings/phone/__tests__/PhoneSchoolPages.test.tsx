@@ -15,7 +15,8 @@ import { PERSONAS } from '@/test/personas'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, navigate: vi.fn(), hierarchy: undefined as unknown }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+const access = vi.hoisted(() => ({ scheduling: true }))
+vi.mock('@edforge/abac', () => ({ usePermission: (_action: string, resource: string) => (resource === 'scheduling' ? access.scheduling : true) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof DateUtils>()), schoolToday: () => '2026-11-30' }))
@@ -104,14 +105,22 @@ describe('School page — phone (G3)', () => {
     expect(screen.queryByText('Classes')).not.toBeInTheDocument()
   })
 
-  it('shows the year as Term N of M with a meter, days to go, and links to the year page', async () => {
+  it('shows the year as Term N of M with a meter, days to go, and links to its setup in Academics (S2-12)', async () => {
     renderPage('overview')
     const year = await screen.findByRole('link', { name: /Term 3 of 4/ })
-    expect(year).toHaveAttribute('href', '/settings/school/year')
+    expect(year).toHaveAttribute('href', '/academics/setup/year')
     expect(within(year).getByRole('img', { name: /Term 3 of 4/ })).toBeInTheDocument()
     expect(year).toHaveTextContent('103 school days to go')
     fireEvent.click(year)
-    expect(state.navigate).toHaveBeenCalledWith({ to: '/settings/school/year' })
+    expect(state.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: {} })
+  })
+
+  it('shows the year without a link for someone who may not change the schedule (S2-12)', async () => {
+    access.scheduling = false
+    renderPage('overview')
+    expect(await screen.findByText('103 school days to go')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Term 3 of 4/ })).not.toBeInTheDocument()
+    access.scheduling = true
   })
 
   it('flags a missing phone on About the school', async () => {

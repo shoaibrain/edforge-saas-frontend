@@ -8,7 +8,7 @@
  * status. Footers say what each group controls and who it affects.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Avatar, GroupedList, ListRow, MobilePageFrame, useAccountBack, useIsPhonePortrait } from '@edforge/ui'
+import { Avatar, GroupedList, ListRow, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -26,16 +26,6 @@ function phoneGroups(groups: NavItemGroup[]): NavItemGroup[] {
   const host = rest.find((g) => g.id === 'organization') ?? rest.find((g) => g.id === 'this-school')
   if (!host) return groups
   return rest.map((g) => (g === host ? { ...g, items: [...g.items, ...activity.items] } : g))
-}
-
-/**
- * Held upright, the account sheet's School setup owns the school year (#760),
- * so Settings does not list it a second time. Landscape keeps it, as before.
- */
-const SHEET_OWNED = new Set(['school-year'])
-
-function withoutSheetRows(groups: NavItemGroup[]): NavItemGroup[] {
-  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !SHEET_OWNED.has(i.id)) })).filter((g) => g.items.length > 0)
 }
 
 function useGroupFooter(): (group: NavItemGroup) => string | null {
@@ -102,9 +92,8 @@ function Row({ item, preview }: { item: NavItem; preview?: SettingsPreview }) {
 export function PhoneSettingsRoot() {
   const { t } = useTranslation('settings')
   const { t: tNav } = useTranslation('nav')
-  const portrait = useIsPhonePortrait()
-  const secured = phoneGroups(useSecureNavGroups(getModuleConfig('settings').groups))
-  const groups = portrait ? withoutSheetRows(secured) : secured
+  // The school year is set up in Academics (S2-12), so neither orientation lists it here.
+  const groups = phoneGroups(useSecureNavGroups(getModuleConfig('settings').groups))
   const previews = useSettingsPreviews(new Set(groups.flatMap((g) => g.items.map((i) => i.id))))
   const footerOf = useGroupFooter()
   const back = useAccountBack(useBack(tNav('phoneTabs.today'), '/home'))

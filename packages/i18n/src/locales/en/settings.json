@@ -2899,7 +2899,7 @@
       "year": {
         "title": "This school year",
         "none": "No school year yet. Add one to see the year here.",
-        "open": "Open School year",
+        "setUp": "School year — set up in Academics",
         "term": "Term {{n}} of {{of}} · {{name}}",
         "today": "Today · {{date}}",
         "toGo_one": "{{n}} school day to go",

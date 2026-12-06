@@ -7,7 +7,8 @@
  *   answers organization admins only, so others see no counts. Classes have
  *   no source yet and are left out.
  * - This school year: "2083 · Term 3 of 4", the year as a Meter with term
- *   gaps and a Today marker, and the school days to go; it links to G5. A
+ *   gaps and a Today marker, and the school days to go. It links to the year's
+ *   setup in Academics, for people who may change the schedule (S2-12). A
  *   school setting up shows "Get it ready" in its place.
  * - This school's settings, then "Pause or close this school".
  */
@@ -16,6 +17,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, ChevronRight, Circle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { academicYearLabel, formatSchoolDate, localDigits, schoolToday, useSchoolSettings } from '@edforge/date-utils'
 import { Button, GroupedList, ListRow, Meter, Sheet } from '@edforge/ui'
 import type { HierarchyNode } from '@aibrains/shared-types'
@@ -27,10 +29,11 @@ import { inSetupOrder } from '@/lib/settings/activation-order'
 import { termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
+import { yearSetupHref, yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useSchoolPage } from '../school/useSchoolPage'
 import { PhoneSchoolPageFrame, SchoolMonogram } from './shared'
 
-/** Where each activation requirement is met on the School year page. */
+/** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
   current_academic_year: 'dates',
   academic_year_active: 'dates',
@@ -46,6 +49,7 @@ const DOT: Record<string, string> = {
 }
 
 const DAY = 86_400_000
+const CARD = 'flex flex-col gap-3 px-4 py-3 text-[rgb(var(--text-primary))]'
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY)
 
 function findNode(nodes: readonly HierarchyNode[], id: string): HierarchyNode | null {
@@ -116,7 +120,9 @@ function ThisYear({ school, schoolId }: { school: SchoolRecord; schoolId: string
   const settings = useSchoolSettings()
   const calendar: CalendarSystem = school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const data = useSchoolYearData(schoolId, calendar, { holiday: t('calendar.unnamedHoliday'), event: t('calendar.unnamedEvent') })
-  const open = () => void navigate({ to: '/settings/school/year' as never })
+  // The year is set up in Academics (S2-12): only people who may change the schedule get the link.
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const open = () => void navigate(yearSetupLink())
   const start = data.year?.startDate?.slice(0, 10)
   const end = data.year?.endDate?.slice(0, 10)
 
@@ -124,7 +130,7 @@ function ThisYear({ school, schoolId }: { school: SchoolRecord; schoolId: string
     if (data.isLoading) return null
     return (
       <GroupedList header={t('schoolPages.overview.year.title')} footer={t('schoolPages.overview.year.none')}>
-        <ListRow title={t('schoolPages.overview.year.open')} href="/settings/school/year" onPress={open} />
+        {canSetUp && <ListRow title={t('schoolPages.overview.year.setUp')} href={yearSetupHref()} onPress={open} />}
       </GroupedList>
     )
   }
@@ -142,41 +148,53 @@ function ThisYear({ school, schoolId }: { school: SchoolRecord; schoolId: string
   const title = termNo ? t('schoolPages.phone.yearTerm', { year, n: n(termNo), of: n(data.terms.length) }) : year
   const todayLabel = t('schoolPages.overview.year.today', { date: formatSchoolDate(today, 'medium', { calendar, language }) })
 
+  const card = (
+    <>
+      <span className="flex items-baseline gap-2">
+        <b className="min-w-0 flex-1 text-lg font-semibold">{title}</b>
+        {canSetUp && (
+          <span className="flex flex-none items-center text-sm text-[rgb(var(--text-secondary))]">
+            {t('schoolPages.phone.calendar')}
+            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" />
+          </span>
+        )}
+      </span>
+      <span className="flex flex-col">
+        <Meter
+          value={elapsed}
+          max={total}
+          tone="neutral"
+          segments={data.terms.slice(0, -1).map((term) => daysBetween(start, term.end) + 1)}
+          marker={today >= start && today <= end ? { at: elapsed, label: todayLabel } : undefined}
+          label={title}
+        />
+        <span aria-hidden="true" className="flex justify-between text-xs text-[rgb(var(--text-secondary))]">
+          <span>{first}</span>
+          <span>{last}</span>
+        </span>
+      </span>
+      {typeof toGo === 'number' && <span className="text-base">{t('schoolPages.overview.year.toGo', { count: toGo, n: n(toGo) })}</span>}
+    </>
+  )
+
   return (
     <GroupedList header={t('schoolPages.overview.year.title')}>
       <li>
-        <a
-          href="/settings/school/year"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey) return
-            e.preventDefault()
-            open()
-          }}
-          className="flex flex-col gap-3 px-4 py-3 text-[rgb(var(--text-primary))] no-underline active:bg-[rgb(var(--background-tertiary))]"
-        >
-          <span className="flex items-baseline gap-2">
-            <b className="min-w-0 flex-1 text-lg font-semibold">{title}</b>
-            <span className="flex flex-none items-center text-sm text-[rgb(var(--text-secondary))]">
-              {t('schoolPages.phone.calendar')}
-              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" />
-            </span>
-          </span>
-          <span className="flex flex-col">
-            <Meter
-              value={elapsed}
-              max={total}
-              tone="neutral"
-              segments={data.terms.slice(0, -1).map((term) => daysBetween(start, term.end) + 1)}
-              marker={today >= start && today <= end ? { at: elapsed, label: todayLabel } : undefined}
-              label={title}
-            />
-            <span aria-hidden="true" className="flex justify-between text-xs text-[rgb(var(--text-secondary))]">
-              <span>{first}</span>
-              <span>{last}</span>
-            </span>
-          </span>
-          {typeof toGo === 'number' && <span className="text-base">{t('schoolPages.overview.year.toGo', { count: toGo, n: n(toGo) })}</span>}
-        </a>
+        {canSetUp ? (
+          <a
+            href={yearSetupHref()}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return
+              e.preventDefault()
+              open()
+            }}
+            className={`${CARD} no-underline active:bg-[rgb(var(--background-tertiary))]`}
+          >
+            {card}
+          </a>
+        ) : (
+          <div className={CARD}>{card}</div>
+        )}
       </li>
     </GroupedList>
   )
@@ -187,6 +205,7 @@ function GetItReady({ schoolId, name, isAdmin }: { schoolId: string; name: strin
   const [confirming, setConfirming] = useState(false)
   const language = useLanguage()
   const navigate = useNavigate()
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
   const requirements = useQuery({
     queryKey: ['activationRequirements', schoolId],
     queryFn: () => tenantService.getActivationRequirements(schoolId),
@@ -215,18 +234,17 @@ function GetItReady({ schoolId, name, isAdmin }: { schoolId: string; name: strin
               )
             }
             title={label(s.key)}
-            href={`/settings/school/year?step=${REQUIREMENT_STEP[s.key] ?? 'dates'}`}
-            onPress={() => void navigate({ to: '/settings/school/year' as never, search: { step: REQUIREMENT_STEP[s.key] ?? 'dates' } as never })}
+            href={canSetUp ? yearSetupHref(REQUIREMENT_STEP[s.key]) : undefined}
+            onPress={canSetUp ? () => void navigate(yearSetupLink(REQUIREMENT_STEP[s.key])) : undefined}
           />
         ))}
       </GroupedList>
       {next ? (
-        <Button
-          size="lg"
-          onClick={() => void navigate({ to: '/settings/school/year' as never, search: { step: REQUIREMENT_STEP[next.key] ?? 'dates' } as never })}
-        >
-          {t('schoolPages.overview.ready.next', { step: label(next.key) })}
-        </Button>
+        canSetUp && (
+          <Button size="lg" onClick={() => void navigate(yearSetupLink(REQUIREMENT_STEP[next.key]))}>
+            {t('schoolPages.overview.ready.next', { step: label(next.key) })}
+          </Button>
+        )
       ) : isAdmin ? (
         <Button size="lg" disabled={!requirements.data.canActivate} onClick={() => setConfirming(true)}>
           {t('schoolProfile.setup.activate')}

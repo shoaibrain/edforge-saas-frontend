@@ -16,7 +16,7 @@ import { SettingsFrame } from '@/components/settings/SettingsShared'
 /** The page that replaced each old tab. */
 export const TAB_PAGES: Record<string, string> = {
   config: '/settings/school/about',
-  'academic-setup': '/settings/school/year',
+  'academic-setup': '/academics/setup/year',
   attendance: '/settings/school/attendance',
   structure: '/academics/setup/rooms',
   'grade-levels': '/academics/setup/grades',

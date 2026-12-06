@@ -112,11 +112,11 @@ describe('Settings root — phone', () => {
     }
   })
 
-  it('held sideways, the school year stays in Settings: only portrait moves it to the account sheet (#760)', () => {
+  it('held sideways, the school year is not a Settings row either: it is set up in Academics (S2-12)', () => {
     state.layout = 'phone-landscape'
     setLandscapePhone()
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
-    expect(rowLinks().map((a) => a.getAttribute('href'))).toContain('/settings/school/year')
+    expect(rowLinks().map((a) => a.getAttribute('href'))).not.toContain('/settings/school/year')
   })
 
   it('opens with the person, shows live previews, and flags two-step off', () => {

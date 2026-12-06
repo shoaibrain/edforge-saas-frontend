@@ -36,7 +36,7 @@ describe('Old school links', () => {
   it('maps each old tab to its page', () => {
     expect(schoolPageFor(undefined)).toBe('/settings/school')
     expect(schoolPageFor('config')).toBe('/settings/school/about')
-    expect(schoolPageFor('academic-setup')).toBe('/settings/school/year')
+    expect(schoolPageFor('academic-setup')).toBe('/academics/setup/year')
     expect(schoolPageFor('grade-levels')).toBe('/academics/setup/grades')
     expect(schoolPageFor('structure')).toBe('/academics/setup/rooms')
     expect(schoolPageFor('attendance')).toBe('/settings/school/attendance')
