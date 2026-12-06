@@ -3083,13 +3083,10 @@
       "overdueAmount": "{{amount}} overdue",
       "openInvoices_one": "{{n}} invoice",
       "openInvoices_other": "{{n}} invoices",
-      "owedBy_one": "{{amount}} owed by {{count}} student",
-      "owedBy_other": "{{amount}} owed by {{count}} students",
-      "owedByAll_one": "{{amount}} owed by {{count}} student, all years included",
-      "owedByAll_other": "{{amount}} owed by {{count}} students, all years included",
+      "owedYear": "{{amount}} owed this year",
+      "owedYearLate": "{{amount}} owed this year · {{late}} late",
       "showLoaded_one": "Show {{n}} loaded",
       "showLoaded_other": "Show {{n}} loaded",
-      "filteredLoaded": "Filtered over the {{loaded}} accounts loaded so far, of {{total}}. Load more to look further.",
       "filteredLoadedNoTotal": "Filtered over the {{loaded}} accounts loaded so far. Load more to look further.",
       "loadMore_one": "Load {{n}} more account",
       "loadMore_other": "Load {{n}} more accounts",
@@ -3117,7 +3114,7 @@
       "d31_60": "31–60",
       "d60plus": "60+",
       "previous": "Previous dues",
-      "note": "Ages read every open invoice; previous dues and any other balance are kept apart.",
+      "note": "Owed is this year’s open invoices: not due and late. Previous dues are kept apart.",
       "other": "Other balance"
     },
     "grades": {
@@ -3945,6 +3942,17 @@
       "cancel": "Cancel",
       "download": "Download CSV",
       "working": "Reading the log…"
+    },
+    "owedModel": {
+      "owed": "Owed {{amount}}",
+      "paid": "{{pct}}% paid",
+      "lateAges": "Late 1–30 days {{d1}} · 31–60 {{d31}} · 60+ {{d60}}",
+      "previous_one": "Previous dues, kept apart: {{amount}} on {{count}} account",
+      "previous_other": "Previous dues, kept apart: {{amount}} on {{count}} accounts",
+      "previousAmount": "Previous dues, kept apart: {{amount}}",
+      "late": "Late",
+      "mismatch": "Owed isn’t shown: the server’s figures for this year don’t add up.",
+      "truncated": "Owed isn’t shown: the server read only part of this year’s invoices."
     }
   },
   "creditNotes": {

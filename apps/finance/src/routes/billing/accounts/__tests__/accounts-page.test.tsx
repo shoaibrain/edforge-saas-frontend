@@ -3,11 +3,15 @@
  * URL; the quick look with the oldest invoice and Open account; the headline
  * from the server summary when it is whole.
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../index'
+import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown> }))
+/** The parity school's year summary: owed 2.00 crore = not due 1.686 crore + late 31.4 lakh. */
+const PARITY_SUMMARY = () => paritySummary() as Record<string, unknown>
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, dashboard: {} as Record<string, unknown> }))
 const ACCOUNTS = [
   { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
   { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Khatun', gradeLevel: '2', balance: 57388.87, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
@@ -18,9 +22,10 @@ const INVOICES = [
   { id: 'i1', invoiceNumber: 'INV-0004', studentId: 'aahil', status: 'overdue', dueDate: '2026-05-15', amountDue: 93200, amountPaid: 0, grandTotal: 93200, lineItems: [] },
 ]
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   useSchoolStudentAccounts: () => ({ data: ACCOUNTS, isSuccess: true, isError: false }),
-  useStudentAccountSummary: () => ({ data: { totalAccounts: 292, accountsWithBalance: 288, accountsFullyPaid: 4, totalOutstanding: 5420000, totalPaid: 0, truncated: false } }),
+  useDashboardSummary: () => ({ data: h.dashboard }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false }),
   useSchoolOpenInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false }),
@@ -50,6 +55,7 @@ vi.mock('@edforge/i18n', () => ({
 beforeEach(() => {
   h.navigate.mockReset()
   h.search = {}
+  h.dashboard = PARITY_SUMMARY()
 })
 afterEach(cleanup)
 
@@ -63,9 +69,17 @@ describe('Student accounts', () => {
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
   })
 
-  it('takes the headline from the server summary when it is whole', () => {
+  it('takes owed from the owed model, the figure Finance and Today show, and counts children from the rows (S3-08, L-1)', () => {
     render(<Page />)
-    expect(screen.getByText(/accountsList\.owed\.unit:\{"count":288,"total":292\}/)).toBeInTheDocument()
+    expect(screen.getAllByText(/2,00,00,000/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/accountsList\.owed\.unit:\{"count":3,"total":4\}/)).toBeInTheDocument()
+  })
+
+  it('shows no owed figure, and says why, when the summary parts disagree', () => {
+    h.dashboard = { ...h.dashboard, outstanding: 1 }
+    render(<Page />)
+    expect(screen.queryByText(/2,00,00,000/)).toBeNull()
+    expect(screen.getByText('overviewPage.owedModel.mismatch')).toBeInTheDocument()
   })
 
   it('a search reaches an account the chip hides', () => {

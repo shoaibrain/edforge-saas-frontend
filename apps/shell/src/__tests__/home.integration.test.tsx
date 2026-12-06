@@ -13,6 +13,7 @@
  * - No console errors during render
  */
 
+import type * as OwedModule from '../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type * as YearMoneyModule from '../../../../packages/finance-services/src/utils/year-money'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
@@ -176,6 +177,7 @@ const dashboardSummaryCalls: string[] = []
 const dashboardSummaryFilters: Array<{ academicYear?: string } | undefined> = []
 const accountSummaryCalls: string[] = []
 vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../packages/finance-services/src/utils/owed')),
   yearMoneyOf: (await vi.importActual<typeof YearMoneyModule>('../../../../packages/finance-services/src/utils/year-money')).yearMoneyOf,
   useStudentAccountSummary: (schoolId: string) => (accountSummaryCalls.push(schoolId), {
     data: { totalAccounts: 300, accountsWithBalance: 120, accountsFullyPaid: 90, totalOutstanding: 180000, totalPaid: 350000, truncated: false },

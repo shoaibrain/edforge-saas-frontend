@@ -10,6 +10,7 @@
  * - the setup row opens the account sheet, never a settings page;
  * - two summary reads, the ones Today makes, and nothing else.
  */
+import type * as OwedModule from '../../../../../../packages/finance-services/src/utils/owed'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -36,7 +37,8 @@ const h = vi.hoisted(() => ({
   historyArgs: [] as unknown[][],
 }))
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../packages/finance-services/src/utils/owed')),
   useAcademicYears: () => h.years,
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), h.dashboard),
   usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
@@ -74,6 +76,7 @@ vi.mock('@edforge/i18n', () => {
 })
 
 import Overview from '../../overview'
+import { PARITY, paritySummary } from '../../../../../../test-utils/fixtures/parity-school'
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -101,7 +104,8 @@ const PAYMENTS = [
 const SUMMARY = {
   totalInvoiced: 2150000,
   totalCollected: 1460000,
-  outstanding: 690000,
+  // Owed = not due + late, as the server buckets it (S3-08): 22.4 lakh + 2.1 lakh.
+  outstanding: 2450000,
   overdue: 210000,
   collectionRate: 68,
   invoicesByStatus: { issued: 200, paid: 100, partially_paid: 12, overdue: 0 },
@@ -149,7 +153,7 @@ beforeEach(() => {
   broadcastSchoolChange('s', 'active', undefined, 't1')
 })
 
-const P = en.overviewPage.portrait
+const P = { ...en.overviewPage.portrait, overdue: en.overviewPage.owedModel.late }
 
 describe('PortraitOverview', () => {
   it('is a root screen that reads the two summaries Today reads, and none of the whole-school lists', () => {
@@ -173,7 +177,7 @@ describe('PortraitOverview', () => {
     await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { q: 'ab' } }))
   })
 
-  it('shows not due and overdue as two separate tiles, overdue in danger ink, counted in invoices (F-2)', () => {
+  it('shows not due and late as two separate tiles from the owed model, late in danger ink, counted in invoices (F-2, S3-08)', () => {
     show()
     const notDue = screen.getByText(P.notDue).parentElement as HTMLElement
     const overdue = screen.getByText(P.overdue).parentElement as HTMLElement
@@ -184,6 +188,28 @@ describe('PortraitOverview', () => {
     expect(within(overdue).getByText(/2\.1 lakh/)).toHaveClass('text-[rgb(var(--state-danger-fg))]')
     expect(within(overdue).getByText('81 invoices')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/accounts?\b/i)
+    // Owed is the two tiles together; paid so far by value (14.6 of 21.5 lakh).
+    expect(screen.getByText(/^Owed .*24\.5 lakh$/)).toBeTruthy()
+    expect(screen.getByText(/68% paid/)).toBeTruthy()
+    expect(screen.getByText(/^Late 1–30 days .*90,000 · 31–60 .*40,000 · 60\+ .*80,000$/)).toBeTruthy()
+  })
+
+  it('the parity school reads the same owed and late as Today and Student accounts (S3-08)', () => {
+    h.dashboard = { data: { ...SUMMARY, ...paritySummary() }, isError: false, refetch: vi.fn() }
+    show()
+    const late = screen.getByText(P.overdue).parentElement as HTMLElement
+    expect(within(late).getByText(/31\.4 lakh/)).toBeTruthy()
+    expect(within(late).getByText(`${PARITY.lateInvoices1to30 + PARITY.lateInvoices31to60 + PARITY.lateInvoicesOver60} invoices`)).toBeTruthy()
+    expect(within(screen.getByText(P.notDue).parentElement as HTMLElement).getByText(/1\.7 crore/)).toBeTruthy()
+    expect(screen.getByText('Owed NPR 2.0 crore')).toBeTruthy()
+    expect(screen.getByText(/23% paid/)).toBeTruthy()
+  })
+
+  it('shows no owed tiles when the age buckets do not add up to what is owed', () => {
+    h.dashboard = { data: { ...SUMMARY, outstanding: 690000 }, isError: false, refetch: vi.fn() }
+    show()
+    expect(screen.queryByText(P.notDue)).toBeNull()
+    expect(screen.getByText(en.overviewPage.owedModel.mismatch)).toBeTruthy()
   })
 
   it('notes a tile in accounts where the server counts them exactly, else in invoices (edforge#1611)', () => {
@@ -200,7 +226,7 @@ describe('PortraitOverview', () => {
 
     // Only the 1 to 30 days bucket is late: its accounts are the overdue accounts.
     const oneLate = agingReport.map((b) => (b.minDays > 1 ? { ...b, count: 0, amount: 0, accountCount: 0 } : b))
-    h.dashboard = { data: { ...SUMMARY, agingReport: oneLate }, isError: false, refetch: vi.fn() }
+    h.dashboard = { data: { ...SUMMARY, outstanding: 2330000, agingReport: oneLate }, isError: false, refetch: vi.fn() }
     show()
     notDue = screen.getByText(P.notDue).parentElement as HTMLElement
     overdue = screen.getByText(P.overdue).parentElement as HTMLElement
@@ -208,10 +234,11 @@ describe('PortraitOverview', () => {
     expect(within(overdue).getByText('20 accounts')).toBeTruthy()
   })
 
-  it('shows the previous dues beside not due and overdue, never added into them (FIN-2)', () => {
+  it('shows the previous dues apart from owed, never added into it (FIN-2)', () => {
     h.dashboard = { data: { ...SUMMARY, previousBalanceOutstanding: 150000, previousBalanceAccounts: 12 }, isError: false, refetch: vi.fn() }
     show()
-    expect(screen.getByText(/^Previous dues, apart from these invoices: .*1\.5 lakh owed by 12 students$/)).toBeTruthy()
+    expect(screen.getByText(/^Previous dues, kept apart: .*1\.5 lakh on 12 accounts$/)).toBeTruthy()
+    expect(screen.getByText(/^Owed .*24\.5 lakh$/)).toBeTruthy()
     // The tiles keep the invoices' own figures.
     expect(within(screen.getByText(P.notDue).parentElement as HTMLElement).getByText(/22\.4 lakh/)).toBeTruthy()
     expect(within(screen.getByText(P.overdue).parentElement as HTMLElement).getByText(/2\.1 lakh/)).toBeTruthy()
@@ -223,7 +250,7 @@ describe('PortraitOverview', () => {
   })
 
   it('draws nothing owed as a plain zero, not in danger ink', () => {
-    h.dashboard = { data: { ...SUMMARY, agingReport: [] }, isError: false, refetch: vi.fn() }
+    h.dashboard = { data: { ...SUMMARY, outstanding: 0, agingReport: [] }, isError: false, refetch: vi.fn() }
     show()
     const overdue = screen.getByText(P.overdue).parentElement as HTMLElement
     expect(within(overdue).getByText(/NPR\s?0/)).not.toHaveClass('text-[rgb(var(--state-danger-fg))]')

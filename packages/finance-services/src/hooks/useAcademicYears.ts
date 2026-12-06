@@ -11,7 +11,8 @@ import { getAcademicYears, getCurrentAcademicYear } from '../services/academic-y
 export const academicYearKeys = {
   all: ['academicYears'] as const,
   list: (schoolId: string) => [...academicYearKeys.all, 'list', schoolId] as const,
-  current: (schoolId: string) => [...academicYearKeys.all, 'current', schoolId] as const,
+  /** The shell's own key for the current year: one cache entry, read once per school (#711 PR-6). */
+  current: (schoolId: string) => ['currentAcademicYear', schoolId] as const,
 }
 
 export function useAcademicYears(schoolId: string) {

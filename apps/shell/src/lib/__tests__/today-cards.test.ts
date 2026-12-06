@@ -9,7 +9,6 @@ import {
   effectiveAttendanceMode,
   examResultsReady,
   needsYouRows,
-  overdueInvoices,
   todayDeck,
   wholePercent,
   type AttendanceInput,
@@ -186,15 +185,6 @@ describe('exams and money', () => {
     expect(examResultsReady([...exams, { examName: 'Unit 2', status: 'closed', resultGenerationStatus: 'generated' }])).toEqual({ count: 2, exam: null })
   })
 
-  it('overdue invoices, from the aging buckets', () => {
-    const aging = [
-      { minDays: 0, count: 400 },
-      { minDays: 1, count: 30 },
-      { minDays: 31, count: 10 },
-      { minDays: 61, count: 6 },
-    ]
-    expect(overdueInvoices(aging)).toBe(46)
-  })
 })
 
 describe('the cash and bank split of today’s collection (T4, #1611)', () => {

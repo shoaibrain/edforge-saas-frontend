@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { isSchoolLead } from '@edforge/abac'
-import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
+import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
 import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
@@ -370,6 +370,8 @@ export interface FeeTypeBreakdown {
 export interface FinanceSummaryData {
   /** The year's billed, collected and owed-by-age, as Finance shows them. */
   year: YearMoney
+  /** Owed, late by age, previous dues and paid so far: the one model Finance and Student accounts read (L-1). */
+  owed: OwedSummary
   totalInvoiced: number
   totalCollected: number
   outstanding: number
@@ -409,6 +411,7 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
     const d: DashboardSummary = query.data
     return {
       year: yearMoneyOf(d),
+      owed: owedSummary(d),
       totalInvoiced: d.totalInvoiced ?? 0,
       totalCollected: d.totalCollected ?? 0,
       outstanding: d.outstanding ?? 0,

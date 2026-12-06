@@ -38,7 +38,6 @@ import {
   dueWeekOf,
   effectiveAttendanceMode,
   needsYouRows,
-  overdueInvoices,
   todayDeck,
   type DeckCard,
   type NeedRow,
@@ -245,8 +244,9 @@ function AccountantTodayCards({ schoolId }: { schoolId: string }) {
     collectedToday: summary.data
       ? { amount: summary.data.netCollected, payments: paid, split: cashBankSplit(finance.data?.cashToday, today, summary.data.netCollected) }
       : null,
-    overdue: finance.data
-      ? { amount: finance.data.year.overdue, invoices: overdueInvoices(finance.data.aging), accountsOver30: finance.data.accountsOver30 ?? null }
+    // Late is the owed model's (L-1): the same figure as Finance and Student accounts, and none when its parts disagree.
+    overdue: finance.data?.owed.ok
+      ? { amount: finance.data.owed.late.amount, invoices: finance.data.owed.late.invoices, accountsOver30: finance.data.accountsOver30 ?? null }
       : null,
     dueThisWeek: dueWeekOf(finance.data?.dueNext7Days),
   })

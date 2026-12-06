@@ -44,13 +44,14 @@ import {
 } from '@edforge/ui'
 import type { DashboardSummary } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
+import { owedSummary, useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { owedByAge, paymentDay, paymentMoment, previousDuesOf, receivedOf, type OverviewSearch, type OwedBucket } from '../../lib/finance'
+import { owedByAge, paymentDay, paymentMoment, receivedOf, type OverviewSearch, type OwedBucket } from '../../lib/finance'
+import { OwedLines } from '../../components/overview/OwedLines'
 import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
@@ -99,9 +100,11 @@ export function PortraitOverview() {
   const server = settingsReady ? yearSummary.data : undefined
   const noYear = yearsQuery.isSuccess && years.length === 0
   const yearPending = !server && !yearSummary.isError && !noYear
-  const owed = server ? owedByAge(server) : null
-  // FIN-2: previous dues sit beside the invoices' Not due and Overdue, never added into them.
-  const previous = previousDuesOf(server)
+  // The owed model (S3-08, L-1): owed = not due + late, previous dues apart; no figure when its parts disagree.
+  const model = server ? owedSummary(server) : null
+  const owed = model?.ok ? model : null
+  // Exact account counts per bucket where the server gives them (`OwedBucket.accounts`).
+  const byAge = server ? owedByAge(server) : null
   const needs: PhoneNeed[] | null = server ? phoneNeedsYou(server) : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const latest = server ? latestToday(server.recentPayments ?? [], today, timeZone) : []
@@ -117,7 +120,7 @@ export function PortraitOverview() {
 
   const invoices = (count: number) => (count > 0 ? k('invoices', { count }) : k('noInvoices'))
   // Accounts where the server counts them exactly (`OwedBucket.accounts`), otherwise invoices.
-  const owedNote = (b: OwedBucket) => (b.accounts !== undefined && b.accounts > 0 ? k('accounts', { count: b.accounts }) : invoices(b.invoices))
+  const owedNote = (b: OwedBucket | undefined, invoiceCount: number) => (b?.accounts !== undefined && b.accounts > 0 ? k('accounts', { count: b.accounts }) : invoices(invoiceCount))
   const retryCard = (text: string, retry: () => void): ReactNode => (
     <div role="alert" className={`${CARD} flex flex-col items-start gap-2 text-sm text-[rgb(var(--text-secondary))]`}>
       {text}
@@ -127,21 +130,19 @@ export function PortraitOverview() {
 
   const stats = owed ? (
     <div className="grid grid-cols-2 gap-3">
-      <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={owedNote(owed.notDue)} />
-      <StatTile label={k('overdue')} figure={formatShort(owed.overdue.amount)} figureTone={owed.overdue.amount > 0 ? 'danger' : undefined} note={owedNote(owed.overdue)} />
-      {previous && (
-        <p className="col-span-2 m-0 text-sm text-[rgb(var(--text-secondary))]">
-          {previous.accounts === undefined ? p('previousDuesAmount', { amount: formatShort(previous.amount) }) : p('previousDues', { amount: formatShort(previous.amount), count: previous.accounts })}
-        </p>
-      )}
+      <StatTile label={k('notDue')} figure={formatShort(owed.notDue.amount)} note={owedNote(byAge?.notDue, owed.notDue.invoices)} />
+      <StatTile label={t('overviewPage.owedModel.late')} figure={formatShort(owed.late.amount)} figureTone={owed.late.amount > 0 ? 'danger' : undefined} note={owedNote(byAge?.overdue, owed.late.invoices)} />
+      <OwedLines owed={owed} short={formatShort} className="col-span-2" />
     </div>
+  ) : model && !model.ok ? (
+    <p className={`${CARD} m-0 text-phone-subhead text-[rgb(var(--text-secondary))]`}>{t(`overviewPage.owedModel.${model.reason}`)}</p>
   ) : yearSummary.isError ? (
     retryCard(p('yearFailed'), () => void yearSummary.refetch())
   ) : noYear ? (
     <p className={`${CARD} m-0 text-phone-subhead text-[rgb(var(--text-secondary))]`}>{k('noYear')}</p>
   ) : (
     <div role="status" aria-label={k('figuresLoading')} className="grid grid-cols-2 gap-3">
-      {[k('notDue'), k('overdue')].map((label) => (
+      {[k('notDue'), t('overviewPage.owedModel.late')].map((label) => (
         <StatTile key={label} label={label} figure={<span aria-hidden="true" className="inline-block h-6 w-24 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />} />
       ))}
     </div>

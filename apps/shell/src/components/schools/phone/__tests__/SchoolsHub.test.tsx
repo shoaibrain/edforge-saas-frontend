@@ -3,6 +3,7 @@
  * schools, with each school's figures read through one gate of four for at
  * most ten schools; Your school with one; Settings › Organization on desktop.
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,6 +23,7 @@ const state = vi.hoisted(() => ({
   canSeeMoney: true,
   /** School ids whose classes are all marked. */
   done: new Set<string>(),
+  moneyYears: [] as Array<string | undefined>,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -78,9 +80,22 @@ vi.mock('../../../../services/home.service', async (importOriginal) => ({
   getYearClassrooms: (id: string) => counted(id, [{ sectionId: 'a' }, { sectionId: 'b' }]),
   getAttendanceTrend: (id: string) => counted(id, [90, 91, 92].map((attendanceRate) => ({ date: '', attendanceRate }))),
 }))
-vi.mock('@edforge/finance-services', () => ({
-  paymentKeys: { dashboard: (schoolId: string) => ['payments', 'dashboard', schoolId] },
-  getDashboardSummary: (id: string) => counted(id, { totalCollected: 1460000, totalInvoiced: 2150000 }),
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
+  paymentKeys: { dashboard: (schoolId: string, params?: unknown) => ['payments', 'dashboard', schoolId, params] },
+  // The year's money (S3-08): not due + late = outstanding, so the owed model has figures.
+  getDashboardSummary: (id: string, params?: { academicYear?: string }) => {
+    state.moneyYears.push(params?.academicYear)
+    return counted(id, {
+      totalCollected: 1460000,
+      totalInvoiced: 2150000,
+      outstanding: 690000,
+      agingReport: [
+        { label: 'Current', minDays: 0, maxDays: 0, count: 20, amount: 600000 },
+        { label: '1-30', minDays: 1, maxDays: 30, count: 3, amount: 90000 },
+      ],
+    })
+  },
 }))
 vi.mock('../../../../services/tenant.service', () => ({
   tenantService: {
@@ -122,6 +137,7 @@ beforeEach(() => {
   state.layout = 'phone-portrait'
   state.canSeeMoney = true
   state.done = new Set()
+  state.moneyYears = []
 })
 
 afterEach(() => resetViewport())
@@ -132,7 +148,9 @@ describe('Schools hub (T2)', () => {
     const list = screen.getByRole('region', { name: 'Schools' })
     const row = within(list).getByRole('link', { name: /School 01/ })
     await waitFor(() => expect(within(row).getByText('1 of 2 · 93.0%')).toBeInTheDocument())
-    expect(within(row).getByText('NPR 1460000 of NPR 2150000')).toBeInTheDocument()
+    // Paid so far by value (68 %), and late from the owed model, for this school year only.
+    expect(await within(row).findByText('NPR 1460000 of NPR 2150000 · 68% paid · NPR 90000 late')).toBeInTheDocument()
+    expect(state.moneyYears.every((y) => y === '2083')).toBe(true)
     expect(within(row).getByRole('img', { name: 'Attendance this week' })).toBeInTheDocument()
     expect(within(row).getByText('1 class not marked yet')).toBeInTheDocument()
     expect(row.textContent).not.toMatch(/fees|%\s*fees/)

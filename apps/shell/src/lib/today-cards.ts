@@ -382,8 +382,3 @@ export function dueWeekOf(
 ): { amount: number; invoices: number; accounts: number } | null {
   return due ? { amount: due.amount, invoices: due.count, accounts: due.accountCount } : null
 }
-
-/** Overdue invoices, from the year's aging buckets (`minDays` 1 and up). */
-export function overdueInvoices(aging: ReadonlyArray<{ minDays: number; count: number }>): number {
-  return aging.filter((b) => b.minDays >= 1).reduce((n, b) => n + b.count, 0)
-}

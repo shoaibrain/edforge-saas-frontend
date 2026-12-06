@@ -16,7 +16,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
-import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
+import { owedSummary, useAcademicYears, useDashboardSummary, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolStudentAccounts, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -62,8 +62,10 @@ function DesktopStudentAccounts() {
   const listTop = useRef<HTMLDivElement>(null)
 
   const accountsQuery = useSchoolStudentAccounts(schoolId)
-  const summary = useStudentAccountSummary(schoolId).data
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
+  // The year's summary, the read Finance and Today make (one cache entry): owed comes from the owed model (S3-08, L-1).
+  const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
+  const owed = yearSummary.data ? owedSummary(yearSummary.data) : null
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const openQuery = useSchoolOpenInvoices(schoolId)
   const agreements = useSchoolAgreements(schoolId).data?.items
@@ -92,9 +94,18 @@ function DesktopStudentAccounts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- gradeLabel follows t
     [rows, search, t],
   )
-  // The summary scans every account on the server; prefer it for the headline when it is whole.
-  const band = summary && !summary.truncated
-    ? { ...view.band, owed: summary.totalOutstanding, owing: summary.accountsWithBalance, accounts: summary.totalAccounts }
+  // Owed and its split are the owed model's, the same figures as Finance and Today; the counts of children are the rows'.
+  const band = owed?.ok
+    ? {
+        ...view.band,
+        owed: owed.owed,
+        notDue: owed.notDue.amount,
+        d1_30: owed.lateAges['1-30'].amount,
+        d31_60: owed.lateAges['31-60'].amount,
+        d60plus: owed.lateAges['60+'].amount,
+        other: 0,
+        previous: owed.previousDues?.amount ?? 0,
+      }
     : view.band
 
   const selected = search.sel ? view.all.find((r) => r.account.studentId === search.sel) : undefined
@@ -144,6 +155,7 @@ function DesktopStudentAccounts() {
         short={short}
         gradeLabel={gradeLabel}
         loading={!ready}
+        owedMissing={owed && !owed.ok ? t(`overviewPage.owedModel.${owed.reason}`) : !owed && year ? '' : undefined}
         onFlag={(flag: AccountFlag) => set({ flag: search.flag === flag ? undefined : flag, q: undefined, sel: undefined })}
         onGrade={(grade) => set({ grade: search.grade === grade ? undefined : grade, sel: undefined })}
         actions={

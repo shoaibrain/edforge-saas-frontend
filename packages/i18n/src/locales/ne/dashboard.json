@@ -51,6 +51,8 @@
       "row": "{{total}} मध्ये {{taken}} · {{rate}}%",
       "rowNoRate": "{{total}} मध्ये {{taken}} कक्षा",
       "fees": "{{billed}} मध्ये {{collected}}",
+      "feesPaid": "{{billed}} मध्ये {{collected}} · {{pct}}% तिरियो",
+      "feesLate": "{{amount}} ढिलो",
       "week": "यो हप्ताको हाजिरी",
       "momentOpen_one": "{{n}} कक्षाको हाजिरी बाँकी",
       "momentOpen_other": "{{n}} कक्षाको हाजिरी बाँकी",

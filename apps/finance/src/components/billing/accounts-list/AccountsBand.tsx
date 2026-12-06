@@ -14,7 +14,7 @@ const FLAGS: { id: AccountFlag; tone: 'red' | 'violet' | 'orange' }[] = [
   { id: 'never_paid', tone: 'orange' },
 ]
 
-export function AccountsBand({ view, search, todayLabel, money, short, gradeLabel, loading, onFlag, onGrade, actions }: {
+export function AccountsBand({ view, search, todayLabel, money, short, gradeLabel, loading, owedMissing, onFlag, onGrade, actions }: {
   view: AccountsView
   search: AccountsSearch
   todayLabel: string
@@ -22,6 +22,8 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
   short: (n: number) => string
   gradeLabel: (g: string) => string
   loading: boolean
+  /** Owed is not known (the year's summary is still being read, or its parts do not add up): a dash, and why when there is a reason. */
+  owedMissing?: string
   onFlag: (f: AccountFlag) => void
   onGrade: (g: string) => void
   actions: React.ReactNode
@@ -60,16 +62,20 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
       <PulseSection
         tone="red"
         label={k('owed.label')}
-        value={loading ? '—' : money(b.owed)}
+        value={loading || owedMissing !== undefined ? '—' : money(b.owed)}
         unit={k('owed.unit', { count: b.owing, total: b.accounts })}
-        caption={loading ? undefined : (
+        caption={loading ? undefined : owedMissing !== undefined ? owedMissing || undefined : (
           <span className="flex flex-wrap gap-x-3 gap-y-1">
             {ages.filter((a) => a.id !== 'other' || a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(a.value)}</b></span>)}
           </span>
         )}
       >
-        <StackBar label={ages.map((a) => `${k(`owed.${a.id}`)} ${money(a.value)}`).join(', ')} parts={ages.map((a) => ({ value: a.value, tone: a.tone }))} />
-        <span className="mt-1 block text-xs text-[rgb(var(--text-tertiary))]">{k('owed.note')}</span>
+        {owedMissing === undefined && (
+          <>
+            <StackBar label={ages.map((a) => `${k(`owed.${a.id}`)} ${money(a.value)}`).join(', ')} parts={ages.map((a) => ({ value: a.value, tone: a.tone }))} />
+            <span className="mt-1 block text-xs text-[rgb(var(--text-tertiary))]">{k('owed.note')}</span>
+          </>
+        )}
       </PulseSection>
       <PulseSection
         tone="blue"

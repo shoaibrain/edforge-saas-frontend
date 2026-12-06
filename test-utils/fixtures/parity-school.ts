@@ -419,3 +419,31 @@ export function parityPage<T>(rows: readonly T[], limit: number, cursor?: string
   const hasMore = end < rows.length
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}) }
 }
+
+/**
+ * The dashboard summary's money, read with `academicYear` (S3-08): the server's
+ * age buckets, each counting invoices, with "Current" (not due yet) beside the
+ * late ones, so not due + late = outstanding = owed. The over-60 invoices fall
+ * past 90 days on the fixture's today; 61-90 is sent empty, as the server does.
+ */
+export const PARITY_AGING: ReadonlyArray<{ label: string; minDays: number; maxDays: number | null; count: number; amount: number }> = [
+  { label: 'Current', minDays: 0, maxDays: 0, count: PARITY.invoices - PARITY.paidInvoices - PARITY.lateInvoices1to30 - PARITY.lateInvoices31to60 - PARITY.lateInvoicesOver60, amount: PARITY.notDue },
+  { label: '1-30', minDays: 1, maxDays: 30, count: PARITY.lateInvoices1to30, amount: PARITY.late1to30 },
+  { label: '31-60', minDays: 31, maxDays: 60, count: PARITY.lateInvoices31to60, amount: PARITY.late31to60 },
+  { label: '61-90', minDays: 61, maxDays: 90, count: 0, amount: 0 },
+  { label: '90+', minDays: 91, maxDays: null, count: PARITY.lateInvoicesOver60, amount: PARITY.lateOver60 },
+]
+
+/** The parity school's year money, as `/dashboard/summary?academicYear=` sends it. */
+export function paritySummary() {
+  return {
+    totalInvoiced: PARITY.billed,
+    totalCollected: PARITY.collectedYear,
+    outstanding: PARITY.owed,
+    overdue: PARITY.late,
+    previousBalanceOutstanding: PARITY.previousDues,
+    previousBalanceAccounts: PARITY.previousDuesAccounts,
+    truncated: false,
+    agingReport: PARITY_AGING.map((b) => ({ ...b })),
+  }
+}

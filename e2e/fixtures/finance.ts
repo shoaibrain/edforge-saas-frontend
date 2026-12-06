@@ -376,7 +376,7 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
     totalInvoiced: 500000,
     totalCollected: 320000,
     outstanding: 180000,
-    overdue: 45000,
+    overdue: 90000,
     collectionRate: 64,
     invoicesByStatus: { draft: 2, issued: 5, paid: 4, overdue: 1 },
     paymentsByGateway: { cash: 6, bank_transfer: 2 },
@@ -384,7 +384,9 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
       { feeType: 'tuition', invoiceCount: 8, totalAmount: 400000, collectedAmount: 260000 },
     ],
     agingReport: [
-      { label: '0-30', minDays: 0, maxDays: 30, count: 3, amount: 90000 },
+      // Not due + late = outstanding, as owedSummary reads them (S3-08).
+      { label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 90000 },
+      { label: '1-30', minDays: 1, maxDays: 30, count: 1, amount: 45000 },
       { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: 45000 },
     ],
     monthlyCollections: [

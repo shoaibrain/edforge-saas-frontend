@@ -5,6 +5,7 @@
  * billing. Principal and admin Today follow plan A2 T1: the school's moment,
  * Also now, and this year so far with amounts only (D1).
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -35,7 +36,8 @@ vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
 }))
 vi.mock('@edforge/abac', () => ({ useCanAccess: () => data.canSeeMoney }))
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   paymentKeys: { studentAccounts: (schoolId: string) => ['studentAccounts', schoolId] },
   getStudentAccounts,
   usePaymentsSummary: () => ({ data: data.collected, isError: false }),
@@ -63,6 +65,14 @@ vi.mock('../../../../hooks/useHomeData', () => ({
 }))
 vi.mock('../../../../hooks/useAccessSignals', () => ({ useAccessChecks: () => ({ signals: data.signals, settled: data.accessSettled }) }))
 import { PhoneToday } from '../PhoneToday'
+import { owedSummary } from '../../../../../../../packages/finance-services/src/utils/owed'
+
+/** The owed model from the year's age buckets ([minDays, invoices, amount]), as useFinanceSummary hands it on (S3-08). */
+const owedOf = (rows: Array<[number, number, number]>) => {
+  const agingReport = rows.map(([minDays, count, amount]) => ({ label: String(minDays), minDays, maxDays: minDays === 0 ? 0 : minDays === 61 ? null : minDays + 29, count, amount }))
+  return owedSummary({ outstanding: agingReport.reduce((n, b) => n + b.amount, 0), agingReport, totalInvoiced: 0, totalCollected: 0 })
+}
+
 
 const section = (id: string, sectionName: string, currentEnrollment: number) => ({
   sectionId: id,
@@ -104,6 +114,7 @@ beforeEach(() => {
   data.finance = {
     outstanding: 420000, overdue: 4070000, collectionRate: 80, totalCollected: 3830000, totalInvoiced: 26000000, recentPayments: [],
     year: { billed: 2150000, collected: 1460000, notDue: 330000, overdue: 90000, over60: { count: 0, amount: 0 } },
+    owed: owedOf([[0, 20, 330000], [1, 3, 90000]]),
   }
   financeReads.length = 0
   data.collected = { netCollected: 45000, completed: { count: 12, amount: 45000 }, partiallyRefunded: { count: 0 } }
@@ -325,6 +336,7 @@ describe('Accountant Today — counter first', () => {
       overdue: 0,
       collectionRate: 80,
       year: { billed: 0, collected: 0, notDue: 420000, overdue: 0, over60: { count: 0, amount: 0 } },
+      owed: owedOf([[0, 20, 420000]]),
       recentPayments: [{ id: 'pay-1', amount: 4000, gateway: 'cash', status: 'completed', receiptNumber: 'RCPT-0001', createdAt: '2026-11-30T04:00:00Z' }],
     }
     show('accountant')

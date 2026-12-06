@@ -147,13 +147,14 @@ export function AccountantToday({ schoolId }: { schoolId: string }) {
           />
         </TodaySection>
       )}
-      {finance.data && (finance.data.outstanding > 0 || finance.data.year.overdue > 0) && (
+      {finance.data?.owed.ok && finance.data.owed.owed > 0 && (
         <TodaySection title={t('phoneToday.accountant.toFollowUp')}>
           <MobileCardList
             aria-label={t('phoneToday.accountant.toFollowUp')}
             items={[
-              { id: 'owes', icon: Clock, label: t('phoneToday.school.owedNow'), amount: finance.data.outstanding, href: '/finance/accounts?chip=owes' },
-              { id: 'late', icon: TriangleAlert, label: t('phoneToday.accountant.late'), amount: finance.data.year.overdue, href: '/finance/accounts?chip=late' },
+              // The owed model (L-1): owed is this year's open invoices, late the part past due.
+              { id: 'owes', icon: Clock, label: t('phoneToday.school.owedNow'), amount: finance.data.owed.owed, href: '/finance/accounts?chip=owes' },
+              { id: 'late', icon: TriangleAlert, label: t('phoneToday.accountant.late'), amount: finance.data.owed.late.amount, href: '/finance/accounts?chip=late' },
             ].filter((row) => row.amount > 0)}
             getKey={(row) => row.id}
             state="ready"

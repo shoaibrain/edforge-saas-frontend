@@ -10,6 +10,7 @@ import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../
 const dashboard = dashboardSummary({
   totalInvoiced: 2150000,
   totalCollected: 1460000,
+  outstanding: 690000,
   draftTotals: { count: 7, amount: 42000 },
   pastDuePartiallyPaid: { count: 0, amount: 0 },
   agingReport: [

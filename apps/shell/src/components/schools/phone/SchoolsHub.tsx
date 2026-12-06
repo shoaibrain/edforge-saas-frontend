@@ -60,7 +60,14 @@ function PulseLines({ pulse }: { pulse: SchoolPulse }) {
             <Sparkline values={pulse.week} tone="academics" width={48} height={16} label={t('phone.schools.week')} />
           )}
           {pulse.money && (
-            <span>{t('phone.schools.fees', { collected: money(pulse.money.collected), billed: money(pulse.money.billed) })}</span>
+            <span>
+              {[
+                pulse.money.rate === null
+                  ? t('phone.schools.fees', { collected: money(pulse.money.collected), billed: money(pulse.money.billed) })
+                  : t('phone.schools.feesPaid', { collected: money(pulse.money.collected), billed: money(pulse.money.billed), pct: num(Math.round(pulse.money.rate)) }),
+                pulse.money.late > 0 ? t('phone.schools.feesLate', { amount: money(pulse.money.late) }) : null,
+              ].filter(Boolean).join(' · ')}
+            </span>
           )}
         </span>
       )}

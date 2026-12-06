@@ -12,13 +12,13 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, OfflineBanner, SearchBar } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary, yearMoneyOf } from '@edforge/finance-services'
+import { owedSummary, useAcademicYears, useDashboardSummary, usePaymentsSummary, useStudentAccountSummary } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
-import { useYearLabel } from '../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
-import { previousDuesOf, receivedOf, type OverviewSearch } from '../../lib/finance'
+import { receivedOf, type OverviewSearch } from '../../lib/finance'
+import { OwedLines } from '../../components/overview/OwedLines'
 import { TakePaymentLink } from '../../components/shared/TakePaymentLink'
 
 const CARD = 'rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5'
@@ -34,7 +34,6 @@ export function PhoneOverview() {
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
-  const { label: labelOf } = useYearLabel()
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
@@ -44,11 +43,10 @@ export function PhoneOverview() {
   const accounts = useStudentAccountSummary(schoolId).data
 
   const go = (to: string, extra?: Record<string, unknown>) => () => void navigate({ to, search: (extra ?? {}) as never })
-  const yearLabel = year ? labelOf(year) : ''
   const server = settingsReady ? yearSummary.data : undefined
-  const owed = server ? yearMoneyOf(server) : null
-  // FIN-2: previous dues sit beside the invoices' Not due and Overdue, never added into them.
-  const previous = previousDuesOf(server)
+  // The owed model (S3-08, L-1): owed = not due + late, previous dues apart, paid so far by value.
+  const model = server ? owedSummary(server) : null
+  const owed = model?.ok ? model : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
   const drafts = server?.draftTotals?.count ?? 0
   const needsPending = !server && !yearSummary.isError && (!settingsReady || yearsQuery.isPending || (!!year?.name && yearSummary.isPending))
@@ -77,21 +75,18 @@ export function PhoneOverview() {
         {owed ? (
           <section aria-label={k('collected')} className={CARD}>
             <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('collected')}</p>
-            <p className="m-0 text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{formatShort(owed.collected)}</p>
-            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('ofBilled', { amount: formatShort(owed.billed) })}</p>
-            {(owed.notDue > 0 || owed.overdue > 0) && (
+            <p className="m-0 text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{formatShort(owed.paidSoFar.collected)}</p>
+            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('ofBilled', { amount: formatShort(owed.paidSoFar.billed) })}</p>
+            {(owed.notDue.amount > 0 || owed.late.amount > 0) && (
               <p className="m-0 mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
-                {owed.notDue > 0 && <span className="text-[rgb(var(--text-secondary))]">{k('notDue', { amount: formatShort(owed.notDue) })}</span>}
-                {owed.overdue > 0 && <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{k('overdue', { amount: formatShort(owed.overdue) })}</span>}
+                {owed.notDue.amount > 0 && <span className="text-[rgb(var(--text-secondary))]">{k('notDue', { amount: formatShort(owed.notDue.amount) })}</span>}
+                {owed.late.amount > 0 && <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{k('overdue', { amount: formatShort(owed.late.amount) })}</span>}
               </p>
             )}
-            {previous && (
-              <p className="m-0 mt-2 text-sm text-[rgb(var(--text-secondary))]">
-                {previous.accounts === undefined ? k('previousDuesAmount', { amount: formatShort(previous.amount) }) : k('previousDues', { amount: formatShort(previous.amount), count: previous.accounts })}
-              </p>
-            )}
-            {server?.truncated && <p className="m-0 mt-2 text-sm text-[rgb(var(--text-tertiary))]">{t('overviewPage.truncated', vals({ year: yearLabel }))}</p>}
+            <OwedLines owed={owed} short={formatShort} className="mt-2" />
           </section>
+        ) : model && !model.ok ? (
+          <p className={`${CARD} m-0 text-sm text-[rgb(var(--text-secondary))]`}>{t(`overviewPage.owedModel.${model.reason}`)}</p>
         ) : yearSummary.isError ? (
           retryCard(k('yearFailed'), () => void yearSummary.refetch())
         ) : null}
@@ -110,10 +105,10 @@ export function PhoneOverview() {
 
         {server && owed ? (
           <GroupedList header={k('needs')}>
-            {owed.over60.count > 0 && (
+            {owed.lateAges['60+'].invoices > 0 && (
               <ListRow
                 title={k('over60')}
-                value={<b className="font-semibold tabular-nums text-[rgb(var(--state-danger-fg))]">{num(owed.over60.count)}</b>}
+                value={<b className="font-semibold tabular-nums text-[rgb(var(--state-danger-fg))]">{num(owed.lateAges['60+'].invoices)}</b>}
                 href="/finance/invoices?late=true&month=all"
                 onPress={go('/invoices', { late: true, month: 'all' })}
               />
@@ -121,7 +116,7 @@ export function PhoneOverview() {
             {drafts > 0 && (
               <ListRow title={k('drafts')} value={<span className="tabular-nums">{num(drafts)}</span>} href="/finance/invoices?flag=drafts" onPress={go('/invoices', { flag: 'drafts' })} />
             )}
-            {owed.over60.count === 0 && drafts === 0 && <ListRow title={t('overviewPage.needs.none')} />}
+            {owed.lateAges['60+'].invoices === 0 && drafts === 0 && <ListRow title={t('overviewPage.needs.none')} />}
           </GroupedList>
         ) : (
           needsPending && <GroupedListSkeleton header={k('needs')} label={k('needsLoading')} />

@@ -5,6 +5,7 @@
  * no caption line (#756 §5), and the year's figures come from the selector
  * Today shares (L-01).
  */
+import type * as OwedModule from '../../../../../../packages/finance-services/src/utils/owed'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as YearMoneyModule from '../../../../../../packages/finance-services/src/utils/year-money'
 import { resetViewport, setLandscapePhone } from '../../../../../../test-utils/phone'
@@ -24,6 +25,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../packages/finance-services/src/utils/owed')),
   yearMoneyOf: (await vi.importActual<typeof YearMoneyModule>('../../../../../../packages/finance-services/src/utils/year-money')).yearMoneyOf,
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), h.dashboard),
@@ -125,24 +127,35 @@ describe('PhoneOverview', () => {
     expect(document.querySelector('table')).toBeNull()
   })
 
-  it('shows collected as an amount of billed, with not due and overdue from the server, and no percentage', () => {
+  it('shows collected of billed, not due and late from the owed model, and paid so far by value (S3-08)', () => {
     show()
     const year = screen.getByRole('region', { name: 'Collected this year' })
     expect(year.textContent).toMatch(/14\.6/)
     expect(year.textContent).toMatch(/of .*21\.5.* billed/)
     expect(year.textContent).toMatch(/4\.8.* not due yet/)
     expect(year.textContent).toMatch(/2\.1.* overdue/)
-    expect(document.body.textContent).not.toMatch(/%/)
+    // Owed = not due + late = outstanding; % paid is collected ÷ billed by value (14.6 of 21.5 = 68 %).
+    expect(year.textContent).toMatch(/Owed .*6\.9 lakh · 68% paid/)
+    expect(year.textContent).toMatch(/Late 1–30 days .*90,000 · 31–60 .*40,000 · 60\+ .*80,000/)
+    expect(document.body.textContent?.match(/%/g)).toHaveLength(1)
     expect(screen.queryByRole('meter')).toBeNull()
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
-  it('shows the previous dues beside not due and overdue, never added into them (FIN-2)', () => {
+  it('shows the previous dues apart from owed, never added into it (FIN-2)', () => {
     h.dashboard = { data: { ...SUMMARY, previousBalanceOutstanding: 150000, previousBalanceAccounts: 1 }, isError: false, refetch: vi.fn() }
     show()
     const year = screen.getByRole('region', { name: 'Collected this year' })
-    expect(year.textContent).toMatch(/Previous dues, apart from these invoices: .*1\.5 lakh owed by 1 student/)
+    expect(year.textContent).toMatch(/Previous dues, kept apart: .*1\.5 lakh on 1 account/)
+    expect(year.textContent).toMatch(/Owed .*6\.9 lakh/)
     expect(year.textContent).toMatch(/2\.1.* overdue/)
+  })
+
+  it('shows no owed figure when the age buckets do not add up to what is owed', () => {
+    h.dashboard = { data: { ...SUMMARY, outstanding: 700000 }, isError: false, refetch: vi.fn() }
+    show()
+    expect(screen.queryByRole('region', { name: 'Collected this year' })).toBeNull()
+    expect(screen.getByText(en.overviewPage.owedModel.mismatch)).toBeTruthy()
   })
 
   it('publishes a root screen whose title stands alone: no caption line (#756 §5)', () => {

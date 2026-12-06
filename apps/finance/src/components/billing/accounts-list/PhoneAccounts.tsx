@@ -38,7 +38,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -57,7 +57,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const portrait = useIsPhonePortrait()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const set = (patch: Partial<AccountsSearch>) =>
     void navigate({ to: '/accounts', search: ((prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) })) as never, replace: true })
   // Today's "Find a student" arrives with `focus=search`: honour it once, upright, then drop it from the URL
@@ -72,7 +72,10 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const everyone = search.chip === 'all' || search.chip === 'clear'
   const searching = query.length >= MIN_SEARCH
   const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : everyone ? {} : { hasOutstandingBalance: true })
-  const summary = useStudentAccountSummary(schoolId).data
+  // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
+  const yearName = useCurrentAcademicYear(schoolId).data?.name
+  const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
+  const owed = yearSummary ? owedSummary(yearSummary) : null
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
@@ -111,20 +114,19 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
     return parts.length ? parts.join(' · ') : undefined
   }
 
-  // Upright it says the figure spans every year (earlier dues included), unlike Invoices' year (#777 QA 6b).
-  const header = searching || filters.on ? undefined : summary && !everyone ? k(portrait ? 'owedByAll' : 'owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
+  // "NPR 2.00 crore owed this year · NPR 31.4 lakh late": the figure Finance and Today show, never a sum of the pages loaded.
+  const header =
+    searching || filters.on ? undefined : everyone ? k('everyone') : owed?.ok ? k(owed.late.amount > 0 ? 'owedYearLate' : 'owedYear', { amount: formatShort(owed.owed), late: formatShort(owed.late.amount) }) : undefined
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
-  // How many accounts the server has left to send, where its summary counts the same accounts (#777 A-4).
-  const total = searching || !summary || summary.truncated ? undefined : everyone ? summary.totalAccounts : summary.accountsWithBalance
-  const left = total === undefined ? undefined : total - list.items.length
-  const nextPage = portrait && left !== undefined && left > 0 ? Math.min(PAGE, left) : PAGE
+  // The year's summary counts invoices, not the accounts this list pages through: no "left to send" count.
+  const nextPage = PAGE
   // The server cannot filter by grade yet (backend #1611), so Grade filters the pages loaded so far. Upright the
   // list says so, and its button loads more accounts rather than promising more rows of the grade (#777 A-9).
   const partial = portrait && filters.on && list.hasMore
   const partialNote = partial && (
     <span className="flex flex-col items-start gap-2">
-      <span>{total === undefined ? k('filteredLoadedNoTotal', { loaded: num(list.items.length) }) : k('filteredLoaded', { loaded: num(list.items.length), total: num(total) })}</span>
+      <span>{k('filteredLoadedNoTotal', { loaded: num(list.items.length) })}</span>
       <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => list.loadMore()}>
         {k('loadMore', { count: nextPage, n: num(nextPage) })}
       </Button>

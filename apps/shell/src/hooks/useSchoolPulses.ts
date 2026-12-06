@@ -11,7 +11,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { retryTransient } from '@edforge/api-client/errors'
 import { createRequestGate } from '@edforge/api-client/request-gate'
-import { getDashboardSummary, paymentKeys } from '@edforge/finance-services'
+import { getDashboardSummary, owedSummary, paymentKeys } from '@edforge/finance-services'
 import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { DashboardSummary } from '@edforge/types'
@@ -44,8 +44,8 @@ export interface SchoolPulse {
   recorded: number | null
   /** The last seven school days' rates, oldest first; empty until read. */
   week: number[]
-  /** Collected and billed this year; null without billing access or until read. */
-  money: { collected: number; billed: number } | null
+  /** Paid so far this year by value, and what is late (`owedSummary`); null without billing access, until read, or when the summary's parts do not add up. */
+  money: { collected: number; billed: number; rate: number | null; late: number } | null
   /** The school's top moment; null until today's attendance is known. */
   moment: Moment | null
   /** Every read this row waits on has answered (a school without a current year has nothing to wait on). */
@@ -99,11 +99,12 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
     })),
   }) as Array<{ data?: DailyAttendanceSummary[] }>
 
+  // The school year's summary, the read Finance and Today make (one cache entry), not every year's invoices.
   const money = useQueries({
-    queries: schoolIds.map((id) => ({
-      queryKey: paymentKeys.dashboard(id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getDashboardSummary(id), signal),
-      enabled: seen.has(id) && withMoney,
+    queries: schoolIds.map((id, i) => ({
+      queryKey: paymentKeys.dashboard(id, { academicYear: years[i]?.data?.name }),
+      queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getDashboardSummary(id, { academicYear: years[i]?.data?.name }), signal),
+      enabled: seen.has(id) && withMoney && !!years[i]?.data?.name,
       ...base,
       staleTime: 60 * 1000,
     })),
@@ -115,13 +116,13 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
     const rooms = classrooms[i]
     const sections = classroomsDueToday(overview?.data, rooms?.data, rooms?.isError ?? false)
     const attendance = readTodayAttendance(overview?.data, overview?.error, overview?.isError ?? false, sections)
-    const summary = money[i]?.data
+    const owed = money[i]?.data ? owedSummary(money[i]!.data!) : null
     const noYear = (years[i]?.isSuccess && !years[i]?.data) || years[i]?.isError
     pulses[id] = {
       today: attendance,
       recorded: attendance.status === 'ready' ? overview?.data?.todaySummary?.totalRecorded ?? null : null,
       week: (trends[i]?.data ?? []).slice(-WEEK).map((d) => d.attendanceRate),
-      money: withMoney && summary ? { collected: summary.totalCollected ?? 0, billed: summary.totalInvoiced ?? 0 } : null,
+      money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,
       moment: attendance.status === 'loading' ? null : topMoment({ attendance }),
       settled: !!noYear || attendance.status !== 'loading',
     }

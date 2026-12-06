@@ -51,6 +51,8 @@
       "row": "{{taken}} of {{total}} · {{rate}}%",
       "rowNoRate": "{{taken}} of {{total}} classes",
       "fees": "{{collected}} of {{billed}}",
+      "feesPaid": "{{collected}} of {{billed}} · {{pct}}% paid",
+      "feesLate": "{{amount}} late",
       "week": "Attendance this week",
       "momentOpen_one": "{{n}} class not marked yet",
       "momentOpen_other": "{{n}} classes not marked yet",

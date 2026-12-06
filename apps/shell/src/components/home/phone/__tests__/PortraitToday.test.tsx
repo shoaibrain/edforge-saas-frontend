@@ -7,6 +7,7 @@
  * Today homes it had. The card row shows in its final order or as the lead
  * card's skeleton alone: a later card never arrives ahead of it (#777 QA 12).
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -46,7 +47,8 @@ vi.mock('@edforge/abac', () => ({
   usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),
   useCanAccess: () => true,
 }))
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   paymentKeys: { studentAccounts: (schoolId: string) => ['studentAccounts', schoolId] },
   getStudentAccounts: vi.fn(),
   usePaymentsSummary: (_school: string, _period: unknown, options?: { enabled?: boolean }) =>
@@ -71,6 +73,15 @@ vi.mock('../../../../hooks/useHomeData', () => ({
   useTodayAttendance: () => data.today,
 }))
 import { PhoneToday } from '../PhoneToday'
+import { owedSummary } from '../../../../../../../packages/finance-services/src/utils/owed'
+import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
+
+/** The owed model from the year's age buckets ([minDays, invoices, amount]), as useFinanceSummary hands it on (S3-08). */
+const owedOf = (rows: Array<[number, number, number]>) => {
+  const agingReport = rows.map(([minDays, count, amount]) => ({ label: String(minDays), minDays, maxDays: minDays === 0 ? 0 : minDays === 61 ? null : minDays + 29, count, amount }))
+  return owedSummary({ outstanding: agingReport.reduce((n, b) => n + b.amount, 0), agingReport, totalInvoiced: 0, totalCollected: 0 })
+}
+
 
 const grade = (id: string, isComplete: boolean) => ({ sectionId: id, name: id, isComplete, keepsDailyRegister: true })
 const subject = (id: string, isComplete: boolean) => ({ sectionId: id, name: id, isComplete, keepsDailyRegister: false })
@@ -247,8 +258,7 @@ describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => 
     onlyTheLeadSkeleton()
     data.financeLoading = false
     data.finance = {
-      year: { billed: 0, collected: 0, notDue: 0, overdue: 840000, over60: { count: 0, amount: 0 } },
-      aging: [{ minDays: 1, count: 30, amount: 0 }],
+      owed: owedOf([[1, 30, 840000]]),
       recentPayments: [],
     }
     refresh()
@@ -473,8 +483,8 @@ describe('the accountant (T4)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-07T08:00:00Z'))
     data.finance = {
-      year: { billed: 0, collected: 0, notDue: 0, overdue: 840000, over60: { count: 0, amount: 0 } },
-      aging: [{ minDays: 0, count: 400, amount: 0 }, { minDays: 1, count: 30, amount: 0 }, { minDays: 31, count: 10, amount: 0 }, { minDays: 61, count: 6, amount: 0 }],
+      // Late NPR 8.4 lakh on 46 invoices, from the owed model (L-1).
+      owed: owedOf([[0, 400, 1200000], [1, 30, 500000], [31, 10, 200000], [61, 6, 140000]]),
       recentPayments: [
         { id: 'p1', amount: 12500, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0412', paidAt: '2026-12-07T04:27:00Z', createdAt: '2026-12-07T04:27:00Z', studentName: 'Asha K.' },
         { id: 'p0', amount: 9000, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0399', paidAt: '2026-12-06T09:00:00Z', createdAt: '2026-12-06T09:00:00Z', studentName: 'Old P.' },
@@ -497,6 +507,19 @@ describe('the accountant (T4)', () => {
     const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
+  })
+
+  it('the parity school shows the same late as Finance and Student accounts (S3-08)', () => {
+    data.finance = { ...data.finance, owed: owedSummary(paritySummary()) }
+    show('accountant')
+    expect(within(card('Overdue')).getByText('NPR 31.4 lakh')).toBeInTheDocument()
+    expect(within(card('Overdue')).getByText('295 invoices')).toBeInTheDocument()
+  })
+
+  it('leaves the late card out when the year\'s figures do not add up', () => {
+    data.finance = { ...data.finance, owed: owedSummary({ ...paritySummary(), outstanding: 1 }) }
+    show('accountant')
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today'])
   })
 
   it('counts accounts, not invoices, more than 30 days overdue, and shows what falls due this week (#1610, #1611)', () => {

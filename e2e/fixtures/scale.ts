@@ -25,6 +25,7 @@ import {
   PARITY_STAFF,
   PARITY_STUDENTS,
   parityPage,
+  paritySummary,
 } from '../../test-utils/fixtures/parity-school'
 import { ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
@@ -369,21 +370,13 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   }))
   await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({
-      totalInvoiced: PARITY.billed,
-      totalCollected: PARITY.collectedYear,
-      outstanding: PARITY.owed,
-      overdue: PARITY.late,
+      ...paritySummary(),
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
       pastDuePartiallyPaid: { count: 0, amount: 0 },
       draftTotals: { count: 0, amount: 0 },
       invoicesByStatus: Object.fromEntries(['issued', 'partially_paid', 'overdue', 'paid'].map((s) => [s, PARITY_INVOICES.filter((i) => i.status === s).length])),
       paymentsByGateway: { cash: PARITY_PAYMENTS.filter((p) => p.gateway === 'cash').length, bank_transfer: PARITY_PAYMENTS.filter((p) => p.gateway === 'bank_transfer').length },
       byFeeType: [],
-      agingReport: [
-        { label: '1-30', minDays: 1, maxDays: 30, count: PARITY.lateAccounts - PARITY.over60Accounts - 20, amount: PARITY.late1to30 },
-        { label: '31-60', minDays: 31, maxDays: 60, count: 20, amount: PARITY.late31to60 },
-        { label: '60+', minDays: 61, maxDays: null, count: PARITY.over60Accounts, amount: PARITY.lateOver60 },
-      ],
       monthlyCollections: [],
       byGradeLevel: [],
       recentPayments: [],
