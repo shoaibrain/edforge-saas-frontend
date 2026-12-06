@@ -2,10 +2,11 @@
 // Remote route — requires served remotes (PLAYWRIGHT_START_SERVER=1 → dev:mvp).
 // Pins: every agreement is read through the wrapped { items, hasMore }
 // envelope, the standing chips count them, and a chip filters in the page
-// and writes the URL.
+// and writes the URL. Standing is read against the school's today, so the
+// clock is pinned inside the agreements' term (2025-04-14 … 2026-04-13).
 
 import { test, expect } from '../../fixtures/test'
-import { mockFinanceApi } from '../../fixtures/finance'
+import { mockFinanceApi, pinSchoolDay } from '../../fixtures/finance'
 
 test.describe('Finance agreements list', () => {
   test.use({ role: 'Accountant' })
@@ -14,6 +15,7 @@ test.describe('Finance agreements list', () => {
     // Dev-mode MF remotes compile on first hit — the earliest finance tests
     // on a fresh server can eat 30s+ of compile time before first paint.
     test.setTimeout(60_000)
+    await pinSchoolDay(page)
     await mockFinanceApi(page)
   })
 
