@@ -87,4 +87,22 @@ ticket's commit fills it in.
 | S4-06 | #870 | aa83d9e | done: Finance overview reads summaries, never drains (42 → 15) |
 | S4-07 | #871 | 6b14070 | partial: Accounts 40 → 14, Fee structures 27 → 13, Bill students 33 → 19. Billed per fee, Never billed and fee Delete wait for a per-fee usage summary; the many-students drafts notice waits for a status on the bulk preview's duplicates (named on #871) |
 | S4-08 | #872 | 890d86f | partial: Invoices list uses server filters and one page of 50 (27 → 16); headline from the dashboard summary. Month strip, Due/Issued tabs and filter counts wait for an invoice totals endpoint (B-4, named on #872) |
-| S4-09 | #873 | this commit | partial: every budget lowered to its measured count; shell boot is 10. Nine routes stay above 15, each listed on #873 with its remaining calls and backend ask, so #633 stays open |
+| S4-09 | #873 | 0b3abaf | partial: every budget lowered to its measured count; shell boot is 10. Nine routes stay above 15, each listed on #873 with its remaining calls and backend ask, so #633 stays open |
+
+**S4 tagged `v1-closeout-s4` (local) on 0b3abaf; origin/main had nothing new to merge.**
+
+| S5 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S5-01 | #874 | 2674669 | done: terms and their exam week are added and edited in the year planner. Delete term retires the period (`isActive: false`) because there is no grading-period DELETE handler yet (backend Wave A) |
+| S5-02 | #875 | a0189d4 | done: holidays and breaks are listed, added, edited and deleted in the planner |
+| S5-03 | #876 | a7a1d4a | done: the calendar shows a term's exam week as its own row, never under the term's name |
+| S5-04 | #877 | 806e512 | done: bell sets are added, renamed, made default and deleted on Periods and bells |
+| S5-05 | #878 | 4e81204 | done: one period editor for class-period sets and bell sets |
+| S5-06 | #879 | 9080783 | done: the school week is the P-8 week panel (side panel on tablet and desktop, sheet on phones) |
+| S5-07 | #880 | 1c9d013 | done: a year being set up is opened and made current from the planner header |
+| S5-08 | #881 | fb60dcb | done: the next year starts from the planner with a rollover preview |
+| S5-09 | #882 | 8e68b9c | done: a captured-write e2e spec checks every planner write's payload; /academics/setup/year budget is 15 (owner OK) |
+| S5-10 | #883 | a5125b1 | done: the old school year planner and calendarHomes are deleted; the year-end flow is kept |
+| S5-10 follow-up | #883 | b764988 | done: Close the year sits in the planner header (desktop button, phone status row) for a current year, shown to people who can promote (`grades:edit`) or close enrollment (`enrollment:edit`), per HQ |
+| e2e | — | a1b98b9 | every e2e test starts in English unless it asks for Nepali (the mocked workspace locale is ne-NP, and the language read raced it) |
+| e2e | — | 7c1bd34 | phone planner and periods specs follow S5; the sign-out read polls past its redirects. attendance-phone and marks-phone also fail on the S4 tip (0b3abaf), so they are not S5; they go to the e2e repair track |
