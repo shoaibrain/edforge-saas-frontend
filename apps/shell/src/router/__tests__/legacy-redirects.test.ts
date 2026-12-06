@@ -93,6 +93,10 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/analyticsx')).toBeNull()
   })
 
+  it('teachers (S2-06): the old Teachers page is Staff filtered to teachers', () => {
+    expect(legacyTarget('/academics/teachers', { q: 'x' })).toEqual({ to: '/people/staff', search: { job: 'teacher' } })
+  })
+
   it('a page that is not in the table is left alone', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()

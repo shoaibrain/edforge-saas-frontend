@@ -34,7 +34,6 @@ import { StudentProfilePage } from './routes/students/$studentId'
 import { AddStudentPage } from './components/school/students/AddStudentPage'
 import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
 import { StudentReportsPage } from './components/school/students/StudentReportsPage'
-import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
 import { CalendarModule } from './routes/calendar'
 import { CurriculumModule } from './routes/curriculum'
@@ -144,13 +143,6 @@ const studentProfileRoute = createRoute({
         card: z.string().min(1).max(64).optional().catch(undefined).parse(search.card),
         family: z.string().min(1).max(64).optional().catch(undefined).parse(search.family),
     }),
-})
-
-// Teachers
-const teachersRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/teachers',
-    component: TeachersModule,
 })
 
 // Calendar
@@ -289,7 +281,6 @@ const routeTree = rootRoute.addChildren([
     studentReportsRoute,
     studentEnrollmentRoute,
     studentProfileRoute,
-    teachersRoute,
     calendarRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([

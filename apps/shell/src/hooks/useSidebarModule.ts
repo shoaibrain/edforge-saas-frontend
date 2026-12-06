@@ -130,8 +130,8 @@ function useSearchParams(): Record<string, unknown> {
  * 
  * Matching priority:
  * 1. Exact path + query param match (e.g., /settings?tab=account)
- * 2. Exact path match (e.g., /academics/teachers)
- * 3. Prefix match for nested routes (e.g., /academics for /academics/teachers/123)
+ * 2. Exact path match (e.g., /academics/students)
+ * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123)
  */
 export function useActiveNavItem(): string | null {
   const pathname = usePathname()

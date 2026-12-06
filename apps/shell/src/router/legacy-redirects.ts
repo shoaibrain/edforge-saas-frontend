@@ -86,6 +86,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/academics/students/profiles', to: '/academics/students' },
   // The old register import moved into Import students.
   { from: '/academics/students/import/iemis', to: '/academics/students/import' },
+  // The Teachers page is deleted (S2-06, Q3): Staff, filtered to teachers.
+  { from: '/academics/teachers', to: '/people/staff', search: { job: 'teacher' } },
   // The old official-returns page moved into Students › Reports.
   { from: '/academics/reports/government', to: '/academics/students/reports' },
 

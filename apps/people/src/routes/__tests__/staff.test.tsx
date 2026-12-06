@@ -121,6 +121,18 @@ describe('People › Staff', () => {
     expect(patch.flag).toBeUndefined()
   })
 
+  it('?job=teacher (the old Teachers page, S2-06) lights the Role pill and lists only teachers', async () => {
+    search.value = { job: 'teacher' }
+    renderPage()
+    expect(await screen.findByText('sunita Rai')).toBeTruthy()
+    expect(screen.queryByText('kamala Rai')).toBeNull()
+    const role = screen.getByRole('button', { name: /^staffList\.toolbar\.role: / })
+    expect(role.getAttribute('aria-label')).not.toContain('anyRole')
+    expect(role.className).not.toContain('text-[rgb(var(--text-tertiary))]')
+    const login = screen.getByRole('button', { name: /^staffList\.toolbar\.login: / })
+    expect(login.className).toContain('text-[rgb(var(--text-tertiary))]')
+  })
+
   it('opens the quick look with the one next step', async () => {
     search.value = { sel: 'prakash' }
     renderPage()
