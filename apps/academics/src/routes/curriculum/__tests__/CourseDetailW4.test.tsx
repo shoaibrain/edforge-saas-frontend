@@ -1,7 +1,7 @@
 /**
  * Course details (E7): banner, facts and About / Classes tabs; Learning goals
  * only while acadStandards is on; Edit only with courses:edit; exams this
- * year from the year's exam papers; the legacy page while the flag is off.
+ * year from the year's exam papers. No legacy page or rollout flag (S2-10).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -11,11 +11,10 @@ import { ABACContext } from '@edforge/abac'
 import { examsApi, userAs, COURSES } from '../../exams/__tests__/exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
-const flags = vi.hoisted(() => ({ current: { acadCourseDetail: true } as Record<string, boolean> }))
+const flags = vi.hoisted(() => ({ current: {} as Record<string, boolean> }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.current, useParams: () => ({ courseId: 'c-math' }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
-vi.mock('../legacy/CourseDetailPage', () => ({ CourseDetailPage: () => <div>legacy course page</div> }))
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
@@ -32,7 +31,7 @@ function renderAs(user = userAs('Principal', 'TenantAdmin'), permissions: string
 
 beforeEach(() => {
   search.current = {}
-  flags.current = { acadCourseDetail: true }
+  flags.current = {}
   apiGet.mockReset()
   apiGet.mockImplementation(
     examsApi((url) => {
@@ -79,15 +78,15 @@ describe('Course details (wave 4)', () => {
   })
 
   it('shows Learning goals only with acadStandards on, and no Edit without courses:edit', async () => {
-    flags.current = { acadCourseDetail: true, acadStandards: true }
+    flags.current = { acadStandards: true }
     renderAs(userAs('Teacher'), ['courses:view'])
     expect(await screen.findByRole('tab', { name: /Learning goals/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Edit course/ })).not.toBeInTheDocument()
   })
 
-  it('renders the legacy page while acadCourseDetail is off', () => {
+  it('renders the course page with no rollout flag on', async () => {
     flags.current = {}
     renderAs()
-    expect(screen.getByText('legacy course page')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mathematics' })).toBeInTheDocument()
   })
 })

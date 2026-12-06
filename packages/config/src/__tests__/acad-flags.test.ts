@@ -2,9 +2,13 @@ import { describe, it, expect } from 'vitest'
 import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type AcadFlag, type AcadFlagState } from '../acad-flags'
 
 describe('acad flag allowlist', () => {
-  it('starts with every flag off (wave-4 flags are on for the Vercel preview only)', () => {
-    const wave4 = new Set(['acadCourseDetail', 'acadOverviewToday'])
-    expect(Object.entries(ACAD_UI_FLAGS).every(([flag, v]) => v === 'off' || wave4.has(flag))).toBe(true)
+  it('starts with every flag off', () => {
+    expect(Object.entries(ACAD_UI_FLAGS).every(([, v]) => v === 'off')).toBe(true)
+  })
+
+  it('no longer carries the retired wave-4 rollout flags (S2-10)', () => {
+    expect(ACAD_UI_FLAGS).not.toHaveProperty('acadCourseDetail')
+    expect(ACAD_UI_FLAGS).not.toHaveProperty('acadOverviewToday')
   })
 
   it('internal means only the tenants listed in the env', () => {

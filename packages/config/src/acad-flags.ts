@@ -7,10 +7,8 @@
  * in the repo) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
  *
- * The wave-4 `acadCourseDetail` and `acadOverviewToday` flags are frontend-only
- * rollout flags (docs/design/wave-4/specs/academics-exams-implementation-plan.md §10): no backend
- * flag sits behind them. While one is 'off' its route renders the legacy page unchanged.
- * Non-production builds (dev, e2e) may override any flag with VITE_ACAD_UI_FLAG_OVERRIDES, a JSON
+ * The wave-4 frontend-only rollout flags (acadCourseDetail, acadOverviewToday) are retired
+ * (S2-10): their pages are the only pages. Non-production builds (dev, e2e) may override any flag with VITE_ACAD_UI_FLAG_OVERRIDES, a JSON
  * map of flag → state; production builds ignore it.
  */
 
@@ -32,8 +30,6 @@ export const ACAD_UI_FLAGS = {
   acadClassworkAttachments: 'off',
   acadTransferCertificate: 'off',
   acadStudentDocuments: 'off',
-  acadCourseDetail: 'all',
-  acadOverviewToday: 'all',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
