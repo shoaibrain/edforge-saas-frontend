@@ -23,7 +23,7 @@ import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
-import { useCourse } from '../../hooks/useCourses'
+import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { getCapacityPercent } from '../../schemas/section.form'
 import { getCoverForSubjectArea } from '../../lib/classroom-covers'
@@ -31,7 +31,10 @@ import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
-import { classroomTitle } from '../../lib/add-students'
+import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
+import { sortGradeCodes } from '../../schemas/course.form'
+import { gradeName } from '../../components/school/curriculum/labels'
+import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
@@ -173,6 +176,19 @@ export function ClassroomDetailPage() {
     enabled: !!section && !section.subjectArea && !!schoolId,
   })
 
+  // One title rule (L-16, S3-20): the breadcrumb names the classroom as the page does, and the
+  // subtitle's grade comes only from a course already in hand (that read or the course list).
+  const title = section ? classroomTitle(section) : ''
+  useEffect(() => publishClassroomCrumb(sectionId, title), [sectionId, title])
+  const listedCourse = useMemo(
+    () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
+    [queryClient, section?.courseId],
+  )
+  const gradeCode = sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? [])[0]
+  const subtitle = section
+    ? classroomSubtitle({ grade: gradeCode ? gradeName(gradeCode, t) : null, subject: section.courseName, teacher: section.primaryTeacherName }, t('classrooms.card.noTeacherAssigned'))
+    : ''
+
   // Loading
   if (isLoading) {
     if (ownScreen) return <PushedClassroomLoading />
@@ -257,7 +273,7 @@ export function ClassroomDetailPage() {
     )
     return (
       <>
-        <PhoneClassroom section={section} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
+        <PhoneClassroom section={section} subtitle={subtitle} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
         {deleteSheet}
       </>
     )
@@ -303,14 +319,9 @@ export function ClassroomDetailPage() {
 
           {/* Title + meta on banner — tighter layout */}
           <h1 className="text-2xl font-bold text-[rgb(var(--action-primary-fg))] drop-shadow-sm">
-            {classroomTitle(section)}
+            {title}
           </h1>
-          <p className="text-[rgb(var(--action-primary-fg))]/80 text-sm mt-0.5 drop-shadow-sm">
-            {section.courseName}
-            {section.courseCode && ` (${section.courseCode})`}
-            {' · '}
-            {section.primaryTeacherName || t('classrooms.card.noTeacherAssigned')}
-          </p>
+          <p className="text-[rgb(var(--action-primary-fg))]/80 text-sm mt-0.5 drop-shadow-sm">{subtitle}</p>
 
           {/* Compact inline badges: enrollment + room */}
           <div className="mt-2 flex items-center gap-2 flex-wrap">

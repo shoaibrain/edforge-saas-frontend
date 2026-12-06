@@ -19,7 +19,7 @@ import { GroupedList, ListRow, MobilePageFrame, useIsPhonePortrait } from '@edfo
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { classroomTitle } from '../../../lib/add-students'
+import { classroomTitle } from '../../../lib/classroom-title'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { summarizeByBucket } from '../../attendance/attendanceStatus'
 import type { AttendanceStatus } from '../../../services/academics.service'
@@ -31,6 +31,8 @@ export type PhoneClassroomTab = 'classwork' | 'people' | 'progress'
 
 export interface PhoneClassroomProps {
   section: SectionResponseDto
+  /** Grade · class teacher (`classroomSubtitle`), as the desktop header has it (L-16). */
+  subtitle: string
   schoolId: string
   closed: boolean
   canReopen: boolean
@@ -43,7 +45,7 @@ export interface PhoneClassroomProps {
   trailing?: ReactNode
 }
 
-export function PhoneClassroom({ section, schoolId, closed, canReopen, mode, tab, content, trailing }: PhoneClassroomProps) {
+export function PhoneClassroom({ section, subtitle, schoolId, closed, canReopen, mode, tab, content, trailing }: PhoneClassroomProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const portrait = useIsPhonePortrait()
@@ -69,7 +71,7 @@ export function PhoneClassroom({ section, schoolId, closed, canReopen, mode, tab
   return (
     <MobilePageFrame
       title={title}
-      subtitle={t('classrooms.phone.subtitle', { teacher: section.primaryTeacherName || t('classrooms.card.noTeacherAssigned'), count: section.currentEnrollment, students: formatNumber(section.currentEnrollment) })}
+      subtitle={subtitle}
       back={{ label: t('classrooms.phone.back'), onPress: () => navigate({ to: '/classrooms', search: { tab: undefined } as never }) }}
       trailing={trailing}
     >

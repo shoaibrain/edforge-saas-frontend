@@ -49,7 +49,7 @@ vi.mock('../../../hooks/useSections', async () => ({
   useSection: () => ({ data: section, isLoading: false, error: null }),
   useDeleteSection: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
-vi.mock('../../../hooks/useCourses', () => ({ useCourse: () => ({ data: undefined }) }))
+vi.mock('../../../hooks/useCourses', () => ({ useCourse: () => ({ data: undefined }), courseKeys: { lists: () => ['courses', 'list'] } }))
 vi.mock('../../../components/classrooms/overview/OverviewTab', () => ({ OverviewTab: () => <p>Overview tab</p> }))
 vi.mock('../../../components/classrooms/classwork/ClassworkTab', () => ({ ClassworkTab: () => <p>Classwork tab</p> }))
 vi.mock('../../../components/classrooms/people/PeopleTab', () => ({
@@ -173,3 +173,28 @@ describe('a closed classroom on the classroom page', () => {
     expect(await menuItems()).toContain('Close classroom…')
   })
 })
+
+describe('the classroom page on a desktop: one title rule (L-16, S3-20)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search = { tab: 'people' }
+    flags = {}
+    perms = { view: true, create: true, edit: true, delete: true }
+    section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
+  })
+
+  it('titles the classroom by its name, the subject and class teacher below while the grade is unknown, and names the breadcrumb the same', () => {
+    const crumbs: unknown[] = []
+    const onCrumb = (e: Event) => crumbs.push((e as CustomEvent).detail)
+    window.addEventListener('edforge:crumb', onCrumb)
+    try {
+      renderPage()
+      expect(screen.getByRole('heading', { level: 1, name: 'Science 7A' })).toBeInTheDocument()
+      expect(screen.getByText('Science 7 · Sita Rai')).toBeInTheDocument()
+      expect(crumbs).toContainEqual({ segment: SECTION, label: 'Science 7A' })
+    } finally {
+      window.removeEventListener('edforge:crumb', onCrumb)
+    }
+  })
+})
+

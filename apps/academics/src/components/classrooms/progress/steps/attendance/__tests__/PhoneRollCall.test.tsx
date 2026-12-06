@@ -82,7 +82,9 @@ describe('Take attendance on a phone', () => {
 
   it('starts everyone present, in roll order, with no desktop toolbar', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Attendance' })).toBeInTheDocument()
+    // One title rule (L-16, S3-20): the roll call says which class, and the back link names it too.
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A attendance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Class 5 A' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Class 5 A/ })).toBeInTheDocument()
     expect(saveBar()).toHaveTextContent('Save 4 marks')
     expect(screen.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeInTheDocument()

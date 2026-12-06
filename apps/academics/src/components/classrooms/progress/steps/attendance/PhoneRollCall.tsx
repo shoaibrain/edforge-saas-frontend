@@ -37,7 +37,7 @@ import {
 import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
-import { classroomTitle } from '../../../../../lib/add-students'
+import { classroomTitle } from '../../../../../lib/classroom-title'
 import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
@@ -219,7 +219,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        title={t('attendance.phone.title')}
+        title={t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })}
         chrome="pushed"
         hideTabBar
         back={{ label: classroomTitle(section), onPress: () => go({ to: 'back' }) }}

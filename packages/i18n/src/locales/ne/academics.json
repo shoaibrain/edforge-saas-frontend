@@ -2923,7 +2923,6 @@
     },
     "phone": {
       "back": "कक्षाकोठाहरू",
-      "subtitle": "{{teacher}} · {{students}} विद्यार्थी",
       "todayGroup": "आज",
       "classGroup": "कक्षा",
       "progressGroup": "प्रगति",
@@ -3868,7 +3867,8 @@
         "cleared": "{{count}} हाजिरी हटाइयो",
         "cleared_other": "{{count}} हाजिरी हटाइयो",
         "clearFailed": "{{count}} हटाउन सकिएन: {{names}}",
-        "closedReadOnly": "यो कक्षाकोठा बन्द छ। तपाईं यो दिनको हाजिरी हेर्न सक्नुहुन्छ; यो बदल्न मिल्दैन।"
+        "closedReadOnly": "यो कक्षाकोठा बन्द छ। तपाईं यो दिनको हाजिरी हेर्न सक्नुहुन्छ; यो बदल्न मिल्दैन।",
+        "titleOf": "{{name}} को हाजिरी"
       },
       "marksStep": {
         "intro": "पछि भर्न अंक खाली छोड्नुहोस्; खाली अंक त्रैमासिक ग्रेडमा गनिँदैन। शून्य गन्न छुटेको भन्नुहोस्।",
@@ -4213,7 +4213,6 @@
     },
     "pushed": {
       "back": "कक्षाहरू",
-      "youTeach": "तपाईं {{subject}} पढाउनुहुन्छ",
       "studentCount_one": "{{value}} विद्यार्थी",
       "studentCount_other": "{{value}} विद्यार्थी",
       "today": "आज",

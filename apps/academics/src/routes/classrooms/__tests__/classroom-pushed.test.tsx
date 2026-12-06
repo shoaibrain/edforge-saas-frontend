@@ -132,7 +132,7 @@ const secondary = () => getPhoneChrome()?.secondaryAction?.label
 /** Every one of the 34 marked. */
 const ALL_PRESENT = Array.from({ length: 34 }, (_, i) => ({ studentId: `s${i}`, status: 'present' }))
 
-describe('the classroom held upright: titled by the class (D7, #777 QA 10)', () => {
+describe('the classroom held upright: one title rule (L-16, S3-20; was D7 #777 QA 10)', () => {
   beforeEach(() => {
     search = {}
     canTake = true
@@ -141,17 +141,17 @@ describe('the classroom held upright: titled by the class (D7, #777 QA 10)', () 
   })
   afterEach(() => resetViewport())
 
-  it('titles a subject classroom by its class, with the grade and the subject above', () => {
-    renderPage({ row: { ...listed, courseName: 'Social Studies', sectionName: 'Social Studies', sectionNumber: '5 A' } as SectionWave1, courseGrades: ['5'] })
-    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A' })).toBeInTheDocument()
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Class 5 A' })
-    expect(screen.getByText('Grade 5 · Social Studies')).toBeInTheDocument()
+  it('titles the classroom by its name, as every width and back link does, with grade · class teacher below', () => {
+    renderPage({ row: { ...listed, courseName: 'Science', sectionName: 'Grade 5 A', sectionNumber: 'A' } as SectionWave1, courseGrades: ['5'] })
+    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Grade 5 A' })
+    expect(screen.getByText('Grade 5 · Sita Rai')).toBeInTheDocument()
   })
 
-  it('names the grade the identifier names when the course spans several', () => {
-    renderPage({ row: { ...listed, courseName: 'English', sectionName: 'English 10A', sectionNumber: '10 Section A' } as SectionWave1, courseGrades: ['9', '10'] })
-    expect(screen.getByRole('heading', { level: 1, name: 'Class 10 A' })).toBeInTheDocument()
-    expect(screen.getByText('Grade 10 · English')).toBeInTheDocument()
+  it('a classroom without its own name is its course and section; the first grade of the course leads the subtitle', () => {
+    renderPage({ row: { ...listed, courseName: 'English', sectionName: '', sectionNumber: '10 A' } as SectionWave1, courseGrades: ['9', '10'] })
+    expect(screen.getByRole('heading', { level: 1, name: 'English 10 A' })).toBeInTheDocument()
+    expect(screen.getByText('Grade 9 · Sita Rai')).toBeInTheDocument()
   })
 })
 

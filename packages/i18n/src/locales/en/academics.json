@@ -2923,7 +2923,6 @@
     },
     "phone": {
       "back": "Classrooms",
-      "subtitle": "{{teacher}} · {{students}} students",
       "todayGroup": "Today",
       "classGroup": "Class",
       "progressGroup": "Progress",
@@ -3868,7 +3867,8 @@
         "cleared": "Cleared {{count}} mark",
         "cleared_other": "Cleared {{count}} marks",
         "clearFailed": "Couldn't clear {{count}}: {{names}}",
-        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change."
+        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change.",
+        "titleOf": "{{name}} attendance"
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -4213,7 +4213,6 @@
     },
     "pushed": {
       "back": "Classes",
-      "youTeach": "you teach {{subject}}",
       "studentCount_one": "{{value}} student",
       "studentCount_other": "{{value}} students",
       "today": "Today",

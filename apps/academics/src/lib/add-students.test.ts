@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { candidatesFrom, classroomTitle, matchesSearch, pickAll, sameCourseClassrooms, seatsLeft } from './add-students'
+import { candidatesFrom, matchesSearch, pickAll, sameCourseClassrooms, seatsLeft } from './add-students'
+import { classroomTitle } from './classroom-title'
 import type { SectionEligibleStudent } from '../types/wave1'
 
 const here = {

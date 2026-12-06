@@ -10,7 +10,6 @@
  * - Can't join: not active at the school, or not enrolled for the year.
  */
 import { overlaps, type SectionLike } from './classroom-rules'
-import { classroomName } from './people-insights'
 import type { SectionEligibleStudent } from '../types/wave1'
 
 /** A classroom the student is already in, as the reason they need a check. */
@@ -37,10 +36,6 @@ export interface Candidate {
 type Classroom = SectionLike & { sectionName?: string; primaryTeacherName?: string }
 
 const live = (s: SectionLike) => s.isActive !== false
-
-export function classroomTitle(s: Pick<Classroom, 'sectionName' | 'sectionNumber' | 'courseName'>): string {
-  return s.sectionName?.trim() || classroomName(s.courseName, s.sectionNumber)
-}
 
 /** Other live classrooms of the same course running at the same time of year. */
 export function sameCourseClassrooms<S extends Classroom>(section: SectionLike, sections: readonly S[]): S[] {

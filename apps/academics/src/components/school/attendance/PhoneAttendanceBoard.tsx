@@ -38,6 +38,7 @@ import { flattenSectionPages, useSections } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
 import { useAcademicYears } from '../../../hooks/useSchool'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
+import { classroomTitle } from '../../../lib/classroom-title'
 
 interface BoardSearch {
   year?: string
@@ -100,7 +101,7 @@ export function PhoneAttendanceBoard() {
         const recorded = c?.recordedCount ?? 0
         return {
           id: s.sectionId,
-          title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
+          title: classroomTitle(s),
           teacher: s.primaryTeacherName ?? '',
           grade: grades[0] ?? '',
           recorded,

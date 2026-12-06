@@ -18,6 +18,7 @@ import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
+import { classroomTitle } from '../../../../lib/classroom-title'
 import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollChip, type RollEntry, type RollSort, type RollStatus, type RollStudent } from '../../../../lib/progress-steps'
 import { useRollCall, type RollCall, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
@@ -58,7 +59,7 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
   return isPhone ? <PhoneRollCall {...props} closed={closed} roll={roll} /> : <DesktopRollCall {...props} closed={closed} roll={roll} />
 }
 
-function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
+function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
   const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline, nameOf } = roll
   const [query, setQuery] = useState('')
   const [chip, setChip] = useState<RollChip>('all')
@@ -126,7 +127,7 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
     else onDay(target.day)
   }
 
-  const title = correcting ? t('classrooms.progress.roll.correctTitle', { date: longDate(day, calendar) }) : t('classrooms.progress.takeAttendance')
+  const title = correcting ? t('classrooms.progress.roll.correctTitle', { date: longDate(day, calendar) }) : t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })
   // A past day already on file is corrected; a day never taken is simply taken.
   const saveLabel = correcting && roll.server.size > 0 && changedIds.length > 0
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })

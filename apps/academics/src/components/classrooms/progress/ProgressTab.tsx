@@ -28,7 +28,7 @@ import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { UnfinalizeDialog } from './UnfinalizeDialog'
 import { PhoneProgressStudents } from './PhoneProgressStudents'
-import { classroomTitle } from '../../../lib/add-students'
+import { classroomTitle } from '../../../lib/classroom-title'
 import type { PolicyLike } from '../../../lib/school/policy'
 
 type ProgressSearch = {
