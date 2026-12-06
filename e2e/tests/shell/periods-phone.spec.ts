@@ -63,7 +63,8 @@ test.describe('Periods and bells on phones — principal', () => {
       await expect(page.getByRole('heading', { level: 2, name: 'Upper' })).toBeVisible()
       await expect(page.getByText('Upper P3', { exact: true })).toBeVisible()
       await expect(page.getByText('Lower P3 (11:35 to 12:15) and Upper P3 (11:45 to 12:30) share time')).toBeVisible()
-      await expect(page.getByText('Possible overlap', { exact: true })).toBeVisible()
+      // Both periods that share time say so.
+      await expect(page.getByText('Possible overlap', { exact: true })).toHaveCount(2)
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
       await expect(page.getByRole('button', { name: /Edit in the old planner/ })).toHaveCount(0)

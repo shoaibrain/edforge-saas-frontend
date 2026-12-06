@@ -47,13 +47,19 @@ test.describe('Shared device (S1-10, H5)', () => {
     await page.getByRole('button', { name: /^(Sign out|साइन आउट)$/ }).click()
     await page.waitForURL((url) => url.pathname !== '/home')
 
-    const left = await page.evaluate(() => ({
-      local: Object.keys(localStorage).filter((k) => /^(attendance:|exam-marks:|edforge-active-school-)/.test(k)),
-      session: Object.keys(sessionStorage).filter((k) => /^(payment_verified_|edforge-school-session)/.test(k)),
-      theme: localStorage.getItem('edforge-theme'),
-    }))
-    expect({ local: left.local, session: left.session }).toEqual({ local: [], session: [] })
+    // Sign-out can redirect more than once (/home → / → /login); a read that
+    // lands mid-navigation loses its context, so poll until the page settles.
+    const read = () =>
+      page.evaluate(() => ({
+        local: Object.keys(localStorage).filter((k) => /^(attendance:|exam-marks:|edforge-active-school-)/.test(k)),
+        session: Object.keys(sessionStorage).filter((k) => /^(payment_verified_|edforge-school-session)/.test(k)),
+        theme: localStorage.getItem('edforge-theme'),
+      })).catch(() => null)
+    await expect.poll(async () => {
+      const left = await read()
+      return left && { local: left.local, session: left.session }
+    }).toEqual({ local: [], session: [] })
     // The theme store's own key (a device setting) survives.
-    expect(left.theme).toContain('resolvedTheme')
+    await expect.poll(async () => (await read())?.theme ?? '').toContain('resolvedTheme')
   })
 })

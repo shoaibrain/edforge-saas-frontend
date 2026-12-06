@@ -84,17 +84,24 @@ test.describe('School year planner on phones — principal', () => {
       await expect(page.getByText('Term 1 and Term 2')).toBeVisible()
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
-      await expectTapTargets(page.getByRole('button', { name: 'More actions' }))
+      await expectTapTargets(page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }))
     })
   }
 
-  test('the actions sheet has no old planner row (S5-10) @phone', async ({ page }) => {
+  test('no old planner entry is left (S5-10) @phone', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
-    await page.getByRole('button', { name: 'More actions' }).click()
-    const sheet = page.getByRole('dialog', { name: 'School year' })
-    await expect(sheet).toBeVisible()
-    await expect(sheet.getByText('Open in the old planner')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
+    await expect(page.getByText(/old planner/i)).toHaveCount(0)
+    // One year and a week that only a TenantAdmin changes: the actions sheet has nothing to hold.
+    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
+  })
+
+  test('Close the year sits with the year status rows and opens the flow @phone', async ({ page }) => {
+    await mockYear(page)
+    await page.goto('/academics/setup/year')
+    await page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }).click()
+    await expect(page.getByRole('dialog', { name: 'Close 2083' })).toBeVisible()
   })
 })
 
