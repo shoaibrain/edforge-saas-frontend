@@ -645,7 +645,6 @@
     "phone": {
       "roll": "Roll {{roll}}",
       "listLabel": "Students",
-      "search": "Search by name or roll number",
       "day": {
         "today": "{{date}} · Today",
         "change": "Change the day. Now showing {{date}}",
@@ -3814,8 +3813,10 @@
           "note": "With a note"
         },
         "sortLabel": "Sort students",
+        "search": "Search by name, roll or student ID",
         "sort": {
           "name": "Name",
+          "roll": "Roll number",
           "number": "Student ID",
           "unmarked": "Not marked first"
         },

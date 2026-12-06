@@ -9,7 +9,9 @@ import {
   draftError,
   draftFromCell,
   entryChanged,
+  byRoll,
   filterRoll,
+  rollMatches,
   finalizeSummary,
   marksStats,
   needsReason,
@@ -69,6 +71,29 @@ describe('roll call', () => {
     const loaded = new Map<string, RollServerRecord>([['a', { studentId: 'a', status: 'present' }]])
     const latest = new Map<string, RollServerRecord>([['a', { studentId: 'a', status: 'absent' }], ['b', { studentId: 'b', status: 'present' }]])
     expect(rollConflicts(loaded, latest, ['a', 'c'])).toEqual(['a'])
+  })
+})
+
+describe('one roll search and sort on both layouts (S3-06, W2-C2)', () => {
+  const roll = [
+    { studentId: 'a', name: 'Sita Rai', number: 'S-10', roll: '10' },
+    { studentId: 'b', name: 'Hari KC', number: 'S-2', roll: '2' },
+    { studentId: 'c', name: 'Asha Lama', number: 'S-1', roll: null },
+    { studentId: 'd', name: 'Bina Thapa', number: 'S-21' },
+  ]
+  const none = {}
+
+  it('matches a name, a classroom roll or a student ID, ignoring case', () => {
+    expect(filterRoll(roll, none, { search: 'sita' }).map((s) => s.studentId)).toEqual(['a'])
+    expect(filterRoll(roll, none, { search: '10' }).map((s) => s.studentId)).toEqual(['a'])
+    expect(filterRoll(roll, none, { search: 's-2' }).map((s) => s.studentId)).toEqual(['b', 'd'])
+    expect(rollMatches(roll[2], '  ')).toBe(true)
+  })
+
+  it('orders by roll, 2 before 10, the unnumbered after by name; student IDs sort as numbers too', () => {
+    expect(sortRoll(roll, none, 'roll').map((s) => s.studentId)).toEqual(['b', 'a', 'c', 'd'])
+    expect([...roll].sort(byRoll).map((s) => s.studentId)).toEqual(['b', 'a', 'c', 'd'])
+    expect(sortRoll(roll, none, 'number').map((s) => s.number)).toEqual(['S-1', 'S-2', 'S-10', 'S-21'])
   })
 })
 

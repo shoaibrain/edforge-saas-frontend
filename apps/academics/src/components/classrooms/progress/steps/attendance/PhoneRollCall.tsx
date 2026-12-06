@@ -38,7 +38,7 @@ import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-ut
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/add-students'
-import { LOCK_ALLOWED, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
+import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
@@ -79,12 +79,6 @@ export interface PhoneRollCallProps {
   roll: RollCall
 }
 
-function byRoll(a: RollCallStudent, b: RollCallStudent): number {
-  if (a.roll && b.roll) return a.roll.localeCompare(b.roll, undefined, { numeric: true }) || a.name.localeCompare(b.name)
-  if (a.roll || b.roll) return a.roll ? -1 : 1
-  return a.name.localeCompare(b.name)
-}
-
 function samePending(roll: RollCall): boolean {
   const pending = roll.offline.pending
   if (!pending || pending.length === 0) return false
@@ -107,12 +101,9 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
   const [editingPending, setEditingPending] = useState(false)
 
-  const sorted = useMemo(() => [...students].sort(byRoll), [students])
-  const q = query.trim().toLowerCase()
-  const shown = useMemo(
-    () => (q ? sorted.filter((s) => s.name.toLowerCase().includes(q) || (s.roll ?? '').toLowerCase().includes(q) || s.number.toLowerCase().includes(q)) : sorted),
-    [sorted, q],
-  )
+  // The desktop's roll order and search (W2-C2): roll first, then name; name, roll or student ID.
+  const sorted = useMemo(() => sortRoll(students, entries, 'roll'), [students, entries])
+  const shown = useMemo(() => filterRoll(sorted, entries, { search: query }), [sorted, entries, query])
 
   const n = (value: number) => formatNumber(value)
   const summary = [
@@ -256,7 +247,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         }
         accessory={
           students.length > SEARCH_FROM && !showPendingCard ? (
-            <SearchBar value={query} onChange={setQuery} placeholder={t('attendance.phone.search')} debounceMs={0} minChars={1} />
+            <SearchBar value={query} onChange={setQuery} placeholder={t('classrooms.progress.roll.search')} debounceMs={0} minChars={1} />
           ) : undefined
         }
         state={roll.failed ? 'error' : 'ready'}

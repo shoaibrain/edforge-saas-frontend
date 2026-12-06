@@ -68,6 +68,8 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
   const listRef = useRef<HTMLDivElement>(null)
 
   const shown = useMemo(() => sortRoll(filterRoll(students, entries, { search: query, chip }), entries, sort), [students, entries, query, chip, sort])
+  // Roll order is offered once the classroom numbers its rolls (the phone's order, W2-C2).
+  const sortOptions: RollSort[] = students.some((s) => s.roll) ? ['name', 'roll', 'number', 'unmarked'] : ['name', 'number', 'unmarked']
   const chipCounts = useMemo(
     () => ({
       all: students.length,
@@ -191,7 +193,7 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('classrooms.people.searchPlaceholder')}
+          placeholder={t('classrooms.progress.roll.search')}
           aria-label={t('classrooms.people.searchLabel')}
           prefix={<Search className="h-4 w-4" aria-hidden="true" />}
           className="w-64"
@@ -206,7 +208,7 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
         <Select
           value={sort}
           onChange={(v) => v && setSort(v as RollSort)}
-          options={(['name', 'number', 'unmarked'] as RollSort[]).map((value) => ({ value, label: t(`classrooms.progress.roll.sort.${value}`) }))}
+          options={sortOptions.map((value) => ({ value, label: t(`classrooms.progress.roll.sort.${value}`) }))}
           aria-label={t('classrooms.progress.roll.sortLabel')}
           className="w-52"
         />
