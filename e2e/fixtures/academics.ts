@@ -101,8 +101,15 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/schools/*/academic-years/current**', (r) =>
     r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
   )
+  // GradingPeriodResponseDto (shared-types): termId, dates, sequence and isActive are always sent.
   await page.route('**/api/schools/*/academic-years/*/grading-periods**', (r) =>
-    r.fulfill(json({ items: [{ id: 'term-1', gradingPeriodId: 'term-1', name: 'Term 1', schoolId: SCHOOL_ID, academicYearId: AY_ID }] })),
+    r.fulfill(json({
+      items: [{
+        termId: 'term-1', id: 'term-1', gradingPeriodId: 'term-1', yearId: AY_ID, academicYearId: AY_ID, schoolId: SCHOOL_ID,
+        name: 'Term 1', termType: 'year', sequence: 1, startDate: '2025-04-14', endDate: '2026-04-13', isActive: true,
+        createdAt: '2025-04-01T00:00:00.000Z', updatedAt: '2025-04-01T00:00:00.000Z',
+      }],
+    })),
   )
 
   // Overview dashboard + enrollment summary.
