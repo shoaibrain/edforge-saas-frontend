@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-1 · Home = Today, widened (wave 5)",
  "launch": {
@@ -193,7 +193,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Organization admin\n\nAdmin: Attendance (brand), Fees today, Staff sign-ins, Exams; Coming up as a card on phone and tablet, as the list on desktop. Each card’s button opens the place that owns the figure. The desktop sidebar has the dock’s Level 1 places with the same badges, plus Calendar and Settings as they are today.",
+   "text": "1 · Organization admin\n\nAdmin: Attendance, Fees today, Logins, Exams (Coming up as a card on the phone only). Needs you: 26 classes not marked, 6 staff can’t sign in, 46 accounts late, 2 results to publish; the sidebar badges are exactly those (Academics 26, People 6, Finance 46).",
    "size": "s",
    "fill": "gray"
   },
@@ -201,7 +201,7 @@
    "x": 2715,
    "y": 1420,
    "w": 520,
-   "text": "2 · Principal\n\nPrincipal: Attendance, Not marked yet, Exams, Staff away, Coming up. One denominator per figure: “26 classes” on the card, in Needs you and on the button.",
+   "text": "2 · Principal\n\nPrincipal: Attendance, Fees today, Exams, Staff away (Coming up on the phone). The principal has no Finance place, so the fees card is read-only and opens nothing (data source: the Today summary). Needs you: 26 classes not marked, 2 results, 1 leave request; badges Academics 26 and People 1.",
    "size": "s",
    "fill": "gray"
   },
@@ -209,7 +209,7 @@
    "x": 2715,
    "y": 2840,
    "w": 520,
-   "text": "3 · Teacher\n\nTeacher: Up next, Marks to enter, Your day, Your students, then Needs you and Your day. Three places only (Today, Classes, Students): a simpler app, not the admin app with things hidden.",
+   "text": "3 · Teacher\n\nTeacher: Up next (Class 7 B at 10:30, your class: roll call not taken), Marks to enter, Your day, Your students. The day follows the Upper bell set in P-8: 9:45, 10:30, 12:15, free 1:30 to 2:10, 2:10, 2:50. Three places only (Today, Classes, Students); badge Classes 1.",
    "size": "s",
    "fill": "gray"
   },
@@ -217,7 +217,7 @@
    "x": 2715,
    "y": 4260,
    "w": 520,
-   "text": "4 · Accountant\n\nAccountant: Take a payment (brand), Collected today, Overdue, Due this week; Needs you and Just now. Today replaces the admin home and the Finance overview for this role. “Overdue NPR 32.6 lakh” is the Finance overview’s figure, to the rupee.",
+   "text": "4 · Accountant\n\nAccountant: Take a payment, Collected today, Late, Due this week. Needs you: 46 accounts late; 2 payments may be paid twice; 5 children owe and have never paid (all three exist as flags on Payments and Student accounts). Badges Accounts 46, Payments 2. “Late NPR 32.6 lakh” is the Finance overview’s figure, to the rupee.",
    "size": "s",
    "fill": "gray"
   },
@@ -225,7 +225,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 562 of 598 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
+   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 562 of 598 students · all 40 classes marked” and its button lists the absent. The “26 classes” row leaves Needs you and the Academics badge goes with it. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
    "size": "s",
    "fill": "gray"
   }
@@ -236,7 +236,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }

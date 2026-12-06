@@ -14,17 +14,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 86,
     "titleVisible": true,
-    "firstRow": 284,
+    "firstRow": 234,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 122,
+    "title": 78,
     "titleVisible": true,
-    "firstRow": 270,
+    "firstRow": 226,
     "aboveFold": true
    }
   ]
@@ -44,17 +44,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 86,
     "titleVisible": true,
-    "firstRow": 284,
+    "firstRow": 234,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 122,
+    "title": 78,
     "titleVisible": true,
-    "firstRow": 270,
+    "firstRow": 226,
     "aboveFold": true
    }
   ]
@@ -74,17 +74,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 216,
+    "firstRow": 248,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 208,
+    "firstRow": 164,
     "aboveFold": true
    }
   ]
@@ -104,24 +104,24 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 216,
+    "firstRow": 248,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 208,
+    "firstRow": 164,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "holiday",
-  "title": "5 · Add a holiday or break",
+  "title": "5 · Edit a holiday or break",
   "fold": [
    {
     "dev": "ph",
@@ -134,17 +134,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 216,
+    "firstRow": 248,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 208,
+    "firstRow": 164,
     "aboveFold": true
    }
   ]
@@ -164,17 +164,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 216,
+    "firstRow": 248,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 208,
+    "firstRow": 164,
     "aboveFold": true
    }
   ]
@@ -194,17 +194,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 82,
     "titleVisible": true,
-    "firstRow": 550,
+    "firstRow": 584,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 357,
+    "firstRow": 313,
     "aboveFold": true
    }
   ]
@@ -224,17 +224,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 82,
     "titleVisible": true,
-    "firstRow": 550,
+    "firstRow": 584,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 357,
+    "firstRow": 313,
     "aboveFold": true
    }
   ]
@@ -254,17 +254,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 216,
+    "firstRow": 248,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 128,
+    "title": 84,
     "titleVisible": true,
-    "firstRow": 208,
+    "firstRow": 164,
     "aboveFold": true
    }
   ]

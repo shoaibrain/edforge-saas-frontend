@@ -14,9 +14,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {
@@ -44,9 +44,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {
@@ -74,9 +74,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 49,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 614,
+    "firstRow": 757,
     "aboveFold": true
    },
    {
@@ -84,7 +84,7 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 582,
+    "firstRow": 558,
     "aboveFold": true
    }
   ]
@@ -104,17 +104,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 267,
+    "firstRow": 251,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 118,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 297,
+    "firstRow": 253,
     "aboveFold": true
    }
   ]
@@ -134,9 +134,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {
@@ -151,7 +151,7 @@
  },
  {
   "id": "classes-teacher",
-  "title": "6 · Teacher: Classes",
+  "title": "6 · Teacher: Classrooms",
   "fold": [
    {
     "dev": "ph",
@@ -164,9 +164,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 149,
+    "firstRow": 177,
     "aboveFold": true
    },
    {
@@ -188,15 +188,15 @@
     "h": 812,
     "title": 54,
     "titleVisible": true,
-    "firstRow": 223,
+    "firstRow": 194,
     "aboveFold": true
    },
    {
     "dev": "tb",
     "h": 1180,
-    "title": 49,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 519,
+    "firstRow": 736,
     "aboveFold": true
    },
    {
@@ -204,29 +204,21 @@
     "h": 800,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 519,
+    "firstRow": 513,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "landscape",
-  "title": "8 · Tablet in landscape: which layout?",
+  "title": "8 · Tablet in landscape: the desktop shell",
   "fold": [
    {
     "dev": "tl",
     "h": 820,
     "title": 79,
     "titleVisible": true,
-    "firstRow": 638,
-    "aboveFold": true
-   },
-   {
-    "dev": "tw",
-    "h": 820,
-    "title": 49,
-    "titleVisible": true,
-    "firstRow": 575,
+    "firstRow": 621,
     "aboveFold": true
    }
   ]

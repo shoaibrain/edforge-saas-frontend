@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-6 · Schools overview (wave 5)",
  "launch": {
@@ -37,57 +37,75 @@
    "is_interactive": true,
    "radius": 12
   },
+  "switcher-tb.dc.html": {
+   "x": 455,
+   "y": 1420,
+   "w": 820,
+   "h": 1180,
+   "title": "2 · The school switcher is a menu · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "switcher-dt.dc.html": {
+   "x": 1355,
+   "y": 1420,
+   "w": 1280,
+   "h": 800,
+   "title": "2 · The school switcher is a menu · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
   "school-academics-ph.dc.html": {
    "x": 0,
-   "y": 1420,
+   "y": 2840,
    "w": 375,
    "h": 812,
-   "title": "2 · A school opened: its Academics overview · Phone 375",
+   "title": "3 · A school opened: its Academics overview · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "school-academics-tb.dc.html": {
    "x": 455,
-   "y": 1420,
+   "y": 2840,
    "w": 820,
    "h": 1180,
-   "title": "2 · A school opened: its Academics overview · Tablet 820",
+   "title": "3 · A school opened: its Academics overview · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "school-academics-dt.dc.html": {
    "x": 1355,
-   "y": 1420,
+   "y": 2840,
    "w": 1280,
    "h": 800,
-   "title": "2 · A school opened: its Academics overview · Desktop 1280",
+   "title": "3 · A school opened: its Academics overview · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "account-admin-ph.dc.html": {
    "x": 0,
-   "y": 2840,
+   "y": 4260,
    "w": 375,
    "h": 812,
-   "title": "3 · The way in: the account sheet’s school row · Phone 375",
+   "title": "4 · Phone: the account sheet’s school row · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "account-admin-tb.dc.html": {
    "x": 455,
-   "y": 2840,
+   "y": 4260,
    "w": 820,
    "h": 1180,
-   "title": "3 · The way in: the account sheet’s school row · Tablet 820",
+   "title": "4 · Phone: the account sheet’s school row · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "account-admin-dt.dc.html": {
    "x": 1355,
-   "y": 2840,
+   "y": 4260,
    "w": 1280,
    "h": 800,
-   "title": "3 · The way in: the account sheet’s school row · Desktop 1280",
+   "title": "4 · Phone: the account sheet’s school row · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
@@ -106,6 +124,8 @@
   "schools-ph.dc.html",
   "schools-tb.dc.html",
   "schools-dt.dc.html",
+  "switcher-tb.dc.html",
+  "switcher-dt.dc.html",
   "school-academics-ph.dc.html",
   "school-academics-tb.dc.html",
   "school-academics-dt.dc.html",
@@ -125,7 +145,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). The phone hub widened: one row per school, needs you first; attendance by the Today rule, sparkline, fees paid by value, the school’s top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the account sheet’s school row (phone, tablet) and the desktop top bar’s school switcher; not a dock tab.",
+   "text": "P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). One row per school, needs you first: attendance by the Today rule, labelled sparkline, fees paid by value, the top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the top bar’s school switcher menu (desktop and tablet) and the account sheet’s school row (phone).",
    "size": "m",
    "fill": "teal"
   },
@@ -133,23 +153,31 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Schools: one row per school\n\nPhone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the sparkline and the classes-marked ring. Desktop: the same rows as a table with a column for each. Montessori comes first: attendance was due by 10:30 and no class has marked. The account circle (phone, tablet) and the top bar’s school switcher (desktop, “All schools”) are lit because /schools is opened from there. Click Suryodaya Secondary School.",
+   "text": "1 · Schools: one row per school\n\nPhone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the labelled sparkline and the classes ring. Desktop: the same rows as a table. Montessori comes first: attendance was due by 10:30 and no class has marked, so it is the only coloured item. The switcher reads “All schools”; no module badges here. Click Suryodaya Secondary School.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-switcher": {
+   "x": 2715,
+   "y": 1420,
+   "w": 520,
+   "text": "2 · The school switcher is a menu\n\nDesktop and tablet: the switcher in the top bar always has a chevron and opens a menu: Find a school, All schools (this page), then each school by its full name. Picking a school makes it active and opens its Academics overview. The phone reaches the same through the account sheet (screen 4).",
    "size": "s",
    "fill": "gray"
   },
   "why-school-academics": {
    "x": 2715,
-   "y": 1420,
+   "y": 2840,
    "w": 520,
-   "text": "2 · A school opened: its Academics overview\n\nThe row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match the Schools row: 212 of 598 marked, 14 of 40 classes. The desktop top bar’s school switcher now names the active school by its short name (§11.5: a short name wins where space is tight) and opens /schools again.",
+   "text": "3 · A school opened: its Academics overview\n\nThe row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match its row: 212 of 598 marked, 14 of 40 classes. The switcher names the school by its short name, never truncated, and opens the menu again.",
    "size": "s",
    "fill": "gray"
   },
   "why-account-admin": {
    "x": 2715,
-   "y": 2840,
+   "y": 4260,
    "w": 520,
-   "text": "3 · The way in: the account sheet’s school row\n\nA multi-school admin’s account sheet (popover on desktop) starts with the active school; “Switch school” opens /schools (W4-6). On desktop the top bar’s school switcher does the same job. The rest of the sheet is P-4’s: You, This school, Organization.",
+   "text": "4 · Phone: the account sheet’s school row\n\nA multi-school admin’s account sheet starts with the active school; “Switch school” opens /schools (W4-6). Desktop and tablet show the same account menu as a popover from the avatar.",
    "size": "s",
    "fill": "gray"
   }
@@ -160,7 +188,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }

@@ -14,9 +14,31 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 162,
+    "firstRow": 190,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 74,
+    "titleVisible": true,
+    "firstRow": 232,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "switcher",
+  "title": "2 · The school switcher is a menu",
+  "fold": [
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 72,
+    "titleVisible": true,
+    "firstRow": 190,
     "aboveFold": true
    },
    {
@@ -31,7 +53,7 @@
  },
  {
   "id": "school-academics",
-  "title": "2 · A school opened: its Academics overview",
+  "title": "3 · A school opened: its Academics overview",
   "fold": [
    {
     "dev": "ph",
@@ -44,24 +66,24 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 88,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 170,
+    "firstRow": 154,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 118,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 200,
+    "firstRow": 156,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "account-admin",
-  "title": "3 · The way in: the account sheet’s school row",
+  "title": "4 · Phone: the account sheet’s school row",
   "fold": [
    {
     "dev": "ph",
@@ -74,9 +96,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {

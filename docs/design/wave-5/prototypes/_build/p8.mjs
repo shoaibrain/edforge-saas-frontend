@@ -1,5 +1,5 @@
 // P-8 · New-year planner with writes (/academics/setup/year and /periods).
-import { A, av, cc, frame, go, header, icon, list, row } from './kit.mjs'
+import { A, av, cc, frame, go, header, icon, list, row, wide } from './kit.mjs'
 
 // BS 2084 (illustrative month lengths; production reads the BS table).
 const M = [
@@ -14,7 +14,7 @@ const TOTAL84 = sum(DAYS84)
 const TERMS = [
   { id: 't1', name: 'First term', from: 0, to: 2, dates: '1 Baishakh to 32 Asar', exam: '13 to 19 Asar', examM: 2 },
   { id: 't2', name: 'Second term', from: 3, to: 5, dates: '1 Shrawan to 31 Ashwin', exam: '6 to 12 Ashwin', examM: 5 },
-  { id: 't3', name: 'Third term', from: 6, to: 8, dates: '1 Kartik to 30 Poush', exam: '12 to 18 Poush', examM: 8 },
+  { id: 't3', name: 'Third term', from: 6, to: 8, dates: '1 Kartik to 30 Poush', exam: '11 to 17 Poush', examM: 8 },
   { id: 't4', name: 'Fourth term', from: 9, to: 11, dates: '1 Magh to 30 Chaitra', exam: '10 to 19 Chaitra', examM: 11 },
 ]
 const termDays = (t, days = DAYS84) => sum(days.slice(t.from, t.to + 1))
@@ -79,7 +79,7 @@ const readyRows = (dev) => [
   { lead: `<span class="tick y">${icon('check', 14, 3)}</span>`, title: 'Terms', sub: '4 terms · 4 exam weeks', to: 'term' },
   { lead: `<span class="tick y">${icon('check', 14, 3)}</span>`, title: 'Holidays and breaks', sub: `${CLOSURES.length} closures · ${CLOSED84} days closed`, to: 'holiday' },
   { lead: `<span class="tick y">${icon('check', 14, 3)}</span>`, title: 'School week', sub: 'Sun to Fri, Saturday off', to: 'week' },
-  { lead: `<span class="tick y">${icon('check', 14, 3)}</span>`, title: 'Periods and bells', sub: '2 bell sets · Primary, Upper', to: 'periods' },
+  { lead: `<span class="tick y">${icon('check', 14, 3)}</span>`, title: 'Periods and bells', sub: '3 bell sets · Primary, Upper, Friday', to: 'periods' },
 ]
 
 function termRows(dev, days = DAYS84) {
@@ -112,12 +112,12 @@ const summary = `${TOTAL84} school days planned · 4 terms · ${CLOSED84} days c
 // ---- screens ------------------------------------------------------------
 
 function y84(dev, overlay = '') {
-  const wide = dev !== 'ph'
   const head = header({
     back: 'Academics',
     title: 'School year 2084',
-    actions: dev === 'dt' ? `${yearSwitch(dev, 'y84')}` : '',
-    action: dev === 'dt' ? A('open', 'btn pri', `${icon('flag', 18, 2.2)}Open 2084…`) : '',
+    actions: wide(dev) ? `${yearSwitch(dev, 'y84')}` : '',
+    // Before 1 Baishakh the button is shown but disabled; the dialog (screen 9) is drawn as on 1 Baishakh.
+    action: wide(dev) ? A('open', 'btn pri', `${icon('flag', 18, 2.2)}Open 2084…`, 'aria-disabled="true" title="Opens from 1 Baishakh 2084" style="opacity:.55"') + '<small class="t-2" style="display:block;text-align:right;font-size:12px;margin-top:4px">Opens from 1 Baishakh 2084</small>' : '',
   })
   const lead = `<div class="sum" style="margin-top:0"><span class="pill warn">Setting up</span><span>1 Baishakh to 30 Chaitra 2084</span><span>·</span><b>${summary}</b></div>`
   const ready = `<h2 class="sh">Before 2084 opens <small>4 of 4 ready</small></h2>${list(readyRows(dev))}`
@@ -126,49 +126,53 @@ function y84(dev, overlay = '') {
 ${list(readyRows(dev), 'data-row="1"')}
 <h2 class="sh">The year by term</h2>${monthsByTerm(dev)}
 <h2 class="sh">Holidays and breaks <a class="more" href="${go('holiday')}">Add</a></h2>${list(closureRows(6))}<div class="more-btn">Show all ${CLOSURES.length}</div>
-<div class="tert">${icon('lock', 18, 2)}<span class="rt">Dates lock when 2084 opens. Terms and holidays can still change after that.</span></div>`
+<div class="tert">${icon('lock', 18, 2)}<span class="rt">Open 2084 turns on from 1 Baishakh. Then its start and end dates and the school week lock; terms, holidays and bells can still change.</span></div>`
     return frame(dev, nav(pushed(['flag', 'Open 2084', 'open'])), body, overlay)
   }
-  const body = `${head}${dev === 'tb' ? yearSwitch(dev, 'y84') : ''}${lead}
+  const body = `${head}${lead}
 ${timeline(dev, { days: DAYS84 })}
-<div class="${dev === 'dt' ? 'cols' : 'cols'}" style="margin-top:4px">
+<div class="cols" style="margin-top:4px">
 <div><h2 class="sh">Terms <a class="more" href="${go('term')}">Add term</a></h2>${list(termRows(dev))}
 ${ready}</div>
-<div><h2 class="sh">Holidays and breaks <a class="more" href="${go('holiday')}">Add</a></h2>${list(closureRows(dev === 'dt' ? 13 : 9))}${dev === 'tb' ? '<div class="more-btn">Show all 13</div>' : ''}</div>
+<div><h2 class="sh">Holidays and breaks <span style="display:flex;gap:14px"><a class="more" href="${go('holiday')}">Add Nepal’s public holidays</a><a class="more" href="${go('holiday')}">Add</a></span></h2>${list(closureRows(dev === 'dt' ? 13 : 9))}${dev === 'tb' ? '<div class="more-btn">Show all 13</div>' : ''}</div>
 </div>
-<div class="tert">${icon('lock', 18, 2)}<span class="rt">Dates lock when 2084 opens. Terms and holidays can still change after that.</span></div>`
-  return frame(dev, dev === 'tb' ? nav(pushed(['flag', 'Open 2084', 'open'])) : nav(), body, overlay)
+<div class="tert">${icon('lock', 18, 2)}<span class="rt">When 2084 opens, its start and end dates and the school week lock. Terms, holidays and bells can still change.</span></div>`
+  return frame(dev, nav(), body, overlay)
 }
 
 function y83(dev, overlay = '') {
   const today = 7
-  const head = header({ back: 'Academics', title: 'School year 2083', actions: dev === 'dt' ? yearSwitch(dev, 'y83') : '' })
+  const head = header({ back: 'Academics', title: 'School year 2083', actions: wide(dev) ? yearSwitch(dev, 'y83') : '' })
   const start = `<div class="gl" style="margin-top:12px">${row({ to: 'new', lead: cc('violet', 'plus'), title: '2084 isn’t set up yet', sub: 'Schools set up the new year in Falgun and Chaitra · it starts 1 Baishakh 2084', right: `<span class="btn soft sm">Start 2084</span>`, chev: false })}</div>`
   const lead = `<div class="sum" style="margin-top:0"><span class="pill ok">Open</span><span>Today 21 Mangsir</span><span>·</span><b>${sum(DAYS83)} school days planned · ${sum(DAYS83.slice(8)) + 10} to go</b></div>`
   if (dev === 'ph') {
     const done = list([{ title: 'First and second terms', sub: `done · ${sum(DAYS83.slice(0, 6))} school days`, val: '' }])
     const body = `${head}<div class="sum" style="margin-top:0"><span class="pill ok">Open</span><span>${sum(DAYS83)} school days · ${sum(DAYS83.slice(8)) + 10} to go</span></div>${start.replace('class="gl"', 'class="gl" data-row="1"')}
 <h2 class="sh">The year by term</h2>${done}
-<div class="lh">Third term · Kartik to Poush · 55 days</div>${list([
+<div class="lh">Third term · Kartik to Poush · ${sum(DAYS83.slice(6, 9))} days</div>${list([
       { title: 'Kartik', sub: '18 school days · Tihar, Chhath' },
       { title: 'Mangsir', sub: '24 school days · no days closed', right: '<span class="pill ok">Today · 21</span>' },
       { title: 'Poush', sub: '19 school days · Winter' },
       { lead: `<span class="cc" style="background:var(--blue)">${icon('clip', 16, 2.2)}</span>`, title: 'Exam week', sub: 'Third term · 11 to 17 Poush' },
     ])}
-<div class="lh">Fourth term · Magh to Chaitra · 61 days</div>${list([{ title: 'Magh', sub: '16 school days · Winter' }, { title: 'Falgun', sub: '23 school days · Prajatantra Diwas, Maha Shivaratri' }, { title: 'Chaitra', sub: '22 school days · Results day' }])}`
+<div class="lh">Fourth term · Magh to Chaitra · ${sum(DAYS83.slice(9))} days</div>${list([{ title: 'Magh', sub: '16 school days · Winter' }, { title: 'Falgun', sub: '23 school days · Prajatantra Diwas, Maha Shivaratri' }, { title: 'Chaitra', sub: '22 school days · Results day' }])}`
     return frame(dev, nav(pushed(null)), body, overlay)
   }
   const days = DAYS83
-  const body = `${head}${dev === 'tb' ? yearSwitch(dev, 'y83') : ''}${lead}${start}<div style="height:12px"></div>
+  const body = `${head}${lead}${start}<div style="height:12px"></div>
 ${timeline(dev, { days, today, editable: false })}
 <div class="cols" style="margin-top:4px"><div><h2 class="sh">Terms</h2>${list(termRows(dev, days).map((r, i) => ({ ...r, to: null, pill: i < 2 ? ['neu', 'Done'] : i === 2 ? ['ok', 'Now'] : null, val: i < 2 ? '' : r.val })))}</div>
 <div><h2 class="sh">School week</h2>${list([{ title: 'Sun to Fri, Saturday off', sub: 'Locked while 2083 is open', lead: `<span class="cc" style="background:var(--tx3)">${icon('lock', 16, 2.2)}</span>` }])}</div></div>`
-  return frame(dev, dev === 'tb' ? nav(pushed(null)) : nav(), body, overlay)
+  return frame(dev, nav(), body, overlay)
 }
 
+// Scrims stop at the sidebar (240) or rail (68) so the shell stays readable.
+const scrimAt = (dev) => (dev === 'dt' ? ' style="left:240px"' : dev === 'tb' ? ' style="left:68px"' : '')
+const modalAt = (dev) => (dev === 'dt' ? ' style="margin-left:120px"' : dev === 'tb' ? ' style="margin-left:34px"' : '')
+
 function sheetOrPanel(dev, { title, left = 'Cancel', right = 'Save', body, foot }) {
-  if (dev === 'dt')
-    return `<div class="scrim" style="left:232px;background:rgba(10,20,18,.18)"></div><aside class="panel" aria-label="${title}"><div class="phd"><span class="t">${title}</span><span class="btn sec sm">${icon('x', 16, 2.4)}</span></div><div class="pbody">${body}</div><div class="pft">${foot || `<span class="btn pri" style="flex:1">${right}</span><span class="btn sec">${left}</span>`}</div></aside>`
+  if (wide(dev))
+    return `<div class="scrim" style="left:${dev === 'dt' ? 240 : 68}px;background:rgba(10,20,18,.18)"></div><aside class="panel" aria-label="${title}"><div class="phd"><span class="t">${title}</span><span class="btn sec sm">${icon('x', 16, 2.4)}</span></div><div class="pbody">${body}</div><div class="pft">${foot || `<span class="btn pri" style="flex:1">${right}</span><span class="btn sec">${left}</span>`}</div></aside>`
   return `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="${title}"><div class="grab"></div><div class="shd"><span class="l">${left}</span><span class="t">${title}</span><span class="r">${right}</span></div><div class="body">${body}${foot ? `<div style="display:flex;gap:10px;margin-top:8px">${foot}</div>` : ''}</div></div>`
 }
 
@@ -178,28 +182,27 @@ const bsField = (label, value, ad) => field(label, `${icon('cal', 18, 2, 'color:
 function termSheet(dev) {
   const body = `${field('Name', 'Second term')}
 <div class="fgrid">${bsField('Starts', '1 Shrawan 2084', 'Sat 17 Jul')}${bsField('Ends', '31 Ashwin 2084', 'Sun 17 Oct')}</div>
-<p class="help">62 school days, after the Dashain break.</p>
+<p class="help">62 school days. Holidays and breaks are already left out.</p>
 <div class="fg"><label>Exam week</label><div class="fgrid two">${bsField('', '6 Ashwin', 'from').replace('<label></label>', '')}${bsField('', '12 Ashwin', 'to').replace('<label></label>', '')}</div></div>
 <p class="help">Exam days are still school days. Marks entry opens on the first exam day.</p>
 <div class="note">Changing dates moves the term’s school days. Attendance already taken stays where it is.</div>`
   const foot = `<span class="btn pri" style="flex:1">Save term</span><span class="btn dan">${icon('trash', 16, 2.2)}Delete</span>`
-  return sheetOrPanel(dev, { title: 'Second term', body, foot: dev === 'dt' ? foot : null, right: 'Save' })
+  return sheetOrPanel(dev, { title: 'Edit second term', body: body + (wide(dev) ? '' : `<div style="margin-top:12px"><span class="btn dan" style="width:100%">${icon('trash', 16, 2.2)}Delete term</span></div>`), foot: wide(dev) ? foot : null, right: 'Save' })
 }
 
 function holidaySheet(dev) {
   const kinds = ['Public holiday', 'Break', 'School holiday', 'Staff day']
   const body = `${field('Name', 'Dashain break')}
 <div class="fg"><label>Kind</label><div class="chips" style="margin:0">${kinds.map((k) => `<span class="fchip${k === 'Break' ? ' on' : ''}">${k === 'Break' ? icon('check', 16, 2.6) : ''}${k}</span>`).join('')}</div></div>
-<div class="fgrid">${bsField('From', '15 Ashwin 2084', 'Fri 1 Oct')}${bsField('To', '2 Kartik 2084', 'Mon 18 Oct')}</div>
-<p class="help">Closes the school for 15 school days. Second term keeps 47.</p>
-<div class="fg"><label>Who it closes for</label><div class="seg"><span class="on">Whole school</span><span>Some grades</span></div></div>
-<div class="gl" style="margin-top:6px">${row({ lead: cc('blue', 'download'), title: 'Add Nepal’s public holidays for 2084', sub: '14 days · skips any already added', right: '<span class="btn soft sm">Add</span>', chev: false })}</div>`
-  return sheetOrPanel(dev, { title: 'Holiday or break', body, foot: dev === 'dt' ? `<span class="btn pri" style="flex:1">Save</span><span class="btn dan">${icon('trash', 16, 2.2)}Delete</span>` : null })
+<div class="fgrid">${bsField('From', '15 Ashwin 2084', 'Fri 1 Oct')}${bsField('To', '2 Kartik 2084', 'Tue 19 Oct')}</div>
+<p class="help">Closes the school for 15 school days: 13 in the second term, 2 in the third. The terms’ day counts already leave them out.</p>
+<div class="fg"><label>Who it closes for</label><div class="seg"><span class="on">Whole school</span><span>Some grades</span></div></div>${wide(dev) ? '' : `<div style="margin-top:12px"><span class="btn dan" style="width:100%">${icon('trash', 16, 2.2)}Delete break</span></div>`}`
+  return sheetOrPanel(dev, { title: 'Edit Dashain break', body, foot: wide(dev) ? `<span class="btn pri" style="flex:1">Save</span><span class="btn dan">${icon('trash', 16, 2.2)}Delete</span>` : null })
 }
 
 function weekSheet(dev) {
   const days = [['Sunday', 1], ['Monday', 1], ['Tuesday', 1], ['Wednesday', 1], ['Thursday', 1], ['Friday', 1], ['Saturday', 0]]
-  const body = `<p class="help" style="margin:4px 0 12px">The days the school is open. School days and attendance follow it.</p>${list(days.map(([d, on]) => ({ title: d, right: on ? `<span class="tick y">${icon('check', 14, 3)}</span>` : `<span class="tick n"></span>`, chev: false })))}<p class="help" style="margin:10px 0 0">Locked once 2084 opens. Friday half days are set in Periods and bells.</p>`
+  const body = `<p class="help" style="margin:4px 0 12px">The days the school is open. School days and attendance follow it.</p>${list(days.map(([d, on]) => ({ title: d, right: on ? `<span class="tick y">${icon('check', 14, 3)}</span>` : `<span class="tick n"></span>`, chev: false })))}<p class="help" style="margin:10px 0 0">Locked once 2084 opens. Friday’s short day is its own bell set in Periods and bells.</p>`
   return sheetOrPanel(dev, { title: 'School week', body })
 }
 
@@ -214,20 +217,21 @@ ${list([
   ])}
 <p class="help" style="margin:10px 0 16px">The school week and periods and bells stay as they are. Change them in the planner.</p>
 <div style="display:flex;gap:10px">${A('y84', 'btn pri', 'Start 2084', 'style="flex:1"')}${A('y83', 'btn sec', 'Cancel')}</div>`
-  return `<div class="scrim"${dev === 'dt' ? ' style="left:232px"' : ''}></div><div class="modal" role="dialog" aria-label="Start school year 2084"${dev === 'dt' ? ' style="margin-left:116px"' : ''}>${dev === 'ph' ? '<div class="sheet-grab" style="width:36px;height:5px;border-radius:3px;background:var(--hair);margin:0 auto 12px"></div>' : ''}${body}</div>`
+  return `<div class="scrim"${scrimAt(dev)}></div><div class="modal" role="dialog" aria-label="Start school year 2084"${modalAt(dev)}>${dev === 'ph' ? '<div class="sheet-grab" style="width:36px;height:5px;border-radius:3px;background:var(--hair);margin:0 auto 12px"></div>' : ''}${body}</div>`
 }
 
 function openModal(dev) {
   const body = `<h2 style="font-size:20px;font-weight:700;margin:0 0 4px">Open 2084?</h2>
-<p class="t-2" style="font-size:14px;margin:0 0 14px">Best on 1 Baishakh 2084 (Wed 14 Apr 2027), the first day of the year.</p>
+<p class="t-2" style="font-size:14px;margin:0 0 14px">Today is 1 Baishakh 2084 (Wed 14 Apr 2027), the first day of the year. Before today this button is turned off.</p>
 ${list([
     { lead: `<span class="cc" style="background:var(--teal)">${icon('flag', 16, 2.2)}</span>`, title: '2084 becomes the open year', sub: 'Attendance, marks and fees use it from now' },
     { lead: `<span class="cc" style="background:var(--tx3)">${icon('lock', 16, 2.2)}</span>`, title: '2083 closes', sub: 'Its records stay; it can’t be opened again' },
-    { lead: `<span class="cc" style="background:var(--gold)">${icon('cal', 16, 2.2)}</span>`, title: 'The year’s dates lock', sub: '1 Baishakh to 30 Chaitra 2084 · terms and holidays can still change' },
+    { lead: `<span class="cc" style="background:var(--gold)">${icon('cal', 16, 2.2)}</span>`, title: 'The year’s start and end lock', sub: '1 Baishakh to 30 Chaitra 2084 · terms, holidays and bells can still change' },
   ].map((r) => ({ ...r, chev: false })))}
-<p class="help" style="margin:12px 0 16px">This can’t be undone.</p>
+<div class="fg" style="margin:12px 0 4px"><label>Type OPEN 2084 to confirm</label><div class="inp">OPEN 2084</div></div>
+<p class="help" style="margin:4px 0 16px">This can’t be undone.</p>
 <div style="display:flex;gap:10px">${A('y84', 'btn pri', 'Open 2084', 'style="flex:1"')}${A('y84', 'btn sec', 'Not yet')}</div>`
-  return `<div class="scrim"${dev === 'dt' ? ' style="left:232px"' : ''}></div><div class="modal" role="dialog" aria-label="Open 2084"${dev === 'dt' ? ' style="margin-left:116px"' : ''}>${body}</div>`
+  return `<div class="scrim"${scrimAt(dev)}></div><div class="modal" role="dialog" aria-label="Open 2084"${modalAt(dev)}>${body}</div>`
 }
 
 // Periods and bells: one concept (bell sets of periods and breaks).
@@ -247,7 +251,7 @@ function daybar(rows, from = toMin('9:30'), to = toMin('4:00')) {
 }
 
 function periods(dev, overlay = '') {
-  const head = header({ back: 'School year 2084', backTo: 'y84', title: 'Periods and bells', action: dev === 'dt' ? A('period', 'btn pri', `${icon('plus', 18, 2.4)}Add period`) : '' })
+  const head = header({ back: 'School year 2084', backTo: 'y84', title: 'Periods and bells', action: wide(dev) ? A('period', 'btn pri', `${icon('plus', 18, 2.4)}Add period`) : '' })
   const lead = `<div class="sum" style="margin-top:0"><span>School hours 9:45 to 3:45</span><span>·</span><b>3 bell sets</b></div>`
   const setRows = SETS.map((s, i) => ({ to: 'periods', lead: `<span class="cc" style="background:var(--${['teal', 'violet', 'gold'][i]})">${icon('bell', 16, 2.2)}</span>`, title: s.name, sub: `${s.grades} · ${s.days} · ${s.range}`, pill: s.id === 'upper' && dev !== 'ph' ? ['info', 'Showing'] : null }))
   const pRows = UPPER.map(([n, s, e, len, k]) => ({ to: 'period', title: k === 'break' ? n : `Period ${n.slice(1)}`, sub: `${s} to ${e} · ${len} min`, pill: k === 'break' ? ['warn', 'Break'] : null }))
@@ -256,14 +260,14 @@ function periods(dev, overlay = '') {
     const body = `${head}${lead}<div class="lh">Bell sets</div>${list(setRows.map((r, i) => ({ ...r, first: i === 0 })))}
 <h2 class="sh">Upper · Sun to Thu <a class="more" href="${go('period')}">Add</a></h2>${daybar(UPPER)}<div style="height:10px"></div>${list(pRows)}
 <div class="tert">${icon('alert', 18, 2)}<span class="rt">Grades for each set are kept here once the server stores them (BE-CAL-1).</span></div>`
-    return frame(dev, nav({ setup: 'Periods and bells', ...pushed(['plus', 'Add period', 'period']) }), body, overlay)
+    return frame(dev, nav({ setup: 'Periods and bells', pushed: { back: 'School year 2084', backTo: 'y84', action: ['plus', 'Add period', 'period'] } }), body, overlay)
   }
   const body = `${head}${lead}
 <div style="display:grid;grid-template-columns:${dev === 'dt' ? '320px minmax(0,1fr)' : 'minmax(0,1fr)'};gap:20px;align-items:start">
 <div><div class="lh" style="margin-left:2px">Bell sets</div>${list(setRows)}<div class="more-btn">${icon('plus', 18, 2.4)}&nbsp;Add bell set</div></div>
-<section><h2 class="sh" style="margin-top:${dev === 'dt' ? 18 : 6}px">Upper · Grade 6 to Grade 10 <small>Sun to Thu · 8 periods</small></h2>${daybar(UPPER)}<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx3);margin:4px 0 12px"><span>9:30</span><span>11:00</span><span>12:30</span><span>2:00</span><span>4:00</span></div>${dev === 'dt' ? tbl : `<div class="cols">${list(pRows.slice(0, 5).map((r, i) => ({ ...r, first: i === 0 })))}${list(pRows.slice(5))}</div>`}</section>
+<section><h2 class="sh" style="margin-top:${dev === 'dt' ? 18 : 6}px">Upper · Grade 6 to Grade 10 <small>Sun to Thu · 8 periods</small></h2>${daybar(UPPER)}<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx3);margin:4px 0 12px"><span>9:30</span><span>11:00</span><span>12:30</span><span>2:00</span><span>4:00</span></div>${wide(dev) ? tbl : `<div class="cols">${list(pRows.slice(0, 5).map((r, i) => ({ ...r, first: i === 0 })))}${list(pRows.slice(5))}</div>`}</section>
 </div>`
-  return frame(dev, dev === 'tb' ? nav({ setup: 'Periods and bells', ...pushed(['plus', 'Add period', 'period']) }) : nav({ setup: 'Periods and bells' }), body, overlay)
+  return frame(dev, nav({ setup: 'Periods and bells' }), body, overlay)
 }
 
 function periodSheet(dev) {
@@ -272,13 +276,13 @@ function periodSheet(dev) {
 <div class="fg"><label>Kind</label><div class="seg"><span class="on">Class</span><span>Break</span><span>Other</span></div></div>
 <div class="fg"><label>Bell set</label><div class="inp">Upper · Grade 6 to Grade 10<span class="hint">${icon('down', 16, 2)}</span></div></div>
 <div class="note">Times can’t overlap another period in this set. Later periods move only when you move them.</div>`
-  return sheetOrPanel(dev, { title: 'Period 5', body, foot: dev === 'dt' ? `<span class="btn pri" style="flex:1">Save period</span><span class="btn dan">${icon('trash', 16, 2.2)}Delete</span>` : null })
+  return sheetOrPanel(dev, { title: 'Edit period 5', body: body + (wide(dev) ? '' : `<div style="margin-top:12px"><span class="btn dan" style="width:100%">${icon('trash', 16, 2.2)}Delete period</span></div>`), foot: wide(dev) ? `<span class="btn pri" style="flex:1">Save period</span><span class="btn dan">${icon('trash', 16, 2.2)}Delete</span>` : null })
 }
 
 const intro = `<h2>P-8 · New-year planner with writes</h2>
 One planner for the school year: terms, holidays and breaks, the school week, periods and bells, and the year’s status (Setting up → Open → Closing → Closed). It replaces the old planner (<code>/settings/school/year</code>, 5.1k LOC) and keeps the routes <code>/academics/setup/year</code> and <code>/academics/setup/periods</code>. Gates sprint S4 (live by 2027-03-15; 1 Baishakh 2084 = 14 Apr 2027).<br><br>
 <b>Click through:</b> School year 2083 → Start 2084 → the 2084 planner → any term, holiday, the school week or Periods and bells → a period → Open 2084. Every write the old planner has is here: create the year (with the PABSON terms and Nepal’s public holidays), add/edit/delete a term and its exam week, add/edit/delete a holiday or break (or add the public holidays), change the school week, add/edit/delete periods and bell sets, open the year (which closes 2083).<br><br>
-<b>Answers:</b> D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet = the phone widened (dock, sheets), desktop = the same page with the sidebar and a side panel · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.`
+<b>Answers:</b> D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet and desktop = the existing shell (icon rail or sidebar) with side panels; phone = dock and sheets · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.`
 
 export default {
   dir: 'P-8-year-planner',
@@ -294,12 +298,12 @@ export default {
   screens: [
     { id: 'y83', group: 'Year', title: '1 · School year 2083 (open) · start the next year', why: '<b>Today: 21 Mangsir 2083.</b> The open year, read-only dates, the Today line. One row offers the next step: “2084 isn’t set up yet · Start 2084”. No “Open in the old planner” button any more (D2).', render: (d) => y83(d) },
     { id: 'new', group: 'Year', title: '2 · Start 2084', why: 'One dialog creates the year: dates prefilled from the BS calendar (1 Baishakh to 30 Chaitra 2084), starting with the PABSON four terms and Nepal’s public holidays. The year stays “Setting up”; 2083 is untouched. <b>Write:</b> create year + terms + holidays.', render: (d) => y83(d, newYearModal(d)) },
-    { id: 'y84', group: 'Year', title: '3 · School year 2084 (setting up)', why: '<b>The planner.</b> Title, status and one summary line (school days, terms, days closed), then the 12-month timeline (terms as bands, exam weeks, closures, school days per month). Everything on it is a link to its editor. “Before 2084 opens” lists the four parts with ticks. Primary action: Open 2084 (header button on desktop, dock pill on phone and tablet).', render: (d) => y84(d) },
-    { id: 'term', group: 'Edit', title: '4 · Edit a term and its exam week', why: 'Side panel on desktop (the planner stays visible); a sheet on tablet and phone. BS dates with the AD day as a hint; the school-day count updates live. <b>Writes:</b> add, edit, delete a term; set its exam week.', render: (d) => y84(d, termSheet(d)) },
-    { id: 'holiday', group: 'Edit', title: '5 · Add a holiday or break', why: 'Kind (Public holiday, Break, School holiday, Staff day), BS dates, and who it closes for. The public holidays for 2084 can be added in one tap. <b>Writes:</b> add, edit, delete a closure; add the public holidays. Open question on #780: “Some grades” needs grade-scoped closures on the server.', render: (d) => y84(d, holidaySheet(d)) },
+    { id: 'y84', group: 'Year', title: '3 · School year 2084 (setting up)', why: '<b>The planner.</b> Title, status and one summary line (school days, terms, days closed), then the 12-month timeline (terms as bands, exam weeks, closures, school days per month). Everything on it is a link to its editor. “Before 2084 opens” lists the four parts with ticks. Primary action: Open 2084 (header button on tablet and desktop, dock pill on phone), turned off until 1 Baishakh 2084.', render: (d) => y84(d) },
+    { id: 'term', group: 'Edit', title: '4 · Edit a term and its exam week', why: 'Side panel on tablet and desktop (the planner stays visible); a sheet on the phone, with Delete at its foot. BS dates with the AD day as a hint; the school-day count updates live. <b>Writes:</b> add, edit, delete a term; set its exam week.', render: (d) => y84(d, termSheet(d)) },
+    { id: 'holiday', group: 'Edit', title: '5 · Edit a holiday or break', why: 'Editing the Dashain break: kind, From and To in BS with the AD day as a hint (2 Kartik 2084 = Tue 19 Oct 2027), and who it closes for. The help line says where the 15 closed days fall. “Add Nepal’s public holidays” sits in the list header, not in this panel. <b>Writes:</b> add, edit, delete a closure; add the public holidays. Open question on #780: “Some grades” needs grade-scoped closures on the server.', render: (d) => y84(d, holidaySheet(d)) },
     { id: 'week', group: 'Edit', title: '6 · School week', why: 'Sun to Fri, Saturday off. Locked while a year is open, so it is set here before 2084 opens. <b>Write:</b> school week.', render: (d) => y84(d, weekSheet(d)) },
     { id: 'periods', group: 'Periods and bells', title: '7 · Periods and bells', why: 'One concept, not two (#752 ONB-2): bell sets, each a day of periods and breaks. The day bar shows the set at a glance; the table edits it. <b>Writes:</b> add, edit, delete a bell set and its periods.', render: (d) => periods(d) },
-    { id: 'period', group: 'Periods and bells', title: '8 · Edit a period', why: 'Name, start and end (length shown), kind, and the set it belongs to. Overlaps inside a set are refused on save.', render: (d) => periods(d, periodSheet(d)) },
-    { id: 'open', group: 'Year', title: '9 · Open 2084', why: 'Says exactly what opening does (from today’s activate rules): 2084 becomes the open year, 2083 closes and can’t reopen, the year’s dates lock. Recommends 1 Baishakh. <b>Write:</b> year status. Open question on #780: should the server open the year by itself on 1 Baishakh?', render: (d) => y84(d, openModal(d)) },
+    { id: 'period', group: 'Periods and bells', title: '8 · Edit a period', why: 'Name, start and end (length shown), kind, and the set it belongs to. Overlaps inside a set are refused on save. The three bell sets are Primary, Upper and Friday (the short day), the same three the checklist and the Academics overview count.', render: (d) => periods(d, periodSheet(d)) },
+    { id: 'open', group: 'Year', title: '9 · Open 2084', why: 'Drawn as on 1 Baishakh 2084: before that day Open 2084 is turned off (“Opens from 1 Baishakh 2084”). The dialog says what opening does (today’s activate rules): 2084 becomes the open year, 2083 closes and can’t reopen, the start and end dates and the school week lock. Typing OPEN 2084 confirms. <b>Write:</b> year status. Open question on #780: should the server open the year by itself on 1 Baishakh?', render: (d) => y84(d, openModal(d)) },
   ],
 }

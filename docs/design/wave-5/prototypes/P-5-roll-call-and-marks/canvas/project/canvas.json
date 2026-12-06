@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-5 · Roll call and marks (wave 5)",
  "launch": {
@@ -223,7 +223,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Roll call: everyone starts present\n\nOpened from Today’s “Take attendance” or the class page. The dock hides; the save bar shows “15 present · 0 absent · 0 late”. No search: the class has fewer than 26 students. Tablet and desktop put the 15 rows in two columns so the whole class fits without scrolling.",
+   "text": "1 · Roll call: everyone starts present\n\nOpened from Today’s “Take attendance” or the class page. The dock hides; the save bar shows “15 present · 0 absent · 0 late”. No search: the class has fewer than 26 students. Tablet and desktop put the 15 rows in two columns so the whole class fits. P / A / L is a radio group with 44 px targets.",
    "size": "s",
    "fill": "gray"
   },
@@ -231,7 +231,7 @@
    "x": 2715,
    "y": 1420,
    "w": 520,
-   "text": "2 · Roll call: three marked\n\nTwo absent, one late: the bar counts live and says the changes are kept on this device until saved (Q6: autosave only while there are unsaved changes). One save writes the whole class once.",
+   "text": "2 · Roll call: three marked\n\nTwo absent, one late: each absence asks for a reason (Mohan Tamang: Sick; Rojina Magar: Add a reason). The bar counts live and says saving marks the class as taken; until then changes stay on this device (Q6). One save writes the whole class once.",
    "size": "s",
    "fill": "gray"
   },
@@ -239,7 +239,7 @@
    "x": 2715,
    "y": 2840,
    "w": 520,
-   "text": "3 · Roll call: saved\n\nSaved at 10:47 with the counts; rows become status pills; “Change” reopens it while the day is open. Class 7 B now counts as marked, so Today shows 227 of 598 and 15 of 40 classes.",
+   "text": "3 · Roll call: saved\n\nSaved at 10:47 with the counts and the lock time (“you can change it until 4:00 today”); rows become status pills; the next step is the teacher’s next class (9 A at 12:15). Class 7 B now counts as marked, so Today shows 227 of 598 and 15 of 40 classes.",
    "size": "s",
    "fill": "gray"
   },
@@ -255,7 +255,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Marks entry: 9 of 15\n\nSecond term Science for Class 8 B: theory /75 and practical /25 per student, total and grade as you type (desktop shows the grade column; tablet in the row; phone the total). Kiran Bogati’s 82 is over 75 and is flagged in place. “9 of 15 entered” is the same count as the teacher’s Today card.",
+   "text": "5 · Marks entry: 9 of 15\n\nSecond term Science for Class 8 B: theory /75 and practical /25 per student, total and grade as you type (desktop shows the grade column; tablet in the row; phone the total). Kiran Bogati’s 82 is over 75 and is flagged in place; Save stays off and the bar offers “Go to the mark to fix”. “9 of 15 entered” is the same count as the teacher’s Today card (6 left).",
    "size": "s",
    "fill": "gray"
   },
@@ -263,7 +263,7 @@
    "x": 2715,
    "y": 7100,
    "w": 520,
-   "text": "6 · Marks entry: saved\n\nAll 15 entered and saved, with the class average. The row stays editable until marks are published from Exams.",
+   "text": "6 · Marks entry: saved\n\n14 entered and Manoj Rai marked AB (absent), saved at 11:20. The class average, 75 (B+), is computed from the 14 totals. Marks stay editable until results are published from Exams.",
    "size": "s",
    "fill": "gray"
   }
@@ -274,7 +274,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }

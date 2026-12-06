@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-2 · List board: Students, Payments, Staff (wave 5)",
  "launch": {
@@ -127,174 +127,228 @@
    "is_interactive": true,
    "radius": 12
   },
+  "student-look-tb.dc.html": {
+   "x": 455,
+   "y": 6732,
+   "w": 820,
+   "h": 1180,
+   "title": "6 · A row opens Quick look · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "student-look-dt.dc.html": {
+   "x": 1355,
+   "y": 6732,
+   "w": 1280,
+   "h": 800,
+   "title": "6 · A row opens Quick look · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "students-selected-tb.dc.html": {
+   "x": 455,
+   "y": 8152,
+   "w": 820,
+   "h": 1180,
+   "title": "7 · Rows selected · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "students-selected-dt.dc.html": {
+   "x": 1355,
+   "y": 8152,
+   "w": 1280,
+   "h": 800,
+   "title": "7 · Rows selected · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
   "student-ph.dc.html": {
    "x": 0,
-   "y": 6732,
+   "y": 9572,
    "w": 375,
    "h": 812,
-   "title": "6 · A row opens the record · Phone 375",
+   "title": "8 · The full record · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "student-tb.dc.html": {
    "x": 455,
-   "y": 6732,
+   "y": 9572,
    "w": 820,
    "h": 1180,
-   "title": "6 · A row opens the record · Tablet 820",
+   "title": "8 · The full record · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "student-dt.dc.html": {
    "x": 1355,
-   "y": 6732,
+   "y": 9572,
    "w": 1280,
    "h": 800,
-   "title": "6 · A row opens the record · Desktop 1280",
+   "title": "8 · The full record · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "payments-ph.dc.html": {
    "x": 0,
-   "y": 8152,
+   "y": 10992,
    "w": 375,
    "h": 812,
-   "title": "7 · Payments · Phone 375",
+   "title": "9 · Payments · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "payments-tb.dc.html": {
    "x": 455,
-   "y": 8152,
+   "y": 10992,
    "w": 820,
    "h": 1180,
-   "title": "7 · Payments · Tablet 820",
+   "title": "9 · Payments · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "payments-dt.dc.html": {
    "x": 1355,
-   "y": 8152,
+   "y": 10992,
    "w": 1280,
    "h": 800,
-   "title": "7 · Payments · Desktop 1280",
+   "title": "9 · Payments · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "payments-summary-ph.dc.html": {
    "x": 0,
-   "y": 9572,
+   "y": 12412,
    "w": 375,
    "h": 812,
-   "title": "8 · Phone: Summary opened · Phone 375",
+   "title": "10 · Phone: Summary opened · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "payments-filter-ph.dc.html": {
    "x": 0,
-   "y": 10624,
+   "y": 13464,
    "w": 375,
    "h": 812,
-   "title": "9 · Filters · Phone 375",
+   "title": "11 · Filters · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "payments-filter-tb.dc.html": {
    "x": 455,
-   "y": 10624,
+   "y": 13464,
    "w": 820,
    "h": 1180,
-   "title": "9 · Filters · Tablet 820",
+   "title": "11 · Filters · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "payments-filter-dt.dc.html": {
    "x": 1355,
-   "y": 10624,
+   "y": 13464,
    "w": 1280,
    "h": 800,
-   "title": "9 · Filters · Desktop 1280",
+   "title": "11 · Filters · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "payments-filtered-ph.dc.html": {
    "x": 0,
-   "y": 12044,
+   "y": 14884,
    "w": 375,
    "h": 812,
-   "title": "10 · Filtered: cash in Mangsir · Phone 375",
+   "title": "12 · Filtered: cash in Mangsir · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "payments-filtered-tb.dc.html": {
    "x": 455,
-   "y": 12044,
+   "y": 14884,
    "w": 820,
    "h": 1180,
-   "title": "10 · Filtered: cash in Mangsir · Tablet 820",
+   "title": "12 · Filtered: cash in Mangsir · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "payments-filtered-dt.dc.html": {
    "x": 1355,
-   "y": 12044,
+   "y": 14884,
    "w": 1280,
    "h": 800,
-   "title": "10 · Filtered: cash in Mangsir · Desktop 1280",
+   "title": "12 · Filtered: cash in Mangsir · Desktop 1280",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "payment-look-tb.dc.html": {
+   "x": 455,
+   "y": 16304,
+   "w": 820,
+   "h": 1180,
+   "title": "13 · A row opens Quick look · Tablet 820",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "payment-look-dt.dc.html": {
+   "x": 1355,
+   "y": 16304,
+   "w": 1280,
+   "h": 800,
+   "title": "13 · A row opens Quick look · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "receipt-ph.dc.html": {
    "x": 0,
-   "y": 13464,
+   "y": 17724,
    "w": 375,
    "h": 812,
-   "title": "11 · A row opens the receipt · Phone 375",
+   "title": "14 · The receipt · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "receipt-tb.dc.html": {
    "x": 455,
-   "y": 13464,
+   "y": 17724,
    "w": 820,
    "h": 1180,
-   "title": "11 · A row opens the receipt · Tablet 820",
+   "title": "14 · The receipt · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "receipt-dt.dc.html": {
    "x": 1355,
-   "y": 13464,
+   "y": 17724,
    "w": 1280,
    "h": 800,
-   "title": "11 · A row opens the receipt · Desktop 1280",
+   "title": "14 · The receipt · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
   "staff-ph.dc.html": {
    "x": 0,
-   "y": 14884,
+   "y": 19144,
    "w": 375,
    "h": 812,
-   "title": "12 · Staff · Phone 375",
+   "title": "15 · Staff · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
   "staff-tb.dc.html": {
    "x": 455,
-   "y": 14884,
+   "y": 19144,
    "w": 820,
    "h": 1180,
-   "title": "12 · Staff · Tablet 820",
+   "title": "15 · Staff · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
   "staff-dt.dc.html": {
    "x": 1355,
-   "y": 14884,
+   "y": 19144,
    "w": 1280,
    "h": 800,
-   "title": "12 · Staff · Desktop 1280",
+   "title": "15 · Staff · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
@@ -323,6 +377,10 @@
   "students-empty-ph.dc.html",
   "students-empty-tb.dc.html",
   "students-empty-dt.dc.html",
+  "student-look-tb.dc.html",
+  "student-look-dt.dc.html",
+  "students-selected-tb.dc.html",
+  "students-selected-dt.dc.html",
   "student-ph.dc.html",
   "student-tb.dc.html",
   "student-dt.dc.html",
@@ -336,6 +394,8 @@
   "payments-filtered-ph.dc.html",
   "payments-filtered-tb.dc.html",
   "payments-filtered-dt.dc.html",
+  "payment-look-tb.dc.html",
+  "payment-look-dt.dc.html",
   "receipt-ph.dc.html",
   "receipt-tb.dc.html",
   "receipt-dt.dc.html",
@@ -355,7 +415,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-2 · The list board, round 2. Tablet and desktop keep the existing list pages: header line, pulse band with flags, pill toolbar (search pill, filter pills that turn gold, sort, view, Export), preset chips with counts, colour key, table with group rows and a pager. The phone keeps the round-1 compact list. Students, Payments and Staff are drawn.",
+   "text": "P-2 · The list board. Tablet and desktop keep the existing list pages, now with the live pages’ own columns and chips: band with flags, pill toolbar, presets, colour key, table paged at 25, and a row opens Quick look (?sel=). The phone keeps the round-1 compact list and pushes the record. Students, Payments and Staff are drawn.",
    "size": "m",
    "fill": "teal"
   },
@@ -363,7 +423,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Students\n\nTablet and desktop: the existing Students page.\n• Line tabs: Students 598 · Families · Guardians · Enrollments 3.\n• The band: Enrolled 598 by stage; Today 212 of 598 marked · 14 of 40 classes, with no percentage until every class has marked (Q7); To check flags.\n• The pill toolbar: search pill, Status pill, By grade / By family, Export.\n• Grade presets with counts, which add up to 598. The colour key.\n• The table grouped by grade: Student, Class, Guardian, Attendance bar, Fees owed, Today. Paged at 50. Tablet drops the Guardian column.\nPhone: the round-1 list, with one summary line and Summary.",
+   "text": "1 · Students\n\nTablet and desktop: the existing Students page.\n• Line tabs: Students 598 · Families · Guardians · Enrollments 3.\n• The band: Enrolled 598 by stage; Today 212 of 598 marked · 14 of 40 classes, no percentage until every class has marked (Q7); To check flags.\n• The pill toolbar: search pill, Status pill, By grade / By family.\n• Grade presets with counts (they add up to 598), the colour key.\n• The live columns: Student, Classrooms, Guardian, Family, Attendance, Status. No fees column: it would need the finance permission on an Academics page. Paged at 25. Tablet drops Classrooms and Family.\nPhone: the round-1 list: one summary line, Summary, and today’s attendance as the row’s pill.",
    "size": "s",
    "fill": "gray"
   },
@@ -379,7 +439,7 @@
    "x": 2715,
    "y": 2472,
    "w": 520,
-   "text": "3 · Filters\n\nTablet and desktop: each filter pill opens its own menu, here Status (Active 598, Pending 3, Left or graduated 41, All 642). The flags and presets filter in one click.\nPhone: the filter sheet with Class, Status and Show. The groups match the desktop pills and flags.",
+   "text": "3 · Filters\n\nTablet and desktop: each filter pill opens its own menu, here Status (Active 598, Pending 3, Left or graduated 41, All 642). The flags and presets filter in one click.\nPhone: the filter sheet with Class, To check and Show: the same filters as the desktop pills and flags.",
    "size": "s",
    "fill": "gray"
   },
@@ -399,59 +459,83 @@
    "size": "s",
    "fill": "gray"
   },
-  "why-student": {
+  "why-student-look": {
    "x": 2715,
    "y": 6732,
    "w": 520,
-   "text": "6 · A row opens the record\n\nRows are links to the student’s page. Phone and tablet push it with “‹ Students”. On desktop it is a full page; the breadcrumb and the sidebar keep Students lit. Take a payment is the record’s action.",
+   "text": "6 · A row opens Quick look\n\nTablet and desktop, as today: a row click opens Quick look beside the list, and the URL gains ?sel=, so the page can be shared and Back closes it. The row stays highlighted. Open full page goes to the record. Esc or × closes it. The phone has no Quick look: a row pushes the record (screen 8).",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-students-selected": {
+   "x": 2715,
+   "y": 8152,
+   "w": 520,
+   "text": "7 · Rows selected\n\nThe checkbox selects without opening Quick look. Once one row is selected, a dark bar (page-kit SelectionContextBar) shows the count and the bulk actions: Add to a classroom, Message guardians, Export, Clear. The header checkbox selects the rows shown on this page only; the bar then offers “Select all 598”. The phone has no bulk selection in wave 5.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-student": {
+   "x": 2715,
+   "y": 9572,
+   "w": 520,
+   "text": "8 · The full record\n\nPhone: the row pushes the record with “‹ Students”, and the dock holds Edit. Tablet and desktop reach it from Quick look’s Open full page; the breadcrumb ends with the name and Students stays lit. Drawn for the principal, so there is no Fees section: Finance is not part of that role.",
    "size": "s",
    "fill": "gray"
   },
   "why-payments": {
    "x": 2715,
-   "y": 8152,
+   "y": 10992,
    "w": 520,
-   "text": "7 · Payments\n\nTablet and desktop: the existing Payments page.\n• The band: the year chip and month strip; Collected in Mangsir, NPR 18,42,500 from 412 payments, split by method; the cash drawer, NPR 1,12,000 today; To check flags.\n• The toolbar: search pill, Month pill (gold: it narrows the list), Sort.\n• Method presets: All 412 · Cash 301 · Bank 98 · Cheque 13.\n• The table grouped by BS day. Today: 23 payments, NPR 1,84,500, the same as Today’s card.\nPhone: the summary line and the rows grouped by day.",
+   "text": "9 · Payments\n\nTablet and desktop: the existing Payments page.\n• The band: the year chip and the month strip (bars to scale: Baishakh 9.2 … Mangsir 18.4 lakh, 55.4 lakh in all, the overview’s Paid so far); Collected in Mangsir, NPR 18,42,500 from 412 payments, by method; the cash drawer; To check flags.\n• The toolbar: search pill, Month pill (gold), Sort.\n• Method presets: All 412 · Cash 301 · Bank 98 · Cheque 13.\n• The table grouped by BS day, paged at 25. Today: 23 payments, NPR 1,84,500, the same as Today’s card. Receipt numbers belong to the payment and never change when you filter.\nPhone: the summary line and the rows grouped by day.",
    "size": "s",
    "fill": "gray"
   },
   "why-payments-summary": {
    "x": 2715,
-   "y": 9572,
+   "y": 12412,
    "w": 520,
-   "text": "8 · Phone: Summary opened\n\nPhone only. The method split, the day strip and the cash drawer, behind Summary.",
+   "text": "10 · Phone: Summary opened\n\nPhone only. The method split, the day strip and the cash drawer, behind Summary.",
    "size": "s",
    "fill": "gray"
   },
   "why-payments-filter": {
    "x": 2715,
-   "y": 10624,
+   "y": 13464,
    "w": 520,
-   "text": "9 · Filters\n\nTablet and desktop: the Month pill’s menu (All year, or a month).\nPhone: the filter sheet with Method, Month and Class.",
+   "text": "11 · Filters\n\nTablet and desktop: the Month pill’s menu: All year, then Baishakh 2083 to Mangsir 2083.\nPhone: the filter sheet with Method, Month and Class.",
    "size": "s",
    "fill": "gray"
   },
   "why-payments-filtered": {
    "x": 2715,
-   "y": 12044,
+   "y": 14884,
    "w": 520,
-   "text": "10 · Filtered: cash in Mangsir\n\nThe Cash preset is pressed: “Showing cash in Mangsir 2083 · 301 payments”. Today’s cash rows add up to the drawer, NPR 1,12,000. Phone shows the same as a chip and a summary line.",
+   "text": "12 · Filtered: cash in Mangsir\n\nThe Cash preset is pressed: “Showing cash in Mangsir 2083 · 301 payments”. Today’s cash rows add up to the drawer, NPR 1,12,000. Phone shows the same as a chip and a summary line.",
+   "size": "s",
+   "fill": "gray"
+  },
+  "why-payment-look": {
+   "x": 2715,
+   "y": 16304,
+   "w": 520,
+   "text": "13 · A row opens Quick look\n\nAs on Students: the row opens the payment beside the list (?sel=), with who paid, the method, what it paid against and what is still owed. Open receipt goes to the receipt page. The phone pushes the receipt straight away.",
    "size": "s",
    "fill": "gray"
   },
   "why-receipt": {
    "x": 2715,
-   "y": 13464,
+   "y": 17724,
    "w": 520,
-   "text": "11 · A row opens the receipt\n\nThe receipt is a real URL. It is sent to guardians, so it never moves (Q1).",
+   "text": "14 · The receipt\n\nThe receipt is a real URL sent to guardians, so it never moves (Q1) and carries everything a printed receipt needs: the date in BS and AD, the school’s name and PAN, the child, who paid, the method and who received it, what it paid against, and what is still owed (NPR 26,500, not yet due). Void or refund sits behind its own menu.",
    "size": "s",
    "fill": "gray"
   },
   "why-staff": {
    "x": 2715,
-   "y": 14884,
+   "y": 19144,
    "w": 520,
-   "text": "12 · Staff\n\nTablet and desktop: the existing Staff page under People.\n• The band: On staff 52 by department; Today 49 in, 3 away; To do flags (6 can’t sign in, 1 leave to decide, 2 documents missing).\n• The pills: Department, Sign-in, Sort; the List / Cards switch.\n• Presets: All 52 · Teaching 44 · Support 7 · Leadership 1, and the “Can’t sign in 6” alert chip.\n• The table: Name, Department, Sign-in, Today, Joined (BS).\nPhone: the compact list.\nThe figures match People and Today.",
+   "text": "15 · Staff\n\nTablet and desktop: the existing Staff page under People, as it ships.\n• The band: Working today 49 of 52 on staff (3 away, 0 suspended); Logins 46 of 52 can sign in (4 invited, 2 no login); To do flags (6 can’t sign in, 1 leave to decide, 3 missing a step).\n• The pills: Role, Login; Sort “Needs a look first”; List / Cards.\n• Show chips: On staff 52 · Working 49 · On leave 3 · Suspended 0 · New this year 4 · Left 2.\n• The live columns: Person, Today, Classrooms, Set up (four dots), Login. Tablet drops Classrooms and Set up.\nPhone: the compact list; “Can’t sign in” is about the login, “On leave” about today.",
    "size": "s",
    "fill": "gray"
   }
@@ -462,7 +546,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }

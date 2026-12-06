@@ -8,9 +8,8 @@ export const DEVICES = {
   ph: { w: 375, h: 812, label: 'Phone 375' },
   tb: { w: 820, h: 1180, label: 'Tablet 820' },
   dt: { w: 1280, h: 800, label: 'Desktop 1280' },
-  // Landscape tablet (P-4's open question): one size, drawn with either layout.
-  tl: { w: 1180, h: 820, label: 'Tablet landscape 1180 · option A, desktop layout', as: 'dt' },
-  tw: { w: 1180, h: 820, label: 'Tablet landscape 1180 · option B, phone layout widened', as: 'tb' },
+  // Landscape tablet: 1180 wide is desktop by width, so it gets the sidebar (as today).
+  tl: { w: 1180, h: 820, label: 'Tablet landscape 1180 · desktop shell, as today', as: 'dt' },
 }
 
 // Render `fn` with the layout of DEVICES[dev].as but the frame size of dev.
@@ -39,11 +38,12 @@ export const CSS = `
 .sc{position:absolute;inset:0;overflow:auto;scrollbar-width:none}
 .sc::-webkit-scrollbar{display:none}
 .ph .sc{padding:54px 0 128px}
-.tb .sc{padding:44px 0 128px}
-.dt .sc{top:56px;left:240px;right:12px;bottom:12px;padding:18px 0 40px;scrollbar-width:thin;background:var(--card);border-radius:16px;box-shadow:0 2px 6px rgba(29,53,51,.06),0 0 0 .5px rgba(29,53,51,.06)}
-.dt .sc .gl,.dt .sc .tile,.dt .sc .stat,.dt .sc .empty,.dt .sc .more-btn,.dt .sc .tl{background:var(--bg)}
+.dt .sc,.tb .sc{top:56px;left:240px;right:12px;bottom:12px;padding:18px 0 40px;scrollbar-width:thin;background:var(--card);border-radius:16px;box-shadow:0 2px 6px rgba(29,53,51,.06),0 0 0 .5px rgba(29,53,51,.06)}
+.tb .sc{left:68px;padding:16px 0 40px}
+.dt .sc .gl,.dt .sc .tile,.dt .sc .stat,.dt .sc .empty,.dt .sc .more-btn,.dt .sc .tl,.tb .sc .gl,.tb .sc .tile,.tb .sc .stat,.tb .sc .empty,.tb .sc .more-btn,.tb .sc .tl{background:var(--bg)}
+.dt .back,.tb .back,.dt .back2,.tb .back2{display:none}
 .pg{padding:0 16px}
-.tb .pg{padding:0 32px}
+.tb .pg{padding:0 24px}
 .dt .pg{padding:0 28px}
 .hd{display:flex;align-items:flex-end;gap:12px;padding-bottom:12px}
 .hd h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
@@ -83,10 +83,10 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .tile .v{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.02em}
 .tile .d{font-size:13px;color:var(--tx2)}
 .cards{display:flex;gap:12px;overflow:hidden;margin:0 -16px;padding:0 16px}
-.tb .cards{margin:0 -32px;padding:0 32px}
+.tb .cards{margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .dt .cards{margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .tc{flex:none;width:280px;height:212px;border-radius:26px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px}
-.dt .tc{width:auto}
+.dt .tc,.tb .tc{width:auto}
 .tc .top{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
 .tc .cc{width:32px;height:32px;border-radius:10px}
 .tc .fig{font-size:32px;line-height:38px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
@@ -108,7 +108,7 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .btn.sm{height:36px;padding:0 14px;font-size:14px}
 .btn.dis{opacity:.45}
 .tbar{position:sticky;top:-1px;z-index:5;margin:0 -16px;padding:6px 16px 8px;background:var(--bg)}
-.tb .tbar{margin:0 -32px;padding:6px 32px 8px}
+.tb .tbar{margin:0 -24px;padding:6px 24px 8px;top:-18px;background:var(--card)}
 .dt .tbar{margin:0 -28px;padding:8px 28px 10px;top:-22px;background:var(--card)}
 .tbar.stuck{background:var(--glass);backdrop-filter:blur(22px) saturate(180%);border-bottom:.5px solid var(--glassb)}
 .tbar .tr1{display:flex;gap:10px;align-items:center}
@@ -195,12 +195,12 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .side .mt{font-size:17px;font-weight:700;padding:2px 14px 10px;letter-spacing:-.01em}
 .side .rule{height:1px;background:rgba(29,53,51,.08);margin:10px 14px}
 .topbar{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;z-index:9}
-.topbar .sw{width:240px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;min-width:0;height:44px;border-radius:14px}
+.topbar .sw{width:240px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;min-width:0;height:44px;border-radius:14px}
 .topbar a.sw:hover{background:rgba(29,53,51,.06)}
 .topbar .sw.on{background:var(--tsoft);color:var(--tink)}
 .topbar .mono{width:32px;height:32px;border-radius:10px;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .topbar .sw .rt{flex:1;display:flex;flex-direction:column;line-height:1.2;min-width:0}
-.topbar .sw b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .sw b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .sw small{font-size:12px;color:var(--tx3);white-space:nowrap}
 .topbar .crumbs{flex:1;display:flex;align-items:center;gap:6px;padding:0 16px;font-size:14px;color:var(--tx2);min-width:0;white-space:nowrap}
 .topbar .crumbs .cur{color:var(--tx);font-weight:600}
@@ -209,6 +209,26 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .topbar .crumbs .date{font-size:12.5px;color:var(--tx3);border-left:1px solid var(--hair);padding-left:10px;margin-left:4px}
 .topbar .av2{width:36px;height:36px;border-radius:50%;background:var(--tsoft);color:var(--tink);display:grid;place-items:center;font-size:13px;font-weight:700;margin-right:16px;flex:none}
 .topbar .av2.on{box-shadow:0 0 0 3px var(--tint)}
+.tb .topbar .lz{width:68px;flex:none}
+.tb .topbar .crumbs{padding:0 12px 0 0}
+.topbar .swc{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 6px 0 4px;border-radius:12px;margin-right:6px;flex:none;color:var(--tx2)}
+.topbar .swc.on{background:var(--tsoft);color:var(--tink)}
+.topbar .swc .mono{width:30px;height:30px}
+.rail{position:absolute;top:56px;left:0;bottom:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 14px;z-index:8}
+.rail .ri{position:relative;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--tx2)}
+.rail .ri.on{background:var(--tsoft);color:var(--tink)}
+.rail .ri .bd{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.rail .ri.on .bd{display:none}
+.rail .rule{width:32px;height:1px;background:rgba(29,53,51,.1);margin:4px 0}
+.tb .pchip{height:44px;border-radius:22px;padding:0 14px}
+.tb .psel,.tb .spill,.tb .obtn,.tb .act{height:44px}
+.tb .vseg span{height:36px}
+.tb .flag{height:44px}
+.tb .fpager .pp>*{min-width:44px;height:44px}
+.tb .fpager .sz b{height:44px;border-radius:22px}
+.tb .dtbl .tr{min-height:56px}
+.tb .pband .cap .go{display:inline-flex;align-items:center;min-height:44px}
+.ef .sh .more{display:inline-flex;align-items:center;min-height:44px}
 .pop{position:absolute;left:16px;bottom:76px;width:340px;background:var(--card);border-radius:20px;box-shadow:0 18px 50px rgba(29,53,51,.24),0 0 0 .5px var(--glassb);z-index:30;padding:14px;max-height:700px;overflow:hidden}
 .bar{height:8px;border-radius:4px;background:var(--tert);overflow:hidden;flex:1}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--teal)}
@@ -216,8 +236,8 @@ a.row:hover,a.tr:hover{background:var(--tert)}
 .note{border:1.5px dashed var(--hair);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--tx2)}
 .kbd{font-size:12px;color:var(--tx3)}
 .save{position:absolute;left:0;right:0;bottom:0;z-index:12;background:var(--glass);backdrop-filter:blur(22px) saturate(180%);border-top:.5px solid var(--glassb);padding:12px 16px 30px;display:flex;align-items:center;gap:12px}
-.tb .save{padding:14px 32px 30px}
-.dt .save{left:240px;right:12px;bottom:12px;border-radius:0 0 16px 16px;padding:14px 28px}
+.dt .save,.tb .save{left:240px;right:12px;bottom:12px;border-radius:0 0 16px 16px;padding:14px 28px}
+.tb .save{left:68px;padding:14px 24px}
 .save .rt{flex:1;display:flex;flex-direction:column;font-size:13px;color:var(--tx2)}
 .save .rt b{font-size:15px;color:var(--tx);font-weight:600}
 .pa{display:flex;gap:6px}
@@ -278,6 +298,12 @@ a.tile:hover{box-shadow:inset 0 0 0 1px var(--hair)}
 .act.neu .ti{background:var(--tx2);color:var(--bg)}
 .pband{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:16px}
 .dt .pband{background:var(--bg)}
+/* Desktop density (round 3): a shorter band so more rows clear the fold. */
+.dt .pband .bh{padding:6px 20px}
+.dt .pband .sec{padding:10px 20px 9px;gap:6px}
+.dt .pband .vl b{font-size:24px;line-height:28px}
+.dt .pband .ms{padding:6px 20px}
+.dtbl .th .srt{display:inline-flex;align-items:center;gap:4px;color:var(--tx)}
 .pband .bh{display:flex;align-items:center;gap:8px;padding:9px 20px;border-bottom:.5px solid var(--hair);font-size:13px;color:var(--tx2);flex-wrap:wrap}
 .pband .bh b{color:var(--tx);font-weight:600}
 .pband .ms{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:10px 20px;border-bottom:.5px solid var(--hair);align-items:end}
@@ -342,6 +368,17 @@ a.tile:hover{box-shadow:inset 0 0 0 1px var(--hair)}
 .dtbl .th+.tr,.dtbl .gh+.tr{border-top:0}
 .dt .dtbl .tr{min-height:48px}
 .dtbl .tr.sel{background:var(--tsoft)}
+.dtbl .tr.look{background:var(--tsoft);box-shadow:inset 3px 0 0 var(--tint)}
+.ql{top:56px;width:400px;border-left:1px solid var(--hair);box-shadow:-8px 0 24px rgba(29,53,51,.10)}
+.ql .phd{height:auto;padding:16px 20px;align-items:flex-start}
+.ql .phd .rt{display:flex;flex-direction:column;flex:1;line-height:1.3}
+.ql .phd .rt b{font-size:18px}
+.ql .phd .rt small{font-size:13px;color:var(--tx2)}
+.selbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border-radius:16px;background:var(--tx);color:#fff;font-size:14px;box-shadow:0 12px 32px rgba(10,20,18,.28)}
+.selbar b{margin-right:8px}
+.selbar .sb{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600}
+.tb .selbar .sb{height:44px}
+.selbar .sb.x{background:none;color:rgba(255,255,255,.75)}
 .dtbl .gh{display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;background:rgba(217,236,230,.45);font-size:13.5px;font-weight:600;border-top:1px solid var(--hair)}
 .dtbl .th+.gh{border-top:0}
 .dtbl .gh span{font-weight:500;color:var(--tx3)}
@@ -469,15 +506,17 @@ const L1 = {
   ],
   teacher: [
     ['today', 'Today', 'home'],
-    ['classes', 'Classes', 'board'],
+    ['classes', 'Classrooms', 'board'],
     ['students', 'Students', 'cap'],
   ],
   accountant: [
     ['today', 'Today', 'home'],
     ['payments', 'Payments', 'receipt'],
-    ['accounts', 'Accounts', 'coins'],
+    ['accounts', 'Student accounts', 'coins', 'Accounts'],
   ],
 }
+// A role's Level 1 places; nav.hide drops a module the role has no access to (the principal: Finance).
+const places = (nav) => L1[nav.persona || 'admin'].filter(([k]) => !(nav.hide || []).includes(k))
 const L2 = {
   academics: [
     ['overview', 'Overview', 'grid'],
@@ -489,7 +528,7 @@ const L2 = {
     ['overview', 'Overview', 'grid'],
     ['payments', 'Payments', 'receipt'],
     ['invoices', 'Invoices', 'file'],
-    ['accounts', 'Accounts', 'coins'],
+    ['accounts', 'Student accounts', 'coins', 'Accounts'],
   ],
   people: [
     ['overview', 'Overview', 'grid'],
@@ -512,7 +551,8 @@ function dock(nav) {
   }
   const tabs = (items, prefix) =>
     items
-      .map(([k, label, ic]) => {
+      .map(([k, full, ic, short]) => {
+        const label = short || full
         const key = prefix ? `${prefix}.${k}` : k
         const on = (prefix ? nav.place === k : (nav.module === k || (!nav.module && nav.place === k)))
         const bd = !on && B[key] ? `<span class="bd">${B[key]}</span>` : ''
@@ -523,7 +563,7 @@ function dock(nav) {
   if (inModule) {
     return `<div class="dock">${A(L.today, 'circ', icon('left', 24, 2.2), 'aria-label="Today"')}<div class="capsule">${tabs(L2[nav.module], nav.module)}</div></div>`
   }
-  return `<div class="dock"><div class="capsule">${tabs(L1[nav.persona || 'admin'])}</div>${A(L.account, `circ acct${nav.accountOn ? ' on' : ''}`, `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
+  return `<div class="dock"><div class="capsule">${tabs(places(nav))}</div>${A(L.account, `circ acct${nav.accountOn ? ' on' : ''}`, `<span class="me">${nav.initials || 'SP'}</span>`, 'aria-label="Your account"')}</div>`
 }
 
 // Module setup on desktop (D1): kept in the module, as the existing sidebar has it.
@@ -532,7 +572,10 @@ const SETUP = {
   finance: ['Configuration', [['Fee structures', 'file'], ['Discount rules', 'coins']]],
   people: ['Access', [['Users & access', 'shield'], ['Roles & permissions', 'key']]],
 }
-const PLACE_NAME = Object.fromEntries([...Object.values(L1).flat(), ...Object.entries(L2).flatMap(([m, xs]) => xs.map(([k, l]) => [`${m}.${k}`, l]))].map((x) => (x.length === 3 ? [x[0], x[1]] : x)))
+// The accountant has no Level 2 (Today replaces the Finance overview), so the
+// rest of Finance sits in one group under their places.
+const ALSO_FINANCE = ['Also in Finance', [['Invoices', 'file'], ['Agreements', 'copy'], ['Credit notes', 'receipt'], ['Fee structures', 'sliders']]]
+const PLACE_NAME = Object.fromEntries([...Object.values(L1).flat(), ...Object.entries(L2).flatMap(([m, xs]) => xs.map(([k, l]) => [`${m}.${k}`, l]))].map((x) => (x.length >= 3 ? [x[0], x[1]] : x)))
 
 // Desktop sidebar: the existing shell's two levels. Level 1 lists the role's
 // places (plus Calendar and Settings, kept as they are); inside a module it
@@ -555,22 +598,47 @@ function sidebar(nav) {
       L2[nav.module].map(([k, label, ic]) => it(`${nav.module}.${k}`, label, ic, nav.place === k)).join('') +
       `<div class="grp">${g}</div>` + items.map(([label, ic]) => it(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
   } else {
-    html = L1[persona].map(([k, label, ic]) => {
+    html = places(nav).map(([k, label, ic]) => {
       const on = persona === 'admin' ? (nav.module || 'today') === k && !nav.none : nav.place === k
       return it(k, label, ic, on)
     }).join('')
-    html += `<div class="rule"></div>${persona !== 'accountant' ? it(null, 'Calendar', 'cal', false, EXT) : ''}${it(null, 'Settings', 'sliders', false, EXT)}`
+    if (persona === 'accountant') html += `<div class="grp">${ALSO_FINANCE[0]}</div>` + ALSO_FINANCE[1].map(([label, ic]) => it(null, label, ic, false, L[`also.${label}`] || EXT)).join('')
+    html += `<div class="rule"></div>${persona !== 'accountant' ? it(null, 'Calendar', 'cal', false, L.calendar || EXT) : ''}${it(null, 'Settings', 'sliders', false, L.settings || EXT)}`
   }
   return `<nav class="side" aria-label="Places">${html}</nav>`
 }
 
+// Tablet rail (768 to 1023 px), as the existing shell: the same items as the
+// sidebar, icons only, 48 px targets; badges stay.
+function rail(nav) {
+  const L = nav.links || {}
+  const B = nav.badges || {}
+  const persona = nav.persona || 'admin'
+  const ri = (key, label, ic, on, to = L[key]) => A(to, on ? 'ri on' : 'ri', `${icon(ic, 22, on ? 2.3 : 1.9)}${B[key] && !on ? `<span class="bd">${B[key]}</span>` : ''}`, `aria-label="${label}" title="${label}"${on ? ' aria-current="page"' : ''}`)
+  const inModule = persona === 'admin' && nav.module && L2[nav.module]
+  let html
+  if (inModule) {
+    const [, items] = SETUP[nav.module]
+    html = ri(null, 'Today', 'left', false, L.today) + L2[nav.module].map(([k, label, ic]) => ri(`${nav.module}.${k}`, label, ic, nav.place === k)).join('') +
+      '<span class="rule"></span>' + items.map(([label, ic]) => ri(null, label, ic, nav.setup === label, L[`setup.${label}`] || EXT)).join('')
+  } else {
+    html = places(nav).map(([k, label, ic]) => ri(k, label, ic, persona === 'admin' ? (nav.module || 'today') === k && !nav.none : nav.place === k)).join('')
+    if (persona === 'accountant') html += '<span class="rule"></span>' + ALSO_FINANCE[1].map(([label, ic]) => ri(null, label, ic, false, L[`also.${label}`] || EXT)).join('')
+    html += `<span class="rule"></span>${persona !== 'accountant' ? ri(null, 'Calendar', 'cal', false, L.calendar || EXT) : ''}${ri(null, 'Settings', 'sliders', false, L.settings || EXT)}`
+  }
+  return `<nav class="rail" aria-label="Places">${html}</nav>`
+}
+
 // Desktop top bar, as the existing shell: the school (the switcher; for a
 // multi-school admin it opens /schools, P-6), the breadcrumb, the avatar menu.
-function topbar(nav) {
+function topbar(nav, compact = false) {
   const L = nav.links || {}
   const sc = nav.school || { name: 'Suryodaya Secondary', sub: nav.role || 'Principal', mono: 'SS' }
   const mono = sc.mono || sc.name.split(' ').map((w) => w[0]).slice(0, 2).join('')
-  const sw = A(sc.to || null, `sw${sc.on ? ' on' : ''}`, `<span class="mono">${mono}</span><span class="rt"><b>${sc.name}</b><small>${sc.sub}</small></span>${sc.to ? icon('down', 16, 2.2) : ''}`, sc.on ? 'aria-current="page"' : '')
+  // The switcher is a menu (search, the schools, "All schools" for an org admin); always a chevron.
+  const sw = compact
+    ? A(sc.to || null, `swc${sc.on ? ' on' : ''}`, `<span class="mono">${mono}</span>${icon('down', 14, 2.2)}`, `aria-label="School: ${sc.name}" aria-haspopup="menu"`)
+    : A(sc.to || null, `sw${sc.on ? ' on' : ''}`, `<span class="mono">${mono}</span><span class="rt"><b>${sc.name}</b><small>${sc.sub}</small></span>${icon('down', 16, 2.2)}`, 'aria-haspopup="menu"')
   let crumbs = nav.crumbs
   if (!crumbs) {
     const persona = nav.persona || 'admin'
@@ -582,6 +650,7 @@ function topbar(nav) {
   const mid = crumbs
     ? crumbs.map(([label, to], i) => (i === crumbs.length - 1 ? `<span class="cur">${label}</span>` : A(to || null, '', label))).join(sep)
     : `<span class="greet">Good morning, ${(nav.who || 'Sarita Pokharel').split(' ')[0]}</span><span class="date">Sunday 21 Mangsir 2083</span>`
+  if (compact) return `<header class="topbar"><span class="lz"></span><nav class="crumbs" aria-label="Breadcrumb">${sw}${mid}</nav>${A(L.account, `av2${nav.accountOpen ? ' on' : ''}`, nav.initials || 'SP', 'aria-label="Your account"')}</header>`
   return `<header class="topbar">${sw}<nav class="crumbs" aria-label="Breadcrumb">${mid}</nav>${A(L.account, `av2${nav.accountOpen ? ' on' : ''}`, nav.initials || 'SP', 'aria-label="Your account"')}</header>`
 }
 
@@ -590,8 +659,8 @@ function topbar(nav) {
 export function frame(dev, nav, body, overlay = '') {
   const real = SIZE || dev
   const { w, h } = DEVICES[real]
-  const top = dev === 'dt' ? topbar(nav) + sidebar(nav) : ''
-  return `<div class="ef lt fr ${dev}" data-dev="${real}" style="width:${w}px;height:${h}px">${top}<main class="sc"><div class="pg">${body}</div></main>${dev !== 'dt' ? dock(nav) : ''}${overlay}</div>`
+  const top = dev === 'dt' ? topbar(nav) + sidebar(nav) : dev === 'tb' ? topbar(nav, true) + rail(nav) : ''
+  return `<div class="ef lt fr ${dev}" data-dev="${real}" style="width:${w}px;height:${h}px">${top}<main class="sc"><div class="pg">${body}</div></main>${dev === 'ph' ? dock(nav) : ''}${overlay}</div>`
 }
 
 // Toolbar of the one list data view (phone spec §6.5).
@@ -608,6 +677,13 @@ export function table(cols, rows) {
     .join('')
   return `<div class="tbl">${th}${trs}</div>`
 }
+
+// Tablet and desktop share the existing shell; only the phone has the dock.
+export const wide = (dev) => dev !== 'ph'
+// Secondary header actions: shown on desktop, behind More on a tablet, left out on a phone (the dock holds the main action).
+export const secAct = (dev, html) => (dev === 'dt' ? html : dev === 'tb' ? moreAct() : '')
+// Header actions that don't fit a tablet go behind one "More" button.
+export const moreAct = () => A(EXT, 'act neu', `<span class="ti">${icon('more', 16, 2.4)}</span>More`, 'aria-haspopup="menu"')
 
 export const money = (n) => {
   const s = String(Math.round(n))
@@ -672,7 +748,8 @@ export function dtable(dev, cols, groups, { check = true, chev = true } = {}) {
   const keep = cols.map((c) => !(dev === 'tb' && c.tb === false))
   const cs = cols.filter((_, i) => keep[i])
   const tpl = [check ? '18px' : '', ...cs.map((c) => (dev === 'tb' && c.wt) || c.w || '1fr'), chev ? '16px' : ''].filter(Boolean).join(' ')
-  const head = `<div class="th" role="row" style="grid-template-columns:${tpl}">${check ? '<span class="cbx" aria-label="Select all shown"></span>' : ''}${cs.map((c) => `<span class="${c.r ? 'r' : ''}" role="columnheader">${c.label}</span>`).join('')}${chev ? '<span></span>' : ''}</div>`
+  // c.sort: 'asc' | 'desc' marks the sorted column (arrow + aria-sort); the Sort pill and the header stay in step.
+  const head = `<div class="th" role="row" style="grid-template-columns:${tpl}">${check ? '<span class="cbx" aria-label="Select all shown"></span>' : ''}${cs.map((c) => `<span class="${c.r ? 'r' : ''}" role="columnheader"${c.sort ? ` aria-sort="${c.sort === 'asc' ? 'ascending' : 'descending'}"` : ''}>${c.sort ? `<span class="srt">${c.label}${icon(c.sort === 'asc' ? 'up' : 'down', 12, 2.6)}</span>` : c.label}</span>`).join('')}${chev ? '<span></span>' : ''}</div>`
   let first = true
   const body = groups.map((g) => {
     const gh = g.label ? `<div class="gh" role="row">${g.label}${g.note ? ` <span>· ${g.note}</span>` : ''}</div>` : ''
@@ -680,7 +757,7 @@ export function dtable(dev, cols, groups, { check = true, chev = true } = {}) {
       const cells = r.cells.filter((_, i) => keep[i]).map((c, j) => `<span class="${cs[j].r ? 'r' : ''}" role="cell">${c}</span>`).join('')
       const attrs = `role="row" style="grid-template-columns:${tpl}"${first ? ' data-row="1"' : ''}`
       first = false
-      return A(r.to, `tr${r.sel ? ' sel' : ''}`, `${check ? `<span class="cbx${r.sel ? ' on' : ''}"></span>` : ''}${cells}${chev ? `<span class="chv">${icon('right', 16, 2)}</span>` : ''}`, attrs)
+      return A(r.to, `tr${r.sel ? ' sel' : ''}${r.look ? ' look' : ''}`, `${check ? `<span class="cbx${r.sel ? ' on' : ''}"></span>` : ''}${cells}${chev ? `<span class="chv">${icon('right', 16, 2)}</span>` : ''}`, attrs)
     }).join('')
     return gh + rows
   }).join('')

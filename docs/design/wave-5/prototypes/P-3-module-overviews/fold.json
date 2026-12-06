@@ -14,9 +14,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {
@@ -31,7 +31,7 @@
  },
  {
   "id": "finance",
-  "title": "2 · Finance",
+  "title": "2 · Finance (organization admin)",
   "fold": [
    {
     "dev": "ph",
@@ -44,9 +44,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 152,
+    "firstRow": 180,
     "aboveFold": true
    },
    {
@@ -74,9 +74,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 72,
     "titleVisible": true,
-    "firstRow": 90,
+    "firstRow": 118,
     "aboveFold": true
    },
    {
@@ -104,9 +104,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 74,
+    "title": 104,
     "titleVisible": true,
-    "firstRow": 578,
+    "firstRow": 730,
     "aboveFold": true
    },
    {
@@ -114,7 +114,7 @@
     "h": 800,
     "title": 104,
     "titleVisible": true,
-    "firstRow": 585,
+    "firstRow": 561,
     "aboveFold": true
    }
   ]
@@ -134,9 +134,9 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 74,
+    "title": 104,
     "titleVisible": true,
-    "firstRow": 476,
+    "firstRow": 527,
     "aboveFold": true
    },
    {
@@ -144,7 +144,7 @@
     "h": 800,
     "title": 104,
     "titleVisible": true,
-    "firstRow": 513,
+    "firstRow": 489,
     "aboveFold": true
    }
   ]

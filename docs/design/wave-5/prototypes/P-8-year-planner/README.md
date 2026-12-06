@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft for owner review (round 2: existing desktop list pages kept). Nothing is built from it until the owner approves. |
+| **Status** | Round 3, for owner review. It follows two independent reviews ([`review-round-3.md`](../../review-round-3.md)). Nothing is built from it until the owner approves it. |
 | **Canvas** | [P-8 · New-year planner with writes (wave 5)](https://claude.ai/artifact/PTAKqzDbTY9Luc6M2dzTbX) (private Design canvas; press Play on “Start here”) |
 | **Clickable HTML** | [`index.html`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [`boards/`](boards/): one PNG per screen with the three frames side by side |
 | **Issue** | #780 (final spike analysis: decisions D1–D5, Q1–Q9, owed/accounts/tablet) |
 
-P-8 · New-year planner with writes One planner for the school year: terms, holidays and breaks, the school week, periods and bells, and the year’s status (Setting up → Open → Closing → Closed). It replaces the old planner (`/settings/school/year`, 5.1k LOC) and keeps the routes `/academics/setup/year` and `/academics/setup/periods`. Gates sprint S4 (live by 2027-03-15; 1 Baishakh 2084 = 14 Apr 2027). **Click through:** School year 2083 → Start 2084 → the 2084 planner → any term, holiday, the school week or Periods and bells → a period → Open 2084. Every write the old planner has is here: create the year (with the PABSON terms and Nepal’s public holidays), add/edit/delete a term and its exam week, add/edit/delete a holiday or break (or add the public holidays), change the school week, add/edit/delete periods and bell sets, open the year (which closes 2083). **Answers:** D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet = the phone widened (dock, sheets), desktop = the same page with the sidebar and a side panel · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.
+P-8 · New-year planner with writes One planner for the school year: terms, holidays and breaks, the school week, periods and bells, and the year’s status (Setting up → Open → Closing → Closed). It replaces the old planner (`/settings/school/year`, 5.1k LOC) and keeps the routes `/academics/setup/year` and `/academics/setup/periods`. Gates sprint S4 (live by 2027-03-15; 1 Baishakh 2084 = 14 Apr 2027). **Click through:** School year 2083 → Start 2084 → the 2084 planner → any term, holiday, the school week or Periods and bells → a period → Open 2084. Every write the old planner has is here: create the year (with the PABSON terms and Nepal’s public holidays), add/edit/delete a term and its exam week, add/edit/delete a holiday or break (or add the public holidays), change the school week, add/edit/delete periods and bell sets, open the year (which closes 2083). **Answers:** D2 (writes move, old planner deleted) · the page title is visible on every width · first data row above the fold at 1280×800 and 820×1180 · tablet and desktop = the existing shell (icon rail or sidebar) with side panels; phone = dock and sheets · one figure per fact (school days come from one ledger, shown once in the summary line) · BS dates first, AD as a hint. Sample school, names and dates are invented; BS month lengths are illustrative.
 
 ## Screens and the fold check
 
@@ -16,27 +16,37 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 
 | Screen | Phone 375×812 | Tablet 820×1180 | Desktop 1280×800 |
 | --- | --- | --- | --- |
-| [1 · School year 2083 (open) · start the next year](boards/y83.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 270 |
-| [2 · Start 2084](boards/new.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 270 |
-| [3 · School year 2084 (setting up)](boards/y84.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
-| [4 · Edit a term and its exam week](boards/term.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
-| [5 · Add a holiday or break](boards/holiday.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
-| [6 · School week](boards/week.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
-| [7 · Periods and bells](boards/periods.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 357 |
-| [8 · Edit a period](boards/period.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 357 |
-| [9 · Open 2084](boards/open.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
+| [1 · School year 2083 (open) · start the next year](boards/y83.png) | title ✓ · row y 180 | title ✓ · row y 234 | title ✓ · row y 226 |
+| [2 · Start 2084](boards/new.png) | title ✓ · row y 180 | title ✓ · row y 234 | title ✓ · row y 226 |
+| [3 · School year 2084 (setting up)](boards/y84.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
+| [4 · Edit a term and its exam week](boards/term.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
+| [5 · Edit a holiday or break](boards/holiday.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
+| [6 · School week](boards/week.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
+| [7 · Periods and bells](boards/periods.png) | title ✓ · row y 206 | title ✓ · row y 584 | title ✓ · row y 313 |
+| [8 · Edit a period](boards/period.png) | title ✓ · row y 206 | title ✓ · row y 584 | title ✓ · row y 313 |
+| [9 · Open 2084](boards/open.png) | title ✓ · row y 226 | title ✓ · row y 248 | title ✓ · row y 164 |
 
 ## What each screen answers
 
 - **1 · School year 2083 (open) · start the next year.** **Today: 21 Mangsir 2083.** The open year, read-only dates, the Today line. One row offers the next step: “2084 isn’t set up yet · Start 2084”. No “Open in the old planner” button any more (D2).
 - **2 · Start 2084.** One dialog creates the year: dates prefilled from the BS calendar (1 Baishakh to 30 Chaitra 2084), starting with the PABSON four terms and Nepal’s public holidays. The year stays “Setting up”; 2083 is untouched. **Write:** create year + terms + holidays.
-- **3 · School year 2084 (setting up).** **The planner.** Title, status and one summary line (school days, terms, days closed), then the 12-month timeline (terms as bands, exam weeks, closures, school days per month). Everything on it is a link to its editor. “Before 2084 opens” lists the four parts with ticks. Primary action: Open 2084 (header button on desktop, dock pill on phone and tablet).
-- **4 · Edit a term and its exam week.** Side panel on desktop (the planner stays visible); a sheet on tablet and phone. BS dates with the AD day as a hint; the school-day count updates live. **Writes:** add, edit, delete a term; set its exam week.
-- **5 · Add a holiday or break.** Kind (Public holiday, Break, School holiday, Staff day), BS dates, and who it closes for. The public holidays for 2084 can be added in one tap. **Writes:** add, edit, delete a closure; add the public holidays. Open question on #780: “Some grades” needs grade-scoped closures on the server.
+- **3 · School year 2084 (setting up).** **The planner.** Title, status and one summary line (school days, terms, days closed), then the 12-month timeline (terms as bands, exam weeks, closures, school days per month). Everything on it is a link to its editor. “Before 2084 opens” lists the four parts with ticks. Primary action: Open 2084 (header button on tablet and desktop, dock pill on phone), turned off until 1 Baishakh 2084.
+- **4 · Edit a term and its exam week.** Side panel on tablet and desktop (the planner stays visible); a sheet on the phone, with Delete at its foot. BS dates with the AD day as a hint; the school-day count updates live. **Writes:** add, edit, delete a term; set its exam week.
+- **5 · Edit a holiday or break.** Editing the Dashain break: kind, From and To in BS with the AD day as a hint (2 Kartik 2084 = Tue 19 Oct 2027), and who it closes for. The help line says where the 15 closed days fall. “Add Nepal’s public holidays” sits in the list header, not in this panel. **Writes:** add, edit, delete a closure; add the public holidays. Open question on #780: “Some grades” needs grade-scoped closures on the server.
 - **6 · School week.** Sun to Fri, Saturday off. Locked while a year is open, so it is set here before 2084 opens. **Write:** school week.
 - **7 · Periods and bells.** One concept, not two (#752 ONB-2): bell sets, each a day of periods and breaks. The day bar shows the set at a glance; the table edits it. **Writes:** add, edit, delete a bell set and its periods.
-- **8 · Edit a period.** Name, start and end (length shown), kind, and the set it belongs to. Overlaps inside a set are refused on save.
-- **9 · Open 2084.** Says exactly what opening does (from today’s activate rules): 2084 becomes the open year, 2083 closes and can’t reopen, the year’s dates lock. Recommends 1 Baishakh. **Write:** year status. Open question on #780: should the server open the year by itself on 1 Baishakh?
+- **8 · Edit a period.** Name, start and end (length shown), kind, and the set it belongs to. Overlaps inside a set are refused on save. The three bell sets are Primary, Upper and Friday (the short day), the same three the checklist and the Academics overview count.
+- **9 · Open 2084.** Drawn as on 1 Baishakh 2084: before that day Open 2084 is turned off (“Opens from 1 Baishakh 2084”). The dialog says what opening does (today’s activate rules): 2084 becomes the open year, 2083 closes and can’t reopen, the start and end dates and the school week lock. Typing OPEN 2084 confirms. **Write:** year status. Open question on #780: should the server open the year by itself on 1 Baishakh?
+## Data sources
+
+Where each figure comes from in the live app. **Derivable** means the page computes it on the device from reads the app already makes.
+
+| Figure | Source today | Status |
+| --- | --- | --- |
+| Years, terms, closures | `usePlannerData`: academic years, grading periods, school calendar | Exists |
+| Bell sets and periods | `useBellSchedules`, `useClassPeriods` | Exists |
+| Year readiness (4 of 4 ready) | `yearStatus` / `yearFigures` (`plan.ts`), `useYearSetup` | Derivable; there is no single readiness flag |
+| Open 2084 from 1 Baishakh | Year create and activate writes | Exists; a scheduled open is a backend ask |
 
 ## Calls the docs don't cover (asked on #780)
 

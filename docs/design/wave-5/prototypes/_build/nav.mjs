@@ -1,7 +1,7 @@
 // P-4 screens: the places and pushed screens that show the navigation grammar,
 // and the account sheet / popover (Settings = You + organization-wide admin, D1).
-import { A, EXT, act, av, cc, dtable, fpager, frame, header, icon, list, listHead, lkey, money, nm, pillbar, presets, psel, pulse, row, spill, toolbar, vseg } from './kit.mjs'
-import { F, STAFF, navFor, today } from './shared.mjs'
+import { A, EXT, act, av, cc, dtable, fpager, frame, header, icon, list, listHead, lkey, money, nm, pillbar, presets, psel, pulse, row, secAct, spill, toolbar, vseg, wide } from './kit.mjs'
+import { F, STAFF, TEACHER_DAY, navFor, today } from './shared.mjs'
 
 const sec = (title, body, small = '') => `<section><h2 class="sh" style="flex-wrap:wrap;row-gap:0"><span style="white-space:nowrap">${title}</span>${small ? `<small style="white-space:nowrap">${small}</small>` : ''}</h2>${body}</section>`
 
@@ -25,7 +25,7 @@ function classes() {
   let k = 0
   return CLASSES.map(([c, n, p], i) => ({ c, n, p, grade: c.startsWith('Nursery') || c.startsWith('LKG') || c.startsWith('UKG') ? c.split(' ')[0] : `Grade ${c.split(' ')[0]}`, ct: KNOWN_CT[c] || pool[k++ % pool.length], room: i < 6 ? `Room ${i + 1}` : `Room ${i + 3}`, marks: MARKS_IN(i) }))
 }
-const todayPill = (x) => (x.p === null ? '<span class="pill warn">Not taken</span>' : `<span class="pill ok">${x.p} of ${x.n} present</span>`)
+const todayPill = (x) => (x.p === null ? '<span class="pill warn">Not marked</span>' : `<span class="pill ok">${x.p} of ${x.n} present</span>`)
 
 export function classesList(dev, to) {
   const C = classes()
@@ -34,11 +34,11 @@ export function classesList(dev, to) {
     const sum = `<div class="sum"><b>${F.classes} classrooms</b><span>· ${F.classesMarked} marked today · ${F.classes - F.classesMarked} not yet</span></div>`
     const tb = toolbar({ placeholder: 'Search classrooms', filterTo: EXT })
     const nm1 = C.filter((x) => x.p === null), m1 = C.filter((x) => x.p !== null)
-    const r1 = nm1.map((x, i) => ({ to: to('classroom'), title: x.c, sub: `${x.ct} · ${x.n} students`, pill: ['warn', 'Not taken'], first: i === 0 }))
+    const r1 = nm1.map((x, i) => ({ to: to('classroom'), title: x.c, sub: `${x.ct} · ${x.n} students`, pill: ['warn', 'Not marked'], first: i === 0 }))
     const r2 = m1.map((x) => ({ to: to('classroom'), title: x.c, sub: `${x.ct} · ${x.n} students`, pill: ['ok', `${x.p} present`] }))
     return frame(dev, nav, `${header({ title: 'Classrooms' })}${sum}${tb}${sec('Not marked yet', list(r1), `${nm1.length} classrooms`)}${sec('Marked today', list(r2), `${m1.length} classrooms`)}`)
   }
-  const head = listHead({ title: 'Classrooms', desc: `· ${F.classes} classrooms · Sunday 21 Mangsir`, actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Timetable', 'cal') : ''}${act(EXT, 'Add classroom', 'plus', 'pri')}` })
+  const head = listHead({ title: 'Classrooms', desc: `· ${F.classes} classrooms · Sunday 21 Mangsir`, actions: `${secAct(dev, act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Timetable', 'cal'))}${act(EXT, 'Add classroom', 'plus', 'pri')}` })
   const band = pulse({
     head: '<span>Year <b>2083/84</b></span><span>· Second term</span>',
     sections: [
@@ -50,7 +50,7 @@ export function classesList(dev, to) {
   const tb = pillbar(`${spill('Search classrooms or teachers')}${psel({ label: 'Teacher', value: 'Any' })}${psel({ label: 'Status', value: 'Active' })}`, `${psel({ label: 'Sort', value: 'Grade' })}${vseg([['By classroom', true], ['List', false]])}`)
   const gc = [...new Set(C.map((x) => x.grade))].map((g) => [g, C.filter((x) => x.grade === g).length, false])
   const chips = presets([['All', F.classes, true], ...gc], { showing: `Showing all ${F.classes} classrooms` })
-  const key = lkey(['<b>TODAY</b>', '<span class="pill ok">Marked: present of enrolled</span>', '<span class="pill warn">Not taken</span>', '<b style="margin-left:8px">MARKS</b>', '<i class="sw2" style="background:var(--violet)"></i>subjects with marks in, of 7'])
+  const key = lkey(['<b>TODAY</b>', '<span class="pill ok">Marked: present of enrolled</span>', '<span class="pill warn">Not marked</span>', '<b style="margin-left:8px">MARKS</b>', '<i class="sw2" style="background:var(--violet)"></i>subjects with marks in, of 7'])
   const cols = [{ label: 'Classroom', w: 'minmax(0,1fr)' }, { label: 'Class teacher', w: 'minmax(0,1.4fr)' }, { label: 'Students', w: '80px', r: true }, { label: 'Today', w: 'minmax(0,1.1fr)' }, { label: 'Marks', w: 'minmax(0,1fr)', tb: false }]
   const groups = [...new Set(C.map((x) => x.grade))].map((g) => {
     const rs = C.filter((x) => x.grade === g)
@@ -65,10 +65,10 @@ export function classesList(dev, to) {
 export function classroom(dev, to) {
   const faces = ['Aarav Shrestha', 'Anisha Gurung', 'Bina Rai', 'Chiran Thapa', 'Dikshya KC']
   const stack = `<div style="display:flex;align-items:center;gap:10px;margin:2px 0 4px"><span style="display:flex">${faces.map((n, i) => `<span class="av" style="width:32px;height:32px;font-size:12px;box-shadow:0 0 0 2px var(--bg);margin-left:${i ? -4 : 0}px">${n.split(' ').map((p) => p[0]).join('')}</span>`).join('')}<span class="av" style="width:32px;height:32px;font-size:12px;box-shadow:0 0 0 2px var(--bg);margin-left:-4px">+10</span></span><span class="t-2">15 students</span></div>`
-  const actions = dev === 'dt' ? `<span style="display:flex;gap:10px">${A(to('marks'), 'btn sec', `${icon('pencil', 18, 2.2)}Enter marks`)}${A(to('rollcall'), 'btn pri', `${icon('clip', 18, 2.2)}Take attendance`)}</span>` : ''
+  const actions = wide(dev) ? `<span style="display:flex;gap:10px">${A(to('marks'), 'btn sec', `${icon('pencil', 18, 2.2)}Enter marks`)}${A(to('rollcall'), 'btn pri', `${icon('clip', 18, 2.2)}Take attendance`)}</span>` : ''
   const head = header({ title: 'Class 7 B', sub: 'Grade 7 · class teacher Nirmala Subedi', back: 'Classrooms', backTo: to('classes'), actions })
   const g1 = sec('Today', list([
-    { lead: cc('teal', 'clip'), title: 'Attendance', sub: 'Not taken yet', pill: ['warn', 'Not taken'], to: to('rollcall'), first: true },
+    { lead: cc('teal', 'clip'), title: 'Attendance', sub: 'Roll call not taken yet · your class', pill: ['warn', 'Not marked'], to: to('rollcall'), first: true },
     { lead: cc('blue', 'clock'), title: 'Science period', sub: '10:45 to 11:30 · Room 12', to: to('timetable') },
     { lead: cc('violet', 'book'), title: 'Topic', sub: 'Light: shadows and reflection', to: to('topic') },
   ]))
@@ -83,7 +83,7 @@ export function classroom(dev, to) {
     { lead: cc('red', 'alert'), title: 'Absent 3 days or more', val: '1 student', to: to('students') },
   ]))
   const body = `${head}${stack}${dev === 'ph' ? g1 + g2 + g3 : `<div class="cols">${`<div>${g1}${g3}</div>`}<div>${g2}</div></div>`}`
-  const pushed = dev === 'dt' ? {} : { pushed: { backTo: to('classes'), action: ['clip', 'Take attendance', to('rollcall')], second: ['pencil', to('marks')] } }
+  const pushed = wide(dev) ? {} : { pushed: { backTo: to('classes'), action: ['clip', 'Take attendance', to('rollcall')], second: ['pencil', to('marks')] } }
   return frame(dev, navFor('principal', to, { module: 'academics', place: 'classes', crumbs: [['Today', to('today-principal')], ['Academics', to('academics')], ['Classrooms', to('classes')], ['Class 7 B']], ...pushed }), body)
 }
 
@@ -106,7 +106,7 @@ function groupsHtml(to, compact) {
   const setup = `${gh('Set up in their module')}<div class="gl" style="background:var(--tert)">${[
     row({ lead: cc('teal', 'cal', compact ? 14 : 16), title: 'School year, periods, grades', val: 'Academics', to: to('academics') }),
     row({ lead: cc('gold', 'coins', compact ? 14 : 16), title: 'Fees and discounts', val: 'Finance', to: to('finance') }),
-    row({ lead: cc('violet', 'shield', compact ? 14 : 16), title: 'Users and access', val: 'People', to: to('people') }),
+    row({ lead: cc('violet', 'shield', compact ? 14 : 16), title: 'Users & access', val: 'People', to: to('people') }),
   ].map((h) => h.replace('class="row"', `class="row" style="min-height:${compact ? 40 : 52}px;padding:${compact ? '4px 12px' : '8px 14px'}"`)).join('')}</div>`
   return rows + setup
 }
@@ -114,8 +114,8 @@ function groupsHtml(to, compact) {
 export function account(dev, to, { schoolRow = '', navExtra = {} } = {}) {
   const me = `<div style="display:flex;align-items:center;gap:12px"><span class="me" style="width:44px;height:44px;border-radius:50%;background:var(--tsoft);color:var(--tink);display:grid;place-items:center;font-weight:700">RB</span><span style="display:flex;flex-direction:column;line-height:1.3"><b style="font-size:17px">Rajan Bista</b><small class="t-2" style="font-size:13px">Organization admin · Suryodaya Secondary School</small></span></div>`
   const signout = `<div class="gl" style="background:var(--tert);margin-top:14px">${A(to('signout'), 'row', `<span class="rt"><b style="color:var(--bad-fg)">Sign out</b></span>`, 'style="min-height:44px;justify-content:center"')}</div>`
-  if (dev === 'dt') {
-    const pop = `<div class="pop" role="dialog" aria-label="Your account" style="left:auto;right:12px;top:60px;bottom:auto;width:360px;max-height:728px;overflow:auto">${me}${schoolRow}${groupsHtml(to, true)}${signout}</div>`
+  if (wide(dev)) {
+    const pop = `<div class="pop" role="dialog" aria-label="Your account" style="left:auto;right:12px;top:60px;bottom:auto;width:360px;max-height:calc(100% - 76px);display:flex;flex-direction:column;overflow:hidden"><div style="flex:1;min-height:0;overflow:auto">${me}${schoolRow}${groupsHtml(to, true)}</div>${signout.replace('margin-top:14px', 'margin-top:10px;flex:none')}</div>`
     return today(dev, 'admin', to, '', pop, { ...navExtra, accountOpen: true })
   }
   const sheet = `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Your account" style="max-height:90%"><div class="grab"></div><div class="shd"><span class="l"></span><span class="t">Account</span>${A(to('today-admin'), 'r', 'Done')}</div><div class="body">${me}${schoolRow}${groupsHtml(to, false)}${signout}</div></div>`
@@ -126,58 +126,61 @@ export function account(dev, to, { schoolRow = '', navExtra = {} } = {}) {
 
 export function teacherClasses(dev, to) {
   const t = (time) => `<span class="val" style="width:52px;font-weight:600;color:var(--tx)">${time}</span>`
-  const todayRows = [
-    { lead: t('9:45'), title: 'Class 8 B · Science', sub: 'Room 12 · 6 marks left', pill: ['ok', 'Taken'], to: to('classroom'), first: true },
-    { lead: t('10:45'), title: 'Class 7 B · Science', sub: 'Room 12 · you are class teacher', pill: ['warn', 'Not taken'], to: to('classroom') },
-    { lead: t('12:15'), title: 'Class 9 A · Science', sub: 'Lab 2', to: to('classroom') },
-    { lead: t('2:10'), title: 'Class 10 A · Science', sub: 'Lab 2', to: to('classroom') },
-    { lead: t('3:00'), title: 'Class 8 A · Science', sub: 'Room 12', to: to('classroom') },
-  ]
+  // Same day as Today's list (Upper bells, P-8); 8 B shows its marks still to enter.
+  const todayRows = TEACHER_DAY.map((r, i) => ({ ...r, sub: i === 0 ? `${r.sub} · 6 marks left` : r.sub, to: r.title === 'Free period' ? null : to('classroom'), first: i === 0 }))
   const week = [
-    { lead: '<span class="val" style="width:52px;font-weight:600;color:var(--tx)">Mon</span>', title: '5 classes', sub: '8 B, 7 B, 9 A, 10 A, 8 A', to: to('timetable') },
-    { lead: '<span class="val" style="width:52px;font-weight:600;color:var(--tx)">Tue</span>', title: '4 classes', sub: '7 B, 9 A, 10 A, 8 A · unit test in 9 A', to: to('timetable') },
-    { lead: '<span class="val" style="width:52px;font-weight:600;color:var(--tx)">Wed</span>', title: '5 classes', sub: '8 B, 7 B, 9 A, 10 A, 8 A', to: to('timetable') },
+    { lead: t('Mon'), title: '5 classes', sub: '8 B, 7 B, 9 A, 10 A, 8 A', to: to('timetable') },
+    { lead: t('Tue'), title: '4 classes', sub: '7 B, 9 A, 10 A, 8 A · unit test in 9 A', to: to('timetable') },
+    { lead: t('Wed'), title: '5 classes', sub: '8 B, 7 B, 9 A, 10 A, 8 A', to: to('timetable') },
+    { lead: t('Thu'), title: '5 classes', sub: '8 B, 7 B, 9 A, 10 A, 8 A', to: to('timetable') },
+    { lead: t('Fri'), title: '3 classes', sub: 'Short day, 10:00 to 1:15 · 7 B, 9 A, 8 A', to: to('timetable') },
   ]
   const a = sec('Today', list(todayRows.map((r) => ({ ...r, chev: dev !== 'ph' }))), 'Sunday 21 Mangsir')
   const b = sec('Rest of the week', list(week.map((r) => ({ ...r, chev: dev !== 'ph' }))))
-  return frame(dev, navFor('teacher', to, { place: 'classes' }), `${header({ title: 'Classes' })}${dev === 'ph' ? a + b : `<div class="cols w"><div>${a}</div><div>${b}</div></div>`}`)
+  return frame(dev, navFor('teacher', to, { place: 'classes' }), `${header({ title: 'Classrooms' })}${dev === 'ph' ? a + b : `<div class="cols w"><div>${a}</div><div>${b}</div></div>`}`)
 }
 
 // ---- Accountant: Student accounts (Level 1 place; "New: accounts") ------------
 // Accounts of enrolled students: 598 (L-4). Owed NPR 1.85 crore = not due 1.52
-// crore + overdue 32.6 lakh on 46 accounts (L-1).
+// crore + late 32.6 lakh on 46 accounts (L-1).
 
 const ACCOUNTS = [
-  ['Manish Basnet', '9 A', 'Rajendra Basnet', 31500, 31500, 92], ['Hari Neupane', '8 A', 'Kalpana Neupane', 22400, 22400, 61], ['Anisha Gurung', '7 B', 'Dil Bahadur Gurung', 26200, 18200, 47],
+  ['Manish Basnet', '9 A', 'Rajendra Basnet', 31500, 31500, 92], ['Hari Neupane', '8 A', 'Kalpana Neupane', 22400, 22400, 61], ['Anisha Gurung', '7 B', 'Dil Bahadur Gurung', 26200, 18200, 36],
   ['Suraj Gurung', '5 B', 'Kiran Gurung', 15200, 15200, 41], ['Yubraj Ghimire', '6 A', 'Sabitra Ghimire', 14800, 14800, 38], ['Jeevan Lama', '10 A', 'Pasang Lama', 20000, 12000, 33],
   ['Nischal KC', '10 A', 'Sanjay KC', 12000, 12000, 33], ['Deepa Rai', '2 B', 'Man Kumari Rai', 9600, 9600, 31], ['Rohit Shakya', '4 B', 'Bijaya Shakya', 14400, 6400, 31],
   ['Aarav Shrestha', '7 B', 'Sunil Shrestha', 24000, 0, 0], ['Bibek Thapa', '9 B', 'Ganga Thapa', 26500, 0, 0], ['Chandra Magar', '4 A', 'Tek Bahadur Magar', 16200, 0, 0],
 ]
 
+// The live page (finance accounts-list): band Owed now (ages) / Most late / To do;
+// chips Owes · Late · Previous dues · On an agreement · Nothing owed · All;
+// columns Child, Owed, How late, Previous dues, Paid this year, Last payment.
+const LAST = (i) => `${(i * 3) % 20 + 1} ${i % 2 ? 'Kartik' : 'Ashwin'}`
+const PREV = { 'Hari Neupane': 8400, 'Suraj Gurung': 3200 }
 export function accountsList(dev, to) {
   const nav = navFor('accountant', to, { place: 'accounts' })
   if (dev === 'ph') {
-    const sum = `<div class="sum"><b>${F.enrolled} accounts of enrolled students</b><span>· ${F.overdueAcc} overdue, NPR ${F.overdue}</span></div>`
-    const tb = toolbar({ placeholder: 'Search accounts', filterTo: to('accounts-filter') })
-    const body = list(ACCOUNTS.map((a, i) => ({ to: to('account-detail'), lead: av(a[0]), title: a[0], sub: `Grade ${a[1]} · ${a[4] ? `${a[5]} days · owes ${money(a[3]).slice(4)}` : 'not due yet'}`, amt: a[4] ? money(a[4]) : money(a[3]), amtCls: a[4] ? 't-bad' : '', first: i === 0 }))) + `<div class="more-btn">25 of ${F.enrolled} · Show 25 more</div>`
-    return frame(dev, nav, `${header({ title: 'Accounts' })}${sum}${tb}${body}`)
+    const sum = `<div class="sum"><b>NPR ${F.owed} owed by ${F.owes} students</b><span>· ${F.overdueAcc} late</span></div>`
+    const tb = toolbar({ placeholder: 'Search a child', filterTo: to('accounts-filter') })
+    const body = list(ACCOUNTS.map((a, i) => ({ to: to('account-detail'), lead: av(a[0]), title: a[0], sub: `Grade ${a[1]} · ${a[4] ? `${a[5]} days late` : 'not due yet'}`, amt: `<span style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.25"><b>Owes ${money(a[3]).slice(4)}</b>${a[4] ? `<small class="t-bad" style="font-weight:600">${money(a[4]).slice(4)} late</small>` : ''}</span>`, first: i === 0 }))) + `<div class="more-btn">25 of ${F.owes} · Show 25 more</div>`
+    return frame(dev, nav, `${header({ title: 'Student accounts' })}${sum}${tb}${body}`)
   }
-  const head = listHead({ title: 'Student accounts', desc: `· ${F.enrolled} enrolled students · Sunday 21 Mangsir`, actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Send reminders', 'bell') : ''}${act(to('take'), 'Take a payment', 'plus', 'pri')}` })
-  const grades = [['Pre-primary', '21.2 lakh', 11], ['Grades 1–5', '68.4 lakh', 37], ['Grades 6–8', '49.9 lakh', 27], ['Grades 9–10', '45.5 lakh', 25]]
+  const head = listHead({ title: 'Student accounts', desc: `· every child’s account · today, 21 Mangsir`, actions: `${secAct(dev, act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Send reminders', 'bell'))}${act(to('take'), 'Take a payment', 'plus', 'pri')}` })
+  const grades = [['Grade 9', '8.2 lakh', 82], ['Grade 10', '7.4 lakh', 74], ['Grade 8', '5.1 lakh', 51], ['Grade 6', '3.9 lakh', 39]]
   const band = pulse({
-    head: '<span>Year <b>2083/84</b></span><span>· open invoices plus previous dues</span>',
+    head: '<span>Student accounts at a glance</span><span>· Year <b>2083/84</b></span>',
     sections: [
-      { tone: 'red', label: 'Owed', value: `NPR ${F.owed}`, unit: '341 of 598 accounts', bar: [[152, 'blue'], [20.4, 'orange'], [12.2, 'red']], barLabel: 'Not due, overdue up to 60 days, over 60 days', caption: `Not due ${F.notDue} · Overdue ${F.overdue} · ${F.overdueAcc} accounts`, go: ['Ageing report', EXT] },
-      { tone: 'blue', label: 'Owed by grade', value: undefined, caption: undefined, flags: undefined, extra: true, grades },
-      { tone: 'orange', label: 'To do', flags: [{ tone: 'red', count: F.overdueAcc, label: 'Overdue' }, { tone: 'violet', count: 18, label: 'Previous dues' }, { tone: 'gold', count: 7, label: 'No guardian phone' }], caption: 'Pick one to see those accounts' },
+      { tone: 'red', label: 'Owed now', value: `NPR ${F.owed}`, unit: `by ${F.owes} of ${F.enrolled} children`, bar: [[152, 'blue'], [12.0, 'gold'], [8.4, 'orange'], [12.2, 'red']], barLabel: `Not due ${F.notDue}, late ${F.overdue}`, caption: `Not due ${F.notDue} · 1–30 days ${F.late1} · 31–60 ${F.late31} · 60+ ${F.late60}. Previous dues ${F.prevDues} kept apart.`, go: ['Ageing report', EXT] },
+      { tone: 'blue', label: 'Most late', value: undefined, caption: undefined, flags: undefined, extra: true, grades },
+      { tone: 'orange', label: 'To do', flags: [{ tone: 'red', count: F.over60Acc, label: '60+ days late' }, { tone: 'violet', count: F.billedTwice, label: 'children billed twice' }, { tone: 'gold', count: F.neverPaid, label: 'owe and never paid' }], caption: 'Pick one to show those children' },
     ],
-  }).replace('<span class="lb"><i style="background:var(--blue)"></i>Owed by grade</span>', `<span class="lb"><i style="background:var(--blue)"></i>Owed by grade</span>${grades.map(([g, v, pct]) => `<span style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2)"><span>${g}</span><span class="bar" style="height:6px"><i style="width:${pct * 2.6}%;background:var(--blue)"></i></span><b style="text-align:right;color:var(--tx);font-weight:600">${v}</b></span>`).join('')}`)
-  const tb = pillbar(`${spill('Search by student, guardian or phone')}${psel({ label: 'Grade', value: 'All' })}`, `${psel({ label: 'Sort', value: 'Most overdue' })}${vseg([['Accounts', true], ['By family', false]])}`)
-  const chips = presets([['All', F.enrolled, false], ['Owes', 341, true], ['Late', F.overdueAcc, false], ['Previous dues', 18, false], ['Paid up', 257, false]], { showing: 'Showing accounts that owe · 341', note: 'enrolled students only' })
-  const key = lkey(['<b>OWED</b>', '<i class="sw2" style="background:var(--blue)"></i>not due', '<i class="sw2" style="background:var(--orange)"></i>overdue up to 60 days', '<i class="sw2" style="background:var(--red)"></i>over 60 days'])
-  const extra = Array.from({ length: 13 }, (_, i) => [`${['Grishma', 'Milan', 'Sneha', 'Ishan', 'Kripa', 'Sudip', 'Elina', 'Rohan', 'Barsha', 'Niraj', 'Asmita', 'Pratik', 'Riya'][i]} ${['Koirala', 'Dahal', 'Joshi', 'Pandey', 'Acharya', 'Sharma', 'Lama', 'Karki', 'Bista', 'Thapa', 'Rai', 'Shakya', 'Ojha'][i]}`, `${(i % 10) + 1} ${'ABC'[i % 3]}`, `${['Gita', 'Ram', 'Sita', 'Hari', 'Bina', 'Kiran', 'Usha', 'Dinesh', 'Mina', 'Arjun', 'Rekha', 'Bimal', 'Laxmi'][i]} ${['Koirala', 'Dahal', 'Joshi', 'Pandey', 'Acharya', 'Sharma', 'Lama', 'Karki', 'Bista', 'Thapa', 'Rai', 'Shakya', 'Ojha'][i]}`, 12000 + i * 1300, 0, 0])
+  }).replace('<span class="lb"><i style="background:var(--blue)"></i>Most late</span>', `<span class="lb"><i style="background:var(--blue)"></i>Most late</span>${grades.map(([g, v, pct]) => `<span style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2)"><span>${g}</span><span class="bar" style="height:6px"><i style="width:${pct}%;background:var(--red)"></i></span><b style="text-align:right;color:var(--tx);font-weight:600">${v}</b></span>`).join('')}<span style="font-size:12px;color:var(--tx3)">Most late first. 9 more grades in the Grade filter.</span>`)
+  const tb = pillbar(`${spill('Search a child')}${psel({ label: 'Grade', value: 'Any grade' })}`, `${psel({ label: 'Sort', value: 'Most days late' })}${vseg([['Children', true], ['Families', false]])}`)
+  const chips = presets([['Owes', F.owes, true], ['Late', F.overdueAcc, false], ['Previous dues', F.prevAcc, false], ['On an agreement', F.agreementAcc, false], ['Nothing owed', F.nothingOwed, false], ['All', F.enrolled, false]], { showing: `Showing children who owe · ${F.owes}` })
+  const key = lkey(['<b>OWED</b>', '<i class="sw2" style="background:var(--blue)"></i>not due', '<i class="sw2" style="background:var(--gold)"></i>1–30 days late', '<i class="sw2" style="background:var(--orange)"></i>31–60', '<i class="sw2" style="background:var(--red)"></i>60+'])
+  const extra = Array.from({ length: 13 }, (_, i) => [`${['Grishma', 'Milan', 'Sneha', 'Ishan', 'Kripa', 'Sudip', 'Elina', 'Rohan', 'Barsha', 'Niraj', 'Asmita', 'Pratik', 'Riya'][i]} ${['Koirala', 'Dahal', 'Joshi', 'Pandey', 'Acharya', 'Sharma', 'Lama', 'Karki', 'Bista', 'Thapa', 'Rai', 'Shakya', 'Ojha'][i]}`, `${(i % 10) + 1} ${'ABC'[i % 3]}`, '', 12000 + i * 1300, 0, 0])
   const owes = [...ACCOUNTS, ...extra]
-  const cols = [{ label: 'Student', w: 'minmax(0,1.6fr)' }, { label: 'Guardian', w: 'minmax(0,1.4fr)', tb: false }, { label: 'Owed', w: 'minmax(0,1fr)', r: true }, { label: 'Overdue', w: 'minmax(0,1.3fr)', r: true }, { label: 'Last payment', w: 'minmax(0,1fr)', tb: false }]
-  const rows = owes.map((a, i) => ({ to: to('account-detail'), cells: [nm(a[0], `Grade ${a[1]}`), nm(a[2], i % 3 ? 'Father' : 'Mother', false), money(a[3]), a[4] ? `<span class="t-bad" style="font-weight:600">${money(a[4])} · ${a[5]} days</span>` : '<span class="t-2">Not due</span>', `<span class="c2">${(i * 3) % 20 + 1} ${i % 2 ? 'Kartik' : 'Asoj'}</span>`] }))
-  return frame(dev, nav, `${head}${band}${tb}${chips}${key}${dtable(dev, cols, [{ label: null, rows }])}${fpager({ from: 1, to: 25, total: 341, pages: 14, size: 25, next: to('accounts-2') })}`)
+  const age = (a) => { const nd = a[3] - a[4]; const c = a[5] > 60 ? 'red' : a[5] > 30 ? 'orange' : 'gold'; return `<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b>${money(a[3]).slice(4)}</b><span class="bar" style="width:72px;height:5px;display:flex"><i style="width:${(nd / a[3]) * 100}%;background:var(--blue);border-radius:0"></i><i style="width:${(a[4] / a[3]) * 100}%;background:var(--${c});border-radius:0"></i></span></span>` }
+  const cols = [{ label: 'Child', w: 'minmax(0,1.6fr)' }, { label: 'Owed', w: 'minmax(0,.9fr)', r: true }, { label: 'How late', w: 'minmax(0,1fr)', sort: 'desc' }, { label: 'Previous dues', w: 'minmax(0,.8fr)', r: true, tb: false }, { label: 'Paid this year', w: 'minmax(0,.9fr)', r: true, tb: false }, { label: 'Last payment', w: 'minmax(0,.9fr)' }]
+  const rows = owes.map((a, i) => ({ to: to('account-detail'), cells: [nm(a[0], `Grade ${a[1]}${a[0] === 'Manish Basnet' || a[0] === 'Hari Neupane' ? ' · On an agreement, behind' : ''}`), age(a), a[4] ? `<span class="t-bad" style="font-weight:600">${a[5]} days late</span>` : '<span class="t-2">Not due yet</span>', PREV[a[0]] ? money(PREV[a[0]]).slice(4) : '<span class="t-2">—</span>', `<span class="c2">${money(18000 + ((i * 4700) % 30000)).slice(4)}</span>`, `<span class="c2">${a[0] === 'Anisha Gurung' ? '2 Kartik' : a[0] === 'Manish Basnet' ? 'Never' : LAST(i)}</span>`] }))
+  return frame(dev, nav, `${head}${band}${tb}${chips}${key}${dtable(dev, cols, [{ label: null, rows }])}${fpager({ from: 1, to: 25, total: F.owes, pages: 14, size: 25, next: to('accounts-2') })}`)
 }

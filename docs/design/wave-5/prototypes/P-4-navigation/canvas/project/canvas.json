@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-4 · Navigation grammar and the tablet breakpoint (wave 5)",
  "launch": {
@@ -150,7 +150,7 @@
    "y": 7100,
    "w": 375,
    "h": 812,
-   "title": "6 · Teacher: Classes · Phone 375",
+   "title": "6 · Teacher: Classrooms · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
@@ -159,7 +159,7 @@
    "y": 7100,
    "w": 820,
    "h": 1180,
-   "title": "6 · Teacher: Classes · Tablet 820",
+   "title": "6 · Teacher: Classrooms · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
@@ -168,7 +168,7 @@
    "y": 7100,
    "w": 1280,
    "h": 800,
-   "title": "6 · Teacher: Classes · Desktop 1280",
+   "title": "6 · Teacher: Classrooms · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
@@ -204,18 +204,9 @@
    "y": 9940,
    "w": 1180,
    "h": 820,
-   "title": "8 · Tablet in landscape: which layout? · Tablet landscape 1180 · option A, desktop layout",
+   "title": "8 · Tablet in landscape: the desktop shell · Tablet landscape 1180 · desktop shell, as today",
    "is_interactive": true,
    "radius": 12
-  },
-  "landscape-tw.dc.html": {
-   "x": 1280,
-   "y": 9940,
-   "w": 1180,
-   "h": 820,
-   "title": "8 · Tablet in landscape: which layout? · Tablet landscape 1180 · option B, phone layout widened",
-   "is_interactive": true,
-   "radius": 24
   },
   "Main.dc.html": {
    "x": -1480,
@@ -250,8 +241,7 @@
   "accounts-ph.dc.html",
   "accounts-tb.dc.html",
   "accounts-dt.dc.html",
-  "landscape-tl.dc.html",
-  "landscape-tw.dc.html"
+  "landscape-tl.dc.html"
  ],
  "notes": {
   "title": {
@@ -265,7 +255,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-4 · Navigation grammar. Level 1 = the role’s places; Level 2 = a module’s Overview + 3; pushed = back + the screen’s action. Desktop ≥ 1024 keeps the existing shell: top bar (school switcher, breadcrumb, avatar), sidebar with ← Today, Overview + 3 places and the module’s setup group. Phone and tablet use the glass dock; tablet list pages use the desktop list page with fewer columns. Account = You, This school, Organization (D1).",
+   "text": "P-4 · Navigation grammar. Level 1 = the role’s places; Level 2 = a module’s Overview + 3; pushed = back + the screen’s action. Desktop ≥ 1024 (and landscape tablets) keep the top bar and 240 px sidebar; portrait tablets keep the top bar and the 68 px icon rail; only phones get the dock. The sidebar follows the persona. Account = You, This school, Organization (D1).",
    "size": "m",
    "fill": "teal"
   },
@@ -273,7 +263,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Level 1: Today\n\nLevel 1. Phone and tablet: the dock’s four places and the account circle. Desktop: the existing shell, with the school switcher, “Good morning, Rajan” and the BS date in the top bar, and the same four places in the sidebar with the same badges, plus Calendar and Settings. Click Academics to go down a level.",
+   "text": "1 · Level 1: Today\n\nLevel 1. Phone: the dock’s four places and the account circle. Tablet: the icon rail with the same places and badges, and the compact switcher in the top bar. Desktop: the existing shell, with the school switcher, “Good morning, Rajan” and the BS date in the top bar, and the same four places in the sidebar with the same badges, plus Calendar and Settings. Click Academics to go down a level.",
    "size": "s",
    "fill": "gray"
   },
@@ -281,7 +271,7 @@
    "x": 2715,
    "y": 1420,
    "w": 520,
-   "text": "2 · Level 2: inside Academics\n\nLevel 2. The dock swaps to the module’s four places with a lead circle back to Today. On desktop the sidebar becomes “← Today”, Academics, Overview, Students, Classrooms, Exams, then the Setup group (School year, Periods and bells, Grades and classes, Rooms and departments). That is the existing sidebar, minus Curriculum and Calendar (Q3). The breadcrumb reads Today › Academics.",
+   "text": "2 · Level 2: inside Academics\n\nLevel 2. The phone dock swaps to the module’s four places with a lead circle back to Today; the tablet rail does the same, with Today as its first item. On desktop the sidebar becomes “← Today”, Academics, Overview, Students, Classrooms, Exams, then the Setup group (School year, Periods and bells, Grades and classes, Rooms and departments). That is the existing sidebar, minus Curriculum and Calendar (Q3). The breadcrumb reads Today › Academics.",
    "size": "s",
    "fill": "gray"
   },
@@ -297,7 +287,7 @@
    "x": 2715,
    "y": 4260,
    "w": 520,
-   "text": "4 · Pushed: Class 7 B\n\nPushed. Phone and tablet: “‹ Classrooms” and the dock becomes back + “Take attendance” + an “Enter marks” circle. Desktop: the sidebar keeps Classrooms lit, the breadcrumb reads Today › Academics › Classrooms › Class 7 B, and both actions sit in the header.",
+   "text": "4 · Pushed: Class 7 B\n\nPushed. Phone: “‹ Classrooms” and the dock becomes back + “Take attendance” + an “Enter marks” circle. Tablet and desktop: the sidebar keeps Classrooms lit, the breadcrumb reads Today › Academics › Classrooms › Class 7 B, and both actions sit in the header.",
    "size": "s",
    "fill": "gray"
   },
@@ -305,7 +295,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Account: sheet and avatar menu\n\nThe account circle opens a sheet on phone and tablet. On desktop the avatar in the top bar opens the same rows as a menu: You (profile, preferences, sign-in), This school (profile, attendance policy, branding), Organization (workspace, organization, activity log). Module setup appears only as links to its module (D1). Desktop also keeps Settings in the sidebar.",
+   "text": "5 · Account: sheet and avatar menu\n\nThe account circle opens a sheet on the phone. On tablet and desktop the avatar in the top bar opens the same rows as a menu: You (profile, preferences, sign-in), This school (profile, attendance policy, branding), Organization (workspace, organization, activity log). Module setup appears only as links to its module (D1). Desktop also keeps Settings in the sidebar.",
    "size": "s",
    "fill": "gray"
   },
@@ -313,7 +303,7 @@
    "x": 2715,
    "y": 7100,
    "w": 520,
-   "text": "6 · Teacher: Classes\n\nA teacher has three Level 1 places (Today, Classes, Students) and no Level 2. Classes shows their day in time order with what each period still needs, then the rest of the week. The desktop sidebar has the same three, plus Calendar and Settings.",
+   "text": "6 · Teacher: Classrooms\n\nA teacher has three Level 1 places (Today, Classrooms, Students) and no Level 2. Classrooms shows their day in time order on the Upper bells (P-8) with what each period still needs, then the rest of the week, Monday to Friday (Friday is the short day). The desktop sidebar and tablet rail have the same three, plus Calendar and Settings.",
    "size": "s",
    "fill": "gray"
   },
@@ -321,7 +311,7 @@
    "x": 2715,
    "y": 8520,
    "w": 520,
-   "text": "7 · Accountant: Student accounts\n\nAn accountant’s Level 1 places are Today, Payments and Accounts. Tablet and desktop: the existing Student accounts page. The band: Owed NPR 1.85 crore = not due 1.52 crore + overdue 32.6 lakh, by age; owed by grade (adds up to 1.85 crore); To do flags. Then the Grade and Sort pills, presets (All 598 · Owes 341 · Late 46 · Previous dues 18 · Paid up 257, where 341 + 257 = 598), and the table. Enrolled students only, the same 598 as the Students list (L-4). Phone: the compact list.",
+   "text": "7 · Accountant: Student accounts\n\nAn accountant’s Level 1 places are Today, Payments and Student accounts, plus “Also in Finance” links. Tablet and desktop: the live Student accounts page. The band: Owed now NPR 1.85 crore by 341 of 598 children, by age (not due 1.52 crore · 1–30 days 12.0 lakh · 31–60 8.4 · 60+ 12.2), previous dues 4.1 lakh kept apart; Most late by grade; To do (12 over 60 days late, 2 billed twice, 5 never paid). Chips: Owes 341 · Late 46 · Previous dues 18 · On an agreement 12 · Nothing owed 257 · All 598 (341 + 257 = 598, the Students list’s 598, L-4). Columns: Child, Owed, How late, Previous dues, Paid this year, Last payment. Phone: each row says “Owes 26,200 · 18,200 late”.",
    "size": "s",
    "fill": "gray"
   },
@@ -329,7 +319,7 @@
    "x": 2715,
    "y": 9940,
    "w": 520,
-   "text": "8 · Tablet in landscape: which layout?\n\nA tablet held sideways is 1180 px wide. Option A follows the width rule: the desktop shell with the top bar and sidebar. Option B keeps the dock. The Students page is the existing list page either way; only the navigation differs. Portrait tablets keep the dock in both options.",
+   "text": "8 · Tablet in landscape: the desktop shell\n\nDecided in round 3: a tablet held sideways is 1180 px wide, so it follows the width rule and gets the desktop shell, as the app does today (top bar and 240 px sidebar). Portrait tablets (768–1023) keep the top bar and the 68 px icon rail. Only phones (below 768) get the dock.",
    "size": "s",
    "fill": "gray"
   }
@@ -340,7 +330,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }

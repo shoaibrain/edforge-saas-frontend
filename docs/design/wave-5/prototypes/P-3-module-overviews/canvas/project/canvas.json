@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-06T00:53:13Z"
+  "at": "2026-12-06T01:49:53Z"
  },
  "title": "P-3 · Module overviews (wave 5)",
  "launch": {
@@ -42,7 +42,7 @@
    "y": 1420,
    "w": 375,
    "h": 812,
-   "title": "2 · Finance · Phone 375",
+   "title": "2 · Finance (organization admin) · Phone 375",
    "is_interactive": true,
    "radius": 40
   },
@@ -51,7 +51,7 @@
    "y": 1420,
    "w": 820,
    "h": 1180,
-   "title": "2 · Finance · Tablet 820",
+   "title": "2 · Finance (organization admin) · Tablet 820",
    "is_interactive": true,
    "radius": 40
   },
@@ -60,7 +60,7 @@
    "y": 1420,
    "w": 1280,
    "h": 800,
-   "title": "2 · Finance · Desktop 1280",
+   "title": "2 · Finance (organization admin) · Desktop 1280",
    "is_interactive": true,
    "radius": 12
   },
@@ -185,7 +185,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-3 · Module overviews: Academics, Finance, People. One figure per fact: Owed NPR 1.85 crore = Not due 1.52 crore + Overdue 32.6 lakh; 23% paid by value; attendance by grade with no % until a grade has marked; In today 49 of 52. Module setup stays in its module (D1). Curriculum and Agreements open as links (Q3).",
+   "text": "P-3 · Module overviews: Academics, Finance, People. One figure per fact: Owed NPR 1.85 crore (this year’s open invoices) = Not due 1.52 crore + Late 32.6 lakh, previous dues 4.1 lakh apart; 23% paid by value; attendance by grade with no % until a grade has marked; Working today 49 of 52. Setup stays in its module (D1). Curriculum and Agreements open as links (Q3).",
    "size": "m",
    "fill": "teal"
   },
@@ -193,7 +193,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Academics\n\nFour tiles: Students, Classrooms and Exams open the module’s places, and Curriculum opens as a link. Attendance by grade uses the Today rule: “96% present” only for grades where every class has marked; “Not taken” in warning ink, or “2 of 3 classes”. The section header repeats the Today figure exactly: 212 of 598 marked · 14 of 40 classes. Setup rows for the year planner (P-8), periods, grades and rooms live here, not in Settings (D1). Desktop: the same page in the existing shell, with the Academics sidebar (← Today, Overview plus three places, Setup); tablet: tiles four across with the dock.",
+   "text": "1 · Academics\n\nFour tiles: Students, Classrooms and Exams open the module’s places, and Curriculum opens as a link. Attendance by grade uses the Today rule: “96% present” only for grades where every class has marked; “Not marked” in warning ink, or “2 of 3 classes”. The section header repeats the Today figure exactly: 212 of 598 marked · 14 of 40 classes. Setup rows for the year planner (P-8), periods, grades and rooms live here, not in Settings (D1). Desktop: the same page in the existing shell with the Academics sidebar (← Today, Overview plus three places, Setup); tablet: the same with the icon rail.",
    "size": "s",
    "fill": "gray"
   },
@@ -201,7 +201,7 @@
    "x": 2715,
    "y": 1420,
    "w": 520,
-   "text": "2 · Finance\n\nOne Owed figure, NPR 1.85 crore, defined on the page as open invoices plus previous dues, split into Not due yet 1.52 crore (412 invoices) and Overdue 32.6 lakh (46 accounts). The parts add up to the whole; production showed 2.51, 2.66 and 2.7 crore on three screens (L-1). Paid so far is by value: 23%, 55.4 lakh of 2.40 crore (L-3; production said “3% paid”). Agreements, Credit notes and Fees billed twice are links (Q3); fee structures and discount rules are Finance setup (D1).",
+   "text": "2 · Finance (organization admin)\n\nOne Owed figure, NPR 1.85 crore, defined on the page as this year’s open invoices, split into Not due yet 1.52 crore and Late 32.6 lakh (46 accounts, 12 over 60 days). Previous dues, NPR 4.1 lakh on 18 accounts, are named apart. The parts add up; production showed 2.51, 2.66 and 2.7 crore on three screens (L-1). Paid so far: 23% by value (L-3). Needs you lists only things with a source: 46 accounts late, 2 payments that may be paid twice, 5 children who owe and have never paid, 2 children billed twice.",
    "size": "s",
    "fill": "gray"
   },
@@ -209,7 +209,7 @@
    "x": 2715,
    "y": 2840,
    "w": 520,
-   "text": "3 · People\n\nIn today 49 of 52, Away 3, Can’t sign in 6, Leave requests 1: the four tiles add up and match Today. Needs you puts the six staff who can’t sign in first because they block attendance and marks. Users and access and Roles are People setup. No “Coming soon” card.",
+   "text": "3 · People\n\nWorking today 49 of 52, Away 3, Can’t sign in 6, Leave requests 1, matching Today and the Staff list. Away today names the same three people as everywhere else: Prem Ojha and Gopal Bista (sick), Durga Kunwar (casual). Needs you puts the six who can’t sign in first (4 invited and not joined, 2 with no login). Users & access and Roles are People setup.",
    "size": "s",
    "fill": "gray"
   },
@@ -217,7 +217,7 @@
    "x": 2715,
    "y": 4260,
    "w": 520,
-   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a place in the sidebar or dock. It opens from the Academics tile with “‹ Academics”, and Overview stays lit. Tablet and desktop: the existing list page (P-2): the band (48 courses by stage, 45 in the timetable, To check flags), search and Teacher pills, grade presets with Grade 7 pressed (“Showing 7 of 48”), and the table grouped by grade. Phone: the compact list with the Grade 7 chip.",
+   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a place in the sidebar, rail or dock. It opens from the Academics tile with “‹ Academics”, and Overview stays lit. Tablet and desktop: the existing list page (P-2): the band (48 courses by stage, 45 in the timetable, To check flags), search and Teacher pills, grade presets with Grade 7 pressed (“Showing 7 of 48”), and the table grouped by grade. Phone: the compact list with the Grade 7 chip.",
    "size": "s",
    "fill": "gray"
   },
@@ -225,7 +225,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Agreements, opened from Finance\n\nAgreements (payment plans) open from “Also in Finance” with “‹ Finance”. Credit notes and Fees billed twice open the same way. Finance keeps four places: Overview, Payments, Invoices, Accounts. Tablet and desktop: the existing list page: the band (12 active, 10 on track and 2 behind; NPR 2,03,000 still to pay of 4,12,000 agreed; To do flags), the Status pill, the presets and the table. Phone: the compact list.",
+   "text": "5 · Agreements, opened from Finance\n\nAgreements (payment plans) open from “Also in Finance” with “‹ Finance”; the two that are behind are the two late accounts on an agreement in Student accounts. Credit notes and Fees billed twice open the same way. Finance keeps four places: Overview, Payments, Invoices, Accounts. Tablet and desktop: the existing list page: the band (12 active, 10 on track and 2 behind; NPR 2,03,000 still to pay of 4,12,000 agreed; To do flags), the Status pill, the presets and the table. Phone: the compact list.",
    "size": "s",
    "fill": "gray"
   }
@@ -236,7 +236,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-06T00:53:13Z"
+   "copiedAt": "2026-12-06T01:49:53Z"
   }
  ]
 }
