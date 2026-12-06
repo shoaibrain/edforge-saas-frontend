@@ -13,7 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -284,52 +284,57 @@ function DesktopPayments() {
                   {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: yearLabel })}
                 </span>
               </div>
-              <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
-                <PaymentsList
-                  days={view.days}
-                  page={search.page}
-                  size={search.size ?? 50}
-                  onPage={goPage}
-                  onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
-                  schoolToday={schoolToday}
-                  yesterday={addIsoDays(schoolToday, -1)}
-                  calendar={calendar}
-                  lang={lang}
-                  timeZone={timeZone}
-                  money={money}
-                  who={who}
-                  applied={applied}
-                  twinReceipt={twinReceipt}
-                  onOpen={(p) => set({ sel: p.id })}
-                  selectedId={search.sel}
-                  selected={picked}
-                  onToggle={toggle}
-                  onToggleAll={toggleAll}
-                  compact={!!quick}
-                  emptyText={emptyText}
-                  onClear={filtered ? () => set({ q: undefined, method: undefined, flag: undefined }) : undefined}
-                />
-                {quick && (
-                  <div className="xl:sticky xl:top-4">
-                    <PaymentQuickLook
-                      key={quick.id}
-                      payment={quick}
-                      schoolId={schoolId}
-                      calendar={calendar}
-                      lang={lang}
-                      timeZone={timeZone}
-                      money={money}
-                      who={who(quick)}
-                      twinReceipt={twinReceipt(quick)}
-                      onClose={() => set({ sel: undefined })}
-                      returnFocus={() => focusRow(quick.id)}
-                      onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
-                      onSend={sendPending}
-                      onRefund={() => actions.refund(quick)}
-                      onVoid={() => actions.void(quick)}
-                    />
-                  </div>
-                )}
+              {/* Quick look in the page (S6-07): 400 px beside the list at 1280 and up, above it below. */}
+              <div ref={listTop} className="scroll-mt-4">
+                <QuickLookFrame
+                  width={400}
+                  panel={
+                    quick && (
+                      <PaymentQuickLook
+                        key={quick.id}
+                        payment={quick}
+                        schoolId={schoolId}
+                        calendar={calendar}
+                        lang={lang}
+                        timeZone={timeZone}
+                        money={money}
+                        who={who(quick)}
+                        twinReceipt={twinReceipt(quick)}
+                        onClose={() => set({ sel: undefined })}
+                        returnFocus={() => focusRow(quick.id)}
+                        onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
+                        onSend={sendPending}
+                        onRefund={() => actions.refund(quick)}
+                        onVoid={() => actions.void(quick)}
+                      />
+                    )
+                  }
+                >
+                  <PaymentsList
+                    days={view.days}
+                    page={search.page}
+                    size={search.size ?? 50}
+                    onPage={goPage}
+                    onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
+                    schoolToday={schoolToday}
+                    yesterday={addIsoDays(schoolToday, -1)}
+                    calendar={calendar}
+                    lang={lang}
+                    timeZone={timeZone}
+                    money={money}
+                    who={who}
+                    applied={applied}
+                    twinReceipt={twinReceipt}
+                    onOpen={(p) => set({ sel: p.id })}
+                    selectedId={search.sel}
+                    selected={picked}
+                    onToggle={toggle}
+                    onToggleAll={toggleAll}
+                    compact={!!quick}
+                    emptyText={emptyText}
+                    onClear={filtered ? () => set({ q: undefined, method: undefined, flag: undefined }) : undefined}
+                  />
+                </QuickLookFrame>
               </div>
               {pickedRows.length > 0 && (
                 <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">

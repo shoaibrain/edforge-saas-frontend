@@ -176,6 +176,20 @@ describe('Payments quick look', () => {
     expect(lastSearch()).toEqual({ sel: undefined })
   })
 
+  it('sits in the page: 400 px beside the list at 1280 and up, above the list below (S6-07)', () => {
+    state.search = { sel: 'pay-mixed' }
+    renderPage()
+    const panel = screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })
+    const frame = panel.closest('[data-quick-look]')!
+    expect(frame.getAttribute('data-quick-look')).toBe('open')
+    expect(frame.className).toContain('xl:grid-cols-[minmax(0,1fr)_25rem]')
+    const slot = panel.closest('[data-quick-look-slot]')!
+    expect(slot.className).toContain('xl:sticky')
+    // First in the flow (above the list below 1280), last in the grid beside it.
+    expect(frame.firstElementChild).toBe(slot)
+    expect(slot.compareDocumentPosition(screen.getByText('RCP-0004')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('offers Void and Refund only on a completed payment', () => {
     state.rows = [{ ...SHAPES[3], status: 'cancelled' }]
     state.search = { sel: 'pay-plain' }

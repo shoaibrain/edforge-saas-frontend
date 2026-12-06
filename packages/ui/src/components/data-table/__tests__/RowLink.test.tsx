@@ -33,6 +33,7 @@ describe('DataTable rowHref (S6-05)', () => {
     const links = screen.getAllByRole('link')
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/finance/invoices/inv-1', '/finance/invoices/inv-2'])
     expect(links[0]!.textContent).toBe('INV-0001')
+    expect(links[0]!.getAttribute('data-row-id')).toBe('inv-1')
     const row = links[0]!.closest('tr')!
     expect(row.getAttribute('role')).toBeNull()
     expect(row.getAttribute('tabindex')).toBeNull()

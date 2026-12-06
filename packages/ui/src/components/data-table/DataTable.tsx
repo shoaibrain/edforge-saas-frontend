@@ -482,7 +482,7 @@ function TableRowWithExpansion<TData>({
               style={{ width: cell.column.getSize() }}
             >
               {href !== undefined && cell.column.id === linkCellId ? (
-                <RowLink href={href} onOpen={onRowClick ? () => onRowClick(row.original) : undefined}>
+                <RowLink href={href} onOpen={onRowClick ? () => onRowClick(row.original) : undefined} data-row-id={row.id}>
                   {content}
                 </RowLink>
               ) : (
