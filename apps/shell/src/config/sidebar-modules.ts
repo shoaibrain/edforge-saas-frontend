@@ -406,6 +406,21 @@ const settingsModule: ModuleConfig = {
           href: '/settings/organization',
           tenantRoles: ['TenantAdmin'],
         },
+        {
+          // Who can sign in, and what each school role can do: organization-wide, so Settings › Organization (S2-14, R4-2).
+          id: 'users-access',
+          label: 'Users & access',
+          icon: UserCheck,
+          href: '/settings/organization/access',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'rbac-security',
+          label: 'Roles & permissions',
+          icon: ShieldUser,
+          href: '/settings/organization/roles',
+          tenantRoles: ['TenantAdmin'],
+        },
         ...(import.meta.env.DEV
           ? [
               {
@@ -627,27 +642,6 @@ const peopleModule: ModuleConfig = {
         // release. Don't surface a non-shippable placeholder in the nav.
       ],
     },
-    {
-      // Who can sign in, and what each school role can do — moved here from Settings (#711 PR-5).
-      id: 'access',
-      label: 'Access',
-      items: [
-        {
-          id: 'users-access',
-          label: 'Users & access',
-          icon: UserCheck,
-          href: '/people/access',
-          tenantRoles: ['TenantAdmin'],
-        },
-        {
-          id: 'rbac-security',
-          label: 'Roles & permissions',
-          icon: ShieldUser,
-          href: '/people/roles',
-          tenantRoles: ['TenantAdmin'],
-        },
-      ],
-    },
   ],
 }
 
@@ -794,7 +788,7 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
 // own: each row names an item of a module group by id, with the sheet's icon.
 // ============================================================================
 
-export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'people-setup' | 'you'
+export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'organization' | 'you'
 
 interface AccountSheetSource {
   /** The crayon of the group's icon chips. */
@@ -813,14 +807,14 @@ const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
     rows: [['academics-year', Calendar], ['academics-periods', Clock], ['school-grades', Presentation], ['school-rooms', LayoutGrid]],
   },
   'finance-setup': { tone: 'gold', module: 'finance', group: 'configuration', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
-  'people-setup': { tone: 'orange', module: 'people', group: 'access', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
+  organization: { tone: 'orange', module: 'settings', group: 'organization', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
   you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
 }
 
 /** School leads set the school up; an accountant sets up fees; everyone else sees their own settings. */
 const ACCOUNT_SHEET_GROUPS: Record<PhonePersona, AccountSheetGroupId[]> = {
-  admin: ['school-setup', 'finance-setup', 'people-setup'],
-  principal: ['school-setup', 'finance-setup', 'people-setup'],
+  admin: ['school-setup', 'finance-setup', 'organization'],
+  principal: ['school-setup', 'finance-setup', 'organization'],
   accountant: ['finance-setup', 'you'],
   teacher: ['you'],
 }

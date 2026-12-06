@@ -61,8 +61,8 @@ const SETUP_PAGES = [
   '/academics/setup/rooms',
   '/finance/configuration/fee-structures',
   '/finance/configuration/discount-rules',
-  '/people/access',
-  '/people/roles',
+  '/settings/organization/access',
+  '/settings/organization/roles',
   '/settings',
   '/settings/account',
   '/settings/security',
@@ -139,7 +139,7 @@ function groupsOf(sheet: HTMLElement): [string, string[]][] {
 
 const SCHOOL_SETUP = ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']
 const FINANCE_SETUP = ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
-const PEOPLE_SETUP = ['/people/access', '/people/roles']
+const PEOPLE_SETUP = ['/settings/organization/access', '/settings/organization/roles']
 const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
 
 beforeAll(async () => {
@@ -177,10 +177,10 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(groupsOf(sheet)).toEqual([
       ['School setup', SCHOOL_SETUP],
       ['Finance setup', FINANCE_SETUP],
-      ['People setup', PEOPLE_SETUP],
+      ['Organization', PEOPLE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: /^School year and terms\s*2083$/ })).toHaveAttribute('href', '/academics/setup/year')
-    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/people/roles')
+    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/settings/organization/roles')
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
@@ -268,7 +268,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it.each([
     ['Periods and bells', '/academics/setup/periods'],
     ['Fee structures', '/finance/configuration/fee-structures'],
-    ['Users and access', '/people/access'],
+    ['Users and access', '/settings/organization/access'],
     ['All settings', '/settings'],
   ] as const)('%s opens its page in place of the sheet; "‹ Account" returns to the opener with the sheet', async (name, path) => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
@@ -291,7 +291,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it('Back from the setup page returns to the opener too, without the sheet', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     fireEvent.click(within(sheet).getByRole('link', { name: 'Roles' }))
-    await screen.findByText('Page /people/roles')
+    await screen.findByText('Page /settings/organization/roles')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     act(() => window.history.back())
     await screen.findByText('Page /finance/$')
@@ -373,7 +373,7 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
     expect(within(sheet).getByText('तपाईंको संस्थामा ३ विद्यालय')).toBeInTheDocument()
-    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'व्यक्ति सेटअप'])
+    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'संस्था'])
   })
 })
 

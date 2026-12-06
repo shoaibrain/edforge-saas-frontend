@@ -1,5 +1,5 @@
 /**
- * The Users & Access person drawer (/people/access?person=<id>), mocked at
+ * The Users & Access person drawer (/settings/organization/access?person=<id>), mocked at
  * the apiGet/apiPost/apiPatch/apiDelete boundary with the real wire envelope:
  * opening and closing, the access card and its school-role writes, the
  * refusals in plain words, invitations, devices, the timeline's paging and
@@ -151,7 +151,7 @@ function serve() {
 
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
-  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/people/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
   const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -187,7 +187,7 @@ afterEach(() => resetSchoolContext())
 
 describe('Users & Access person drawer', () => {
   it('opens from a row click, keeps the person in the URL, and Esc closes it back to the row', async () => {
-    const router = renderAt('/people/access')
+    const router = renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     fireEvent.click(screen.getByText('Avery Example').closest('tr') as HTMLElement)
     const open = await drawer()
@@ -211,7 +211,7 @@ describe('Users & Access person drawer', () => {
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll
     try {
-      renderAt('/people/access')
+      renderAt('/settings/organization/access')
       await screen.findByText('Blake Example')
       fireEvent.click(screen.getByText('Blake Example').closest('tr') as HTMLElement)
       await panel()
@@ -227,7 +227,7 @@ describe('Users & Access person drawer', () => {
     Element.prototype.scrollIntoView = scroll
     setDesktop({ width: 1440, height: 900 })
     try {
-      renderAt('/people/access')
+      renderAt('/settings/organization/access')
       await screen.findByText('Blake Example')
       fireEvent.click(screen.getByText('Blake Example').closest('tr') as HTMLElement)
       await panel()
@@ -239,7 +239,7 @@ describe('Users & Access person drawer', () => {
   })
 
   it('opens from a card click too', async () => {
-    const router = renderAt('/people/access?view=cards')
+    const router = renderAt('/settings/organization/access?view=cards')
     await screen.findByText('Blake Example')
     fireEvent.click(screen.getByText('Blake Example').closest('li') as HTMLElement)
     await drawer()
@@ -247,7 +247,7 @@ describe('Users & Access person drawer', () => {
   })
 
   it('shows the global role and each school role with since, BS first', async () => {
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     expect(within(access).getByText('Standard user')).toBeInTheDocument()
     expect(await within(access).findByText('Teacher')).toBeInTheDocument()
@@ -258,7 +258,7 @@ describe('Users & Access person drawer', () => {
   it("changes the global role from the access card's Change, with the sign-out notice", async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockResolvedValue({ userId: 'user-a', previousRole: 'TenantUser', newRole: 'TenantAdmin', sessionsRevoked: 1 })
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await user.click(within(access).getByRole('button', { name: 'Change global role' }))
     const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
@@ -271,14 +271,14 @@ describe('Users & Access person drawer', () => {
   })
 
   it("keeps a disabled account's global role as it is", async () => {
-    renderAt('/people/access?person=user-d')
+    renderAt('/settings/organization/access?person=user-d')
     const access = block(await drawer(), 'Access')
     expect(within(access).getByRole('button', { name: 'Change global role' })).toBeDisabled()
   })
 
   it('changes a school role and refreshes the person', async () => {
     const user = userEvent.setup()
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await user.click(await within(access).findByRole('button', { name: 'Change role at Hillside School' }))
     const dialog = await screen.findByRole('dialog', { name: 'Change role at Hillside School' })
@@ -293,7 +293,7 @@ describe('Users & Access person drawer', () => {
   it('shows DELEGATION_DENIED in plain words and keeps the dialog open', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(403, 'DELEGATION_DENIED', '/users/user-a/roles/school-hill/change', { reason: 'TARGET_NOT_JUNIOR' }))
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await user.click(await within(access).findByRole('button', { name: 'Change role at Hillside School' }))
     const dialog = await screen.findByRole('dialog', { name: 'Change role at Hillside School' })
@@ -306,7 +306,7 @@ describe('Users & Access person drawer', () => {
 
   it('ends every role at a school with the reason as the body', async () => {
     const user = userEvent.setup()
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await user.click(await within(access).findByRole('button', { name: 'End roles at Hillside School' }))
     const dialog = await screen.findByRole('dialog', { name: 'End Teacher at Hillside School' })
@@ -321,7 +321,7 @@ describe('Users & Access person drawer', () => {
   it('reloads on VERSION_CONFLICT instead of resubmitting', async () => {
     const user = userEvent.setup()
     mock(apiDelete).mockRejectedValue(refused(409, 'VERSION_CONFLICT', '/users/user-a/roles/school-hill'))
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await user.click(await within(access).findByRole('button', { name: 'End roles at Hillside School' }))
     const dialog = await screen.findByRole('dialog', { name: 'End Teacher at Hillside School' })
@@ -339,7 +339,7 @@ describe('Users & Access person drawer', () => {
     routes['/users/user-a/roles'] = () => {
       throw refused(403, 'ROLE_READ_FORBIDDEN', '/users/user-a/roles')
     }
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     expect(await within(access).findByText("You can't see this person's school roles.")).toBeInTheDocument()
     expect(within(access).queryByRole('button', { name: 'Add a school role' })).not.toBeInTheDocument()
@@ -347,7 +347,7 @@ describe('Users & Access person drawer', () => {
 
   it('adds a school role', async () => {
     const user = userEvent.setup()
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const access = block(await drawer(), 'Access')
     await within(access).findByText('Teacher')
     await user.click(within(access).getByRole('button', { name: 'Add a school role' }))
@@ -361,7 +361,7 @@ describe('Users & Access person drawer', () => {
   })
 
   it('lists the invites and explains why Resend is off once they have signed in', async () => {
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const invites = block(await drawer(), 'Invitations')
     expect(within(invites).getByRole('button', { name: 'Resend invite to Avery Example' })).toBeDisabled()
     expect(within(invites).getByText('Avery has already signed in, so there is no invite to resend.')).toBeInTheDocument()
@@ -376,7 +376,7 @@ describe('Users & Access person drawer', () => {
       accountStatus: 'invited',
       invitation: { invitationId: 'inv-2', userId: 'user-b', kind: 'resent', sentAt: '2026-11-24T06:00:00.000Z', sentBy: 'user-admin', expiresAt: '2026-12-01T06:00:00.000Z' },
     })
-    renderAt('/people/access?person=user-b')
+    renderAt('/settings/organization/access?person=user-b')
     const invites = block(await drawer(), 'Invitations')
     fireEvent.click(within(invites).getByRole('button', { name: 'Resend invite to Blake Example' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/users/user-b/invitations', {}))
@@ -386,7 +386,7 @@ describe('Users & Access person drawer', () => {
   it('counts the devices signed in now and signs out everywhere after confirming', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockResolvedValue({ revokedCount: 2 })
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const devices = block(await drawer(), 'Devices')
     expect(await within(devices).findByText('Signed in on 2 devices')).toBeInTheDocument()
     expect(within(devices).getByText('Chrome on Windows')).toBeInTheDocument()
@@ -401,7 +401,7 @@ describe('Users & Access person drawer', () => {
 
   it('pages the access timeline with Show older', async () => {
     const user = userEvent.setup()
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const timeline = block(await drawer(), 'Access timeline')
     expect(await within(timeline).findByText('Signed in on Chrome on Windows')).toBeInTheDocument()
     expect(within(timeline).getByText('Teacher role added at Hillside School by Asha Admin')).toBeInTheDocument()
@@ -415,14 +415,14 @@ describe('Users & Access person drawer', () => {
   it('follows an empty page on while the server has older entries', async () => {
     routes['/users/user-a/timeline'] = (params) =>
       params?.cursor === 'cursor-2' ? TIMELINE_2 : { items: [], hasMore: true, lastEvaluatedKey: 'cursor-2' }
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const timeline = block(await drawer(), 'Access timeline')
     expect(await within(timeline).findByText('Invite sent by Asha Admin')).toBeInTheDocument()
   })
 
   it('disables the account after confirming', async () => {
     const user = userEvent.setup()
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
     expect(within(open).getByText('Disabling stops the sign-in and ends every session. Records stay.')).toBeInTheDocument()
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
@@ -435,7 +435,7 @@ describe('Users & Access person drawer', () => {
   it('shows LAST_TENANT_ADMIN in plain words', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockRejectedValue(refused(409, 'LAST_TENANT_ADMIN', '/users/user-a'))
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
@@ -447,7 +447,7 @@ describe('Users & Access person drawer', () => {
   it('shows SELF_DEACTIVATION_FORBIDDEN in plain words', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockRejectedValue(refused(409, 'SELF_DEACTIVATION_FORBIDDEN', '/users/user-a'))
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
@@ -456,14 +456,14 @@ describe('Users & Access person drawer', () => {
   })
 
   it('does not offer to disable your own account', async () => {
-    renderAt('/people/access?person=user-admin')
+    renderAt('/settings/organization/access?person=user-admin')
     const open = await drawer()
     expect(within(open).getByRole('button', { name: 'Disable account…' })).toBeDisabled()
     expect(within(open).getByText("You can't disable or demote your own account. Ask another organization admin to do it.")).toBeInTheDocument()
   })
 
   it('offers Cancel invitation, not Disable, for someone who never signed in (N3)', async () => {
-    renderAt('/people/access?person=user-b')
+    renderAt('/settings/organization/access?person=user-b')
     const open = await drawer()
     expect(within(open).getByRole('button', { name: 'Cancel invitation…' })).toBeEnabled()
     expect(within(open).queryByRole('button', { name: 'Disable account…' })).not.toBeInTheDocument()
@@ -471,7 +471,7 @@ describe('Users & Access person drawer', () => {
   })
 
   it("waits on the backend for another person's two-step state (BA1), with no reset control (BA2)", async () => {
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
     expect(open.querySelector('[data-pending-backend="BA1"]')).not.toBeNull()
     expect(open.querySelector('[data-pending-backend="BA2"]')).toBeNull()
@@ -488,7 +488,7 @@ describe('Users & Access person drawer', () => {
         },
       ],
     })
-    renderAt('/people/access?person=user-a')
+    renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
     const link = await within(open).findByRole('link', { name: /in their staff record/ })
     expect(link.getAttribute('href')).toContain('/people/staff/staff-7')
@@ -496,7 +496,7 @@ describe('Users & Access person drawer', () => {
   })
 
   it('enables a disabled account', async () => {
-    renderAt('/people/access?person=user-d')
+    renderAt('/settings/organization/access?person=user-d')
     const open = await drawer()
     expect(within(open).getByText('This account is disabled. Enabling it lets them sign in again.')).toBeInTheDocument()
     fireEvent.click(within(open).getByRole('button', { name: 'Enable account' }))
@@ -508,7 +508,7 @@ describe('Users & Access person drawer', () => {
     routes['/users/user-gone'] = () => {
       throw refused(404, 'NOT_FOUND', '/users/user-gone')
     }
-    renderAt('/people/access?person=user-gone')
+    renderAt('/settings/organization/access?person=user-gone')
     expect(await within(await panel()).findByText("We couldn't find this person. They may have been deleted.")).toBeInTheDocument()
   })
 })

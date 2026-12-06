@@ -28,7 +28,7 @@ function ShareBar({ parts, label }: { parts: { value: number; className: string 
 function CheckFlag({ search, children }: { search: (prev: Record<string, unknown>) => Record<string, unknown>; children: ReactNode }) {
   return (
     <Link
-      to="/people/access"
+      to="/settings/organization/access"
       search={search as never}
       className="inline-flex h-9 items-center gap-2 rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 text-sm font-semibold text-[rgb(var(--state-warning-fg))] no-underline hover:shadow-[inset_0_0_0_1px_currentColor]"
     >

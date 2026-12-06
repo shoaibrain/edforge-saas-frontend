@@ -634,6 +634,15 @@ const settingsOrganizationRoute = createRoute({
   component: OrganizationSettingsPage,
 })
 
+// Organization-wide access (S2-14, R4-2): moved here from People; /people/access and /people/roles are legacy entries.
+const settingsOrgAccessRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/organization/access',
+  component: UsersAccessPage,
+  validateSearch: validateAccessSearch,
+})
+const settingsOrgRolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/organization/roles', component: RolesPage })
+
 const settingsEdOrgDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization/$orgType/$orgId',
@@ -735,7 +744,7 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 
 // Shell pages inside the module areas (#711 PR-5). Static paths outrank the
 // remotes' splats (as /people/new already does); each page gates itself
-// (settings:school for Setup, organization admins for Access).
+// (settings:school for Setup).
 const academicsGradesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/grades', component: SchoolGradesPage })
 const academicsRoomsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/rooms', component: SchoolRoomsPage })
 const academicsYearRoute = createRoute({
@@ -750,13 +759,6 @@ const academicsPeriodsRoute = createRoute({
   component: PeriodsAndBellsPage,
   validateSearch: validatePeriodsSearch,
 })
-const peopleAccessRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/people/access',
-  component: UsersAccessPage,
-  validateSearch: validateAccessSearch,
-})
-const peopleRolesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/people/roles', component: RolesPage })
 
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
@@ -1045,6 +1047,8 @@ const routeTree = rootRoute.addChildren([
       settingsSchoolYearRoute,
       settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
+      settingsOrgAccessRoute,
+      settingsOrgRolesRoute,
       settingsEdOrgDetailRoute,
       settingsAuditRoute,
       settingsAuthDebugRoute,
@@ -1059,8 +1063,6 @@ const routeTree = rootRoute.addChildren([
     calendarRoute,
     financeRoute,
     ...shellLegacyRoutes,
-    peopleAccessRoute,
-    peopleRolesRoute,
     peopleRoute,
     paymentCallbackRoute,
     studentPortalRoute.addChildren([

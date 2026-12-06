@@ -14,7 +14,7 @@ describe('accountSheetGroups', () => {
     const lead = [
       ['school-setup', ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']],
       ['finance-setup', ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']],
-      ['people-setup', ['/people/access', '/people/roles']],
+      ['organization', ['/settings/organization/access', '/settings/organization/roles']],
     ]
     expect(shape('admin')).toEqual(lead)
     expect(shape('principal')).toEqual(lead)
@@ -39,6 +39,6 @@ describe('accountSheetGroups', () => {
   })
 
   it('paints each group in its crayon', () => {
-    expect(['school-setup', 'finance-setup', 'people-setup', 'you'].map(accountSheetTone)).toEqual(['violet', 'gold', 'orange', 'teal'])
+    expect(['school-setup', 'finance-setup', 'organization', 'you'].map(accountSheetTone)).toEqual(['violet', 'gold', 'orange', 'teal'])
   })
 })

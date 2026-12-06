@@ -1,5 +1,5 @@
 /**
- * Users & Access (/people/access): the URL state, the `GET /users` params
+ * Users & Access (/settings/organization/access): the URL state, the `GET /users` params
  * it sends, the pulse-band counts, what each account row says and offers,
  * and every refusal in plain words.
  */

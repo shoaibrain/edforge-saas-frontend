@@ -51,20 +51,20 @@ describe('legacy redirects (S2-01)', () => {
 
   it('/settings?tab= goes to the page that replaced the tab, keeping the other params', () => {
     expect(legacyTarget('/settings', { tab: 'account', schoolId: 's1' })).toEqual({ to: '/settings/account', search: { schoolId: 's1' } })
-    expect(legacyTarget('/settings/', { tab: 'users' })).toEqual({ to: '/people/access', search: {} })
+    expect(legacyTarget('/settings/', { tab: 'users' })).toEqual({ to: '/settings/organization/access', search: {} })
     expect(legacyTarget('/settings', { tab: 'nonsense' })).toBeNull()
     expect(legacyTarget('/settings', {})).toBeNull()
   })
 
   it('moved Settings pages keep the query; folded ones drop it', () => {
-    expect(legacyTarget('/settings/access', { q: 'asha' })).toEqual({ to: '/people/access', search: { q: 'asha' } })
+    expect(legacyTarget('/settings/access', { q: 'asha' })).toEqual({ to: '/settings/organization/access', search: { q: 'asha' } })
     expect(legacyTarget('/settings/general', { q: 'x' })).toEqual({ to: '/settings/preferences', search: {} })
   })
 
   it('the old Roles & permissions URL: Assignments goes to Users & access, anything else to Roles', () => {
-    expect(legacyTarget('/settings/security-policies', { tab: 'assignments' })?.to).toBe('/people/access')
-    expect(legacyTarget('/settings/security-policies', { tab: 'roles' })?.to).toBe('/people/roles')
-    expect(legacyTarget('/settings/security-policies')?.to).toBe('/people/roles')
+    expect(legacyTarget('/settings/security-policies', { tab: 'assignments' })?.to).toBe('/settings/organization/access')
+    expect(legacyTarget('/settings/security-policies', { tab: 'roles' })?.to).toBe('/settings/organization/roles')
+    expect(legacyTarget('/settings/security-policies')?.to).toBe('/settings/organization/roles')
   })
 
   it('academics (S2-02): old pages go to Classrooms, Curriculum and Students, carrying the classroom', () => {
@@ -95,6 +95,12 @@ describe('legacy redirects (S2-01)', () => {
 
   it('teachers (S2-06): the old Teachers page is Staff filtered to teachers', () => {
     expect(legacyTarget('/academics/teachers', { q: 'x' })).toEqual({ to: '/people/staff', search: { job: 'teacher' } })
+  })
+
+  it('access (S2-14): People › Access and Roles are Settings › Organization, keeping the query', () => {
+    expect(legacyTarget('/people/access', { tab: 'assignments', q: 'asha' })).toEqual({ to: '/settings/organization/access', search: { tab: 'assignments', q: 'asha' } })
+    expect(legacyTarget('/people/roles', { role: 'Teacher' })).toEqual({ to: '/settings/organization/roles', search: { role: 'Teacher' } })
+    expect(legacyTarget('/people/accessx')).toBeNull()
   })
 
   it('calendar (S2-11): the remote calendar is the shell /calendar page', () => {

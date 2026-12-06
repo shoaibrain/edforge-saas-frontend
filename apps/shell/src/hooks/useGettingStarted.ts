@@ -143,7 +143,7 @@ export function useGettingStarted(): GettingStartedState {
         id: 'invite-team',
         title: 'Invite team members',
         description: 'Add teachers, administrators, and other staff',
-        href: '/people/access',
+        href: '/settings/organization/access',
         icon: Users,
         completed: false, // Conservative: always show until dismissed
         blocked: false,

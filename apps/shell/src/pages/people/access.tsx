@@ -1,5 +1,5 @@
 /**
- * Users & Access (/people/access): a pulse band of account totals, the
+ * Users & Access (/settings/organization/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
  * list or as cards, with Resend or New invite on rows still waiting
  * to sign in, and "More actions" (Change role, Disable or Enable, Delete for
@@ -74,8 +74,8 @@ export default function PeopleSettingsPage() {
   const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
-  const { t: tNav } = useTranslation('nav')
-  const back = useSetupBack(tNav('module.people'), '/people')
+  // Settings › Organization (S2-14): the phone's back is "‹ Settings".
+  const back = useSetupBack(t('root.back'), '/settings')
   const view = search.view === 'cards' ? 'cards' : 'list'
 
   // GET /users answers only a TenantAdmin
@@ -83,7 +83,7 @@ export default function PeopleSettingsPage() {
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
-      void navigate({ to: '/people/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
+      void navigate({ to: '/settings/organization/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
   )
 

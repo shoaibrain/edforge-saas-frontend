@@ -85,8 +85,8 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Grades and classes')).toHaveAttribute('aria-current', 'page')
   })
 
-  it('names People › Users & access', () => {
-    pathname = '/people/access'
+  it('names Settings › Users & access (S2-14)', () => {
+    pathname = '/settings/organization/access'
     render(<Breadcrumbs />)
 
     expect(screen.getByText('Users & access')).toHaveAttribute('aria-current', 'page')

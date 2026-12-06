@@ -11,6 +11,8 @@ const SETTINGS_ROUTES = [
   '/settings/security',
   '/settings/workspace',
   '/settings/organization',
+  '/settings/organization/access',
+  '/settings/organization/roles',
   '/settings/security-policies',
   '/settings/branding',
 ]
@@ -20,10 +22,11 @@ test.describe('Settings navigation', () => {
     await page.goto('/settings')
     await expect(page).toHaveURL(/\/settings\/account/)
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Activity log']) {
+    // Users & access and Roles & permissions are Settings › Organization rows again (S2-14, R4-2).
+    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Users & access', 'Roles & permissions', 'Activity log']) {
       await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible()
     }
-    for (const gone of ['Overview', 'Users & access', 'Roles & permissions']) {
+    for (const gone of ['Overview', 'Calendar & terms']) {
       await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0)
     }
   })

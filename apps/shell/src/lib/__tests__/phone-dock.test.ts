@@ -115,8 +115,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['accountant', '/finance/configuration', '/finance'],
     // Not one of the accountant's places: Today opens it pushed (#777 QA A-2).
     ['accountant', '/finance/invoices', '/home'],
-    ['admin', '/people/access', '/people'],
-    ['admin', '/people/roles', '/people'],
+    ['admin', '/settings/organization/access', '/settings'],
+    ['admin', '/settings/organization/roles', '/settings'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
     expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
   })

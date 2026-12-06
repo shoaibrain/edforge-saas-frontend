@@ -96,11 +96,11 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /payments/callback
 /people
 /people/$
-/people/access
+/people/access  → /settings/organization/access
 /people/attendance
 /people/leave
 /people/new  → /academics/students/new
-/people/roles
+/people/roles  → /settings/organization/roles
 /people/staff
 /people/staff/$staffId
 /people/staff/$staffId/edit
@@ -109,7 +109,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /schools
 /security
 /settings
-/settings/access  → /people/access
+/settings/access  → /settings/organization/access
 /settings/account
 /settings/audit
 /settings/auth-debug  → /settings
@@ -118,11 +118,13 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/notifications  → /settings/preferences
 /settings/organization
 /settings/organization/$orgType/$orgId
+/settings/organization/access
+/settings/organization/roles
 /settings/organization/schools  → /settings/school
 /settings/organization/schools/$schoolId
 /settings/organization/schools/new
 /settings/preferences
-/settings/roles  → /people/roles
+/settings/roles  → /settings/organization/roles
 /settings/school
 /settings/school/about
 /settings/school/attendance
@@ -130,7 +132,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/school/rooms  → /academics/setup/rooms
 /settings/school/year
 /settings/security
-/settings/security-policies  → /people/roles
+/settings/security-policies  → /settings/organization/roles
 /settings/workspace
 /student-portal
 /student-portal/attendance
