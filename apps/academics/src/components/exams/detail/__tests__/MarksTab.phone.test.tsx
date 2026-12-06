@@ -49,10 +49,17 @@ const scores = (saved: Map<string, unknown> = new Map()) => ({
   isError: false,
   refetch: vi.fn(async () => ({ data: { byPaper: new Map([['p1', saved]]) } })),
 })
-const data = (saved?: Map<string, unknown>) => ({ papers: [paper], courses: [{ courseId: 'c1', gradeLevels: ['5'] }], scores: scores(saved) }) as unknown as ExamDetailData
+const splitPaper = {
+  ...paper,
+  components: [
+    { code: 'TH', label: 'Theory', fullMarks: 75, passMarks: 27 },
+    { code: 'PR', label: 'Practical', fullMarks: 25, passMarks: 10 },
+  ],
+}
+const data = (saved?: Map<string, unknown>, p: typeof paper = paper) => ({ papers: [p], courses: [{ courseId: 'c1', gradeLevels: ['5'] }], scores: scores(saved) }) as unknown as ExamDetailData
 
-function Harness({ saved }: { saved?: Map<string, unknown> }) {
-  return <MarksTab ctx={ctx} exam={exam} data={data(saved)} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} />
+function Harness({ saved, split = false }: { saved?: Map<string, unknown>; split?: boolean }) {
+  return <MarksTab ctx={ctx} exam={exam} data={data(saved, split ? (splitPaper as unknown as typeof paper) : paper)} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} />
 }
 
 const field = (name: string) => screen.getByRole('textbox', { name: new RegExp(`Mark for ${name}`, 'i') })
@@ -189,6 +196,41 @@ describe('Exam marks on a desktop', () => {
     expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [], deletes: [{ scoreId: 's1', enrollmentId: 'e1' }] })
+  })
+
+  it('corrects a saved Theory/Practical mark with one PATCH of its parts and their total (A2)', async () => {
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    const theory = screen.getByRole('textbox', { name: 'Theory mark for Aarav Sharma, out of 75' })
+    await user.clear(theory)
+    await user.type(theory, '61')
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's1', enrollmentId: 'e1', rawScore: 81, componentScores: { TH: 61, PR: 20 } }], deletes: [] })
+  })
+
+  it('holds Save until every part is in, so the parts always add up to the total', async () => {
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    await user.clear(screen.getByRole('textbox', { name: 'Practical mark for Aarav Sharma, out of 25' }))
+    await user.type(screen.getByRole('textbox', { name: 'Theory mark for Aarav Sharma, out of 75' }), '{Backspace}')
+    expect(screen.getByRole('button', { name: 'Save marks' })).toBeDisabled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a named 409', 'EXAM_LOCKED', /Marks can't change once the exam is closed\./],
+    ['an unnamed 422', null, /^0 saved, 1 not saved\. The sheet was read again: check the marks and save again\.$/],
+  ])('shows %s inline when a part correction is refused, keeping the row', async (_label, refusal, text) => {
+    save.mockResolvedValueOnce({ created: 0, patched: 0, cleared: 0, failed: 1, errored: true, refusal })
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    const practical = screen.getByRole('textbox', { name: 'Practical mark for Aarav Sharma, out of 25' })
+    await user.clear(practical)
+    await user.type(practical, '22')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(practical).toHaveValue('22')
   })
 
   it('keeps a save that did not go through on the sheet until the next edit or discard', async () => {

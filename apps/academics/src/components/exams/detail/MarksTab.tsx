@@ -127,7 +127,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
         </InlineAlert>
       )}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
+      <MarkSaveNotes saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {sheet.canRoster && (
