@@ -65,10 +65,11 @@ describe('people', () => {
 })
 
 describe('attendance band', () => {
-  it('maps rates, and no records is none', () => {
+  it('maps rates at the at-risk line, and no records is none (S3-01)', () => {
     expect(attendanceBand(95)).toBe('good')
-    expect(attendanceBand(85)).toBe('low')
-    expect(attendanceBand(67)).toBe('bad')
+    expect(attendanceBand(90)).toBe('good')
+    expect(attendanceBand(89.9)).toBe('low')
+    expect(attendanceBand(67)).toBe('low')
     expect(attendanceBand(undefined)).toBe('none')
   })
 })

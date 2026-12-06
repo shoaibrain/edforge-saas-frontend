@@ -28,6 +28,7 @@ import { buildTodoFeed, partOfDay, weekOfTerm, type TodoItem } from '../lib/over
 import { termContaining } from '../lib/exams/dates'
 import { termOf } from '../lib/exams/list-view'
 import { useAcademicsI18n } from '../lib/i18n'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export function OverviewToday() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -61,7 +62,7 @@ export function OverviewToday() {
     attendance: data.canViewAttendance && summary ? { recorded: summary.totalRecorded ?? 0, total: summary.totalStudents } : null,
     exams,
     draftCards,
-    atRisk: data.canViewAttendance ? data.alerts.students.filter((s) => s.attendanceRate < 80) : null,
+    atRisk: data.canViewAttendance ? data.alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD) : null,
   })
   const openExam = (examId: string, tab?: string) => navigate({ to: '/exams/$examId', params: { examId }, search: (tab ? { tab } : {}) as never })
   const card = (item: TodoItem): TodoCard => {

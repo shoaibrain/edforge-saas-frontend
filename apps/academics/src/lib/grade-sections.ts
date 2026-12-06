@@ -245,9 +245,6 @@ export type GradeDay =
   /** Known to have no marks today. */
   | { grade: string; state: 'notTaken' }
 
-/** Gold under this share present (board A1). */
-export const LOW_GRADE_RATE = 88
-
 /**
  * Each grade's attendance today, in the school's grade order. A grade is
  * listed when it has students or appears in the day's summary. Its share

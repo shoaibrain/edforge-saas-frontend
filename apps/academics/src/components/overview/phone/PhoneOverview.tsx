@@ -27,12 +27,12 @@ import { termContaining, daysFrom } from '../../../lib/exams/dates'
 import { weekOfTerm } from '../../../lib/overview/todo'
 import { arrangeCards, examsInWindow, nextExam, phaseOf, prefsKey, readPrefs, type ArrangePrefs, type OverviewCard } from '../../../lib/overview/phase'
 import { monthsOfYear } from '../../../lib/school/calendar'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { YearMonths } from './YearMonths'
 import { ArrangeAcademics } from './ArrangeAcademics'
 
 const WARN = 'text-[rgb(var(--state-warning-fg))]'
-const LOW_ATTENDANCE = 80
 
 export function PhoneOverview({ arranging }: { arranging: boolean }) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
@@ -100,7 +100,7 @@ export function PhoneOverview({ arranging }: { arranging: boolean }) {
   const marksLine = current ? [k('marks.papers', { count: marks.papers.length, done: formatNumber(papersIn), total: formatNumber(marks.papers.length) }), daysLeft !== null ? (daysLeft > 0 ? k('marks.daysLeft', { count: daysLeft, value: formatNumber(daysLeft) }) : daysLeft === 0 ? k('marks.today') : k('marks.ended')) : ''].filter(Boolean).join(' · ') : ''
 
   const noTeacher = sections.sections.filter((s) => !s.primaryTeacherId && (s.staff ?? []).length === 0)
-  const atRisk = alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE)
+  const atRisk = alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD)
   const final = exams.find((e) => e.examType === 'final') as ExamResponseDto | undefined
 
   const lead = (card: OverviewCard) => {
@@ -233,7 +233,7 @@ export function PhoneOverview({ arranging }: { arranging: boolean }) {
           {atRisk.length > 0 && (
             <ListRow
               leading={<AvatarStack people={atRisk.map((s) => ({ name: s.studentName }))} max={2} label={k('needs.atRiskLabel', { count: atRisk.length, value: formatNumber(atRisk.length) })} />}
-              title={k('needs.atRisk', { count: atRisk.length, value: formatNumber(atRisk.length), pct: formatNumber(LOW_ATTENDANCE) })}
+              title={k('needs.atRisk', { count: atRisk.length, value: formatNumber(atRisk.length), pct: formatNumber(LOW_ATTENDANCE_THRESHOLD) })}
               {...link({ to: '/students', search: {} })}
             />
           )}

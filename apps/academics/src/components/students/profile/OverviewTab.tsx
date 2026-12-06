@@ -43,7 +43,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePermission } from '@edforge/abac'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
 import { useStudentTrends } from '../../school/gradebook/useStudentRates'
-import { LOW_ATTENDANCE_WINDOW_DAYS } from '../../../lib/school/students'
+import { ATTENDANCE_TREND_DAYS } from '../../../lib/school/students'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { isPrePrimary } from '../../../lib/school/policy'
@@ -675,7 +675,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const { trends, isLoading: attendanceLoading } = useStudentTrends(
     schoolId,
     [student.studentId],
-    addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS),
+    addIsoDays(today, -ATTENDANCE_TREND_DAYS),
     today,
   )
   const attendance = trends.get(student.studentId)

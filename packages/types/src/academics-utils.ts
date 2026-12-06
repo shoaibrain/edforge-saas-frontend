@@ -5,34 +5,6 @@
  */
 
 // ============================================================================
-// ATTENDANCE COLOR CODING
-// ============================================================================
-
-/**
- * Get the semantic color hex for an attendance rate.
- *
- * - < 60%: danger (red)
- * - 60–80%: warning (amber)
- * - >= 80%: good (teal/green)
- */
-export function getAttendanceColor(rate: number): string {
-  if (rate < 60) return '#E24B4A'
-  if (rate < 80) return '#EF9F27'
-  return '#1D9E75'
-}
-
-/**
- * Get the severity classification for an attendance rate.
- */
-export function getAttendanceSeverity(
-  rate: number
-): 'critical' | 'warning' | 'good' {
-  if (rate < 60) return 'critical'
-  if (rate < 80) return 'warning'
-  return 'good'
-}
-
-// ============================================================================
 // GRADE LEVEL UTILITIES
 // ============================================================================
 

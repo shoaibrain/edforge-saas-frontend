@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import type { GradeSection } from '../../../../lib/grade-sections'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { PortraitOverview } from '../PortraitOverview'
 
 const navigate = vi.fn()
@@ -168,6 +169,23 @@ describe('Academics overview on an upright phone (A1)', () => {
     ])
     expect(within(list).queryByText('0%')).not.toBeInTheDocument()
     expect(within(list).getAllByText('Not taken')).toHaveLength(1)
+  })
+
+  it('golds a grade bar below the at-risk line, the same LOW_ATTENDANCE_THRESHOLD (S3-01)', () => {
+    expect(LOW_ATTENDANCE_THRESHOLD).toBe(90)
+    classes.current = {
+      ...baseClasses,
+      byGrade: {
+        NUR: { total: 20, present: 18, absent: 2, rate: 90, recordedCount: 20 },
+        '6': { total: 100, present: 89, absent: 11, rate: 89, recordedCount: 100 },
+        '9': { total: 33, present: 0, absent: 0, rate: 0, recordedCount: 0 },
+      },
+    }
+    render(<PortraitOverview />)
+    const list = screen.getByRole('region', { name: 'Attendance by grade' })
+    const bar = (label: string) => within(list).getByRole('listitem', { name: label }).querySelector('span > span') as HTMLElement
+    expect(bar('Nursery: 90% present').className).toContain('crayon-teal')
+    expect(bar('Grade 6: 89% present').className).toContain('crayon-gold')
   })
 
   it('takes which grades are marked from the summary’s count when it has one (#1612 B6)', () => {

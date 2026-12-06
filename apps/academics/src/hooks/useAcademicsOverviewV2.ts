@@ -66,8 +66,6 @@ export interface AcademicsV2Data {
     items: AcademicAlert[]
     students: AttendanceAlert[]
     totalCount: number
-    criticalCount: number
-    warningCount: number
     isLoading: boolean
   }
   // Attendance trend
@@ -173,13 +171,6 @@ export function useAcademicsOverviewV2(schoolId: string): AcademicsV2Data {
   const staffQuery = useSchoolStaff(schoolId, !!schoolId)
   const staffItems = useMemo(() => flattenStaffData(staffQuery.data), [staffQuery.data])
 
-  // Derive alert counts from individual students
-  const alertCounts = useMemo(() => {
-    const critical = alertsData.students.filter((s) => s.attendanceRate < 80).length
-    const warning = alertsData.students.filter((s) => s.attendanceRate >= 80 && s.attendanceRate < 90).length
-    return { critical, warning }
-  }, [alertsData.students])
-
   // Calendar context
   const calendar = useAcademicCalendarContext(schoolId, academicYearId)
 
@@ -211,8 +202,6 @@ export function useAcademicsOverviewV2(schoolId: string): AcademicsV2Data {
       items: alertsData.alerts,
       students: filteredStudents,
       totalCount: gradeLevelFilter ? filteredStudents.length : alertsData.totalCount,
-      criticalCount: alertCounts.critical,
-      warningCount: alertCounts.warning,
       isLoading: alertsData.isLoading,
     },
     trend,

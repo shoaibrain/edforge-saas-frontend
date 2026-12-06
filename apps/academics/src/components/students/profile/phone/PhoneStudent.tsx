@@ -23,7 +23,7 @@ import { useAcademicsI18n } from '../../../../lib/i18n'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useStudentFamily } from '../../../../hooks/useFamily'
 import { useStudentTrends } from '../../../school/gradebook/useStudentRates'
-import { LOW_ATTENDANCE_WINDOW_DAYS } from '../../../../lib/school/students'
+import { ATTENDANCE_TREND_DAYS } from '../../../../lib/school/students'
 import { lateInvoices } from '../../../../lib/school/families'
 import { gradeName } from '../../../school/curriculum/labels'
 import { usePush, type StudentSearch } from '../../../school/students/phone/push'
@@ -52,7 +52,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
   const family = useStudentFamily(student.studentId, schoolId)
   const fam = family.data?.family ?? null
   const ids = useMemo(() => [student.studentId], [student.studentId])
-  const { trends } = useStudentTrends(schoolId, ids, addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS), today)
+  const { trends } = useStudentTrends(schoolId, ids, addIsoDays(today, -ATTENDANCE_TREND_DAYS), today)
   const trend = trends.get(student.studentId)
   const results = usePublishedCards(student.currentEnrollment?.enrollmentId)
   const latest = results.cards.at(-1)
@@ -97,7 +97,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
         {trend && trend.totalDays > 0 ? (
           <ListRow
             title={k('attendance')}
-            subtitle={k('attendanceLine', { rate: formatNumber(Math.min(100, Math.round(trend.rate))), count: trend.absentDays, absent: formatNumber(trend.absentDays), days: formatNumber(LOW_ATTENDANCE_WINDOW_DAYS) })}
+            subtitle={k('attendanceLine', { rate: formatNumber(Math.min(100, Math.round(trend.rate))), count: trend.absentDays, absent: formatNumber(trend.absentDays), days: formatNumber(ATTENDANCE_TREND_DAYS) })}
             value={trend.series.length > 1 ? <Sparkline values={trend.series} tone="academics" label={k('attendanceTrend', { rate: formatNumber(Math.round(trend.rate)) })} /> : undefined}
           />
         ) : (

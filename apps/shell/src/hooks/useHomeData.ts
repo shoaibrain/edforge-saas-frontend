@@ -15,7 +15,7 @@ import { isSchoolLead } from '@edforge/abac'
 import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
-import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { academicYearLabel, addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
@@ -235,7 +235,8 @@ export function useHomeAlerts(
   const language = i18n.language
   const formatShort = useShortMoney()
   const today = schoolToday(settings.timezone)
-  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  // Not yet term to date (S3-01): the terms would cost /home a request over its budget; see ATTENDANCE_TREND_DAYS.
+  const startDate = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   // Attendance data is teacher-driven (only changes when a roll is submitted), so
   // background polling produces network noise without freshness gain. React Query
@@ -270,7 +271,7 @@ export function useHomeAlerts(
     if (low && low.total > 0) {
       const context = [
         todayAttendanceRate != null && t('homeV2.alerts.todayRate', { rate: formatRate(todayAttendanceRate, language) }),
-        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language) }),
+        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(ATTENDANCE_TREND_DAYS, language) }),
       ].filter(Boolean)
       items.push({
         id: 'attendance-critical',
@@ -279,7 +280,7 @@ export function useHomeAlerts(
           count: low.total,
           students: localDigits(low.total, language),
           threshold: localDigits(LOW_ATTENDANCE_THRESHOLD, language),
-          days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language),
+          days: localDigits(ATTENDANCE_TREND_DAYS, language),
         }),
         description: context.length > 0 ? context.join(' · ') : undefined,
         count: low.total,
@@ -318,7 +319,7 @@ export function useHomeAttendanceTrend(
   const timeZone = useSettings().timezone
   const language = useTranslation().i18n.language
   const today = schoolToday(timeZone)
-  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  const startDate = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   // 30-day rolling trend; sparse data that doesn't shift within a 5-minute window.
   const query = useQuery<DailyAttendanceSummary[], Error>({

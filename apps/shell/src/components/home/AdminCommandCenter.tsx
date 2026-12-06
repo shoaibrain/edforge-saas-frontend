@@ -154,7 +154,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   // ── KPI band (calm by default; attention only via state) ────────────────
   const rate = today.rate
   const attendanceState: StatBandState =
-    rate == null ? 'normal' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'critical'
+    rate == null ? 'normal' : rate >= ATTENDANCE_TARGET ? 'good' : 'warn'
   const yearLabel = localDigits(academicYearLabel(academicYear, settings?.calendarSystem), language)
   const failed = t('homeV2.kpi.loadFailed')
   const noYearSub = t('homeV2.kpi.noYear')

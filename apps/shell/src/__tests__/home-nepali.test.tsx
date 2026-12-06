@@ -135,8 +135,8 @@ describe('Home in Nepali', () => {
     expect(await screen.findByRole('status', { name: 'अहिले बाँकी: रू २६.० लाख' }, { timeout: 10_000 })).toHaveTextContent('२९२ मध्ये १४० खातामा')
 
     const summary = await screen.findByText((text) => text.startsWith('पछिल्ला ३० दिनमा उपस्थिति दर'), {}, { timeout: 10_000 })
-    expect(summary.textContent).toBe('पछिल्ला ३० दिनमा उपस्थिति दर ८०.०% देखि १००.०% सम्म रह्यो, औसत ९०.०% भयो, जबकि लक्ष्य ८०% हो।')
-    expect(screen.getByText('८०% लक्ष्य')).toBeInTheDocument()
+    expect(summary.textContent).toBe('पछिल्ला ३० दिनमा उपस्थिति दर ८०.०% देखि १००.०% सम्म रह्यो, औसत ९०.०% भयो, जबकि लक्ष्य ९०% हो।')
+    expect(screen.getByText('९०% लक्ष्य')).toBeInTheDocument()
 
     expect(screen.getByText('शिक्षण शुल्क')).toBeInTheDocument()
     expect(screen.getByText('रू २९.० लाख बिल गरिएको')).toBeInTheDocument()

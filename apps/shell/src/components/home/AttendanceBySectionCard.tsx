@@ -19,6 +19,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Check, Clock, Users, Settings } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 
 // Ticket 2.1: extended type with optional attendanceRate
 export interface SectionAttendanceItem {
@@ -41,10 +42,9 @@ interface AttendanceBySectionCardProps {
 }
 
 // Ticket 2.2: color coding for attendance rate
+// One line (S3-01): at or above the attendance target is good, below it a warning.
 function getRateColor(rate: number): string {
-  if (rate >= 90) return 'rgb(var(--state-success-fg))'
-  if (rate >= 75) return 'rgb(var(--state-warning-fg))'
-  return 'rgb(var(--state-danger-fg))'
+  return rate >= ATTENDANCE_TARGET ? 'rgb(var(--state-success-fg))' : 'rgb(var(--state-warning-fg))'
 }
 
 function SectionSkeleton() {

@@ -1,7 +1,7 @@
 /**
  * AttendanceTrendChart — V2
  *
- * 30-day attendance rate area chart with 80% threshold reference line,
+ * 30-day attendance rate area chart with the attendance target line (ATTENDANCE_TARGET),
  * custom HTML legend, and V2 token-based styling.
  */
 
@@ -21,8 +21,9 @@ import { ArrowRight } from 'lucide-react'
 import { useV2ChartColors } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { AttendanceTrendPoint } from '../../hooks/useAcademicsOverview'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 
-const THRESHOLD = 80
+const THRESHOLD = ATTENDANCE_TARGET
 
 function TrendSkeleton() {
   return (

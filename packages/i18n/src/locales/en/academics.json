@@ -5810,9 +5810,8 @@
         "test": "Looks like a test record"
       },
       "band": {
-        "good": "90% and up",
-        "low": "80–89%",
-        "bad": "Below 80%",
+        "good": "{{pct}}% and up",
+        "low": "Below {{pct}}%",
         "none": "No records"
       },
       "relationship": {

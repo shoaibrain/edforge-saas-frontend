@@ -17,7 +17,7 @@ import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useStudent } from '../../../hooks/useStudents'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
 import type { StudentWave1 } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
@@ -249,7 +249,7 @@ export function StudentQuickLook({
         {showRate && (
           <Line label={t('school.students.col.attendance')}>
             {rate === undefined ? '—' : `${Math.round(rate)}%`}
-            {band !== 'none' && <span className="ml-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">{t(`school.students.band.${band}`)}</span>}
+            {band !== 'none' && <span className="ml-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">{t(`school.students.band.${band}`, { pct: LOW_ATTENDANCE_THRESHOLD })}</span>}
           </Line>
         )}
         <Line label={t('school.students.col.classrooms')}>

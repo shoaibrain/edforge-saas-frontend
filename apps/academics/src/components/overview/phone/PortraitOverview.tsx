@@ -19,6 +19,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { BookOpen, ClipboardCheck, GraduationCap, Presentation } from 'lucide-react'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { openAccountSheet } from '@edforge/config/account-sheet'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { EmptyState, GroupedList, MobilePageFrame, OverviewTile, SetupRow } from '@edforge/ui'
 import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
@@ -27,7 +28,7 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { courseFacts } from '../../../lib/school/curriculum'
-import { LOW_GRADE_RATE, attendanceByGrade, classesByDay, type GradeDay } from '../../../lib/grade-sections'
+import { attendanceByGrade, classesByDay, type GradeDay } from '../../../lib/grade-sections'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
 import { gradeName } from '../../school/curriculum/labels'
 
@@ -171,7 +172,7 @@ export function PortraitOverview() {
                   <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--track))]">
                     {rate !== null && (
                       <span
-                        className={`block h-full rounded-full ${rate < LOW_GRADE_RATE ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-teal))]'}`}
+                        className={`block h-full rounded-full ${rate < LOW_ATTENDANCE_THRESHOLD ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-teal))]'}`}
                         style={{ width: `${rate}%` }}
                       />
                     )}

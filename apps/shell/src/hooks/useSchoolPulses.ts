@@ -12,7 +12,7 @@ import { useQueries } from '@tanstack/react-query'
 import { retryTransient } from '@edforge/api-client/errors'
 import { createRequestGate } from '@edforge/api-client/request-gate'
 import { getDashboardSummary, paymentKeys } from '@edforge/finance-services'
-import { LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { DashboardSummary } from '@edforge/types'
 import { useSettings } from '../lib/shell-context'
@@ -57,7 +57,7 @@ const base = { staleTime: 2 * 60 * 1000, refetchOnWindowFocus: false, retry: ret
 export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<string>, withMoney: boolean): Record<string, SchoolPulse> {
   const timeZone = useSettings().timezone
   const today = schoolToday(timeZone)
-  const trendFrom = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  const trendFrom = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   const years = useQueries({
     queries: schoolIds.map((id) => ({

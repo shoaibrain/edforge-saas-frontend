@@ -70,8 +70,8 @@ const CHECK_TONE: Record<StudentCheck, Tone> = { low_attendance: 'red', no_class
 
 const BAND_FILL = {
   good: 'bg-[rgb(var(--tint))]',
-  low: 'bg-[rgb(var(--state-warning-fg))]',
-  bad: 'bg-[rgb(var(--state-danger-fg))]',
+  // Below the threshold is at risk, the same red as the Low attendance check (S3-01).
+  low: 'bg-[rgb(var(--state-danger-fg))]',
   none: 'bg-transparent',
 } as const
 
@@ -713,10 +713,10 @@ function ColourKey({ t, showRate }: { t: Translate; showRate: boolean }) {
     <div role="group" aria-label={t('school.key.label')} className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[rgb(var(--text-secondary))]">
       {showRate && <span className="flex flex-wrap items-center gap-2.5">
         <span className={k}>{t('school.students.col.attendance')}</span>
-        {(['good', 'low', 'bad'] as const).map((b) => (
+        {(['good', 'low'] as const).map((b) => (
           <span key={b} className="inline-flex items-center gap-1.5">
             <i className={cn('block h-1.5 w-4 rounded-full', BAND_FILL[b])} aria-hidden="true" />
-            {t(`school.students.band.${b}`)}
+            {t(`school.students.band.${b}`, { pct: LOW_ATTENDANCE_THRESHOLD })}
           </span>
         ))}
       </span>}

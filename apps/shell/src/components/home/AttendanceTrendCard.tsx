@@ -16,7 +16,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from 'recharts'
-import { ATTENDANCE_TARGET, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { ATTENDANCE_TARGET, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { localDigits, schoolDateParts } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useV2ChartColors } from '@edforge/ui'
@@ -89,7 +89,7 @@ export function AttendanceTrendCard({
   const { t, i18n } = useTranslation('dashboard')
   const language = i18n.language
   const target = localDigits(ATTENDANCE_TARGET, language)
-  const days = localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language)
+  const days = localDigits(ATTENDANCE_TREND_DAYS, language)
 
   const srSummary = useMemo(
     () =>

@@ -11,6 +11,7 @@ import { seedFrom, shellKeys } from '../lib/shell-cache'
 import { usePermission } from '@edforge/abac'
 import { retryTransient } from '@edforge/api-client/errors'
 import { addIsoDays, schoolToday, useSchoolToday } from '@edforge/date-utils'
+import { LOW_ATTENDANCE_THRESHOLD, atRiskWindow } from '@edforge/config/attendance'
 import {
   getDashboardOverview,
   getEnrollmentSummary,
@@ -469,57 +470,38 @@ function useAttendanceAlertItems(
   enabled: boolean
 ): { alerts: AcademicAlert[]; rawStudents: AttendanceAlert[]; isLoading: boolean } {
   const today = useSchoolToday()
-  const startDate = addIsoDays(today, -90)
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
+  // At risk is below the threshold term to date (S3-01); the deadline alerts read the same periods.
+  const periods = useGradingPeriods(schoolId ?? '', academicYearId ?? '', enabled && !!schoolId && !!academicYearId)
+  // No terms yet: the year so far. The page already reads the year, so this is the cache.
+  const yearStart = useCurrentAcademicYear(schoolId ?? '', enabled).data?.startDate
+  const span = periods.isPending ? null : atRiskWindow(today, periods.data, yearStart)
 
   const { data, isLoading } = useQuery<AttendanceAlert[], Error>({
-    queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId],
+    queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId, span?.from],
     queryFn: () =>
-      getAttendanceAlerts(schoolId!, academicYearId!, 90, startDate, today),
-    enabled: enabled && !!schoolId && !!academicYearId && canViewAttendance,
+      getAttendanceAlerts(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, span!.from, span!.to),
+    enabled: enabled && !!schoolId && !!academicYearId && canViewAttendance && !!span,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
 
   const alerts = useMemo<AcademicAlert[]>(() => {
-    if (!data || data.length === 0) return []
-
-    const criticalCount = data.filter((a) => a.attendanceRate < 80).length
-    const warningCount = data.filter(
-      (a) => a.attendanceRate >= 80 && a.attendanceRate < 90
-    ).length
-
-    const items: AcademicAlert[] = []
-
-    if (criticalCount > 0) {
-      items.push({
-        id: 'attendance-critical',
+    const atRisk = (data ?? []).filter((a) => a.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length
+    if (atRisk === 0) return []
+    return [
+      {
+        id: 'attendance-at-risk',
         type: 'attendance',
-        severity: 'critical',
-        title: `${criticalCount} student${criticalCount !== 1 ? 's' : ''} below 80% attendance`,
-        description: 'Immediate intervention may be needed',
-        count: criticalCount,
+        severity: 'warning',
+        title: `${atRisk} student${atRisk !== 1 ? 's' : ''} below ${LOW_ATTENDANCE_THRESHOLD}% attendance this term`,
+        description: 'Attendance rate below school threshold',
+        count: atRisk,
         href: '/classrooms?tab=attendance',
         severityIcon: AlertTriangle,
         typeIcon: ClipboardCheck,
-      })
-    }
-
-    if (warningCount > 0) {
-      items.push({
-        id: 'attendance-warning',
-        type: 'attendance',
-        severity: 'warning',
-        title: `${warningCount} student${warningCount !== 1 ? 's' : ''} below 90% attendance`,
-        description: 'Attendance rate below school threshold',
-        count: warningCount,
-        href: '/classrooms?tab=attendance',
-        severityIcon: AlertCircle,
-        typeIcon: ClipboardCheck,
-      })
-    }
-
-    return items
+      },
+    ]
   }, [data])
 
   const rawStudents = useMemo(() => {

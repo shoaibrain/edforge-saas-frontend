@@ -163,14 +163,12 @@ export function noGuardianPhone(s: StudentLike): boolean | null {
 // Attendance
 // ---------------------------------------------------------------------------
 
-export type AttendanceBand = 'good' | 'low' | 'bad' | 'none'
+export type AttendanceBand = 'good' | 'low' | 'none'
 
-/** 90% and up good, 80–89% low, under 80% bad; no records is none, never 0%. */
+/** At the threshold and up good, below it low (at risk, S3-01); no records is none, never 0%. */
 export function attendanceBand(rate: number | null | undefined): AttendanceBand {
   if (rate === null || rate === undefined || !Number.isFinite(rate)) return 'none'
-  if (rate >= 90) return 'good'
-  if (rate >= 80) return 'low'
-  return 'bad'
+  return rate >= LOW_ATTENDANCE_THRESHOLD ? 'good' : 'low'
 }
 
 // ---------------------------------------------------------------------------
@@ -220,7 +218,7 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
@@ -230,7 +228,7 @@ export interface CheckContext {
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   duplicates: ReadonlyMap<string, DuplicateMatch>
-  /** Below this rate over the last LOW_ATTENDANCE_WINDOW_DAYS a student counts as low attendance. */
+  /** Below this rate this term so far (the list's term rate) a student counts as low attendance. */
   threshold?: number
 }
 

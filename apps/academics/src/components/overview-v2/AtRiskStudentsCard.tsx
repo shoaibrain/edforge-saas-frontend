@@ -57,10 +57,6 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase()
 }
 
-function getRateColor(rate: number): string {
-  return rate < 80 ? '#E24B4A' : '#EF9F27'
-}
-
 /** Hash a string to a deterministic color from a palette */
 function hashColor(name: string): string {
   const palette = ['#1D9E75', '#378ADD', '#7F77DD', '#D85A30', '#EF9F27', '#E24B4A', '#5C2D91', '#0a9396']
@@ -101,7 +97,6 @@ export function AtRiskStudentsCard({
         ) : (
           <div className="space-y-2.5">
             {topStudents.map((student) => {
-              const color = getRateColor(student.attendanceRate)
               const gradeLabel = student.gradeLevel ? t('gradeLabel', { level: student.gradeLevel }) : ''
               const absentLabel = t('moduleOverview.atRisk.absent', { count: student.absentDays })
               return (
@@ -116,17 +111,14 @@ export function AtRiskStudentsCard({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <span
-                      // allow-presentation-style: attendance-rate severity color (danger/warning)
-                      className="text-xs font-semibold tabular-nums"
-                      style={{ color }}
-                    >
+                    {/* Every listed student is below the at-risk line (S3-01): one danger tone. */}
+                    <span className="text-xs font-semibold tabular-nums text-[rgb(var(--state-danger-fg))]">
                       {student.attendanceRate.toFixed(1)}%
                     </span>
                     <div className="w-12">
                       <AnimatedProgressBar
                         percentage={student.attendanceRate}
-                        color={color}
+                        color="rgb(var(--state-danger-fg))"
                         label={t('moduleOverview.atRisk.progressLabel', {
                           student: student.studentName,
                           rate: student.attendanceRate.toFixed(1),
