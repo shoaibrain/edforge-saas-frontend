@@ -16,7 +16,7 @@
  * pending and failed payments hold no money.
  */
 import type { DashboardSummary, FeeType, PaymentsSummary } from '@edforge/types'
-import { isLate, isNotDue } from '@edforge/finance-services'
+import { agingItems, bucketDays, lateForNeedsYou, lateOf, owedAgeOfDays, owedAges, pastNeedsYou } from '@edforge/finance-services'
 import { roundMoney } from '../../utils/amount'
 import { monthFirstDay, monthLastDay } from './bill'
 import type { CalendarKind, CalendarMonth } from './calendar'
@@ -102,30 +102,35 @@ export interface OwedByAge {
   notDue: OwedBucket
   /** One day or more past due. */
   overdue: OwedBucket
-  /** More than 30 days past due. */
+  /** Late more than the one Needs-you threshold (`NEEDS_YOU_LATE_DAYS`). */
   over30: OwedBucket
 }
 
 /**
- * What the year's invoices still owe, by age, from `agingReport`, with the
- * buckets `yearMoneyOf` reads (not due: `maxDays` 0; overdue: `minDays` 1
- * and up). The server counts invoices per bucket and, newer ones, distinct
- * accounts per bucket (edforge#1611); accounts are given only where they
- * stay exact (see `OwedBucket.accounts`).
+ * What the year's invoices still owe, by age, from `agingReport`, by the one
+ * age rule (`owedAges`, S3-09) that `owedSummary` and `yearMoneyOf` read.
+ * The server counts invoices per bucket and, newer ones, distinct accounts
+ * per bucket (edforge#1611); accounts are given only where they stay exact
+ * (see `OwedBucket.accounts`).
  */
 export function owedByAge(s: Pick<DashboardSummary, 'agingReport'>): OwedByAge {
   const aging = s.agingReport ?? []
-  const bucket = (keep: (b: DashboardSummary['agingReport'][number]) => boolean): OwedBucket => {
-    const rows = aging.filter(keep)
-    const out: OwedBucket = { amount: roundMoney(rows.reduce((n, b) => n + b.amount, 0)), invoices: rows.reduce((n, b) => n + b.count, 0) }
+  const ages = owedAges(agingItems(aging))
+  // Accounts, where exact: the buckets the figure's invoices sit in, by the same rule.
+  const withAccounts = (figure: { amount: number; invoices: number }, keep: (days: number) => boolean): OwedBucket => {
+    const out: OwedBucket = { amount: figure.amount, invoices: figure.invoices }
+    const rows = aging.filter((b) => {
+      const days = bucketDays(b)
+      return days !== null && keep(days)
+    })
     const holding = rows.filter((b) => b.count > 0)
     if (rows.length > 0 && rows.every((b) => b.accountCount !== undefined) && holding.length <= 1) out.accounts = holding[0]?.accountCount ?? 0
     return out
   }
   return {
-    notDue: bucket(isNotDue),
-    overdue: bucket(isLate),
-    over30: bucket((b) => b.minDays > 30),
+    notDue: withAccounts(ages.notDue, (d) => owedAgeOfDays(d) === 'notDue'),
+    overdue: withAccounts(lateOf(ages), (d) => owedAgeOfDays(d) !== 'notDue'),
+    over30: withAccounts(lateForNeedsYou(ages), pastNeedsYou),
   }
 }
 

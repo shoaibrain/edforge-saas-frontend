@@ -40,8 +40,9 @@ test.describe('Finance overview on a phone', () => {
     await expect(year).toContainText('of NPR 21.5 lakh billed')
     await expect(year).not.toContainText('%')
     await expect(page.getByRole('link', { name: /Today.*9 payments/ })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Invoices more than 60 days late/ })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Drafts not issued yet/ })).toBeVisible()
+    // One late threshold on both orientations (S3-09): the 61–90 bucket's 41 invoices.
+    await expect(page.getByRole('link', { name: '41 invoices late more than 30 days' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '7 invoices not issued yet' })).toBeVisible()
 
     expect(requested.some((p) => /\/payments$/.test(p))).toBe(false)
     expect(requested.some((p) => /\/invoices$/.test(p))).toBe(false)

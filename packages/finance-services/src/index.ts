@@ -352,8 +352,8 @@ export { flattenFinancePages } from './utils/flatten-finance-pages'
 export { buildServerPaginationProps } from './utils/build-server-pagination-props'
 export { yearMoneyOf } from './utils/year-money'
 export type { YearMoney } from './utils/year-money'
-export { owedSummary, isLate, isNotDue, lateAgeOf, LATE_AGES } from './utils/owed'
-export type { LateAge, OwedAmount, OwedFigures, OwedSummary, OwedUnknown } from './utils/owed'
+export { owedSummary, owedAges, owedAgeOfDays, agingItems, bucketDays, lateOf, lateForNeedsYou, pastNeedsYou, isLate, isNotDue, lateAgeOf, LATE_AGES, OWED_AGES, NEEDS_YOU_LATE_DAYS } from './utils/owed'
+export type { LateAge, OwedAge, OwedAmount, OwedFigures, OwedItem, OwedSummary, OwedUnknown } from './utils/owed'
 export type { FinanceServerPaginationConfig } from './utils/build-server-pagination-props'
 
 // FIN-4.9 — ledger audit trail + display-name lookup

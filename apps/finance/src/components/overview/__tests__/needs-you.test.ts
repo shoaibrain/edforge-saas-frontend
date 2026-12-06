@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
 import { needsYou, phoneNeedsYou } from '../needs-you'
 
-const age = (late: number, d60 = 0, oldest = 0) => ({ notDue: 0, d1_30: late - d60, d31_60: 0, d60plus: d60, late, oldestDaysLate: oldest, previousDues: 0, total: late })
+const age = (late: number, d60 = 0, oldest = 0) => ({ notDue: 0, d1_30: late - d60, d31_60: 0, d60plus: d60, late, lateForNeedsYou: d60, oldestDaysLate: oldest, previousDues: 0, total: late })
 const row = (id: string, grade: string, over: Record<string, unknown> = {}) => ({ account: { studentId: id }, name: id, grade, owed: 0, previous: 0, other: 0, age: age(0), repeats: { fees: [], count: 0, owed: 0, invoiceIds: [] }, paidYear: 0, onAgreement: false, sameName: 0, open: [], ...over })
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 2800, currency: 'NPR', taxRate: 0, taxType: 'none',
@@ -33,7 +33,7 @@ describe('needsYou', () => {
       ['drafts', 1, 1500],
       ['nextYear', 0, 0],
     ])
-    expect(needs.find((n) => n.id === 'late')?.extra).toMatchObject({ over60: 1, oldest: 190, previous: 9000, previousCount: 1 })
+    expect(needs.find((n) => n.id === 'late')?.extra).toMatchObject({ over30: 1, oldest: 190, previous: 9000, previousCount: 1 })
     expect(needs.find((n) => n.id === 'twice')?.extra).toEqual({ yearId: 'y' })
   })
 

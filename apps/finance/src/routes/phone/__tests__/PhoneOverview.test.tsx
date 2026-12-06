@@ -169,13 +169,22 @@ describe('PhoneOverview', () => {
     expect(screen.getByRole('link', { name: /Today.*42,000 · 9 payments/ })).toBeTruthy()
   })
 
-  it('counts only what the server counts under Needs you, and opens the late invoices', () => {
+  it('lists the same Needs you lines as upright, with the one 30-day late threshold (S3-09)', () => {
     show()
-    const late = screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })
-    expect(screen.getByRole('link', { name: /Drafts not issued yet\s*7/ })).toBeTruthy()
-    expect(screen.queryByText(/Families/)).toBeNull()
+    // 31–60, 61–90 and 90+ hold 10 + 25 + 16 invoices: late more than 30 days, as on the phone upright.
+    const late = screen.getByRole('link', { name: '51 invoices late more than 30 days' })
+    expect(late.getAttribute('href')).toBe('/finance/invoices?filters=status:over30')
+    expect(screen.getByRole('link', { name: '7 invoices not issued yet' })).toBeTruthy()
+    expect(screen.queryByText(/Families|60 days/)).toBeNull()
     fireEvent.click(late)
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices', search: { late: true, month: 'all' } })
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices', search: { filters: 'status:over30' } })
+  })
+
+  it('counts accounts late more than 30 days when the server sends them, and opens Accounts', () => {
+    h.dashboard = { data: { ...SUMMARY, overdueAccounts: { over30: 6, asOf: '2026-11-22' } }, isError: false, refetch: vi.fn() }
+    show()
+    fireEvent.click(screen.getByRole('link', { name: '6 accounts late more than 30 days' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts' })
   })
 
   it('opens Payments, Invoices and Student accounts from the section rows', () => {
@@ -206,7 +215,7 @@ describe('PhoneOverview', () => {
     h.dashboard = { data: undefined, isError: false, isPending: true, refetch: vi.fn() }
     const { rerender } = show()
     expect(screen.getByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /Invoices more than 60 days late/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /late more than 30 days/ })).toBeNull()
     h.dashboard = { data: SUMMARY, isError: false, isPending: false, refetch: vi.fn() }
     rerender(
       <QueryClientProvider client={new QueryClient()}>
@@ -214,6 +223,6 @@ describe('PhoneOverview', () => {
       </QueryClientProvider>,
     )
     expect(screen.queryByRole('status', { name: en.overviewPage.phone.needsLoading })).toBeNull()
-    expect(screen.getByRole('link', { name: /Invoices more than 60 days late\s*41/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '51 invoices late more than 30 days' })).toBeTruthy()
   })
 })

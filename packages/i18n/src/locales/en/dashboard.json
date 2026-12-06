@@ -246,8 +246,8 @@
         "invoices_one": "{{n}} invoice",
         "invoices_other": "{{n}} invoices",
         "action": "See accounts",
-        "over30_one": "{{invoices}} · {{n}} account more than 30 days",
-        "over30_other": "{{invoices}} · {{n}} accounts more than 30 days"
+        "over30_one": "{{invoices}} · {{n}} account late more than 30 days",
+        "over30_other": "{{invoices}} · {{n}} accounts late more than 30 days"
       },
       "dueWeek": {
         "label": "Due this week",
@@ -269,8 +269,8 @@
       "examsReady_other": "{{n}} exams ready to publish",
       "draftInvoices_one": "{{n}} invoice not issued yet",
       "draftInvoices_other": "{{n}} invoices not issued yet",
-      "overdueAccounts_one": "{{n}} account more than 30 days overdue",
-      "overdueAccounts_other": "{{n}} accounts more than 30 days overdue"
+      "overdueAccounts_one": "{{n}} account late more than 30 days",
+      "overdueAccounts_other": "{{n}} accounts late more than 30 days"
     },
     "day": {
       "title": "Your day",

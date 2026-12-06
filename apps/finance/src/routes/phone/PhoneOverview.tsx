@@ -19,13 +19,15 @@ import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { receivedOf, type OverviewSearch } from '../../lib/finance'
 import { OwedLines } from '../../components/overview/OwedLines'
+import { PhoneNeedRow } from '../../components/overview/PhoneNeedRow'
+import { phoneNeedsYou } from '../../components/overview/needs-you'
 import { TakePaymentLink } from '../../components/shared/TakePaymentLink'
 
 const CARD = 'rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5'
 
 export function PhoneOverview() {
   const { t, i18n } = useTranslation('payments')
-  const { num, vals } = useLocalNumbers()
+  const { vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.phone.${key}`, vals(o))
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as OverviewSearch
@@ -48,7 +50,8 @@ export function PhoneOverview() {
   const model = server ? owedSummary(server) : null
   const owed = model?.ok ? model : null
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
-  const drafts = server?.draftTotals?.count ?? 0
+  // The same lines as upright, with the one late threshold (S3-09).
+  const needs = server ? phoneNeedsYou(server) : null
   const needsPending = !server && !yearSummary.isError && (!settingsReady || yearsQuery.isPending || (!!year?.name && yearSummary.isPending))
 
   const retryCard = (text: string, retry: () => void): ReactNode => (
@@ -103,20 +106,9 @@ export function PhoneOverview() {
           retryCard(k('todayFailed'), () => void todaySummary.refetch())
         ) : null}
 
-        {server && owed ? (
+        {needs ? (
           <GroupedList header={k('needs')}>
-            {owed.lateAges['60+'].invoices > 0 && (
-              <ListRow
-                title={k('over60')}
-                value={<b className="font-semibold tabular-nums text-[rgb(var(--state-danger-fg))]">{num(owed.lateAges['60+'].invoices)}</b>}
-                href="/finance/invoices?late=true&month=all"
-                onPress={go('/invoices', { late: true, month: 'all' })}
-              />
-            )}
-            {drafts > 0 && (
-              <ListRow title={k('drafts')} value={<span className="tabular-nums">{num(drafts)}</span>} href="/finance/invoices?flag=drafts" onPress={go('/invoices', { flag: 'drafts' })} />
-            )}
-            {owed.lateAges['60+'].invoices === 0 && drafts === 0 && <ListRow title={t('overviewPage.needs.none')} />}
+            {needs.length > 0 ? needs.map((need) => <PhoneNeedRow key={need.id} need={need} year={search.year} />) : <ListRow title={t('overviewPage.needs.none')} />}
           </GroupedList>
         ) : (
           needsPending && <GroupedListSkeleton header={k('needs')} label={k('needsLoading')} />

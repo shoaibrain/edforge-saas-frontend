@@ -24,7 +24,7 @@
  */
 import type { ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarClock, Coins, FileText, Receipt } from 'lucide-react'
+import { Receipt } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import {
@@ -55,6 +55,7 @@ import { OwedLines } from '../../components/overview/OwedLines'
 import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
+import { PhoneNeedRow } from '../../components/overview/PhoneNeedRow'
 import { timeOf } from '../../components/billing/payments-month/PaymentsList'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 
@@ -148,40 +149,6 @@ export function PortraitOverview() {
     </div>
   )
 
-  const needRow = (need: PhoneNeed) => {
-    // Accounts more than 30 days late, or with an invoice due this week, open Accounts (board F1);
-    // it has no overdue or due-soon filter yet (edforge B18).
-    if (need.accounts) {
-      const late = need.id === 'late30'
-      return (
-        <ListRow
-          key={need.id}
-          title={k(late ? 'late30Accounts' : 'dueWeekAccounts', { count: need.count })}
-          icon={late ? Coins : CalendarClock}
-          iconTone={late ? 'red' : 'orange'}
-          truncate
-          href="/finance/accounts"
-          onPress={() => void navigate({ to: '/accounts' })}
-        />
-      )
-    }
-    // Each row opens Invoices on the chip that lists the invoices it counts, in the same year.
-    const status = need.id === 'late30' ? 'over30' : 'draft'
-    const filters = encodeFilters({ status: [status] })
-    const inYear = search.year ? { year: search.year } : {}
-    return (
-      <ListRow
-        key={need.id}
-        title={k(need.id, { count: need.count })}
-        icon={need.id === 'late30' ? Coins : FileText}
-        iconTone={need.id === 'late30' ? 'red' : 'blue'}
-        truncate
-        href={`/finance/invoices?${search.year ? `year=${encodeURIComponent(search.year)}&` : ''}filters=${filters}`}
-        onPress={() => void navigate({ to: '/invoices', search: { ...inYear, filters } as never })}
-      />
-    )
-  }
-
   const todayFilters = encodeFilters({ day: ['today'] })
   const collected = todaySummary.isError ? (
     retryCard(p('todayFailed'), () => void todaySummary.refetch())
@@ -245,7 +212,7 @@ export function PortraitOverview() {
             needs.length > 0 && (
               <div className="mt-6 flex flex-col">
                 <h2 className={HEADING}>{p('needs')}</h2>
-                <GroupedList aria-label={p('needs')}>{needs.map(needRow)}</GroupedList>
+                <GroupedList aria-label={p('needs')}>{needs.map((need) => <PhoneNeedRow key={need.id} need={need} year={search.year} />)}</GroupedList>
               </div>
             )
           )}

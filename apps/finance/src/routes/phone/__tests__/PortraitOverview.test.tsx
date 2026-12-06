@@ -261,7 +261,7 @@ describe('PortraitOverview', () => {
     show()
     const needs = screen.getByRole('region', { name: en.overviewPage.phone.needs })
     const rows = within(needs).getAllByRole('link')
-    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices overdue more than 30 days', '7 invoices not issued yet'])
+    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices late more than 30 days', '7 invoices not issued yet'])
     fireEvent.click(rows[0])
     expect(rows[0].getAttribute('href')).toBe('/finance/invoices?filters=status:over30')
     expect(h.navigate).toHaveBeenLastCalledWith({ to: '/invoices', search: { filters: 'status:over30' } })
@@ -273,7 +273,7 @@ describe('PortraitOverview', () => {
     h.dashboard = { data: { ...SUMMARY, overdueAccounts: { over30: 6, asOf: '2026-11-22' } }, isError: false, refetch: vi.fn() }
     show()
     const rows = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')
-    expect(rows.map((r) => r.textContent)).toEqual(['6 accounts overdue more than 30 days', '7 invoices not issued yet'])
+    expect(rows.map((r) => r.textContent)).toEqual(['6 accounts late more than 30 days', '7 invoices not issued yet'])
     expect(rows[0].getAttribute('href')).toBe('/finance/accounts')
     fireEvent.click(rows[0])
     expect(h.navigate).toHaveBeenLastCalledWith({ to: '/accounts' })
@@ -283,7 +283,7 @@ describe('PortraitOverview', () => {
     h.dashboard = { data: { ...SUMMARY, agingDueNext7Days: { from: '2026-11-22', to: '2026-11-28', count: 14, accountCount: 12, amount: 96000 } }, isError: false, refetch: vi.fn() }
     show()
     const rows = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')
-    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices overdue more than 30 days', '7 invoices not issued yet', '12 accounts have an invoice due this week'])
+    expect(rows.map((r) => r.textContent)).toEqual(['51 invoices late more than 30 days', '7 invoices not issued yet', '12 accounts have an invoice due this week'])
     expect(rows[2].getAttribute('href')).toBe('/finance/accounts')
   })
 
@@ -313,7 +313,7 @@ describe('PortraitOverview', () => {
     }
     show()
     const row = within(screen.getByRole('region', { name: en.overviewPage.phone.needs })).getAllByRole('link')[0]
-    const count = Number(/^(\d+) invoices overdue more than 30 days$/.exec(row.textContent ?? '')?.[1])
+    const count = Number(/^(\d+) invoices late more than 30 days$/.exec(row.textContent ?? '')?.[1])
     expect(count).toBe(4)
     fireEvent.click(row)
     const { filters } = (h.navigate.mock.lastCall?.[0] as { search: { filters: string } }).search

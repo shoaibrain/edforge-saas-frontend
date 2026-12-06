@@ -56,27 +56,94 @@ const money = (n: number) => Math.round(n * 100) / 100
 export const isNotDue = (b: Pick<AgingBucket, 'maxDays'>) => b.maxDays === 0
 /** One day or more past due. */
 export const isLate = (b: Pick<AgingBucket, 'minDays'>) => b.minDays >= 1
-/** The age a late bucket sits in. */
-export function lateAgeOf(b: Pick<AgingBucket, 'minDays'>): LateAge {
-  return b.minDays <= 30 ? '1-30' : b.minDays <= 60 ? '31-60' : '60+'
+
+/** An age of what is owed: not due yet, or late by 1–30, 31–60 or 60+ days. */
+export type OwedAge = 'notDue' | LateAge
+export const OWED_AGES: readonly OwedAge[] = ['notDue', ...LATE_AGES]
+
+/** The first day past due of each late age. */
+const LATE_FROM: Record<LateAge, number> = { '1-30': 1, '31-60': 31, '60+': 61 }
+
+/**
+ * The one Needs-you threshold (S3-09, W2-D2): "late more than 30 days" on the
+ * phone upright and on its side, on the desktop, and on Today, as the
+ * server's `overdueAccounts.over30` counts it.
+ */
+export const NEEDS_YOU_LATE_DAYS = 30
+
+/** The one age rule: days past due → not due (0 or fewer), 1–30, 31–60, 60+. */
+export function owedAgeOfDays(days: number): OwedAge {
+  return days <= 0 ? 'notDue' : days <= 30 ? '1-30' : days <= 60 ? '31-60' : '60+'
 }
 
-function total(rows: readonly AgingBucket[]): OwedAmount {
-  return { amount: money(rows.reduce((n, b) => n + b.amount, 0)), invoices: rows.reduce((n, b) => n + b.count, 0) }
+/** The age a late bucket sits in. */
+export function lateAgeOf(b: Pick<AgingBucket, 'minDays'>): LateAge {
+  const age = owedAgeOfDays(b.minDays)
+  return age === 'notDue' ? '1-30' : age
 }
+
+/**
+ * A server age bucket's days past due: 0 for "Current", its first day once
+ * late, and null for a bucket that straddles the due date (it fits no age).
+ */
+export function bucketDays(b: Pick<AgingBucket, 'minDays' | 'maxDays'>): number | null {
+  return isNotDue(b) ? 0 : isLate(b) ? b.minDays : null
+}
+
+/** Something owed: an invoice (its days past due) or a server bucket (`bucketDays`, its invoice count). */
+export interface OwedItem {
+  days: number | null
+  amount: number
+  /** Invoices it holds; 1 when absent (an invoice). */
+  count?: number
+}
+
+/**
+ * owedAges (S3-09, W2-D2): what is owed by age, with the one rule, from
+ * invoices or from the server's `agingReport` alike. Amounts to the paisa;
+ * an item that fits no age (days null) is left out.
+ */
+export function owedAges(items: Iterable<OwedItem>): Record<OwedAge, OwedAmount> {
+  const out = Object.fromEntries(OWED_AGES.map((a) => [a, { amount: 0, invoices: 0 }])) as Record<OwedAge, OwedAmount>
+  for (const item of items) {
+    if (item.days === null) continue
+    const age = out[owedAgeOfDays(item.days)]
+    age.amount += item.amount
+    age.invoices += item.count ?? 1
+  }
+  for (const a of OWED_AGES) out[a].amount = money(out[a].amount)
+  return out
+}
+
+/** The server's age buckets as owed items. */
+export const agingItems = (aging: readonly AgingBucket[] | undefined): OwedItem[] =>
+  (aging ?? []).map((b) => ({ days: bucketDays(b), amount: b.amount, count: b.count }))
+
+function sumAges(ages: Record<OwedAge, OwedAmount>, keep: (a: LateAge) => boolean): OwedAmount {
+  const rows = LATE_AGES.filter(keep).map((a) => ages[a])
+  return { amount: money(rows.reduce((n, r) => n + r.amount, 0)), invoices: rows.reduce((n, r) => n + r.invoices, 0) }
+}
+
+/** Late: every late age together. */
+export const lateOf = (ages: Record<OwedAge, OwedAmount>): OwedAmount => sumAges(ages, () => true)
+
+/** Late more than `NEEDS_YOU_LATE_DAYS`: what Needs you leads with. */
+export const lateForNeedsYou = (ages: Record<OwedAge, OwedAmount>): OwedAmount => sumAges(ages, (a) => LATE_FROM[a] > NEEDS_YOU_LATE_DAYS)
+
+/** A late age is past the Needs-you threshold. */
+export const pastNeedsYou = (days: number) => days > NEEDS_YOU_LATE_DAYS
 
 export function owedSummary(
   s: Pick<DashboardSummary, 'outstanding' | 'agingReport' | 'totalInvoiced' | 'totalCollected' | 'previousBalanceOutstanding' | 'previousBalanceAccounts' | 'truncated'>,
 ): OwedSummary {
   if (s.truncated) return { ok: false, reason: 'truncated' }
-  const aging = s.agingReport ?? []
-  const notDue = total(aging.filter(isNotDue))
-  const lateRows = aging.filter(isLate)
-  const late = total(lateRows)
+  const ages = owedAges(agingItems(s.agingReport))
+  const notDue = ages.notDue
+  const late = lateOf(ages)
   const owed = money(s.outstanding ?? 0)
   // Parts that do not make the whole are not shown as either (half a paisa of rounding allowed).
   if (Math.abs(money(notDue.amount + late.amount) - owed) > 0.005) return { ok: false, reason: 'mismatch' }
-  const lateAges = Object.fromEntries(LATE_AGES.map((age) => [age, total(lateRows.filter((b) => lateAgeOf(b) === age))])) as Record<LateAge, OwedAmount>
+  const lateAges = Object.fromEntries(LATE_AGES.map((age) => [age, ages[age]])) as Record<LateAge, OwedAmount>
   const prev = s.previousBalanceOutstanding
   const billed = money(s.totalInvoiced ?? 0)
   const collected = money(s.totalCollected ?? 0)

@@ -7,6 +7,7 @@
  * and By fee come from the same one summary of the year. Export audit opens
  * from the head.
  */
+import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
@@ -18,7 +19,8 @@ const pay = (id: string, day: string, amount: number, gateway = 'cash', extra = 
 const INVOICES = [inv('1', '2026-04-20', 10000, 10000, 'paid'), { ...inv('2', '2026-11-18', 6000, 1000), dueDate: '2026-12-01' }, { ...inv('3', '2026-10-01', 3000, 0), dueDate: '2026-10-15' }]
 const PAYMENTS = [pay('a', '2026-04-25', 10000), pay('b', '2026-11-20', 1000, 'cheque'), pay('c', '2026-11-22', 2500, 'cash', { refunds: [{ amount: 500, status: 'completed', refundedAt: '2026-11-22T06:00:00Z', createdAt: '2026-11-22T06:00:00Z' }] })]
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../packages/finance-services/src/utils/owed')),
   useDashboardSummary: (...args: unknown[]) => (h.summaryArgs.push(args), h.summary),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false, refetch: h.invoicesRefetch }),

@@ -2,6 +2,7 @@
  * Student accounts, as pure rules: what a child owes by how late it is (the
  * previous dues kept apart), and the fees billed to them more than once.
  */
+import { owedAges, pastNeedsYou } from '@edforge/finance-services'
 import { roundMoney } from '../../utils/amount'
 import { repeatedFees, type InvoiceForCopies, type RepeatedFee } from './bill'
 import { daysPastDue } from './invoices'
@@ -19,6 +20,8 @@ export interface AgeBuckets {
   d60plus: number
   /** Late: everything past its due date. */
   late: number
+  /** Late more than the one Needs-you threshold (`NEEDS_YOU_LATE_DAYS`, S3-09). */
+  lateForNeedsYou: number
   oldestDaysLate: number
   previousDues: number
   total: number
@@ -26,24 +29,23 @@ export interface AgeBuckets {
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 
+/** What a child owes by how late it is, by the one age rule (`owedAges`, S3-09); previous dues kept apart. */
 export function ageBuckets(invoices: readonly OwedInvoice[], today: string, previousDues = 0): AgeBuckets {
-  const out = { notDue: 0, d1_30: 0, d31_60: 0, d60plus: 0, late: 0, oldestDaysLate: 0, previousDues: roundMoney(Math.max(0, previousDues)), total: 0 }
-  for (const inv of invoices) {
-    if (!OPEN.has(inv.status) || !(inv.amountDue > 0)) continue
-    const days = daysPastDue(inv.dueDate, today)
-    if (days <= 0) out.notDue += inv.amountDue
-    else if (days <= 30) out.d1_30 += inv.amountDue
-    else if (days <= 60) out.d31_60 += inv.amountDue
-    else out.d60plus += inv.amountDue
-    if (days > out.oldestDaysLate) out.oldestDaysLate = days
+  const open = invoices.filter((inv) => OPEN.has(inv.status) && inv.amountDue > 0).map((inv) => ({ days: daysPastDue(inv.dueDate, today), amount: inv.amountDue }))
+  const ages = owedAges(open)
+  const late = roundMoney(ages['1-30'].amount + ages['31-60'].amount + ages['60+'].amount)
+  const prev = roundMoney(Math.max(0, previousDues))
+  return {
+    notDue: ages.notDue.amount,
+    d1_30: ages['1-30'].amount,
+    d31_60: ages['31-60'].amount,
+    d60plus: ages['60+'].amount,
+    late,
+    lateForNeedsYou: roundMoney(open.filter((i) => pastNeedsYou(i.days)).reduce((n, i) => n + i.amount, 0)),
+    oldestDaysLate: Math.max(0, ...open.map((i) => i.days)),
+    previousDues: prev,
+    total: roundMoney(ages.notDue.amount + late + prev),
   }
-  out.notDue = roundMoney(out.notDue)
-  out.d1_30 = roundMoney(out.d1_30)
-  out.d31_60 = roundMoney(out.d31_60)
-  out.d60plus = roundMoney(out.d60plus)
-  out.late = roundMoney(out.d1_30 + out.d31_60 + out.d60plus)
-  out.total = roundMoney(out.notDue + out.late + out.previousDues)
-  return out
 }
 
 export interface Repeats {

@@ -185,13 +185,13 @@ describe('the admin (T1)', () => {
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance'])
   })
 
-  it('names the accounts more than 30 days overdue after sign-ins (#1610), and never to someone who may not see billing', () => {
+  it('names the accounts late more than 30 days after sign-ins (#1610), and never to someone who may not see billing', () => {
     data.finance = { accountsOver30: 4 }
     show('admin')
     expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
       ['6 staff can’t sign in', '/people'],
-      ['4 accounts more than 30 days overdue', '/finance/accounts'],
+      ['4 accounts late more than 30 days', '/finance/accounts'],
       ['2 exams ready to publish', '/academics/exams'],
     ])
   })
@@ -522,7 +522,7 @@ describe('the accountant (T4)', () => {
     expect(cardNames()).toEqual(['Take a payment', 'Collected today'])
   })
 
-  it('counts accounts, not invoices, more than 30 days overdue, and shows what falls due this week (#1610, #1611)', () => {
+  it('counts accounts, not invoices, late more than 30 days, and shows what falls due this week (#1610, #1611)', () => {
     data.finance = {
       ...data.finance,
       accountsOver30: 9,
@@ -530,10 +530,10 @@ describe('the accountant (T4)', () => {
     }
     show('accountant')
     expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue', 'Due this week'])
-    expect(within(card('Overdue')).getByText('46 invoices · 9 accounts more than 30 days')).toBeInTheDocument()
+    expect(within(card('Overdue')).getByText('46 invoices · 9 accounts late more than 30 days')).toBeInTheDocument()
     expect(within(card('Due this week')).getByText('From 12 accounts · 14 invoices')).toBeInTheDocument()
     expect(within(card('Due this week')).getByRole('link', { name: 'See invoices' })).toHaveAttribute('href', '/finance/invoices')
-    expect(needs().map((a) => a.textContent)).toEqual(['9 accounts more than 30 days overdue', '12 invoices not issued yet'])
+    expect(needs().map((a) => a.textContent)).toEqual(['9 accounts late more than 30 days', '12 invoices not issued yet'])
     expect(needs()[0]).toHaveAttribute('href', '/finance/accounts')
   })
 

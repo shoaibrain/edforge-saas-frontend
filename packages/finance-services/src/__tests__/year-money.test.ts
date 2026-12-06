@@ -13,11 +13,11 @@ describe('yearMoneyOf (L-01: the one selector Finance and Today share)', () => {
         { label: '90+ days', minDays: 91, maxDays: null, count: 16, amount: 30000 },
       ],
     })
-    expect(money).toEqual({ billed: 2150000, collected: 570000, notDue: 480000, overdue: 170000, over60: { count: 41, amount: 80000 } })
+    expect(money).toEqual({ billed: 2150000, collected: 570000, notDue: 480000, overdue: 170000 })
     expect(Object.keys(money)).not.toContain('collectionRate')
   })
 
   it('has nothing owed when the server sent no ageing', () => {
-    expect(yearMoneyOf({ totalInvoiced: 0, totalCollected: 0, agingReport: undefined as never })).toMatchObject({ notDue: 0, overdue: 0, over60: { count: 0, amount: 0 } })
+    expect(yearMoneyOf({ totalInvoiced: 0, totalCollected: 0, agingReport: undefined as never })).toEqual({ billed: 0, collected: 0, notDue: 0, overdue: 0 })
   })
 })

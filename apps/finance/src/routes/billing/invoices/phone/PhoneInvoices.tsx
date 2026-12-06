@@ -7,7 +7,7 @@
  * desktop: there they mean duplicate copies.
  *
  * It is the one data view (#756 §6.5): a root page upright, the toolbar,
- * Status (Issued, Draft, Overdue, Overdue more than 30 days, Paid) and Month
+ * Status (Issued, Draft, Overdue, Late more than 30 days, Paid) and Month
  * in the sheet over the year's loaded invoices (so the count is the rows it
  * then shows), chips, and the honest filtered-empty state. The month picker
  * and All / Late / Paid became the sheet's Month and Status; older links

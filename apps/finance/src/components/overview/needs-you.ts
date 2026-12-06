@@ -44,7 +44,7 @@ export function needsYou(input: {
       id: 'late',
       count: late.length,
       money: roundMoney(late.reduce((n, r) => n + r.age.late, 0)),
-      extra: { over60: rows.filter((r) => r.age.d60plus > 0).length, oldest: Math.max(...late.map((r) => r.age.oldestDaysLate)), previous: roundMoney(rows.reduce((n, r) => n + r.previous, 0)), previousCount: rows.filter((r) => r.previous > 0).length },
+      extra: { over30: rows.filter((r) => r.age.lateForNeedsYou > 0).length, oldest: Math.max(...late.map((r) => r.age.oldestDaysLate)), previous: roundMoney(rows.reduce((n, r) => n + r.previous, 0)), previousCount: rows.filter((r) => r.previous > 0).length },
     })
   }
 
@@ -93,8 +93,9 @@ export interface PhoneNeed {
 }
 
 /**
- * Needs you on the phone's overview (#756 §6.4, board F1), one line each, in
- * the board's order: what is more than 30 days late first (the module's lead
+ * Needs you on the phone's overview (#756 §6.4, board F1), upright and on
+ * its side, one line each, in the board's order: what is late more than the
+ * one threshold (`NEEDS_YOU_LATE_DAYS`, S3-09) first (the module's lead
  * item, §4.5), then the drafts not issued yet. Only what the year's dashboard
  * summary counts, so the phone reads none of the whole-school lists the rows
  * above need. The lead row counts accounts once the server sends

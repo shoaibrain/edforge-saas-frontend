@@ -246,8 +246,8 @@
         "invoices_one": "{{n}} बिल",
         "invoices_other": "{{n}} बिल",
         "action": "खाताहरू हेर्नुहोस्",
-        "over30_one": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी",
-        "over30_other": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी"
+        "over30_one": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी ढिलो",
+        "over30_other": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी ढिलो"
       },
       "dueWeek": {
         "label": "यो हप्ता तिर्नुपर्ने",
@@ -269,8 +269,8 @@
       "examsReady_other": "{{n}} परीक्षा प्रकाशित गर्न तयार",
       "draftInvoices_one": "{{n}} बिल अझै जारी भएको छैन",
       "draftInvoices_other": "{{n}} बिल अझै जारी भएको छैन",
-      "overdueAccounts_one": "{{n}} खाता तीस दिनभन्दा बढी म्याद नाघेको",
-      "overdueAccounts_other": "{{n}} खाता तीस दिनभन्दा बढी म्याद नाघेको"
+      "overdueAccounts_one": "{{n}} खाता तीस दिनभन्दा बढी ढिलो",
+      "overdueAccounts_other": "{{n}} खाता तीस दिनभन्दा बढी ढिलो"
     },
     "day": {
       "title": "तपाईंको दिन",

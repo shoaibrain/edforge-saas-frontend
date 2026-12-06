@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PARITY, PARITY_LATE_AGES } from '../../../../test-utils/fixtures/parity-school'
-import { isLate, isNotDue, lateAgeOf, owedSummary, type OwedFigures } from '../utils/owed'
+import { NEEDS_YOU_LATE_DAYS, agingItems, bucketDays, isLate, isNotDue, lateAgeOf, lateForNeedsYou, lateOf, owedAgeOfDays, owedAges, owedSummary, pastNeedsYou, type OwedFigures } from '../utils/owed'
 
 /** The parity school's dashboard summary, as the server sends it (61-90 and 90+ apart). */
 const parity = () => ({
@@ -66,5 +66,43 @@ describe('owedSummary (S3-07, L-1): one owed for every surface', () => {
     expect(isNotDue({ maxDays: 0 })).toBe(true)
     expect(isLate({ minDays: 0 })).toBe(false)
     expect([1, 30, 31, 60, 61, 91].map((minDays) => lateAgeOf({ minDays }))).toEqual(['1-30', '1-30', '31-60', '31-60', '60+', '60+'])
+  })
+})
+
+describe('owedAges (S3-09, W2-D2): one age rule for invoices and the server buckets', () => {
+  it('ages days past due: not due, 1–30, 31–60, 60+', () => {
+    expect([-3, 0, 1, 30, 31, 60, 61, 400].map(owedAgeOfDays)).toEqual(['notDue', 'notDue', '1-30', '1-30', '31-60', '31-60', '60+', '60+'])
+  })
+
+  it('gives a server bucket its days: 0 for Current, its first day once late, none when it straddles the due date', () => {
+    expect(bucketDays({ minDays: 0, maxDays: 0 })).toBe(0)
+    expect(bucketDays({ minDays: 61, maxDays: 90 })).toBe(61)
+    expect(bucketDays({ minDays: 0, maxDays: 30 })).toBeNull()
+  })
+
+  it('ages invoices and server buckets to the same figures', () => {
+    const fromBuckets = owedAges(agingItems(parity().agingReport))
+    // The same money as invoices, one per bucket amount, aged by days past due.
+    const fromInvoices = owedAges([
+      { days: -9, amount: PARITY.notDue, count: fromBuckets.notDue.invoices },
+      { days: 16, amount: PARITY.late1to30, count: PARITY.lateInvoices1to30 },
+      { days: 47, amount: PARITY.late31to60, count: PARITY.lateInvoices31to60 },
+      { days: 92, amount: PARITY.lateOver60, count: PARITY.lateInvoicesOver60 },
+    ])
+    expect(fromInvoices).toEqual(fromBuckets)
+    expect(lateOf(fromBuckets)).toEqual({ amount: PARITY.late, invoices: PARITY.lateInvoices1to30 + PARITY.lateInvoices31to60 + PARITY.lateInvoicesOver60 })
+  })
+
+  it('leaves out what fits no age, rounds to the paisa and counts one invoice when no count is given', () => {
+    const ages = owedAges([{ days: null, amount: 999 }, { days: 5, amount: 0.1 }, { days: 5, amount: 0.2 }])
+    expect(ages['1-30']).toEqual({ amount: 0.3, invoices: 2 })
+    expect(ages.notDue).toEqual({ amount: 0, invoices: 0 })
+  })
+
+  it('has one Needs-you threshold: late more than 30 days, the 31–60 and 60+ ages', () => {
+    expect(NEEDS_YOU_LATE_DAYS).toBe(30)
+    expect([30, 31].map(pastNeedsYou)).toEqual([false, true])
+    const ages = owedAges(agingItems(parity().agingReport))
+    expect(lateForNeedsYou(ages)).toEqual({ amount: PARITY.late31to60 + PARITY.lateOver60, invoices: PARITY.lateInvoices31to60 + PARITY.lateInvoicesOver60 })
   })
 })

@@ -153,7 +153,7 @@ type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'over30' | 'paid' | 
 const OVER_DAYS = 30
 
 /**
- * Status (Issued, Draft, Overdue, Paid; Overdue more than 30 days and Written
+ * Status (Issued, Draft, Overdue, Paid; Late more than 30 days and Written
  * off when some invoice is, or the link asks for it) · Month (the months with
  * invoices due, one at a time). "More than 30 days" is the overview's Needs
  * you row: an open invoice still owing, due more than 30 days before the

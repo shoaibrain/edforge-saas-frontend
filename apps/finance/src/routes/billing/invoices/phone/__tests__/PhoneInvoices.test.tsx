@@ -245,7 +245,7 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     expect(names()).toHaveLength(4)
     expect(names().every((n) => n.includes('Student Over'))).toBe(true)
-    expect(screen.getByRole('button', { name: 'Remove filter Overdue more than 30 days' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove filter Late more than 30 days' })).toBeTruthy()
   })
 
   it("a row opens the student's account", () => {
