@@ -4,7 +4,7 @@
  * computed from the year's invoices through `lib/finance`, so the band, the
  * chips and the list can never disagree.
  */
-import type { Invoice } from '@edforge/types'
+import type { FeeStructure, Invoice } from '@edforge/types'
 import { isoDateInTimeZone } from '@edforge/date-utils'
 import {
   chipCounts,
@@ -26,10 +26,25 @@ import {
   type MonthFigures,
   type MonthView,
 } from '../../../lib/finance'
+import { collapseFees } from '../generate-invoice/catalog'
 
 /** Grade on a list row: the server sends it with list items, though the shared type omits it. */
 export function gradeOf(inv: Invoice): string | undefined {
   return (inv as Invoice & { gradeLevel?: string }).gradeLevel || undefined
+}
+
+const ONCE_FREQUENCIES = new Set(['one_time', 'annual'])
+
+/**
+ * The fees billed once a year or once ever, with every copy of each in the
+ * catalog (`collapseFees`), active ones only: the `onceFees` the repeat rule
+ * (`repeatedFees`) reads. One helper for the phone and desktop lists, Review
+ * repeats, Accounts and the overview, so a repeat is the same everywhere
+ * (S3-12, W2-D3).
+ */
+export function onceFeeIds(structures: readonly FeeStructure[] | unknown, today: string): Set<string> {
+  const active = (Array.isArray(structures) ? (structures as FeeStructure[]) : []).filter((f) => f.isActive !== false)
+  return new Set(collapseFees(active, today).filter((r) => ONCE_FREQUENCIES.has(r.fee.frequency)).flatMap((r) => r.copyIds))
 }
 
 export interface InvoiceSignals {

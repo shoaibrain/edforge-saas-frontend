@@ -26,15 +26,13 @@ import { ACCOUNT_CHIPS, calendarKind, dayLabel, withPageReset, type AccountsSear
 import { backendPending } from '../../../lib/backend-pending'
 import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
 import { compareGrades } from '../../../components/billing/generate-invoice/selection'
-import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { buildAccountRows, buildAccountsView, type AccountChip, type AccountFlag, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
-
-const ONCE = new Set(['one_time', 'annual'])
+import { onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 
 export default function StudentAccountsPage() {
   const isPhone = useIsPhone()
@@ -81,10 +79,7 @@ function DesktopStudentAccounts() {
     () => new Set((agreements ?? []).filter((a) => a.status === 'active' && a.effectiveTo >= today && a.effectiveFrom <= today).flatMap((a) => a.studentIds)),
     [agreements, today],
   )
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, today],
-  )
+  const onceFees = useMemo(() => onceFeeIds(structures, today), [structures, today])
   const rows = useMemo(
     () => buildAccountRows({ accounts: accountsQuery.data ?? [], openInvoices: openQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
     [accountsQuery.data, openQuery.data, invoicesQuery.data, onAgreement, onceFees, today],

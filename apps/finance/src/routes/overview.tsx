@@ -26,7 +26,6 @@ import { useYearLabel } from '../hooks/useYearLabel'
 import { calendarKind, comingDue, counterDay, dayLabel, feeGroupsOf, lateByGrade, monthName, paidAhead, parseMonthKey, previousDuesOf, yearBilledOf, yearMonths, type OverviewSearch } from '../lib/finance'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
-import { collapseFees } from '../components/billing/generate-invoice/catalog'
 import { buildAccountRows, buildAccountsView } from '../components/billing/accounts-list/accounts-view'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { buildOverview, type OverviewPeriod } from '../components/overview/overview-view'
@@ -39,11 +38,10 @@ import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
 import { PhoneOverview } from './phone/PhoneOverview'
 import { PortraitOverview } from './phone/PortraitOverview'
+import { onceFeeIds } from '../components/billing/invoices-month/invoice-view'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
-const ONCE = new Set(['one_time', 'annual'])
-
 export function Overview() {
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
@@ -99,10 +97,7 @@ function DesktopOverview() {
     () => new Set((agreements ?? []).filter((a) => a.status === 'active' && a.effectiveTo >= today && a.effectiveFrom <= today).flatMap((a) => a.studentIds)),
     [agreements, today],
   )
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, today],
-  )
+  const onceFees = useMemo(() => onceFeeIds(structures, today), [structures, today])
   const accountRows = useMemo(
     () => buildAccountRows({ accounts: accountsQuery.data ?? [], openInvoices: openQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
     [accountsQuery.data, openQuery.data, invoicesQuery.data, onAgreement, onceFees, today],

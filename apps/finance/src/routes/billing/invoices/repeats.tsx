@@ -20,14 +20,12 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import type { RepeatsSearch } from '../../../lib/finance'
-import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { RepeatsBand } from '../../../components/billing/repeats/RepeatsBand'
 import { RepeatsList } from '../../../components/billing/repeats/RepeatsList'
 import { CancelCopiesDialog, type CopyToCancel } from '../../../components/billing/repeats/CancelCopiesDialog'
 import { cancellableOf, reviewRepeats, type RepeatPair } from '../../../components/billing/repeats/repeats-view'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-
-const ONCE = new Set(['one_time', 'annual'])
+import { onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 
 export default function RepeatsPage() {
   const { t, i18n } = useTranslation('payments')
@@ -54,10 +52,7 @@ export default function RepeatsPage() {
   const feesQuery = useFeeStructures(schoolId)
   const structures = feesQuery.data
 
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, today],
-  )
+  const onceFees = useMemo(() => onceFeeIds(structures, today), [structures, today])
   const invoices = useMemo(
     () => (search.studentId ? (invoicesQuery.data ?? []).filter((i) => i.studentId === search.studentId) : (invoicesQuery.data ?? [])),
     [invoicesQuery.data, search.studentId],

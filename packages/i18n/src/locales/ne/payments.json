@@ -1674,7 +1674,11 @@
       "loadMore_one": "अरू {{count}} बिल लोड गर्नुहोस्",
       "loadMore_other": "अरू {{count}} बिल लोड गर्नुहोस्",
       "showLoaded_one": "लोड भएका {{count}} देखाउनुहोस्",
-      "showLoaded_other": "लोड भएका {{count}} देखाउनुहोस्"
+      "showLoaded_other": "लोड भएका {{count}} देखाउनुहोस्",
+      "flags": {
+        "same_fee": "शुल्कका थप प्रति",
+        "test": "परीक्षण रेकर्डजस्ता"
+      }
     },
     "quick": {
       "label": "बिलको छोटो विवरण",

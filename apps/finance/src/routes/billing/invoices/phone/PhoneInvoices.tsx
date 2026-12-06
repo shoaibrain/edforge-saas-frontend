@@ -44,7 +44,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { YEAR_INVOICE_PAGE, useAcademicYears, useYearInvoicePages } from '@edforge/finance-services'
+import { YEAR_INVOICE_PAGE, useAcademicYears, useFeeStructures, useYearInvoicePages } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../../layouts/FinanceLayout'
@@ -53,14 +53,13 @@ import { useYearLabel } from '../../../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
 import { calendarKind, dayLabel, daysPastDue, figuresByMonth, isLate, monthName, withPageReset, yearMonths, type InvoicesSearch } from '../../../../lib/finance'
 import { INVOICE_LEGACY_CLEARED, invoiceFilters, invoiceGroups } from '../../../../lib/phone-list-filters'
-import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../../components/billing/invoices-month/invoice-view'
+import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../../components/billing/invoices-month/invoice-view'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { lateText } from '../../../../components/shared/late-tone'
 
 const PAGE = 25
 /** Rows a server page brings (the hook's page size). */
 const YEAR_PAGE = YEAR_INVOICE_PAGE
-const NO_FEES: ReadonlySet<string> = new Set()
 
 export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: InvoicesSearch }) {
   const { t, i18n } = useTranslation('payments')
@@ -90,11 +89,16 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   // More cursor pages to read: every count below is of the loaded invoices.
   const more = list.hasMore
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
-  const signals = useMemo(() => invoiceSignals(invoices, NO_FEES), [invoices])
+  // A To do flag the desktop's Needs you or a shared link opens (S3-12): the same repeat rule as the
+  // desktop list, with the same once-a-year fees. The fee catalog is read only for "extra copies".
+  const flag = search.flag === 'same_fee' || search.flag === 'test' ? search.flag : undefined
+  const structures = useFeeStructures(flag === 'same_fee' ? schoolId : '')
+  const onceFees = useMemo(() => onceFeeIds(structures.data, schoolToday), [structures.data, schoolToday])
+  const signals = useMemo(() => invoiceSignals(invoices, onceFees), [invoices, onceFees])
   // The whole year, latest first: Status and Month are the sheet's now.
   const view = useMemo(
-    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all' }, view: 'due', calendar, schoolToday, signals }),
-    [invoices, months, search.year, search.q, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all', ...(flag ? { flag } : {}) }, view: 'due', calendar, schoolToday, signals }),
+    [invoices, months, search.year, search.q, flag, calendar, schoolToday, signals],
   )
   const value = useMemo(() => invoiceFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(
@@ -121,7 +125,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
 
   const yearName = year ? labelOf(year) : ''
   const figures = figuresByMonth(rows, 'due', calendar).all
-  const narrowed = !!search.q || filters.on
+  const narrowed = !!search.q || filters.on || !!flag
+  const flagChips = flag ? [{ id: 'flag', label: k(`flags.${flag}`) }] : []
   const listName = t('phoneLists.invoices.list')
 
   const balance = (inv: Invoice) => {
@@ -144,7 +149,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     )
   }
 
-  const listState = list.error && invoices.length === 0 ? 'error' : list.isLoading || !settingsReady || !year ? 'loading' : rows.length === 0 && !more ? 'empty' : 'ready'
+  const listState = list.error && invoices.length === 0 ? 'error' : list.isLoading || !settingsReady || !year || (flag === 'same_fee' && structures.isLoading) ? 'loading' : rows.length === 0 && !more ? 'empty' : 'ready'
   // Upright the line names the year it counts: Accounts' figure spans every year and earlier dues, so the two differ (#777 QA 6b).
   // With pages still to read it says the figures are of the invoices loaded so far.
   const summaryKey = (portrait ? 'summaryYear' : 'summary') + (more ? 'Loaded' : '')
@@ -178,8 +183,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             listName={listName}
             search={search.q ?? ''}
             onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-            chips={filters.chips}
-            onRemoveChip={filters.remove}
+            chips={[...flagChips, ...filters.chips]}
+            onRemoveChip={(id) => (id === 'flag' ? set({ flag: undefined }) : filters.remove(id))}
             onOpenFilters={filters.openSheet}
           />
         }

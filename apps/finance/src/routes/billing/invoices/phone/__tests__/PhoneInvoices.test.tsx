@@ -35,6 +35,8 @@ const h = vi.hoisted(() => ({
   appNavigate: vi.fn(),
   more: false,
   loadMore: vi.fn(),
+  feeReads: [] as string[],
+  fees: [] as unknown[],
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
@@ -59,7 +61,8 @@ vi.mock('@edforge/finance-services', () => ({
     loadMore: h.loadMore,
     refetch: vi.fn(),
   }),
-  useFeeStructures: h.desktopOnly,
+  // Read only when a link asks for extra copies of a fee (S3-12): an empty school id is no read.
+  useFeeStructures: (schoolId: string) => (h.feeReads.push(schoolId), { data: schoolId ? h.fees : undefined, isLoading: false }),
   useGradingPeriods: h.desktopOnly,
   useInvoicesInfinite: h.desktopOnly,
   useExportInvoicesCsv: h.desktopOnly,
@@ -105,6 +108,8 @@ beforeEach(() => {
   h.appNavigate.mockReset()
   h.more = false
   h.loadMore.mockReset()
+  h.feeReads = []
+  h.fees = []
   h.search = {}
   h.year = { isLoading: false, isError: false }
   h.rows = [
@@ -292,5 +297,42 @@ describe('PhoneInvoices', () => {
     expect(screen.getByText(/Filtered over the 5 invoices loaded so far/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Load 50 more invoices' }))
     expect(h.loadMore).toHaveBeenCalledTimes(1)
+  })
+
+  describe('extra copies of a fee, by the desktop rule (S3-12, W2-D3)', () => {
+    const fee = (id: string, frequency: string) => ({ id, schoolId: 's-1', name: id, feeType: 'admission', frequency, amount: 5000, currency: 'NPR', isActive: true, academicYearId: 'y', academicYear: '2083', gradeLevels: ['5'], taxRate: 0, taxType: 'none', effectiveFrom: '2026-04-14', createdAt: '', updatedAt: '' })
+    const line = (feeStructureId: string) => [{ id: `l-${feeStructureId}`, feeStructureId, description: feeStructureId, amount: 5000, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 5000 }]
+    beforeEach(() => {
+      // The annual admission fee is billed to Bina twice, in two periods: only the once-a-year rule sees the repeat.
+      h.rows = [
+        inv('0501', 'Bina Rana', '2026-05-10', 5000, 0, { studentId: 'stu-bina', billingPeriod: 'Baisakh', lineItems: line('adm') }),
+        inv('0502', 'Bina Rana', '2026-11-10', 5000, 0, { studentId: 'stu-bina', billingPeriod: 'Kartik', lineItems: line('adm') }),
+        inv('0503', 'Pratik Sah', '2026-11-01', 4000, 0, { studentId: 'stu-pratik', billingPeriod: 'Kartik', lineItems: line('tui') }),
+      ]
+      h.fees = [fee('adm', 'annual'), fee('tui', 'monthly')]
+    })
+
+    it('reads no fee catalog on an ordinary open', () => {
+      render(<InvoicesPage />)
+      expect(h.feeReads.every((id) => id === '')).toBe(true)
+    })
+
+    it('a same-fee link lists the extra copy the desktop counts, with a chip that clears it', () => {
+      h.search = { flag: 'same_fee' }
+      render(<InvoicesPage />)
+      expect(h.feeReads).toContain('s-1')
+      expect(names()).toHaveLength(1)
+      expect(names()[0]).toContain('Bina Rana')
+      fireEvent.click(screen.getByRole('button', { name: `Remove filter ${en.invoicesMonth.phone.flags.same_fee}` }))
+      expect(navigatedSearch()).toMatchObject({ flag: undefined })
+    })
+
+    it('a test-records link needs no fee catalog', () => {
+      h.rows = [...h.rows, inv('0600', 'Test Student', '2026-11-01', 100, 0)]
+      h.search = { flag: 'test' }
+      render(<InvoicesPage />)
+      expect(h.feeReads.every((id) => id === '')).toBe(true)
+      expect(names()).toEqual([expect.stringContaining('Test Student')])
+    })
   })
 })

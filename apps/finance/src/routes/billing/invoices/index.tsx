@@ -37,15 +37,12 @@ import { calendarKind, isListed, looksLikeTest, monthKey, monthName, monthOf, te
 import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
-import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../components/billing/invoices-month/invoice-view'
+import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
-import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { PhoneInvoices } from './phone/PhoneInvoices'
-
-const ONCE = new Set(['one_time', 'annual'])
 
 export default function InvoicesPage() {
   const isPhone = useIsPhone()
@@ -98,10 +95,7 @@ function DesktopInvoices() {
   )
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
   const structures = useFeeStructures(schoolId).data
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), schoolToday).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, schoolToday],
-  )
+  const onceFees = useMemo(() => onceFeeIds(structures, schoolToday), [structures, schoolToday])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
 

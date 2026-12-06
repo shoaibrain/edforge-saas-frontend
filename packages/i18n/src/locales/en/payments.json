@@ -1674,7 +1674,11 @@
       "loadMore_one": "Load {{count}} more invoice",
       "loadMore_other": "Load {{count}} more invoices",
       "showLoaded_one": "Show {{count}} loaded",
-      "showLoaded_other": "Show {{count}} loaded"
+      "showLoaded_other": "Show {{count}} loaded",
+      "flags": {
+        "same_fee": "Extra copies of a fee",
+        "test": "Look like test records"
+      }
     },
     "quick": {
       "label": "Invoice quick look",
