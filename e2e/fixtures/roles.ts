@@ -24,6 +24,8 @@ const TARGET_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000'
 
 export interface SeedSessionOptions {
   theme?: 'light' | 'dark'
+  /** The origin under test; defaults to PLAYWRIGHT_BASE_URL. The preview project passes its PREVIEW_URL. */
+  baseURL?: string
 }
 
 export async function seedRoleSession(
@@ -31,7 +33,7 @@ export async function seedRoleSession(
   role: E2ERole,
   opts: SeedSessionOptions = {},
 ): Promise<void> {
-  await page.context().addCookies(cookiesForRole(role, TARGET_URL, opts))
+  await page.context().addCookies(cookiesForRole(role, opts.baseURL ?? TARGET_URL, opts))
   await page.addInitScript(...authStorageInitScript(role))
   // Without a real Cognito session, the auth store's initializeAuth() would
   // re-derive auth from Amplify after mount and null out the seeded user

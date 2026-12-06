@@ -42,10 +42,10 @@ const ALLOWED_HOSTS = new Set([
   ...(process.env.E2E_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean),
 ])
 
-function isAllowedRequest(url: string): boolean {
+function isAllowedRequest(url: string, appHost: string): boolean {
   const { protocol, hostname } = new URL(url)
   if (protocol === 'data:' || protocol === 'blob:' || protocol === 'about:') return true
-  return ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
+  return hostname === appHost || ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
 }
 
 const AVATAR_PATH = /^\/avatar\/v1\/(adventurer|lorelei)\/[0-9a-f]{32}\.svg$/
@@ -60,25 +60,29 @@ function isAvatarViolation(url: string, appOrigin: string): boolean {
 interface EdforgeFixtures {
   role: E2ERole
   strictApi: boolean
+  /** The seeded colour theme (the app cookie), for light and dark screenshots. */
+  theme: 'light' | 'dark'
   captured: CapturedTraffic
 }
 
 export const test = base.extend<EdforgeFixtures>({
   role: ['TenantAdmin', { option: true }],
   strictApi: [false, { option: true }],
+  theme: ['light', { option: true }],
 
   // auto:true seeds the session + mocks for every test, even ones that never
   // read `captured` directly.
   captured: [
-    async ({ page, role, strictApi, baseURL }, use) => {
-      const appOrigin = new URL(baseURL ?? 'http://localhost:3000').origin
+    async ({ page, role, strictApi, theme, baseURL }, use) => {
+      const appUrl = new URL(baseURL ?? 'http://localhost:3000')
+      const appOrigin = appUrl.origin
       const thirdParty: string[] = []
       const badAvatars: string[] = []
       page.on('request', (req) => {
-        if (!isAllowedRequest(req.url())) thirdParty.push(req.url())
+        if (!isAllowedRequest(req.url(), appUrl.hostname)) thirdParty.push(req.url())
         if (req.resourceType() === 'image' && isAvatarViolation(req.url(), appOrigin)) badAvatars.push(req.url())
       })
-      await seedRoleSession(page, role)
+      await seedRoleSession(page, role, { theme, baseURL: appOrigin })
       const captured = await mockShellApi(page, role)
       await use(captured)
       expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])
