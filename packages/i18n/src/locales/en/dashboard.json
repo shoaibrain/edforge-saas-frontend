@@ -116,8 +116,6 @@
     "viewPerformance": "View performance",
     "schedule": "Schedule",
     "upcomingClasses": "Upcoming classes",
-    "assignments": "Assignments",
-    "pendingHomework": "Pending homework",
     "children": "Children",
     "viewProgress": "View progress",
     "academicReports": "Academic reports",
@@ -414,9 +412,7 @@
       "attendanceLink": "Attendance",
       "attendanceDesc": "Check your attendance record",
       "schedule": "Schedule",
-      "scheduleDesc": "View your class schedule",
-      "assignments": "Assignments",
-      "assignmentsDesc": "View pending assignments"
+      "scheduleDesc": "View your class schedule"
     },
     "errors": {
       "unableToLoadKpi": "Unable to load KPI data",

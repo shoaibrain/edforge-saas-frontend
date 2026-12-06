@@ -33,6 +33,7 @@
     "e2e:auth-states": "node scripts/e2e/write-auth-states.mjs",
     "e2e:mock-api": "node scripts/e2e/mock-api-server.mjs",
     "i18n:audit": "node scripts/i18n/audit-hardcoded-strings.mjs",
+    "i18n:dead-keys": "node scripts/i18n/check-dead-keys.mjs",
     "check:icons": "node scripts/check-icon-coverage.mjs",
     "check:hig": "node scripts/check-hig-ratchet.mjs",
     "docker:dev": "docker-compose -f docker/docker-compose.dev.yml up",

@@ -2370,8 +2370,7 @@
       "twoStepOn": "दुई-चरण चालु",
       "twoStepOff": "दुई-चरण बन्द",
       "schools_one": "{{count}} विद्यालय",
-      "schools_other": "{{count}} विद्यालय",
-      "yearTerm": "{{year}} · सत्र {{term}}"
+      "schools_other": "{{count}} विद्यालय"
     },
     "unknownSchool": "एउटा विद्यालय"
   },
@@ -2473,7 +2472,6 @@
       "website": "वेबसाइट",
       "phone": "फोन",
       "email": "इमेल",
-      "days": "खुल्ने दिन",
       "calendar": "पात्रो",
       "start": "सुरु",
       "end": "अन्त्य",
@@ -2493,15 +2491,6 @@
       "private": "निजी विद्यालय",
       "vocational": "प्राविधिक विद्यालय",
       "special_education": "विशेष शिक्षा विद्यालय"
-    },
-    "days": {
-      "sunday": "आइत",
-      "monday": "सोम",
-      "tuesday": "मंगल",
-      "wednesday": "बुध",
-      "thursday": "बिही",
-      "friday": "शुक्र",
-      "saturday": "शनि"
     },
     "lockedByYear": "{{year}} खुला रहँदासम्म बन्द।",
     "minutes_one": "{{count}} मिनेट",
@@ -2850,7 +2839,6 @@
   "schoolPages": {
     "phone": {
       "code": "कोड {{code}}",
-      "yearTerm": "{{year}} · {{of}} मध्ये सत्र {{n}}",
       "calendar": "पात्रो",
       "phoneMissing": "फोन छैन",
       "emailMissing": "इमेल छैन",
@@ -2890,44 +2878,12 @@
         "inactive": "निष्क्रिय",
         "closed": "बन्द"
       },
-      "counts": {
-        "students": "विद्यार्थी",
-        "staff": "कर्मचारी",
-        "classes": "कक्षा"
-      },
-      "notServed": "अहिले उपलब्ध छैन",
-      "year": {
-        "title": "यो शैक्षिक वर्ष",
-        "none": "अहिलेसम्म शैक्षिक वर्ष छैन। यहाँ हेर्न एउटा थप्नुहोस्।",
-        "setUp": "शैक्षिक वर्ष — शैक्षिकमा मिलाउनुहोस्",
-        "term": "{{of}} मध्ये {{n}} औँ सत्र · {{name}}",
-        "today": "आज · {{date}}",
-        "toGo_one": "{{n}} विद्यालय दिन बाँकी",
-        "toGo_other": "{{n}} विद्यालय दिन बाँकी"
-      },
-      "facts": {
-        "schoolDays": "विद्यालय दिन",
-        "holidays": "बिदा",
-        "examWeeks": "परीक्षा हप्ता",
-        "hours": "विद्यालयको दिन"
-      },
       "ready": {
         "title": "तयार गर्नुहोस्",
         "sub": "{{total}} मध्ये {{done}} सकियो। यी सकेर विद्यालय खोल्नुहोस्।",
         "subDone": "सबै सकियो। तयार हुँदा विद्यालय सक्रिय गर्नुहोस्।",
         "step": "{{n}}.",
         "next": "अर्को: {{step}}"
-      },
-      "nextSteps": {
-        "title": "अर्को काम",
-        "sub": "{{total}} मध्ये {{done}} सकियो",
-        "steps": {
-          "courses": "विषय थप्नुहोस्",
-          "staff": "कर्मचारी थप्नुहोस्",
-          "classrooms": "कक्षाकोठा बनाउनुहोस्",
-          "students": "विद्यार्थी भर्ना गर्नुहोस्",
-          "fees": "शुल्क तोक्नुहोस्"
-        }
       },
       "setUp": {
         "title": "शैक्षिकमा मिलाउनुहोस्",

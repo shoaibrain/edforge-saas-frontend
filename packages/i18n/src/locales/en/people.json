@@ -145,9 +145,7 @@
     "analyticsDescription": "View workforce analytics"
   },
   "stats": {
-    "totalStaff": "Total Staff",
     "activeTeachers": "Active Teachers",
-    "teachers": "Teachers",
     "supportStaff": "Support Staff",
     "administrators": "Administrators",
     "systemAccess": "System Access",
@@ -183,7 +181,6 @@
     "getStarted": "Get started by adding your first staff member to the directory."
   },
   "drawer": {
-    "title": "Staff Details",
     "viewFullProfile": "View Full Profile",
     "editStaff": "Edit Staff Member",
     "deleteStaff": "Archive staff member",

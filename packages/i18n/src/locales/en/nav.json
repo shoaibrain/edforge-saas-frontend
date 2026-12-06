@@ -73,8 +73,6 @@
     "invoices": "Invoices",
     "student-accounts": "Student accounts",
     "payments": "Payments",
-    "agreements": "Agreements",
-    "credit-notes": "Credit Notes",
 
     "settings-home": "Overview",
     "my-account": "Your profile",
@@ -94,18 +92,14 @@
     "academics-home": "Overview",
     "students": "Students",
     "classrooms": "Classrooms",
-    "curriculum": "Curriculum",
     "exams": "Exams",
     "academics-calendar": "Calendar",
 
     "people-home": "Overview",
     "staff-directory": "Staff",
     "people-leave": "Leave",
-    "people-attendance": "Attendance",
     "hr-admin": "HR Admin",
 
-    "analytics-overview": "Overview",
-    "analytics-dashboard": "Adoption Dashboard",
 
     "my-grades": "My Grades",
     "my-attendance": "My Attendance",
@@ -122,7 +116,6 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
-    "school-year": "School year & terms",
     "academics-year": "School year",
     "academics-periods": "Periods and bells",
     "school-grades": "Grades and classes",
@@ -136,8 +129,6 @@
     "resources": "RESOURCES",
     "account": "ACCOUNT",
     "workspace": "WORKSPACE",
-    "billing": "BILLING",
-    "configuration": "CONFIGURATION",
     "children": "MY CHILDREN",
     "payments": "PAYMENTS",
     "school": "SCHOOL",
@@ -145,8 +136,7 @@
     "this-school": "THIS SCHOOL",
     "organization": "ORGANIZATION",
     "activity": "ACTIVITY",
-    "setup": "SETUP",
-    "access": "ACCESS"
+    "setup": "SETUP"
   },
 
   "module": {

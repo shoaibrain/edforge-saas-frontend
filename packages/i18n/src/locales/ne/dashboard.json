@@ -116,8 +116,6 @@
     "viewPerformance": "प्रदर्शन हेर्नुहोस्",
     "schedule": "तालिका",
     "upcomingClasses": "आगामी कक्षाहरू",
-    "assignments": "असाइनमेन्टहरू",
-    "pendingHomework": "बाँकी गृहकार्य",
     "children": "बालबालिका",
     "viewProgress": "प्रगति हेर्नुहोस्",
     "academicReports": "शैक्षिक प्रतिवेदनहरू",
@@ -414,9 +412,7 @@
       "attendanceLink": "उपस्थिति",
       "attendanceDesc": "आफ्नो उपस्थिति रेकर्ड जाँच गर्नुहोस्",
       "schedule": "तालिका",
-      "scheduleDesc": "आफ्नो कक्षा तालिका हेर्नुहोस्",
-      "assignments": "असाइनमेन्टहरू",
-      "assignmentsDesc": "बाँकी असाइनमेन्टहरू हेर्नुहोस्"
+      "scheduleDesc": "आफ्नो कक्षा तालिका हेर्नुहोस्"
     },
     "errors": {
       "unableToLoadKpi": "KPI डाटा लोड गर्न असमर्थ",

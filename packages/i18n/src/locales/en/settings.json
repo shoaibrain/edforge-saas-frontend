@@ -2370,8 +2370,7 @@
       "twoStepOn": "Two-step on",
       "twoStepOff": "Two-step off",
       "schools_one": "{{count}} school",
-      "schools_other": "{{count}} schools",
-      "yearTerm": "{{year}} · Term {{term}}"
+      "schools_other": "{{count}} schools"
     },
     "unknownSchool": "A school you no longer see"
   },
@@ -2473,7 +2472,6 @@
       "website": "Website",
       "phone": "Phone",
       "email": "Email",
-      "days": "Open on",
       "calendar": "Calendar",
       "start": "Starts",
       "end": "Ends",
@@ -2493,15 +2491,6 @@
       "private": "Private school",
       "vocational": "Vocational school",
       "special_education": "Special education school"
-    },
-    "days": {
-      "sunday": "Sun",
-      "monday": "Mon",
-      "tuesday": "Tue",
-      "wednesday": "Wed",
-      "thursday": "Thu",
-      "friday": "Fri",
-      "saturday": "Sat"
     },
     "lockedByYear": "Locked while {{year}} is open.",
     "minutes_one": "{{count}} minute",
@@ -2850,7 +2839,6 @@
   "schoolPages": {
     "phone": {
       "code": "Code {{code}}",
-      "yearTerm": "{{year}} · Term {{n}} of {{of}}",
       "calendar": "Calendar",
       "phoneMissing": "Phone missing",
       "emailMissing": "Email missing",
@@ -2890,44 +2878,12 @@
         "inactive": "Inactive",
         "closed": "Closed"
       },
-      "counts": {
-        "students": "Students",
-        "staff": "Staff",
-        "classes": "Classes"
-      },
-      "notServed": "Not available yet",
-      "year": {
-        "title": "This school year",
-        "none": "No school year yet. Add one to see the year here.",
-        "setUp": "School year — set up in Academics",
-        "term": "Term {{n}} of {{of}} · {{name}}",
-        "today": "Today · {{date}}",
-        "toGo_one": "{{n}} school day to go",
-        "toGo_other": "{{n}} school days to go"
-      },
-      "facts": {
-        "schoolDays": "School days",
-        "holidays": "Holidays",
-        "examWeeks": "Exam weeks",
-        "hours": "School day"
-      },
       "ready": {
         "title": "Get it ready",
         "sub": "{{done}} of {{total}} done. Finish these, then open the school.",
         "subDone": "All done. Activate the school when you are ready.",
         "step": "{{n}}.",
         "next": "Next: {{step}}"
-      },
-      "nextSteps": {
-        "title": "Next steps",
-        "sub": "{{done}} of {{total}} done",
-        "steps": {
-          "courses": "Add a course",
-          "staff": "Add staff",
-          "classrooms": "Make a classroom",
-          "students": "Enrol students",
-          "fees": "Set your fees"
-        }
       },
       "setUp": {
         "title": "Set up in Academics",

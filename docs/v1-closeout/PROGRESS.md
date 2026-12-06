@@ -50,4 +50,5 @@ ticket's commit fills it in.
 | S2-13 | #838 | bfd6be5 | done |
 | S2-14 | #839 | ab6e54d | done |
 | S2-15 | #840 | 4feb935 | done |
-| S2-16 | #841 | this commit | done |
+| S2-16 | #841 | 0881d19 | done |
+| S2-17 | #842 | this commit | done |

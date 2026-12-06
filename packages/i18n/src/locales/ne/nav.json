@@ -73,8 +73,6 @@
     "invoices": "इनभ्वाइसहरू",
     "student-accounts": "विद्यार्थी खाताहरू",
     "payments": "भुक्तानीहरू",
-    "agreements": "सम्झौताहरू",
-    "credit-notes": "क्रेडिट नोटहरू",
 
     "settings-home": "सिंहावलोकन",
     "my-account": "तपाईंको प्रोफाइल",
@@ -94,18 +92,14 @@
     "academics-home": "सिंहावलोकन",
     "students": "विद्यार्थीहरू",
     "classrooms": "कक्षाकोठा",
-    "curriculum": "पाठ्यक्रम",
     "exams": "परीक्षाहरू",
     "academics-calendar": "पात्रो",
 
     "people-home": "सिंहावलोकन",
     "staff-directory": "कर्मचारी",
     "people-leave": "बिदा",
-    "people-attendance": "हाजिरी",
     "hr-admin": "एचआर प्रशासन",
 
-    "analytics-overview": "सिंहावलोकन",
-    "analytics-dashboard": "अपनाउने ड्यासबोर्ड",
 
     "my-grades": "मेरो ग्रेडहरू",
     "my-attendance": "मेरो उपस्थिति",
@@ -122,7 +116,6 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
-    "school-year": "शैक्षिक वर्ष र सत्र",
     "academics-year": "शैक्षिक वर्ष",
     "academics-periods": "घण्टी र बेल",
     "school-grades": "कक्षा र तह",
@@ -136,8 +129,6 @@
     "resources": "स्रोतहरू",
     "account": "खाता",
     "workspace": "कार्यक्षेत्र",
-    "billing": "बिलिङ",
-    "configuration": "कन्फिगरेसन",
     "children": "मेरा बालबालिका",
     "payments": "भुक्तानीहरू",
     "school": "विद्यालय",
@@ -145,8 +136,7 @@
     "this-school": "यो विद्यालय",
     "organization": "संस्था",
     "activity": "गतिविधि",
-    "setup": "सेटअप",
-    "access": "पहुँच"
+    "setup": "सेटअप"
   },
 
   "module": {
