@@ -63,6 +63,9 @@
   "unsavedChanges": "तपाईंसँग सुरक्षित नगरिएका परिवर्तनहरू छन्",
   "language": "भाषा",
   "theme": "थिम",
+  "pageKit": {
+    "summary": "सारांश"
+  },
   "months": {
     "baisakh": "बैशाख",
     "jestha": "जेठ",

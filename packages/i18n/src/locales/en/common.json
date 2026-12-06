@@ -63,6 +63,9 @@
   "unsavedChanges": "You have unsaved changes",
   "language": "Language",
   "theme": "Theme",
+  "pageKit": {
+    "summary": "Summary"
+  },
   "months": {
     "baisakh": "Baishakh",
     "jestha": "Jestha",

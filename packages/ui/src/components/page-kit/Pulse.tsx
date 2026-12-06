@@ -27,17 +27,37 @@ const FLAG: Record<PulseTone, string> = {
   red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
 }
 
-/** `lead` sits full width between the head row and the sections, e.g. a month strip. */
-export function PulseBand({ label, head, lead, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; children: ReactNode; className?: string }) {
+/** The band's hairline (round 4): `--border-primary` at 15 %, 0.5 px. */
+const HAIR = 'border-[rgb(var(--border-primary)/0.15)]'
+
+/**
+ * The band (round 4 `.pband`): one surface, a head row across the top, then a
+ * full-width row, then the figure columns divided by hairlines. On a phone the
+ * columns sit two to a row; from 768 px they share one row.
+ *
+ * `lead` sits full width under the head row as it is drawn, e.g. a month
+ * strip; `strip` is the padded picture row (`.bx`): the classrooms today, the
+ * year's billing, the staff room.
+ */
+export function PulseBand({ label, head, lead, strip, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))]', className)}>
       {head && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-[rgb(var(--border-secondary))] px-5 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
+        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 border-b-[0.5px] px-3.5 py-2.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))] md:px-5 lg:py-1.5', HAIR)}>
           {head}
         </div>
       )}
-      {lead && <div className="border-b border-[rgb(var(--border-secondary))]">{lead}</div>}
-      <div className="grid grid-cols-1 divide-y divide-[rgb(var(--border-secondary))] lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0">{children}</div>
+      {lead && <div className={cn('border-b-[0.5px]', HAIR)}>{lead}</div>}
+      {strip && <div className={cn('grid min-w-0 gap-3 border-b-[0.5px] px-3.5 py-3 md:px-5 md:py-3.5', HAIR)}>{strip}</div>}
+      <div
+        className={cn(
+          'grid grid-cols-2 [&>*:nth-child(even)]:border-l-[0.5px] [&>*:nth-child(n+3)]:border-t-[0.5px] [&>*]:border-[rgb(var(--border-primary)/0.15)]',
+          'md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:[&>*+*]:border-l-[0.5px] md:[&>*:nth-child(n+3)]:border-t-0',
+          '[&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1',
+        )}
+      >
+        {children}
+      </div>
     </section>
   )
 }
@@ -60,20 +80,20 @@ export function PulseSection({
   action?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 px-5 pb-3.5 pt-4">
-      <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-        <i className={cn('block h-2 w-2 rounded-full', DOT[tone])} aria-hidden="true" />
+    <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
+      <span className="flex items-center gap-2 whitespace-nowrap text-2xs font-semibold uppercase leading-4 tracking-[0.05em] text-[rgb(var(--text-tertiary))]">
+        <i className={cn('block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
         {label}
       </span>
       {(value !== undefined || unit) && (
-        <span className="flex flex-wrap items-baseline gap-2">
-          {value !== undefined && <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{value}</b>}
-          {unit && <span className="text-sm text-[rgb(var(--text-secondary))]">{unit}</span>}
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          {value !== undefined && <b className="whitespace-nowrap text-phone-title1 font-bold leading-8 tracking-[-0.02em] tabular-nums text-[rgb(var(--text-primary))] md:text-2xl md:leading-7">{value}</b>}
+          {unit && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{unit}</span>}
         </span>
       )}
       {children}
       {(caption || action) && (
-        <span className="flex flex-wrap items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
           {caption && <span>{caption}</span>}
           {action && <span className="ml-auto">{action}</span>}
         </span>
