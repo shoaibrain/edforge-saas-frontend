@@ -12,4 +12,5 @@ ticket's commit fills it in.
 | S0-04 | #803 | 93c73bf | done |
 | S0-05 | #804 | 549e912 | done |
 | S0-06 | #805 | 3a1b2ce | done |
-| S0-02 fix-forward | #801 | this commit | done (honest mock shapes; budgets re-baselined) |
+| S0-02 fix-forward | #801 | 7f0306f | done (honest mock shapes; budgets re-baselined) |
+| S0 boundary: merge origin/main (bd380b1) + budgets | #801 | this commit | done |

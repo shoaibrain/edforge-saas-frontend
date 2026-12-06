@@ -11,18 +11,18 @@
   },
   "/academics/students": {
     "phone": 14,
-    "tablet": 214,
-    "desktop": 214
+    "tablet": 215,
+    "desktop": 215
   },
   "/academics/classrooms": {
     "phone": 15,
-    "tablet": 40,
-    "desktop": 40
+    "tablet": 20,
+    "desktop": 20
   },
   "/academics/classrooms?tab=attendance": {
     "phone": 15,
-    "tablet": 43,
-    "desktop": 43
+    "tablet": 42,
+    "desktop": 42
   },
   "/academics/exams": {
     "phone": 16,
@@ -40,7 +40,7 @@
     "desktop": 14
   },
   "/finance/invoices": {
-    "phone": 24,
+    "phone": 12,
     "tablet": 27,
     "desktop": 27
   },
