@@ -10,8 +10,8 @@ import { SetupRow } from '..'
 describe('SetupRow', () => {
   it('is a button that opens the account sheet, not a link', () => {
     const open = vi.fn()
-    render(<SetupRow label="Fee structures and discount rules are set up in Settings" onPress={open} />)
-    const row = screen.getByRole('button', { name: 'Fee structures and discount rules are set up in Settings' })
+    render(<SetupRow label="Fee structures and discount rules are set up in Finance › Setup" onPress={open} />)
+    const row = screen.getByRole('button', { name: 'Fee structures and discount rules are set up in Finance › Setup' })
     expect(row.getAttribute('aria-haspopup')).toBe('dialog')
     expect(screen.queryByRole('link')).toBeNull()
     fireEvent.click(row)

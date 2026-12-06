@@ -161,7 +161,7 @@ describe('People overview upright (board E1)', () => {
   it('opens the account sheet from the setup row, for admins only', async () => {
     const user = userEvent.setup()
     const { unmount } = render(<Overview />)
-    const setup = screen.getByRole('button', { name: 'Users, access and roles are set up in Settings' })
+    const setup = screen.getByRole('button', { name: 'Users, access and roles are set up in Settings › Organization' })
     // The shared SetupRow, as on Finance: it says it opens a sheet.
     expect(setup).toHaveAttribute('aria-haspopup', 'dialog')
     await user.click(setup)
@@ -170,7 +170,7 @@ describe('People overview upright (board E1)', () => {
     unmount()
     h.admin = false
     render(<Overview />)
-    expect(screen.queryByText('Users, access and roles are set up in Settings')).not.toBeInTheDocument()
+    expect(screen.queryByText('Users, access and roles are set up in Settings › Organization')).not.toBeInTheDocument()
   })
 
   it('has no teaching load, nothing coming soon and no table', () => {

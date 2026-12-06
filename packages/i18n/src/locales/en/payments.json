@@ -3717,7 +3717,7 @@
       "collectedAmount": "Collected today · {{amount}}",
       "paymentsToday_one": "{{count}} payment today",
       "paymentsToday_other": "{{count}} payments today",
-      "setup": "Fee structures and discount rules are set up in Settings",
+      "setup": "Fee structures and discount rules are set up in Finance › Setup",
       "receiptTitle": "Receipt {{receipt}}",
       "paymentTitle": "Payment"
     },

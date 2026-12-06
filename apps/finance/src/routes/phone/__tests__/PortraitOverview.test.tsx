@@ -347,6 +347,12 @@ describe('PortraitOverview', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/payments', search: { filters: 'day:today' } })
   })
 
+  it('says fees are set up in Finance, not Settings (S2-18)', () => {
+    show()
+    expect(screen.getByRole('button', { name: 'Fee structures and discount rules are set up in Finance › Setup' })).toBeTruthy()
+    expect(screen.queryByText(/set up in Settings/)).toBeNull()
+  })
+
   it('opens the account sheet from the setup row, never a settings page', () => {
     show()
     const row = screen.getByRole('button', { name: P.setup })

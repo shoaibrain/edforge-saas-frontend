@@ -1949,7 +1949,7 @@
       "awayNotIn": "{{job}} · not in yet",
       "till": "Till {{date}}",
       "tillToday": "Today",
-      "setup": "Users, access and roles are set up in Settings"
+      "setup": "Users, access and roles are set up in Settings › Organization"
     },
     "title": "People",
     "band": "People at a glance",

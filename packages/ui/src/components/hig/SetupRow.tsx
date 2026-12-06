@@ -1,5 +1,5 @@
 /**
- * SetupRow: the tertiary "… are set up in Settings" row at the foot of a
+ * SetupRow: the tertiary "… are set up in Finance › Setup" row at the foot of a
  * module overview (#756 §6.2, §6.4; boards A1, F1, E1). Configuration is not
  * navigation (§2.7), so the row opens the account sheet, where setup lives,
  * rather than a settings page: callers pass `openAccountSheet`.
@@ -12,7 +12,7 @@ import { ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 
 export interface SetupRowProps {
-  /** One sentence: "Fee structures and discount rules are set up in Settings". */
+  /** One sentence: "Fee structures and discount rules are set up in Finance › Setup". */
   label: string
   /** Opens the account sheet (`openAccountSheet` from `@edforge/config/account-sheet`). */
   onPress: () => void

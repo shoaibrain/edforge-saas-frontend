@@ -274,7 +274,7 @@ describe('Academics overview on an upright phone (A1)', () => {
   it('opens the account sheet from the setup row', async () => {
     const user = userEvent.setup()
     render(<PortraitOverview />)
-    const setup = screen.getByRole('button', { name: 'School year, periods, grades and rooms are set up in Settings' })
+    const setup = screen.getByRole('button', { name: 'School year, periods, grades and rooms are set up in Academics › Setup' })
     // The shared SetupRow, as on Finance and People: it says it opens a sheet.
     expect(setup).toHaveAttribute('aria-haspopup', 'dialog')
     await user.click(setup)

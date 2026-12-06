@@ -3717,7 +3717,7 @@
       "collectedAmount": "आजको संकलन · {{amount}}",
       "paymentsToday_one": "आज {{count}} भुक्तानी",
       "paymentsToday_other": "आज {{count}} भुक्तानी",
-      "setup": "शुल्क संरचना र छुट नियमहरू सेटिङ्हरूमा मिलाइन्छन्",
+      "setup": "शुल्क संरचना र छुट नियमहरू वित्त › सेटअपमा मिलाइन्छन्",
       "receiptTitle": "रसिद {{receipt}}",
       "paymentTitle": "भुक्तानी"
     },
