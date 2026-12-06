@@ -67,6 +67,17 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/settings/security-policies')?.to).toBe('/people/roles')
   })
 
+  it('academics (S2-02): old pages go to Classrooms, Curriculum and Students, carrying the classroom', () => {
+    expect(legacyTarget('/academics/students/profiles')).toEqual({ to: '/academics/students', search: {} })
+    expect(legacyTarget('/academics/sections/section-1/roster')).toEqual({ to: '/academics/classrooms/section-1', search: { tab: 'people' } })
+    expect(legacyTarget('/academics/scheduling/section-1')).toEqual({ to: '/academics/classrooms/section-1', search: {} })
+    expect(legacyTarget('/academics/rostering', { tab: 'x' })).toEqual({ to: '/academics/classrooms', search: {} })
+    expect(legacyTarget('/academics/attendance/dashboard')).toEqual({ to: '/academics/classrooms', search: { tab: 'attendance' } })
+    expect(legacyTarget('/academics/courses')).toEqual({ to: '/academics/curriculum', search: { tab: 'courses' } })
+    expect(legacyTarget('/academics/sections//roster')).toBeNull()
+    expect(legacyTarget('/academics/classrooms/section-1')).toBeNull()
+  })
+
   it('a page that is not in the table is left alone', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()

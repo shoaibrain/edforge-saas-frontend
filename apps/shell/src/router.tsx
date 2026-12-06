@@ -1032,12 +1032,12 @@ const paymentCallbackRoute = createRoute({
 // rest are static shell routes, which outrank the modules' splats.
 // ============================================================================
 
-function legacyRoute(getParentRoute: () => AnyRoute, from: string, path: string) {
+function legacyRoute(getParentRoute: () => AnyRoute, path: string) {
   return createRoute({
     getParentRoute,
     path,
-    beforeLoad: ({ search }) => {
-      const hit = legacyTarget(from, search as Record<string, unknown>)
+    beforeLoad: ({ location, search }) => {
+      const hit = legacyTarget(location.pathname, search as Record<string, unknown>)
       if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, replace: true })
     },
   })
@@ -1045,11 +1045,11 @@ function legacyRoute(getParentRoute: () => AnyRoute, from: string, path: string)
 
 const settingsLegacyRoutes = legacyPaths()
   .filter((from) => from.startsWith('/settings/'))
-  .map((from) => legacyRoute(() => settingsRoute, from, from.slice('/settings'.length)))
+  .map((from) => legacyRoute(() => settingsRoute, from.slice('/settings'.length)))
 
 const shellLegacyRoutes = legacyPaths()
   .filter((from) => from !== '/settings' && !from.startsWith('/settings/'))
-  .map((from) => legacyRoute(() => protectedRoute, from, from))
+  .map((from) => legacyRoute(() => protectedRoute, from))
 
 const routeTree = rootRoute.addChildren([
   indexRoute,

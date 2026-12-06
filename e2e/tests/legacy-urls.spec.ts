@@ -9,10 +9,12 @@ import { LEGACY_REDIRECTS } from '../../apps/shell/src/router/legacy-redirects'
 test.describe('Legacy URLs (S2-01)', () => {
   for (const entry of LEGACY_REDIRECTS) {
     const query = new URLSearchParams({ ...(entry.when ?? {}), ...(entry.keepSearch ? { keep: '1' } : {}) })
-    const from = `${entry.from}${query.size ? `?${query}` : ''}`
-    test(`${from} lands on ${entry.to} @smoke`, async ({ page }) => {
+    // A `$sectionId` segment is opened with a sample id and must arrive in the target.
+    const fill = (path: string) => path.replace(/\$[A-Za-z_]\w*/g, 'sec-legacy')
+    const from = `${fill(entry.from)}${query.size ? `?${query}` : ''}`
+    test(`${from} lands on ${fill(entry.to)} @smoke`, async ({ page }) => {
       await page.goto(from)
-      await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe(entry.to)
+      await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe(fill(entry.to))
       const search = new URL(page.url()).searchParams
       if (entry.keepSearch) expect(search.get('keep')).toBe('1')
       for (const key of Object.keys(entry.when ?? {})) expect(search.has(key)).toBe(false)

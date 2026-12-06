@@ -11,6 +11,8 @@
  * - `keepSearch`: the rest of the query goes along (a filter, an open
  *   person); `when` keys are dropped. Otherwise the query is dropped.
  * - `search`: query the target always gets.
+ * - `$name` segments in `from` match any one segment and fill the same
+ *   `$name` in `to` (a classroom id).
  */
 
 export interface LegacyRedirect {
@@ -63,7 +65,46 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
 
   // Adding a person starts with a student.
   { from: '/people/new', to: '/academics/students/new' },
+
+  // Academics (S2-02): pages folded into Classrooms, Curriculum and Students.
+  { from: '/academics/scheduling', to: '/academics/classrooms' },
+  { from: '/academics/scheduling/$sectionId', to: '/academics/classrooms/$sectionId' },
+  { from: '/academics/schedules', to: '/academics/classrooms' },
+  { from: '/academics/timetables', to: '/academics/classrooms' },
+  { from: '/academics/rostering', to: '/academics/classrooms' },
+  { from: '/academics/sections/$sectionId/roster', to: '/academics/classrooms/$sectionId', search: { tab: 'people' } },
+  { from: '/academics/grades', to: '/academics/classrooms', search: { tab: 'gradebook' } },
+  { from: '/academics/gradebooks', to: '/academics/classrooms', search: { tab: 'gradebook' } },
+  { from: '/academics/assessments', to: '/academics/classrooms', search: { tab: 'gradebook' } },
+  { from: '/academics/attendance', to: '/academics/classrooms', search: { tab: 'attendance' } },
+  { from: '/academics/attendance/dashboard', to: '/academics/classrooms', search: { tab: 'attendance' } },
+  { from: '/academics/grade-levels', to: '/academics/curriculum', search: { tab: 'grade-levels' } },
+  { from: '/academics/courses', to: '/academics/curriculum', search: { tab: 'courses' } },
+  { from: '/academics/standards', to: '/academics/curriculum', search: { tab: 'standards' } },
+  // Kept so the path does not fall through to /students/$studentId.
+  { from: '/academics/students/profiles', to: '/academics/students' },
+  // The old register import moved into Import students.
+  { from: '/academics/students/import/iemis', to: '/academics/students/import' },
+  // The old official-returns page moved into Students › Reports.
+  { from: '/academics/reports/government', to: '/academics/students/reports' },
 ]
+
+/** The `$name` values of `pathname` against `pattern`, or null when it does not match. */
+function matchPath(pattern: string, pathname: string): Record<string, string> | null {
+  const want = pattern.split('/')
+  const got = pathname.split('/')
+  if (want.length !== got.length) return null
+  const params: Record<string, string> = {}
+  for (let i = 0; i < want.length; i++) {
+    const w = want[i]!
+    const g = got[i]!
+    if (w.startsWith('$')) {
+      if (!g) return null
+      params[w.slice(1)] = g
+    } else if (w !== g) return null
+  }
+  return params
+}
 
 export interface LegacyTarget {
   to: string
@@ -74,12 +115,14 @@ export interface LegacyTarget {
 export function legacyTarget(pathname: string, search: Readonly<Record<string, unknown>> = {}): LegacyTarget | null {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
   for (const entry of LEGACY_REDIRECTS) {
-    if (entry.from !== path) continue
+    const params = matchPath(entry.from, path)
+    if (!params) continue
     if (entry.when && !Object.entries(entry.when).every(([k, v]) => search[k] === v)) continue
     const kept = entry.keepSearch
       ? Object.fromEntries(Object.entries(search).filter(([k]) => !(entry.when && k in entry.when)))
       : {}
-    return { to: entry.to, search: { ...kept, ...entry.search } }
+    const to = entry.to.replace(/\$([A-Za-z_]\w*)/g, (m, name: string) => params[name] ?? m)
+    return { to, search: { ...kept, ...entry.search } }
   }
   return null
 }
