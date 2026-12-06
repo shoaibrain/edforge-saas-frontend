@@ -2,8 +2,8 @@
 //   - it opens on the whole academic year with the three questions: money
 //     in, billed (with the share of those bills paid), owed now
 //   - Today narrows the period and is kept in the URL
-//   - Needs you and the side cards render from the same data as the other
-//     Finance pages (no dashboard-summary tiles)
+//   - Needs you and the side cards render from the server's summaries (S4-06)
+//     (no dashboard-summary tiles)
 
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi } from '../../fixtures/finance'
@@ -39,7 +39,7 @@ test.describe('Finance overview', () => {
     await page.goto('/finance')
     await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Today at the counter' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Coming due' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Agreements' })).toBeVisible()
     await expect(page.getByTestId('finance-overview-kpis')).toHaveCount(0)
     await expect(page.getByText(/Something went wrong|This page didn't open/)).toHaveCount(0)
   })

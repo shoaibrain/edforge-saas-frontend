@@ -1,23 +1,24 @@
 /**
  * The Overview band: the year (or a month, or today) on the school's month
  * chart, then three questions in order: did money come in, are this
- * period's bills being paid, and what is owed now and how late (the same
- * age bar as Student accounts, previous dues apart).
+ * period's bills being paid, and what is owed now and how late (the owed
+ * model, the same figures and age bar as Student accounts, previous dues
+ * apart). A figure no summary gives yet shows a dash, never a zero.
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Figure, MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
-import { monthName, monthShort, type CalendarKind, type PaymentMethod, type PreviousDues } from '../../lib/finance'
-import type { AccountsBand } from '../billing/accounts-list/accounts-view'
+import type { OwedSummary } from '@edforge/finance-services'
+import { monthName, monthShort, type CalendarKind, type PaymentMethod } from '../../lib/finance'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 export function OverviewBand(p: {
   figures: OverviewFigures
-  owed: AccountsBand
-  paidAhead: { amount: number; accounts: number }
-  /** FIN-2: the server's previous dues, shown beside what is owed and never added into it. */
-  previousDues?: PreviousDues | null
+  /** The owed model (`owedSummary` of the year's summary); null until it is in. */
+  owed: OwedSummary | null
+  /** Accounts that owe, of all accounts (the accounts summary); null when it is not in or is partial. */
+  accounts: { owing: number; total: number } | null
   period: OverviewPeriod
   periodName: string
   calendar: CalendarKind
@@ -35,30 +36,35 @@ export function OverviewBand(p: {
   const f = p.figures
   const m = f.moneyIn
   const b = f.billed
-  const o = p.owed
+  const o = p.owed?.ok ? p.owed : null
   const L = p.loading
-  const methods = (Object.keys(m.byMethod) as PaymentMethod[]).filter((x) => m.byMethod[x] > 0)
-  const methodTotal = methods.reduce((n, x) => n + m.byMethod[x], 0)
+  const byMethod = m?.byMethod ?? null
+  const methods = byMethod ? (Object.keys(byMethod) as PaymentMethod[]).filter((x) => byMethod[x] > 0) : []
+  const methodTotal = byMethod ? methods.reduce((n, x) => n + byMethod[x], 0) : 0
   const months: MonthStripMonth[] = f.strip.map((s) => {
     const name = monthName(s.month, p.calendar, p.lang)
+    const known = s.billed !== null && s.paid !== null
     return {
       key: s.key,
       label: monthShort(s.month, p.calendar, p.lang),
-      series: [{ tone: 'gold', value: s.billed }, { tone: 'teal', value: s.paid }],
-      value: s.billed > 0 ? p.short(s.billed) : '—',
-      sub: s.billed > 0 ? `${num(s.percent)}%` : undefined,
+      series: known ? [{ tone: 'gold', value: s.billed as number }, { tone: 'teal', value: s.paid as number }] : [],
+      value: known && (s.billed as number) > 0 ? p.short(s.billed as number) : '—',
+      sub: known && (s.billed as number) > 0 ? `${num(s.percent)}%` : undefined,
       now: s.key === f.currentKey,
       later: s.key > f.currentKey,
-      ariaLabel: s.key > f.currentKey ? k('strip.later', { month: name }) : k('strip.aria', { month: name, billed: p.money(s.billed), pct: s.percent }),
+      ariaLabel: s.key > f.currentKey ? k('strip.later', { month: name }) : known ? k('strip.aria', { month: name, billed: p.money(s.billed as number), pct: s.percent }) : name,
     }
   })
-  const ages = [
-    { id: 'notDue', value: o.notDue, tone: 'rest' as const },
-    { id: 'd1_30', value: o.d1_30, tone: 'part' as const },
-    { id: 'd31_60', value: o.d31_60, tone: 'part' as const },
-    { id: 'd60plus', value: o.d60plus, tone: 'red' as const },
-    { id: 'previous', value: o.previous, tone: 'violet' as const },
-  ]
+  const ages = o
+    ? [
+        { id: 'notDue', value: o.notDue.amount, tone: 'rest' as const },
+        { id: 'd1_30', value: o.lateAges['1-30'].amount, tone: 'part' as const },
+        { id: 'd31_60', value: o.lateAges['31-60'].amount, tone: 'part' as const },
+        { id: 'd60plus', value: o.lateAges['60+'].amount, tone: 'red' as const },
+        { id: 'previous', value: o.previousDues?.amount ?? 0, tone: 'violet' as const },
+      ]
+    : []
+  const previousDues = o?.previousDues ?? null
   return (
     <PulseBand
       label={k('band')}
@@ -70,7 +76,7 @@ export function OverviewBand(p: {
           onChange={(key) => p.onMonth(key && key > f.currentKey ? null : key)}
           label={k('strip.label')}
           nowLabel={k('strip.now')}
-          all={{ label: k('strip.allYear'), value: L ? '—' : p.short(f.year.billed), sub: `${num(f.year.percent)}%`, ariaLabel: k('strip.allAria', { billed: p.money(f.year.billed), pct: f.year.percent }) }}
+          all={f.year ? { label: k('strip.allYear'), value: L ? '—' : p.short(f.year.billed), sub: `${num(f.year.percent)}%`, ariaLabel: k('strip.allAria', { billed: p.money(f.year.billed), pct: f.year.percent }) } : { label: k('strip.allYear'), value: '—', ariaLabel: k('strip.allYear') }}
           legend={
             <>
               <MonthStripKey tone="gold">{k('strip.billed')}</MonthStripKey>
@@ -84,15 +90,15 @@ export function OverviewBand(p: {
       <PulseSection
         tone="teal"
         label={k('in.label', { period: p.periodName })}
-        value={L ? '—' : p.money(m.amount)}
-        unit={L ? undefined : k('in.unit', { count: m.payments, refunds: m.refunds })}
-        caption={L ? undefined : m.byMethod.cheque > 0 ? k('in.cheques') : undefined}
+        value={L || !m ? '—' : p.money(m.amount)}
+        unit={L || !m ? undefined : k('in.unit', { count: m.payments })}
+        caption={L || !byMethod ? undefined : byMethod.cheque > 0 ? k('in.cheques') : undefined}
       >
-        {!L && methods.length > 0 && (
+        {!L && byMethod && methods.length > 0 && (
           <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
             {methods.map((x) => (
               <span key={x} className="inline-flex items-center gap-1.5">
-                {k(`methods.${x}`)} {num(methodTotal > 0 ? Math.round((m.byMethod[x] / methodTotal) * 100) : 0)}%
+                {k(`methods.${x}`)} {num(methodTotal > 0 ? Math.round((byMethod[x] / methodTotal) * 100) : 0)}%
               </span>
             ))}
           </span>
@@ -101,10 +107,10 @@ export function OverviewBand(p: {
       <PulseSection
         tone="gold"
         label={k('billed.label', { period: p.periodName })}
-        caption={L ? undefined : p.period.kind === 'today' && b.billed === 0 ? k('billed.noneToday') : b.billed > 0 ? k('billed.caption', { pct: b.percent }) : k('billed.none')}
+        caption={L || !b ? undefined : p.period.kind === 'today' && b.billed === 0 ? k('billed.noneToday') : b.billed > 0 ? k('billed.caption', { pct: b.percent }) : k('billed.none')}
       >
         <span className="flex items-center gap-3">
-          {!L && b.billed > 0 && (
+          {!L && b && b.billed > 0 && (
             <span
               role="img"
               aria-label={k('billed.ring', { pct: b.percent })}
@@ -115,30 +121,30 @@ export function OverviewBand(p: {
             </span>
           )}
           <span className="flex flex-col">
-            <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{L ? '—' : p.money(b.billed)}</b>
-            {!L && <span className="text-sm text-[rgb(var(--text-secondary))]">{k('billed.unit', { count: b.invoices })}{b.discounts > 0 ? ` · ${k('billed.discounts', { amount: p.money(b.discounts) })}` : ''}</span>}
+            <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{L || !b ? '—' : p.money(b.billed)}</b>
+            {!L && b && <span className="text-sm text-[rgb(var(--text-secondary))]">{k('billed.unit', { count: b.invoices })}</span>}
           </span>
         </span>
       </PulseSection>
       <PulseSection
         tone="red"
         label={k('owed.label')}
-        value={L ? '—' : <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure>}
-        unit={L ? undefined : k('owed.unit', { count: o.owing, total: o.accounts })}
+        value={L || !o ? '—' : <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure>}
+        unit={L || !o || !p.accounts ? undefined : k('owed.unit', { count: p.accounts.owing, total: p.accounts.total })}
         action={p.accountsLink}
-        caption={L || p.paidAhead.accounts === 0 ? undefined : k('owed.ahead', { amount: p.money(p.paidAhead.amount), count: p.paidAhead.accounts })}
+        caption={L || !p.owed || p.owed.ok ? undefined : t(`overviewPage.owedModel.${p.owed.reason}`)}
       >
-        <StackBar label={ages.map((a) => `${k(`owed.${a.id}`)} ${p.money(a.value)}`).join(', ')} parts={ages.map((a) => ({ value: a.value, tone: a.tone }))} />
-        {!L && (
+        {o && <StackBar label={ages.map((a) => `${k(`owed.${a.id}`)} ${p.money(a.value)}`).join(', ')} parts={ages.map((a) => ({ value: a.value, tone: a.tone }))} />}
+        {!L && o && (
           <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
             {ages.filter((a) => a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{p.short(a.value)}</b></span>)}
           </span>
         )}
-        {!L && p.previousDues && (
+        {!L && previousDues && (
           <span className="text-xs text-[rgb(var(--text-secondary))]">
-            {p.previousDues.accounts === undefined
-              ? k('owed.previousDuesAmount', { amount: p.money(p.previousDues.amount) })
-              : k('owed.previousDues', { amount: p.money(p.previousDues.amount), count: p.previousDues.accounts })}
+            {previousDues.accounts === undefined
+              ? k('owed.previousDuesAmount', { amount: p.money(previousDues.amount) })
+              : k('owed.previousDues', { amount: p.money(previousDues.amount), count: previousDues.accounts })}
           </span>
         )}
       </PulseSection>

@@ -1,37 +1,39 @@
 /**
  * The Finance Overview's figures for a period (the whole academic year, a
- * school month, or today), each with the meaning the other pages give it:
+ * school month, or today), from the server's summaries only (S4-06):
  *
- * - Money in: payments received by payment day, voided out, refunds netted
- *   (Payments' `totalsByMonth`; today's counter nets refunds made today).
- * - Billed: invoices issued in the period, and the share of those invoices
- *   paid so far (Invoices' `figuresByMonth` on the issued view). The whole
- *   year is the server's: the year's invoices net of credits (`yearBilledOf`).
+ * - Money in: the payments summary of the period (`receivedOf`), as Payments
+ *   reads it for the same days. Split by method only for today, from the
+ *   dashboard summary's `cashToday`; no summary splits a month or a year.
+ * - Billed: invoices issued in the period and what has been paid on them
+ *   (`yearBilledOf`): the year's dashboard summary for the year, the same
+ *   summary narrowed to the month's or today's days otherwise.
  *
- * Money received is never divided by money billed.
+ * The month strip has no per-month figures: no summary counts a school
+ * month's invoices (edforge B1–B3), so a month shows its figure once it is
+ * picked and its summary is in. Money received is never divided by money
+ * billed.
  */
-import { counterDay, figuresByMonth, isBilled, monthKey, monthOf, paymentDay, totalsByMonth, type CalendarKind, type CalendarMonth, type CounterPayment, type InvoiceFigures, type MonthFigures, type PaymentMethod, type YearBilled } from '../../lib/finance'
+import type { DashboardSummary } from '@edforge/types'
+import { monthKey, monthOf, paymentMethod, type CalendarKind, type CalendarMonth, type PaymentMethod, type YearBilled } from '../../lib/finance'
 import { roundMoney } from '../../utils/amount'
 
 export type OverviewPeriod = { kind: 'year' } | { kind: 'month'; key: string } | { kind: 'today' }
 
-export interface OverviewInvoice extends InvoiceFigures {
-  lineItems?: readonly { discount?: number }[]
-}
-
 export interface StripMonth {
   key: string
   month: CalendarMonth
-  billed: number
-  paid: number
+  /** Null: not known (only the picked month's summary is read). */
+  billed: number | null
+  paid: number | null
   percent: number
 }
 
 export interface MoneyIn {
   amount: number
   payments: number
-  refunds: number
-  byMethod: Record<PaymentMethod, number>
+  /** Money per method; null when no summary splits the period. */
+  byMethod: Record<PaymentMethod, number> | null
 }
 
 export interface BilledFigures {
@@ -39,88 +41,54 @@ export interface BilledFigures {
   paid: number
   percent: number
   invoices: number
-  discounts: number
 }
 
 export interface OverviewFigures {
   currentKey: string
   strip: StripMonth[]
-  year: BilledFigures
-  moneyIn: MoneyIn
-  billed: BilledFigures
+  /** Null until the year's summary is in. */
+  year: BilledFigures | null
+  moneyIn: MoneyIn | null
+  billed: BilledFigures | null
 }
 
 const pct = (paid: number, billed: number) => (billed > 0 ? Math.round((paid / billed) * 100) : 0)
+const figures = (b: YearBilled): BilledFigures => ({ ...b, percent: pct(b.paid, b.billed) })
 
-function billedOf(f: MonthFigures | undefined, discounts: number): BilledFigures {
-  const billed = roundMoney(f?.billed ?? 0)
-  const paid = roundMoney(f?.collected ?? 0)
-  return { billed, paid, percent: pct(paid, billed), invoices: f?.billedCount ?? 0, discounts: roundMoney(discounts) }
+/** Today's money by method from `cashToday`, when it is today's; null otherwise. */
+export function methodsToday(cash: DashboardSummary['cashToday'] | undefined, today: string): Record<PaymentMethod, number> | null {
+  if (!cash || cash.date !== today || !cash.byMethod) return null
+  const out: Record<PaymentMethod, number> = { cash: 0, bank_transfer: 0, cheque: 0, online: 0 }
+  for (const [gateway, amount] of Object.entries(cash.byMethod)) if (Number.isFinite(amount)) out[paymentMethod(gateway)] += amount
+  for (const m of Object.keys(out) as PaymentMethod[]) out[m] = roundMoney(out[m])
+  return out
 }
 
 export function buildOverview(input: {
   months: readonly CalendarMonth[]
-  invoices: readonly OverviewInvoice[]
-  payments: readonly CounterPayment[]
-  year: YearBilled
+  /** The year's billed figures (`yearBilledOf` of the year's summary). */
+  year: YearBilled | null
+  /** The picked month's or today's billed figures, from the summary narrowed to its days. */
+  picked: YearBilled | null
+  /** The period's payments (`receivedOf` of its payments summary). */
+  received: { net: number; count: number } | null
+  /** Today's money by method (`methodsToday`); used for today only. */
+  todayMethods: Record<PaymentMethod, number> | null
   period: OverviewPeriod
   today: string
-  timeZone: string | undefined
   kind: CalendarKind
 }): OverviewFigures {
-  const { months, invoices, payments, period, today, timeZone, kind } = input
-  const keys = new Set(months.map(monthKey))
-  const issued = figuresByMonth(invoices, 'issued', kind)
-  const received = totalsByMonth(payments, timeZone, kind)
-  const discountsIn = (pick: (inv: OverviewInvoice) => boolean) =>
-    invoices.filter((i) => isBilled(i) && pick(i)).reduce((n, i) => n + (i.lineItems ?? []).reduce((m, l) => m + (Number(l.discount) || 0), 0), 0)
-  const monthOfInvoice = (i: OverviewInvoice) => (i.issuedDate ? monthKey(monthOf(i.issuedDate, kind)) : '')
-
+  const { months, period, today, kind } = input
+  const pickedKey = period.kind === 'month' ? period.key : null
   const strip = months.map((month) => {
     const key = monthKey(month)
-    const f = issued.months.get(key)
-    return { key, month, billed: roundMoney(f?.billed ?? 0), paid: roundMoney(f?.collected ?? 0), percent: pct(f?.collected ?? 0, f?.billed ?? 0) }
+    const known = key === pickedKey && input.picked ? input.picked : null
+    return { key, month, billed: known ? known.billed : null, paid: known ? known.paid : null, percent: known ? pct(known.paid, known.billed) : 0 }
   })
-  const year: BilledFigures = { ...input.year, percent: pct(input.year.paid, input.year.billed), discounts: roundMoney(discountsIn(() => true)) }
-
-  const empty = (): Record<PaymentMethod, number> => ({ cash: 0, bank_transfer: 0, cheque: 0, online: 0 })
-  let moneyIn: MoneyIn
-  let billed: BilledFigures
-  if (period.kind === 'today') {
-    const day = counterDay(payments, today, timeZone)
-    moneyIn = { amount: day.net, payments: day.payments, refunds: day.refunds, byMethod: day.byMethod }
-    const todays = invoices.filter((i) => isBilled(i) && (i.issuedDate ?? '').slice(0, 10) === today)
-    const b = todays.reduce((n, i) => n + i.grandTotal, 0)
-    const p = todays.reduce((n, i) => n + i.amountPaid, 0)
-    billed = { billed: roundMoney(b), paid: roundMoney(p), percent: pct(p, b), invoices: todays.length, discounts: roundMoney(discountsIn((i) => (i.issuedDate ?? '').slice(0, 10) === today)) }
-  } else if (period.kind === 'month') {
-    const t = received.months.get(period.key)
-    moneyIn = { amount: roundMoney(t?.kept ?? 0), payments: t?.count ?? 0, refunds: 0, byMethod: t ? { cash: t.cash, bank_transfer: t.bank_transfer, cheque: t.cheque, online: t.online } : empty() }
-    billed = billedOf(issued.months.get(period.key), discountsIn((i) => monthOfInvoice(i) === period.key))
-  } else {
-    const byMethod = empty()
-    let amount = 0
-    let count = 0
-    for (const key of keys) {
-      const t = received.months.get(key)
-      if (!t) continue
-      amount += t.kept
-      count += t.count
-      for (const m of Object.keys(byMethod) as PaymentMethod[]) byMethod[m] += t[m]
-    }
-    moneyIn = { amount: roundMoney(amount), payments: count, refunds: 0, byMethod }
-    billed = year
-  }
+  const year = input.year ? figures(input.year) : null
+  const moneyIn: MoneyIn | null = input.received
+    ? { amount: input.received.net, payments: input.received.count, byMethod: period.kind === 'today' ? input.todayMethods : null }
+    : null
+  const billed = period.kind === 'year' ? year : input.picked ? figures(input.picked) : null
   return { currentKey: monthKey(monthOf(today, kind)), strip, year, moneyIn, billed }
-}
-
-/** Payments of the period, newest first: the Latest card and Today's list. */
-export function paymentsIn<P extends CounterPayment>(payments: readonly P[], period: OverviewPeriod, months: readonly CalendarMonth[], today: string, timeZone: string | undefined, kind: CalendarKind): P[] {
-  const keys = new Set(months.map(monthKey))
-  return payments.filter((p) => {
-    const day = paymentDay(p, timeZone)
-    if (period.kind === 'today') return day === today
-    const key = monthKey(monthOf(day, kind))
-    return period.kind === 'month' ? key === period.key : keys.has(key)
-  })
 }

@@ -3770,7 +3770,6 @@
       "label": "Billed · {{period}}",
       "unit_one": "1 invoice",
       "unit_other": "{{count}} invoices",
-      "discounts": "after {{amount}} discounts",
       "caption": "{{pct}}% of these bills is paid",
       "none": "Nothing billed",
       "noneToday": "Nothing billed today",
@@ -3784,8 +3783,6 @@
       "d31_60": "31–60",
       "d60plus": "60+",
       "previous": "Previous dues",
-      "ahead_one": "Paid ahead: {{amount}} by 1 family",
-      "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
       "link": "Student accounts →",
       "previousDues_one": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} student",
       "previousDues_other": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} students",
@@ -3793,58 +3790,8 @@
     },
     "needs": {
       "title": "Needs you",
-      "sub": "most money first",
       "loading": "Working out what needs you…",
-      "none": "Nothing needs you right now.",
-      "estimate": "estimate",
-      "late": {
-        "title_one": "1 child is late",
-        "title_other": "{{count}} children are late",
-        "sub": "{{over30}} late more than 30 days · oldest {{oldest}} days",
-        "subPrev": "{{over30}} late more than 30 days · oldest {{oldest}} days · plus {{previous}} previous dues on {{previousCount}} accounts",
-        "go": "Show them"
-      },
-      "drafts": {
-        "title_one": "1 draft not sent",
-        "title_other": "{{count}} drafts not sent",
-        "sub": "Families can't see them until they are issued",
-        "go": "Open drafts"
-      },
-      "unbilled": {
-        "title_one": "1 child not billed this month",
-        "title_other": "{{count}} children not billed this month",
-        "sub": "A monthly fee applies to them and no invoice was made this month",
-        "go": "Bill them"
-      },
-      "twice": {
-        "title_one": "1 child looks billed twice",
-        "title_other": "{{count}} children look billed twice",
-        "sub": "The same fee billed more than once",
-        "go": "Review"
-      },
-      "agreements": {
-        "title_one": "1 agreement is behind",
-        "title_other": "{{count}} agreements are behind",
-        "sub": "An invoice it priced is late",
-        "go": "Agreements"
-      },
-      "nextYear": {
-        "title": "Fees for {{year}} are not set up",
-        "sub": "Set them before the year starts",
-        "go": "Set up {{year}}"
-      }
-    },
-    "grades": {
-      "title": "Late money by grade",
-      "more_one": "+1 more grade",
-      "more_other": "+{{count}} more grades",
-      "all": "All grades →",
-      "aria": "{{grade}}: {{late}} late of {{owed}} owed",
-      "of": "of {{owed}}",
-      "late": "Late",
-      "notLate": "Owed, not late",
-      "none": "Nothing is late",
-      "loading": "Loading…"
+      "none": "Nothing needs you right now."
     },
     "byFee": {
       "title": "By fee · {{year}} so far",
@@ -3856,26 +3803,6 @@
       "none": "Nothing billed yet",
       "loading": "Loading…"
     },
-    "due": {
-      "title": "Coming due",
-      "sub": "the next five weeks, from today",
-      "link": "Invoices by due date →",
-      "loading": "Loading…",
-      "none": "Nothing falls due in the next five weeks.",
-      "total": "falls due by {{date}}",
-      "pins": "Due dates in the next five weeks",
-      "week_one": "+1 wk",
-      "week_other": "+{{count}} wk",
-      "today": "Today",
-      "pin_one": "{{date}}: {{amount}} from 1 child",
-      "pin_other": "{{date}}: {{amount}} from {{count}} children",
-      "dueToday": "due today",
-      "inDays_one": "in 1 day",
-      "inDays_other": "in {{count}} days",
-      "who_one": "1 child · {{invoices}} invoices",
-      "who_other": "{{count}} children · {{invoices}} invoices",
-      "see": "See them"
-    },
     "counter": {
       "title": "Today at the counter",
       "loading": "Loading…",
@@ -3883,13 +3810,8 @@
       "count_other": "{{count}} payments",
       "none": "Nothing taken yet today.",
       "notCleared": "not cleared yet",
-      "refunds_one": "1 refund",
-      "refunds_other": "{{count}} refunds",
-      "person": "Staff member {{n}} · {{count}}",
-      "online": "Paid online",
       "close": "Close my drawer",
-      "payments": "Today's payments →",
-      "drawer": "Cash that should be in the drawer: {{amount}} (cash taken less cash refunded today)."
+      "payments": "Today's payments →"
     },
     "latest": {
       "title": "Latest",
@@ -3909,12 +3831,9 @@
       "inForce": "In force",
       "inForceValue_one": "1 · {{children}} children",
       "inForceValue_other": "{{count}} · {{children}} children",
-      "billed": "Billed under them",
-      "collected": "Collected on them",
-      "behind": "Behind",
-      "behindValue_one": "1 · {{amount}}",
-      "behindValue_other": "{{count}} · {{amount}}",
-      "none": "none"
+      "billedYear": "Billed through them this year",
+      "billedYearValue_one": "{{amount}} · 1 invoice",
+      "billedYearValue_other": "{{amount}} · {{count}} invoices"
     },
     "truncated": "Billed in {{year}}, drafts, agreements and By fee may be short: the server stopped reading before the last record.",
     "audit": {
