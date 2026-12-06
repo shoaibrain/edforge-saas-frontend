@@ -1,0 +1,74 @@
+/**
+ * S2-01: every old URL in the legacy table lands on a page the app serves
+ * (shell or module route), never on another old URL, and the shell router
+ * answers each `from` with a redirect route.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import type { AnyRoute } from '@tanstack/react-router'
+import { LEGACY_REDIRECTS, legacyPaths, legacyTarget } from '../legacy-redirects'
+import { router as shellRouter } from '../../router'
+import { router as academicsRouter } from '../../../../academics/src/router'
+import { router as financeRouter } from '../../../../finance/src/router'
+import { router as peopleRouter } from '../../../../people/src/router'
+
+vi.setConfig({ testTimeout: 60_000 })
+
+/** Every full path the app serves: shell routes plus each module's routes under its mount. */
+function servedPaths(): string[] {
+  const paths = new Set<string>()
+  const add = (routes: Record<string, AnyRoute>, mount = '') => {
+    for (const r of Object.values(routes)) {
+      if (r.isRoot) continue
+      const own = r.fullPath === '/' ? '' : r.fullPath.replace(/\/$/, '')
+      paths.add(`${mount}${own}` || '/')
+    }
+  }
+  add(shellRouter.routesById as Record<string, AnyRoute>)
+  add(academicsRouter.routesById as Record<string, AnyRoute>, '/academics')
+  add(financeRouter.routesById as Record<string, AnyRoute>, '/finance')
+  add(peopleRouter.routesById as Record<string, AnyRoute>, '/people')
+  return [...paths].filter((p) => !p.endsWith('/$')) // a splat is a mount, not a page
+}
+
+const asPattern = (path: string) => new RegExp(`^${path.replace(/\$[A-Za-z_]\w*/g, '[^/]+')}$`)
+
+describe('legacy redirects (S2-01)', () => {
+  const served = servedPaths().map(asPattern)
+  const froms = new Set(legacyPaths())
+
+  it.each(LEGACY_REDIRECTS.map((e) => [`${e.from}${e.when ? `?${new URLSearchParams(e.when as Record<string, string>)}` : ''}`, e.to]))(
+    '%s → %s lands on a page the app serves',
+    (_from, to) => {
+      expect(served.some((p) => p.test(to)), `${to} is not a route`).toBe(true)
+      expect(froms.has(to), `${to} is itself an old URL`).toBe(false)
+    },
+  )
+
+  it('the shell router has a redirect route for every old path', () => {
+    const shellPaths = new Set(Object.values(shellRouter.routesById as Record<string, AnyRoute>).map((r) => r.fullPath.replace(/\/$/, '') || '/'))
+    for (const from of froms) expect(shellPaths.has(from), from).toBe(true)
+  })
+
+  it('/settings?tab= goes to the page that replaced the tab, keeping the other params', () => {
+    expect(legacyTarget('/settings', { tab: 'account', schoolId: 's1' })).toEqual({ to: '/settings/account', search: { schoolId: 's1' } })
+    expect(legacyTarget('/settings/', { tab: 'users' })).toEqual({ to: '/people/access', search: {} })
+    expect(legacyTarget('/settings', { tab: 'nonsense' })).toBeNull()
+    expect(legacyTarget('/settings', {})).toBeNull()
+  })
+
+  it('moved Settings pages keep the query; folded ones drop it', () => {
+    expect(legacyTarget('/settings/access', { q: 'asha' })).toEqual({ to: '/people/access', search: { q: 'asha' } })
+    expect(legacyTarget('/settings/general', { q: 'x' })).toEqual({ to: '/settings/preferences', search: {} })
+  })
+
+  it('the old Roles & permissions URL: Assignments goes to Users & access, anything else to Roles', () => {
+    expect(legacyTarget('/settings/security-policies', { tab: 'assignments' })?.to).toBe('/people/access')
+    expect(legacyTarget('/settings/security-policies', { tab: 'roles' })?.to).toBe('/people/roles')
+    expect(legacyTarget('/settings/security-policies')?.to).toBe('/people/roles')
+  })
+
+  it('a page that is not in the table is left alone', () => {
+    expect(legacyTarget('/settings/account')).toBeNull()
+    expect(legacyTarget('/home')).toBeNull()
+  })
+})

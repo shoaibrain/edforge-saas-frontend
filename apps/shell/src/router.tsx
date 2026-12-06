@@ -16,8 +16,10 @@ import {
   redirect,
   useNavigate,
   useRouterState,
+  type AnyRoute,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
+import { legacyPaths, legacyTarget } from './router/legacy-redirects'
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
@@ -566,35 +568,14 @@ const devDesignSystemRoute = createRoute({
 // SETTINGS ROUTES
 // ============================================================================
 
-/** Old `/settings?tab=<name>` links (the menu used `?tab=account`) go to the page that replaced the tab. */
-const SETTINGS_TAB_PAGES: Record<string, string> = {
-  account: '/settings/account',
-  profile: '/settings/account',
-  preferences: '/settings/preferences',
-  notifications: '/settings/preferences',
-  security: '/settings/security',
-  workspace: '/settings/workspace',
-  organization: '/settings/organization',
-  branding: '/settings/branding',
-  access: '/people/access',
-  users: '/people/access',
-  people: '/people/access',
-  roles: '/people/roles',
-  rbac: '/people/roles',
-  audit: '/settings/audit',
-  activity: '/settings/audit',
-}
-
 const settingsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/settings',
   component: SettingsPage,
   beforeLoad: ({ location }) => {
-    const { tab, ...rest } = (location.search ?? {}) as Record<string, unknown>
-    if (location.pathname.replace(/\/$/, '') === '/settings' && typeof tab === 'string' && Object.hasOwn(SETTINGS_TAB_PAGES, tab)) {
-      // Other params (a school, a person) go along; the target page drops what it doesn't read.
-      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, search: rest as never, replace: true })
-    }
+    // Old `/settings?tab=` links (legacy table, S2-01); a child page's own path never matches.
+    const hit = legacyTarget(location.pathname, (location.search ?? {}) as Record<string, unknown>)
+    if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, replace: true })
   },
 })
 
@@ -624,63 +605,17 @@ const settingsSecurityRoute = createRoute({
   component: SecurityPage,
 })
 
-const settingsNotificationsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/notifications',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/preferences' })
-  },
-})
-
-const settingsGeneralRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/general',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/preferences' })
-  },
-})
-
 const settingsWorkspaceRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/workspace',
   component: WorkspaceSettingsPage,
 })
 
-// Pages that moved out of Settings into their modules (#711 PR-5). The old
-// URLs redirect for one release, keeping the query (a filter, an open person);
-// remove these after the next release.
-const MOVED_FROM_SETTINGS = {
-  '/access': '/people/access',
-  '/roles': '/people/roles',
-  '/school/grades': '/academics/setup/grades',
-  '/school/rooms': '/academics/setup/rooms',
-} as const
-
-const settingsMovedRoutes = Object.entries(MOVED_FROM_SETTINGS).map(([path, to]) =>
-  createRoute({
-    getParentRoute: () => settingsRoute,
-    path,
-    beforeLoad: ({ search }) => {
-      throw redirect({ to: to as never, search: search as never, replace: true })
-    },
-  }),
-)
-
 const settingsAuditRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/audit',
   component: AuditTrailPage,
   validateSearch: validateAuditSearch,
-})
-
-// The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
-const settingsSecurityPoliciesRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/security-policies',
-  beforeLoad: ({ search }) => {
-    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/people/access', replace: true })
-    throw redirect({ to: '/people/roles', replace: true })
-  },
 })
 
 const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
@@ -745,15 +680,6 @@ const settingsOrgSchoolDetailRoute = createRoute({
   validateSearch: (search: Record<string, unknown>) => ({
     tab: (search.tab as string | undefined),
   }),
-})
-
-// The old "School profile" link: the header's school overview.
-const settingsOrgSchoolsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/organization/schools',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/school', replace: true })
-  },
 })
 
 // New: School creation under organization hierarchy
@@ -920,14 +846,6 @@ const financeRoute = createRoute({
 // ============================================================================
 // PEOPLE ROUTES
 // ============================================================================
-
-const peopleNewRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/people/new',
-  beforeLoad: () => {
-    throw redirect({ to: '/academics/$', params: { _splat: 'students/new' } })
-  },
-})
 
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
@@ -1108,6 +1026,31 @@ const paymentCallbackRoute = createRoute({
 // ROUTE TREE
 // ============================================================================
 
+// ============================================================================
+// LEGACY URLS (S2-01): one route per old path in router/legacy-redirects.ts.
+// Settings paths sit under /settings (as the pages they replaced did); the
+// rest are static shell routes, which outrank the modules' splats.
+// ============================================================================
+
+function legacyRoute(getParentRoute: () => AnyRoute, from: string, path: string) {
+  return createRoute({
+    getParentRoute,
+    path,
+    beforeLoad: ({ search }) => {
+      const hit = legacyTarget(from, search as Record<string, unknown>)
+      if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, replace: true })
+    },
+  })
+}
+
+const settingsLegacyRoutes = legacyPaths()
+  .filter((from) => from.startsWith('/settings/'))
+  .map((from) => legacyRoute(() => settingsRoute, from, from.slice('/settings'.length)))
+
+const shellLegacyRoutes = legacyPaths()
+  .filter((from) => from !== '/settings' && !from.startsWith('/settings/'))
+  .map((from) => legacyRoute(() => protectedRoute, from, from))
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
@@ -1131,11 +1074,8 @@ const routeTree = rootRoute.addChildren([
       settingsAccountRoute,
       settingsPreferencesRoute,
       settingsSecurityRoute,
-      settingsNotificationsRoute,
-      settingsGeneralRoute,
       settingsWorkspaceRoute,
       settingsOrganizationRoute,
-      settingsOrgSchoolsRoute,
       settingsOrgSchoolDetailRoute,
       settingsSchoolRoute,
       settingsSchoolAboutRoute,
@@ -1144,10 +1084,9 @@ const routeTree = rootRoute.addChildren([
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
       settingsAuditRoute,
-      ...settingsMovedRoutes,
-      settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,
+      ...settingsLegacyRoutes,
     ]),
     academicsGradesRoute,
     academicsRoomsRoute,
@@ -1157,7 +1096,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoute,
     calendarRoute,
     financeRoute,
-    peopleNewRoute,
+    ...shellLegacyRoutes,
     peopleAccessRoute,
     peopleRolesRoute,
     peopleRoute,
