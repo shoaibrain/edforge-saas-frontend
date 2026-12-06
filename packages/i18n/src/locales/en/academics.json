@@ -2122,10 +2122,6 @@
       },
       "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
       "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
-      "blockedEdits_one": "{{value}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
-      "blockedEdits_other": "{{value}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved.",
-      "notTakingClear_one": "{{value}} student is saved as Not taking. To undo it, enter their mark; clearing it to blank is waiting on EdForge.",
-      "notTakingClear_other": "{{value}} students are saved as Not taking. To undo it, enter their marks; clearing them to blank is waiting on EdForge.",
       "alreadySaved": "These marks were already saved.",
       "noPapers": "Add papers to the exam before entering marks.",
       "search": "Student name",
@@ -2246,9 +2242,7 @@
       "features": {
         "rebuildResults": "Rebuilding results",
         "publishFinal": "Publishing a Final exam",
-        "markLedger": "Mark ledger for more than 500 students",
-        "editSplitMark": "Changing a saved Theory/Practical mark",
-        "clearMark": "Clearing a saved mark"
+        "markLedger": "Mark ledger for more than 500 students"
       }
     },
     "confirm": {

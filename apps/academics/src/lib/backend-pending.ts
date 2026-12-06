@@ -19,8 +19,6 @@ export type PendingEndpoint =
   | 'POST /academics/exams/:id/results/regenerate (B4)'
   | 'POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'
   | 'GET /academics/exams/:id/summary · cursor + sort on result cards (B17)'
-  | 'PATCH /academics/exams/:id/scores/:scoreId · componentScores (B10)'
-  | 'DELETE /academics/exams/:id/scores/:scoreId (B10)'
 
 export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()
 

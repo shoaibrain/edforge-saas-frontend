@@ -21,4 +21,5 @@ ticket's commit fills it in.
 | S1-04 | #809 | 4507e84 | done |
 | S1-05 | #810 | e961b38 | done |
 | S1-06 | #811 | daab616 | done |
-| S1-07 | #812 | this commit | done |
+| S1-07 | #812 | a2270ff | done |
+| S1-08 | #813 | this commit | done |

@@ -286,7 +286,7 @@ describe('Not taking on a phone (EXM-3)', () => {
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
     expect(field('Bina Rai')).toHaveValue('88')
     expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
-    expect(screen.queryByText(/saved mark can't be changed here yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Save \d/ })).not.toBeInTheDocument()
   })
 
