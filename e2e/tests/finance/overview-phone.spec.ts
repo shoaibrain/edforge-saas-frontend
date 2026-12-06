@@ -1,11 +1,15 @@
 // #717 A3 (M1): Finance on a phone. Three server summaries, collected as an
-// amount of billed (never a percentage), today's total, what needs you, and
-// the three lists. Runs in the phone projects (@phone). Remote route —
-// requires served remotes. Written for the slice; not yet run in CI.
+// amount of billed, today's total, what needs you, and the three lists. Runs
+// in the phone projects (@phone). On its side the accountant gets the phone
+// overview; upright their Today is their Finance overview, so /finance opens
+// Today (#765, uprightPhoneRedirect), which reads the same summaries. Remote
+// route — requires served remotes.
 
 import { test, expect } from '../../fixtures/test'
-import { dashboardSummary, mockFinanceApi, paymentsSummary } from '../../fixtures/finance'
+import { dashboardSummary, mockFinanceApi, paymentsSummary, pinSchoolDay } from '../../fixtures/finance'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+
+const upright = (page: import('@playwright/test').Page) => (page.viewportSize()?.height ?? 0) > 500
 
 const dashboard = dashboardSummary({
   totalInvoiced: 2150000,
@@ -23,8 +27,10 @@ const dashboard = dashboardSummary({
 test.describe('Finance overview on a phone', () => {
   test.use({ role: 'Accountant' })
 
-  test.beforeEach(() => {
+  test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000)
+    // The year's figures are read against the school's today, inside the year.
+    await pinSchoolDay(page)
   })
 
   test('shows the year as amounts, today, and what needs you, from summaries only @phone', async ({ page }) => {
@@ -35,13 +41,27 @@ test.describe('Finance overview on a phone', () => {
     await mockFinanceApi(page, { dashboard, paymentsSummary: paymentsSummary({ netCollected: 42000, completed: { count: 9, amount: 42000 }, partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 }, refunded: { count: 0, amount: 0 } }) })
     await page.goto('/finance')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Finance' })).toBeVisible()
-    const year = page.getByRole('region', { name: 'Collected this year' })
-    await expect(year).toContainText('of NPR 21.5 lakh billed')
-    await expect(year).not.toContainText('%')
-    await expect(page.getByRole('link', { name: /Today.*9 payments/ })).toBeVisible()
-    // One late threshold on both orientations (S3-09): the 61–90 bucket's 41 invoices.
-    await expect(page.getByRole('link', { name: '41 invoices late more than 30 days' })).toBeVisible()
+    if (upright(page)) {
+      // The accountant's Today: the counter's count, today's takings, and Needs you.
+      await expect(page).toHaveURL(/\/home$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+      const glance = page.getByRole('group', { name: 'Today at a glance' })
+      await expect(glance).toContainText('9 today')
+      await expect(glance).toContainText('NPR 42,000')
+      // What is late, from the same owed model (1–30 + 61–90 buckets): 2.1 lakh on 71 invoices.
+      await expect(glance).toContainText('OverdueNPR 2.1 lakh71 invoices')
+    } else {
+      await expect(page.getByRole('heading', { level: 1, name: 'Finance' })).toBeVisible()
+      const year = page.getByRole('region', { name: 'Collected this year' })
+      // Collected is an amount of billed; the one percentage is the owed
+      // line's share paid by value (S3-08 owed model: 14.6 of 21.5 = 68%).
+      await expect(year).toContainText('NPR 14.6 lakhof NPR 21.5 lakh billed')
+      await expect(year).toContainText('Owed NPR 6.9 lakh · 68% paid')
+      expect(((await year.textContent()) ?? '').match(/%/g)).toHaveLength(1)
+      await expect(page.getByRole('link', { name: /Today.*9 payments/ })).toBeVisible()
+      // One late threshold (S3-09): the 61–90 bucket's 41 invoices.
+      await expect(page.getByRole('link', { name: '41 invoices late more than 30 days' })).toBeVisible()
+    }
     await expect(page.getByRole('link', { name: '7 invoices not issued yet' })).toBeVisible()
 
     expect(requested.some((p) => /\/payments$/.test(p))).toBe(false)
@@ -52,7 +72,9 @@ test.describe('Finance overview on a phone', () => {
   test('a section row pushes Payments @phone', async ({ page }) => {
     await mockFinanceApi(page, { dashboard })
     await page.goto('/finance')
-    await page.getByRole('link', { name: 'Payments', exact: true }).click()
+    // On its side a Finance pages row; upright the Payments tab of the accountant's dock.
+    const nav = upright(page) ? page.getByRole('navigation', { name: 'Main' }) : page.getByLabel('Finance pages')
+    await nav.getByRole('link', { name: 'Payments', exact: true }).click()
     await expect(page).toHaveURL(/\/finance\/payments/)
     await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
   })
@@ -60,9 +82,13 @@ test.describe('Finance overview on a phone', () => {
   test('meets the phone rules @phone', async ({ page }) => {
     await mockFinanceApi(page, { dashboard })
     await page.goto('/finance')
-    await expect(page.getByRole('region', { name: 'Collected this year' })).toBeVisible()
+    if (upright(page)) {
+      await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
+    } else {
+      await expect(page.getByRole('region', { name: 'Collected this year' })).toBeVisible()
+    }
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await expectTapTargets(page.getByRole('link', { name: 'Take a payment' }))
+    await expectTapTargets(upright(page) ? page.getByRole('link', { name: 'Find a student' }) : page.getByRole('link', { name: 'Take a payment' }))
   })
 })

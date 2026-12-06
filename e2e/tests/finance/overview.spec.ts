@@ -6,14 +6,16 @@
 //     (no dashboard-summary tiles)
 
 import { test, expect } from '../../fixtures/test'
-import { mockFinanceApi } from '../../fixtures/finance'
+import { mockFinanceApi, pinSchoolDay } from '../../fixtures/finance'
 
 test.describe('Finance overview', () => {
   test.use({ role: 'Accountant' })
 
-  test.beforeEach(() => {
+  test.beforeEach(async ({ page }) => {
     // Dev-mode MF remotes compile on first hit — allow for the cold start.
     test.setTimeout(60_000)
+    // "So far" and Today are read against the school's today, inside the year.
+    await pinSchoolDay(page)
   })
 
   test('opens on the whole year with money in, billed and owed now', async ({ page }) => {
