@@ -334,6 +334,25 @@
       "refused": "You can't change this school's periods.",
       "invalid": "That wasn't accepted: {{message}}",
       "failed": "That couldn't be saved. Try again."
+    },
+    "addPeriod": "Add period",
+    "add": "Add",
+    "addTo": "Add a period to {{set}}",
+    "period": {
+      "newTitle": "Add period",
+      "title": "Edit {{name}}",
+      "column": "Edit",
+      "name": "Name",
+      "set": "Bell set",
+      "rule": "Times can't overlap another period in this set. Later periods move only when you move them.",
+      "overlap": "{{name}} ({{range}}) is already at that time in this set.",
+      "conflict": "That clashes with another period in this set. Check the times and try again.",
+      "lastPeriod": "A bell set keeps at least one period. Delete the bell set instead.",
+      "save": "Save period",
+      "delete": "Delete period",
+      "confirmDelete": "Delete {{name}}?",
+      "saved": "{{name}} saved",
+      "deleted": "{{name}} deleted"
     }
   },
   "closed": {

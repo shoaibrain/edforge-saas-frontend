@@ -18,6 +18,8 @@ export interface PeriodsProps {
   partial: boolean
   /** Opens the bell set panel: a bell schedule's set key, or null for a new bell set. */
   openBellSet: (key: string | null) => void
+  /** Opens the period panel on a set: one of its rows, or null to add a period to it. */
+  openPeriod: (setKey: string, rowId: string | null) => void
 }
 
 /**

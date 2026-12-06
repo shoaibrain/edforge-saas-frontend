@@ -2,8 +2,9 @@
  * Periods and bells (`/academics/setup/periods`, PD-01/PD-02, plan §3.3, P-8
  * board 7): the header school's period sets. Desktop is N5 (DesktopPeriods),
  * phones a grouped list per set (PhonePeriods). Bell sets are added (from a
- * preset or blank), renamed, made the default and deleted in BellSetPanel. Shown to people who can change
- * the school's schedule (`scheduling:edit`). Opened from the phone account
+ * preset or blank), renamed, made the default and deleted in BellSetPanel;
+ * a period of any set is added, edited and deleted in PeriodPanel (board 8).
+ * Shown to people who can change the school's schedule (`scheduling:edit`). Opened from the phone account
  * sheet, its back reads "‹ Account" and returns there (#760).
  */
 import { useMemo, useState, type ReactNode } from 'react'
@@ -14,7 +15,7 @@ import { useActiveSchool } from '@/lib/shell-context'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { useClassPeriods } from '@/hooks/useClassPeriods'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
-import type { BellScheduleResponseDto } from '@aibrains/shared-types'
+import type { BellScheduleResponseDto, ClassPeriodResponseDto } from '@aibrains/shared-types'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { allowLegacyPlanner } from '../year/search'
 import type { PeriodsSearch } from './search'
@@ -23,6 +24,7 @@ import { usePeriodText, usePeriodsBack, type PeriodsProps } from './view'
 import { DesktopPeriods } from './DesktopPeriods'
 import { PhonePeriods } from './PhonePeriods'
 import { BellSetPanel } from './BellSetPanel'
+import { PeriodPanel } from './PeriodPanel'
 
 function usePhone() {
   const layout = useShellLayout()
@@ -75,12 +77,15 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
   const bellsQuery = useBellSchedules(schoolId)
   /** The bell set panel: a bell schedule's id, '' for a new set, or closed. */
   const [bellPanel, setBellPanel] = useState<string | null>(null)
+  /** The period panel: the set and the row (null for a new period), or closed. */
+  const [periodPanel, setPeriodPanel] = useState<{ setKey: string; rowId: string | null } | null>(null)
 
   const schedules = useMemo(() => listOf<BellScheduleResponseDto>(bellsQuery.data), [bellsQuery.data])
+  const classPeriods = useMemo(() => listOf<ClassPeriodResponseDto>(periodsQuery.data), [periodsQuery.data])
   const sets = useMemo(() => {
-    const periods = listOf<{ periodId: string; classPeriodName: string } & Omit<SourcePeriod, 'id' | 'name'>>(periodsQuery.data).map((p) => ({ ...p, id: p.periodId, name: p.classPeriodName }))
+    const periods = classPeriods.map((p) => ({ ...(p as Omit<SourcePeriod, 'id' | 'name'>), id: p.periodId, name: p.classPeriodName }))
     return buildPeriodSets(periods, schedules as unknown as SourceSchedule[])
-  }, [periodsQuery.data, schedules])
+  }, [classPeriods, schedules])
 
   const loading = periodsQuery.isLoading || bellsQuery.isLoading
   const partial = !!periodsQuery.error || !!bellsQuery.error
@@ -118,6 +123,18 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
           select(key)
         }}
       />
+    ) : periodPanel ? (
+      <PeriodPanel
+        key={`${periodPanel.setKey}|${periodPanel.rowId}`}
+        phone={phone}
+        schoolId={schoolId}
+        sets={sets}
+        schedules={schedules}
+        classPeriods={classPeriods}
+        setKey={periodPanel.setKey}
+        rowId={periodPanel.rowId}
+        onClose={() => setPeriodPanel(null)}
+      />
     ) : null
 
   if (sets.length === 0) {
@@ -148,6 +165,7 @@ function SchoolPeriods({ schoolId, phone }: { schoolId: string; phone: boolean }
     openOldPlanner,
     partial,
     openBellSet,
+    openPeriod: (setKey, rowId) => setPeriodPanel({ setKey, rowId }),
   }
   return (
     <>

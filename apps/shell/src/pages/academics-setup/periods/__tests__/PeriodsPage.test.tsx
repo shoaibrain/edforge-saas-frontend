@@ -101,7 +101,7 @@ describe('desktop (N5)', () => {
     nav.search = { set: 'set:Upper' }
     renderPage()
     const table = await screen.findByRole('table', { name: 'Upper periods' })
-    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').slice(0, 5).map((c) => c.textContent))
     expect(rows.map((r) => r[0])).toEqual(['Upper P1', 'Upper P2', 'Recess', 'Upper P3', 'Upper P4', 'Lunch', 'Upper P5', 'Upper P6', 'Upper P7'])
     expect(rows[3]).toEqual(['Upper P3', '11:45', '12:30', '45 min', 'Class'])
     expect(rows[2]).toEqual(['Recess', '11:30', '11:45', '15 min', 'Break'])
