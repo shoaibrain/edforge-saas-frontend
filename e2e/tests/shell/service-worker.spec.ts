@@ -39,4 +39,17 @@ test.describe('Service worker caches (S1-17)', () => {
     // Lazy chunks are cached when used, not precached.
     expect(cached.urls.some((u) => u.includes('/static/js/async/'))).toBe(true)
   })
+
+  test('the production build registers the worker by itself and is installable (S1-18)', async ({ page }) => {
+    await page.goto('/home')
+    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.reload()
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null)).toMatch(/\/sw\.js$/)
+    // DevTools' own installability check (Lighthouse has no PWA category any more).
+    const cdp = await page.context().newCDPSession(page)
+    const { installabilityErrors } = (await cdp.send('Page.getInstallabilityErrors')) as { installabilityErrors: Array<{ errorId: string }> }
+    // A Playwright context is a throwaway (incognito) profile: Chrome says so, and nothing else may be wrong.
+    expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([])
+  })
 })
