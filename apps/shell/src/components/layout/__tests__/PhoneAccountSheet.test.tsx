@@ -18,6 +18,7 @@ import type { School, UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import { useThemeStore } from '../../../stores/theme.store'
 import { currentAcademicYearKey } from '../../../services/home.service'
+import { listenForInstallPrompt, resetInstallPrompt } from '../../../hooks/useInstallPrompt'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, signOut: vi.fn() }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
@@ -373,5 +374,71 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
     expect(within(sheet).getByText('तपाईंको संस्थामा ३ विद्यालय')).toBeInTheDocument()
     expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'व्यक्ति सेटअप'])
+  })
+})
+
+describe('PhoneAccountSheet: Install EdForge (S1-20)', () => {
+  const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+  const standalone = (on: boolean) =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: on && q === '(display-mode: standalone)', addEventListener() {}, removeEventListener() {} }))
+  const promptEvent = () => {
+    const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+    event.prompt = vi.fn(async () => undefined)
+    event.userChoice = Promise.resolve({ outcome: 'accepted' })
+    return event
+  }
+
+  beforeEach(() => listenForInstallPrompt())
+  afterEach(() => {
+    resetInstallPrompt()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('Chrome: a quiet row that opens the browser\'s own prompt, then goes away', async () => {
+    standalone(false)
+    const sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull()
+    const event = promptEvent()
+    act(() => {
+      window.dispatchEvent(event)
+    })
+    const row = await within(sheet).findByRole('button', { name: 'Install EdForge' })
+    await act(async () => {
+      fireEvent.click(row)
+    })
+    expect(event.prompt).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull())
+  })
+
+  it('iOS Safari: the row shows how, Share then Add to Home Screen, and Back returns', async () => {
+    standalone(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Install EdForge' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'Add EdForge to your Home Screen' })).toBeInTheDocument()
+    const steps = within(within(sheet).getByRole('list', { name: 'Add EdForge to your Home Screen' })).getAllByRole('listitem')
+    expect(steps.map((li) => li.textContent)).toEqual(["Tap Share in Safari's toolbar", 'Choose Add to Home Screen'])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Account' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
+  })
+
+  it('from the home screen (standalone): no row, even with a prompt kept', async () => {
+    standalone(true)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    act(() => {
+      window.dispatchEvent(promptEvent())
+    })
+    const sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull()
+  })
+
+  it('reads in Nepali', async () => {
+    standalone(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    await i18n.changeLanguage('ne')
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'EdForge इन्स्टल गर्नुहोस्' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'EdForge लाई होम स्क्रिनमा राख्नुहोस्' })).toBeInTheDocument()
   })
 })

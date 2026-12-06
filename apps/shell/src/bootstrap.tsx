@@ -15,6 +15,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
 import { registerServiceWorker } from './sw/register'
+import { listenForInstallPrompt } from './hooks/useInstallPrompt'
 import { captureDeviceLanguage } from './lib/settings/language'
 import { router } from './router'
 import { queryClient } from './lib/query-client'
@@ -33,6 +34,7 @@ initI18n()
 installChunkErrorHandlers()
 // Production builds only: the app shell offline, and "New version available" (S1-17, S1-18).
 void registerServiceWorker()
+listenForInstallPrompt()
 
 // Initialize AWS Amplify for Cognito authentication
 // This must be called before any auth operations

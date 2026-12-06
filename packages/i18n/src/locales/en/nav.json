@@ -319,7 +319,13 @@
       "dark": "Dark",
       "system": "Automatic"
     },
-    "back": "Account"
+    "back": "Account",
+    "install": {
+      "row": "Install EdForge",
+      "iosTitle": "Add EdForge to your Home Screen",
+      "iosShare": "Tap Share in Safari's toolbar",
+      "iosAdd": "Choose Add to Home Screen"
+    }
   },
   "themeSystem": "This device",
   "routeError": {

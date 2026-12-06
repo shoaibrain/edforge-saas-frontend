@@ -33,4 +33,5 @@ ticket's commit fills it in.
 | S1-16 | #821 | 5e6205b | done |
 | S1-17 | #822 | e5b78e4 | done |
 | S1-18 | #823 | 53adb05 | done |
-| S1-19 | #824 | this commit | done |
+| S1-19 | #824 | 76dfbbc | done |
+| S1-20 | #825 | this commit | done |

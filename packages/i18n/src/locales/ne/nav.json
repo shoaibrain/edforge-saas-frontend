@@ -319,7 +319,13 @@
       "dark": "अँध्यारो",
       "system": "स्वचालित"
     },
-    "back": "खाता"
+    "back": "खाता",
+    "install": {
+      "row": "EdForge इन्स्टल गर्नुहोस्",
+      "iosTitle": "EdForge लाई होम स्क्रिनमा राख्नुहोस्",
+      "iosShare": "Safari को टुलबारमा Share थिच्नुहोस्",
+      "iosAdd": "Add to Home Screen छान्नुहोस्"
+    }
   },
   "themeSystem": "यो उपकरण",
   "routeError": {

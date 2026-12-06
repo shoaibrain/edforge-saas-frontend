@@ -9,6 +9,9 @@
  *   accountant; "You" for everyone else. The rows are the modules' own items
  *   (config/sidebar-modules), filtered by the sidebar's ABAC rules.
  * - Appearance and language, then sign out alone in its group.
+ * - "Install EdForge" when the browser can install it (S1-20): Chrome's own
+ *   prompt, or on iOS Safari a short how-to (Share, then Add to Home Screen).
+ *   Never shown once EdForge runs from the home screen.
  *
  * A setup row records the trip back to the page under the sheet before it
  * navigates (`@edforge/config/account-sheet`), so the page's "‹ Account"
@@ -21,7 +24,7 @@
 import { forwardRef, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, Moon, School, Settings, type LucideIcon, type LucideProps } from 'lucide-react'
+import { ChevronLeft, Download, Moon, School, Settings, Share, SquarePlus, type LucideIcon, type LucideProps } from 'lucide-react'
 import { GroupedList, ListRow, Sheet, focusRingInset, useHigLabels, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
@@ -35,6 +38,7 @@ import { useAuthStore } from '../../stores/auth.store'
 import { useThemeStore, type Theme } from '../../stores/theme.store'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
+import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { useSettings } from '../../lib/shell-context'
 import { monogramOf, roleLineOf } from '../../lib/shell-people'
@@ -114,7 +118,7 @@ function RowValue({ children }: { children: string }) {
 
 type CurrentYear = Awaited<ReturnType<typeof getCurrentAcademicYear>>
 
-function AccountView({ close, showSchools }: { close: () => void; showSchools: () => void }) {
+function AccountView({ close, showSchools, showInstall }: { close: () => void; showSchools: () => void; showInstall: () => void }) {
   const { t, i18n } = useTranslation('nav')
   const labels = useHigLabels()
   const navigate = useNavigate()
@@ -124,6 +128,7 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
   const settings = useSettings()
+  const installer = useInstallPrompt()
   const { user, schools, activeSchool, activeSchoolId, isTenantAdmin } = useSchoolChoices()
   const persona = phonePersona(user, activeSchoolId)
   const groups = useSecureNavGroups(useMemo(() => accountSheetGroups(persona), [persona]))
@@ -237,6 +242,18 @@ function AccountView({ close, showSchools }: { close: () => void; showSchools: (
         <ListRow icon={LanguageGlyph} iconTone="orange" title={t('language')} control={<LanguageControl />} />
       </GroupedList>
 
+      {installer.way && (
+        <GroupedList aria-label={t('accountSheet.install.row')} className="mx-4">
+          <ListRow
+            icon={Download}
+            iconTone="teal"
+            title={t('accountSheet.install.row')}
+            accessory={installer.way === 'ios' ? undefined : 'none'}
+            onPress={() => (installer.way === 'ios' ? showInstall() : void installer.install())}
+          />
+        </GroupedList>
+      )}
+
       {lead && (
         <GroupedList aria-label={t('userMenu.allSettings')} className="mx-4">
           <ListRow icon={Settings} iconTone="teal" title={t('userMenu.allSettings')} href="/settings" onPress={go('/settings')} />
@@ -282,6 +299,43 @@ function SchoolsView({ back, close }: { back: () => void; close: () => void }) {
   )
 }
 
+/** iOS Safari has no install prompt: two steps, Share then Add to Home Screen (S1-20). */
+function InstallView({ back }: { back: () => void }) {
+  const { t } = useTranslation('nav')
+  const steps: { icon: LucideIcon; text: string }[] = [
+    { icon: Share, text: t('accountSheet.install.iosShare') },
+    { icon: SquarePlus, text: t('accountSheet.install.iosAdd') },
+  ]
+  return (
+    <div className="pb-10">
+      <div className="flex items-center gap-1 px-2 pb-1">
+        <button
+          type="button"
+          onClick={back}
+          className={cn('flex h-11 min-w-11 items-center gap-0.5 rounded-lg border-0 bg-transparent pl-1 pr-2 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
+        >
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+          {t('accountSheet.back')}
+        </button>
+      </div>
+      <h2 className="m-0 px-4 pb-4 pt-2 text-xl font-bold leading-6 text-[rgb(var(--text-primary))]">{t('accountSheet.install.iosTitle')}</h2>
+      <ol aria-label={t('accountSheet.install.iosTitle')} className="mx-4 m-0 flex list-none flex-col gap-3 p-0">
+        {steps.map(({ icon: Icon, text }, i) => (
+          <li key={i} className="flex items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3">
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 flex-none place-items-center rounded-[9px] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]"
+            >
+              <Icon strokeWidth={2} className="h-4.5 w-4.5" />
+            </span>
+            <span className="text-phone-body text-[rgb(var(--text-primary))]">{text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 /**
  * True while this sheet shows a request made through the account sheet
  * channel (a setup page's "‹ Account", a module's set-up row). The first
@@ -302,7 +356,7 @@ function useRequestedOpen(): [boolean, () => void] {
 export function PhoneAccountSheet({ open, onClose, label }: { open: boolean; onClose: () => void; label: string }) {
   const [requested, release] = useRequestedOpen()
   const shown = open || requested
-  const [view, setView] = useState<'account' | 'schools'>('account')
+  const [view, setView] = useState<'account' | 'schools' | 'install'>('account')
   const [wasShown, setWasShown] = useState(shown)
   if (shown !== wasShown) {
     setWasShown(shown)
@@ -317,8 +371,10 @@ export function PhoneAccountSheet({ open, onClose, label }: { open: boolean; onC
     <Sheet open={shown} onClose={close} ariaLabel={label} padded={false} closeOnBack height="full" appearance="grouped">
       {view === 'schools' ? (
         <SchoolsView back={() => setView('account')} close={close} />
+      ) : view === 'install' ? (
+        <InstallView back={() => setView('account')} />
       ) : (
-        <AccountView close={close} showSchools={() => setView('schools')} />
+        <AccountView close={close} showSchools={() => setView('schools')} showInstall={() => setView('install')} />
       )}
     </Sheet>
   )
