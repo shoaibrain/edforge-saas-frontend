@@ -110,3 +110,8 @@ export function cachesToDelete(keys: readonly string[], build: string): string[]
   const keep = new Set([precacheName(build), runtimeName(build)])
   return keys.filter((k) => !keep.has(k))
 }
+
+/** On sign-out (S1-19): every cache but this build's precache, so nothing a person loaded stays behind. */
+export function cachesToPurgeOnSignOut(keys: readonly string[], build: string): string[] {
+  return keys.filter((k) => k !== precacheName(build))
+}

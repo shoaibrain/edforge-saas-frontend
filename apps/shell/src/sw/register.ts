@@ -8,6 +8,8 @@
  */
 import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
+import { buildId } from '../lib/build-id'
+import { cachesToPurgeOnSignOut } from './strategy'
 
 export const UPDATE_TOAST_ID = 'edforge-sw-update'
 
@@ -77,5 +79,35 @@ export async function registerServiceWorker({
   } catch (err) {
     console.warn('[EdForge] service worker not registered', err instanceof Error ? err.name : typeof err)
     return null
+  }
+}
+
+/**
+ * Sign-out (S1-19): delete every CacheStorage entry but this build's precache,
+ * here and in the worker (PURGE), so the next person on the device starts
+ * from the app shell alone. Never throws; gives up after `timeoutMs`.
+ */
+export async function purgeRuntimeCaches(build: string = buildId(), timeoutMs = 3000): Promise<string[]> {
+  if (typeof caches === 'undefined') return []
+  try {
+    container()?.controller?.postMessage({ type: 'PURGE' })
+  } catch {
+    // no worker to tell
+  }
+  const work = (async () => {
+    const doomed = cachesToPurgeOnSignOut(await caches.keys(), build)
+    await Promise.all(doomed.map((k) => caches.delete(k)))
+    return doomed
+  })()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<string[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), timeoutMs)
+  })
+  try {
+    return await Promise.race([work, timeout])
+  } catch {
+    return []
+  } finally {
+    clearTimeout(timer)
   }
 }

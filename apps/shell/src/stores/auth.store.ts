@@ -106,9 +106,9 @@ function claimUserScope(user: { id: string; tenantId: string }, restoredId: stri
   cacheOwnerId = user.id
 }
 
-function releaseUserScope(opts: { keepDrafts?: boolean } = {}): void {
-  resetUserScopedState(opts)
+function releaseUserScope(opts: { keepDrafts?: boolean } = {}): Promise<unknown> {
   cacheOwnerId = null
+  return resetUserScopedState(opts)
 }
 
 dropLegacyAuthCookie()
@@ -278,7 +278,8 @@ export const useAuthStore = create<AuthStore>()(
           // Next login must resolve the school fresh (default-school
           // preference first) and never inherit this session's context
           useAppStore.getState().clearSchoolContext()
-          releaseUserScope(opts)
+          // The runtime caches go before the reload (S1-19); bounded, never throws.
+          await releaseUserScope(opts)
           // Full page reload to clear all in-memory state and navigate to root
           window.location.href = '/'
         }
@@ -334,7 +335,7 @@ if (typeof window !== 'undefined') {
         })
         useAppStore.getState().clearSchoolContext()
         // Also the end of a session that expired (a 401): drafts stay, stamped with their owner.
-        releaseUserScope({ keepDrafts: true })
+        void releaseUserScope({ keepDrafts: true })
         break
       case 'tokenRefresh_failure':
         // Token refresh failed, logout the user; their unsent drafts stay for when they sign back in

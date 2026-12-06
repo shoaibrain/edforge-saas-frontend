@@ -138,6 +138,15 @@ describe('startWorker (S1-17)', () => {
     expect(raw.skipWaiting).toHaveBeenCalledTimes(1)
   })
 
+  it('PURGE (sign-out, S1-19): keeps only this build\'s precache', async () => {
+    const { scope, caches, fire } = fakeScope(async () => ok())
+    for (const n of ['edforge-shell-b1', 'edforge-static-b1', 'edforge-static-b2', 'other']) await scope.caches.open(n)
+    startWorker(scope, { build: 'b2' })
+    await fire('install')
+    await fire('message', { data: { type: 'PURGE' } })
+    expect([...caches.keys()]).toEqual(['edforge-shell-b2'])
+  })
+
   it('SW_KILL: deletes every cache, unregisters and reloads the open tabs', async () => {
     const { scope, caches, fire, raw } = fakeScope(async () => ok())
     for (const n of ['edforge-shell-b1', 'edforge-static-b1', 'other']) await scope.caches.open(n)

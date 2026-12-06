@@ -8,6 +8,7 @@ import {
   OFFLINE_URL,
   SHELL_URL,
   cachesToDelete,
+  cachesToPurgeOnSignOut,
   decide,
   isCacheable,
   precacheName,
@@ -82,6 +83,15 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
   scope.addEventListener('message', (event) => {
     const type = (event.data as { type?: string } | null)?.type
     if (type === 'SKIP_WAITING') event.waitUntil(scope.skipWaiting())
+    // Sign-out (S1-19): keep only this build's precache.
+    if (type === 'PURGE') {
+      event.waitUntil(
+        (async () => {
+          const keys = await scope.caches.keys()
+          await Promise.all(cachesToPurgeOnSignOut(keys, build).map((k) => scope.caches.delete(k)))
+        })(),
+      )
+    }
   })
 
   scope.addEventListener('fetch', (event) => {
