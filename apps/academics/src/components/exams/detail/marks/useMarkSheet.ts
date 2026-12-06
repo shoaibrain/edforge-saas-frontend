@@ -6,7 +6,9 @@
  * for that read. Just before saving, the scores are read again and rows
  * someone else saved meanwhile are left out and flagged. New marks go by bulk
  * (one correlationId per chunk, reused on retry), changed single-part marks by
- * PATCH; a changed saved Theory/Practical mark waits on the backend (B10).
+ * PATCH, emptied marks and Not takings by DELETE (A2); a changed saved
+ * Theory/Practical mark waits on the backend (B10). A write that fails keeps
+ * its row on the sheet as typed, with the refusal named when it has a name.
  * Writes are offered only while the exam is In progress, to people who may
  * enter that paper.
  *
@@ -26,6 +28,7 @@ import { blankEdit, changedByOthers, dirtyRows, editFromSaved, markRowState, mar
 import type { ExamAbilities } from '../../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../../lib/i18n'
+import type { ScoreErrorCode } from '../../../../lib/exams/score-errors'
 import { cleanOldDrafts, draftKey, readDraft, writeDraft } from './mark-draft'
 
 export type MarkChip = 'all' | 'todo' | 'done' | 'below' | 'check'
@@ -63,7 +66,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const [guard, setGuard] = useState(false)
   const [othersChanged, setOthersChanged] = useState<string[]>([])
   // The last save that didn't go through, kept on the sheet until the next edit, save or discard (a toast is easy to miss).
-  const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number } | null>(null)
+  const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number; refusal?: ScoreErrorCode | null } | null>(null)
   const seededFrom = useRef<string>('')
 
   const roster = useExamRosterPage({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, cursor, enabled: canRoster && !!paper })
@@ -199,9 +202,9 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     setOthersChanged(moved)
     const keep = new Set(dirty.filter((id) => !moved.includes(id)))
     const d = markSheetDiff(Object.fromEntries([...keep].map((id) => [id, edits[id]!])), after, mp)
-    if (d.creates.length + d.patches.length === 0) return
-    const result = await save({ examCourseId: paper.examCourseId, creates: d.creates, patches: d.patches })
-    if (result.errored || result.failed > 0) setSaveFailed({ saved: result.created + result.patched, failed: Math.max(result.failed, 1) })
+    if (d.creates.length + d.patches.length + d.deletes.length === 0) return
+    const result = await save({ examCourseId: paper.examCourseId, creates: d.creates, patches: d.patches, deletes: d.deletes })
+    if (result.errored || result.failed > 0) setSaveFailed({ saved: result.created + result.patched + result.cleared, failed: Math.max(result.failed, 1), refusal: result.refusal })
     if (draft && !result.errored && result.failed === 0) {
       const merged = readDraft(draft)
       for (const id of keep) delete merged[id]

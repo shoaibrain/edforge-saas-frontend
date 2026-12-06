@@ -21,6 +21,7 @@ import {
   createExamScore,
   createBulkExamScores,
   updateExamScore,
+  deleteExamScore,
   parseApiError,
   type ExamScoreListResult,
   type ExamScoresFilter,
@@ -32,8 +33,10 @@ import {
   correlationIdFor,
   groupScoresByPaper,
   type MarkCreate,
+  type MarkDelete,
   type MarkPatch,
 } from '../lib/exams/marks'
+import { scoreErrorKey, type ScoreErrorCode } from '../lib/exams/score-errors'
 import { useAcademicsI18n } from '../lib/i18n'
 
 export const examScoreKeys = {
@@ -83,14 +86,19 @@ export interface SaveMarksInput {
   examCourseId: string
   creates: MarkCreate[]
   patches: MarkPatch[]
+  /** Saved marks or Not takings emptied on the sheet (A2). */
+  deletes?: MarkDelete[]
 }
 
 export interface SaveMarksResult {
   created: number
   patched: number
+  cleared: number
   failed: number
-  /** A chunk or a patch threw: the caller re-reads and rebuilds its diff. */
+  /** A chunk, a patch or a delete threw: the caller re-reads and rebuilds its diff. */
   errored: boolean
+  /** The first refusal the sheet explains in words (exam not open, exam locked, parts not adding up). */
+  refusal: ScoreErrorCode | null
 }
 
 /**
@@ -106,9 +114,12 @@ export function useSaveMarks(examId: string, schoolId: string) {
   const [saving, setSaving] = useState(false)
 
   const save = useCallback(
-    async ({ examCourseId, creates, patches }: SaveMarksInput): Promise<SaveMarksResult> => {
+    async ({ examCourseId, creates, patches, deletes = [] }: SaveMarksInput): Promise<SaveMarksResult> => {
       setSaving(true)
-      const result: SaveMarksResult = { created: 0, patched: 0, failed: 0, errored: false }
+      const result: SaveMarksResult = { created: 0, patched: 0, cleared: 0, failed: 0, errored: false, refusal: null }
+      const note = (error: unknown) => {
+        result.refusal ??= scoreErrorKey(error)
+      }
       try {
         for (const part of chunk(creates)) {
           const signature = chunkSignature(examCourseId, part)
@@ -135,17 +146,29 @@ export function useSaveMarks(examId: string, schoolId: string) {
           try {
             await updateExamScore(examId, schoolId, p.scoreId, markPatchBody(p))
             return true
-          } catch {
+          } catch (error) {
+            note(error)
             return false
           }
         })
         result.patched = outcomes.filter(Boolean).length
-        const patchFailed = outcomes.length - result.patched
-        if (patchFailed > 0) {
-          result.failed += patchFailed
+        // A2: an emptied mark or Not taking is deleted; a failed one stays on the sheet as typed.
+        const clears = await mapLimit(deletes, 4, async (d) => {
+          try {
+            await deleteExamScore(examId, d.scoreId, schoolId)
+            return true
+          } catch (error) {
+            note(error)
+            return false
+          }
+        })
+        result.cleared = clears.filter(Boolean).length
+        const writeFailed = outcomes.length - result.patched + (clears.length - result.cleared)
+        if (writeFailed > 0) {
+          result.failed += writeFailed
           result.errored = true
         }
-        const saved = result.created + result.patched
+        const saved = result.created + result.patched + result.cleared
         if (result.failed > 0) toast.error(t('examModule.marks.savePartial', { saved, failed: result.failed }))
         else if (saved > 0) toast.success(t('examModule.marks.saved', { count: saved }))
         return result
