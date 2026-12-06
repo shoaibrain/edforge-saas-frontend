@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft for owner review (round 1). Nothing is built from it until the owner approves. |
+| **Status** | Draft for owner review (round 2: existing desktop list pages kept). Nothing is built from it until the owner approves. |
 | **Canvas** | [P-8 · New-year planner with writes (wave 5)](https://claude.ai/artifact/PTAKqzDbTY9Luc6M2dzTbX) (private Design canvas; press Play on “Start here”) |
 | **Clickable HTML** | [`index.html`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [`boards/`](boards/): one PNG per screen with the three frames side by side |
@@ -16,15 +16,15 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 
 | Screen | Phone 375×812 | Tablet 820×1180 | Desktop 1280×800 |
 | --- | --- | --- | --- |
-| [1 · School year 2083 (open) · start the next year](boards/y83.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 224 |
-| [2 · Start 2084](boards/new.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 224 |
-| [3 · School year 2084 (setting up)](boards/y84.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 162 |
-| [4 · Edit a term and its exam week](boards/term.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 162 |
-| [5 · Add a holiday or break](boards/holiday.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 162 |
-| [6 · School week](boards/week.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 162 |
-| [7 · Periods and bells](boards/periods.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 311 |
-| [8 · Edit a period](boards/period.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 311 |
-| [9 · Open 2084](boards/open.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 162 |
+| [1 · School year 2083 (open) · start the next year](boards/y83.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 270 |
+| [2 · Start 2084](boards/new.png) | title ✓ · row y 180 | title ✓ · row y 284 | title ✓ · row y 270 |
+| [3 · School year 2084 (setting up)](boards/y84.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
+| [4 · Edit a term and its exam week](boards/term.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
+| [5 · Add a holiday or break](boards/holiday.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
+| [6 · School week](boards/week.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
+| [7 · Periods and bells](boards/periods.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 357 |
+| [8 · Edit a period](boards/period.png) | title ✓ · row y 206 | title ✓ · row y 550 | title ✓ · row y 357 |
+| [9 · Open 2084](boards/open.png) | title ✓ · row y 226 | title ✓ · row y 216 | title ✓ · row y 208 |
 
 ## What each screen answers
 

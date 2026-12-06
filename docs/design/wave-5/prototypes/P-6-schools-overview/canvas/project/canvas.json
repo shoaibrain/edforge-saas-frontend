@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-05T23:03:17Z"
+  "at": "2026-12-06T00:53:13Z"
  },
  "title": "P-6 · Schools overview (wave 5)",
  "launch": {
@@ -125,7 +125,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). The phone hub widened: one row per school, needs you first; attendance by the Today rule, sparkline, fees paid by value, the school’s top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the account sheet’s school row and the desktop sidebar’s school row; not a dock tab.",
+   "text": "P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). The phone hub widened: one row per school, needs you first; attendance by the Today rule, sparkline, fees paid by value, the school’s top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the account sheet’s school row (phone, tablet) and the desktop top bar’s school switcher; not a dock tab.",
    "size": "m",
    "fill": "teal"
   },
@@ -133,7 +133,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Schools: one row per school\n\nPhone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the sparkline and the classes-marked ring. Desktop: the same rows as a table with a column for each. Montessori comes first: attendance was due by 10:30 and no class has marked. The account circle (phone, tablet) and the sidebar’s school row (desktop) are lit because /schools is opened from there. Click Suryodaya Secondary School.",
+   "text": "1 · Schools: one row per school\n\nPhone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the sparkline and the classes-marked ring. Desktop: the same rows as a table with a column for each. Montessori comes first: attendance was due by 10:30 and no class has marked. The account circle (phone, tablet) and the top bar’s school switcher (desktop, “All schools”) are lit because /schools is opened from there. Click Suryodaya Secondary School.",
    "size": "s",
    "fill": "gray"
   },
@@ -141,7 +141,7 @@
    "x": 2715,
    "y": 1420,
    "w": 520,
-   "text": "2 · A school opened: its Academics overview\n\nThe row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match the Schools row: 212 of 598 marked, 14 of 40 classes. The desktop sidebar’s school row now names the active school by its short name (§11.5: a short name wins where space is tight) and switches back to /schools.",
+   "text": "2 · A school opened: its Academics overview\n\nThe row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match the Schools row: 212 of 598 marked, 14 of 40 classes. The desktop top bar’s school switcher now names the active school by its short name (§11.5: a short name wins where space is tight) and opens /schools again.",
    "size": "s",
    "fill": "gray"
   },
@@ -149,7 +149,7 @@
    "x": 2715,
    "y": 2840,
    "w": 520,
-   "text": "3 · The way in: the account sheet’s school row\n\nA multi-school admin’s account sheet (popover on desktop) starts with the active school; “Switch school” opens /schools (W4-6). On desktop the same row also sits at the top of the sidebar. The rest of the sheet is P-4’s: You, This school, Organization.",
+   "text": "3 · The way in: the account sheet’s school row\n\nA multi-school admin’s account sheet (popover on desktop) starts with the active school; “Switch school” opens /schools (W4-6). On desktop the top bar’s school switcher does the same job. The rest of the sheet is P-4’s: You, This school, Organization.",
    "size": "s",
    "fill": "gray"
   }
@@ -160,7 +160,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-05T23:03:17Z"
+   "copiedAt": "2026-12-06T00:53:13Z"
   }
  ]
 }

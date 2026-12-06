@@ -1,7 +1,7 @@
 // Screens shared by P-1…P-4: Today per role, the module overviews and the two
 // list boards. Each takes `to(key)` → a screen id in the calling prototype, or
 // null (then the control renders without a link).
-import { A, av, cc, frame, go, header, icon, list, money, row, table, toolbar } from './kit.mjs'
+import { A, EXT, act, av, cc, dtable, fpager, frame, go, header, icon, list, listHead, lkey, money, nm, pillbar, pmenu, presets, psel, pulse, row, spill, table, toolbar, vseg, obtn } from './kit.mjs'
 
 export const PEOPLE = {
   admin: { who: 'Rajan Bista', role: 'Organization admin', initials: 'RB', persona: 'admin' },
@@ -16,7 +16,7 @@ export const F = {
   collectedToday: 184500, paymentsToday: 23, cashToday: 112000, bankToday: 72500,
   owed: '1.85 crore', notDue: '1.52 crore', notDueInv: 412, overdue: '32.6 lakh', overdueAcc: 46, over30: 46,
   billed: '2.40 crore', collectedYear: '55.4 lakh', paidPct: 23, monthCollected: 1842500, monthPayments: 412,
-  dueWeek: '4.8 lakh', dueWeekInv: 38, staff: 24, staffIn: 21, away: 3, cantSignIn: 6, results: 2,
+  dueWeek: '4.8 lakh', dueWeekInv: 38, staff: 52, staffIn: 49, away: 3, cantSignIn: 6, results: 2,
 }
 export const BADGES = { academics: 26, people: 6, finance: 46, 'academics.classes': 26, 'academics.exams': 2, 'people.staff': 6, 'finance.accounts': 46, classes: 2, accounts: 46 }
 
@@ -147,117 +147,277 @@ export function today(dev, personaKey, to, variant = '', overlay = '', navExtra 
 }
 
 // ---- Lists ----------------------------------------------------------------
+// Phone keeps the round-1 list (summary line, search + filter button, sheet,
+// "Show 25 more"). Tablet and desktop keep the existing desktop list pages:
+// header line, pulse band, pill toolbar, preset chips, colour key, table,
+// pager (round-2 review: never one filter button on a big screen).
 
-export const STUDENTS = [
-  ['Aarav Shrestha', '7 B', 14, 96, null, 'Not taken'], ['Anisha Gurung', '7 B', 2, 91, 18200, 'Not taken'], ['Bibek Thapa', '9 B', 5, 88, null, 'Not taken'],
-  ['Chandra Magar', '4 A', 7, 97, null, 'Not taken'], ['Deepa Rai', '2 B', 9, 72, 9600, 'Absent'], ['Dipesh Karki', '10 A', 11, 94, null, 'Not taken'],
-  ['Gita Adhikari', '6 A', 8, 93, null, 'Not taken'], ['Hari Neupane', '8 A', 13, 81, 22400, 'Present'], ['Isha Pandey', '5 B', 10, 99, null, 'Not taken'],
-  ['Jeevan Lama', '10 A', 12, 86, 12000, 'Not taken'], ['Kabita Tamang', '3 A', 6, 95, null, 'Present'], ['Laxmi Bhandari', '6 B', 15, 90, null, 'Not taken'],
-  ['Manish Basnet', '9 A', 16, 77, 31500, 'Not taken'], ['Nabin Khadka', '1 A', 4, 98, null, 'Present'], ['Ojaswi Poudel', '7 A', 20, 92, null, 'Present'],
-  ['Pramila Sharma', '8 B', 21, 89, null, 'Present'], ['Rohit Shakya', '4 B', 18, 94, 6400, 'Not taken'], ['Ritika Bajracharya', '5 A', 19, 96, null, 'Not taken'],
-  ['Sagar Dahal', '10 B', 22, 83, null, 'Not taken'], ['Sushma KC', '2 A', 17, 97, null, 'Present'], ['Tenzing Sherpa', '9 B', 23, 91, null, 'Not taken'],
-  ['Usha Joshi', '3 B', 24, 95, null, 'Present'], ['Yubraj Ghimire', '6 A', 25, 88, 14800, 'Not taken'], ['Kiran Chaudhary', '8 A', 3, 93, null, 'Present'],
-  ['Binod Acharya', '1 B', 1, 99, null, 'Present'],
-]
+// Synthetic names: invented, deterministic.
+const GIRLS = ['Aayusha', 'Anjali', 'Asmita', 'Barsha', 'Bipana', 'Dikshya', 'Elina', 'Grishma', 'Jenisha', 'Kripa', 'Manisha', 'Nisha', 'Prakriti', 'Rachana', 'Samikshya', 'Shreya', 'Sneha', 'Srijana', 'Trishna', 'Unnati', 'Yangchen', 'Aastha', 'Binita', 'Riya', 'Sonam', 'Pratiksha']
+const BOYS = ['Aarav', 'Abhishek', 'Aditya', 'Bishal', 'Gaurav', 'Ishan', 'Kshitiz', 'Milan', 'Niraj', 'Prabin', 'Rohan', 'Sabin', 'Samir', 'Sandesh', 'Sudip', 'Sushant', 'Ujjwal', 'Yogesh', 'Pratik', 'Anup', 'Bikram', 'Rupesh', 'Saugat', 'Tenzin', 'Utsav', 'Pemba']
+const SUR = ['Shrestha', 'Gurung', 'Thapa', 'Magar', 'Rai', 'Karki', 'Adhikari', 'Neupane', 'Pandey', 'Lama', 'Tamang', 'Bhandari', 'Basnet', 'Khadka', 'Poudel', 'Sharma', 'Shakya', 'Bajracharya', 'Dahal', 'Joshi', 'Ghimire', 'Chaudhary', 'Acharya', 'Maharjan', 'Bhattarai', 'Koirala', 'Sherpa', 'Bista', 'Ojha']
+const DADS = ['Ram', 'Hari', 'Krishna', 'Shyam', 'Gopal', 'Bishnu', 'Dinesh', 'Ramesh', 'Suresh', 'Mahesh', 'Rajendra', 'Bimal', 'Sanjay', 'Kiran', 'Deepak', 'Nabin', 'Arjun']
+const MUMS = ['Sita', 'Gita', 'Kalpana', 'Sabitra', 'Laxmi', 'Sunita', 'Kamala', 'Radha', 'Bina', 'Usha', 'Rekha', 'Mina', 'Sarala']
+const pick = (xs, i) => xs[i % xs.length]
+function person(i) {
+  const g = i % 2 === 0
+  const first = g ? pick(GIRLS, (i >> 1) * 7 + 3) : pick(BOYS, (i >> 1) * 5 + 1)
+  const sur = pick(SUR, i * 11 + 4)
+  const guardian = i % 3 === 0 ? [`${pick(MUMS, i * 3)} ${sur}`, 'Mother'] : [`${pick(DADS, i * 5)} ${sur}`, 'Father']
+  return { name: `${first} ${sur}`, guardian }
+}
+
+// Enrolment by grade: adds up to 598 and to the band's four parts.
+export const GRADE_COUNTS = [['Nursery', 28], ['LKG', 32], ['UKG', 34], ['Grade 1', 46], ['Grade 2', 42], ['Grade 3', 52], ['Grade 4', 52], ['Grade 5', 52], ['Grade 6', 48], ['Grade 7', 52], ['Grade 8', 48], ['Grade 9', 56], ['Grade 10', 56]]
+
+// Page 1 of Students, by grade: Nursery A and B (28, both marked today: 27
+// present, 1 absent = 96%), then LKG (not marked yet).
+const FEES = { 5: 9600, 17: 14800, 33: 12000, 41: 18200 }
+export const ROSTER = Array.from({ length: 50 }, (_, i) => {
+  const p = person(i + 2)
+  const cls = i < 14 ? 'Nursery A' : i < 28 ? 'Nursery B' : i < 44 ? 'LKG A' : 'LKG B'
+  const roll = i < 14 ? i + 1 : i < 28 ? i - 13 : i < 44 ? i - 27 : i - 43
+  const rate = i === 9 ? 84 : 86 + ((i * 37) % 14)
+  const today = i >= 28 ? 'Not marked' : i === 11 ? 'Absent' : 'Present'
+  return { ...p, cls, grade: i < 28 ? 'Nursery' : 'LKG', roll, rate, fee: FEES[i] || 0, today }
+})
+// Below 80% this term (the To check flag): 9 students across grades.
+export const LOW = [
+  ['Sabin Tamang', 'LKG A', 'LKG', 6, 74, 0, 'Not marked', ['Arjun Tamang', 'Father']], ['Deepa Rai', 'Grade 2 B', 'Grade 2', 9, 72, 9600, 'Absent', ['Man Kumari Rai', 'Mother']],
+  ['Rabina Thapa', 'Grade 4 A', 'Grade 4', 3, 78, 0, 'Not marked', ['Bimal Thapa', 'Father']], ['Suraj Gurung', 'Grade 5 B', 'Grade 5', 12, 69, 15200, 'Not marked', ['Kiran Gurung', 'Father']],
+  ['Pooja Bhattarai', 'Grade 6 C', 'Grade 6', 4, 76, 0, 'Not marked', ['Radha Bhattarai', 'Mother']], ['Aashish Rai', 'Grade 8 B', 'Grade 8', 15, 79, 0, 'Present', ['Deepak Rai', 'Father']],
+  ['Manish Basnet', 'Grade 9 A', 'Grade 9', 16, 77, 31500, 'Not marked', ['Rajendra Basnet', 'Father']], ['Kritika Lama', 'Grade 9 B', 'Grade 9', 8, 71, 0, 'Not marked', ['Usha Lama', 'Mother']],
+  ['Nischal KC', 'Grade 10 A', 'Grade 10', 11, 75, 12000, 'Not marked', ['Sanjay KC', 'Father']],
+].map(([name, cls, grade, roll, rate, fee, today, guardian]) => ({ name, cls, grade, roll, rate, fee, today, guardian }))
+
 const tone = (st) => (st === 'Present' ? 'ok' : st === 'Absent' ? 'bad' : 'warn')
+const rateCell = (r) => `<span class="rate"><span class="bar"><i style="width:${r}%;background:${r >= 90 ? 'var(--teal)' : r >= 80 ? 'var(--gold)' : 'var(--red)'}"></i></span><span class="${r < 80 ? 't-bad' : ''}" style="${r < 80 ? 'font-weight:600' : ''}">${r}%</span></span>`
+const feeCell = (f) => (f ? `<span class="t-bad" style="font-weight:600">${money(f)}</span>` : '<span class="t-2">Paid up</span>')
 
-export function studentsList(dev, to, { filtered = false, stuck = false, empty = false, overlay = '', persona = 'principal' } = {}) {
-  const rows = filtered ? STUDENTS.filter((s) => s[4]) : STUDENTS
-  const chips = filtered ? ['Fee overdue'] : []
-  const add = dev === 'dt' ? A(to('admit'), 'btn pri', `${icon('plus', 18, 2.4)}Admit student`) : A(to('admit'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="Admit student" style="background:var(--tint);color:#fff;border-radius:22px"')
+// Shared parts of the Students page on tablet and desktop.
+function studentsBand(to, { flagOn } = {}) {
+  return pulse({
+    head: '<span>Year <b>2083/84</b></span><span>· 13 grades · 40 classes</span>',
+    sections: [
+      { tone: 'violet', label: 'Enrolled', value: F.enrolled, unit: 'students', bar: [[94, 'done'], [244, 'done'], [148, 'part'], [112, 'rest']], barLabel: 'By stage', caption: 'Pre-primary 94 · Grades 1–5 244 · 6–8 148 · 9–10 112' },
+      { tone: 'teal', label: 'Today', value: F.marked, unit: `of ${F.enrolled} marked · ${F.classesMarked} of ${F.classes} classes`, bar: [[F.marked, 'done'], [F.enrolled - F.marked, 'rest']], barLabel: `${F.marked} of ${F.enrolled} marked`, caption: `${F.marked - F.absentToday} present · ${F.absentToday} absent`, go: ['Attendance', to('classes')] },
+      { tone: 'orange', w: 1.35, label: 'To check', flags: [{ tone: 'red', count: 9, label: 'Below 80%', on: flagOn, to: to(flagOn ? 'students' : 'students-filtered') }, { tone: 'orange', count: 3, label: 'Not in a class' }, { tone: 'gold', count: 5, label: 'No guardian phone' }, { tone: 'gold', count: 2, label: 'Possible duplicates' }] },
+    ],
+  })
+}
+const studentsCols = [
+  { label: 'Student', w: 'minmax(0,1.7fr)' }, { label: 'Class', w: 'minmax(0,.8fr)' }, { label: 'Guardian', w: 'minmax(0,1.3fr)', tb: false },
+  { label: 'Attendance', w: 'minmax(0,1fr)' }, { label: 'Fees owed', w: 'minmax(0,1fr)', r: true }, { label: 'Today', w: '104px', r: true },
+]
+const studentCells = (s) => [nm(s.name, `Roll ${s.roll}`), `<span class="c2">${s.cls}</span>`, nm(s.guardian[0], s.guardian[1], false), rateCell(s.rate), feeCell(s.fee), `<span class="pill ${tone(s.today)}">${s.today}</span>`]
+function byGrade(rows, to, full) {
+  const order = GRADE_COUNTS.map(([g]) => g)
+  return order.filter((g) => rows.some((s) => s.grade === g)).map((g) => {
+    const rs = rows.filter((s) => s.grade === g)
+    const total = GRADE_COUNTS.find(([x]) => x === g)[1]
+    const note = full ? (rs.length < total ? `${total} students · continues on page 2` : `${total} students`) : `${rs.length} ${rs.length === 1 ? 'student' : 'students'}`
+    return { label: g, note, rows: rs.map((s) => ({ to: to('student'), cells: studentCells(s) })) }
+  })
+}
+
+function studentsWide(dev, to, { filtered, empty, statusOpen, persona }) {
+  const head = listHead({
+    title: 'Students', desc: `· ${F.enrolled} enrolled · Sunday 21 Mangsir`,
+    actions: `${dev === 'dt' ? act(EXT, 'Import', 'download') + act(EXT, 'Reports', 'file') : ''}${act(to('admit'), 'Add student', 'plus', 'pri')}`,
+    tabs: [['Students', F.enrolled, true], ['Families', 412], ['Guardians'], ['Enrollments', 3]],
+  })
+  const statusMenu = statusOpen ? pmenu([['Active', F.enrolled, true, true, to('students')], ['Pending', 3, false, false, EXT], ['Left or graduated', 41, false, false, EXT], ['All', 642, false, false, EXT]]) : ''
+  const tb = pillbar(
+    `${spill('Search by name, roll or guardian', empty ? 'Sujata' : '')}${psel({ label: 'Status', value: 'Active', open: statusOpen, to: to(statusOpen ? 'students' : 'students-filter'), menu: statusMenu })}`,
+    `${vseg([['By grade', true], ['By family', false]])}${obtn('Export')}`,
+  )
+  const chips = presets([['All', F.enrolled, true], ...GRADE_COUNTS.map(([g, n]) => [g, n, false])], {
+    showing: empty ? 'No students match' : filtered ? `Showing 9 of ${F.enrolled}` : `Showing 1–50 of ${F.enrolled}`, note: filtered || empty ? 'Below 80%' : 'active students', all: filtered || empty ? to('students') : null,
+  })
+  const key = lkey(['<b>ATTENDANCE</b>', '<i class="sw2" style="background:var(--teal)"></i>90% and up', '<i class="sw2" style="background:var(--gold)"></i>80–89%', '<i class="sw2" style="background:var(--red)"></i>below 80%', '<b style="margin-left:8px">TODAY</b>', '<span class="pill ok">Present</span>', '<span class="pill bad">Absent</span>', '<span class="pill warn">Not marked</span>'])
+  let listHtml
+  if (empty) listHtml = `<div class="empty" style="box-shadow:inset 0 0 0 1px var(--hair)" data-row="1"><b style="font-size:17px">No students match “Sujata” among those below 80%</b><span class="t-2">Check the spelling, or search all students.</span><span style="display:flex;gap:10px">${A(to('students-filtered'), 'btn sec sm', 'Clear search')}${A(to('students'), 'btn soft sm', 'Show all')}</span></div>`
+  else if (filtered) listHtml = dtable(dev, studentsCols, byGrade(LOW, to, false)) + fpager({ from: 1, to: 9, total: 9, size: 50 })
+  else listHtml = dtable(dev, studentsCols, byGrade(ROSTER, to, true)) + fpager({ from: 1, to: 50, total: F.enrolled, page: 1, pages: 12, size: 50, next: EXT })
+  const body = `${head}${studentsBand(to, { flagOn: filtered || empty })}${tb}${chips}${key}${listHtml}`
+  return frame(dev, navFor(persona, to, { module: persona === 'teacher' ? undefined : 'academics', place: 'students' }), body)
+}
+
+export function studentsList(dev, to, { filtered = false, stuck = false, empty = false, overlay = '', persona = 'principal', statusOpen = false } = {}) {
+  if (dev !== 'ph') return studentsWide(dev, to, { filtered, empty, statusOpen, persona })
+  const rows = filtered ? LOW : ROSTER.slice(0, 25)
+  const add = A(to('admit'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="Add student" style="background:var(--tint);color:#fff;border-radius:22px"')
   const sum = empty
     ? `<div class="sum"><span>No students match</span></div>`
     : filtered
-      ? `<div class="sum"><b>${rows.length} of ${F.active} active students</b><span>· fee overdue · ${money(rows.reduce((a, s) => a + s[4], 0))} between them</span></div>`
+      ? `<div class="sum"><b>9 of ${F.active} active students</b><span>· below 80% this term</span></div>`
       : `<div class="sum"><b>${F.active} active students</b><span>· ${F.absentToday} absent today</span>${A(to('students-summary'), 'disc', `Summary ${icon('down', 16, 2.2)}`)}</div>`
-  const tb = toolbar({ placeholder: 'Search students', value: empty ? 'Sujata' : '', count: filtered ? 1 : 0, chips, stuck, filterTo: to('students-filter') })
+  const tb = toolbar({ placeholder: 'Search students', value: empty ? 'Sujata' : '', count: filtered ? 1 : 0, chips: filtered ? ['Below 80% this term'] : [], stuck, filterTo: to('students-filter') })
   let listHtml
   if (empty) {
     listHtml = `<div class="empty" data-row="1"><b style="font-size:17px">No students match “Sujata” with these filters</b><span class="t-2">Check the spelling, or search all students.</span>${A(to('students'), 'btn soft', 'Clear filters')}</div>`
-  } else if (dev === 'dt') {
-    listHtml = table(
-      [{ label: 'Student', w: '2.2fr' }, { label: 'Class', w: '0.8fr' }, { label: 'Roll', w: '0.6fr' }, { label: 'Attendance this term', w: '1.2fr', r: true }, { label: 'Fees', w: '1.2fr', r: true }, { label: 'Today', w: '1fr', r: true }],
-      rows.map((s) => ({ to: to('student'), cells: [`<span class="nm">${av(s[0])}<span>${s[0]}</span></span>`, `<span class="c2">${s[1]}</span>`, `<span class="c2">${s[2]}</span>`, `<span class="${s[3] < 80 ? 't-warn' : ''}">${s[3]}%</span>`, s[4] ? `<span class="t-bad" style="font-weight:600">${money(s[4])} overdue</span>` : '<span class="t-2">Paid up</span>', `<span class="pill ${tone(s[5])}">${s[5]}</span>`] })),
-    )
-    listHtml += `<div class="pager"><span>${filtered ? `1–${rows.length} of ${rows.length}` : `1–25 of ${F.active}`}</span><div class="pb"><span class="pbtn dis">${icon('left', 18, 2.2)}</span>${filtered ? `<span class="pbtn dis">${icon('right', 18, 2.2)}</span>` : A(to('students-page2'), 'pbtn', icon('right', 18, 2.2), 'aria-label="Next 25"')}</div></div>`
   } else {
-    const r = rows.map((s, i) => ({ to: to('student'), lead: av(s[0]), title: s[0], sub: `Grade ${s[1]} · Roll ${s[2]}${dev === 'tb' ? ` · ${s[3]}% this term` : ''}`, amt: s[4] ? money(s[4]) : dev === 'tb' ? '' : '', amtCls: 't-bad', pill: s[4] && dev === 'ph' ? null : [tone(s[5]), s[5]], first: i === 0, chev: dev === 'tb' }))
-    listHtml = `${list(r)}<div class="more-btn">${filtered ? `All ${rows.length} shown` : `25 of ${F.active} · Show 25 more`}</div>`
+    const r = rows.map((s, i) => ({ to: to('student'), lead: av(s.name), title: s.name, sub: filtered ? `${s.cls} · ${s.rate}% this term` : `${s.cls} · Roll ${s.roll}`, amt: s.fee ? money(s.fee) : '', amtCls: 't-bad', pill: s.fee ? null : [tone(s.today), s.today], first: i === 0 }))
+    listHtml = `${filtered ? '' : `<div class="lh" style="margin-top:6px">Nursery · 28 students</div>`}${list(r)}<div class="more-btn">${filtered ? `All ${rows.length} shown` : `25 of ${F.active} · Show 25 more`}</div>`
   }
-  const head = header({ title: 'Students', action: add })
-  const body = `${head}${sum}${tb}${listHtml}`
+  const body = `${header({ title: 'Students', action: add })}${sum}${tb}${listHtml}`
   return frame(dev, navFor(persona, to, { module: persona === 'teacher' ? undefined : 'academics', place: 'students' }), body, overlay)
 }
 
+// Phone: the filter sheet. Tablet and desktop: a filter pill opens its own
+// menu (Status shown); the To check flags filter in one click.
 export function studentsFilter(dev, to) {
+  if (dev !== 'ph') return studentsList(dev, to, { statusOpen: true })
   const groups = [
-    ['Class', ['Nursery', '1 A', '1 B', '2 A', '2 B', '3 A', '4 A', '5 A', '6 A', '6 B', '7 A', '7 B', '8 A', '8 B', '9 A', '9 B', '10 A', '10 B'], []],
-    ['Status', ['Absent today', 'Fee overdue', 'Below 80% this term', 'Joined this term'], ['Fee overdue']],
-    ['Show', ['Active', 'Left or graduated'], ['Active']],
+    ['Class', ['Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], []],
+    ['Status', ['Absent today', 'Fees overdue', 'Below 80% this term', 'Not in a class'], ['Below 80% this term']],
+    ['Show', ['Active', 'Pending', 'Left or graduated'], ['Active']],
   ]
   const g = groups.map(([label, opts, on]) => `<div class="fg"><label style="font-size:15px;color:var(--tx);margin-bottom:4px">${label}</label><div class="chips" style="margin:0">${opts.map((o) => `<span class="fchip${on.includes(o) ? ' on' : ''}">${on.includes(o) ? icon('check', 16, 2.6) : ''}${o}</span>`).join('')}</div></div>`).join('')
   const foot = A(to('students-filtered'), 'btn pri', 'Show 9 results', 'style="width:100%;height:52px;border-radius:26px"')
-  if (dev === 'dt') {
-    const pop = `<div class="pop" style="left:auto;right:auto;top:196px;bottom:auto;margin-left:0;position:absolute;left:${232 + 40 + 420 + 10}px;width:460px" role="dialog" aria-label="Filters"><div style="display:flex;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:17px">Filters</b><span class="t-tint" style="font-weight:500">Reset</span></div>${g}${foot}</div>`
-    return studentsList(dev, to, { overlay: pop })
-  }
   const sheet = `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Filters"><div class="grab"></div><div class="shd"><span class="l">Reset</span><span class="t">Filters</span>${A(to('students-filtered'), 'r', 'Done')}</div><div class="body">${g}</div><div style="padding-top:10px">${foot}</div></div>`
   return studentsList(dev, to, { overlay: sheet })
 }
 
+// Phone only: the band's figures one tap away under the summary line (§7.3).
 export function studentsSummary(dev, to) {
-  // The band's breakdown lives one tap away, under the summary line (§7.3).
-  const grades = [['Nursery to Grade 2', 182], ['Grades 3 to 5', 156], ['Grades 6 to 8', 148], ['Grades 9 and 10', 112]]
-  const panel = `<div class="gl" style="margin:-4px 0 12px;padding:14px"><div class="grid4" style="${dev === 'ph' ? 'grid-template-columns:repeat(2,minmax(0,1fr))' : ''}">${grades.map(([g, n]) => `<div class="stat" style="background:var(--tert)"><span class="k">${g}</span><span class="v">${n}</span></div>`).join('')}</div><div class="sum" style="margin:10px 0 0;font-size:14px"><span>12 joined this term · 3 left · 31 with fees overdue</span></div></div>`
-  return studentsList(dev, to).replace(/(<div class="sum">.*?<\/div>)/, `$1${panel}`).replace('Summary <svg', 'Summary <svg style="transform:rotate(180deg)"').replace('Summary <svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.2"', 'Summary <svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.2;transform:rotate(180deg)"')
+  const grades = [['Pre-primary', 94], ['Grades 1 to 5', 244], ['Grades 6 to 8', 148], ['Grades 9 and 10', 112]]
+  const panel = `<div class="gl" style="margin:-4px 0 12px;padding:14px"><div class="grid4" style="grid-template-columns:repeat(2,minmax(0,1fr))">${grades.map(([g, n]) => `<div class="stat" style="background:var(--tert)"><span class="k">${g}</span><span class="v">${n}</span></div>`).join('')}</div><div class="sum" style="margin:10px 0 0;font-size:14px"><span>${F.marked} of ${F.enrolled} marked today · 9 below 80% this term · 3 not in a class</span></div></div>`
+  return studentsList(dev, to).replace(/(<div class="sum">.*?<\/div>)/, `$1${panel}`).replace('Summary <svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.2"', 'Summary <svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.2;transform:rotate(180deg)"')
 }
 
-export const PAYMENTS = [
-  ['Asha Karki', '6 A', 'Cash', '11:05', 12500, 'R-2083-4412'], ['Bibek Thapa', '9 B', 'Bank', '10:31', 24000, 'R-2083-4411'], ['Chandra Magar', '4 A', 'Cash', '10:12', 8200, 'R-2083-4410'],
-  ['Deepa Rai', '2 B', 'Cheque', '9:58', 15600, 'R-2083-4409'], ['Isha Pandey', '5 B', 'Cash', '9:40', 9800, 'R-2083-4408'], ['Jeevan Lama', '10 A', 'Bank', '9:22', 31000, 'R-2083-4407'],
-  ['Kabita Tamang', '3 A', 'Cash', '9:05', 7600, 'R-2083-4406'], ['Nabin Khadka', '1 A', 'Cash', '8:51', 6900, 'R-2083-4405'], ['Ojaswi Poudel', '7 A', 'Bank', '8:40', 18400, 'R-2083-4404'],
-  ['Pramila Sharma', '8 B', 'Cash', '8:32', 11200, 'R-2083-4403'], ['Rohit Shakya', '4 B', 'Cash', 'Yesterday', 8200, 'R-2083-4402'], ['Ritika Bajracharya', '5 A', 'Bank', 'Yesterday', 19500, 'R-2083-4401'],
-  ['Sagar Dahal', '10 B', 'Cheque', 'Yesterday', 27000, 'R-2083-4400'], ['Sushma KC', '2 A', 'Cash', 'Yesterday', 7400, 'R-2083-4399'], ['Tenzing Sherpa', '9 B', 'Cash', 'Yesterday', 16800, 'R-2083-4398'],
+// ---- Payments ---------------------------------------------------------------
+// Today: 23 payments, NPR 1,84,500 = cash 1,12,000 + bank 72,500 (Today's card).
+const TODAY_PAY = [
+  ['Asha Karki', '6 A', 'Cash', '11:05', 12500], ['Bibek Thapa', '9 B', 'Bank', '10:31', 24000], ['Chandra Magar', '4 A', 'Cash', '10:12', 8200], ['Deepa Rai', '2 B', 'Bank', '9:58', 15600],
+  ['Isha Pandey', '5 B', 'Cash', '9:40', 9800], ['Kabita Tamang', '3 A', 'Cash', '9:31', 7600], ['Jeevan Lama', '10 A', 'Bank', '9:22', 4000], ['Nabin Khadka', '1 A', 'Cash', '9:15', 6900],
+  ['Pramila Sharma', '8 B', 'Cash', '9:08', 11200], ['Ojaswi Poudel', '7 A', 'Bank', '9:01', 4500], ['Rohit Shakya', '4 B', 'Cash', '8:55', 6400], ['Sushma KC', '2 A', 'Cash', '8:49', 7400],
+  ['Tenzing Sherpa', '9 B', 'Bank', '8:44', 3800], ['Usha Joshi', '3 B', 'Cash', '8:40', 9100], ['Gita Adhikari', '6 A', 'Cash', '8:36', 8000], ['Laxmi Bhandari', '6 B', 'Bank', '8:31', 5200],
+  ['Ritika Bajracharya', '5 A', 'Cash', '8:27', 6500], ['Kiran Chaudhary', '8 A', 'Bank', '8:24', 4100], ['Binod Acharya', '1 B', 'Cash', '8:20', 7200], ['Sagar Dahal', '10 B', 'Bank', '8:17', 6000],
+  ['Aarav Shrestha', '7 B', 'Cash', '8:14', 5900], ['Dipesh Karki', '10 A', 'Bank', '8:12', 5300], ['Chiran Thapa', '7 B', 'Cash', '8:10', 5300],
 ]
+// Friday 19 Mangsir (Saturday is the weekly holiday): the rest of page 1.
+const FRI_PAY = Array.from({ length: 27 }, (_, i) => {
+  const p = person(i * 3 + 101)
+  const m = i % 9 === 4 ? 'Cheque' : i % 3 === 1 ? 'Bank' : 'Cash'
+  const h = 15 - Math.floor(i / 4)
+  return [p.name, `${(i % 10) + 1} ${'ABC'[i % 3]}`, m, `${h > 12 ? h - 12 : h}:${String(55 - ((i * 7) % 50)).padStart(2, '0')}`, 4000 + ((i * 2700) % 26000)]
+})
+const rcpt = (i) => `R-2083-${4412 - i}`
 
-export function paymentsList(dev, to, { summaryOpen = false, overlay = '', persona = 'accountant', filtered = false } = {}) {
-  const rows = filtered ? PAYMENTS.filter((p) => p[2] === 'Cash') : PAYMENTS
-  const take = dev === 'dt' ? A(to('take'), 'btn pri', `${icon('plus', 18, 2.4)}Take a payment`) : A(to('take'), 'btn pri sm', `${icon('plus', 16, 2.4)}Take payment`, 'style="margin-bottom:2px"')
+function paymentsBand(to) {
+  const months = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Asoj', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra']
+  const h = [34, 22, 18, 30, 24, 20, 36, 28]
+  const strip = `<div class="ms" role="group" aria-label="Collected each month">${months.map((m, i) => (i < 8 ? A(i === 7 ? to('payments') : EXT, i === 7 ? 'on' : '', `<i style="height:${h[i]}px"></i>${m.slice(0, 3)}`) : `<span class="fut"><i style="height:14px"></i>${m.slice(0, 3)}</span>`)).join('')}</div>`
+  return pulse({
+    head: `<span class="psel" style="height:30px;padding:0 10px 0 12px;font-size:13px"><span>Year</span><b>2083/84</b>${icon('down', 14, 2.2, 'opacity:.7')}</span><span><b>Mangsir 2083</b> · open</span>`,
+    strip,
+    sections: [
+      { tone: 'teal', label: 'Collected · Mangsir', value: money(F.monthCollected), unit: `${F.monthPayments} payments`, bar: [[1124500, 'orange'], [612000, 'blue'], [106000, 'violet']], barLabel: 'By method', caption: 'Cash 11,24,500 · Bank 6,12,000 · Cheque 1,06,000', go: ['Month report', EXT] },
+      { tone: 'orange', label: 'In the cash drawer', value: money(F.cashToday), unit: 'cash in today · no refunds', caption: `${F.paymentsToday} payments today · bank ${money(F.bankToday).slice(4)}`, go: ['Close the day', EXT] },
+      { tone: 'red', w: 1.25, label: 'To check · Mangsir', flags: [{ tone: 'gold', count: 2, label: 'Paid twice?' }, { tone: 'blue', count: 1, label: 'Part refunded' }, { tone: 'violet', count: 3, label: 'Voided' }], caption: 'Pick one to see those payments' },
+    ],
+  })
+}
+const payCols = [{ label: 'Paid by', w: 'minmax(0,1.6fr)' }, { label: 'Receipt', w: 'minmax(0,1fr)', tb: false }, { label: 'Method', w: 'minmax(0,.7fr)' }, { label: 'Time', w: 'minmax(0,.6fr)' }, { label: 'Amount', w: 'minmax(0,.9fr)', r: true }]
+const methodPill = (m) => `<span class="pill" style="background:var(--${m === 'Cash' ? 'orange' : m === 'Bank' ? 'blue' : 'violet'}-s);color:var(--${m === 'Cash' ? 'orange' : m === 'Bank' ? 'blue' : 'violet'}-i)">${m}</span>`
+
+function paymentsWide(dev, to, { filtered, monthOpen, persona }) {
+  const cashOnly = (xs) => (filtered ? xs.filter((p) => p[2] === 'Cash') : xs)
+  const t = cashOnly(TODAY_PAY), f = cashOnly(FRI_PAY)
+  const sumOf = (xs) => xs.reduce((a, p) => a + p[4], 0)
+  const head = listHead({ title: 'Payments', desc: '· Mangsir 2083', actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Bill students', 'file') : ''}${act(to('take'), 'Take a payment', 'plus', 'pri')}` })
+  const months = ['All year', 'Baisakh 2082', 'Jestha 2082', 'Asar 2082', 'Shrawan 2083', 'Bhadra 2083', 'Asoj 2083', 'Kartik 2083', 'Mangsir 2083']
+  const menu = monthOpen ? pmenu(months.map((m, i) => [m, null, i === 8, i === 8, i === 8 ? to('payments') : EXT])) : ''
+  const tb = pillbar(`${spill('Search by student, receipt or guardian')}${psel({ label: 'Month', value: 'Mangsir 2083', on: true, open: monthOpen, to: to(monthOpen ? 'payments' : 'payments-filter'), menu })}`, psel({ label: 'Sort', value: 'Newest' }))
+  const chips = presets([['All', 412, !filtered, to('payments')], ['Cash', 301, filtered, to(filtered ? 'payments' : 'payments-filtered')], ['Bank', 98, false], ['Cheque', 13, false]], { showing: filtered ? 'Showing cash in Mangsir 2083 · 301 payments' : 'Showing Mangsir 2083', all: filtered ? to('payments') : null })
+  const key = lkey(['<b>METHOD</b>', methodPill('Cash'), methodPill('Bank'), methodPill('Cheque'), '<span style="margin-left:8px">A row opens the payment beside the list; the receipt has its own page</span>'])
+  const rows = (xs, off) => xs.map((p, i) => ({ to: to('receipt'), cells: [nm(p[0], `Grade ${p[1]}`), `<span class="c2">${rcpt(off + i)}</span>`, methodPill(p[2]), `<span class="c2">${p[3]}</span>`, `<b>${money(p[4])}</b>`] }))
+  const table = dtable(dev, payCols, [
+    { label: 'Today · Sunday 21 Mangsir', note: `${t.length} payments · ${money(sumOf(t))}`, rows: rows(t, 0) },
+    { label: 'Friday 19 Mangsir', note: filtered ? `${f.length} on this page` : `31 payments · 27 on this page`, rows: rows(f, 23) },
+  ])
+  const pg = filtered ? fpager({ from: 1, to: 50, total: 301, pages: 7, size: 50, next: EXT }) : fpager({ from: 1, to: 50, total: F.monthPayments, pages: 9, size: 50, next: EXT })
+  const body = `${head}${paymentsBand(to)}${tb}${chips}${key}${table}${pg}`
+  return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments' }), body)
+}
+
+export function paymentsList(dev, to, { summaryOpen = false, overlay = '', persona = 'accountant', filtered = false, monthOpen = false } = {}) {
+  if (dev !== 'ph') return paymentsWide(dev, to, { filtered, monthOpen, persona })
+  const cash = (xs) => (filtered ? xs.filter((p) => p[2] === 'Cash') : xs)
+  const t = cash(TODAY_PAY), f = cash(FRI_PAY)
+  const take = A(to('take'), 'btn pri sm', `${icon('plus', 16, 2.4)}Take payment`, 'style="margin-bottom:2px"')
   const sum = filtered
-    ? `<div class="sum"><b>${money(rows.slice(0, 7).reduce((a, p) => a + p[4], 0) + 0)} in cash today</b><span>· 7 payments</span></div>`
+    ? `<div class="sum"><b>Cash in Mangsir: ${money(1124500)}</b><span>· 301 payments</span></div>`
     : `<div class="sum"><b>Mangsir: ${money(F.monthCollected)}</b><span>· ${F.monthPayments} payments</span>${A(to(summaryOpen ? 'payments' : 'payments-summary'), 'disc', `Summary ${icon(summaryOpen ? 'up' : 'down', 16, 2.2)}`)}</div>`
   const panel = summaryOpen
-    ? `<div class="gl" style="margin:-4px 0 12px;padding:14px">${dev === 'ph'
-      ? `<div>${[['Cash', 1124500, 301], ['Bank', 612000, 98], ['Cheque', 106000, 13]].map(([k, v, n], i) => `<div style="display:flex;align-items:baseline;gap:8px;padding:8px 2px;${i ? 'border-top:1px solid var(--hair)' : ''}"><b style="font-size:15px">${k}</b><span style="font-size:13px;color:var(--tx2)">${n} payments</span><b style="margin-left:auto;font-size:15px">${money(v)}</b></div>`).join('')}</div>`
-      : `<div class="grid3">${[['Cash', 1124500, 301], ['Bank', 612000, 98], ['Cheque', 106000, 13]].map(([k, v, n]) => `<div class="stat" style="background:var(--tert)"><span class="k">${k}</span><span class="v" style="font-size:22px">${money(v)}</span><span class="d">${n} payments</span></div>`).join('')}</div>`}
-<div style="display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:14px" role="img" aria-label="Collected each school day in Mangsir">${[3, 5, 4, 8, 6, 7, 2, 9, 6, 5, 7, 4, 6, 8, 5, 3, 7, 6, 9, 4, 5].map((h, i) => `<span style="flex:1;height:${h * 7}px;border-radius:3px;background:${i === 20 ? 'var(--tint)' : 'var(--gold-s)'}"></span>`).join('')}</div><div class="sum" style="margin:6px 0 0;font-size:13px"><span>1 Mangsir</span><span style="margin-left:auto">Today, 21 Mangsir</span></div></div>`
+    ? `<div class="gl" style="margin:-4px 0 12px;padding:14px"><div>${[['Cash', 1124500, 301], ['Bank', 612000, 98], ['Cheque', 106000, 13]].map(([k, v, n], i) => `<div style="display:flex;align-items:baseline;gap:8px;padding:8px 2px;${i ? 'border-top:1px solid var(--hair)' : ''}"><b style="font-size:15px">${k}</b><span style="font-size:13px;color:var(--tx2)">${n} payments</span><b style="margin-left:auto;font-size:15px">${money(v)}</b></div>`).join('')}</div>
+<div style="display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:14px" role="img" aria-label="Collected each school day in Mangsir">${[3, 5, 4, 8, 6, 7, 2, 9, 6, 5, 7, 4, 6, 8, 5, 3, 7, 6].map((h, i, xs) => `<span style="flex:1;height:${h * 7}px;border-radius:3px;background:${i === xs.length - 1 ? 'var(--tint)' : 'var(--gold-s)'}"></span>`).join('')}</div><div class="sum" style="margin:6px 0 0;font-size:13px"><span>1 Mangsir</span><span style="margin-left:auto">Today, 21 Mangsir</span></div><div class="sum" style="margin:4px 0 0;font-size:13px"><span>In the cash drawer today: <b>${money(F.cashToday)}</b></span></div></div>`
     : ''
   const tb = toolbar({ placeholder: 'Search payments', count: filtered ? 1 : 0, chips: filtered ? ['Cash'] : [], filterTo: to('payments-filter') })
-  let listHtml
-  if (dev === 'dt') {
-    listHtml = table(
-      [{ label: 'Paid by', w: '2fr' }, { label: 'Class', w: '0.7fr' }, { label: 'Receipt', w: '1.2fr' }, { label: 'Method', w: '0.8fr' }, { label: 'When', w: '1fr' }, { label: 'Amount', w: '1.1fr', r: true }],
-      rows.map((p) => ({ to: to('receipt'), cells: [`<span class="nm">${av(p[0])}<span>${p[0]}</span></span>`, `<span class="c2">${p[1]}</span>`, `<span class="c2">${p[5]}</span>`, p[2], `<span class="c2">${p[3] === 'Yesterday' ? '20 Mangsir' : 'Today ' + p[3]}</span>`, `<b>${money(p[4])}</b>`] })),
-    )
-    listHtml += `<div class="pager"><span>1–${rows.length > 15 ? 25 : rows.length} of ${filtered ? rows.length : F.monthPayments}</span><div class="pb"><span class="pbtn dis">${icon('left', 18, 2.2)}</span><span class="pbtn">${icon('right', 18, 2.2)}</span></div></div>`
-  } else {
-    const groups = [['Today · Sun 21 Mangsir', rows.filter((p) => p[3] !== 'Yesterday')], ['Fri 20 Mangsir', rows.filter((p) => p[3] === 'Yesterday')]]
-    listHtml = groups
-      .filter(([, g]) => g.length)
-      .map(([h, g], gi) => `<div class="lh">${h}</div>${list(g.map((p, i) => ({ to: to('receipt'), lead: av(p[0]), title: p[0], sub: `Grade ${p[1]} · ${p[2]}${p[3] !== 'Yesterday' ? ' · ' + p[3] : ''}${dev === 'tb' ? ' · ' + p[5] : ''}`, amt: money(p[4]), first: gi === 0 && i === 0, chev: dev === 'tb' })))}`)
-      .join('')
-    listHtml += `<div class="more-btn">25 of ${F.monthPayments} · Show 25 more</div>`
-  }
+  const groups = [[`Today · Sun 21 Mangsir`, t], ['Fri 19 Mangsir', f]]
+  let n = 0
+  let listHtml = groups.map(([h, g], gi) => {
+    const rs = g.slice(0, Math.max(0, 25 - n)); n += rs.length
+    return rs.length ? `<div class="lh">${h}</div>${list(rs.map((p, i) => ({ to: to('receipt'), lead: av(p[0]), title: p[0], sub: `Grade ${p[1]} · ${p[2]}${gi === 0 ? ' · ' + p[3] : ''}`, amt: money(p[4]), first: gi === 0 && i === 0 })))}` : ''
+  }).join('')
+  listHtml += `<div class="more-btn">25 of ${filtered ? 301 : F.monthPayments} · Show 25 more</div>`
   const body = `${header({ title: 'Payments', action: take })}${sum}${panel}${tb}${listHtml}`
   return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments' }), body, overlay)
 }
 
 export function paymentsFilter(dev, to, persona) {
-  const groups = [['Method', ['Cash', 'Bank', 'Cheque'], ['Cash']], ['Day', ['Today', 'Yesterday', 'This week', 'Mangsir', 'Pick dates…'], ['Today']], ['Class', ['Nursery to 2', '3 to 5', '6 to 8', '9 and 10'], []]]
+  if (dev !== 'ph') return paymentsList(dev, to, { persona, monthOpen: true })
+  const groups = [['Method', ['Cash', 'Bank', 'Cheque'], ['Cash']], ['Month', ['Mangsir 2083', 'Kartik 2083', 'Asoj 2083', 'All year', 'Pick dates…'], ['Mangsir 2083']], ['Class', ['Nursery to 2', '3 to 5', '6 to 8', '9 and 10'], []]]
   const g = groups.map(([label, opts, on]) => `<div class="fg"><label style="font-size:15px;color:var(--tx);margin-bottom:4px">${label}</label><div class="chips" style="margin:0">${opts.map((o) => `<span class="fchip${on.includes(o) ? ' on' : ''}">${on.includes(o) ? icon('check', 16, 2.6) : ''}${o}</span>`).join('')}</div></div>`).join('')
-  const foot = A(to('payments-filtered'), 'btn pri', 'Show 7 results', 'style="width:100%;height:52px;border-radius:26px"')
-  if (dev === 'dt') return paymentsList(dev, to, { persona, overlay: `<div class="pop" style="top:196px;bottom:auto;left:${232 + 40 + 420 + 10}px;width:440px" role="dialog" aria-label="Filters"><div style="display:flex;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:17px">Filters</b><span class="t-tint" style="font-weight:500">Reset</span></div>${g}${foot}</div>` })
+  const foot = A(to('payments-filtered'), 'btn pri', 'Show 301 results', 'style="width:100%;height:52px;border-radius:26px"')
   return paymentsList(dev, to, { persona, overlay: `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Filters"><div class="grab"></div><div class="shd"><span class="l">Reset</span><span class="t">Filters</span>${A(to('payments-filtered'), 'r', 'Done')}</div><div class="body">${g}</div><div style="padding-top:10px">${foot}</div></div>` })
+}
+
+// ---- Staff (People) -----------------------------------------------------------
+// 52 staff: 49 in today, 3 away (2 sick, 1 casual), 6 can't sign in.
+const NAMED_STAFF = [
+  ['Sarita Pokharel', 'Principal', 'Leadership'], ['Nirmala Subedi', 'Science teacher', 'Teaching'], ['Sita Karki', 'Maths teacher', 'Teaching'], ['Dilip Rana', 'English teacher', 'Teaching'],
+  ['Gopal Bista', 'Social studies teacher', 'Teaching'], ['Hem Raj Bhatt', 'Nepali teacher', 'Teaching'], ['Prem Ojha', 'Maths teacher', 'Teaching'], ['Kamala Shrestha', 'Science teacher', 'Teaching'],
+  ['Suman Karki', 'Computer teacher', 'Teaching'], ['Rita Maharjan', 'Pre-primary teacher', 'Teaching'], ['Bimala Khadka', 'Primary teacher', 'Teaching'], ['Sarita Dhakal', 'Primary teacher', 'Teaching'],
+  ['Puja Lama', 'Primary teacher', 'Teaching'], ['Ramesh Adhikari', 'Health teacher', 'Teaching'], ['Bishnu Thapa', 'English teacher', 'Teaching'], ['Prakash Rana', 'Accountant', 'Support'],
+  ['Ram Bahadur Tamang', 'Driver', 'Support'], ['Sunita Magar', 'Office assistant', 'Support'], ['Durga Kunwar', 'Librarian', 'Support'], ['Hari Gurung', 'Guard', 'Support'],
+  ['Maya Pariyar', 'Caretaker', 'Support'], ['Tek Bahadur Rai', 'Driver', 'Support'],
+]
+const SUBJ = ['Maths', 'English', 'Nepali', 'Science', 'Social studies', 'Primary', 'Pre-primary', 'Computer', 'Health', 'Art']
+export const STAFF = [...NAMED_STAFF, ...Array.from({ length: 30 }, (_, i) => {
+  const p = person(i * 7 + 301)
+  return [p.name, `${pick(SUBJ, i * 3)} teacher`, 'Teaching']
+})].sort((a, b) => a[0].localeCompare(b[0]))
+const SIGNIN = { 'Hem Raj Bhatt': 'Invited, not joined', 'Prem Ojha': 'Invited, not joined', 'Kamala Shrestha': 'Invited, not joined', 'Suman Karki': 'Invited, not joined', 'Ram Bahadur Tamang': 'No account', 'Hari Gurung': 'No account' }
+const AWAY = { 'Prem Ojha': 'Sick leave', 'Gopal Bista': 'Sick leave', 'Durga Kunwar': 'Casual leave' }
+const JOINED = (i) => `${(i * 7) % 28 + 1} ${pick(['Baisakh', 'Shrawan', 'Kartik', 'Magh'], i)} ${2071 + (i % 12)}`
+
+export function staffList(dev, to, { persona = 'principal' } = {}) {
+  const counts = { Teaching: STAFF.filter((s) => s[2] === 'Teaching').length, Support: STAFF.filter((s) => s[2] === 'Support').length }
+  if (dev === 'ph') {
+    const sum = `<div class="sum"><b>${F.staff} staff</b><span>· ${F.staffIn} in today · ${F.away} away</span></div>`
+    const tb = toolbar({ placeholder: 'Search staff', filterTo: EXT })
+    const r = STAFF.slice(0, 25).map((s, i) => ({ to: EXT, lead: av(s[0]), title: s[0], sub: s[1], pill: SIGNIN[s[0]] ? ['bad', 'Can’t sign in'] : AWAY[s[0]] ? ['info', 'Away'] : null, first: i === 0 }))
+    const add = A(EXT, 'fbtn', icon('plus', 22, 2.2), 'aria-label="Add staff" style="background:var(--tint);color:#fff;border-radius:22px"')
+    return frame(dev, navFor(persona, to, { module: 'people', place: 'staff' }), `${header({ title: 'Staff', action: add })}${sum}${tb}${list(r)}<div class="more-btn">25 of ${F.staff} · Show 25 more</div>`)
+  }
+  const head = listHead({ title: 'Staff', desc: `· ${F.staff} people · Sunday 21 Mangsir`, actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') + act(EXT, 'Import', 'file') : ''}${act(EXT, 'Add staff', 'plus', 'pri')}` })
+  const band = pulse({
+    head: '<span>Year <b>2083/84</b></span><span>· 3 departments</span>',
+    sections: [
+      { tone: 'violet', label: 'On staff', value: F.staff, unit: 'people', bar: [[counts.Teaching, 'done'], [counts.Support, 'part'], [1, 'rest']], barLabel: 'By department', caption: `Teaching ${counts.Teaching} · Support ${counts.Support} · Leadership 1` },
+      { tone: 'teal', label: 'Today', value: F.staffIn, unit: `of ${F.staff} in · ${F.away} away`, bar: [[F.staffIn, 'done'], [F.away, 'blue']], barLabel: `${F.staffIn} in, ${F.away} away`, caption: '2 on sick leave · 1 casual leave', go: ['Attendance', to('staff-attendance')] },
+      { tone: 'orange', w: 1.25, label: 'To do', flags: [{ tone: 'orange', count: F.cantSignIn, label: 'Can’t sign in' }, { tone: 'gold', count: 1, label: 'Leave to decide' }, { tone: 'violet', count: 2, label: 'Documents missing' }] },
+    ],
+  })
+  const tb = pillbar(`${spill('Search by name, role or phone')}${psel({ label: 'Department', value: 'All' })}${psel({ label: 'Sign-in', value: 'Any' })}`, `${psel({ label: 'Sort', value: 'Name' })}${vseg([['List', true], ['Cards', false]])}`)
+  const chips = presets([['All', F.staff, true], ['Teaching', counts.Teaching, false], ['Support', counts.Support, false], ['Leadership', 1, false], '|', ['Can’t sign in', F.cantSignIn, false, null, true]], { showing: `Showing 1–25 of ${F.staff}` })
+  const key = lkey(['<b>SIGN-IN</b>', '<span class="pill ok">Active</span>', '<span class="pill warn">Invited, not joined</span>', '<span class="pill bad">No account</span>', '<b style="margin-left:8px">TODAY</b>', '<span class="pill neu">In</span>', '<span class="pill info">Away</span>'])
+  const cols = [{ label: 'Name', w: 'minmax(0,1.8fr)' }, { label: 'Department', w: 'minmax(0,.9fr)', tb: false }, { label: 'Sign-in', w: 'minmax(0,1.2fr)' }, { label: 'Today', w: 'minmax(0,1fr)' }, { label: 'Joined', w: 'minmax(0,1fr)', tb: false }]
+  const rows = STAFF.slice(0, 25).map((s, i) => ({ to: EXT, cells: [nm(s[0], s[1]), `<span class="c2">${s[2]}</span>`, SIGNIN[s[0]] ? `<span class="pill ${SIGNIN[s[0]] === 'No account' ? 'bad' : 'warn'}">${SIGNIN[s[0]]}</span>` : '<span class="pill ok">Active</span>', AWAY[s[0]] ? `<span class="pill info">Away · ${AWAY[s[0]].split(' ')[0].toLowerCase()}</span>` : '<span class="pill neu">In</span>', `<span class="c2">${JOINED(i)}</span>`] }))
+  const body = `${head}${band}${tb}${chips}${key}${dtable(dev, cols, [{ label: null, rows }])}${fpager({ from: 1, to: 25, total: F.staff, pages: 3, size: 25, next: EXT })}`
+  return frame(dev, navFor(persona, to, { module: 'people', place: 'staff' }), body)
 }
 
 // Pushed records reached from the lists (rows are links, L-5).
@@ -267,12 +427,12 @@ export function studentRecord(dev, to, persona = 'principal') {
 <div class="lh">This term</div>${list([{ title: 'Attendance', val: '91%' }, { title: 'Second-term result', val: 'GPA 3.6 · published', to: null }, { title: 'Absent 3+ days in a row', val: 'No' }])}</div>
 <div><div class="lh">Fees</div>${list([{ title: 'Owed', val: `<span class="t-bad" style="font-weight:600">${money(18200)}</span>`, to: to('accounts') }, { title: 'Overdue since', val: '15 Kartik · 36 days' }, { title: 'Last payment', val: `${money(9100)} · 2 Kartik` }])}
 <div class="lh">Family</div>${list([{ lead: av('Ramesh Gurung'), title: 'Ramesh Gurung', sub: 'Father · 98XXXXXX12' }, { lead: av('Sita Gurung'), title: 'Sita Gurung', sub: 'Mother' }])}</div></div>`
-  return frame(dev, navFor(persona, to, { module: 'academics', place: 'students', ...(dev === 'dt' ? {} : { pushed: { backTo: to('students'), action: ['receipt', 'Take a payment', to('take')], second: ['more', null] } }) }), body)
+  return frame(dev, navFor(persona, to, { module: 'academics', place: 'students', crumbs: [['Today', to('today')], ['Academics', to('academics')], ['Students', to('students')], ['Anisha Gurung']], ...(dev === 'dt' ? {} : { pushed: { backTo: to('students'), action: ['receipt', 'Take a payment', to('take')], second: ['more', null] } }) }), body)
 }
 
 export function receipt(dev, to, persona = 'accountant') {
   const body = `${header({ back: 'Payments', backTo: to('payments'), sub: 'Receipt R-2083-4411 · today 10:31', title: money(24000), action: dev === 'dt' ? `${A(null, 'btn sec', `${icon('download', 18, 2)}Print or share`)}` : '' })}
 <div class="${dev === 'ph' ? '' : 'cols'}"><div>${list([{ lead: av('Bibek Thapa'), title: 'Bibek Thapa', sub: 'Grade 9 B · Roll 5', to: to('student'), first: true }, { title: 'Paid by', val: 'Bank transfer · Nabil Bank' }, { title: 'Received by', val: 'Prakash Rana' }])}</div>
 <div><div class="lh" style="${dev === 'ph' ? '' : 'margin-top:0'}">Paid against</div>${list([{ title: 'Mangsir tuition', sub: 'Invoice INV-2083-0931', amt: money(18000) }, { title: 'Transport · Mangsir', sub: 'Invoice INV-2083-0931', amt: money(6000) }])}<div class="sum" style="margin-top:10px"><span>Still owed after this</span><b style="margin-left:auto">NPR 0</b></div></div></div>`
-  return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments', ...(dev === 'dt' ? {} : { pushed: { backTo: to('payments'), action: ['download', 'Print or share', null] } }) }), body)
+  return frame(dev, navFor(persona, to, { module: persona === 'accountant' ? undefined : 'finance', place: 'payments', crumbs: [['Today', to('today')], ['Payments', to('payments')], ['Receipt R-2083-4411']], ...(dev === 'dt' ? {} : { pushed: { backTo: to('payments'), action: ['download', 'Print or share', null] } }) }), body)
 }

@@ -22,9 +22,9 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 28,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 74,
+    "firstRow": 120,
     "aboveFold": true
    }
   ]
@@ -52,16 +52,16 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 28,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 74,
+    "firstRow": 120,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "classes",
-  "title": "3 · Level 2 place: Classes",
+  "title": "3 · Level 2 place: Classrooms",
   "fold": [
    {
     "dev": "ph",
@@ -74,17 +74,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 243,
+    "firstRow": 614,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 28,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 271,
+    "firstRow": 582,
     "aboveFold": true
    }
   ]
@@ -112,16 +112,16 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 72,
+    "title": 118,
     "titleVisible": true,
-    "firstRow": 251,
+    "firstRow": 297,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "account-admin",
-  "title": "5 · Account: sheet and popover",
+  "title": "5 · Account: sheet and avatar menu",
   "fold": [
    {
     "dev": "ph",
@@ -142,9 +142,9 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 28,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 74,
+    "firstRow": 120,
     "aboveFold": true
    }
   ]
@@ -172,16 +172,16 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 28,
+    "title": 74,
     "titleVisible": true,
-    "firstRow": 133,
+    "firstRow": 179,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "accounts",
-  "title": "7 · Accountant: Accounts",
+  "title": "7 · Accountant: Student accounts",
   "fold": [
    {
     "dev": "ph",
@@ -194,17 +194,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 44,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 184,
+    "firstRow": 519,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 222,
+    "firstRow": 519,
     "aboveFold": true
    }
   ]
@@ -216,17 +216,17 @@
    {
     "dev": "tl",
     "h": 820,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 246,
+    "firstRow": 638,
     "aboveFold": true
    },
    {
     "dev": "tw",
     "h": 820,
-    "title": 54,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 218,
+    "firstRow": 575,
     "aboveFold": true
    }
   ]

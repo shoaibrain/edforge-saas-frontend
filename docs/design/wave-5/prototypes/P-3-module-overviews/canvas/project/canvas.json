@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-05T22:38:14Z"
+  "at": "2026-12-06T00:53:13Z"
  },
  "title": "P-3 · Module overviews (wave 5)",
  "launch": {
@@ -185,7 +185,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-3 · Module overviews: Academics, Finance, People. One figure per fact: Owed NPR 1.85 crore = Not due 1.52 crore + Overdue 32.6 lakh; 23% paid by value; attendance by grade with no % until a grade has marked; In today 21 of 24. Module setup stays in its module (D1). Curriculum and Agreements open as links (Q3).",
+   "text": "P-3 · Module overviews: Academics, Finance, People. One figure per fact: Owed NPR 1.85 crore = Not due 1.52 crore + Overdue 32.6 lakh; 23% paid by value; attendance by grade with no % until a grade has marked; In today 49 of 52. Module setup stays in its module (D1). Curriculum and Agreements open as links (Q3).",
    "size": "m",
    "fill": "teal"
   },
@@ -193,7 +193,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Academics\n\nFour tiles that open the four places (Students, Classes, Exams, Curriculum as the link). Attendance by grade uses the Today rule: “96% present” only for grades where every class has marked; “Not taken” in warning ink, or “2 of 3 classes”. The section header repeats the Today figure exactly: 212 of 598 marked · 14 of 40 classes. Setup rows for the year planner (P-8), periods, grades and rooms live here, not in Settings (D1). Desktop: the same page with the sidebar; tablet: tiles four across with the dock.",
+   "text": "1 · Academics\n\nFour tiles: Students, Classrooms and Exams open the module’s places, and Curriculum opens as a link. Attendance by grade uses the Today rule: “96% present” only for grades where every class has marked; “Not taken” in warning ink, or “2 of 3 classes”. The section header repeats the Today figure exactly: 212 of 598 marked · 14 of 40 classes. Setup rows for the year planner (P-8), periods, grades and rooms live here, not in Settings (D1). Desktop: the same page in the existing shell, with the Academics sidebar (← Today, Overview plus three places, Setup); tablet: tiles four across with the dock.",
    "size": "s",
    "fill": "gray"
   },
@@ -209,7 +209,7 @@
    "x": 2715,
    "y": 2840,
    "w": 520,
-   "text": "3 · People\n\nIn today 21 of 24, Away 3, Can’t sign in 6, Leave requests 1: the four tiles add up and match Today. Needs you puts the six staff who can’t sign in first because they block attendance and marks. Users and access and Roles are People setup. No “Coming soon” card.",
+   "text": "3 · People\n\nIn today 49 of 52, Away 3, Can’t sign in 6, Leave requests 1: the four tiles add up and match Today. Needs you puts the six staff who can’t sign in first because they block attendance and marks. Users and access and Roles are People setup. No “Coming soon” card.",
    "size": "s",
    "fill": "gray"
   },
@@ -217,7 +217,7 @@
    "x": 2715,
    "y": 4260,
    "w": 520,
-   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a sidebar place. It opens from the Academics tile as a pushed list with “‹ Academics”; Overview stays the active place in the dock and the sidebar. The same list view as every other list (P-2): summary line, search with the filter button, rows as links.",
+   "text": "4 · Curriculum, opened from Academics\n\nCurriculum is no longer a place in the sidebar or dock. It opens from the Academics tile with “‹ Academics”, and Overview stays lit. Tablet and desktop: the existing list page (P-2): the band (48 courses by stage, 45 in the timetable, To check flags), search and Teacher pills, grade presets with Grade 7 pressed (“Showing 7 of 48”), and the table grouped by grade. Phone: the compact list with the Grade 7 chip.",
    "size": "s",
    "fill": "gray"
   },
@@ -225,7 +225,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Agreements, opened from Finance\n\nAgreements (payment plans) open from “Also in Finance” with “‹ Finance”; Credit notes and Fees billed twice open the same way. Finance keeps four places: Overview, Payments, Invoices, Accounts.",
+   "text": "5 · Agreements, opened from Finance\n\nAgreements (payment plans) open from “Also in Finance” with “‹ Finance”. Credit notes and Fees billed twice open the same way. Finance keeps four places: Overview, Payments, Invoices, Accounts. Tablet and desktop: the existing list page: the band (12 active, 10 on track and 2 behind; NPR 2,03,000 still to pay of 4,12,000 agreed; To do flags), the Status pill, the presets and the table. Phone: the compact list.",
    "size": "s",
    "fill": "gray"
   }
@@ -236,7 +236,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-05T22:38:14Z"
+   "copiedAt": "2026-12-06T00:53:13Z"
   }
  ]
 }

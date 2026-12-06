@@ -23,7 +23,7 @@ for (const key of process.argv.slice(2)) {
 
 | | |
 | --- | --- |
-| **Status** | Draft for owner review (round 1). Nothing is built from it until the owner approves. |
+| **Status** | Draft for owner review (round 2: existing desktop list pages kept). Nothing is built from it until the owner approves. |
 | **Canvas** | ${CANVAS[key] ? `[${P.title}](${CANVAS[key]}) (private Design canvas; press Play on “Start here”)` : 'to be published'} |
 | **Clickable HTML** | [\`index.html\`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [\`boards/\`](boards/): one PNG per screen with the three frames side by side |

@@ -37,8 +37,8 @@ const CLOSED84 = sum(CLOSURES.map((c) => c.days))
 const KIND_TONE = { 'Public holiday': 'info', Break: 'warn', 'School holiday': 'neu', 'Staff day': 'neu' }
 const TERM_HUE = ['teal', 'violet', 'blue', 'orange']
 
-const LINKS = { today: null, 'academics.overview': null, account: null }
-const nav = (extra = {}) => ({ persona: 'admin', module: 'academics', place: 'overview', links: LINKS, badges: { 'academics.classes': 26, 'academics.exams': 2 }, initials: 'SP', ...extra })
+const LINKS = { today: null, 'academics.overview': null, account: null, 'setup.School year': 'y84', 'setup.Periods and bells': 'periods' }
+const nav = (extra = {}) => ({ persona: 'admin', module: 'academics', place: 'setup', setup: 'School year', links: LINKS, badges: { 'academics.classes': 26, 'academics.exams': 2 }, initials: 'SP', ...extra })
 const pushed = (action) => ({ pushed: { back: 'Academics', backTo: null, action } })
 
 // ---- pieces -------------------------------------------------------------
@@ -256,14 +256,14 @@ function periods(dev, overlay = '') {
     const body = `${head}${lead}<div class="lh">Bell sets</div>${list(setRows.map((r, i) => ({ ...r, first: i === 0 })))}
 <h2 class="sh">Upper · Sun to Thu <a class="more" href="${go('period')}">Add</a></h2>${daybar(UPPER)}<div style="height:10px"></div>${list(pRows)}
 <div class="tert">${icon('alert', 18, 2)}<span class="rt">Grades for each set are kept here once the server stores them (BE-CAL-1).</span></div>`
-    return frame(dev, nav(pushed(['plus', 'Add period', 'period'])), body, overlay)
+    return frame(dev, nav({ setup: 'Periods and bells', ...pushed(['plus', 'Add period', 'period']) }), body, overlay)
   }
   const body = `${head}${lead}
 <div style="display:grid;grid-template-columns:${dev === 'dt' ? '320px minmax(0,1fr)' : 'minmax(0,1fr)'};gap:20px;align-items:start">
 <div><div class="lh" style="margin-left:2px">Bell sets</div>${list(setRows)}<div class="more-btn">${icon('plus', 18, 2.4)}&nbsp;Add bell set</div></div>
 <section><h2 class="sh" style="margin-top:${dev === 'dt' ? 18 : 6}px">Upper · Grade 6 to Grade 10 <small>Sun to Thu · 8 periods</small></h2>${daybar(UPPER)}<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx3);margin:4px 0 12px"><span>9:30</span><span>11:00</span><span>12:30</span><span>2:00</span><span>4:00</span></div>${dev === 'dt' ? tbl : `<div class="cols">${list(pRows.slice(0, 5).map((r, i) => ({ ...r, first: i === 0 })))}${list(pRows.slice(5))}</div>`}</section>
 </div>`
-  return frame(dev, dev === 'tb' ? nav(pushed(['plus', 'Add period', 'period'])) : nav(), body, overlay)
+  return frame(dev, dev === 'tb' ? nav({ setup: 'Periods and bells', ...pushed(['plus', 'Add period', 'period']) }) : nav({ setup: 'Periods and bells' }), body, overlay)
 }
 
 function periodSheet(dev) {

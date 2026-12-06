@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft for owner review (round 1). Nothing is built from it until the owner approves. |
+| **Status** | Draft for owner review (round 2: existing desktop list pages kept). Nothing is built from it until the owner approves. |
 | **Canvas** | [P-5 · Roll call and marks (wave 5)](https://claude.ai/artifact/GpZ2p14vYaQeBpStHeaWoB) (private Design canvas; press Play on “Start here”) |
 | **Clickable HTML** | [`index.html`](index.html): open it in a browser; switch Phone 375 / Tablet 820 / Desktop 1280 / All three at the top; every link in a frame moves to its screen |
 | **Boards** | [`boards/`](boards/): one PNG per screen with the three frames side by side |
 | **Issue** | #780 (final spike analysis: decisions D1–D5, Q1–Q9, owed/accounts/tablet) |
 
-P-5 · Roll call and marks The two jobs a teacher does every day, as task screens: the dock hides, a sticky save bar holds the count and the one action, and the page title says which class and day. Desktop keeps the sidebar and shows the same rows; tablet shows the rows in two columns; nothing is a separate design. **Roll call (Class 7 B, Sunday 21 Mangsir):** everyone starts present; P / A / L per student (44 px targets); the bar counts as you tap. Search appears only for a class of more than 25. Saving writes once (one write per intent); unsaved changes are kept on the device until you save (Q6). Taken = every student has a mark, which is what moves Today’s “212 of 598 marked” (Q7). **Marks (Second term Science, Class 8 B):** theory out of 75 and practical out of 25, total and grade as you type, “9 of 15 entered” in the header and the bar, and a mark over the full marks is caught in place, not on save.
+P-5 · Roll call and marks The two jobs a teacher does every day, as task screens: the dock hides, a sticky save bar holds the count and the one action, and the page title says which class and day. Desktop keeps the existing shell (top bar, sidebar) and shows the same rows; tablet shows them in two columns. Nothing is a separate design. **Roll call (Class 7 B, Sunday 21 Mangsir):** everyone starts present; P / A / L per student (44 px targets); the bar counts as you tap. Search appears only for a class of more than 25. Saving writes once (one write per intent); unsaved changes are kept on the device until you save (Q6). Taken = every student has a mark, which is what moves Today’s “212 of 598 marked” (Q7). **Marks (Second term Science, Class 8 B):** theory out of 75 and practical out of 25, total and grade as you type, “9 of 15 entered” in the header and the bar, and a mark over the full marks is caught in place, not on save.
 
 ## Screens and the fold check
 
@@ -16,12 +16,12 @@ Measured in each frame at its real size (phone 375×812, tablet 820×1180, deskt
 
 | Screen | Phone 375×812 | Tablet 820×1180 | Desktop 1280×800 |
 | --- | --- | --- | --- |
-| [1 · Roll call: everyone starts present](boards/rollcall.png) | title ✓ · row y 245 | title ✓ · row y 206 | title ✓ · row y 190 |
-| [2 · Roll call: three marked](boards/rollcall-marked.png) | title ✓ · row y 245 | title ✓ · row y 206 | title ✓ · row y 190 |
-| [3 · Roll call: saved](boards/rollcall-saved.png) | title ✓ · row y 268 | title ✓ · row y 230 | title ✓ · row y 214 |
-| [4 · A group of more than 25: search appears](boards/rollcall-large.png) | title ✓ · row y 337 | title ✓ · row y 264 | title ✓ · row y 252 |
-| [5 · Marks entry: 9 of 15](boards/marks.png) | title ✓ · row y 238 | title ✓ · row y 228 | title ✓ · row y 230 |
-| [6 · Marks entry: saved](boards/marks-saved.png) | title ✓ · row y 267 | title ✓ · row y 228 | title ✓ · row y 230 |
+| [1 · Roll call: everyone starts present](boards/rollcall.png) | title ✓ · row y 245 | title ✓ · row y 206 | title ✓ · row y 236 |
+| [2 · Roll call: three marked](boards/rollcall-marked.png) | title ✓ · row y 245 | title ✓ · row y 206 | title ✓ · row y 236 |
+| [3 · Roll call: saved](boards/rollcall-saved.png) | title ✓ · row y 268 | title ✓ · row y 230 | title ✓ · row y 260 |
+| [4 · A group of more than 25: search appears](boards/rollcall-large.png) | title ✓ · row y 337 | title ✓ · row y 264 | title ✓ · row y 298 |
+| [5 · Marks entry: 9 of 15](boards/marks.png) | title ✓ · row y 238 | title ✓ · row y 228 | title ✓ · row y 276 |
+| [6 · Marks entry: saved](boards/marks-saved.png) | title ✓ · row y 267 | title ✓ · row y 228 | title ✓ · row y 276 |
 
 ## What each screen answers
 

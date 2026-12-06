@@ -72,8 +72,8 @@ function deskTable() {
   return `<div class="tbl">${th}${trs}</div>`
 }
 
-const SCH_NAV = { name: 'All schools', sub: '3 schools', on: true, to: 'schools' }
-const SS_NAV = { name: 'Suryodaya Secondary', sub: 'Switch school', to: 'schools' }
+const SCH_NAV = { name: 'All schools', sub: '3 schools', on: true, to: 'schools', mono: '3' }
+const SS_NAV = { name: 'Suryodaya Secondary', sub: 'Organization admin', to: 'schools', mono: 'SS' }
 
 function schoolsScreen(dev) {
   const head = header({ title: 'Schools', sub: 'Suryodaya Education Group · Sunday 21 Mangsir', action: dev === 'dt' ? A(EXT, 'btn', `${icon('plus', 18, 2.4)}Add a school`) : '' })
@@ -84,7 +84,7 @@ function schoolsScreen(dev) {
     { lead: cc('blue', 'people'), title: 'Organization', sub: 'Schools and admins · in Settings', to: EXT },
     ...(dev === 'dt' ? [] : [{ lead: cc('teal', 'plus'), title: 'Add a school', sub: 'A new branch or campus', to: EXT }]),
   ])}</section>`
-  const nav = navFor('admin', to, { module: 'schools', place: 'schools', none: true, accountOn: true, school: SCH_NAV })
+  const nav = navFor('admin', to, { module: 'schools', place: 'schools', none: true, accountOn: true, school: SCH_NAV, crumbs: [['Schools']] })
   return frame(dev, nav, `${head}${sum}${rows}${note}${group}`)
 }
 
@@ -100,22 +100,22 @@ function accountWithSchool(dev) {
 const intro = `<h2>P-6 · Schools overview</h2>
 For an organization admin with two or more schools: one page under <b>/schools</b> with a status line per school, the phone Schools hub of HIG §11.7 widened (Q5: “yes, the hub, widened”; late, in S6). Until it ships the old <b>/schools</b> → Settings › Organization redirect stays. An admin with one school never sees it.<br><br>
 <b>One row per school</b>, needs you first: attendance with the Today rule (“212 of 598 marked · 14 of 40 classes” until every class has marked, then “93% present”; Q7), the classes-marked ring, the last school days as a sparkline with today’s point only when complete, fees paid by value (L-3), and the school’s one most urgent thing. Every row opens that school. The summary line adds the schools up: 74 + 598 + 286 = 958 students, 0 + 212 + 266 = 478 marked, NPR 10.6 + 55.4 + 39.6 lakh = 1.06 crore of 3.55 crore billed (30%).<br>
-<b>Where it lives:</b> the account sheet’s school row (W4-6) and, on desktop, a school row at the top of the sidebar. It is not a dock tab: five places plus the account circle need about 400 px, and a phone has 375.<br>
+<b>Where it lives:</b> on phone and tablet, the account sheet’s school row (W4-6). On desktop, the existing top bar’s school switcher: for a multi-school admin it reads “All schools” on /schools and opens /schools from any page. It is not a dock tab: five places plus the account circle need about 400 px, and a phone has 375.<br>
 Suryodaya Secondary School carries the same figures as P-1 to P-5. The other two schools and the group are invented.`
 
 export default {
   dir: 'P-6-schools-overview',
   title: 'P-6 · Schools overview (wave 5)',
   intro,
-  introText: 'P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). The phone hub widened: one row per school, needs you first; attendance by the Today rule, sparkline, fees paid by value, the school’s top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the account sheet’s school row and the desktop sidebar’s school row; not a dock tab.',
+  introText: 'P-6 · Schools overview, /schools, for admins with 2+ schools (Q5). The phone hub widened: one row per school, needs you first; attendance by the Today rule, sparkline, fees paid by value, the school’s top item; rows open the school. The group line adds up (958 students, 478 marked, 30% paid). Opened from the account sheet’s school row (phone, tablet) and the desktop top bar’s school switcher; not a dock tab.',
   questions: [
-    '**Where /schools lives.** §11.7 makes Schools a tab, but five places plus the account circle need about 400 px and a phone has 375. The boards open it from the account sheet’s school row (W4-6) and from a school row at the top of the desktop sidebar. Confirm, or should a multi-school admin’s dock drop a place?',
+    '**Where /schools lives.** §11.7 makes Schools a tab, but five places plus the account circle need about 400 px and a phone has 375. The boards open it from the account sheet’s school row (W4-6) and, on desktop, from the existing school switcher in the top bar. Confirm, or should a multi-school admin’s dock drop a place?',
     '**Opening a school.** Following §11.7, a row makes that school active and opens its Academics overview with “‹ Schools” (screen 2). Should it open that school’s Today instead?',
     '**Group figures.** The boards add up students, students marked and fees paid across schools. Should the group page also show one Owed figure, or is that per school only?',
   ],
   screens: [
-    { id: 'schools', group: 'Schools overview', title: '1 · Schools: one row per school', why: 'Phone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the sparkline and the classes-marked ring. Desktop: the same rows as a table with a column for each. Montessori comes first: attendance was due by 10:30 and no class has marked. The account circle (phone, tablet) and the sidebar’s school row (desktop) are lit because /schools is opened from there. Click Suryodaya Secondary School.', render: (d) => schoolsScreen(d) },
-    { id: 'school-academics', group: 'Schools overview', title: '2 · A school opened: its Academics overview', why: 'The row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match the Schools row: 212 of 598 marked, 14 of 40 classes. The desktop sidebar’s school row now names the active school by its short name (§11.5: a short name wins where space is tight) and switches back to /schools.', render: (d) => schoolAcademics(d) },
-    { id: 'account-admin', group: 'Getting there', title: '3 · The way in: the account sheet’s school row', why: 'A multi-school admin’s account sheet (popover on desktop) starts with the active school; “Switch school” opens /schools (W4-6). On desktop the same row also sits at the top of the sidebar. The rest of the sheet is P-4’s: You, This school, Organization.', render: (d) => accountWithSchool(d) },
+    { id: 'schools', group: 'Schools overview', title: '1 · Schools: one row per school', why: 'Phone and tablet: card rows with four short lines (name, attendance, fees, the most urgent thing); tablet adds the sparkline and the classes-marked ring. Desktop: the same rows as a table with a column for each. Montessori comes first: attendance was due by 10:30 and no class has marked. The account circle (phone, tablet) and the top bar’s school switcher (desktop, “All schools”) are lit because /schools is opened from there. Click Suryodaya Secondary School.', render: (d) => schoolsScreen(d) },
+    { id: 'school-academics', group: 'Schools overview', title: '2 · A school opened: its Academics overview', why: 'The row makes Suryodaya Secondary the active school and opens its Academics overview with “‹ Schools” (§11.7). The figures are the school’s own and match the Schools row: 212 of 598 marked, 14 of 40 classes. The desktop top bar’s school switcher now names the active school by its short name (§11.5: a short name wins where space is tight) and opens /schools again.', render: (d) => schoolAcademics(d) },
+    { id: 'account-admin', group: 'Getting there', title: '3 · The way in: the account sheet’s school row', why: 'A multi-school admin’s account sheet (popover on desktop) starts with the active school; “Switch school” opens /schools (W4-6). On desktop the top bar’s school switcher does the same job. The rest of the sheet is P-4’s: You, This school, Organization.', render: (d) => accountWithSchool(d) },
   ],
 }

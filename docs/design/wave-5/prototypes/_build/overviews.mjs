@@ -1,7 +1,7 @@
 // Module overviews (P-3) and the pages that become links from them (Q3).
 // Every figure comes from F in shared.mjs, so an overview, Today and the
 // lists show the same number for the same fact (L-1…L-4).
-import { A, av, cc, frame, header, icon, list, money, table, toolbar } from './kit.mjs'
+import { A, EXT, act, av, cc, dtable, frame, header, icon, list, listHead, lkey, money, nm, pillbar, presets, psel, pulse, spill, toolbar, vseg } from './kit.mjs'
 import { F, navFor } from './shared.mjs'
 
 const tile = (t, first) =>
@@ -14,7 +14,7 @@ const layout = (dev, left, right) => (dev === 'ph' ? left + right : `<div class=
 
 // [grade, classes, marked, % present when every class has marked]
 export const GRADES = [
-  ['Nursery', 2, 2, 96], ['LKG', 2, 0], ['UKG', 2, 0], ['Grade 1', 3, 3, 95], ['Grade 2', 3, 2], ['Grade 3', 3, 3, 97], ['Grade 4', 3, 0],
+  ['Nursery', 2, 2, 96], ['LKG', 2, 0], ['UKG', 2, 0], ['Grade 1', 3, 3, 96], ['Grade 2', 3, 2], ['Grade 3', 3, 3, 96], ['Grade 4', 3, 0],
   ['Grade 5', 3, 0], ['Grade 6', 3, 0], ['Grade 7', 4, 2], ['Grade 8', 4, 2], ['Grade 9', 4, 0], ['Grade 10', 4, 0],
 ]
 
@@ -39,7 +39,7 @@ ${tiles([
   { hue: 'teal', icon: 'cap', k: 'Students', v: F.active, d: '12 joined this term', to: to('students') },
   { hue: 'blue', icon: 'board', k: 'Classes', v: F.classes, d: `${F.classes - F.classesMarked} not marked today`, tone: 'warn', to: to('classes') },
   { hue: 'violet', icon: 'clip', k: 'Exams', v: F.results, d: 'results ready to publish', tone: 'info', to: to('exams') },
-  { hue: 'gold', icon: 'book', k: 'Curriculum', v: '48', d: 'courses · 3 to check', to: to('curriculum') },
+  { hue: 'gold', icon: 'book', k: 'Curriculum', v: '48', d: 'courses · 4 to check', to: to('curriculum') },
 ])}
 ${layout(
   dev,
@@ -120,49 +120,74 @@ ${layout(
 }
 
 // ---- Pages that become links (Q3) ------------------------------------------
+// Same list grammar as every list: phone keeps the round-1 list; tablet and
+// desktop keep the existing page (band, pills, presets, table).
 
+// Courses per grade: adds up to 48.
+const COURSE_COUNTS = [['Nursery', 2], ['LKG', 2], ['UKG', 2], ['Grade 1', 3], ['Grade 2', 3], ['Grade 3', 3], ['Grade 4', 3], ['Grade 5', 3], ['Grade 6', 3], ['Grade 7', 7], ['Grade 8', 7], ['Grade 9', 5], ['Grade 10', 5]]
 const COURSES = [
-  ['Science', 'Grade 7', 5, 'Nirmala Subedi'], ['Mathematics', 'Grade 7', 6, 'Ramesh Adhikari'], ['English', 'Grade 7', 5, 'Kamala Shrestha'],
-  ['Nepali', 'Grade 7', 5, 'Sunita Gautam'], ['Social Studies', 'Grade 7', 4, 'Hem Raj Bhatt', 'To check'], ['Computer', 'Grade 7', 2, 'Suman Karki'],
-  ['Health and Physical', 'Grade 7', 2, 'Dilip Rana'], ['Science', 'Grade 8', 5, 'Nirmala Subedi'], ['Mathematics', 'Grade 8', 6, 'Ramesh Adhikari'],
-  ['Optional Mathematics', 'Grade 9', 4, 'Ramesh Adhikari', 'To check'], ['Account', 'Grade 9', 4, 'Bishnu Thapa', 'To check'], ['Science', 'Grade 9', 5, 'Prem Ojha'],
+  ['Science', 'Grade 7', 5, 'Nirmala Subedi'], ['Mathematics', 'Grade 7', 6, 'Sita Karki'], ['English', 'Grade 7', 5, 'Dilip Rana'],
+  ['Nepali', 'Grade 7', 5, 'Hem Raj Bhatt'], ['Social Studies', 'Grade 7', 4, 'Gopal Bista', 'Periods short'], ['Computer', 'Grade 7', 2, 'Suman Karki'],
+  ['Health and Physical', 'Grade 7', 2, 'Ramesh Adhikari'],
 ]
+const STAGES = 'Pre-primary 6 · Grades 1–5 15 · 6–8 17 · 9–10 10'
 
 export function curriculum(dev, to) {
-  const sum = `<div class="sum"><b>48 courses</b><span>· Nursery to Grade 10 · 3 to check</span></div>`
-  const tb = toolbar({ placeholder: 'Search courses', filterTo: null })
-  const head = header({ title: 'Curriculum', back: 'Academics', backTo: to('academics'), action: dev === 'dt' ? A(to('course-new'), 'btn pri', `${icon('plus', 18, 2.4)}Add course`) : A(to('course-new'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="Add course" style="background:var(--tint);color:#fff;border-radius:22px"') })
-  let rows
-  if (dev === 'dt') {
-    rows = table(
-      [{ label: 'Course', w: '2fr' }, { label: 'Grade', w: '1fr' }, { label: 'Periods a week', w: '1fr', r: true }, { label: 'Teacher', w: '1.6fr' }, { label: '', w: '0.9fr', r: true }],
-      COURSES.map((c) => ({ to: to('course'), cells: [`<span class="nm"><span>${c[0]}</span></span>`, `<span class="c2">${c[1]}</span>`, c[2], `<span class="c2">${c[3]}</span>`, c[4] ? `<span class="pill warn">${c[4]}</span>` : ''] })),
-    )
-  } else {
-    rows = list(COURSES.map((c, i) => ({ to: to('course'), title: `${c[0]} · ${c[1]}`, sub: `${c[2]} periods a week · ${c[3]}`, pill: c[4] ? ['warn', c[4]] : null, first: i === 0, chev: dev === 'tb' })))
+  const nav = navFor('principal', to, { module: 'academics', place: 'overview', crumbs: [['Today', to('today')], ['Academics', to('academics')], ['Curriculum']] })
+  if (dev === 'ph') {
+    const sum = `<div class="sum"><b>7 of 48 courses</b><span>· Grade 7</span></div>`
+    const tb = toolbar({ placeholder: 'Search courses', count: 1, chips: ['Grade 7'], filterTo: EXT })
+    const head = header({ title: 'Curriculum', back: 'Academics', backTo: to('academics'), action: A(to('course-new'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="Add course" style="background:var(--tint);color:#fff;border-radius:22px"') })
+    const rows = list(COURSES.map((c, i) => ({ to: to('course'), title: c[0], sub: `${c[2]} periods a week · ${c[3]}`, pill: c[4] ? ['warn', c[4]] : null, first: i === 0 })))
+    return frame(dev, nav, `${head}${sum}${tb}${rows}<div class="more-btn">All 7 shown</div>`)
   }
-  return frame(dev, navFor('principal', to, { module: 'academics', place: 'overview' }), `${head}${sum}${tb}${rows}<div class="more-btn">12 of 48 · Show 25 more</div>`)
+  const head = listHead({ title: 'Curriculum', back: ['Academics', to('academics')], desc: '· 48 courses · Second term', actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') : ''}${act(to('course-new'), 'Add course', 'plus', 'pri')}` })
+  const band = pulse({
+    head: '<span>Year <b>2083/84</b></span><span>· 13 grades</span>',
+    sections: [
+      { tone: 'violet', label: 'Courses', value: 48, unit: 'across 13 grades', bar: [[6, 'done'], [15, 'done'], [17, 'part'], [10, 'rest']], barLabel: 'By stage', caption: STAGES },
+      { tone: 'teal', label: 'In the timetable', value: 45, unit: 'of 48 courses have all their periods', bar: [[45, 'done'], [3, 'rest']], barLabel: '45 of 48 placed', caption: '214 periods a week', go: ['Timetable', EXT] },
+      { tone: 'orange', label: 'To check', flags: [{ tone: 'orange', count: 3, label: 'Periods short' }, { tone: 'gold', count: 1, label: 'No syllabus' }] },
+    ],
+  })
+  const tb = pillbar(`${spill('Search courses or teachers')}${psel({ label: 'Teacher', value: 'Any' })}`, vseg([['By grade', true], ['List', false]]))
+  const chips = presets([['All', 48, false], ...COURSE_COUNTS.map(([g, n]) => [g, n, g === 'Grade 7'])], { showing: 'Showing 7 of 48', note: 'Grade 7', all: EXT })
+  const key = lkey(['<b>PERIODS</b>', 'a week, as set in the timetable', '<span class="pill warn">Periods short</span>', 'fewer periods placed than the course needs'], '')
+  const cols = [{ label: 'Course', w: 'minmax(0,1.6fr)' }, { label: 'Teacher', w: 'minmax(0,1.5fr)' }, { label: 'Periods a week', w: 'minmax(0,1fr)', r: true }, { label: 'Classrooms', w: 'minmax(0,1fr)', tb: false }, { label: '', w: '120px', r: true }]
+  const rows = COURSES.map((c) => ({ to: to('course'), cells: [nm(c[0], 'Compulsory', false), nm(c[3], '', true), c[2], '<span class="c2">7 A, 7 B, 7 C, 7 D</span>', c[4] ? `<span class="pill warn">${c[4]}</span>` : ''] }))
+  return frame(dev, nav, `${head}${band}${tb}${chips}${key}${dtable(dev, cols, [{ label: 'Grade 7', note: '7 courses · 4 classrooms', rows }], { check: false })}`)
 }
 
 const AGREEMENTS = [
-  ['Manish Basnet', '9 A', 31500, 3, '30 Mangsir'], ['Hari Neupane', '8 A', 22400, 2, '30 Mangsir'], ['Anisha Gurung', '7 B', 18200, 2, '15 Poush', 'Ends this month'],
-  ['Yubraj Ghimire', '6 A', 14800, 2, '15 Poush'], ['Jeevan Lama', '10 A', 12000, 1, '30 Mangsir', 'Ends this month'], ['Deepa Rai', '2 B', 9600, 2, '15 Poush'],
-  ['Rohit Shakya', '4 B', 6400, 1, '30 Mangsir'], ['Sagar Dahal', '10 B', 27000, 3, '15 Poush'],
+  ['Manish Basnet', '9 A', 31500, 3, '30 Mangsir', 'Behind'], ['Sagar Dahal', '10 B', 27000, 3, '15 Poush'], ['Hari Neupane', '8 A', 22400, 2, '30 Mangsir', 'Behind'],
+  ['Laxmi Bhandari', '6 B', 18500, 2, '15 Poush'], ['Anisha Gurung', '7 B', 18200, 2, '15 Poush', 'Ends this month'], ['Tenzing Sherpa', '9 B', 16200, 2, '15 Poush'],
+  ['Gita Adhikari', '6 A', 14900, 2, '30 Mangsir'], ['Yubraj Ghimire', '6 A', 14800, 2, '15 Poush'], ['Jeevan Lama', '10 A', 12000, 1, '30 Mangsir', 'Ends this month'],
+  ['Kiran Chaudhary', '8 A', 11500, 1, '30 Mangsir'], ['Deepa Rai', '2 B', 9600, 2, '15 Poush'], ['Rohit Shakya', '4 B', 6400, 1, '30 Mangsir'],
 ]
 
 export function agreements(dev, to) {
   const total = AGREEMENTS.reduce((a, r) => a + r[2], 0)
-  const sum = `<div class="sum"><b>12 active agreements</b><span>· ${money(total + 61100)} still to pay</span></div>`
-  const tb = toolbar({ placeholder: 'Search agreements', filterTo: null })
-  const head = header({ title: 'Agreements', sub: 'Payment plans', back: 'Finance', backTo: to('finance'), action: dev === 'dt' ? A(to('agreement-new'), 'btn pri', `${icon('plus', 18, 2.4)}New agreement`) : A(to('agreement-new'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="New agreement" style="background:var(--tint);color:#fff;border-radius:22px"') })
-  let rows
-  if (dev === 'dt') {
-    rows = table(
-      [{ label: 'Student', w: '2fr' }, { label: 'Class', w: '0.7fr' }, { label: 'Instalments left', w: '1.1fr', r: true }, { label: 'Next due', w: '1fr' }, { label: 'Still to pay', w: '1.1fr', r: true }, { label: '', w: '1.2fr', r: true }],
-      AGREEMENTS.map((r) => ({ to: to('agreement'), cells: [`<span class="nm">${av(r[0])}<span>${r[0]}</span></span>`, `<span class="c2">${r[1]}</span>`, r[3], `<span class="c2">${r[4]}</span>`, `<b>${money(r[2])}</b>`, r[5] ? `<span class="pill info">${r[5]}</span>` : ''] })),
-    )
-  } else {
-    rows = list(AGREEMENTS.map((r, i) => ({ to: to('agreement'), lead: av(r[0]), title: r[0], sub: `Grade ${r[1]} · ${r[3]} left · next ${r[4]}`, amt: money(r[2]), pill: r[5] && dev === 'tb' ? ['info', r[5]] : null, first: i === 0, chev: dev === 'tb' })))
+  const nav = navFor('principal', to, { module: 'finance', place: 'overview', crumbs: [['Today', to('today')], ['Finance', to('finance')], ['Agreements']] })
+  if (dev === 'ph') {
+    const sum = `<div class="sum"><b>12 active agreements</b><span>· ${money(total)} still to pay</span></div>`
+    const tb = toolbar({ placeholder: 'Search agreements', filterTo: EXT })
+    const head = header({ title: 'Agreements', sub: 'Payment plans', back: 'Finance', backTo: to('finance'), action: A(to('agreement-new'), 'fbtn', icon('plus', 22, 2.2), 'aria-label="New agreement" style="background:var(--tint);color:#fff;border-radius:22px"') })
+    const rows = list(AGREEMENTS.map((r, i) => ({ to: to('agreement'), lead: av(r[0]), title: r[0], sub: `Grade ${r[1]} · ${r[3]} left · next ${r[4]}`, amt: money(r[2]), amtCls: r[5] === 'Behind' ? 't-bad' : '', first: i === 0 })))
+    return frame(dev, nav, `${head}${sum}${tb}${rows}<div class="more-btn">All 12 shown</div>`)
   }
-  return frame(dev, navFor('principal', to, { module: 'finance', place: 'overview' }), `${head}${sum}${tb}${rows}<div class="more-btn">8 of 12 · Show 4 more</div>`)
+  const head = listHead({ title: 'Agreements', back: ['Finance', to('finance')], desc: '· payment plans · Sunday 21 Mangsir', actions: `${dev === 'dt' ? act(EXT, 'Export', 'download', 'neu') : ''}${act(to('agreement-new'), 'New agreement', 'plus', 'pri')}` })
+  const band = pulse({
+    head: '<span>Year <b>2083/84</b></span>',
+    sections: [
+      { tone: 'violet', label: 'Active', value: 12, unit: 'agreements', bar: [[10, 'done'], [2, 'red']], barLabel: '10 on track, 2 behind', caption: '10 on track · 2 behind' },
+      { tone: 'teal', label: 'Still to pay', value: money(total), unit: `of ${money(412000)} agreed`, bar: [[412000 - total, 'done'], [total, 'rest']], barLabel: 'Paid and still to pay', caption: `${money(412000 - total)} paid so far` },
+      { tone: 'orange', label: 'To do', flags: [{ tone: 'red', count: 2, label: 'Behind' }, { tone: 'blue', count: 2, label: 'End this month' }] },
+    ],
+  })
+  const tb = pillbar(`${spill('Search by student or guardian')}${psel({ label: 'Status', value: 'Active' })}`, psel({ label: 'Sort', value: 'Still to pay' }))
+  const chips = presets([['Active', 12, true], ['Behind', 2, false], ['Ending this month', 2, false], ['Finished', 31, false]], { showing: 'Showing all 12 active' })
+  const key = lkey(['<span class="pill bad">Behind</span>', 'an instalment is overdue', '<span class="pill info">Ends this month</span>', 'the last instalment is due this month'])
+  const cols = [{ label: 'Student', w: 'minmax(0,1.7fr)' }, { label: 'Instalments left', w: 'minmax(0,1fr)', r: true }, { label: 'Next due', w: 'minmax(0,1fr)' }, { label: 'Still to pay', w: 'minmax(0,1fr)', r: true }, { label: '', w: '130px', r: true, tb: false }]
+  const rows = AGREEMENTS.map((r) => ({ to: to('agreement'), cells: [nm(r[0], `Grade ${r[1]}`), r[3], `<span class="c2">${r[4]}</span>`, `<b class="${r[5] === 'Behind' ? 't-bad' : ''}">${money(r[2])}</b>`, r[5] ? `<span class="pill ${r[5] === 'Behind' ? 'bad' : 'info'}">${r[5]}</span>` : ''] }))
+  return frame(dev, nav, `${head}${band}${tb}${chips}${key}${dtable(dev, cols, [{ label: null, rows }])}`)
 }

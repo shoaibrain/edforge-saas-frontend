@@ -8,53 +8,37 @@
     "h": 812,
     "title": 64,
     "titleVisible": true,
-    "firstRow": 256,
+    "firstRow": 286,
     "aboveFold": true
    },
    {
     "dev": "tb",
     "h": 1180,
-    "title": 54,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 218,
+    "firstRow": 666,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 246,
+    "firstRow": 616,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "students-summary",
-  "title": "2 · Summary opened",
+  "title": "2 · Phone: Summary opened",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 64,
     "titleVisible": true,
-    "firstRow": 503,
-    "aboveFold": true
-   },
-   {
-    "dev": "tb",
-    "h": 1180,
-    "title": 54,
-    "titleVisible": true,
-    "firstRow": 358,
-    "aboveFold": true
-   },
-   {
-    "dev": "dt",
-    "h": 800,
-    "title": 38,
-    "titleVisible": true,
-    "firstRow": 386,
+    "firstRow": 533,
     "aboveFold": true
    }
   ]
@@ -68,53 +52,53 @@
     "h": 812,
     "title": 64,
     "titleVisible": true,
-    "firstRow": 256,
+    "firstRow": 286,
     "aboveFold": true
    },
    {
     "dev": "tb",
     "h": 1180,
-    "title": 54,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 218,
+    "firstRow": 666,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 246,
+    "firstRow": 616,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "students-filtered",
-  "title": "4 · Filtered (Fee overdue)",
+  "title": "4 · Filtered: below 80% attendance",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 64,
     "titleVisible": true,
-    "firstRow": 273,
+    "firstRow": 244,
     "aboveFold": true
    },
    {
     "dev": "tb",
     "h": 1180,
-    "title": 54,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 234,
+    "firstRow": 666,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 262,
+    "firstRow": 616,
     "aboveFold": true
    }
   ]
@@ -134,17 +118,17 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 54,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 234,
+    "firstRow": 592,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 222,
+    "firstRow": 542,
     "aboveFold": true
    }
   ]
@@ -172,9 +156,9 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 72,
+    "title": 118,
     "titleVisible": true,
-    "firstRow": 196,
+    "firstRow": 242,
     "aboveFold": true
    }
   ]
@@ -194,47 +178,31 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 48,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 254,
+    "firstRow": 615,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 246,
+    "firstRow": 652,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "payments-summary",
-  "title": "8 · Summary opened",
+  "title": "8 · Phone: Summary opened",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 58,
     "titleVisible": true,
-    "firstRow": 540,
-    "aboveFold": true
-   },
-   {
-    "dev": "tb",
-    "h": 1180,
-    "title": 48,
-    "titleVisible": true,
-    "firstRow": 486,
-    "aboveFold": true
-   },
-   {
-    "dev": "dt",
-    "h": 800,
-    "title": 38,
-    "titleVisible": true,
-    "firstRow": 479,
+    "firstRow": 562,
     "aboveFold": true
    }
   ]
@@ -254,47 +222,47 @@
    {
     "dev": "tb",
     "h": 1180,
-    "title": 48,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 254,
+    "firstRow": 615,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 246,
+    "firstRow": 652,
     "aboveFold": true
    }
   ]
  },
  {
   "id": "payments-filtered",
-  "title": "10 · Filtered (Cash, Today)",
+  "title": "10 · Filtered: cash in Mangsir",
   "fold": [
    {
     "dev": "ph",
     "h": 812,
     "title": 58,
     "titleVisible": true,
-    "firstRow": 280,
+    "firstRow": 308,
     "aboveFold": true
    },
    {
     "dev": "tb",
     "h": 1180,
-    "title": 48,
+    "title": 49,
     "titleVisible": true,
-    "firstRow": 270,
+    "firstRow": 615,
     "aboveFold": true
    },
    {
     "dev": "dt",
     "h": 800,
-    "title": 38,
+    "title": 79,
     "titleVisible": true,
-    "firstRow": 262,
+    "firstRow": 652,
     "aboveFold": true
    }
   ]
@@ -322,9 +290,39 @@
    {
     "dev": "dt",
     "h": 800,
-    "title": 72,
+    "title": 118,
     "titleVisible": true,
-    "firstRow": 154,
+    "firstRow": 200,
+    "aboveFold": true
+   }
+  ]
+ },
+ {
+  "id": "staff",
+  "title": "12 · Staff",
+  "fold": [
+   {
+    "dev": "ph",
+    "h": 812,
+    "title": 64,
+    "titleVisible": true,
+    "firstRow": 204,
+    "aboveFold": true
+   },
+   {
+    "dev": "tb",
+    "h": 1180,
+    "title": 49,
+    "titleVisible": true,
+    "firstRow": 524,
+    "aboveFold": true
+   },
+   {
+    "dev": "dt",
+    "h": 800,
+    "title": 79,
+    "titleVisible": true,
+    "firstRow": 488,
     "aboveFold": true
    }
   ]

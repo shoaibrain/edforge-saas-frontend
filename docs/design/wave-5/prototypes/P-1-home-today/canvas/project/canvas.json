@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-05T22:29:13Z"
+  "at": "2026-12-06T00:53:13Z"
  },
  "title": "P-1 · Home = Today, widened (wave 5)",
  "launch": {
@@ -185,7 +185,7 @@
    "x": -1480,
    "y": 0,
    "w": 1280,
-   "text": "P-1 · Desktop and tablet Home = the phone’s Today, widened. Same cards per role, same Needs you, one home per figure. Honest attendance headline: “212 of 610 marked” until every class has marked; “94% present” only after.",
+   "text": "P-1 · Desktop and tablet Home = the phone’s Today, widened. Same cards per role, same Needs you, one home per figure. Honest attendance headline: “212 of 598 marked” until every class has marked; “94% present” only after.",
    "size": "m",
    "fill": "teal"
   },
@@ -193,7 +193,7 @@
    "x": 2715,
    "y": 0,
    "w": 520,
-   "text": "1 · Organization admin\n\nAdmin: Attendance (brand), Fees today, Staff sign-ins, Exams; Coming up as a card on phone and tablet, as the list on desktop. Each card’s button opens the place that owns the figure. Sidebar = the dock’s Level-1 places with the same badges.",
+   "text": "1 · Organization admin\n\nAdmin: Attendance (brand), Fees today, Staff sign-ins, Exams; Coming up as a card on phone and tablet, as the list on desktop. Each card’s button opens the place that owns the figure. The desktop sidebar has the dock’s Level 1 places with the same badges, plus Calendar and Settings as they are today.",
    "size": "s",
    "fill": "gray"
   },
@@ -225,7 +225,7 @@
    "x": 2715,
    "y": 5680,
    "w": 520,
-   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 573 of 610 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
+   "text": "5 · Principal, after every class has marked\n\nAt 2:00 every class has marked, so the headline becomes “94% present · 562 of 598 students · all 40 classes marked” and its button lists the absent. Before that moment no percentage is shown anywhere (L-2: production showed “100% present” with 17 of 269 marked).",
    "size": "s",
    "fill": "gray"
   }
@@ -236,7 +236,7 @@
    "namespace": "edforge",
    "artifact": "https://claude.ai/artifact/LaPywZxM1Y1EszMCjVHaUb",
    "version": "1796081238-9236",
-   "copiedAt": "2026-12-05T22:29:13Z"
+   "copiedAt": "2026-12-06T00:53:13Z"
   }
  ]
 }

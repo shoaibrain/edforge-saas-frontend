@@ -51,7 +51,7 @@ function rollcallScreen(dev, { marks = {}, saved = false, large = false } = {}) 
   const bar = saved
     ? ''
     : `<div class="save"><span class="rt">${dev === 'ph' ? `<b>${c.p} present</b>${c.a} absent · ${c.l} late · ${dirty ? 'not saved yet' : 'no changes'}` : `<b>${c.p} present · ${c.a} absent · ${c.l} late</b>${dirty ? 'Not saved yet · kept on this device until you save' : 'Nothing changed yet'}`}</span>${A(to(large ? 'rollcall-large' : 'rollcall-saved'), 'btn pri', `${icon('check', 18, 2.4)}Save attendance`)}</div>`
-  const nav = navFor('teacher', to, { place: 'classes', ...(saved ? { pushed: { backTo: EXT, action: null } } : { task: true }) })
+  const nav = navFor('teacher', to, { place: 'classes', crumbs: [['Today', EXT], ['Classes', EXT], ['Class 7 B', EXT], ['Attendance']], ...(saved ? { pushed: { backTo: EXT, action: null } } : { task: true }) })
   return frame(dev, nav, `${head}${sum}${search}${rollRows(dev, names, marks, saved)}`, bar)
 }
 
@@ -104,12 +104,12 @@ function marksScreen(dev, saved = false) {
     body = colHead + list(rr)
   }
   const bar = saved ? '' : `<div class="save"><span class="rt"><b>${entered} of 15 entered</b>${dev === 'ph' ? '1 mark to fix · not saved yet' : '1 mark to fix · the rest is kept on this device until you save'}</span>${A(to('marks-saved'), 'btn pri', `${icon('check', 18, 2.4)}Save marks`)}</div>`
-  const nav = navFor('teacher', to, { place: 'classes', ...(saved ? { pushed: { backTo: EXT, action: null } } : { task: true }) })
+  const nav = navFor('teacher', to, { place: 'classes', crumbs: [['Today', EXT], ['Classes', EXT], ['Class 8 B', EXT], ['Second-term marks']], ...(saved ? { pushed: { backTo: EXT, action: null } } : { task: true }) })
   return frame(dev, nav, `${head}${sum}${body}`, bar)
 }
 
 const intro = `<h2>P-5 · Roll call and marks</h2>
-The two jobs a teacher does every day, as task screens: the dock hides, a sticky save bar holds the count and the one action, and the page title says which class and day. Desktop keeps the sidebar and shows the same rows; tablet shows the rows in two columns; nothing is a separate design.<br><br>
+The two jobs a teacher does every day, as task screens: the dock hides, a sticky save bar holds the count and the one action, and the page title says which class and day. Desktop keeps the existing shell (top bar, sidebar) and shows the same rows; tablet shows them in two columns. Nothing is a separate design.<br><br>
 <b>Roll call (Class 7 B, Sunday 21 Mangsir):</b> everyone starts present; P / A / L per student (44 px targets); the bar counts as you tap. Search appears only for a class of more than 25. Saving writes once (one write per intent); unsaved changes are kept on the device until you save (Q6). Taken = every student has a mark, which is what moves Today’s “212 of 598 marked” (Q7).<br>
 <b>Marks (Second term Science, Class 8 B):</b> theory out of 75 and practical out of 25, total and grade as you type, “9 of 15 entered” in the header and the bar, and a mark over the full marks is caught in place, not on save.`
 
