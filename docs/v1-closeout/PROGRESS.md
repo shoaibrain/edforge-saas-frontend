@@ -7,4 +7,5 @@ ticket's commit fills it in.
 | Ticket | Issue | Commit | Status |
 | --- | --- | --- | --- |
 | S0-01 | #800 | 54a27f2 | done |
-| S0-02 | #801 | this commit | done |
+| S0-02 | #801 | d07724d | done |
+| S0-03 | #802 | this commit | done |
