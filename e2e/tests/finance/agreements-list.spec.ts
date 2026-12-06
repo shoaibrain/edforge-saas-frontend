@@ -14,6 +14,9 @@ test.describe('Finance agreements list', () => {
     // Dev-mode MF remotes compile on first hit — the earliest finance tests
     // on a fresh server can eat 30s+ of compile time before first paint.
     test.setTimeout(60_000)
+    // Standing is relative to today: the mocked agreements run for the mocked
+    // year (2025-04-14 → 2026-04-13), so today must fall inside it.
+    await page.clock.setFixedTime(new Date('2026-01-15T06:00:00Z'))
     await mockFinanceApi(page)
   })
 

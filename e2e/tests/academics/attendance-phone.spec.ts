@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+import { seedLanguage } from '../../fixtures/network'
 
 const SECTION_ID = 'sec-grade9-math'
 const URL = `/academics/classrooms/${SECTION_ID}?tab=progress&mode=attendance`
@@ -67,8 +68,8 @@ test.describe('Take attendance on a phone', () => {
     await expectTapTargets(page.getByRole('button', { name: 'Save 3 marks' }).first())
   })
 
-  test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem('edforge-language', 'ne'))
+  test('reads in Nepali without sideways scroll @phone', async ({ page, role }) => {
+    await seedLanguage(page, role, 'ne')
     await mockRollCall(page)
     await page.goto(URL)
     const row = page.getByRole('radiogroup', { name: 'Aarav Sharma को हाजिरी' })

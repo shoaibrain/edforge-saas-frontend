@@ -56,6 +56,9 @@ function conflict409(code: string, message: string, payload: Dict = {}) {
 
 type Dict = Record<string, unknown>
 
+/** The Sharma family's id. A UUID, as the backend's: the new-agreement form refuses any other. */
+export const SHARMA_FAMILY_ID = '5f0c9a8e-2b7d-4e1a-9c3f-6d8b2a4e7c10'
+
 // ---------------------------------------------------------------------------
 // Deterministic seed data
 // ---------------------------------------------------------------------------
@@ -336,7 +339,7 @@ export function familyOpenInvoices(overrides: Dict = {}): Dict {
 export function studentFamily(overrides: Dict = {}): Dict {
   return {
     family: {
-      id: 'fam-sharma-1',
+      id: SHARMA_FAMILY_ID,
       schoolId: SCHOOL_ID,
       name: 'Sharma Family',
       primaryContact: { name: 'Ram Sharma', phone: '9841000001' },
@@ -379,6 +382,10 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
     overdue: 45000,
     collectionRate: 64,
     invoicesByStatus: { draft: 2, issued: 5, paid: 4, overdue: 1 },
+    // Required on DashboardSummary (packages/types/src/payment.ts); the bill
+    // page reads draftTotals.count unguarded.
+    pastDuePartiallyPaid: { count: 0, amount: 0 },
+    draftTotals: { count: 2, amount: 10000 },
     paymentsByGateway: { cash: 6, bank_transfer: 2 },
     byFeeType: [
       { feeType: 'tuition', invoiceCount: 8, totalAmount: 400000, collectedAmount: 260000 },
@@ -666,6 +673,23 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
+  )
+
+  // ── Finance: family summary (student account's family card) ───────────────
+  // FamilySummaryResponse (packages/types/src/family.ts): the card reads
+  // totals.balance and members[], which the catch-all's {} lacked.
+  await page.route('**/api/finance/schools/*/families/*/summary**', (route) =>
+    route.fulfill(
+      json({
+        familyId: SHARMA_FAMILY_ID,
+        familyName: 'Sharma Family',
+        members: [
+          { studentId: 'stu-aarav', studentName: 'Aarav Sharma', balance: 5000, totalPaid: 1500, lastPaymentDate: '2026-06-02', openInvoiceCount: 1, openAmountDue: 5000 },
+          { studentId: 'stu-bhavna', studentName: 'Bhavna Poudel', balance: 0, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 0, openAmountDue: 0 },
+        ],
+        totals: { balance: 5000, openAmountDue: 5000 },
+      }),
+    ),
   )
 
   // ── Finance: payments (manual record + list) ───────────────────────────────

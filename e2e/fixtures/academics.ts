@@ -29,12 +29,13 @@ function json(body: unknown) {
 /**
  * Deterministic roster shared across students/sections mocks. `fullName` is the
  * field StudentTable actually renders (accessorKey 'fullName') — include it
- * alongside first/last so both consumers resolve.
+ * alongside first/last so both consumers resolve. The list groups rows by
+ * `currentGradeLevel` (the backend field); `gradeLevel` is kept for older readers.
  */
 export const ACADEMICS_ROSTER = [
-  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', status: 'active', studentNumber: '001' },
-  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', status: 'active', studentNumber: '002' },
-  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', status: 'active', studentNumber: '003' },
+  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '001' },
+  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '002' },
+  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', currentGradeLevel: '10', status: 'active', studentNumber: '003' },
 ]
 
 const SECTION = {
@@ -95,7 +96,13 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
     r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
   )
   await page.route('**/api/schools/*/academic-years/*/grading-periods**', (r) =>
-    r.fulfill(json({ items: [{ id: 'term-1', gradingPeriodId: 'term-1', name: 'Term 1', schoolId: SCHOOL_ID, academicYearId: AY_ID }] })),
+    // The backend shape (GradingPeriodResponseDto): pickTerm reads startDate/endDate/sequence/isCurrent.
+    r.fulfill(json({
+      items: [{
+        id: 'term-1', gradingPeriodId: 'term-1', termId: 'term-1', yearId: AY_ID, academicYearId: AY_ID, schoolId: SCHOOL_ID,
+        name: 'Term 1', periodType: 'term', startDate: '2025-04-14', endDate: '2026-04-13', sequence: 1, isCurrent: true, isActive: true,
+      }],
+    })),
   )
 
   // Overview dashboard + enrollment summary.
@@ -121,11 +128,22 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
     r.fulfill(json({ items: students, hasMore: false, lastEvaluatedKey: undefined, total: students.length })),
   )
   await page.route('**/api/academics/attendance/student-trends**', (r) => r.fulfill(json({ trends: {} })))
+  // The Students page's Families tab count and duplicate check. The catch-all's
+  // {} has no `items`, which the page reads (`families.data?.items.length`).
+  await page.route('**/api/academics/students/duplicate-candidates**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  for (const families of ['**/api/academics/schools/*/families', '**/api/academics/schools/*/families?**']) {
+    await page.route(families, (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
+  }
 
   // Sections (classrooms) — some consumers read `items`, the attendance
   // fixture reads `sections`; provide both to be shape-agnostic.
   await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
   await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students, total: students.length })))
+  // The Classrooms tab's grade-mismatch banner: the catch-all's {} has no
+  // mismatchCount, so the banner rendered and crashed reading `sections`.
+  await page.route('**/api/academics/sections/grade-mismatches**', (r) =>
+    r.fulfill(json({ schoolId: E2E_TENANT.schoolId, academicYearId: E2E_TENANT.academicYearId, mismatchCount: 0, sections: [] })),
+  )
 
   // Courses (curriculum).
   await page.route('**/api/academics/courses?**', (r) =>

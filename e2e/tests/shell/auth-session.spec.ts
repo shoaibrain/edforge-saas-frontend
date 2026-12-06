@@ -42,9 +42,8 @@ test.describe('Shared device (S1-10, H5)', () => {
       sessionStorage.setItem('payment_verified_cs_1', '{}')
     })
 
-    // The e2e tenant may come up in Nepali: match the menu in either language.
-    await page.getByRole('button', { name: /^(Your account|तपाईंको खाता)/ }).click()
-    await page.getByRole('button', { name: /^(Sign out|साइन आउट)$/ }).click()
+    await page.getByRole('button', { name: /^Your account/ }).click()
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await page.waitForURL((url) => url.pathname !== '/home')
 
     const left = await page.evaluate(() => ({

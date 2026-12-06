@@ -7,7 +7,7 @@
 //   - a bank transfer can't pay more than is owed, and never POSTs
 
 import { test, expect } from '../../fixtures/test'
-import { invoice, mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
+import { invoice, mockFinanceApi, SCHOOL_ID, SHARMA_FAMILY_ID } from '../../fixtures/finance'
 
 const familyInvoices = [
   invoice({ id: 'inv-fam-1', invoiceNumber: 'INV-2082-0101', amountDue: 4000, grandTotal: 4000, dueDate: '2026-08-01' }),
@@ -40,11 +40,13 @@ test.describe('Take a payment — brothers and sisters', () => {
     await amount.fill('6500')
     await page.getByRole('button', { name: /^Record NPR/ }).click()
 
-    await expect(page.getByRole('button', { name: 'Print receipt' })).toBeVisible()
+    // One receipt for both children: the done panel names it and offers it.
+    await expect(page.getByRole('heading', { name: 'NPR 6,500 recorded · 1 receipt' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open receipt' })).toBeVisible()
     const write = captured.writes.find((w) => w.url.includes('/payments/manual'))
     expect(write).toBeTruthy()
     const body = write!.body as Record<string, any>
-    expect(body.familyId).toBe('fam-sharma-1')
+    expect(body.familyId).toBe(SHARMA_FAMILY_ID)
     expect(body.applications).toEqual([
       { invoiceId: 'inv-fam-1', amount: 4000 },
       { invoiceId: 'inv-fam-2', amount: 2500 },

@@ -143,12 +143,14 @@ test.describe('Student account page (Accountant)', () => {
     test.use({ timezoneId: 'America/Chicago' })
 
     test("the ledger window ends on the school's date, not the browser's @smoke", async ({ page }) => {
-      // 19:00 UTC: still 12 Nov in Chicago, already 13 Nov in Kathmandu.
-      await page.clock.setFixedTime(new Date('2026-11-12T19:00:00Z'))
+      // 19:00 UTC: still 12 Jan in Chicago, already 13 Jan in Kathmandu. Inside the
+      // mocked year (2025-04-14 → 2026-04-13): the window ends on the year's last
+      // day once the year is over (statement-periods.ts), which would hide the bug.
+      await page.clock.setFixedTime(new Date('2026-01-12T19:00:00Z'))
       const statementRequest = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement'))
       await page.goto('/finance/accounts/stu-aarav')
       const to = new URL((await statementRequest).url()).searchParams.get('to')
-      expect(to).toBe('2026-11-13')
+      expect(to).toBe('2026-01-13')
     })
   })
 })

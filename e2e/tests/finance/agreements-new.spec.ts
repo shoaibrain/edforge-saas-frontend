@@ -31,8 +31,9 @@ async function addChild(page: Page, search: string, fullName: string) {
 
 async function fillWho(page: Page, children: Array<[string, string]>) {
   for (const [search, name] of children) await addChild(page, search, name)
-  // No family on file: the payer is "Someone else".
-  await page.locator('#new-agreement-payer').fill('Ram Sharma')
+  // The children's family (mocked: Sharma Family) brings its contact as the payer.
+  await expect(page.getByRole('radio', { name: 'Ram Sharma · Sharma Family contact' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('#new-agreement-payer')).toHaveValue('Ram Sharma')
 }
 
 async function pickFees(page: Page, ...labels: string[]) {

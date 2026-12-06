@@ -152,8 +152,9 @@ for (const role of E2E_ROLES as E2ERole[]) {
 
       const denied = page.getByRole('heading', { name: 'Access Denied' })
       if (FINANCE_STAFF.has(role)) {
-        // The finance module itself rendered, not merely "no denial yet".
-        await expect(page.getByRole('button', { name: 'All sources', exact: true })).toBeVisible()
+        // The finance module itself rendered, not merely "no denial yet": the
+        // invoices page's own h1 (screen-reader only, present in every state).
+        await expect(page.getByRole('heading', { name: 'Invoices', level: 1 })).toBeAttached()
         await expect(denied).toHaveCount(0)
       } else {
         await expect(denied).toBeVisible()

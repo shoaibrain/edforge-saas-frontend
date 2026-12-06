@@ -34,9 +34,9 @@ test.describe('Bulk archive students', () => {
     await expect(page.getByText('Aarav Sharma')).toBeVisible()
 
     // Select the first two rows (Aarav, Bhavna).
-    const rowChecks = page.getByRole('checkbox', { name: 'Select row' })
-    await rowChecks.nth(0).check()
-    await rowChecks.nth(1).check()
+    // Each row's checkbox is named for its student.
+    await page.getByRole('checkbox', { name: 'Select Aarav Sharma' }).check()
+    await page.getByRole('checkbox', { name: 'Select Bhavna Poudel' }).check()
 
     // Selection toolbar shows the count + Archive action. SelectionContextBar
     // (post-#303) renders the count twice — visible span + sr-only aria-live
@@ -71,9 +71,9 @@ test.describe('Bulk archive students', () => {
     await page.goto('/academics/students')
     await expect(page.getByText('Aarav Sharma')).toBeVisible()
 
-    const rowChecks = page.getByRole('checkbox', { name: 'Select row' })
-    await rowChecks.nth(0).check()
-    await rowChecks.nth(1).check()
+    // Each row's checkbox is named for its student.
+    await page.getByRole('checkbox', { name: 'Select Aarav Sharma' }).check()
+    await page.getByRole('checkbox', { name: 'Select Bhavna Poudel' }).check()
     await page.getByRole('button', { name: 'Archive' }).click()
     await expect(page.getByRole('heading', { name: 'Withdraw 2 students?' })).toBeVisible()
     await page.getByRole('button', { name: 'Withdraw 2' }).click()

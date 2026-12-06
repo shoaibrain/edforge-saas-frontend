@@ -2,8 +2,10 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// Only while the school has it on: the sidebar shows Attendance, approved
-// leave proposes On leave, and Save sends the whole day in one PUT.
+// Only while the school has it on: the page opens on the day list (S2-16),
+// Take attendance opens the register, approved leave proposes On leave, and
+// Save sends the whole day in one PUT. The People sidebar no longer lists
+// Attendance either way (S2-15, P-4 board: Overview, Staff, Leave).
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
@@ -21,7 +23,9 @@ test.describe('People › Attendance, turned on', () => {
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schoolId: 's', date: 'd', entries: [], markedBy: 'u', markedAt: new Date().toISOString(), version: 1 }) })
     })
     await page.goto('/people/attendance')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' }).getByRole('link', { name: 'Attendance', exact: true })).toBeVisible()
+    await expect(page.getByText('No register saved today')).toBeVisible()
+    await page.getByRole('button', { name: 'Take attendance' }).click()
+    await expect(page).toHaveURL(/mode=mark/)
     const register = page.getByRole('list', { name: 'Staff register' })
     await expect(register.getByRole('radiogroup', { name: "Anita Gurung's attendance" }).getByRole('radio', { name: 'On leave' })).toHaveAttribute('aria-checked', 'true')
     await register.getByRole('radiogroup', { name: "Prakash Adhikari's attendance" }).getByRole('radio', { name: 'Absent' }).click()

@@ -1,9 +1,10 @@
 // Bill students (one child) vs active agreements (FB-3.10). Pins:
-//   - 409 AGREEMENT_ACTIVE opens the override dialog BOTH with and WITHOUT
-//     existingInvoiceId (the optional-field regression — the dialog once
-//     required it)
-//   - the override retry body carries overrideAgreement: true (Accountant,
+//   - 409 AGREEMENT_ACTIVE WITHOUT existingInvoiceId opens the override dialog
+//     (the optional-field regression — the dialog once required it), and the
+//     override retry body carries overrideAgreement: true (Accountant,
 //     billing:manage)
+//   - WITH existingInvoiceId the term is already billed: the dialog links the
+//     invoice and offers no override (AgreementActiveDialog, alreadyPriced)
 //   - VicePrincipal (no billing:manage) sees the permission note, never the
 //     override action
 
@@ -12,9 +13,14 @@ import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
 
 async function submitSingleGenerate(page: Page) {
+  // The bill picks this month of the mocked year (2025-04-14 → 2026-04-13); once
+  // that year is over no period is picked and the dock stays blocked.
+  await page.clock.setFixedTime(new Date('2026-01-15T06:00:00Z'))
   await page.goto('/finance/invoices/generate?studentId=stu-aarav&studentName=Aarav%20Sharma')
   await expect(page.getByRole('heading', { level: 1, name: 'Bill students' })).toBeVisible()
-  await page.getByRole('checkbox', { name: 'Bill Tuition Fee' }).check()
+  // The fees due for the period start ticked once the bill has loaded
+  // (useBillPage); checking it by hand raced that and could untick it.
+  await expect(page.getByRole('checkbox', { name: 'Bill Tuition Fee' })).toBeChecked()
   // The dock says why it can't issue until the bill is checked; wait for it to clear.
   await expect(page.locator('#bill-blocked')).toHaveCount(0)
   await page.getByRole('button', { name: /^Issue invoice/ }).click()
@@ -29,13 +35,12 @@ test.describe('Invoice generate — AGREEMENT_ACTIVE override (Accountant)', () 
   })
 
   test('409 opens the override dialog; override retry posts overrideAgreement:true @smoke', async ({ page }) => {
-    const captured = await mockFinanceApi(page, { generateResponse: 'agreement_active' })
+    const captured = await mockFinanceApi(page, { generateResponse: 'agreement_active_no_existing' })
     await submitSingleGenerate(page)
 
     const conflict = page.getByRole('dialog', { name: 'Override active agreement' })
     await expect(conflict).toBeVisible()
-    // Read-time 409 carries existingInvoiceId → deep link renders.
-    await expect(conflict.getByRole('link', { name: 'View existing invoice' })).toBeVisible()
+    await expect(conflict.getByRole('link', { name: 'View existing invoice' })).toHaveCount(0)
 
     await conflict.getByRole('textbox').fill('Agreement ended last month')
     await conflict.getByRole('button', { name: 'Override & generate' }).click()
@@ -54,14 +59,17 @@ test.describe('Invoice generate — AGREEMENT_ACTIVE override (Accountant)', () 
     expect(retry.feeStructureIds).toEqual(first.feeStructureIds)
   })
 
-  test('409 WITHOUT existingInvoiceId still opens the dialog (link hidden, override available)', async ({ page }) => {
-    await mockFinanceApi(page, { generateResponse: 'agreement_active_no_existing' })
+  test('409 WITH existingInvoiceId says the term is already billed and offers no override', async ({ page }) => {
+    const captured = await mockFinanceApi(page, { generateResponse: 'agreement_active' })
     await submitSingleGenerate(page)
 
-    const conflict = page.getByRole('dialog', { name: 'Override active agreement' })
-    await expect(conflict).toBeVisible()
-    await expect(conflict.getByRole('link', { name: 'View existing invoice' })).toHaveCount(0)
-    await expect(conflict.getByRole('button', { name: 'Override & generate' })).toBeVisible()
+    const billed = page.getByRole('dialog', { name: 'This term is already billed' })
+    await expect(billed).toBeVisible()
+    await expect(billed.getByRole('link', { name: 'View existing invoice' })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
+    await expect(billed.getByRole('button', { name: 'Override & generate' })).toHaveCount(0)
+    await expect(billed.getByRole('button', { name: 'Keep agreement' })).toBeVisible()
+    const generates = captured.writes.filter((w) => w.method === 'POST' && new URL(w.url).pathname.endsWith('/invoices'))
+    expect(generates).toHaveLength(1)
   })
 })
 
@@ -73,7 +81,7 @@ test.describe('Invoice generate — override is gated to billing:manage', () => 
   })
 
   test('VicePrincipal sees the permission note and no override action', async ({ page }) => {
-    await mockFinanceApi(page, { generateResponse: 'agreement_active' })
+    await mockFinanceApi(page, { generateResponse: 'agreement_active_no_existing' })
     await submitSingleGenerate(page)
 
     const conflict = page.getByRole('dialog', { name: 'Override active agreement' })

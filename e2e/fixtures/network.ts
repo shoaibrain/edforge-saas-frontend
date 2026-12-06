@@ -29,6 +29,32 @@ export interface CapturedTraffic {
 
 const today = () => new Date().toISOString().split('T')[0]
 
+/**
+ * Answers `GET /users/:id/preferences` with a saved language (the shape of
+ * scale.ts). Writes fall through to the catch-all, which records them.
+ */
+export async function mockLanguagePreference(page: Page, role: E2ERole, language: 'en' | 'ne'): Promise<void> {
+  const user = ROLE_USERS[role]
+  await page.route('**/api/users/*/preferences', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill(json({ tenantId: E2E_TENANT.tenantId, userId: user.id, theme: 'system', language }))
+      : route.fallback(),
+  )
+}
+
+/**
+ * Opens the app in `language`: the saved preference and this device's choice
+ * (localStorage `edforge-language-choice`). Call it before `page.goto`; it is
+ * registered after mockShellApi, so it wins over the default `en`.
+ */
+export async function seedLanguage(page: Page, role: E2ERole, language: 'en' | 'ne'): Promise<void> {
+  await page.addInitScript((lang) => {
+    window.localStorage.setItem('edforge-language-choice', lang)
+    window.localStorage.setItem('edforge-language', lang)
+  }, language)
+  await mockLanguagePreference(page, role, language)
+}
+
 export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedTraffic> {
   const user = ROLE_USERS[role]
   const captured: CapturedTraffic = { writes: [], unmocked: [] }
@@ -146,6 +172,12 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
     ),
   )
 
+  // The person's saved language. useSignInLanguage puts a saved choice ahead of
+  // the workspace defaultLocale (ne-NP above), so without this every seeded
+  // session opened in Nepali and English assertions failed. A spec that wants
+  // Nepali calls seedLanguage(page, role, 'ne').
+  await mockLanguagePreference(page, role, 'en')
+
   await page.route('**/api/schools?**', (route) =>
     route.fulfill(
       json({
@@ -197,6 +229,14 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
   )
 
   // ── Home dashboard (apps/shell/src/services/home.service.ts) ───────────────
+  // The admin home's "Owed" KPI (AdminCommandCenter → useStudentAccountSummary).
+  // The catch-all's {} has no counts, and count(undefined) crashed the page.
+  // mockFinanceApi registers its own, which wins.
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json({ totalAccounts: 20, accountsWithBalance: 7, accountsFullyPaid: 10, totalOutstanding: 210000, totalPaid: 320000, truncated: false }),
+    ),
+  )
   await page.route('**/api/academics/dashboard/overview**', (route) =>
     route.fulfill(
       json({

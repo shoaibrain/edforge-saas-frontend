@@ -72,8 +72,11 @@ test.describe('Settings gating — Teacher', () => {
 test.describe('Moved out of Settings (#711 PR-5) — one-release redirects', () => {
   test('old Settings URLs land on their new homes, keeping the query @smoke', async ({ page }) => {
     for (const [from, to] of [
-      ['/settings/access?account=expired', /\/people\/access\?account=expired/],
-      ['/settings/roles', /\/people\/roles$/],
+      // Access and roles are Settings › Organization rows again (S2-14).
+      ['/settings/access?account=expired', /\/settings\/organization\/access\?account=expired/],
+      ['/settings/roles', /\/settings\/organization\/roles$/],
+      ['/people/access?account=expired', /\/settings\/organization\/access\?account=expired/],
+      ['/people/roles', /\/settings\/organization\/roles$/],
       ['/settings/school/grades', /\/academics\/setup\/grades$/],
       ['/settings/school/rooms', /\/academics\/setup\/rooms$/],
     ] as const) {

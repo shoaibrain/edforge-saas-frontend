@@ -7,15 +7,15 @@ import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/role
 test.describe('Dashboard data', () => {
   test('KPI cards render mocked enrollment data @smoke', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByText('Students enrolled')).toBeVisible()
-    await expect(page.getByText('42', { exact: true }).first()).toBeVisible()
+    // AdminCommandCenter's KPI tile: "Enrolled this year" with the mocked total.
+    await expect(page.getByRole('status', { name: 'Enrolled this year: 42' })).toBeVisible()
   })
 
   test('Dashboard renders without console errors', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/home')
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
-    await expect(page.getByText('Students enrolled')).toBeVisible()
+    await expect(page.getByRole('status', { name: /^Enrolled this year/ })).toBeVisible()
     // External resources (fonts/CDNs) are unreachable in sandboxed E2E
     // environments — only application errors are the gate here.
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))

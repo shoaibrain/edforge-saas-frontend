@@ -6,6 +6,7 @@ import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
 import { EXAM_IDS, MID_MATH, mockExamsApi } from '../../fixtures/exams'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
+import { seedLanguage } from '../../fixtures/network'
 
 const URL = `/academics/exams/${EXAM_IDS.midTerm}?tab=marks&paper=${MID_MATH}&grade=9`
 
@@ -35,8 +36,8 @@ test.describe('Exam mark entry on a phone', () => {
     await expectTapTargets(page.getByRole('textbox', { name: /mark for Bhavna Poudel/i }))
   })
 
-  test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem('edforge-language', 'ne'))
+  test('reads in Nepali without sideways scroll @phone', async ({ page, role }) => {
+    await seedLanguage(page, role, 'ne')
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto(URL)
