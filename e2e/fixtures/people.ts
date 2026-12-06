@@ -63,8 +63,13 @@ export function staff(overrides: Record<string, unknown> = {}): Record<string, u
  * tiles + role/system-access badges all have something to render.
  */
 const DAY = 86_400_000
-/** A day relative to the run (YYYY-MM-DD), so "today" in the mocks is the browser's today. */
-export const dayFrom = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10)
+/**
+ * A day relative to the run (YYYY-MM-DD) in the school's time zone, so "today" in the mocks is the
+ * page's today: the app reads the school's day (useSchoolDate) in the workspace zone the shell mock
+ * serves (network.ts, Asia/Kathmandu, UTC+5:45). A UTC day is yesterday there from 18:15 UTC.
+ */
+const SCHOOL_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu', year: 'numeric', month: '2-digit', day: '2-digit' })
+export const dayFrom = (offset: number) => SCHOOL_DAY.format(new Date(Date.now() + offset * DAY))
 
 /**
  * Deterministic roster for a PABSON school: working teachers, one on sick
