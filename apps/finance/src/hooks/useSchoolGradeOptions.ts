@@ -9,13 +9,13 @@
  *   2. `school.gradeRange` → derive via shared-types getGradeLevelsInRange
  *   3. Full GRADE_LEVEL_OPTIONS catalog (safer than an empty dropdown)
  *
- * NOTE: depends on the identity `/schools/:schoolId` endpoint which
- * apps/finance already calls in fee-structures.tsx — same shape, same
- * cache key namespace.
+ * The grades come from the shell's boot school list when its row names
+ * them; otherwise from the identity `/schools/:schoolId` endpoint (same
+ * shape, same `['school', id]` cache entry as the shell).
  */
 
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
 import { getGradeLevelsInRange, type GradeLevel } from '@aibrains/shared-types'
 
@@ -86,16 +86,45 @@ export interface UseSchoolGradeOptionsArgs {
   includeUnknownOption?: boolean
 }
 
+/**
+ * The school as the shell's school list already holds it (`['schools',
+ * tenantId]`, read on boot), when that row names its grades. The list has
+ * no `gradeRange`, so a school without `enabledGradeLevels` still reads its
+ * own record.
+ */
+export function listedSchool(queryClient: QueryClient, schoolId: string | null): { school: SchoolApiResponse } | undefined {
+  if (!schoolId) return undefined
+  for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: ['schools'] })) {
+    if (!Array.isArray(data)) continue
+    const row = (data as Array<{ id?: string; schoolId?: string; enabledGradeLevels?: unknown } | null>).find((s) => s?.id === schoolId || s?.schoolId === schoolId)
+    const grades = row?.enabledGradeLevels
+    if (Array.isArray(grades) && grades.length > 0) {
+      return { school: { schoolId, enabledGradeLevels: grades.map(String) } }
+    }
+  }
+  return undefined
+}
+
 export function useSchoolGradeOptions(
   schoolId: string | null,
   args: UseSchoolGradeOptionsArgs = {},
 ): UseSchoolGradeOptionsResult {
-  const { data: school, isLoading } = useQuery({
+  const queryClient = useQueryClient()
+  // The grades come from the boot school list when it has them: no second
+  // read of the school. The shared `['school', id]` entry is never seeded
+  // with this partial row (Settings reads the full record from it).
+  const listedGrades = listedSchool(queryClient, schoolId)?.school.enabledGradeLevels?.join(',')
+  const listed = useMemo<SchoolApiResponse | undefined>(
+    () => (listedGrades ? { schoolId: schoolId ?? undefined, enabledGradeLevels: listedGrades.split(',') } : undefined),
+    [listedGrades, schoolId],
+  )
+  const { data: record, isLoading } = useQuery({
     queryKey: ['school', schoolId],
     queryFn: () => apiGet<SchoolApiResponse>(`/schools/${schoolId}`),
-    enabled: !!schoolId,
+    enabled: !!schoolId && !listed,
     staleTime: 10 * 60 * 1000,
   })
+  const school = record ?? listed
 
   const { gradeCodes, source } = useMemo<{
     gradeCodes: string[]

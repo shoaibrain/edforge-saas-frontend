@@ -169,6 +169,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
                 <Link to="/accounts" className="font-semibold text-[rgb(var(--text-primary))] underline">{k('who.seeAll')}</Link>
               </p>
             )}
+            {many && !!p.manySide.draftStudents && <p role="note" className="rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">{k('notice.draftsMany', { count: p.manySide.draftStudents, label: firstLabel })}</p>}
             {existingDraft && <DraftNotice text={k('notice.draftOne', { label: firstLabel, invoice: existingDraft.invoiceNumber, amount: money(existingDraft.grandTotal) })} invoice={existingDraft} />}
             {p.repeats.map((r) => (
               <RepeatedFeeNotice key={r.feeStructureId + r.keep.id} schoolId={schoolId} repeat={r} verdicts={verdicts} who={p.one?.name ?? ''} canCancel={approver} money={money} />

@@ -1,8 +1,9 @@
 /**
- * One fee at a glance: its price per bill and per year, who pays it, its
- * price history, and what can be done with it: edit, retire, or bring a
- * retired fee back. Delete waits for a per-fee usage total from the server:
- * without it the page can't tell a fee that never billed (S4-07).
+ * One fee at a glance: its price per bill and per year, who pays it, what it
+ * billed this year and the agreements that bill its type instead (the
+ * server's usage summary), its price history, and what can be done with it:
+ * edit, retire (it billed), delete (the server says it never did), or bring a
+ * retired fee back. Without the summary it shows no billed figure and offers Retire.
  */
 import { useTranslation } from '@edforge/i18n'
 import { Button, QuickLookPanel } from '@edforge/ui'
@@ -28,6 +29,7 @@ export function FeeQuickLook({ row, schoolId, grades, calendar, lang, money, gra
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const fee = row.fee
   const versions = priceHistory(useFeeStructureVersions(schoolId, fee.id).data ?? row.versions)
+  const u = row.usage
   const recurring = fee.frequency === 'monthly' || fee.frequency === 'quarterly'
   const taxed = fee.taxType && fee.taxType !== 'none' && Number(fee.taxRate) > 0
   const notes = [
@@ -37,7 +39,8 @@ export function FeeQuickLook({ row, schoolId, grades, calendar, lang, money, gra
     taxed && k('quick.noteTax'),
     row.standing === 'retired' && k('quick.noteRetired'),
   ].filter(Boolean) as string[]
-  const end: FeeAction = row.standing === 'retired' ? 'restore' : 'retire'
+  // Delete only for a fee the server says never billed (no invoice, no draft); any doubt, Retire.
+  const end: FeeAction = row.standing === 'retired' ? 'restore' : u && u.invoices === 0 && u.billed === 0 && u.drafts === 0 && (row.standing === 'never_billed' || row.standing === 'test') ? 'delete' : 'retire'
   return (
     <QuickLookPanel
       label={k('quick.label')}
@@ -72,6 +75,20 @@ export function FeeQuickLook({ row, schoolId, grades, calendar, lang, money, gra
         {fee.autoApplyOnEnrollment && <Line a={k('tags.onEnrolment')} b="" />}
         {fee.proRateOnMidTermEntry && <Line a={k('quick.proRate')} b="" />}
       </Block>
+      {u && (
+        <Block title={k('quick.thisYear')}>
+        {u.billed > 0 ? (
+          <>
+            <Line a={k('quick.billedTo', { count: u.students })} b={money(u.billed)} />
+            <Line a={k('quick.paid')} b={`${Math.round((u.paid / u.billed) * 100)}% · ${k('quick.estimate')}`} />
+          </>
+        ) : u.drafts === 0 ? (
+          <Line a={k('table.neverBilled')} b="" />
+        ) : null}
+        {u.drafts > 0 && <Line a={k('quick.drafts', { count: u.drafts })} b={money(u.draftTotal)} />}
+        {u.agreements !== undefined && <Line a={k('quick.agreements')} b={u.agreements > 0 ? k('quick.agreementsCount', { count: u.agreements }) : k('quick.none')} />}
+      </Block>
+      )}
       <Block title={k('quick.history')}>
         <ol className="flex flex-col gap-1.5 text-sm">
           {versions.map((v, i) => (

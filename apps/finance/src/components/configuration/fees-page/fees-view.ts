@@ -1,10 +1,11 @@
 /**
  * Fee structures, as one view: the year's catalog (versions folded into the
- * fee, copies into one row), what a year at school costs in each grade, how
- * many fees are in use by type, the tidy-up flags, and the rows the URL asks for, grouped
+ * fee, copies into one row), what a year at school costs in each grade, what
+ * the fees billed, the tidy-up flags, and the rows the URL asks for, grouped
  * by type. Every count is taken from the rows, so the chips add up.
  */
 import { appliesToGrade, costByGrade, feeGroupOf, gradesWithoutTuition, type CatalogEntry, type CatalogGroup, type FEE_CHIPS, type FEE_FLAGS, type FeesSearch, type GradeCost } from '../../../lib/finance'
+import { roundMoney } from '../../../utils/amount'
 
 export type FeeChip = (typeof FEE_CHIPS)[number]
 export type FeeFlag = (typeof FEE_FLAGS)[number]
@@ -23,6 +24,7 @@ export const GROUP_ORDER: readonly CatalogGroup[] = ['tuition', 'admission', 'ex
 const chipHolds: Record<FeeChip, (e: CatalogEntry) => boolean> = {
   in_use: (e) => e.standing === 'in_use',
   on_enrolment: (e) => e.fee.isActive && !!e.fee.autoApplyOnEnrollment && e.standing !== 'test',
+  never_billed: (e) => e.standing === 'never_billed',
   retired: (e) => e.standing === 'retired',
   all: () => true,
 }
@@ -30,6 +32,7 @@ const chipHolds: Record<FeeChip, (e: CatalogEntry) => boolean> = {
 export interface FeesGroup {
   group: CatalogGroup
   rows: CatalogEntry[]
+  billed: number
 }
 
 export interface FeesView {
@@ -43,7 +46,11 @@ export interface FeesView {
     /** Lowest and highest year at school among grades that have tuition. */
     low: number
     high: number
-    byGroup: { group: CatalogGroup; count: number }[]
+    billed: number
+    paid: number
+    /** False when the server's usage summary is not in: billed and paid are then not figures. */
+    known: boolean
+    byGroup: { group: CatalogGroup; billed: number }[]
     inUse: number
     changed: number
     onEnrolment: number
@@ -65,6 +72,7 @@ export function buildFeesView(input: { entries: readonly CatalogEntry[]; grades:
     copies: (e) => e.copies > 1,
     no_tuition: (e) => e.fee.isActive && e.standing !== 'test' && e.fee.feeType === 'tuition',
     test: (e) => e.standing === 'test',
+    never_billed: chipHolds.never_billed,
   }
 
   const scoped = all.filter((e) => (!search.type || feeGroupOf(e.fee) === search.type) && (!search.grade || appliesToGrade(e.fee, search.grade)))
@@ -75,12 +83,13 @@ export function buildFeesView(input: { entries: readonly CatalogEntry[]; grades:
 
   const groups = GROUP_ORDER.map((group) => {
     const list = rows.filter((e) => feeGroupOf(e.fee) === group)
-    return { group, rows: list }
+    return { group, rows: list, billed: roundMoney(list.reduce((n, e) => n + (e.usage?.billed ?? 0), 0)) }
   }).filter((g) => g.rows.length > 0)
 
   const cost = costByGrade(live.map((e) => e.fee), grades)
   const withTuition = cost.filter((c) => c.tuition > 0).map((c) => c.total)
-  const byGroup = GROUP_ORDER.map((group) => ({ group, count: all.filter((e) => chipHolds.in_use(e) && feeGroupOf(e.fee) === group).length }))
+  const counted = all.filter((e) => e.standing !== 'test')
+  const byGroup = GROUP_ORDER.map((group) => ({ group, billed: roundMoney(counted.filter((e) => feeGroupOf(e.fee) === group).reduce((n, e) => n + (e.usage?.billed ?? 0), 0)) }))
 
   return {
     rows,
@@ -97,6 +106,9 @@ export function buildFeesView(input: { entries: readonly CatalogEntry[]; grades:
       cost,
       low: withTuition.length ? Math.min(...withTuition) : 0,
       high: withTuition.length ? Math.max(...withTuition) : 0,
+      billed: roundMoney(byGroup.reduce((n, g) => n + g.billed, 0)),
+      paid: roundMoney(counted.reduce((n, e) => n + (e.usage?.paid ?? 0), 0)),
+      known: all.length === 0 || all.some((e) => e.usage !== null),
       byGroup,
       inUse: all.filter(chipHolds.in_use).length,
       changed: live.filter((e) => e.versions.length > 1).length,

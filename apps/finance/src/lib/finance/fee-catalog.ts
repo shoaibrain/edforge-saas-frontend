@@ -94,8 +94,43 @@ export function sheetCell(fee: FeeStructure, grade: string, per: SheetPer): { am
   return { amount: roundMoney(yearly / PARTS[per]), whole: false }
 }
 
-/** Active fees are in use; what each fee billed needs a per-fee total from the server (S4-07). */
-export type FeeStanding = 'in_use' | 'retired' | 'test'
+/** One fee family's year, as `GET …/fee-structures/usage` sends it (`feeStructureUsageItemSchema`). */
+export interface FeeUsageItem {
+  familyId: string
+  feeStructureIds: readonly string[]
+  invoices: number
+  students: number
+  billed: number
+  paid: number
+  drafts: number
+  draftTotal: number
+  /** Active agreements today covering the fee's type; absent when agreements could not be read. */
+  agreements?: number
+  neverBilled: boolean
+}
+
+export interface FeeUsage {
+  billed: number
+  /** Each invoice's paid amount spread over its lines by the server: an estimate per fee. */
+  paid: number
+  invoices: number
+  students: number
+  drafts: number
+  draftTotal: number
+  /** Agreements in force that bill this fee's type instead; undefined when the server could not say. */
+  agreements?: number
+}
+
+const emptyUsage = (): FeeUsage => ({ billed: 0, paid: 0, invoices: 0, students: 0, drafts: 0, draftTotal: 0 })
+
+/** The server's usage items, reachable from every fee structure id each one covers (versions, copies, a replaced fee). */
+export function usageById(items: readonly FeeUsageItem[]): Map<string, FeeUsageItem> {
+  const out = new Map<string, FeeUsageItem>()
+  for (const item of items) for (const id of [item.familyId, ...(item.feeStructureIds ?? [])]) if (id) out.set(id, item)
+  return out
+}
+
+export type FeeStanding = 'in_use' | 'never_billed' | 'retired' | 'test'
 
 export interface CatalogEntry {
   key: string
@@ -106,15 +141,18 @@ export interface CatalogEntry {
   copies: number
   versions: FeeStructure[]
   standing: FeeStanding
+  /** What it billed this year; null when the server's usage is not in, so nothing is said about it. */
+  usage: FeeUsage | null
 }
 
 /**
  * One row per distinct fee of a year. Versions of a fee fold into their active
  * version (an earlier price is history, not a row); copies fold by
  * `catalogKey`. A fee with no active version is retired; a test-looking name
- * is a test record.
+ * is a test record whatever it billed. `usage` is the server's (usageById);
+ * without it a fee is never called never billed.
  */
-export function catalogEntries(fees: readonly FeeStructure[]): CatalogEntry[] {
+export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap<string, FeeUsageItem> | null): CatalogEntry[] {
   const families = new Map<string, FeeStructure[]>()
   for (const f of fees) {
     const root = familyOf(f)
@@ -133,9 +171,23 @@ export function catalogEntries(fees: readonly FeeStructure[]): CatalogEntry[] {
     } else byKey.set(key, { fee: head, members: [...members], roots: new Set([root]) })
   }
   return [...byKey.entries()].map(([key, e]) => {
+    // Each server family once, however many of its ids (and copies) this row holds.
+    const items = usage ? [...new Set(e.members.map((m) => usage.get(m.id) ?? usage.get(familyOf(m))).filter((x): x is FeeUsageItem => !!x))] : []
+    const unknownAgreements = items.length === 0 || items.some((x) => x.agreements === undefined)
+    const u: FeeUsage | null = usage && items.length > 0
+      ? {
+          ...items.reduce<FeeUsage>(
+            (n, x) => ({ billed: n.billed + x.billed, paid: n.paid + x.paid, invoices: n.invoices + x.invoices, students: n.students + x.students, drafts: n.drafts + x.drafts, draftTotal: n.draftTotal + x.draftTotal }),
+            emptyUsage(),
+          ),
+          agreements: unknownAgreements ? undefined : items.reduce((n, x) => n + (x.agreements ?? 0), 0),
+        }
+      : null
     const versions = e.members.filter((m) => familyOf(m) === familyOf(e.fee)).sort((a, b) => (b.version ?? 1) - (a.version ?? 1))
-    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : 'in_use'
-    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing }
+    // A fee the server does not list is never called never billed: only its `neverBilled` says so.
+    const neverBilled = !!u && items.length > 0 && items.every((x) => x.neverBilled)
+    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : neverBilled ? 'never_billed' : 'in_use'
+    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing, usage: u && { ...u, billed: roundMoney(u.billed), paid: roundMoney(u.paid), draftTotal: roundMoney(u.draftTotal) } }
   })
 }
 

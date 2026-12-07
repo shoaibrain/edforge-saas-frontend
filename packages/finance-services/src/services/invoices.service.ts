@@ -17,6 +17,7 @@ import type {
   StudentLedgerEntry,
   InvoiceProvenance,
   AccountStatement,
+  InvoiceStatus,
 } from '@edforge/types'
 import type {
   FinanceListQueryParams,
@@ -412,7 +413,8 @@ export interface BulkPreviewResponse {
     status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total' | 'unavailable'
     /** With status `unavailable`: why the server could not check this student. Not in `totals`. */
     error?: string
-    duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
+    /** The invoice that already bills the student; `status` is that invoice's (a draft or issued and later). */
+    duplicateInvoice?: { invoiceId: string; invoiceNumber: string; status?: InvoiceStatus }
     lines?: InvoicePreviewLine[]
     total?: number
     /** With `detail=lines`: what the one-student preview would say, e.g. ALREADY_PRICED_BY_AGREEMENT. */
@@ -427,9 +429,10 @@ export interface BulkPreviewResponse {
   /**
    * Who is already billed for the period, and on which invoice
    * (shoaibrain/edforge#537); `duplicateCount` is its length. Absent from an
-   * older backend.
+   * older backend. `status` is that invoice's status, so a draft can be told
+   * from an issued invoice; absent from a backend before it.
    */
-  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string }>
+  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string; status?: InvoiceStatus }>
   /**
    * shoaibrain/edforge#477 — how many students no requested fee structure
    * applies to, because their grade is excluded from every one of them.

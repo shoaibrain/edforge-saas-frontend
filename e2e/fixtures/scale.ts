@@ -211,9 +211,10 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   await page.route(api('/users/*/display-name'), get((r) => r.fulfill(json({ displayName: user.displayName }))))
 
   // ── School, year, configuration ────────────────────────────────────────────
-  await page.route(api(`/schools/${SCHOOL_ID}`), get((r) =>
-    r.fulfill(json({ schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')) })),
-  ))
+  const school = { schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')) }
+  // The boot school list carries the same grades as the school's record (finance reads its grades from the list).
+  await page.route(api('/schools'), get((r) => r.fulfill(json({ items: [{ ...school, schoolCode: 'E2E-01', schoolType: 'secondary' }], hasMore: false }))))
+  await page.route(api(`/schools/${SCHOOL_ID}`), get((r) => r.fulfill(json(school))))
   await page.route(api('/schools/*/academic-years/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))
@@ -442,6 +443,29 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   ))
   await page.route(api('/finance/schools/*/agreements'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   await page.route(api('/finance/schools/*/fee-structures'), get((r) => r.fulfill(json({ items: FEE_STRUCTURES, hasMore: false }))))
+  // What each fee billed this year, in one read (#871), summed from the parity invoices.
+  await page.route(api('/finance/schools/*/fee-structures/usage'), get((r) => {
+    const items = FEE_STRUCTURES.map((f) => {
+      // The parity invoices are all issued or later (no drafts, none cancelled).
+      const issued = PARITY_INVOICES.filter((i) => i.lineItems.some((l) => l.feeStructureId === f.id))
+      const billed = issued.reduce((n, i) => n + i.lineItems.filter((l) => l.feeStructureId === f.id).reduce((m, l) => m + l.total, 0), 0)
+      return {
+        familyId: f.id,
+        feeStructureIds: [f.id],
+        currentFeeStructureId: f.id,
+        invoices: issued.length,
+        students: new Set(issued.map((i) => i.studentId)).size,
+        billed,
+        paid: issued.reduce((n, i) => n + i.amountPaid, 0),
+        drafts: 0,
+        draftTotal: 0,
+        draftsAtOldVersion: 0,
+        agreements: 0,
+        neverBilled: issued.length === 0,
+      }
+    })
+    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYear: AY_NAME, items, truncated: false }))
+  }))
   await page.route(api('/finance/schools/*/discount-rules'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
   // ── People ─────────────────────────────────────────────────────────────────

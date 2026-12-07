@@ -135,12 +135,14 @@ export {
 export {
   getFeeStructures,
   getFeeStructureVersions,
+  getFeeStructureUsage,
   getFeeStructure,
   createFeeStructure,
   updateFeeStructure,
   deleteFeeStructure,
   feeStructuresService,
 } from './services/fee-structures.service'
+export type { FeeStructureUsage, FeeStructureUsageItem } from './services/fee-structures.service'
 
 export {
   searchStudents,
@@ -176,6 +178,7 @@ export {
   useFeeStructures,
   useFeeStructuresInfinite,
   useFeeStructureVersions,
+  useFeeStructureUsage,
   useCreateFeeStructure,
   useUpdateFeeStructure,
   useDeleteFeeStructure,
