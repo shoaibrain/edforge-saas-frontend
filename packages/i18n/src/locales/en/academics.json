@@ -1550,7 +1550,8 @@
         "building": "Building results…",
         "published": "Published {{date}}",
         "more_one": "and {{count}} more",
-        "more_other": "and {{count}} more"
+        "more_other": "and {{count}} more",
+        "ended": "Ended {{date}}"
       }
     },
     "phone": {
@@ -2378,7 +2379,8 @@
       "key": {
         "late": "Late",
         "lateText": "last exam day and marks still open",
-        "datesBs": "Dates in BS, AD beneath"
+        "datesBs": "Dates in BS, AD beneath",
+        "lateSample": "ends today or has ended"
       },
       "table": {
         "exam": "Exam",
@@ -2492,7 +2494,8 @@
         "happened": "What happened",
         "created": "Created",
         "changed": "Last changed",
-        "someone": "a staff member"
+        "someone": "a staff member",
+        "ended": "ended {{date}}"
       }
     },
     "form": {

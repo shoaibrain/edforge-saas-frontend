@@ -4,11 +4,12 @@
  * and the exam pipeline; without exams:view the exam items are absent.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { bucketsApi, examReads, examsApi, userAs, BUCKET_EXAMS_UNCOUNTED } from '../exams/__tests__/exams-fixtures'
+import { bucketsApi, day, exam, examReads, examsApi, userAs, BUCKET_EXAMS_UNCOUNTED } from '../exams/__tests__/exams-fixtures'
+import { formatSchoolDate } from '@edforge/date-utils'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({}) }))
@@ -52,6 +53,21 @@ describe('Overview today (wave 4)', () => {
     renderAs()
     expect(await screen.findByText('1 of 3 students marked so far today.')).toBeInTheDocument()
     expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '1/3')
+  })
+
+  it('says "Ended <date>" for an exam whose last day has passed, never "Ends today" (#976 QA P1-7)', async () => {
+    const ended = day(-120)
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'old', examName: 'First Terminal', status: 'in_progress', startDate: day(-125), endDate: ended })], hasMore: false } : overviewApi(url))))
+    renderAs()
+    const column = await screen.findByRole('region', { name: 'In progress' })
+    expect(await within(column).findByText(`Ended ${formatSchoolDate(ended, 'monthDay', { calendar: 'gregorian', language: 'en' })}`)).toBeInTheDocument()
+    expect(within(column).queryByText('Ends today')).not.toBeInTheDocument()
+  })
+
+  it('says "Ends today" on the last day itself', async () => {
+    renderAs()
+    const column = await screen.findByRole('region', { name: 'In progress' })
+    expect(await within(column).findByText('Ends today')).toBeInTheDocument()
   })
 
   it('leaves exam items out for a role without exams:view', async () => {
