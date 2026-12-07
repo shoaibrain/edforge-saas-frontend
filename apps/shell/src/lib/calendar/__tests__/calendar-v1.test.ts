@@ -165,6 +165,16 @@ describe('v1 adapter', () => {
     ])
   })
 
+  it('names a closed run by its day name, else its reason (#873)', () => {
+    const days = ledgerDays(ASHADH, { '2026-06-29': 'holiday', '2026-06-30': 'holiday' }).map((d) => (d.date === '2026-06-29' ? { ...d, name: 'Guru Purnima' } : d))
+    const chunk = ledgerChunk({ days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 23 })
+    expect(chunk.days!['2026-06-29']).toEqual({ instructional: false, reason: 'holiday', name: 'Guru Purnima' })
+    expect(closureRuns(chunk.days!, new Set(), words).map((r) => [r.title, r.start, r.end])).toEqual([
+      ['Guru Purnima', '2026-06-29', undefined],
+      ['Holiday', '2026-06-30', undefined],
+    ])
+  })
+
   it('names a closed run by the block that covers it and sorts blocks into layers', () => {
     const blocks = [
       { blockId: 'b1', blockName: 'Summer vacation', blockDescriptor: 'school_vacation', startDate: '2026-07-14', endDate: '2026-07-20', childEventType: 'break' },
@@ -210,21 +220,32 @@ describe('v1 adapter', () => {
     expect(chunk.events.some((e) => e.title === 'Third term')).toBe(false)
   })
 
-  it('asks for one read per layer per range, and the ledger only for closures', async () => {
+  it('reads the ledger with its blocks for closures, and blocks alone without them (#873)', async () => {
     const source = createV1Source(words, 'en')
     const all = source.reads(SCHOOL, ASHADH, ['events', 'closures', 'terms', 'staff'])
-    expect(all.map((r) => r.key[2])).toEqual(['ledger', 'blocks', 'terms'])
+    expect(all.map((r) => r.key[2])).toEqual(['ledger', 'terms'])
     expect(all.every((r) => r.key.includes(SCHOOL))).toBe(true)
     expect(all[0].key).toContain(`${SCHOOL}|2026-06-15..2026-07-16`)
     expect(source.reads(SCHOOL, ASHADH, ['events']).map((r) => r.key[2])).toEqual(['blocks'])
     expect(source.reads(SCHOOL, ASHADH, [])).toEqual([])
 
+    const block = { blockId: 'b1', blockName: 'Staff training', blockDescriptor: 'other', startDate: '2026-06-24', endDate: '2026-06-24', childEventType: 'teacher_only' }
+    apiGet.mockClear()
+    apiGet.mockResolvedValueOnce({ days: [], schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 0, blocks: [block] })
+    const chunk = await all[0].fetch()
+    expect(apiGet).toHaveBeenCalledTimes(1)
+    expect(apiGet).toHaveBeenLastCalledWith('/academics/attendance/school-calendar', { schoolId: SCHOOL, from: ASHADH.start, to: ASHADH.end, include: 'blocks' }, { signal: undefined })
+    expect(chunk.events?.map((e) => [e.title, e.layer])).toEqual([['Staff training', 'staff']])
+
+    // An older server answers without blocks: they are read on their own.
     apiGet.mockResolvedValueOnce({ days: [], schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 0 })
-    await all[0].fetch()
-    expect(apiGet).toHaveBeenLastCalledWith('/academics/attendance/school-calendar', { schoolId: SCHOOL, from: ASHADH.start, to: ASHADH.end }, { signal: undefined })
+    apiGet.mockResolvedValueOnce({ items: [block], hasMore: false })
+    const older = await all[0].fetch()
+    expect(apiGet).toHaveBeenLastCalledWith('/calendar-blocks', expect.objectContaining({ schoolId: SCHOOL, from: ASHADH.start, to: ASHADH.end }), { signal: undefined })
+    expect(older.events).toHaveLength(1)
 
     apiGet.mockRejectedValueOnce({ response: { status: 404, data: { errorCode: 'NO_CURRENT_AY' } } })
-    await expect(all[2].fetch()).resolves.toEqual({ terms: [], events: [] })
+    await expect(all[1].fetch()).resolves.toEqual({ terms: [], events: [] })
   })
 
   it('gives the year ledger alone under the same key Year reads it with (one ledger read per year)', () => {

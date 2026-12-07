@@ -15,6 +15,8 @@ export type NonInstructionalReason = 'holiday' | 'vacation' | 'weekend' | 'break
 export interface DayStatus {
   instructional: boolean
   reason?: NonInstructionalReason
+  /** The holiday, closure or event named on the day's calendar row. */
+  name?: string
 }
 
 /** A term with its dates, for the toolbar's "Term 3". */
@@ -84,8 +86,9 @@ function overlaps(e: CalendarEvent, range: IsoRange) {
 }
 
 /**
- * Closed days the ledger knows that no named closure covers, as one event per
- * run of days with the same reason ("Holiday", "Vacation").
+ * Closed days the ledger knows that no closure block covers, as one event per
+ * run of days with the same reason and name: the day's name ("Bibah
+ * Panchami"), else its reason ("Holiday", "Vacation").
  */
 export function closureRuns(
   days: Readonly<Record<string, DayStatus>>,
@@ -95,18 +98,20 @@ export function closureRuns(
   const runs: LayeredEvent[] = []
   let open: LayeredEvent | null = null
   let openReason: NonInstructionalReason | undefined
+  let openName: string | undefined
   for (const day of Object.keys(days).sort()) {
     const status = days[day]
     const closed = !status.instructional && !!status.reason && CLOSED_REASONS.includes(status.reason) && !covered.has(day)
-    if (closed && open && openReason === status.reason && addIsoDays(endOf(open), 1) === day) {
+    if (closed && open && openReason === status.reason && openName === status.name && addIsoDays(endOf(open), 1) === day) {
       open.end = day
       continue
     }
     if (open) runs.push(open)
     open = closed
-      ? { id: `closed:${day}`, layer: 'closures', role: 'closure', title: words.closed(status.reason!), start: day, end: day }
+      ? { id: `closed:${day}`, layer: 'closures', role: 'closure', title: status.name || words.closed(status.reason!), start: day, end: day }
       : null
     openReason = closed ? status.reason : undefined
+    openName = closed ? status.name : undefined
   }
   if (open) runs.push(open)
   return runs.map((e) => (e.end === e.start ? { ...e, end: undefined } : e))

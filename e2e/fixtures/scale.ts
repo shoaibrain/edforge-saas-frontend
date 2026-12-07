@@ -356,7 +356,9 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       const d = new Date(t)
       days.push(d.getUTCDay() === 6 ? { date: d.toISOString().slice(0, 10), isInstructionalDay: false, reason: 'weekend' } : { date: d.toISOString().slice(0, 10), isInstructionalDay: true })
     }
-    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days }))
+    // With include=blocks the range's calendar blocks come along (none seeded, as /calendar-blocks below).
+    const blocks = params.get('include') === 'blocks' ? { blocks: [] } : {}
+    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days, ...blocks }))
   }))
   await page.route(api('/academics/attendance/policy'), get((r) =>
     r.fulfill(json({ schoolId: SCHOOL_ID, effectiveMode: 'daily_presence', modeSource: 'archetype', countingPolicy: { attendingCategories: ['present', 'late'] } })),
