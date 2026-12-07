@@ -60,6 +60,7 @@ export { searchHref, isModifiedClick } from './row-href'
 export {
   LIST_PAGE_SIZES,
   LIST_DEFAULT_PAGE_SIZE,
+  TABLET_HIDDEN,
   visibleFields,
   fieldColumns,
   cardSlots,

@@ -17,6 +17,7 @@ export function useKitText() {
       summary: t('pageKit.summary', { defaultValue: 'Summary' }),
       toFix: t('pageKit.toFix', { defaultValue: 'To fix' }),
       toFixNone: t('pageKit.toFixNone', { defaultValue: 'Nothing to fix' }),
+      more: t('pageKit.more', { defaultValue: 'More' }),
     }),
     [t, lang],
   )

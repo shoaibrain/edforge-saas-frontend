@@ -16,9 +16,17 @@ import type { DataTableColumnMeta } from './types'
 /**
  * Which layouts show a field as a column. 1: always, also while Quick look
  * narrows the table. 2: dropped while Quick look is open. 3: dropped on
- * tablet too. The phone shows card slots only.
+ * tablet too (the boards' `tb: false`). The phone shows card slots only.
  */
 export type FieldPriority = 1 | 2 | 3
+
+/**
+ * Hides a table cell from 768 to 1023 px (S7-03): a hand-drawn table puts it
+ * on the `<th>` and `<td>` of each column the board marks `tb: false`, the
+ * columns a priority-3 field would be. CSS, so the one desktop table narrows
+ * on a tablet without a second render.
+ */
+export const TABLET_HIDDEN = 'md:max-lg:hidden'
 
 /** The `MobileCardRow` slot a field fills on the phone; `none` keeps it to the wide table. */
 export type CardSlot = 'title' | 'meta' | 'trailing' | 'none'
@@ -96,14 +104,21 @@ const ALIGN: Record<NonNullable<FieldColumn<unknown>['align']>, DataTableColumnM
   end: 'right',
 }
 
-/** `DataTable` columns for a layout. A field with a `sortKey` sorts; the head shows the arrow. */
+/**
+ * `DataTable` columns for a layout. A field with a `sortKey` sorts; the head
+ * shows the arrow. On `desktop` a priority-3 column also carries
+ * `TABLET_HIDDEN`, so a page that renders the desktop columns at every width
+ * from 768 px still drops it on a tablet.
+ */
 export function fieldColumns<Row>(fields: readonly FieldSpec<Row>[], opts: { layout: Exclude<ListLayout, 'phone'>; quickLook?: boolean }): ColumnDef<Row, unknown>[] {
   return visibleFields(fields, opts).map((field) => {
     const sortValue = field.column?.sortValue ?? field.text
     const sortable = !!field.column?.sortKey && !!sortValue
+    const tabletHidden = opts.layout === 'desktop' && field.priority === 3
+    const className = [field.column?.className, tabletHidden ? TABLET_HIDDEN : undefined].filter(Boolean).join(' ') || undefined
     const meta: DataTableColumnMeta = {
       align: ALIGN[field.column?.align ?? 'start'],
-      className: field.column?.className,
+      className,
     }
     return {
       id: field.id,

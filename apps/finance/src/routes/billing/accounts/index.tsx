@@ -18,7 +18,7 @@ import { useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
+import { Button, InlineAlert, PageActions, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { owedSummary, useAcademicYears, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
@@ -144,13 +144,23 @@ function DesktopStudentAccounts() {
         short={short}
         loading={!settingsReady}
         actions={
-          <span className="flex gap-2">
-            <button type="button" onClick={exportRows} disabled={!ready || list.hasMore} className={buttonVariants({ variant: 'outline' })}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {k('export')}
-            </button>
-            <Link to="/payments/record" className={buttonVariants()}>{k('pay')}</Link>
-          </span>
+          <PageActions
+            secondary={[
+              {
+                label: k('export'),
+                icon: <Download className="h-4 w-4" aria-hidden="true" />,
+                onSelect: exportRows,
+                disabled: !ready || list.hasMore,
+                node: (
+                  <button type="button" onClick={exportRows} disabled={!ready || list.hasMore} className={buttonVariants({ variant: 'outline' })}>
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    {k('export')}
+                  </button>
+                ),
+              },
+            ]}
+            primary={<Link to="/payments/record" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link>}
+          />
         }
       />
 

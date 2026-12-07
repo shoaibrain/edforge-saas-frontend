@@ -8,7 +8,7 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { cn } from '@edforge/ui'
+import { TABLET_HIDDEN, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { PersonRow } from '../../lib/people'
 import { Chip, LoginChip, PersonCell, ReadyDots, TodayChip } from '../people-ui/parts'
@@ -179,8 +179,8 @@ export function StaffList(p: {
               )}
               <th className={TH}>{t('staffList.table.person')}</th>
               <th className={TH}>{t('staffList.table.today')}</th>
-              {!p.directory && <th className={TH}>{t('staffList.table.classrooms')}</th>}
-              {!p.directory && <th className={TH}>{t('staffList.table.setUp')}</th>}
+              {!p.directory && <th className={cn(TH, TABLET_HIDDEN)}>{t('staffList.table.classrooms')}</th>}
+              {!p.directory && <th className={cn(TH, TABLET_HIDDEN)}>{t('staffList.table.setUp')}</th>}
               {!p.directory && <th className={cn(TH, side)}>{t('staffList.table.login')}</th>}
             </tr>
           </thead>
@@ -210,8 +210,8 @@ export function StaffList(p: {
                     {(r.flag === 'nophone' || r.flag === 'leftlogin') && <span className="block pl-13"><Warning row={r} /></span>}
                   </td>
                   <td className={TD}><TodayChip today={r.today} /></td>
-                  {!p.directory && <td className={TD}><Classrooms row={r} /></td>}
-                  {!p.directory && <td className={TD}><SetUp row={r} /></td>}
+                  {!p.directory && <td className={cn(TD, TABLET_HIDDEN)}><Classrooms row={r} /></td>}
+                  {!p.directory && <td className={cn(TD, TABLET_HIDDEN)}><SetUp row={r} /></td>}
                   {!p.directory && <td className={cn(TD, side)}><Login row={r} today={p.today} /></td>}
                 </tr>
               )

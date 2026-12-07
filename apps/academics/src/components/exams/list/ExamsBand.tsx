@@ -5,7 +5,7 @@
  * summary (B22), so in-progress lines link to the mark sheets instead.
  */
 import { Download, Plus } from 'lucide-react'
-import { BandAction, Flag, MeterLine, MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
+import { BandAction, Flag, MeterLine, MonthStrip, MonthStripKey, PageActions, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { ExamsView } from '../../../lib/exams/list-view'
@@ -69,14 +69,16 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
             <b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b> · {k('head', { year: ctx.yearLabel, today: day(ctx.today, 'medium') })}
           </span>
           <span className="flex-1" />
-          <BandAction tone="blue" icon={<Download className="h-4 w-4" />} onClick={onExport}>
-            {k('export')}
-          </BandAction>
-          {canCreate && (
-            <BandAction tone="primary" icon={<Plus className="h-4 w-4" />} href={createHref} onClick={onCreate}>
-              {k('create')}
-            </BandAction>
-          )}
+          <PageActions
+            secondary={[{ label: k('export'), icon: <Download className="h-4 w-4" />, onSelect: onExport, tone: 'blue' }]}
+            primary={
+              canCreate && (
+                <BandAction tone="primary" icon={<Plus className="h-4 w-4" />} href={createHref} onClick={onCreate} className="max-lg:h-11">
+                  {k('create')}
+                </BandAction>
+              )
+            }
+          />
         </>
       }
       lead={

@@ -120,7 +120,7 @@ function ClassroomsPage() {
           aria-label={t('classrooms.aria.tabs')}
         />
         {schedPerms.create && (
-          <Button size="sm" className="shrink-0 self-end sm:mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
+          <Button size="sm" className="shrink-0 self-end max-lg:h-11 sm:mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t('school.classrooms.newClassroom')}
           </Button>

@@ -67,6 +67,7 @@
     "summary": "Summary",
     "toFix": "To fix",
     "toFixNone": "Nothing to fix",
+    "more": "More",
     "scale": {
       "classroomsToday": "Classrooms today",
       "byGrade": "Classrooms today, by grade",

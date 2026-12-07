@@ -10,7 +10,7 @@
  */
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW, cn, searchHref } from '@edforge/ui'
+import { Avatar, RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW, TABLET_HIDDEN, cn, searchHref } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
@@ -97,7 +97,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           </span>
         </td>
         {!compact && (
-        <td className={TD}>
+        <td className={cn(TD, TABLET_HIDDEN)}>
             {draft ? (
               <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
             ) : (
@@ -156,12 +156,13 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
       <table className="w-full table-fixed">
         <colgroup>
           <col className="w-10" />
-          <col className={compact ? 'w-[22%]' : 'w-[17%]'} />
-          <col className={compact ? 'w-[30%]' : 'w-[25%]'} />
-          {!compact && <col className="w-[21%]" />}
-          <col className={compact ? 'w-[15%]' : 'w-[11%]'} />
-          <col className={compact ? 'w-[18%]' : 'w-[14%]'} />
-          <col className={compact ? 'w-[15%]' : 'w-[12%]'} />
+          {/* A tablet drops Paid (S7-03) and takes the Quick look widths. */}
+          <col className={compact ? 'w-[22%]' : 'w-[17%] md:max-lg:w-[22%]'} />
+          <col className={compact ? 'w-[30%]' : 'w-[25%] md:max-lg:w-[30%]'} />
+          {!compact && <col className={cn('w-[21%]', TABLET_HIDDEN)} />}
+          <col className={compact ? 'w-[15%]' : 'w-[11%] md:max-lg:w-[15%]'} />
+          <col className={compact ? 'w-[18%]' : 'w-[14%] md:max-lg:w-[18%]'} />
+          <col className={compact ? 'w-[15%]' : 'w-[12%] md:max-lg:w-[15%]'} />
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">
           <tr>
@@ -176,7 +177,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             </th>
             <th scope="col" className={TH}>{k('table.invoice')}</th>
             <th scope="col" className={TH}>{k('table.student')}</th>
-            {!compact && <th scope="col" className={TH}>{k('table.paid')}</th>}
+            {!compact && <th scope="col" className={cn(TH, TABLET_HIDDEN)}>{k('table.paid')}</th>}
             <th scope="col" className={cn(TH, 'text-right')}>{k('table.owed')}</th>
             <th scope="col" className={TH}>{k('table.due')}</th>
             <th scope="col" className={TH}>{k('table.status')}</th>

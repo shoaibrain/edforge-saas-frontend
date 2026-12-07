@@ -24,6 +24,7 @@ export { FilterChips, AlertChip, ChipsDivider, ChipsShowing, RemovableFilterChip
 export { ListKey, ListKeyTerm } from './ListKey'
 export { BandAction, type BandActionProps, type BandActionTone } from './BandAction'
 export { MoreMenu, type MoreMenuItem, type MoreMenuProps } from './MoreMenu'
+export { PageActions, type PageAction, type PageActionsProps } from './PageActions'
 export { ConfirmSheet, type ConfirmSheetProps } from './ConfirmSheet'
 export { PageHero, SectionHead, type PageHeroProps, type PageHeroPrimary, type PageHeroStep, type SectionHeadProps } from './PageHero'
 export { MeterLine } from './MeterLine'

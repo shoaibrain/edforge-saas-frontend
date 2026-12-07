@@ -10,9 +10,9 @@
  */
 import { Download, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Figure, Flag, PulseBand, PulseSection, StackBar, YearChip, cn, type YearOption } from '@edforge/ui'
+import { Figure, Flag, PulseBand, PulseSection, PageActions, StackBar, YearChip, cn, type YearOption } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
-import { ActionsMenu, type ActionsMenuItem } from '../../shared'
+import { type ActionsMenuItem } from '../../shared'
 import type { InvoicesSearch } from '../../../lib/finance'
 
 export interface InvoicesBandProps {
@@ -70,27 +70,46 @@ export function InvoicesBand(p: InvoicesBandProps) {
           />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{k('period.allYear', { year: p.yearName })}</b>
           <span className="flex-1" />
-          <span className="flex items-center gap-2" role="group" aria-label={k('actions.export')}>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.export')}
-            </button>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')} onClick={p.onTakePayment}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}>
-                <Wallet className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.takePayment')}
-            </button>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onBill}>
-              <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.bill')}
-            </button>
-          </span>
-          {p.more && <ActionsMenu items={p.more} label={k('actions.more')} />}
+          <PageActions
+            secondary={[
+              {
+                label: k('actions.export'),
+                icon: <Download className="h-4 w-4" aria-hidden="true" />,
+                onSelect: p.onExport,
+                node: (
+                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {k('actions.export')}
+                  </button>
+                ),
+              },
+              {
+                label: k('actions.takePayment'),
+                icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
+                onSelect: p.onTakePayment,
+                node: (
+                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')} onClick={p.onTakePayment}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}>
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {k('actions.takePayment')}
+                  </button>
+                ),
+              },
+            ]}
+            overflow={(p.more ?? []).map((m) => ({ label: m.label, icon: m.icon, danger: m.danger, onSelect: m.onClick }))}
+            overflowLabel={k('actions.more')}
+            primary={
+              <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onBill}>
+                <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {k('actions.bill')}
+              </button>
+            }
+          />
         </>
       }
     >

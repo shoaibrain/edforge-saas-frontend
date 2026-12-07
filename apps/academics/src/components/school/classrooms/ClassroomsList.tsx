@@ -4,7 +4,7 @@
  * the list.
  */
 import { ChevronRight } from 'lucide-react'
-import { Checkbox, cn } from '@edforge/ui'
+import { Checkbox, TABLET_HIDDEN, cn } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { SeatMeter, TodayChip } from '../Chips'
 import { gradesLabel, marksText, type ClassroomGroupOf, type ClassroomRow } from '../../../lib/school/classrooms'
@@ -54,7 +54,7 @@ export function ClassroomsList({
         {!compact && <span role="columnheader">{t('school.classrooms.col.grade')}</span>}
         <span role="columnheader">{t('school.classrooms.col.seats')}</span>
         <span role="columnheader">{t('school.classrooms.col.today')}</span>
-        {!compact && <span role="columnheader">{termName}</span>}
+        {!compact && <span role="columnheader" className={TABLET_HIDDEN}>{termName}</span>}
         <span role="columnheader"><span className="sr-only">{t('school.classrooms.col.open')}</span></span>
       </div>
       {groups.map((g) => (
@@ -130,7 +130,7 @@ function Row({
       )}
       <span role="gridcell"><SeatMeter enrolled={row.enrolled} max={row.max} /></span>
       <span role="gridcell"><TodayChip today={row.today} /></span>
-      {!compact && <span role="gridcell" className={cn('truncate text-sm tabular-nums', MARK_TONE[marks.tone])}>{marks.text}</span>}
+      {!compact && <span role="gridcell" className={cn('truncate text-sm tabular-nums', TABLET_HIDDEN, MARK_TONE[marks.tone])}>{marks.text}</span>}
       <span role="gridcell">
         <button
           type="button"

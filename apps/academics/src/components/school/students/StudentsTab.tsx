@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
-import { Button, Checkbox, Input, Pager, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Button, Checkbox, Input, Pager, Select, TABLET_HIDDEN, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -471,9 +471,9 @@ export function StudentsTab() {
                   <Checkbox size="sm" checked={allShown} indeterminate={!allShown && shown.some((s) => selected.has(s.studentId))} onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((s) => s.studentId)))} aria-label={t('school.students.selectAllShown')} />
                 </TableHead>
                 <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.student')}</TableHead>
-                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</TableHead>}
+                {!compact && <TableHead scope="col" className={cn('px-3 py-2.5', TABLET_HIDDEN)}>{t('school.students.col.classrooms')}</TableHead>}
                 <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</TableHead>
-                {!compact && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</TableHead>}
+                {!compact && <TableHead scope="col" className={cn('px-3 py-2.5', TABLET_HIDDEN)}>{t('school.students.col.family')}</TableHead>}
                 {!compact && data.attendanceOn && <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</TableHead>}
                 <TableHead scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</TableHead>
                 <TableHead scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></TableHead>
@@ -662,7 +662,7 @@ function Row({
           </span>
         </span>
       </TableCell>
-      {!compact && <TableCell className="px-3 py-2.5">
+      {!compact && <TableCell className={cn('px-3 py-2.5', TABLET_HIDDEN)}>
         {rooms === null ? (
           <span className="text-[rgb(var(--text-tertiary))]">…</span>
         ) : rooms === 0 ? (
@@ -672,7 +672,7 @@ function Row({
         )}
       </TableCell>}
       <TableCell className="px-3 py-2.5"><GuardianCell guardians={s.guardians} /></TableCell>
-      {!compact && <TableCell className="px-3 py-2.5">
+      {!compact && <TableCell className={cn('px-3 py-2.5', TABLET_HIDDEN)}>
         {siblings > 0 && (
           <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint-soft))] px-2.5 text-xs font-bold text-[rgb(var(--tint-ink))]">
             {t('school.students.siblingCount', { count: siblings })}

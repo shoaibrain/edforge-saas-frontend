@@ -20,7 +20,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, PillSelect, SearchPill, cn } from '@edforge/ui'
+import { InlineAlert, PageActions, PillSelect, SearchPill, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster } from '../hooks/usePeopleData'
@@ -173,10 +173,18 @@ function DesktopStaff() {
           onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
           onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
           actions={
-            <>
-              <TileButton icon={<Download />} onClick={() => toCsv(rows)} disabled={!ready}>{t('staffList.export')}</TileButton>
-              {addStaff}
-            </>
+            <PageActions
+              secondary={[
+                {
+                  label: t('staffList.export'),
+                  icon: <Download className="h-4 w-4" aria-hidden="true" />,
+                  onSelect: () => toCsv(rows),
+                  disabled: !ready,
+                  node: <TileButton icon={<Download />} onClick={() => toCsv(rows)} disabled={!ready}>{t('staffList.export')}</TileButton>,
+                },
+              ]}
+              primary={addStaff || undefined}
+            />
           }
         />
       )}
