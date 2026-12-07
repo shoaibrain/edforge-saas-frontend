@@ -25,13 +25,17 @@ export const state = {
   listCalls: [] as InvoiceFilterDto[],
   /** The server's invoice totals; undefined while they load. */
   totals: undefined as InvoiceTotals | undefined,
+  /** The picked month's totals (a call with date bounds); undefined while they load. */
+  monthTotals: undefined as InvoiceTotals | undefined,
   totalsCalls: [] as InvoiceTotalsParams[],
 }
 
 /** The totals API as `useInvoiceTotals` serves it. */
 export function serverTotals(_schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
-  if (options.enabled !== false) state.totalsCalls.push(params)
-  return { data: options.enabled === false ? undefined : state.totals, isLoading: state.totals === undefined }
+  if (options.enabled === false) return { data: undefined, isLoading: false }
+  state.totalsCalls.push(params)
+  const data = params.dueFrom || params.issuedFrom ? state.monthTotals : state.totals
+  return { data, isLoading: data === undefined }
 }
 
 /** Whole totals for the year: 2083 on the AD calendar here, so months are AD months. */
@@ -119,6 +123,7 @@ export function reset() {
   state.summary = undefined
   state.listCalls = []
   state.totals = undefined
+  state.monthTotals = undefined
   state.totalsCalls = []
   loadMore.mockReset()
 }

@@ -1772,6 +1772,8 @@
     },
     "showing": {
       "year": "Showing all of {{year}}",
+      "due": "Showing due in {{month}}",
+      "issued": "Showing issued in {{month}}",
       "search": "Search results in all of {{year}}",
       "flag": {
         "drafts": "Showing all drafts this year",

@@ -10,8 +10,10 @@
  * summary through the owed model; the months and the chip counts are the
  * server's invoice totals for the same filters (`invoices/totals`), never a
  * sum of loaded rows, and left out when the totals are missing or partial.
- * What the list API cannot filter (a term, a To do flag) narrows the loaded
- * rows and says so.
+ * A picked month filters the list and the chip counts by due or issue date
+ * (S8-04, #909: `dueFrom`/`dueTo` or `issuedFrom`/`issuedTo`); a search
+ * looks across the year. What the list API cannot filter (a term, a To do
+ * flag) narrows the loaded rows and says so.
  * The URL holds the view. Route: /finance/invoices. Phones get PhoneInvoices
  * (#717 A3, M3).
  */
@@ -43,13 +45,13 @@ import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, dayLabel, isListed, looksLikeTest, monthKey, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type MonthView, type StatusChip } from '../../../lib/finance'
+import { calendarKind, dayLabel, isListed, looksLikeTest, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type MonthView, type StatusChip } from '../../../lib/finance'
 import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
 import { lateText } from '../../../components/shared/late-tone'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
 import { INVOICE_SORT_COLUMN, invoiceColumns, invoicesListSpec } from '../../../components/billing/invoices-month/invoices-list-spec'
-import { bandMonths, buildInvoicesView, wholeTotals, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
+import { bandMonths, buildInvoicesView, monthRange, wholeTotals, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
@@ -112,11 +114,7 @@ function DesktopInvoices() {
             : search.chip === 'open'
               ? OPEN_STATUSES
               : undefined)
-  const filters: InvoiceFilterDto = search.agreementChainId
-    ? { agreementChainId: search.agreementChainId }
-    : { academicYear: year?.name, ...(status && { status }), ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }) }
   const listEnabled = !!search.agreementChainId || !!year?.name
-  const invoicesQuery = useInvoicesInfinite(schoolId, filters, { limit: PAGE, enabled: listEnabled })
   // The server's totals for the list's filters without the status, so every chip has its count; the months by due or issue month.
   const by: MonthView = search.by ?? 'due'
   const totalsParams: InvoiceTotalsParams = search.agreementChainId
@@ -124,6 +122,22 @@ function DesktopInvoices() {
     : { academicYear: year?.name, ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }), monthBy: by }
   const totalsQuery = useInvoiceTotals(schoolId, totalsParams, { enabled: listEnabled })
   const totals = wholeTotals(totalsQuery.data)
+  // The months on the strip: the year's twelve in the totals' calendar; the school's month today.
+  const months = useMemo(() => bandMonths(totals, (kind) => (year?.startDate ? yearMonths(year.startDate, kind) : [])), [totals, year?.startDate])
+  const monthCalendar = months?.calendar ?? calendar
+  const currentMonthKey = monthKey(monthOf(schoolToday, monthCalendar))
+  // The picked month as AD days on the due or issue date (S8-04, #909); a search looks across the year.
+  const range = searching ? null : monthRange(search.month, monthCalendar, totalsQuery.data?.byMonth)
+  const bounds = range ? (by === 'due' ? { dueFrom: range.from, dueTo: range.to } : { issuedFrom: range.from, issuedTo: range.to }) : {}
+  const pickedMonth = range && search.month ? (months?.months.find((m) => m.key === search.month)?.month ?? null) : null
+  const pickedName = pickedMonth ? `${monthName(pickedMonth, monthCalendar, lang)} ${pickedMonth.year}` : null
+  const filters: InvoiceFilterDto = search.agreementChainId
+    ? { agreementChainId: search.agreementChainId, ...bounds }
+    : { academicYear: year?.name, ...(status && { status }), ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }), ...bounds }
+  const invoicesQuery = useInvoicesInfinite(schoolId, filters, { limit: PAGE, enabled: listEnabled })
+  // The chips count the picked month: its own totals, read when a month is picked.
+  const monthTotalsQuery = useInvoiceTotals(schoolId, { ...totalsParams, ...bounds }, { enabled: listEnabled && !!range })
+  const counted = range ? wholeTotals(monthTotalsQuery.data) : totals
   // Never paint amounts in the fallback currency while settings resolve: a placeholder is never short.
   const ready = settingsReady
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
@@ -138,7 +152,7 @@ function DesktopInvoices() {
   const exportCsv = useExportInvoicesCsv()
 
   const allInvoices: Invoice[] = invoicesQuery.items as Invoice[]
-  // No due-date range on the list API: the whole year shows, the month is not a filter.
+  // The server filters by the month; the loaded rows are not narrowed by it again.
   const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
   const view = useMemo(
@@ -148,21 +162,18 @@ function DesktopInvoices() {
   const more = invoicesQuery.hasMore
   // Narrowed past what the server filters (a term, a To do flag): only the loaded rows are looked at.
   const narrowedHere = !!search.term || search.flag === 'same_fee' || search.flag === 'test'
-  // The months on the strip: the year's twelve in the totals' calendar; the school's month today.
-  const months = useMemo(() => bandMonths(totals, (kind) => (year?.startDate ? yearMonths(year.startDate, kind) : [])), [totals, year?.startDate])
-  const currentMonthKey = monthKey(monthOf(schoolToday, months?.calendar ?? calendar))
   // The chip counts from the totals (cancelled is never listed); none without whole totals.
-  const statusCount = (s: InvoiceStatus) => totals?.byStatus.find((r) => r.status === s)?.count ?? 0
-  const chipCount: Record<StatusChip | 'all', number> | null = totals
+  const statusCount = (s: InvoiceStatus) => counted?.byStatus.find((r) => r.status === s)?.count ?? 0
+  const chipCount: Record<StatusChip | 'all', number> | null = counted
     ? {
-        all: totals.count - statusCount('cancelled'),
+        all: counted.count - statusCount('cancelled'),
         draft: statusCount('draft'),
-        open: totals.open.count,
+        open: counted.open.count,
         paid: statusCount('paid'),
         written_off: statusCount('written_off'),
       }
     : null
-  const lateCount = totals ? totals.late.count : null
+  const lateCount = counted ? counted.late.count : null
   const elsewhere: Invoice[] = useMemo(
     () => (lookElsewhere ? (serverQuery.items as Invoice[]).filter((i) => isListed(i) && i.academicYear !== year?.name) : []),
     [lookElsewhere, serverQuery.items, year?.name],
@@ -174,9 +185,15 @@ function DesktopInvoices() {
   const gradeOptions = gradeChoices.map((g) => ({ value: g.value, label: g.value ? g.label : k('toolbar.all') }))
   const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? [], looksLikeTest).map((term) => ({ value: term.name, label: term.name }))]
 
-  const showing = view.searching ? k('showing.search', { year: yearLabel }) : search.flag ? k(`showing.flag.${search.flag}`) : k('showing.year', { year: yearLabel })
+  const showing = view.searching
+    ? k('showing.search', { year: yearLabel })
+    : search.flag
+      ? k(`showing.flag.${search.flag}`)
+      : range
+        ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
+        : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: yearLabel })
+  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
   const loadMore = (
     <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
       {k('phone.loadMore', { count: PAGE })}
@@ -438,7 +455,7 @@ function DesktopInvoices() {
                 </div>
               </div>
               {showsDrafts && year && (
-                <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
+                <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching && !range ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
               {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.extraCopies.size} yearId={year?.yearId} />}
               {lookElsewhere && (

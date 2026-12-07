@@ -63,6 +63,18 @@ function api(pattern: string): (url: URL) => boolean {
 }
 
 /** Only GETs are served here; writes fall back to the suite's own capture layer. */
+/** The invoices inside the list's date bounds (#909): inclusive AD days on the due or issue date. */
+function inDays<T extends { dueDate: string; issuedDate: string }>(rows: readonly T[], params: URLSearchParams): readonly T[] {
+  const [dueFrom, dueTo, issuedFrom, issuedTo] = ['dueFrom', 'dueTo', 'issuedFrom', 'issuedTo'].map((k) => params.get(k))
+  return rows.filter(
+    (i) =>
+      (!dueFrom || i.dueDate >= dueFrom) &&
+      (!dueTo || i.dueDate <= dueTo) &&
+      (!issuedFrom || i.issuedDate.slice(0, 10) >= issuedFrom) &&
+      (!issuedTo || i.issuedDate.slice(0, 10) <= issuedTo),
+  )
+}
+
 const get = (handler: (route: Route) => unknown) => (route: Route) =>
   route.request().method() === 'GET' ? handler(route) : route.fallback()
 
@@ -421,7 +433,7 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const studentId = params.get('studentId')
-    let rows = PARITY_INVOICES as readonly (typeof PARITY_INVOICES)[number][]
+    let rows = inDays(PARITY_INVOICES, params)
     if (status) rows = rows.filter((i) => status.split(',').includes(i.status))
     if (studentId) rows = rows.filter((i) => i.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
@@ -431,7 +443,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const monthBy = params.get('monthBy') === 'issued' ? 'issued' : 'due'
-    const rows = status ? PARITY_INVOICES.filter((i) => status.split(',').includes(i.status)) : PARITY_INVOICES
+    const days = inDays(PARITY_INVOICES, params)
+    const rows = status ? days.filter((i) => status.split(',').includes(i.status)) : days
     const open = (i: (typeof PARITY_INVOICES)[number]) => new Set<string>(['issued', 'partially_paid', 'overdue']).has(i.status)
     const sum = (list: readonly (typeof PARITY_INVOICES)[number][]) => ({
       count: list.length,
