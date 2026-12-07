@@ -3,10 +3,12 @@
  *
  * A band led by the month as a strip of days (who is away each day, coloured
  * by type; waiting requests hatched), then Away today, This month and
- * Waiting. Search, the month, and Record leave; chips Waiting · Away now ·
- * Approved · Turned down · All; a row per request with inline Approve (or
- * Review when someone is already away then) and Turn down; the request or the
- * Record leave form in the quick-look slot. The school's leave is read twice
+ * Waiting. The list board's toolbar (search, Type, Role, Sort), the month,
+ * and Record leave; chips Waiting · Away now · Approved · Turned down · All;
+ * the Leave ListSpec, waiting first, 25 rows a page (`page`, `size`), a row
+ * per request with inline Approve (or Review when someone is already away
+ * then) and Turn down, each row a link to its quick look (#790 S8-08); the
+ * request or the Record leave form in the quick-look slot. The school's leave is read twice
  * (GET /schools/:schoolId/leave): the month on show, and the roster's window
  * around today so requests waiting for later days show too. Each read stays
  * inside the server's 400-day range however far back the month is.
@@ -18,7 +20,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, PageHero, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
+import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
@@ -43,6 +45,7 @@ import {
 } from '../lib/people'
 import { DayStrip } from '../components/leave/DayStrip'
 import { LeaveList } from '../components/leave/LeaveList'
+import { leaveListSpec } from '../components/leave/leave-spec'
 import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { SERIES_FILL } from '../components/people-ui/tones'
@@ -55,6 +58,7 @@ const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+const PAGE_RESETS = ['q', 'f', 'day', 'month', 'type', 'job', 'sort', 'size'] as const
 
 function DesktopLeave() {
   const { t, i18n } = useTranslation('people')
@@ -86,9 +90,14 @@ function DesktopLeave() {
     if (!search.rec) forget()
   }, [search.rec, forget])
 
-  /** Opening or closing Record leave drops the person a profile handed in, unless the patch names one. */
-  const set = (patch: Partial<LeaveSearch>) =>
-    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...('rec' in patch && !('who' in patch) && { who: undefined }), ...patch }), replace: true })
+  /**
+   * Opening or closing Record leave drops the person a profile handed in, unless the patch names one.
+   * A new search, filter, month, sort or page size goes back to page 1; opening a row keeps the page.
+   */
+  const set = (patch: Partial<LeaveSearch>) => {
+    const resets = PAGE_RESETS.some((k) => k in patch) && !('page' in patch)
+    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...('rec' in patch && !('who' in patch) && { who: undefined }), ...(resets && { page: undefined }), ...patch }), replace: true })
+  }
   const selected = search.sel ? board.rows.find((r) => r.leave.leaveId === search.sel) ?? null : null
   const personOf = (staffId: string) => roster.rows.find((r) => r.id === staffId)
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
@@ -119,6 +128,21 @@ function DesktopLeave() {
   }
 
   const othersFor = (row: LeaveRow) => othersOff(leaves, row.leave)
+  const spec = leaveListSpec(t, {
+    today,
+    canDecide: isAdmin,
+    busyId: decisions.busy,
+    onApprove: (r) => void onApprove(r),
+    onReview: (r) => set({ sel: r.leave.leaveId, rec: undefined }),
+    onTurnDown: (r) => {
+      setTurnDownId(r.leave.leaveId)
+      set({ sel: r.leave.leaveId, rec: undefined })
+    },
+    classesOf: (id) => {
+      const p = personOf(id)
+      return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
+    },
+  })
   const searching = !!search.q?.trim()
   const ready = leaveQuery.isSuccess
   const panelOpen = !!selected || !!search.rec
@@ -213,36 +237,48 @@ function DesktopLeave() {
         </PulseSection>
       </PulseBand>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={t('leaveBoard.search2')} />
-        <PillSelect
-          label={t('leaveBoard.type')}
-          value={search.type ?? ''}
-          active={!!search.type}
-          options={[{ value: '', label: t('leaveBoard.anyType') }, ...offeredLeaveTypes(archetype).map((k) => ({ value: k, label: t(leaveTypeKey(k, archetype)) }))]}
-          onChange={(v) => set({ type: v || undefined, sel: undefined })}
-        />
-        <PillSelect
-          label={t('leaveBoard.role')}
-          value={search.job ?? ''}
-          active={!!search.job}
-          options={[{ value: '', label: t('leaveBoard.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
-          onChange={(v) => set({ job: v || undefined, sel: undefined })}
-        />
-        {search.day && (
-          <button type="button" className={cn(CHIP, CHIP_ON)} onClick={() => set({ day: undefined })} aria-label={t('leaveBoard.clearDay')}>
-            {format(search.day, 'monthDay')} ×
-          </button>
-        )}
-        <span className="ml-auto">
+      <ListToolbar
+        layout="desktop"
+        listName={t('leaveBoard.title')}
+        placeholder={t('leaveBoard.search2')}
+        search={search.q ?? ''}
+        onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+        debounceMs={0}
+        minChars={1}
+        chips={[]}
+        onRemoveChip={() => undefined}
+        controls={
+          <>
+            <PillSelect
+              label={t('leaveBoard.type')}
+              value={search.type ?? ''}
+              active={!!search.type}
+              options={[{ value: '', label: t('leaveBoard.anyType') }, ...offeredLeaveTypes(archetype).map((k) => ({ value: k, label: t(leaveTypeKey(k, archetype)) }))]}
+              onChange={(v) => set({ type: v || undefined, sel: undefined })}
+            />
+            <PillSelect
+              label={t('leaveBoard.role')}
+              value={search.job ?? ''}
+              active={!!search.job}
+              options={[{ value: '', label: t('leaveBoard.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
+              onChange={(v) => set({ job: v || undefined, sel: undefined })}
+            />
+            {search.day && (
+              <button type="button" className={cn(CHIP, CHIP_ON)} onClick={() => set({ day: undefined })} aria-label={t('leaveBoard.clearDay')}>
+                {format(search.day, 'monthDay')} ×
+              </button>
+            )}
+          </>
+        }
+        end={
           <PillSelect
             label={t('leaveBoard.sort')}
             value={search.sort ?? ''}
             options={[{ value: '', label: t('leaveBoard.sortSoon') }, { value: 'asked', label: t('leaveBoard.sortAsked') }, { value: 'name', label: t('leaveBoard.sortName') }]}
             onChange={(v) => set({ sort: (v || undefined) as LeaveSearch['sort'] })}
           />
-        </span>
-      </div>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={t('chips.label')} className="flex flex-wrap gap-2">
@@ -264,25 +300,17 @@ function DesktopLeave() {
       {!ready && !leaveQuery.isError ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{t('leaveBoard.loading')}</p>
       ) : (
-        <div className={cn(panelOpen && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+        <div className={cn(panelOpen && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]')}>
           <LeaveList
+            spec={spec}
             rows={board.rows}
             selectedId={selected?.leave.leaveId}
-            canDecide={isAdmin}
-            busyId={decisions.busy}
-            onOpen={(r) => set({ sel: r.leave.leaveId, rec: undefined })}
-            onApprove={(r) => onApprove(r)}
-            onReview={(r) => set({ sel: r.leave.leaveId, rec: undefined })}
-            onTurnDown={(r) => {
-              setTurnDownId(r.leave.leaveId)
-              set({ sel: r.leave.leaveId, rec: undefined })
-            }}
-            classesOf={(id) => {
-              const p = personOf(id)
-              return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
-            }}
-            today={today}
-            footer={t('leaveBoard.table.footer', { shown: n(board.rows.length), total: n(board.total), month: monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en').split(' ')[0] })}
+            compact={panelOpen}
+            onOpen={(r) => set({ sel: selected?.leave.leaveId === r.leave.leaveId ? undefined : r.leave.leaveId, rec: undefined })}
+            page={search.page ?? 1}
+            size={search.size ?? 25}
+            onPage={(page) => set({ page: page > 1 ? page : undefined })}
+            onSize={(size) => set({ size: size === 25 ? undefined : size })}
             emptyText={leaveQuery.isError ? t('staffList.leaveUnknown') : chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
             onClear={!leaveQuery.isError && (searching || search.day || chip !== 'wait') ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
           />

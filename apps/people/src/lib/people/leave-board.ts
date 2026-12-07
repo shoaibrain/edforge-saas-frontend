@@ -114,7 +114,8 @@ export function buildLeaveBoard(input: {
   const text = input.q?.trim().toLowerCase()
   const byName = (a: LeaveRow, b: LeaveRow) => a.leave.staffName.localeCompare(b.leave.staffName)
   const sorters: Record<LeaveSort, (a: LeaveRow, b: LeaveRow) => number> = {
-    soon: (a, b) => a.leave.startDate.localeCompare(b.leave.startDate) || byName(a, b),
+    // Waiting first (S8-08), then the soonest.
+    soon: (a, b) => Number(b.state === 'wait') - Number(a.state === 'wait') || a.leave.startDate.localeCompare(b.leave.startDate) || byName(a, b),
     asked: (a, b) => (a.leave.createdAt ?? '').localeCompare(b.leave.createdAt ?? '') || byName(a, b),
     name: (a, b) => byName(a, b) || a.leave.startDate.localeCompare(b.leave.startDate),
   }

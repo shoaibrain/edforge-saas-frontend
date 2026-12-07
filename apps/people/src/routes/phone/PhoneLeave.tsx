@@ -11,6 +11,9 @@
  * (Teachers, Office) carries an older `job=` link's narrowing as a chip: it is
  * offered for the families on staff, so the chip shows even in a month where
  * that family asked for no leave (`leaveGroups`).
+ *
+ * 25 rows, then "Show 25 more" (#790 S8-08): the page is the URL's `page`,
+ * as on desktop; a new search, filter or month starts again at 25.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -29,6 +32,7 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
+  Pager,
   PickerSheet,
   RowInitials,
   StatusBadge,
@@ -46,6 +50,8 @@ import { LeaveDecisionSheet } from './LeaveDecisionSheet'
 import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
 import { usePush } from './push'
 
+const PAGE = 25
+const PAGE_RESETS = ['q', 'f', 'month', 'type', 'job', 'filters'] as const
 const STATE_TONE: Record<LeaveState, 'warning' | 'success' | 'neutral'> = { wait: 'warning', ok: 'success', away: 'neutral', taken: 'neutral', no: 'neutral', cancelled: 'neutral' }
 
 export function PhoneLeave() {
@@ -82,7 +88,10 @@ export function PhoneLeave() {
   const [monthsOpen, setMonthsOpen] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  const set = (patch: Partial<LeaveSearch>) => {
+    const resets = PAGE_RESETS.some((k) => k in patch) && !('page' in patch)
+    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...(resets && { page: undefined }), ...patch }), replace: true })
+  }
   const value = useMemo(() => leaveFilters(search, decodeFilters(search.filters)), [search])
   // Role is offered for the families on staff (the roster on screen), not only this month's requests (#777 QA 14).
   const staffJobs = useMemo(() => roster.rows.filter((r) => r.onStaff).map((r) => r.staff.role), [roster.rows])
@@ -117,6 +126,7 @@ export function PhoneLeave() {
   const loading = !leaveQuery.isSuccess
   const state = failed ? 'error' : loading ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
   const listName = t('phoneLists.leave.list')
+  const shown = Math.min(rows.length, (search.page ?? 1) * PAGE)
   const monthButton = (
     <button type="button" onClick={() => setMonthsOpen(true)} className="inline-flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-base font-medium text-[rgb(var(--tint))]">
       {monthName()}
@@ -167,7 +177,7 @@ export function PhoneLeave() {
         />
       ) : (
         <GroupedList aria-label={t('leaveBoard.table.caption')}>
-          {rows.map((r) => {
+          {rows.slice(0, shown).map((r) => {
             const l = r.leave
             const rooms = personOf(l.staffId)?.teaching.classrooms.length ?? 0
             return (
@@ -187,6 +197,9 @@ export function PhoneLeave() {
             )
           })}
         </GroupedList>
+      )}
+      {state === 'ready' && rows.length > PAGE && (
+        <Pager variant="more" className="px-4" page={search.page ?? 1} pages={Math.ceil(rows.length / PAGE)} from={1} to={shown} total={rows.length} size={PAGE} onPage={(page) => set({ page })} />
       )}
 
       <LeaveDecisionSheet

@@ -113,6 +113,10 @@ export interface LeaveSearch {
   type?: string
   job?: string
   sort?: 'asked' | 'name'
+  /** The list's page, 1-based; absent = 1. */
+  page?: number
+  /** Rows a page: 25 (absent), 50 or 100. */
+  size?: number
   /** The phone list's filters. */
   filters?: string
 }
@@ -129,6 +133,8 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     type: str(raw.type),
     job: str(raw.job),
     sort: oneOf(raw.sort, ['asked', 'name'] as const),
+    page: pageParam(raw.page),
+    size: sizeParam(raw.size),
     filters: filterParam(raw.filters),
   }
 }

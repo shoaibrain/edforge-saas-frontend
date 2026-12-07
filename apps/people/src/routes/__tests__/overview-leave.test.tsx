@@ -208,3 +208,45 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick' })))
   })
 })
+
+describe('People › Leave on the list board (S8-08)', () => {
+  const many = Array.from({ length: 30 }, (_, i) => leave(`p${String(i).padStart(2, '0')}`, 'anita', { status: 'pending', staffName: `Asker ${String(i).padStart(2, '0')}`, startDate: `2026-12-${String(i + 1).padStart(2, '0')}`, endDate: `2026-12-${String(i + 1).padStart(2, '0')}` }))
+  const withMany = (extra: unknown[] = []) => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, params?: unknown) => (url === `/schools/${SCHOOL}/leave` ? { items: [...many, ...extra], truncated: false } : base(url, params)))
+  }
+
+  it('shows 25 requests a page with the pager, and the page lives in the URL', async () => {
+    withMany()
+    renderUi(<LeavePage />)
+    expect(await screen.findByRole('link', { name: 'Asker 00' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(25)
+    expect(screen.getByText('1–25 of 30')).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(route.navigate.mock.calls.at(-1)![0].search({ q: 'x' })).toMatchObject({ page: 2, q: 'x' })
+  })
+
+  it('opens page 2 from the URL; a new filter goes back to page 1, opening a row keeps the page', async () => {
+    withMany()
+    route.search = { page: 2 }
+    renderUi(<LeavePage />)
+    const link = await screen.findByRole('link', { name: 'Asker 29' })
+    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(5)
+    expect(link.getAttribute('href')).toContain('sel=p29')
+    const user = userEvent.setup()
+    await user.click(link)
+    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 })).toMatchObject({ sel: 'p29', page: 2 })
+    await user.click(screen.getByRole('button', { name: /^All/ }))
+    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
+  })
+
+  it('puts waiting requests first under All', async () => {
+    route.search = { f: 'all' }
+    renderUi(<LeavePage />)
+    const names = (await screen.findAllByRole('link')).map((a) => a.textContent)
+    expect(names[0]).toContain('prakash Rai')
+    expect(names[1]).toContain('anita Rai')
+  })
+})
+

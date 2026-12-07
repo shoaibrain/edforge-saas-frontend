@@ -194,4 +194,20 @@ describe('Leave on a phone (P5, P6)', () => {
     render(<LeavePage />)
     expect(screen.getByText('Only an organization admin can record leave.')).toBeInTheDocument()
   })
+
+  it('shows 25 requests, then Show 25 more, with the page in the URL (S8-08)', async () => {
+    const user = userEvent.setup()
+    const crowd = Array.from({ length: 30 }, (_, i) => leave({ leaveId: `r${i}`, staffId: 'dipesh', staffName: `Asker ${String(i).padStart(2, '0')}`, status: 'pending', startDate: '2026-12-06', endDate: '2026-12-06' }))
+    h.leave.mockReturnValue({ isSuccess: true, isError: false, data: { items: crowd, truncated: false }, refetch: vi.fn() })
+    const { unmount } = render(<LeavePage />)
+    expect(screen.getAllByRole('button', { name: /^Asker / })).toHaveLength(25)
+    expect(screen.getByText('25 of 30')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show 5 more' }))
+    expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ page: 2 })
+    unmount()
+    h.search = { page: 2 }
+    render(<LeavePage />)
+    expect(screen.getAllByRole('button', { name: /^Asker / })).toHaveLength(30)
+  })
 })
+

@@ -2220,8 +2220,7 @@
       "notTeacher": "not a teacher",
       "rooms_one": "{{n}} classroom",
       "rooms_other": "{{n}} classrooms",
-      "asked": "asked {{when}}",
-      "footer": "{{shown}} shown · {{total}} requests in {{month}}"
+      "asked": "asked {{when}}"
     },
     "state": {
       "wait": "Waiting",

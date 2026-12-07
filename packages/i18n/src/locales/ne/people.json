@@ -2220,8 +2220,7 @@
       "notTeacher": "शिक्षक होइन",
       "rooms_one": "{{n}} कक्षा",
       "rooms_other": "{{n}} कक्षा",
-      "asked": "{{when}} मागियो",
-      "footer": "{{shown}} देखाइयो · {{month}} मा {{total}} अनुरोध"
+      "asked": "{{when}} मागियो"
     },
     "state": {
       "wait": "पर्खिँदै",
