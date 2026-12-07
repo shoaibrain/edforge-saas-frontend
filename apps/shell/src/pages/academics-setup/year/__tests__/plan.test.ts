@@ -7,6 +7,7 @@ import {
   monthSchoolDays,
   planMonths,
   termColumns,
+  termLanes,
   termOfMonth,
   termsOf,
   todayFraction,
@@ -15,7 +16,7 @@ import {
 } from '../plan'
 import { legacyYearTarget, validateYearSearch, yearSetupHref, yearSetupLink } from '../search'
 import { weekText } from '../view'
-import { calendarDates2083, ledger2083, PERIODS, TODAY, YEARS } from './fixtures'
+import { calendarDates2083, ledger2083, PERIODS, PERIODS_WITH_SHORT, TODAY, YEARS } from './fixtures'
 
 const year2083 = { startDate: YEARS[0].startDate, endDate: YEARS[0].endDate }
 
@@ -100,6 +101,22 @@ describe('terms on the timeline', () => {
 
   it('puts each month in the term it shares the most days with', () => {
     expect(months.map((m) => termOfMonth(m, terms))).toEqual([0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3])
+  })
+
+  it('gives terms that share no month one lane', () => {
+    expect(termLanes(months, terms)).toEqual([0, 0, 0, 0])
+  })
+
+  it('puts a short term sharing a month with both neighbours in its own lane (#976 QA P1-5)', () => {
+    const withShort = termsOf(PERIODS_WITH_SHORT)
+    expect(withShort.map((term) => term.id)).toEqual(['gp-1', 'gp-short', 'gp-2', 'gp-3'])
+    // Term 1, the short term and Term 2 all touch Bhadra (column 4).
+    expect(withShort.slice(0, 3).map((term) => termColumns(months, term))).toEqual([
+      { from: 0, to: 4 },
+      { from: 4, to: 4 },
+      { from: 4, to: 8 },
+    ])
+    expect(termLanes(months, withShort)).toEqual([0, 1, 2, 0])
   })
 
   it('places today inside Mangsir', () => {

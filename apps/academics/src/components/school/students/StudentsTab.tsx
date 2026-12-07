@@ -88,7 +88,7 @@ import {
 import type { StudentWave1 } from '../../../types/wave1'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { UserAvatar } from '../../common/UserAvatar'
-import { PulseBand, PulseSection, StackBar } from '@edforge/ui'
+import { Figure, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { StudentQuickLook, type StudentAction } from './StudentQuickLook'
@@ -364,7 +364,8 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         <PulseSection
           tone="teal"
           label={t('school.students.hero.today')}
-          value={marks ? String(marks.marked) : '—'}
+          // The school's enrolled count, as Academics shows it (#976 QA P0-2); figure parity compares it.
+          value={marks ? <Figure name="marked" value={`${marks.marked}/${marks.total}`}>{String(marks.marked)}</Figure> : '—'}
           unit={marks ? t('school.students.hero.ofMarked', { total: marks.total }) : t('school.students.hero.noMarks')}
           caption={marks ? t('school.students.hero.presentAbsent', { present: marks.present, absent: marks.absent }) : undefined}
           action={

@@ -279,7 +279,12 @@
     "kpi": {
       "aboveTarget": "+{{diff}}% लक्ष्यभन्दा माथि",
       "belowThreshold": "सीमाभन्दा तल",
-      "critical": "गम्भीर"
+      "critical": "गम्भीर",
+      "owedUnknown": {
+        "mismatch": "अङ्क मिलेनन्। वित्त खोल्नुहोस्।",
+        "truncated": "आंशिक जोड। वित्त खोल्नुहोस्।",
+        "incomplete": "सबै अङ्क आएनन्। वित्त खोल्नुहोस्।"
+      }
     },
     "alerts": {
       "overdueTitle": "म्याद नाघेका बिल — {{amount}} उठ्न बाँकी",

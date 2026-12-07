@@ -76,6 +76,32 @@ describe('owedSummary (S3-07, L-1): one owed for every surface', () => {
     expect(owedSummary({ ...parity(), truncated: true })).toEqual({ ok: false, reason: 'truncated' })
   })
 
+  it('leaves owed out of a malformed or partial summary — never 0, never a throw (#976 QA P0-1)', () => {
+    const incomplete = { ok: false, reason: 'incomplete' }
+    const bad = (patch: Record<string, unknown>) => ({ ...parity(), ...patch }) as unknown as Parameters<typeof owedSummary>[0]
+    expect(owedSummary(null)).toEqual(incomplete)
+    expect(owedSummary(undefined)).toEqual(incomplete)
+    expect(owedSummary(bad({ outstanding: undefined }))).toEqual(incomplete)
+    expect(owedSummary(bad({ outstanding: 'NaN' }))).toEqual(incomplete)
+    expect(owedSummary(bad({ totalInvoiced: undefined }))).toEqual(incomplete)
+    expect(owedSummary(bad({ totalCollected: null }))).toEqual(incomplete)
+    expect(owedSummary(bad({ agingReport: undefined }))).toEqual(incomplete)
+    expect(owedSummary(bad({ agingReport: { Current: 1 } }))).toEqual(incomplete)
+    expect(owedSummary(bad({ agingReport: [...parity().agingReport, null] }))).toEqual(incomplete)
+    expect(owedSummary(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 1 }] }))).toEqual(incomplete)
+  })
+
+  it('reads a summary with nothing owed and no age buckets as a real 0', () => {
+    const s = owedSummary({ ...parity(), outstanding: 0, agingReport: undefined as never }) as OwedFigures
+    expect(s.ok).toBe(true)
+    expect(s.owed).toBe(0)
+  })
+
+  it('agingItems skips a malformed report or bucket instead of throwing', () => {
+    expect(agingItems({} as never)).toEqual([])
+    expect(agingItems([null, { label: 'x', minDays: 0, maxDays: 0, count: 1, amount: 5 }] as never)).toEqual([{ days: 0, amount: 5, count: 1 }])
+  })
+
   it('reads a bucket by its days, whatever its label', () => {
     expect(isNotDue({ maxDays: 0 })).toBe(true)
     expect(isLate({ minDays: 0 })).toBe(false)

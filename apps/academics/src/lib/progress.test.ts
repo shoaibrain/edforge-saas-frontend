@@ -38,6 +38,12 @@ describe('pickTerm', () => {
     expect(pickTerm(periods, '2026-01-01')).toBe('t1')
     expect(pickTerm([], '2026-01-01')).toBeNull()
   })
+  it('does not throw on a term saved without dates, and never picks it as holding today', () => {
+    const undated = { termId: 'u', name: 'Term 1', sequence: 1, isCurrent: false } as unknown as ProgressPeriod
+    expect(() => pickTerm([undated], '2026-09-01')).not.toThrow()
+    expect(pickTerm([undated], '2026-09-01')).toBe('u')
+    expect(pickTerm([{ ...undated, sequence: 0 }, periods[1]], '2026-09-01')).toBe('t2')
+  })
 })
 
 const grades: ProgressGrade[] = [

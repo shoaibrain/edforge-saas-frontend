@@ -1,17 +1,17 @@
 /**
  * Year planner writes (S5-09, #882): every write the P-8 planner makes, with
  * its exact payload, against a mocked school (no tenant is touched). Terms
- * with their exam week, holidays (add, delete), the school week, opening a
+ * with their exam week, holidays (add, delete; calendar blocks), the school week, opening a
  * year with an override reason, making a year current, the rollover dry run
  * and create, a bell set and a class period. Status and rollover are proven
  * here and never on the shared internal-dev tenant: a closed year cannot
  * reopen.
  *
  * The school is the scale mock's (e2e/fixtures/scale.ts) with the planner's
- * own reads served on top: the school's years, terms, holidays, PABSON
- * holiday seeds, bell sets and class periods. A route registered last
- * records every POST / PUT / PATCH / DELETE under the school and answers it
- * the way the server does.
+ * own reads served on top: the school's years, terms, holidays (calendar
+ * blocks), PABSON holiday seeds, bell sets and class periods. Routes
+ * registered last record every POST / PUT / PATCH / DELETE under the school
+ * and on /calendar-blocks and answer them the way the server does.
  */
 
 import type { Locator, Page, Route } from '@playwright/test'
@@ -37,7 +37,8 @@ interface PlannerSchool {
   y83?: 'planning' | 'active'
   with2084?: 'planning' | 'active'
   terms?: Record<string, unknown>[]
-  holidays?: Record<string, unknown>[]
+  /** The year's calendar blocks (holidays and breaks, #976 QA P1-4). */
+  blocks?: Record<string, unknown>[]
   bellSets?: Record<string, unknown>[]
   classPeriods?: Record<string, unknown>[]
   /** Answers for one write, keyed `METHOD path` (path without /api). */
@@ -71,18 +72,19 @@ async function servePlanner(page: Page, school: PlannerSchool = {}): Promise<Wri
   await page.route((u) => /\/academic-years\/[^/]+\/grading-periods$/.test(u.pathname), (r) =>
     isGet(r) ? json(r, { items: path(r).includes(Y83) ? (school.terms ?? []) : [], hasMore: false }) : r.fallback(),
   )
-  await page.route((u) => /\/academic-years\/[^/]+\/holidays$/.test(u.pathname), (r) =>
-    isGet(r) ? json(r, { items: path(r).includes(Y83) ? (school.holidays ?? []) : [], hasMore: false }) : r.fallback(),
+  await page.route((u) => u.pathname === '/api/calendar-blocks', (r) =>
+    isGet(r) ? json(r, { items: new URL(r.request().url()).searchParams.get('academicYearId') === Y83 ? (school.blocks ?? []) : [], hasMore: false }) : r.fallback(),
   )
   await page.route((u) => u.pathname === '/api/holiday-seeds', (r) => json(r, { appliedFallback: 'none', seed: null }))
   await page.route((u) => u.pathname === `${BASE}/bell-schedules`, (r) => (isGet(r) ? json(r, { items: school.bellSets ?? [], hasMore: false }) : r.fallback()))
   await page.route((u) => u.pathname === `${BASE}/class-periods`, (r) => (isGet(r) ? json(r, { items: school.classPeriods ?? [], hasMore: false }) : r.fallback()))
 
   // Registered last, so it sees every write first.
-  await page.route((u) => u.pathname.startsWith(`${BASE}/`), (r) => {
+  await page.route((u) => u.pathname.startsWith(`${BASE}/`) || u.pathname.startsWith('/api/calendar-blocks'), (r) => {
     const method = r.request().method()
     if (method === 'GET') return r.fallback()
-    const p = path(r).replace(/^\/api/, '')
+    const url = new URL(r.request().url())
+    const p = url.pathname.replace(/^\/api/, '') + (url.pathname.startsWith('/api/calendar-blocks') ? url.search : '')
     const body = r.request().postDataJSON?.() ?? null
     writes.push({ method, path: p, body })
     const answer = school.answers?.[`${method} ${p}`]
@@ -91,7 +93,7 @@ async function servePlanner(page: Page, school: PlannerSchool = {}): Promise<Wri
       return json(r, res.body ?? null, res.status)
     }
     if (method === 'DELETE') return r.fulfill({ status: 204, body: '' })
-    return json(r, { ...(body as object), termId: 'gp-new', holidayId: 'hol-new', bellScheduleId: 'bell-new', periodId: 'p-new' }, method === 'POST' ? 201 : 200)
+    return json(r, { ...(body as object), termId: 'gp-new', blockId: 'blk-new', bellScheduleId: 'bell-new', periodId: 'p-new' }, method === 'POST' ? 201 : 200)
   })
   return writes
 }
@@ -143,10 +145,10 @@ test.describe('year planner writes (S5-09)', () => {
     ])
   })
 
-  const dashain = { holidayId: 'hol-dashain', yearId: Y83, schoolId: SCHOOL, name: 'Dashain break', date: bs(2083, 7, 1), endDate: bs(2083, 7, 10), holidayType: 'break', affectsStudents: true, affectsStaff: true }
+  const dashain = { blockId: 'hol-dashain', blockName: 'Dashain break', blockDescriptor: 'religious_festival', startDate: bs(2083, 7, 1), endDate: bs(2083, 7, 10), childEventType: 'break', childDateCount: 10 }
 
   test('adds a staff day', async ({ page }) => {
-    const writes = await servePlanner(page, { holidays: [dashain] })
+    const writes = await servePlanner(page, { blocks: [dashain] })
     await open(page, '/academics/setup/year')
     await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: 'Add', exact: true }).click()
     const add = page.getByRole('dialog').last()
@@ -156,19 +158,26 @@ test.describe('year planner writes (S5-09)', () => {
     await add.getByRole('button', { name: 'Save', exact: true }).click()
     const [created] = await settled(writes, 1)
     expect(created.method).toBe('POST')
-    expect(created.path).toBe(`/schools/${SCHOOL}/academic-years/${Y83}/holidays`)
-    expect(created.body).toMatchObject({ name: "Teachers' day", date: bs(2083, 5, 10), affectsStudents: true, affectsStaff: false })
-    expect(created.body).not.toHaveProperty('endDate')
+    expect(created.path).toBe('/calendar-blocks')
+    expect(created.body).toEqual({
+      schoolId: SCHOOL,
+      academicYearId: Y83,
+      blockName: "Teachers' day",
+      blockDescriptor: 'other',
+      startDate: bs(2083, 5, 10),
+      endDate: bs(2083, 5, 10),
+      childEventType: 'student_holiday',
+    })
   })
 
   test('deletes a holiday', async ({ page }) => {
-    const writes = await servePlanner(page, { holidays: [dashain] })
+    const writes = await servePlanner(page, { blocks: [dashain] })
     await open(page, '/academics/setup/year')
     await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: /^Dashain break/ }).click()
     const edit = page.getByRole('dialog', { name: 'Edit Dashain break' })
     await edit.getByRole('button', { name: 'Delete', exact: true }).click()
     await edit.getByRole('button', { name: 'Delete holiday' }).click()
-    expect(await settled(writes, 1)).toEqual([{ method: 'DELETE', path: `/schools/${SCHOOL}/academic-years/${Y83}/holidays/hol-dashain`, body: null }])
+    expect(await settled(writes, 1)).toEqual([{ method: 'DELETE', path: `/calendar-blocks/hol-dashain?schoolId=${SCHOOL}`, body: null }])
   })
 
   test('changes the school week while no year is open', async ({ page }) => {

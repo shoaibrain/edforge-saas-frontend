@@ -719,11 +719,12 @@
         "back": "Academics",
         "listLabel": "Classrooms",
         "summary": "{{marked}} of {{enrolled}} marked · {{taken}} of {{total}} classrooms taken",
-        "marked": "{{recorded}} of {{total}} marked",
+        "marked": "{{recorded}} of {{total}} rostered",
         "notTaken": "Not marked",
         "noSchool": "The school calendar marks this day off.",
         "noGrade": "No grade",
-        "monthly": "Monthly report"
+        "monthly": "Monthly report",
+        "classroomsTaken": "{{taken}} of {{total}} classrooms taken"
       },
       "report": {
         "change": "Change the month. Now showing {{month}}",
@@ -2256,7 +2257,8 @@
       "key": {
         "late": "Late",
         "lateText": "last exam day and marks still open",
-        "datesBs": "Dates in BS, AD beneath"
+        "datesBs": "Dates in BS, AD beneath",
+        "lateSample": "ends today or has ended"
       },
       "table": {
         "exam": "Exam",
@@ -2370,7 +2372,8 @@
         "happened": "What happened",
         "created": "Created",
         "changed": "Last changed",
-        "someone": "a staff member"
+        "someone": "a staff member",
+        "ended": "ended {{date}}"
       }
     },
     "form": {

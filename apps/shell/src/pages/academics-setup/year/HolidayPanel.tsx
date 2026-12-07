@@ -2,8 +2,9 @@
  * Add or edit a holiday or break (S5-02, P-8 screen 5): name, kind, From and
  * To in the school's calendar with the AD day as a hint, and how many
  * school days it closes (from the ledger). A side panel on tablet and
- * desktop, a sheet on the phone. Saving an edit deletes the holiday and
- * creates it again; if the create fails the original is put back. "Who it
+ * desktop, a sheet on the phone. A holiday is a calendar block: renaming it
+ * is a PATCH; moving its dates or kind deletes it and creates it again, and
+ * if the create fails the original is put back. "Who it
  * closes for: Some grades" waits for grade-scoped closures on the server,
  * so every closure is for the whole school.
  */
@@ -13,7 +14,6 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Button, Drawer, Field, InlineAlert, Input } from '@edforge/ui'
-import type { Holiday } from '@/services/tenant.service'
 import { cn } from '@/lib/utils'
 import { isClosed, type Ledger, type PlanCalendar, type PlanYear } from './plan'
 import {
@@ -25,13 +25,16 @@ import {
   unchanged,
   useHolidayWrites,
   type HolidayDraft,
+  type PlanHoliday,
 } from './holidays'
 import { DateField, WriteError } from './fields'
 
 interface HolidayPanelProps {
   schoolId: string
   year: PlanYear
-  holiday: Holiday | null
+  holiday: PlanHoliday | null
+  /** The year's holidays, so days another closure already closes aren't counted as this one's. */
+  holidays: readonly PlanHoliday[]
   ledger: Ledger | undefined
   calendar: PlanCalendar
   language: string
@@ -43,18 +46,31 @@ export function HolidayPanel(props: HolidayPanelProps) {
   return <HolidayForm key={props.holiday?.holidayId ?? 'new'} {...props} />
 }
 
-/** School days the closure takes: the ledger's school days in the range, and those this holiday already closes. */
-function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: Holiday | null): number {
+/**
+ * School days the closure takes: the ledger's school days in the range, and
+ * the days this holiday itself already closes. A day another closure closes
+ * (another holiday's block, or a named closure on the day) is not this
+ * holiday's, so an edit counts the same date the way an add does (#976 QA P2).
+ */
+function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanHoliday | null, holidays: readonly PlanHoliday[]): number {
   const to = draft.to || draft.from
   const was = holiday ? holidayDraftOf(holiday) : null
+  const others = holidays.filter((h) => h.holidayId !== holiday?.holidayId)
+  const closedByThis = (d: Ledger['days'][number], day: string) =>
+    !!was &&
+    was.from <= day &&
+    day <= was.to &&
+    isClosed(d) &&
+    (!d.name || d.name === holiday!.name) &&
+    !others.some((h) => h.date <= day && day <= (h.endDate ?? h.date))
   return ledger.days.filter((d) => {
     const day = d.date.slice(0, 10)
     if (day < draft.from || day > to) return false
-    return d.isInstructionalDay || (!!was && was.from <= day && day <= was.to && isClosed(d))
+    return d.isInstructionalDay || closedByThis(d, day)
   }).length
 }
 
-function HolidayForm({ schoolId, year, holiday, ledger, calendar, language, today, onClose }: HolidayPanelProps) {
+function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, language, today, onClose }: HolidayPanelProps) {
   const { t } = useTranslation('calendar')
   const { create, remove, replace } = useHolidayWrites(schoolId, year.id)
   const [draft, setDraft] = useState<HolidayDraft>(() => holidayDraftOf(holiday))
@@ -69,7 +85,7 @@ function HolidayForm({ schoolId, year, holiday, ledger, calendar, language, toda
     setDraft((d) => ({ ...d, ...patch }))
   }
   const name = draft.name.trim()
-  const days = ledger && draft.from && !problems.some((p) => p.field === 'dates') ? closesDays(ledger, draft, holiday) : null
+  const days = ledger && draft.from && !problems.some((p) => p.field === 'dates') ? closesDays(ledger, draft, holiday, holidays) : null
   const replaceError = replace.error instanceof HolidayReplaceError ? replace.error : null
 
   const submit = () => {

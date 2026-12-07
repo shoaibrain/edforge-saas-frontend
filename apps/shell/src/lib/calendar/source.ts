@@ -161,6 +161,15 @@ export function mergeRange(
   return { events, days, schoolWeek, schoolDays, terms }
 }
 
+/**
+ * The terms a range overlaps, in date order: a month's header names the terms
+ * that cover the month shown, never the term today is in (#976 QA P1-6).
+ * Two when the month spans two terms, none when no term covers it.
+ */
+export function termsIn(terms: readonly TermSpan[], range: IsoRange): TermSpan[] {
+  return terms.filter((t) => t.start <= range.end && t.end >= range.start).sort((a, b) => a.start.localeCompare(b.start))
+}
+
 /** The term a day falls in, else the one that holds most of the range. */
 export function termFor(terms: readonly TermSpan[], day: string, range: IsoRange): TermSpan | undefined {
   const holding = terms.find((t) => t.start <= day && t.end >= day)

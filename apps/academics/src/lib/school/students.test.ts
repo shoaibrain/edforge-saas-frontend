@@ -6,6 +6,7 @@ import {
   ageOn,
   attendanceBand,
   checkCounts,
+  duplicateGroupsOf,
   duplicateIndex,
   filterStudents,
   groupByFamily,
@@ -99,6 +100,13 @@ describe('duplicates and test records', () => {
     expect(d.get('257')).toEqual({ otherIds: ['267'], reasons: ['name_dob_exact'], readmitted: false })
     expect(d.get('268')?.readmitted).toBe(false)
     expect(duplicateIndex([]).size).toBe(0)
+  })
+  it('reads duplicate groups across pages, skipping a page without items or a malformed group', () => {
+    const good = { students: [], pairs: [] } as never
+    const pages = [{ items: [good, {} as never, null as never] }, {} as never, { items: null }]
+    expect(duplicateGroupsOf(pages)).toEqual([good])
+    expect(duplicateGroupsOf(undefined)).toEqual([])
+    expect(() => duplicateIndex(duplicateGroupsOf(pages))).not.toThrow()
   })
   it('spots test records by words and the live import patterns', () => {
     expect(looksLikeTest(s('1', 'Zz Costredesign', 'Acceptance', '1'))).toBe(true)

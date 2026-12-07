@@ -279,7 +279,12 @@
     "kpi": {
       "aboveTarget": "+{{diff}}% above target",
       "belowThreshold": "Below threshold",
-      "critical": "Critical"
+      "critical": "Critical",
+      "owedUnknown": {
+        "mismatch": "Figures don't add up. Open Finance.",
+        "truncated": "Partial total. Open Finance.",
+        "incomplete": "Not all figures came back. Open Finance."
+      }
     },
     "alerts": {
       "overdueTitle": "Overdue invoices — {{amount}} uncollected",

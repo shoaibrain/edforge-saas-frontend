@@ -201,6 +201,39 @@ function withIncludes(s: Record<string, unknown>, include: string[]): Record<str
   return out
 }
 
+/**
+ * Eight closed exams with results built this year, as the exam list serves them, each with its result-card counts
+ * (#976 QA P1-1): a year like the one that made 8 result-card reads per page before the counts came on the list.
+ */
+const SCALE_EXAMS = [
+  ['First Unit Test', 'unit_test', '2026-05-10', '2026-05-12', 0, 272],
+  ['First Terminal Exam', 'terminal', '2026-06-20', '2026-06-27', 0, 272],
+  ['Second Unit Test', 'unit_test', '2026-07-22', '2026-07-24', 0, 272],
+  ['Monthly Test (Bhadra)', 'monthly_test', '2026-08-25', '2026-08-26', 0, 272],
+  ['Third Unit Test', 'unit_test', '2026-09-14', '2026-09-16', 0, 272],
+  ['Monthly Test (Kartik)', 'monthly_test', '2026-10-28', '2026-10-29', 0, 272],
+  ['Second Terminal Exam', 'terminal', '2026-11-20', '2026-11-27', 51, 0],
+  ['Fourth Unit Test', 'unit_test', '2026-11-29', '2026-11-30', 27, 0],
+].map(([examName, examType, startDate, endDate, drafts, published], i) => ({
+  examId: `exam-scale-${i + 1}`,
+  examName: examName as string,
+  schoolId: SCHOOL_ID,
+  tenantId: TENANT_ID,
+  academicYearId: AY_ID,
+  examType: examType as string,
+  gradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')),
+  status: 'closed',
+  resultGenerationStatus: 'generated',
+  startDate: startDate as string,
+  endDate: endDate as string,
+  papersTotal: 6,
+  resultCardsDraftCount: drafts as number,
+  resultCardsPublishedCount: published as number,
+  version: 3,
+  createdAt: '2026-04-20T09:00:00.000Z',
+  updatedAt: `${endDate}T09:00:00.000Z`,
+}))
+
 const marked = PARITY_CLASSROOMS.filter(([, , p]) => p !== null)
 const present = marked.reduce((a, [, , p]) => a + (p ?? 0), 0)
 const recorded = marked.reduce((a, [, n]) => a + n, 0)
@@ -232,8 +265,6 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))
     if (path.endsWith('/grading-periods')) return r.fulfill(json({ items: [], hasMore: false }))
-    // The year planner's holidays and breaks (S5-02).
-    if (path.endsWith('/holidays')) return r.fulfill(json({ items: [], hasMore: false }))
     return r.fulfill(json({ items: [YEAR], hasMore: false }))
   }))
   await page.route(api('/education-organizations/hierarchy'), get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
@@ -312,7 +343,16 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
   await page.route(api('/academics/grades/section/*'), get((r) => r.fulfill(json([]))))
   await page.route(api('/academics/grading-policies'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
-  await page.route(api('/academics/exams'), get((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 }))))
+  // The year's exams as production lists them: eight with results built, each item carrying its result-card
+  // counts (#976 QA P1-1), so no surface reads result cards per exam to count them.
+  await page.route(api('/academics/exams'), get((r) => r.fulfill(json({ items: SCALE_EXAMS, hasMore: false, total: SCALE_EXAMS.length }))))
+  // A result-cards read still has a real answer, so a fan-out shows up in the request count, not as unmocked.
+  await page.route(api('/academics/result-cards'), get((r) => {
+    const examId = new URL(r.request().url()).searchParams.get('examId') ?? ''
+    const exam = SCALE_EXAMS.find((e) => e.examId === examId)
+    const items = Array.from({ length: exam?.resultCardsDraftCount ?? 0 }, (_, i) => ({ resultCardId: `${examId}-card-${i}`, examId, schoolId: SCHOOL_ID, status: 'draft' }))
+    return r.fulfill(json({ items, hasMore: false }))
+  }))
   await page.route(api('/academics/exams/exam-pattern'), get((r) => r.fulfill(json({ archetype: 'PABSON', examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] }))))
   await page.route(api('/schools/*/staff'), get((r) => paged(r, SCALE_STAFF, 100)))
   await page.route(api('/academics/dashboard/overview'), get((r) =>
@@ -329,6 +369,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       totalStudents: PARITY.enrolled,
       totalRecorded: recorded,
       attendanceRate: Math.round((present / recorded) * 100),
+      // The school's day (the live contract): the enrolled count every "X of N marked" headline reads (#976 QA P0-2).
+      todaySummary: { date: today(), schoolId: SCHOOL_ID, totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, halfDay: 0, attendanceRate: Math.round((present / recorded) * 100) },
       sectionCompletion: {
         totalSections: PARITY.classrooms,
         sectionsWithAttendance: PARITY.classroomsTaken,
@@ -388,6 +430,7 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (/\/calendar-dates\/\d{4}-\d{2}-\d{2}$/.test(path)) return r.fulfill(json({ message: 'Not found' }, 404))
     return r.fulfill(json({ items: [], hasMore: false }))
   }))
+  // /calendar's blocks and the year planner's holidays and breaks (#976 QA P1-4).
   await page.route(api('/calendar-blocks'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
   // ── Finance ────────────────────────────────────────────────────────────────
@@ -426,8 +469,10 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
   }))
+  // totalOutstanding is every account's balance — this year's invoices, previous dues and earlier years'
+  // open invoices — as the live server sends it, so a surface that shows it as "owed" fails figure parity.
   await page.route(api('/finance/schools/*/student-accounts/summary'), get((r) =>
-    r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed, totalPaid: PARITY.collectedYear, truncated: false })),
+    r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed + PARITY.previousDues + 950_000, totalPaid: PARITY.collectedYear, truncated: false })),
   ))
   await page.route(api('/finance/schools/*/invoices'), get((r) => {
     const params = new URL(r.request().url()).searchParams

@@ -20,7 +20,7 @@ export function servePlanner({
   years = YEARS as unknown[],
   periods = PERIODS as unknown[],
   schoolDays = [0, 1, 2, 3, 4, 5],
-  holidays = [] as unknown[],
+  blocks = [] as unknown[],
   seed = null as unknown,
 } = {}) {
   const writes: Captured[] = []
@@ -34,7 +34,8 @@ export function servePlanner({
   }
 
   const write = (method: string) => async ({ request }: { request: Request }) => {
-    const path = new URL(request.url).pathname.replace(/^.*?(\/schools\/)/, '$1')
+    const url = new URL(request.url)
+    const path = url.pathname.replace(/^.*?(\/schools\/|\/calendar-blocks)/, '$1') + (url.pathname.includes('/calendar-blocks') ? url.search : '')
     const text = await request.text()
     const body = text ? JSON.parse(text) : undefined
     writes.push({ method, path, body })
@@ -46,7 +47,7 @@ export function servePlanner({
         return res.status === 204 ? new HttpResponse(null, { status: 204 }) : HttpResponse.json(res.body ?? null, { status: res.status })
       }
     }
-    return HttpResponse.json({ ...(body as object), termId: 'gp-new', holidayId: 'hol-new' }, { status: method === 'POST' ? 201 : 200 })
+    return HttpResponse.json({ ...(body as object), termId: 'gp-new', blockId: 'blk-new' }, { status: method === 'POST' ? 201 : 200 })
   }
 
   const read = (path: string, body: () => JsonBodyType) => ({ request }: { request: Request }) => {
@@ -57,7 +58,7 @@ export function servePlanner({
   server.use(
     http.get('*/schools/:sid/academic-years', read('academic-years', () => ({ items: years, hasMore: false }))),
     http.get('*/schools/:sid/academic-years/:yid/grading-periods', read('grading-periods', () => ({ items: periods.map((p) => ({ ...(p as object), termId: (p as { id: string }).id })), hasMore: false }))),
-    http.get('*/schools/:sid/academic-years/:yid/holidays', read('holidays', () => ({ items: holidays, hasMore: false }))),
+    http.get('*/calendar-blocks', read('calendar-blocks', () => ({ items: blocks, hasMore: false }) as JsonBodyType)),
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
     http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
@@ -66,6 +67,9 @@ export function servePlanner({
     http.put('*/schools/*', write('PUT')),
     http.patch('*/schools/*', write('PATCH')),
     http.delete('*/schools/*', write('DELETE')),
+    http.post('*/calendar-blocks', write('POST')),
+    http.patch('*/calendar-blocks/:id', write('PATCH')),
+    http.delete('*/calendar-blocks/:id', write('DELETE')),
   )
   return { writes, reads, answer }
 }

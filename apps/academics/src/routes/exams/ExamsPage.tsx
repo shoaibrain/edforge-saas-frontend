@@ -11,9 +11,9 @@
  * (25 / 50 / 100), the quick look is `?sel=` beside the table from 1280, the
  * checkbox selects into the floating selection bar, and loading, empty,
  * error and filtered are ListState. Subject counts and the Marks column
- * wait for the year summary (B22). Reads: the year's exams (drafts with no
- * papers from `papersTotal`) and a capped draft-card read for each closed,
- * generated exam only (S4-05).
+ * wait for the year summary (B22). Reads: the year's exams only (drafts with
+ * no papers from `papersTotal`, draft cards from `resultCardsDraftCount`;
+ * S4-05, #976 QA P1-1).
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -88,7 +88,7 @@ export function ExamsPage() {
   const refused = !ctx.perms.view || readApiError(year.error).status === 403
 
   // The band, the table notes and the quick look show draft card counts.
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: true })
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.perms)
 
   const typeLabel = useCallback((type: string) => t(`examModule.types.${type}`), [t])
   const view = useMemo(

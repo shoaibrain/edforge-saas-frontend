@@ -8,7 +8,7 @@ import { QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@edforge/ui'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { ExamStatusChip } from '../ExamStatusChip'
 import { useExamCourses } from '../../../hooks/useExamCourses'
-import { daysFrom } from '../../../lib/exams/dates'
+import { daysFrom, endState } from '../../../lib/exams/dates'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { mayHaveStopped, termOf } from '../../../lib/exams/list-view'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -43,7 +43,8 @@ export function ExamQuickLook({ ctx, exam, draftCards, readOnly, canDelete, staf
   let cta: { label: string; tab?: DetailTab } = { label: k('open') }
   if (exam.status === 'in_progress') {
     big = t('examModule.status.in_progress')
-    bigNote = exam.endDate === ctx.today ? k('endsToday') : k('ends', { date: day(exam.endDate) })
+    const end = endState(exam.endDate, ctx.today)
+    bigNote = end === 'endsToday' ? k('endsToday') : end === 'ended' ? k('ended', { date: day(exam.endDate) }) : k('ends', { date: day(exam.endDate) })
     cta = { label: k('enterMarks'), tab: 'marks' }
   } else if (exam.status === 'scheduled') {
     const days = Math.max(0, daysFrom(ctx.today, exam.startDate))

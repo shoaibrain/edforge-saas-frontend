@@ -79,7 +79,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
 
   const tabs = [
     { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
-    { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items.length || undefined },
+    { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items?.length || undefined },
     { id: 'guardians', label: <span className="inline-flex items-center gap-1.5">{t('school.students.guardians.tab')}</span> },
     { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]

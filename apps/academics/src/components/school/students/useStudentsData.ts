@@ -30,7 +30,7 @@ import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import type { StudentListView } from '../../../services/academics.service'
-import { dayMarks } from '../../../lib/school/attendance'
+import { dayMarks, schoolMarked } from '../../../lib/school/attendance'
 import {
   LOW_ATTENDANCE_THRESHOLD,
   duplicateIndex,
@@ -210,9 +210,9 @@ export function useStudentsData(schoolId: string): StudentsData {
   const overview = useAcademicsOverview(schoolId || null, yearId ?? undefined)
   const summary = overview.todayAttendanceSummary
   const todayMarks = useMemo<TodayMarks | null>(() => {
-    if (!summary) return null
-    const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
-    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
+    const school = schoolMarked(summary)
+    if (!summary || !school) return null
+    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked: school.marked, total: school.enrolled }
   }, [summary])
 
   // This year's classrooms by title, for "Add to a classroom" (one read; the rows carry who is in which).

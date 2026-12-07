@@ -16,7 +16,7 @@ import { startAccountTrip } from '@edforge/config/account-sheet'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { bsMonthName, localDigits } from '@edforge/date-utils'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
-import { calendarDates2083, ledger2083, PERIODS, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
+import { calendarDates2083, ledger2083, PERIODS, PERIODS_WITH_SHORT, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 
 const perms = vi.hoisted(() => ({ edit: true, calendar: false }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
@@ -40,22 +40,21 @@ const svc = vi.hoisted(() => ({
   getAcademicYears: vi.fn(),
   getGradingPeriods: vi.fn(),
   getSchoolConfiguration: vi.fn(),
-  getHolidays: vi.fn(),
   updateSchoolConfiguration: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
-const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn() }))
+const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn(), listCalendarBlocks: vi.fn() }))
 vi.mock('@/services/calendar.service', () => cal)
 
 import SchoolYearPlannerPage from '../index'
 
 const LEDGER = ledger2083()
 
-function serve({ ledgerFails = false, years = YEARS } = {}) {
+function serve({ ledgerFails = false, years = YEARS, periods = PERIODS }: { ledgerFails?: boolean; years?: typeof YEARS; periods?: readonly object[] } = {}) {
   svc.getAcademicYears.mockResolvedValue(years)
-  svc.getGradingPeriods.mockResolvedValue(PERIODS)
+  svc.getGradingPeriods.mockResolvedValue(periods)
   svc.getSchoolConfiguration.mockResolvedValue({ schoolDays: [0, 1, 2, 3, 4, 5] })
-  svc.getHolidays.mockResolvedValue([])
+  cal.listCalendarBlocks.mockResolvedValue([])
   svc.updateSchoolConfiguration.mockResolvedValue({})
   cal.getCalendarDates.mockResolvedValue(calendarDates2083())
   api.apiGet.mockImplementation((url: string, params: Record<string, string>) => {
@@ -165,6 +164,44 @@ describe('desktop planner (N4)', () => {
     )
     const selected = await screen.findByRole('region', { name: 'Selected' })
     expect(within(selected).getByRole('heading', { name: 'Term 3' })).toBeInTheDocument()
+  })
+
+  it('opens the exact term whose band is clicked, a short term between two others included (#976 QA P1-5)', async () => {
+    serve({ periods: PERIODS_WITH_SHORT })
+    const { rerender } = renderPage()
+    const timeline = await screen.findByRole('region', { name: 'The year by month' })
+    const bands = {
+      'gp-1': await within(timeline).findByRole('button', { name: /^Term 1/ }),
+      'gp-short': within(timeline).getByRole('button', { name: /^Bridge term/ }),
+      'gp-2': within(timeline).getByRole('button', { name: /^Term 2/ }),
+      'gp-3': within(timeline).getByRole('button', { name: /^Term 3/ }),
+    }
+    // Bands sharing the Bhadra column never sit on one grid row, so none covers another.
+    const rows = (['gp-1', 'gp-short', 'gp-2'] as const).map((id) => bands[id].style.gridRow)
+    expect(new Set(rows).size).toBe(3)
+    for (const [id, band] of Object.entries(bands)) {
+      nav.navigate.mockClear()
+      fireEvent.click(band)
+      const call = nav.navigate.mock.calls[0][0] as { search: (p: object) => object }
+      expect(call.search({})).toEqual({ select: `term:${id}` })
+    }
+    nav.search = { select: 'term:gp-short' }
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SchoolYearPlannerPage />
+      </QueryClientProvider>,
+    )
+    const selected = await screen.findByRole('region', { name: 'Selected' })
+    expect(within(selected).getByRole('heading', { name: 'Bridge term' })).toBeInTheDocument()
+  })
+
+  it('opens the short term’s own editor from its band for people who can change the calendar (#976 QA P1-5)', async () => {
+    perms.calendar = true
+    serve({ periods: PERIODS_WITH_SHORT })
+    nav.search = { select: 'term:gp-short' }
+    renderPage()
+    expect(await screen.findByRole('dialog', { name: /Bridge term/ })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /Term 2/ })).not.toBeInTheDocument()
   })
 
   it('shows the school week locked while the year is open, with no Change', async () => {

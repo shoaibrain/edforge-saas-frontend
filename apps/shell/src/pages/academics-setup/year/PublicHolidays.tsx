@@ -2,16 +2,15 @@
  * "Add Nepal's public holidays" (S5-02): the PABSON seed list for the year's
  * BS year from `GET /holiday-seeds`, with its status (provisional until the
  * government confirms the dates). Holidays already on a date the year has
- * are left out; the rest are added one POST each, the seed's `source` kept
- * on every holiday.
+ * are left out; the rest are added one calendar block each, the seed's
+ * `source` kept on every block.
  */
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { Button, Drawer, GroupedList, InlineAlert, ListRow, Skeleton, StatusBadge } from '@edforge/ui'
-import type { CreateHolidayDto, Holiday } from '@/services/tenant.service'
 import type { PlanCalendar, PlanYear } from './plan'
-import { kindOf, seedHolidays, spanDays, useHolidaySeedList, useHolidayWrites } from './holidays'
+import { kindOf, seedHolidays, spanDays, useHolidaySeedList, useHolidayWrites, type HolidayBody, type PlanHoliday } from './holidays'
 import { WriteError } from './fields'
 
 interface PublicHolidaysProps {
@@ -19,7 +18,7 @@ interface PublicHolidaysProps {
   year: PlanYear
   bsYear: number
   archetype: string
-  holidays: readonly Holiday[]
+  holidays: readonly PlanHoliday[]
   calendar: PlanCalendar
   language: string
   onClose: () => void
@@ -35,7 +34,7 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
   const failed = addMany.data ?? []
   const n = (v: number) => localDigits(String(v), language)
   const yearText = n(bsYear)
-  const when = (h: CreateHolidayDto) =>
+  const when = (h: HolidayBody) =>
     h.endDate ? formatSchoolDateRange(h.date, h.endDate, 'monthDay', { calendar, language }) : formatSchoolDate(h.date, 'monthDay', { calendar, language })
 
   const add = () =>
@@ -93,7 +92,7 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
                       key={`${h.date}-${h.name}`}
                       title={h.name}
                       subtitle={`${when(h)} · ${t('year.terms.days', { count: days, n: n(days) })}`}
-                      value={t(`year.holiday.kinds.${kindOf(h.holidayType)}`)}
+                      value={t(`year.holiday.kinds.${kindOf(h) ?? 'federal'}`)}
                     />
                   )
                 })}

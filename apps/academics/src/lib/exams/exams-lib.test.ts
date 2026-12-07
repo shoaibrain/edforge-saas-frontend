@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CourseResponseDto, ExamCourseResponseDto, ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from './status'
-import { defaultTerm, examDateLines, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
+import { defaultTerm, endState, examDateLines, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
 import { suggestExamName } from './name'
 import {
@@ -77,6 +77,13 @@ describe('dates', () => {
     expect(insideTerm('2026-12-06', '2026-12-14', terms[2]!)).toBe(true)
     expect(insideTerm('2026-10-10', '2026-10-20', terms[2]!)).toBe(false)
     expect(examLength('2026-12-06', '2026-12-14')).toBe(9)
+  })
+
+  it('says ends today only on the last day itself: before, on and after the end date (#976 QA P1-7)', () => {
+    expect(endState('2026-11-30', '2026-11-28')).toBe('ends')
+    expect(endState('2026-11-28', '2026-11-28')).toBe('endsToday')
+    expect(endState('2026-08-14', '2026-11-28')).toBe('ended')
+    expect(endState('2026-11-28T00:00:00.000Z', '2026-11-28')).toBe('endsToday')
   })
 
   it('notes ends today, ended and starts soon', () => {

@@ -279,6 +279,7 @@
     },
     "next": {
       "notSetUp": "{{year}} अझै तयार छैन",
+      "inPlanning": "{{year}} तयार हुँदैछ",
       "starts": "{{date}} देखि सुरु",
       "start": "{{year}} सुरु गर्नुहोस्",
       "title": "{{year}} सुरु गर्नुहोस्",

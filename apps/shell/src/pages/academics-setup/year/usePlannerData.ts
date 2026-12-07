@@ -1,16 +1,15 @@
 /**
  * The planner's reads (plan §4.5): the school's years, the shown year's terms
  * (grading periods), one ADR-04 ledger read for the year's range, the year's
- * calendar dates (closure names only), its holidays (the list an edit
- * deletes from, S5-02) and the school configuration (the school week).
- * Years, terms, holidays, dates and configuration share the old planner's
- * cache keys, so moving between the two reads nothing twice.
+ * calendar dates (closure names only), its holidays and breaks (its closing
+ * calendar blocks, S5-02, #976 QA P1-4) and the school configuration (the
+ * school week).
  */
 import { useQuery } from '@tanstack/react-query'
 import type { SchoolCalendarResponseDto } from '@aibrains/shared-types'
 import { rangeKey } from '@edforge/date-utils'
 import { apiGet } from '@/lib/api'
-import { tenantService, type Holiday } from '@/services/tenant.service'
+import { tenantService } from '@/services/tenant.service'
 import { getCalendarDates } from '@/services/calendar.service'
 import { calendarKeys } from '@/hooks/useCalendar'
 import {
@@ -26,7 +25,7 @@ import {
   type PlanYear,
 } from './plan'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
-import { holidaysKey } from './holidays'
+import { holidaysOf, useYearHolidays } from './holidays'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
@@ -83,12 +82,7 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     enabled: !!yearId,
     staleTime: FIVE_MINUTES,
   })
-  const holidays = useQuery({
-    queryKey: holidaysKey(schoolId, yearId),
-    queryFn: () => tenantService.getHolidays(schoolId, yearId),
-    enabled: !!yearId,
-    staleTime: FIVE_MINUTES,
-  })
+  const blocks = useYearHolidays(schoolId, yearId)
   const config = useQuery({
     queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
@@ -104,7 +98,9 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     ledger: ledger.data as Ledger | undefined,
     ledgerFailed: ledger.isError,
     names: closureNames(dateRows),
-    holidays: [...((Array.isArray(holidays.data) ? holidays.data : []) as Holiday[])].sort((a, b) => a.date.localeCompare(b.date)),
+    holidays: holidaysOf(blocks.data ?? []),
+    /** Whether the holidays list was read: an unread list is never shown as empty. */
+    holidaysRead: blocks.isSuccess,
     config: config.data as SchoolConfigLike | undefined,
     isLoading: yearsQuery.isLoading,
     error: yearsQuery.error,

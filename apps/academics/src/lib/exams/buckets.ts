@@ -16,6 +16,21 @@ export type DraftCards = ReadonlyMap<string, DraftCardCount | undefined>
 
 type ExamLike = Pick<ExamResponseDto, 'examId' | 'status' | 'resultGenerationStatus'>
 
+/**
+ * Draft-card counts from the exam list itself (#976 QA P1-1): `GET
+ * /academics/exams` items carry `resultCardsDraftCount` for exams with results
+ * built, so no exam needs a result-cards read to be counted. An item without
+ * the field (an older server, or a count the server could not read) stays
+ * uncounted: never 0, and never a read per exam.
+ */
+export function listedDraftCards(exams: readonly Pick<ExamResponseDto, 'examId' | 'status' | 'resultGenerationStatus' | 'resultCardsDraftCount'>[]): DraftCards {
+  const out = new Map<string, DraftCardCount | undefined>()
+  for (const e of exams) {
+    if (resultsBuilt(e) && typeof e.resultCardsDraftCount === 'number') out.set(e.examId, { drafts: e.resultCardsDraftCount, capped: false })
+  }
+  return out
+}
+
 /** Closed with its results built: the exams whose draft cards are worth counting. */
 export function resultsBuilt(exam: Pick<ExamResponseDto, 'status' | 'resultGenerationStatus'>): boolean {
   return exam.status === 'closed' && exam.resultGenerationStatus === 'generated'

@@ -3691,7 +3691,8 @@
       "previous_other": "Previous dues, kept apart: {{amount}} on {{count}} accounts",
       "previousAmount": "Previous dues, kept apart: {{amount}}",
       "mismatch": "Owed isn’t shown: the server’s figures for this year don’t add up.",
-      "truncated": "Owed isn’t shown: the server read only part of this year’s invoices."
+      "truncated": "Owed isn’t shown: the server read only part of this year’s invoices.",
+      "incomplete": "Owed isn’t shown: this year’s summary came back without all its figures."
     },
     "hero": {
       "band": "This year's billing and what is owed",

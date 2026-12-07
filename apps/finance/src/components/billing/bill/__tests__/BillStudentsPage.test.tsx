@@ -238,6 +238,13 @@ describe('Bill students: one child', () => {
     expect(screen.queryByText('waiting to be issued')).toBeNull()
   })
 
+  it('opens, with no drafts link, when the summary carries no draft totals (#976 QA P1-3)', () => {
+    h.draftTotals = undefined as unknown as typeof h.draftTotals
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Bill students' })).toBeInTheDocument()
+    expect(screen.queryByText('waiting to be issued')).toBeNull()
+  })
+
   it("says when the child last paid from their account, not from the school's payments (S4-07)", () => {
     h.lastPaid = '2026-11-12T18:30:00.000Z'
     const { unmount } = render(<BillStudentsPage schoolId="s-1" initial={aashik} />)

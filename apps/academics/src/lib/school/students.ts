@@ -209,6 +209,15 @@ export interface DuplicateMatch {
 }
 
 /**
+ * The duplicate candidate groups across the pages read, keeping only
+ * well-formed ones: a page without `items`, or a group without `students` and
+ * `pairs`, is skipped instead of crashing the Students tab.
+ */
+export function duplicateGroupsOf(pages: readonly { items?: readonly DuplicateCandidateGroup[] | null }[] | undefined): DuplicateCandidateGroup[] {
+  return (pages ?? []).flatMap((p) => p?.items ?? []).filter((g) => !!g && Array.isArray(g.students) && Array.isArray(g.pairs))
+}
+
+/**
  * Each student in the server's duplicate candidates: the records it may be
  * the same child as, why, and whether one of those has left. Twins share a
  * birthday and a guardian, so this only ever says "may be".

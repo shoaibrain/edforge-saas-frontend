@@ -166,3 +166,27 @@ export function todayLabel(today: ClassroomToday, t: (k: string, v?: Record<stri
 export function dayMarks(summary: { present: number; absent: number; late: number }): { present: number; absent: number; late: number } {
   return { present: Math.max(0, summary.present - summary.late), absent: summary.absent, late: summary.late }
 }
+
+/**
+ * The school's "X of N students marked" (#976 QA P0-2): students with a record
+ * for the day out of the students enrolled at the school, from the day's
+ * school summary (the attendance overview's `todaySummary`, or the dashboard
+ * overview's attendance). Classrooms › Attendance, Academics and Students all
+ * read it, so the three show one denominator. A sum of classroom rosters is
+ * not this number: a student in no classroom is still enrolled, and one in
+ * two classrooms is counted once. Null without a summary, never a guess.
+ */
+export interface SchoolMarked {
+  marked: number
+  enrolled: number
+}
+
+export function schoolMarked(
+  summary: { totalStudents: number; totalRecorded?: number; present?: number; late?: number; absent?: number; excused?: number } | null | undefined,
+): SchoolMarked | null {
+  // No students enrolled is no share to draw (and the Academics band hides its column).
+  if (!summary || typeof summary.totalStudents !== 'number' || summary.totalStudents <= 0) return null
+  // A student marked late was marked.
+  const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.late ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
+  return { marked, enrolled: summary.totalStudents }
+}

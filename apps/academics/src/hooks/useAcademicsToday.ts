@@ -23,6 +23,7 @@ import { scaleCounts, type ScaleRoom } from '@edforge/ui'
 import { getCalendarBlocks } from '../services/academics.service'
 import { useAcademicsOverview, useAtRiskStudents } from './useAcademicsOverview'
 import { useAttendanceOverview } from './useAttendance'
+import { schoolMarked } from '../lib/school/attendance'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
 import { useAllSchoolSections } from './useSections'
 import { useYearExams } from './useExams'
@@ -81,7 +82,8 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const periods = useGradingPeriods(schoolId, yearId, canAttendance && !!yearId)
   const examRead = useYearExams(schoolId, yearId, examPerms.view && !!yearId)
   const exams = examPerms.view ? (examRead.data?.items ?? null) : null
-  const buckets = useExamBuckets(exams, schoolId, examPerms, { countCards: true })
+  // Draft card counts come on the exam list (#976 QA P1-1): no result-card read per exam.
+  const buckets = useExamBuckets(exams, examPerms)
   const until = addIsoDays(today, COMING_UP_DAYS)
   const blocks = useQuery({
     queryKey: ['academics', 'overview', 'calendar-blocks', schoolId, today, until],
@@ -103,14 +105,9 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
 
   const noSchool = overview.data?.isInstructionalDay === false
   const summary = overview.data?.todaySummary ?? dashboard.todayAttendanceSummary
-  const students =
-    summary && summary.totalStudents > 0
-      ? {
-          marked: summary.totalRecorded ?? summary.present + summary.absent + summary.late + summary.excused,
-          enrolled: summary.totalStudents,
-          absent: summary.absent,
-        }
-      : null
+  // One "X of N students marked" across Academics and Students (#976 QA P0-2): the school's enrolled, not classroom rosters.
+  const marked = schoolMarked(summary)
+  const students = summary && marked ? { ...marked, absent: summary.absent } : null
   const counts = rooms && rooms.length > 0 ? scaleCounts(rooms) : null
 
   const termBegun = (periods.data ?? []).some((p) => p.startDate && p.startDate.slice(0, 10) <= today)

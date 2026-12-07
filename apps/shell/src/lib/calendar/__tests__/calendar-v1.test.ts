@@ -14,7 +14,7 @@ import {
   visibleLayers,
   writeStoredLayers,
 } from '../layers'
-import { closureRuns, mergeRange, termFor, type DayStatus } from '../source'
+import { closureRuns, mergeRange, termFor, termsIn, type DayStatus } from '../source'
 import { blockEvent, createV1Source, ledgerChunk, termsChunk } from '../v1'
 import { shiftMonth } from '../useCalendarRanges'
 
@@ -200,6 +200,21 @@ describe('v1 adapter', () => {
 
     const noClosures = mergeRange([ledger, { events: blocks }, terms], ASHADH, ['events'], words)
     expect(noClosures.events.map((e) => e.title)).toEqual(['Sports week'])
+  })
+
+  it('names the terms that cover the BS month shown, not the term today is in (#976 QA P1-6)', () => {
+    const month = (m: number) => bsRange(2083, m)!
+    // Term 1 Baishakh–Shrawan, Term 2 Bhadra to 15 Poush, Term 3 16 Poush to Falgun; Chaitra has none.
+    const terms = [
+      { id: 't3', name: 'Term 3', start: '2026-12-31', end: month(11).end },
+      { id: 't1', name: 'Term 1', start: month(1).start, end: month(4).end },
+      { id: 't2', name: 'Term 2', start: month(5).start, end: '2026-12-30' },
+    ]
+    const names = (m: number) => termsIn(terms, month(m)).map((t) => t.name)
+    expect(names(5)).toEqual(['Term 2']) // Bhadra
+    expect(names(9)).toEqual(['Term 2', 'Term 3']) // Poush spans the change
+    expect(names(10)).toEqual(['Term 3']) // Magh
+    expect(names(12)).toEqual([]) // Chaitra
   })
 
   it('keeps the term a band and names its exam week as its own row, never as the term (S5-03, L-20)', () => {

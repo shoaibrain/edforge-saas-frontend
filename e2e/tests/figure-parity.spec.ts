@@ -5,7 +5,9 @@
  * phone, tablet and desktop width, reads every shared figure each surface
  * shows by its data-testid ("figure-<name>", raw value in data-value): owed,
  * late, paid so far, students, classrooms, the attendance sentence (marked,
- * classrooms taken) and exams ready to publish. One figure has one value on
+ * classrooms taken) and exams ready to publish. "Marked" is students marked of
+ * the school's enrolled on Academics, Students and Classrooms › Attendance
+ * alike (#976 QA P0-2). One figure has one value on
  * every surface that shows it (L-1, L-2, L-15, L-23).
  */
 
@@ -21,8 +23,8 @@ const VIEWPORTS = {
 } as const
 type Size = keyof typeof VIEWPORTS
 
-/** Every surface that shows a shared figure. */
-const SURFACES = ['/home', '/finance', '/finance/accounts', '/academics', '/academics/classrooms?tab=attendance']
+/** Every surface that shows a shared figure (Home's tile and its financial overview card both show owed). */
+const SURFACES = ['/home', '/finance', '/finance/accounts', '/finance/invoices', '/academics', '/academics/students', '/academics/classrooms?tab=attendance']
 
 /** Two exams with results built and draft cards left: "2 exams ready to publish" (L-23). */
 async function serveReadyExams(page: Page): Promise<void> {
@@ -38,6 +40,9 @@ async function serveReadyExams(page: Page): Promise<void> {
     resultGenerationStatus: 'generated',
     startDate: '2026-11-20',
     endDate,
+    // Three draft cards each, on the list item (#976 QA P1-1): the surfaces read no result cards to count them.
+    resultCardsDraftCount: 3,
+    resultCardsPublishedCount: 0,
     version: 2,
     createdAt: '2026-10-01T09:00:00.000Z',
     updatedAt: `${endDate}T09:00:00.000Z`,
@@ -45,16 +50,10 @@ async function serveReadyExams(page: Page): Promise<void> {
   const exams = [exam('exam-ready-1', 'Second Terminal Exam', '2026-11-27'), exam('exam-ready-2', 'Unit Test 3', '2026-11-30')]
   const isGet = (r: { request(): { method(): string } }) => r.request().method() === 'GET'
   await page.route((u) => u.pathname === '/api/academics/exams', (r) => (isGet(r) ? r.fulfill({ json: { items: exams, hasMore: false, total: exams.length } }) : r.fallback()))
-  await page.route((u) => u.pathname === '/api/academics/result-cards', (r) => {
-    if (!isGet(r)) return r.fallback()
-    const examId = new URL(r.request().url()).searchParams.get('examId') ?? ''
-    const items = Array.from({ length: 3 }, (_, i) => ({ resultCardId: `${examId}-card-${i}`, examId, schoolId: PARITY_IDS.schoolId, status: 'draft' }))
-    return r.fulfill({ json: { items, hasMore: false } })
-  })
 }
 
 /** Figures that must be read on at least two surfaces somewhere, or the parity check says nothing. */
-const MUST_COMPARE = ['owed', 'late', 'students', 'classroomsTaken', 'readyToPublish']
+const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'readyToPublish']
 
 const QUIET_MS = 2_000
 const CAP_MS = 20_000

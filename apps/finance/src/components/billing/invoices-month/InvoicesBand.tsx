@@ -30,7 +30,7 @@ import {
 } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
 import { type ActionsMenuItem } from '../../shared'
-import { collectedPercent, monthName, monthShort, type InvoicesSearch, type MonthView } from '../../../lib/finance'
+import { collectedPercent, monthName, monthShort, percentLabel, type InvoicesSearch, type MonthView } from '../../../lib/finance'
 import type { BandMonths } from './invoice-view'
 
 export interface InvoicesBandProps {
@@ -128,8 +128,9 @@ export function InvoicesBand(p: InvoicesBandProps) {
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const o = p.owed?.ok ? p.owed : null
   const unknown = p.owed && !p.owed.ok ? t(`overviewPage.owedModel.${p.owed.reason}`) : undefined
-  // A whole percentage: the owed model's rate is a raw ratio (23.37…).
-  const rate = o && o.paidSoFar.rate !== null ? Math.round(o.paidSoFar.rate) : null
+  const rate = o?.paidSoFar.rate ?? null
+  // "2.7% of the year's billing collected": one decimal, never the raw ratio, Nepali digits under ne (#976 QA P2).
+  const percent = rate !== null ? percentLabel(rate, i18n.language) : null
   const late = o?.late
   const ages = o
     ? [
@@ -250,7 +251,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
           label={k('owed.label', { year: p.yearName })}
           value={o ? <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure> : '—'}
           unit={p.loading ? k('counting') : o ? k('owed.unit', { count: o.notDue.invoices + o.late.invoices }) : undefined}
-          caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent: rate }) : undefined)}
+          caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent }) : undefined)}
           action={
             <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
               {k('due.report')} →
@@ -259,7 +260,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
         >
           {o && rate !== null && (
             <StackBar
-              label={k('owed.bar', { percent: rate })}
+              label={k('owed.bar', { percent })}
               parts={[
                 { value: o.paidSoFar.collected, tone: 'done' },
                 { value: Math.max(0, o.paidSoFar.billed - o.paidSoFar.collected), tone: 'part' },

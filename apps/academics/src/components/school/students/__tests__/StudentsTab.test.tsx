@@ -186,6 +186,8 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByText('62')).toBeInTheDocument()
     expect(within(hero).getByText('of 261 marked')).toBeInTheDocument()
     expect(within(hero).getByText('60 present · 1 absent')).toBeInTheDocument()
+    // The school's enrolled count, as Academics shows it (#976 QA P0-2).
+    expect(within(hero).getByTestId('figure-marked')).toHaveAttribute('data-value', '62/261')
     // To fix: one item per check, in the board's order, each a count and a short label.
     const fix = within(hero).getByRole('group', { name: 'To fix' })
     expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['2Below 90%', '1Not in a classroom', '1No guardian phone', '1Possible duplicates', '1Look like test records'])
