@@ -71,7 +71,7 @@ export function ESCForm({ open, onClose, mode, editId }: ESCFormProps) {
   })
 
   const { handleSubmit, reset, formState: { isDirty } } = methods
-  const { guardedClose } = useFormDirtyGuard({ isDirty, onClose })
+  const { guardedClose, discardSheet } = useFormDirtyGuard({ isDirty, onClose })
 
   // Populate form for edit mode
   useEffect(() => {
@@ -235,6 +235,7 @@ export function ESCForm({ open, onClose, mode, editId }: ESCFormProps) {
           {isEdit ? t('organization.forms.esc.updateAction') : t('organization.forms.esc.createAction')}
         </Button>
       </ModalFooter>
+      {discardSheet}
     </Modal>
   )
 }

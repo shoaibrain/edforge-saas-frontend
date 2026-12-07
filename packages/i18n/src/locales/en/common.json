@@ -216,5 +216,11 @@
     "deniedTitle": "You do not have access to this list",
     "deniedWho": "{{who}} can give you access.",
     "deniedAdmin": "An organization admin can give you access."
+  },
+  "confirmDiscard": {
+    "title": "Discard your changes?",
+    "body": "What you entered here isn't saved yet.",
+    "discard": "Discard",
+    "keep": "Keep editing"
   }
 }

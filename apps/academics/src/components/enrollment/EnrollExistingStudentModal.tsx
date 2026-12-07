@@ -17,6 +17,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, GraduationCap } from 'lucide-react'
 import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { useDiscardConfirm } from '../common/useDiscardConfirm'
 import { useCreateEnrollment, useAcademicYears } from '../../hooks'
 import { useActiveSchoolId } from '../../stores/app.store'
 import {
@@ -140,15 +141,7 @@ export function EnrollExistingStudentModal({
     }
   }, [open])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to close?'
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -367,6 +360,7 @@ export function EnrollExistingStudentModal({
           </Button>
         </ModalFooter>
       </form>
+      {discardSheet}
     </Modal>
   )
 }

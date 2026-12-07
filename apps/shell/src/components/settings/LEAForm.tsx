@@ -92,7 +92,7 @@ export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscI
   })
 
   const { handleSubmit, reset, setValue, control, formState: { isDirty } } = methods
-  const { guardedClose } = useFormDirtyGuard({ isDirty, onClose })
+  const { guardedClose, discardSheet } = useFormDirtyGuard({ isDirty, onClose })
 
   // Watch LEA category to conditionally show charter status
   const leaCategory = useWatch({ control, name: 'leaCategoryDescriptor' })
@@ -340,6 +340,7 @@ export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscI
           {isEdit ? t('organization.forms.lea.updateAction') : t('organization.forms.lea.createAction')}
         </Button>
       </ModalFooter>
+      {discardSheet}
     </Modal>
   )
 }

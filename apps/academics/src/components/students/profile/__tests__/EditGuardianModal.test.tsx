@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, within, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import type * as EdforgeUi from '@edforge/ui'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
@@ -41,6 +41,10 @@ vi.mock('@edforge/ui', async (importOriginal) => ({
 }))
 
 import { EditGuardianModal } from '../EditGuardianModal'
+import { initI18n } from '@edforge/i18n'
+
+// The discard question reads the real common strings.
+initI18n()
 
 const GUARDIAN_A = {
   guardianId: 'g-1',
@@ -152,5 +156,31 @@ describe('EditGuardianModal', () => {
       <EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-2" />,
     )
     expect(screen.getByRole('button', { name: /relationship/i })).toHaveTextContent('Uncle')
+  })
+
+  it('asks in the app before closing with unsaved changes, never with window.confirm (#470)', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm')
+    const onClose = vi.fn()
+    render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    const ask = await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(confirmSpy).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+
+  it('closes at once when nothing changed', () => {
+    const onClose = vi.fn()
+    render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })

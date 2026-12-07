@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
 import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
@@ -118,15 +119,7 @@ export function EditGuardianModal({
     }
   }, [open])
 
-  const handleClose = () => {
-    if (isDirty) {
-      const confirmed = window.confirm(
-        t('studentProfile.guardian.unsavedChangesConfirm')
-      )
-      if (!confirmed) return
-    }
-    onClose()
-  }
+  const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
     if (!guardianId) return
@@ -310,6 +303,7 @@ export function EditGuardianModal({
           </Button>
         </ModalFooter>
       </form>
+      {discardSheet}
     </Modal>
   )
 }

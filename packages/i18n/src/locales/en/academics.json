@@ -225,7 +225,6 @@
       "addDescription": "Add a parent or guardian to {{student}}'s profile",
       "editTitle": "Edit Guardian",
       "editDescription": "Update {{guardian}}'s contact details",
-      "unsavedChangesConfirm": "You have unsaved changes. Are you sure you want to close?",
       "unsavedChanges": "You have unsaved changes",
       "saved": "Guardian saved",
       "added": "Guardian added",
