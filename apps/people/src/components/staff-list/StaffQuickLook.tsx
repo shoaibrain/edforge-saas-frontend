@@ -10,7 +10,7 @@ import { Mail, Phone, RefreshCw, Send, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
-import { isTaken, jobKey, workingDaysOff, type PersonRow, type Readiness } from '../../lib/people'
+import { isTaken, jobKey, staffCode, workingDaysOff, type PersonRow, type Readiness } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
@@ -93,7 +93,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">
               {[job, row.staff.title].filter(Boolean).join(' · ')}
-              {row.staff.staffUniqueId && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{row.staff.staffUniqueId}</b></>}
+              {staffCode(row.staff) && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{staffCode(row.staff)}</b></>}
             </span>
             {row.today.kind !== 'working' && <span><TodayChip today={row.today} joined /></span>}
           </span>

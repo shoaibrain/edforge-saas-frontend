@@ -154,6 +154,18 @@ describe('People › Staff', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
+  it('never shows a record\'s internal UUID as its staff ID in the quick look (HQ QA P2)', async () => {
+    const UUID = '0b9f6c2e-4f1a-4c33-9d1e-5a7b2c8d9e01'
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, params?: unknown) =>
+      url === '/staff' ? { items: [...staff, person('nima', { staffUniqueId: UUID })], hasMore: false } : base(url, params),
+    )
+    search.value = { sel: 'nima' }
+    renderPage()
+    const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
+    expect(within(look).queryByText(UUID)).toBeNull()
+  })
+
   it('fills in a missing phone on the Edit staff page, not in a modal', async () => {
     const base = apiGet.getMockImplementation()!
     apiGet.mockImplementation(async (url: string, params?: unknown) =>

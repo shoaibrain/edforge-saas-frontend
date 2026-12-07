@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, cn } from '@edforge/ui'
-import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
+import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, Tile } from '../people-ui/parts'
 import { HeadLink, Legend, PCard, SeriesBar } from '../people-ui/kit'
@@ -179,7 +179,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
       <aside className="flex flex-col gap-5">
         <PCard title={t('profile.summary.about')} aside={canManage && onEdit ? <HeadLink onClick={onEdit}>{t('profile.aboutCard.edit')}</HeadLink> : undefined} bodyClassName="px-4 py-3">
           <dl>
-            <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{s.staffUniqueId || '—'}</span></Line>
+            <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{staffCode(s) ?? '—'}</span></Line>
             <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}</Line>
             <Line label={t('profile.about.email')}>{s.email ? <a className="break-all hover:underline" href={`mailto:${s.email}`}>{s.email}</a> : '—'}</Line>
             {address && (
