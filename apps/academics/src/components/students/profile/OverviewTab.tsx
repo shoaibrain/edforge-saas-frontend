@@ -1,8 +1,9 @@
 /**
  * OverviewTab Component — Academic Dashboard
  *
- * Student overview with:
- * - Stat cards: attendance rate and classes (the GPA tiles are gone, L-27)
+ * Student overview, opening on today, then the term (S8-10, #915):
+ * - RecordGlance: Today, This term, the classroom and the family
+ *   (the GPA tiles are gone, L-27; the stat cards folded into This term)
  * - Attendance trend chart + daily status strip
  * - Expandable course grade cards with category breakdown + assignments
  * - Current classes table
@@ -30,7 +31,6 @@ import {
   GraduationCap,
   ExternalLink,
   BarChart3,
-  Target,
   Lock,
   ChevronDown,
   ChevronRight,
@@ -40,10 +40,9 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-import { usePermission } from '@edforge/abac'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
-import { useStudentTrends } from '../../school/gradebook/useStudentRates'
-import { ATTENDANCE_TREND_DAYS } from '../../../lib/school/students'
+import { RecordGlance } from './RecordGlance'
+import { useRecordGlance } from './useRecordGlance'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { isPrePrimary } from '../../../lib/school/policy'
@@ -81,13 +80,6 @@ function AccessRestricted({ label }: { label: string }) {
 // ============================================================================
 // COLOR HELPERS
 // ============================================================================
-
-function getRateTheme(rate: number) {
-  if (rate >= 95) return { accent: 'text-[rgb(var(--state-success-fg))]', bg: 'bg-[rgb(var(--state-success-bg)/0.18)]', labelKey: 'performance.excellent' }
-  if (rate >= 90) return { accent: 'text-[rgb(var(--action-secondary-fg))]', bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', labelKey: 'performance.good' }
-  if (rate >= 85) return { accent: 'text-[rgb(var(--state-warning-fg))]', bg: 'bg-[rgb(var(--state-warning-fg))]/10', labelKey: 'performance.atRisk' }
-  return { accent: 'text-[rgb(var(--state-danger-fg))]', bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]', labelKey: 'performance.critical' }
-}
 
 function getGradeColor(numericGrade: number): string {
   if (numericGrade >= 90) return 'text-[rgb(var(--state-success-fg))]'
@@ -144,41 +136,6 @@ function getSubjectColor(subject?: string): { bg: string; text: string } {
   if (s.includes('computer') || s.includes('tech') || s.includes('programming'))
     return { bg: 'bg-[rgb(var(--state-info-fg))]/10', text: 'text-[rgb(var(--state-info-fg))] ' }
   return { bg: 'bg-[rgb(var(--background-tertiary)/0.1)]', text: 'text-[rgb(var(--text-secondary))] dark:text-[rgb(var(--text-tertiary))]' }
-}
-
-// ============================================================================
-// STAT CARD
-// ============================================================================
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  subLabel,
-  accent,
-  bg,
-}: {
-  icon: typeof GraduationCap
-  label: string
-  value: string | number
-  subLabel?: string
-  accent: string
-  bg: string
-}) {
-  return (
-    <div className="bg-surface-secondary rounded-xl border border-[rgb(var(--border-primary)/0.6)] shadow-sm p-4">
-      <div className="flex items-center gap-3">
-        <div className={`p-2 rounded-lg ${bg}`}>
-          <Icon className={`w-4 h-4 ${accent}`} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-text-tertiary uppercase tracking-wide">{label}</p>
-          <p className="text-2xl font-semibold text-text-primary">{value}</p>
-          {subLabel && <p className={`text-xs ${accent}`}>{subLabel}</p>}
-        </div>
-      </div>
-    </div>
-  )
 }
 
 // ============================================================================
@@ -669,16 +626,10 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const classrooms = student.classrooms || []
   const schoolId = useActiveSchoolId() || ''
 
-  const today = useSchoolToday()
-  const canViewAttendance = usePermission('view', 'attendance', schoolId)
-  // The same read and window as the Students list, so the profile and the list agree.
-  const { trends, isLoading: attendanceLoading } = useStudentTrends(
-    schoolId,
-    [student.studentId],
-    addIsoDays(today, -ATTENDANCE_TREND_DAYS),
-    today,
-  )
-  const attendance = trends.get(student.studentId)
+  // Today, then the term (S8-10): the same student-trends read and window as the Students list.
+  const glance = useRecordGlance(student)
+  const recorded = !!glance.trend
+  const attendanceRate = glance.trend ? Math.min(100, glance.trend.rate) : undefined
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
 
@@ -688,11 +639,8 @@ export function OverviewTab({ student }: OverviewTabProps) {
     !!student.studentId,
   )
 
-  const recorded = !!attendance && attendance.totalDays > 0
-  const attendanceRate = recorded ? Math.min(100, attendance.rate) : undefined
-  const hasPermissionError = !canViewAttendance || is403Error(gradesError)
+  const hasPermissionError = !glance.canViewAttendance || is403Error(gradesError)
   const hasNoData = classrooms.length === 0 && !recorded && !hasPermissionError
-  const rateTheme = attendanceRate != null ? getRateTheme(attendanceRate) : null
 
   const grades = gradesData?.grades ?? []
   const unjudged = isPrePrimary(student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel)
@@ -708,38 +656,24 @@ export function OverviewTab({ student }: OverviewTabProps) {
 
   if (hasNoData) {
     return (
-      <div className="text-center py-16">
-        <BarChart3 className="w-12 h-12 text-text-tertiary mx-auto mb-3" />
-        <p className="text-text-secondary font-medium">{tAcad('empty.noAcademicData')}</p>
-        <p className="text-sm text-text-tertiary mt-1">
-          {student.currentEnrollment
-            ? tAcad('empty.noDataDescription')
-            : tAcad('empty.enrollFirst')}
-        </p>
+      <div className="space-y-6">
+        <RecordGlance student={student} glance={glance} />
+        <div className="text-center py-16">
+          <BarChart3 className="w-12 h-12 text-text-tertiary mx-auto mb-3" />
+          <p className="text-text-secondary font-medium">{tAcad('empty.noAcademicData')}</p>
+          <p className="text-sm text-text-tertiary mt-1">
+            {student.currentEnrollment
+              ? tAcad('empty.noDataDescription')
+              : tAcad('empty.enrollFirst')}
+          </p>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      {/* Stat Cards — each metric exactly once */}
-      <div className="grid grid-cols-2 gap-4">
-        <StatCard
-          icon={Target}
-          label={tAcad('stats.attendance')}
-          value={attendanceRate != null ? `${attendanceRate.toFixed(1)}%` : '—'}
-          subLabel={rateTheme ? tAcad(rateTheme.labelKey) : canViewAttendance && !attendanceLoading ? tAcad('studentProfile.overview.noAttendanceYet') : undefined}
-          accent={rateTheme?.accent || 'text-text-tertiary'}
-          bg={rateTheme?.bg || 'bg-surface-tertiary'}
-        />
-        <StatCard
-          icon={BookOpen}
-          label={tAcad('stats.classes')}
-          value={classrooms.length}
-          accent="text-[rgb(var(--state-info-fg))]"
-          bg="bg-[rgb(var(--state-info-fg))]/10"
-        />
-      </div>
+      <RecordGlance student={student} glance={glance} />
 
       {/* Attendance Trend + Daily Strip */}
       <section>
@@ -804,9 +738,9 @@ export function OverviewTab({ student }: OverviewTabProps) {
 export function OverviewTabSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="h-20 bg-surface-secondary rounded-xl animate-pulse" />
+          <div key={i} className="h-48 bg-surface-secondary rounded-xl animate-pulse" />
         ))}
       </div>
       <div className="h-44 bg-surface-secondary rounded-xl animate-pulse" />

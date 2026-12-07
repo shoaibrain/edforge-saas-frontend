@@ -43,6 +43,9 @@ vi.mock('../../../../hooks/useAttendance', () => ({
     error: null,
   }),
 }))
+// The glance above the overview has its own tests (OverviewTab.attendance).
+vi.mock('../RecordGlance', () => ({ RecordGlance: () => null }))
+vi.mock('../phone/results', () => ({ usePublishedCards: () => ({ cards: [], isLoading: false, isError: false }) }))
 vi.mock('../../../../hooks', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y1' } }),
   useStudentGrades: () => ({ data: { gpa: { termGpa: 0, cumulativeGpa: 0, weightedGpa: 0 }, grades: [] }, isLoading: false, error: null }),

@@ -19,6 +19,9 @@ vi.mock('../../../school/gradebook/useStudentRates', () => ({ useStudentTrends: 
 vi.mock('../../../../hooks/useAttendance', () => ({
   useStudentAttendance: () => ({ data: [], isLoading: false, error: null }),
 }))
+// The glance above the overview has its own tests (OverviewTab.attendance).
+vi.mock('../RecordGlance', () => ({ RecordGlance: () => null }))
+vi.mock('../phone/results', () => ({ usePublishedCards: () => ({ cards: [], isLoading: false, isError: false }) }))
 vi.mock('../../../../hooks', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y1' } }),
   useStudentGrades: () => ({
@@ -62,8 +65,7 @@ describe('Student Overview, pre-primary', () => {
       expect(screen.queryByText('stats.cumGpa')).not.toBeInTheDocument()
       expect(screen.queryByText(/GPA/)).not.toBeInTheDocument()
       expect(screen.queryByText('0.00')).not.toBeInTheDocument()
-      expect(screen.getByText('stats.attendance')).toBeInTheDocument()
-      expect(screen.getByText('stats.classes')).toBeInTheDocument()
+      expect(screen.getByText('sections.coursePerformance')).toBeInTheDocument()
       unmount()
     }
   })

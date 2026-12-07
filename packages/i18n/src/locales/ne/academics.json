@@ -71,10 +71,6 @@
     "adding": "थप्दै...",
     "add": "थप्नुहोस्"
   },
-  "stats": {
-    "attendance": "उपस्थिति",
-    "classes": "कक्षाहरू"
-  },
   "sections": {
     "attendanceTrend": "उपस्थिति प्रवृत्ति",
     "coursePerformance": "पाठ्यक्रम प्रदर्शन",
@@ -105,12 +101,6 @@
     "addGuardianDescription": "यो विद्यार्थीको प्रोफाइलमा अभिभावक थप्नुहोस्।",
     "noEmergencyContacts": "कुनै आपतकालीन सम्पर्क फाइलमा छैन",
     "noSectionsAvailable": "तपाईंको तोकिएको सेक्सनका लागि कुनै {{label}} उपलब्ध छैन"
-  },
-  "performance": {
-    "excellent": "उत्कृष्ट",
-    "good": "राम्रो",
-    "atRisk": "जोखिममा",
-    "critical": "गम्भीर"
   },
   "alerts": {
     "lowAttendance": "९०% भन्दा कम उपस्थितिले शैक्षिक प्रदर्शनमा असर पार्न सक्छ। अनुसरण विचार गर्नुहोस्।",
@@ -228,8 +218,7 @@
       "attendanceTrendAria": "Student attendance trend",
       "categoryBreakdown": "Category Breakdown",
       "notJudged": "मूल्याङ्कन हुँदैन",
-      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।",
-      "noAttendanceYet": "अहिलेसम्म हाजिरी छैन"
+      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।"
     },
     "guardian": {
       "addTitle": "Guardian थप्नुहोस्",
@@ -333,6 +322,30 @@
       "enrollSectionsHint": "विद्यार्थी sections मा enrolled भएपछि classes र attendance data यहाँ देखिन्छ।",
       "attendanceHistory": "Attendance History",
       "viewGrades": "Grades हेर्नुहोस्"
+    },
+    "glance": {
+      "today": "आज",
+      "thisTerm": "यो सत्र",
+      "attendance": "हाजिरी",
+      "notMarked": "हाजिरी लिन बाँकी",
+      "classTeacher": "कक्षा शिक्षक",
+      "feesDue": "तिर्न बाँकी शुल्क",
+      "noAttendance": "अहिलेसम्म हाजिरी छैन",
+      "atMark": "पछिल्ला {{days}} दिन · {{target}}% वा सोभन्दा माथि",
+      "belowMark": "पछिल्ला {{days}} दिन · {{target}}% भन्दा कम",
+      "reportCard": "रिपोर्ट कार्ड",
+      "published": "प्रकाशित",
+      "notPublished": "अहिलेसम्म प्रकाशित भएको छैन",
+      "absentRun": "लगातार {{days}}+ दिन अनुपस्थित",
+      "no": "छैन",
+      "yesDays_one": "छ · {{value}} दिन",
+      "yesDays_other": "छ · {{value}} दिन",
+      "lastDays": "पछिल्ला {{days}} दिन",
+      "classroom": "कक्षाकोठा",
+      "teacherLine": "कक्षा शिक्षक {{name}}",
+      "family": "परिवार",
+      "call": "{{name}}लाई फोन गर्नुहोस्",
+      "noGuardians": "अहिलेसम्म कुनै अभिभावक थपिएको छैन"
     }
   },
   "studentsModule": {
@@ -486,12 +499,6 @@
         "attendanceLine_other": "पछिल्लो {{days}} दिनमा {{rate}}% उपस्थित · {{absent}} दिन अनुपस्थित",
         "attendanceTrend": "पछिल्ला हप्ताको हाजिरी, अहिले {{rate}}%",
         "noAttendance": "हालै हाजिरी लिइएको छैन",
-        "results": "पछिल्लो नतिजा",
-        "gpa": "GPA {{value}}",
-        "pct": "{{value}}%",
-        "upFrom": "{{value}} बाट बढेको",
-        "downFrom": "{{value}} बाट घटेको",
-        "fees": "शुल्क",
         "owed": "{{amount}} बाँकी",
         "late_one": "{{value}} दिन ढिला",
         "late_other": "{{value}} दिन ढिला",

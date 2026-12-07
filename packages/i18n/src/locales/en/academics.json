@@ -71,10 +71,6 @@
     "adding": "Adding...",
     "add": "Add"
   },
-  "stats": {
-    "attendance": "Attendance",
-    "classes": "Classes"
-  },
   "sections": {
     "attendanceTrend": "Attendance Trend",
     "coursePerformance": "Course Performance",
@@ -105,12 +101,6 @@
     "addGuardianDescription": "Add a parent or guardian to this student's profile.",
     "noEmergencyContacts": "No emergency contacts on file",
     "noSectionsAvailable": "No {{label}} available for your assigned sections"
-  },
-  "performance": {
-    "excellent": "Excellent",
-    "good": "Good",
-    "atRisk": "At Risk",
-    "critical": "Critical"
   },
   "alerts": {
     "lowAttendance": "Attendance below 90% may affect academic performance. Consider follow-up.",
@@ -228,8 +218,7 @@
       "attendanceTrendAria": "Student attendance trend",
       "categoryBreakdown": "Category Breakdown",
       "notJudged": "Not judged",
-      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail.",
-      "noAttendanceYet": "No attendance yet"
+      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail."
     },
     "guardian": {
       "addTitle": "Add Guardian",
@@ -333,6 +322,30 @@
       "enrollSectionsHint": "Classes and attendance data will appear here once the student is enrolled in sections.",
       "attendanceHistory": "Attendance History",
       "viewGrades": "View Grades"
+    },
+    "glance": {
+      "today": "Today",
+      "thisTerm": "This term",
+      "attendance": "Attendance",
+      "notMarked": "Not marked yet",
+      "classTeacher": "Class teacher",
+      "feesDue": "Fees due",
+      "noAttendance": "No attendance yet",
+      "atMark": "Last {{days}} days · at or above {{target}}%",
+      "belowMark": "Last {{days}} days · below {{target}}%",
+      "reportCard": "Report card",
+      "published": "Published",
+      "notPublished": "Not published yet",
+      "absentRun": "Absent {{days}}+ days in a row",
+      "no": "No",
+      "yesDays_one": "Yes · {{value}} day",
+      "yesDays_other": "Yes · {{value}} days",
+      "lastDays": "Last {{days}} days",
+      "classroom": "Classroom",
+      "teacherLine": "Class teacher {{name}}",
+      "family": "Family",
+      "call": "Call {{name}}",
+      "noGuardians": "No guardians added yet"
     }
   },
   "studentsModule": {
@@ -486,12 +499,6 @@
         "attendanceLine_other": "{{rate}}% present · {{absent}} days absent in the last {{days}} days",
         "attendanceTrend": "Attendance over the last weeks, now {{rate}}%",
         "noAttendance": "No attendance marked lately",
-        "results": "Latest results",
-        "gpa": "GPA {{value}}",
-        "pct": "{{value}}%",
-        "upFrom": "up from {{value}}",
-        "downFrom": "down from {{value}}",
-        "fees": "Fees",
         "owed": "{{amount}} owed",
         "late_one": "{{value}} day late",
         "late_other": "{{value}} days late",
