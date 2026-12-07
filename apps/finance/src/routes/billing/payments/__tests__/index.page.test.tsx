@@ -156,6 +156,14 @@ describe('Payments list', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Sita' } })
     expect(lastSearch()).toMatchObject({ q: 'Sita' })
   })
+
+  it('search finds a family payment by any invoice it paid, not only its label', () => {
+    state.search = { q: 'INV-2082-0002' }
+    renderPage()
+    expect(screen.getByText('RCP-0003')).toBeTruthy()
+    expect(screen.queryByText('RCP-0004')).toBeNull()
+    expect(screen.queryByText('RCP-0002')).toBeNull()
+  })
 })
 
 describe('Payments quick look', () => {

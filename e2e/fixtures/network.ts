@@ -15,6 +15,7 @@
 import type { Page } from '@playwright/test'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -27,7 +28,8 @@ export interface CapturedTraffic {
   unmocked: string[]
 }
 
-const today = () => new Date().toISOString().split('T')[0]
+// The school's day, not the UTC day: from 18:15 UTC Kathmandu is on tomorrow.
+const today = () => schoolDay()
 
 export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedTraffic> {
   const user = ROLE_USERS[role]

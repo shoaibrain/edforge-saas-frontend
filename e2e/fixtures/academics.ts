@@ -18,10 +18,12 @@
 
 import type { Page } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME } = E2E_TENANT
 
-const today = () => new Date().toISOString().split('T')[0]
+// The school's day, not the UTC day: from 18:15 UTC Kathmandu is on tomorrow.
+const today = () => schoolDay()
 function json(body: unknown) {
   return { status: 200, contentType: 'application/json', body: JSON.stringify(body) }
 }

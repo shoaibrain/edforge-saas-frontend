@@ -412,6 +412,9 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
+  // The date field's label points at it even when the caller passes no id.
+  const autoId = useId()
+  const fieldId = id ?? autoId
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
 
@@ -559,15 +562,16 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
   }
   return (
     <div className={className}>
-      {label && <label htmlFor={id} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+      {label && <label htmlFor={fieldId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
       <input
-        id={id}
+        id={fieldId}
         type="date"
         value={value || ''}
         max={max}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className={`w-full px-3 py-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm transition-all ${focusRingInset}`}
+        // 16px on phones so iOS Safari does not zoom into the field.
+        className={`w-full px-3 py-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm phone:min-h-11 phone:text-base transition-all ${focusRingInset}`}
       />
       {error && <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1">{error}</p>}
     </div>
