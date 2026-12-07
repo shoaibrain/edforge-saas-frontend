@@ -31,7 +31,7 @@ import { PublicHolidaysPanel } from './PublicHolidays'
 import { OpenYearDialog } from './OpenYear'
 import { useYearStatus } from './status'
 import { StartYearDialog } from './StartYear'
-import { bsYearDates, nextYearAfter } from './nextYear'
+import { bsYearDates, laterPlanningYear, nextYearAfter } from './nextYear'
 import { bsYearOf } from './plan'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
@@ -120,6 +120,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const seedYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
   // The year after the latest: 2084 runs from 1 Baishakh 2084 (2027-04-14).
   const next = writable ? nextYearAfter(data.years, year, calendar) : null
+  // With a later year already in planning there is no Start: the planner opens that year instead.
+  const planning = next ? null : laterPlanningYear(data.years, year)
   const nextName = next
     ? next.bsYear
       ? localDigits(String(next.bsYear), language)
@@ -170,6 +172,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
         }
       : null,
     closeYear: closable ? () => setClosingYear(true) : null,
+    nextPlanning: planning ? { name: yearName(planning, calendar, language), show: () => setSearch({ year: planning.id, select: undefined }) } : null,
   }
   const yearOption = (y: (typeof data.years)[number]) => ({ id: y.id, name: yearName(y, calendar, language), status: y.status ?? '', startDate: y.startDate, endDate: y.endDate })
   return (

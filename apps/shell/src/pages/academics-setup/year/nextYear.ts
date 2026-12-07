@@ -47,6 +47,20 @@ export function nextYearAfter(years: readonly PlanYear[], shown: PlanYear, calen
   return last ? { source: shown, bsYear: last + 1 } : null
 }
 
+/**
+ * The year being set up after the shown one: the first later year still in
+ * planning. While it exists "Start next year" is hidden (nextYearAfter), so
+ * the planner shows it instead, to open it (#976 QA item 10).
+ */
+export function laterPlanningYear(years: readonly PlanYear[], shown: PlanYear): PlanYear | null {
+  const start = shown.startDate.slice(0, 10)
+  return (
+    [...years]
+      .filter((y) => y.id !== shown.id && y.status === 'planning' && y.startDate.slice(0, 10) > start)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] ?? null
+  )
+}
+
 /** The rollover body: the preview sends dryRun, the create is the same call without it. */
 export function rolloverBody(next: Pick<NextYear, 'bsYear'>, dryRun: boolean): RolloverAcademicYearDto {
   const named = next.bsYear ? { name: String(next.bsYear), shortName: String(next.bsYear) } : {}

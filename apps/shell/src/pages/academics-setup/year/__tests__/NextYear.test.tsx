@@ -15,9 +15,9 @@ import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { bsToGregorian } from '@aibrains/shared-types'
 import { toast } from 'sonner'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
-import { SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
+import { NEXT_YEAR_ID, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 import { servePlanner } from './planner-server'
-import { bsYearDates, bsYearOn, holidaysWithin, nextYearAfter, rolloverBody, weekDays } from '../nextYear'
+import { bsYearDates, bsYearOn, holidaysWithin, laterPlanningYear, nextYearAfter, rolloverBody, weekDays } from '../nextYear'
 import type { PlanYear } from '../plan'
 
 const perms = vi.hoisted(() => ({ calendar: true }))
@@ -268,5 +268,76 @@ describe('starting 2084', () => {
     await within(dialog).findByText('2 terms carried over')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start 2084' }))
     await waitFor(() => expect(api.writes.map((w) => (w.body as { dryRun?: boolean }).dryRun ?? false)).toEqual([true, false]))
+  })
+})
+
+/**
+ * Where "Start next year" shows (#976 QA item 10). It shows for people who
+ * can change the calendar (`calendar:edit`), on a year that isn't closed,
+ * when no later year exists. With a later year already in planning there is
+ * no Start: the planner says that year is being set up and opens it.
+ */
+describe('where Start next year shows (#976 QA item 10)', () => {
+  const startRow = () => screen.queryByRole('region', { name: /isn't set up yet/ })
+  const planningRow = () => screen.queryByRole('region', { name: '2084 is being set up' })
+
+  it('finds the first later year still in planning', () => {
+    const years = YEARS as PlanYear[]
+    expect(laterPlanningYear(years, years[0])?.id).toBe(NEXT_YEAR_ID)
+    expect(laterPlanningYear(years, years[1])).toBeNull()
+    expect(laterPlanningYear([years[0], { ...years[1], status: 'active' }], years[0])).toBeNull()
+    expect(laterPlanningYear([years[0]], years[0])).toBeNull()
+  })
+
+  it('shows Start on the latest open year for calendar:edit, and no planning row', async () => {
+    servePlanner({ years: ONLY_2083 })
+    renderPage()
+    expect(await screen.findByRole('region', { name: "2084 isn't set up yet" })).toBeInTheDocument()
+    expect(planningRow()).not.toBeInTheDocument()
+  })
+
+  it('with 2084 already in planning, hides Start and opens 2084 instead', async () => {
+    servePlanner()
+    renderPage()
+    const row = await screen.findByRole('region', { name: '2084 is being set up' })
+    expect(startRow()).not.toBeInTheDocument()
+    fireEvent.click(within(row).getByRole('button', { name: 'Show 2084' }))
+    const call = nav.navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
+    expect(call.search({})).toEqual({ year: NEXT_YEAR_ID, select: undefined })
+  })
+
+  it('shows the planning row to a reader too, who never gets Start', async () => {
+    perms.calendar = false
+    servePlanner()
+    renderPage()
+    expect(await screen.findByRole('region', { name: '2084 is being set up' })).toBeInTheDocument()
+    expect(startRow()).not.toBeInTheDocument()
+  })
+
+  it('shows neither when the later year is already open', async () => {
+    servePlanner({ years: [YEARS[0], { ...YEARS[1], status: 'active' }] })
+    renderPage()
+    await screen.findByRole('region', { name: 'Terms' })
+    expect(startRow()).not.toBeInTheDocument()
+    expect(planningRow()).not.toBeInTheDocument()
+  })
+
+  it('shows neither on a closed year', async () => {
+    servePlanner({ years: [{ ...YEARS[0], status: 'completed', isCurrent: false }] })
+    renderPage()
+    await screen.findByRole('region', { name: 'Terms' })
+    expect(startRow()).not.toBeInTheDocument()
+    expect(planningRow()).not.toBeInTheDocument()
+  })
+
+  it('opens 2084 from the phone status row', async () => {
+    setPhone()
+    servePlanner()
+    renderPage()
+    const list = await screen.findByLabelText('Year status')
+    expect(within(list).queryByRole('button', { name: /Start 2084/ })).not.toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: /Show 2084/ }))
+    const call = nav.navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
+    expect(call.search({})).toEqual({ year: NEXT_YEAR_ID, select: undefined })
   })
 })

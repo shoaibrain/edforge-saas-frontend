@@ -124,7 +124,7 @@ export function PhonePlanner(props: PlannerProps) {
     >
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
-      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.closeYear) && (
+      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.nextPlanning || props.closeYear) && (
         <GroupedList aria-label={t('year.open.status')}>
           {props.write?.openYear && (
             <ListRow
@@ -141,6 +141,13 @@ export function PhonePlanner(props: PlannerProps) {
               title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.start', { year: props.write.startNext.name })}</span>}
               subtitle={t('year.next.notSetUp', { year: props.write.startNext.name })}
               onPress={props.write.startNext.start}
+            />
+          )}
+          {props.nextPlanning && (
+            <ListRow
+              title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.goTo', { year: props.nextPlanning.name })}</span>}
+              subtitle={t('year.next.inPlanning', { year: props.nextPlanning.name })}
+              onPress={props.nextPlanning.show}
             />
           )}
         </GroupedList>

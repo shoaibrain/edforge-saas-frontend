@@ -117,6 +117,18 @@ export function DesktopPlanner(props: PlannerProps) {
         </section>
       )}
 
+      {props.nextPlanning && (
+        <section
+          aria-label={t('year.next.inPlanning', { year: props.nextPlanning.name })}
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-3"
+        >
+          <span className="min-w-0 flex-1 text-base font-medium text-[rgb(var(--text-primary))]">{t('year.next.inPlanning', { year: props.nextPlanning.name })}</span>
+          <Button variant="outline" className="min-h-11" onClick={props.nextPlanning.show}>
+            {t('year.next.goTo', { year: props.nextPlanning.name })}
+          </Button>
+        </section>
+      )}
+
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
       <Timeline {...props} />

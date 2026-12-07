@@ -51,6 +51,8 @@ export interface PlannerProps {
   week: PlannerWeek
   onChangeWeek: () => void
   write: PlannerWrite | null
+  /** "2084 is being set up · Show 2084": the later year still in planning, which hides Start next year; null otherwise. */
+  nextPlanning: { name: string; show: () => void } | null
   /**
    * Opens Close the year (promote students, close enrollments) on the current
    * year, for a role that can promote (`grades:edit`) or close enrollments
