@@ -1,7 +1,7 @@
 /**
  * Invoices on a phone (#717 A3, M3): the count and what is still owed, days
- * late amber under 60 and red from 60, and a row that opens the student's
- * account. No table, no repeats row.
+ * late amber under 60 and red from 60, and a row that opens the invoice
+ * (S13-18). No table, no repeats row.
  *
  * The one data view (#756 §6.5, P4): Status (Issued, Draft, Overdue) and
  * Month in the sheet with a live count of the rows it then shows (OR within a
@@ -266,11 +266,12 @@ describe('PhoneInvoices', () => {
     expect(screen.getByRole('button', { name: 'Remove filter Late 31+ days' })).toBeTruthy()
   })
 
-  it("a row opens the student's account", () => {
+  it('a row opens the invoice it shows, not the account (S13-18, #959)', () => {
     render(<InvoicesPage />)
-    fireEvent.click(screen.getByRole('link', { name: /Bina Rana/ }))
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'stu-0410' }, state: expect.any(Function) })
-    expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Bina Rana' })
+    const row = screen.getByRole('link', { name: /Bina Rana/ })
+    expect(row).toHaveAttribute('href', '/finance/invoices/0410')
+    fireEvent.click(row)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/$invoiceId', params: { invoiceId: '0410' } })
   })
 
   it('says when there are no invoices, when filters leave none, and when they fail to load', () => {

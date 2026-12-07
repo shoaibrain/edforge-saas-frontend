@@ -3,8 +3,8 @@
  * per invoice with the balance and how late it is (amber under 60 days, red
  * from 60), the latest first. The year's invoices as desktop reads them,
  * ordered by the same `buildInvoicesView`, 25 rows at a time. A row opens the
- * student's account: invoice detail has no phone layout yet. Repeats stay on
- * desktop: there they mean duplicate copies.
+ * invoice it shows (S13-18, W4-9), as the desktop row does; the account is a
+ * tap away from there. Repeats stay on desktop: there they mean duplicate copies.
  *
  * It is the one data view (#756 §6.5): a root page upright, the toolbar,
  * Status (Issued, Draft, Overdue, Late more than 30 days, Paid) and Month
@@ -28,7 +28,6 @@
  * desktop table reads. The summary line keeps saying what it covers (L-19);
  * the phone makes none of the desktop's reads (no dashboard summary).
  */
-import { carryName } from '@edforge/config/carried-name'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { useIsSchoolAccountant } from '@edforge/abac'
 import { useMemo, useState } from 'react'
@@ -240,8 +239,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
               <MobileCardRow
                 leading={<RowInitials name={inv.studentName} />}
                 {...cardSlots(spec.fields, inv)}
-                href={`/finance/accounts/${inv.studentId}`}
-                onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
+                href={`/finance/invoices/${inv.id}`}
+                onPress={() => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })}
               />
             )}
           />
