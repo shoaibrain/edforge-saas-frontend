@@ -159,3 +159,13 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S8-11 | #916 | d256ed10 | partial: Receipt view on the board. "Paid by · relation" blocked: no payer on the receipt or payment |
 | S8-12 | #917 | bbb78caa | done: Take a payment and Bill students in the page kit |
 | S8-13 | #918 | 8f76911f, 8cddf797 | done: dead list/receipt leftovers deleted; every list toolbar is the kit's ListToolbar (grep: no page-local list toolbar left) |
+
+| S9 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S9-01 | #919 | cdc68559 | done: tablet and desktop Today frame (band with the page's h1, picture strip, columns, Needs you); phone and wide read the same hooks |
+| S9-02 | #920 | 1e65a3e9 | partial: accountant Today on wide widths. "May be paid twice" and "never paid" left out (no count fields on the dashboard summary) |
+| S9-03 | #921 | 20b8f1de | partial: admin and principal Today on wide widths. Staff total, principal "Staff away" and Coming up left out (no source among Today's reads) |
+| S9-04 | #922 | 9baa0c47 | partial: teacher Today on wide widths. "Marks to enter" and "Your students" left out (need per-teacher endpoints) |
+| S9-05 | #923 | 414c94f5 | done: done state only when every roll is complete; 90 % line from the shared attendance target |
+| S9-06 | #924 | a5dcd3ad | done: staff navigation says Today; students and parents keep Home |
+| S9-07 | #925 | 2f203c3b | done: staff dashboards and their widget set deleted (130 keys; dead keys stay at 1819) |
