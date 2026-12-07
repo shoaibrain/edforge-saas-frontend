@@ -46,15 +46,23 @@ test.describe('Settings navigation', () => {
       ).toBeVisible()
       expect(new URL(page.url()).pathname, `bounced off ${route}`).not.toBe('/login')
     }
-    await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+    // The two-step preference is read from Cognito itself (Amplify fetchMFAPreference), which a mocked
+    // session cannot answer; a signed-in user has the session. Every other error still fails the test.
+    const cognitoOnly = (e: string) => e.includes('User needs to be authenticated to call this API')
+    await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource') && !cognitoOnly(e)))
   })
 })
 
+// Auth Debug is dev-only by design (import.meta.env.DEV): a dev server shows it to TenantAdmin, a production build to no one.
+const DEV_SERVER = process.env.PLAYWRIGHT_START_SERVER === '1'
+
 test.describe('Settings gating — TenantAdmin', () => {
-  test('Auth Debug is visible for TenantAdmin', async ({ page }) => {
+  test('Auth Debug is visible for TenantAdmin on a dev server, and on no production build', async ({ page }) => {
     await page.goto('/settings')
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    await expect(nav.getByRole('link', { name: 'Auth Debug' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Your profile' })).toBeVisible()
+    if (DEV_SERVER) await expect(nav.getByRole('link', { name: 'Auth Debug' })).toBeVisible()
+    else await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
   })
 })
 
