@@ -144,7 +144,7 @@ describe('ClassworkTab', () => {
     expect(search).toMatchObject({ item: 'q1' })
     const panel = screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })
     expect(within(panel).getByText('1 of 2 marked')).toBeInTheDocument()
-    await user.click(within(panel).getByRole('button', { name: 'Record marks' }))
+    await user.click(within(panel).getByRole('button', { name: 'Enter marks' }))
     expect(search).toMatchObject({ tab: 'progress', mode: 'marks', assessment: 'q1' })
 
     search = { item: 'm1' }
@@ -204,11 +204,11 @@ describe('ClassworkTab', () => {
     search = { item: 'q1' }
     const user = userEvent.setup()
     const { again } = renderTab()
-    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
 
     search = { mode: 'new', type: 'quiz' }
     again()
-    expect(screen.queryByRole('checkbox', { name: /Record marks for this/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Enter marks for this/ })).not.toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: /Title/ }), 'Unit 4 Quiz')
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     await waitFor(() => expect(createItem).toHaveBeenCalled())
@@ -217,7 +217,7 @@ describe('ClassworkTab', () => {
     staffOf = 'staff-1'
     search = { item: 'q1' }
     again()
-    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
   })
 })
 

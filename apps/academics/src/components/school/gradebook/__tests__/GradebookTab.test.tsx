@@ -164,15 +164,15 @@ describe('GradebookTab', () => {
     canCreate = false
     search = { sel: 'ss5' }
     const view = render(<GradebookTab />)
-    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).queryByRole('link', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).queryByRole('link', { name: 'Enter marks' })).not.toBeInTheDocument()
 
     staffOf = 'ra'
     view.rerender(<GradebookTab />)
-    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).getByRole('link', { name: 'Record marks' })).toHaveAttribute('href', '/classrooms/ss5?tab=progress&term=t1')
+    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).getByRole('link', { name: 'Enter marks' })).toHaveAttribute('href', '/classrooms/ss5?tab=progress&term=t1')
 
     search = { sel: 'om' }
     view.rerender(<GradebookTab />)
-    expect(within(screen.getByRole('complementary', { name: 'Opt. Math' })).queryByRole('link', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Opt. Math' })).queryByRole('link', { name: 'Enter marks' })).not.toBeInTheDocument()
   })
 
   it('Insights shows the analytics view', async () => {

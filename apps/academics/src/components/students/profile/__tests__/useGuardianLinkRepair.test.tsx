@@ -69,7 +69,7 @@ describe('useGuardianLinkRepair', () => {
     const { result } = setup()
     act(() => result.current.repair(guardian))
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Bina Thapa couldn't be linked.", { description: 'Their account is turned off. Turn it back on in Users & Access, then try again.' }),
+      expect(toast.error).toHaveBeenCalledWith("Bina Thapa couldn't be linked.", { description: 'Their account is turned off. Turn it back on in Users & access, then try again.' }),
     )
   })
 
