@@ -22,7 +22,8 @@ export function createSelectColumn<TData>(
     enableSorting: false,
     enableHiding: false,
     header: ({ table }) => (
-      <div className="flex items-center justify-center">
+      // A 44 × 44 hit area on touch (HQ QA P1-8): the label takes the tap for its box.
+      <label className="flex items-center justify-center touch:min-h-11 touch:min-w-11">
         <input
           type="checkbox"
           checked={table.getIsAllPageRowsSelected()}
@@ -37,11 +38,11 @@ export function createSelectColumn<TData>(
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] ${focusRingInset}`}
           aria-label={labels.page ?? 'Select all rows'}
         />
-      </div>
+      </label>
     ),
     cell: ({ row }) => (
-      <div
-        className="flex items-center justify-center"
+      <label
+        className="flex items-center justify-center touch:min-h-11 touch:min-w-11"
         onClick={(e) => e.stopPropagation()}
       >
         <input
@@ -52,7 +53,7 @@ export function createSelectColumn<TData>(
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] disabled:opacity-50 ${focusRingInset}`}
           aria-label={labels.row ? labels.row(row.original) : 'Select row'}
         />
-      </div>
+      </label>
     ),
     meta: { align: 'center' as const },
   }

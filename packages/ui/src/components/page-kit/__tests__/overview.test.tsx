@@ -72,7 +72,7 @@ describe('the band as the hero', () => {
     expect(within(band).getByTestId('rooms')).toBeInTheDocument()
     const seeThem = within(band).getByRole('link', { name: 'See them' })
     expect(seeThem).toHaveAttribute('href', '/students?flag=below90')
-    expect(seeThem).toHaveClass('ml-auto', 'font-semibold', 'text-[rgb(var(--tint))]', 'md:min-h-11')
+    expect(seeThem).toHaveClass('ml-auto', 'font-semibold', 'text-[rgb(var(--tint))]', 'touch:min-h-11')
     expect(seeThem.querySelector('[aria-hidden="true"]')).toHaveTextContent('→')
     fireEvent.click(seeThem)
     expect(onSeeThem).toHaveBeenCalledOnce()

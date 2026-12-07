@@ -80,7 +80,8 @@ export function ListToolbar({
   if (layout === 'desktop') {
     return (
       <div className={cn('flex flex-col gap-2', className)} data-layout="desktop">
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* On touch every control on the line is at least 44 high (HQ QA P1-8), the list's own end controls included. */}
+        <div className="flex flex-wrap items-center gap-2.5 touch:[&_:is(button,a[href],select)]:min-h-11">
           <SearchBar
             value={search}
             onChange={onSearch}

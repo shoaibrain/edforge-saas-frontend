@@ -112,7 +112,7 @@ export function SearchBar({
         className={cn(
           'flex min-w-0 flex-1 items-center',
           pill
-            ? 'h-10 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] ps-4 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-1'
+            ? 'h-10 touch:h-11 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] ps-4 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-1'
             : 'h-11 rounded-xl bg-[rgb(var(--background-tertiary))] ps-3',
         )}
       >
@@ -135,7 +135,7 @@ export function SearchBar({
           onChange={(e) => setDraft(e.target.value)}
           className={cn(
             'min-w-0 flex-1 border-0 bg-transparent px-2 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden',
-            pill ? 'h-10 text-sm' : 'h-11 text-base',
+            pill ? 'h-10 text-sm touch:h-11' : 'h-11 text-base',
           )}
         />
         {draft.length > 0 && (
@@ -145,7 +145,7 @@ export function SearchBar({
             aria-label={labels.clearSearch}
             className={cn(
               'grid flex-none place-items-center border-0 bg-transparent text-[rgb(var(--text-tertiary))]',
-              pill ? 'h-10 w-10 rounded-full' : 'h-11 w-11 rounded-xl',
+              pill ? 'h-10 w-10 rounded-full touch:h-11 touch:w-11' : 'h-11 w-11 rounded-xl',
               focusRingInset,
             )}
           >

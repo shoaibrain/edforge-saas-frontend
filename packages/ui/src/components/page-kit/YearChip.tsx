@@ -63,7 +63,7 @@ export function YearChip({ years, value, onChange, labels, hue = 'violet', size 
           'inline-flex items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-sm text-[rgb(var(--text-secondary))]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
           HOVER[hue],
-          size === 'md' ? 'h-11' : 'h-8',
+          size === 'md' ? 'h-11' : 'h-8 touch:h-11',
         )}
       >
         {labels.label}

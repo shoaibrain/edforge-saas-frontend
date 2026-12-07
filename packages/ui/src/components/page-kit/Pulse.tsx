@@ -107,12 +107,12 @@ export function PulseSection({
       {(caption || action || go) && (
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
           {caption && <span>{caption}</span>}
-          {action && <span className="ml-auto">{action}</span>}
+          {action && <span className="ml-auto touch:[&>:is(a,button)]:min-h-11">{action}</span>}
           {go && (
             <a
               href={go.href ?? '#'}
               onClick={go.onClick ? (e) => { e.preventDefault(); go.onClick?.() } : undefined}
-              className={cn('ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-md font-semibold text-[rgb(var(--tint))] no-underline md:min-h-11 lg:min-h-0', focusRing)}
+              className={cn('ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-md font-semibold text-[rgb(var(--tint))] no-underline touch:min-h-11', focusRing)}
             >
               {go.label}
               <span aria-hidden="true">→</span>
@@ -165,7 +165,7 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
  */
 export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; /** Already in the reader's digits when a string. */ count: number | string; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
-    'inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.75 text-phone-footnote font-semibold',
+    'inline-flex h-8.5 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.75 text-phone-footnote font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
     FLAG[tone],
     pressed && 'shadow-[inset_0_0_0_1.5px_currentColor]',
