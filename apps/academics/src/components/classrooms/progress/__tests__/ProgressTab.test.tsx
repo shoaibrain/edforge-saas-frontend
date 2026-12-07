@@ -22,7 +22,7 @@ const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
 })
 const recordGrade = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search, useRouter: () => ({ history: { back: vi.fn(), canGoBack: () => false }, navigate, buildLocation: () => ({ href: '/', pathname: '/', search: {}, hash: '' }), subscribe: () => () => {}, state: { location: { pathname: '/' } } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 const gradePerms = { view: true, create: true, edit: true, delete: false }
 let staffOf: string | null = null
@@ -185,6 +185,29 @@ describe('ProgressTab', () => {
     expect(screen.getByText('Showing 1 of 3 · with a blank mark')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Bikash Gurung/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Open Aafrin Khatun/ })).not.toBeInTheDocument()
+  })
+
+  it('one heading per section (L-18): the Progress heading on wide screens, none under the phone frame title', () => {
+    const wide = renderTab()
+    expect(screen.getByRole('heading', { level: 2, name: 'Progress' })).toBeInTheDocument()
+    wide.unmount()
+    const before = window.matchMedia
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderTab()
+      expect(screen.queryByRole('heading', { level: 2, name: 'Progress' })).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = before
+    }
   })
 
   it('shows the term, the marks card and the policy pass mark', () => {

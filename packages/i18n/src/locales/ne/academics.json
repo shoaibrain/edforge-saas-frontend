@@ -6938,6 +6938,15 @@
       "search": "{{value}} विद्यार्थी खोज्नुहोस्",
       "unmarked": "नराखिएको",
       "noMatch": "खोजसँग मिल्ने विद्यार्थी छैन।"
+    },
+    "marks": {
+      "title": "{{subject}} को अंक",
+      "subtitle": "{{exam}} · {{class}} · पूर्णाङ्क {{full}}",
+      "entered": "{{total}} मध्ये {{entered}} भरिएको · {{left}} बाँकी",
+      "savedAt": "{{time}} मा सेभ भयो",
+      "average_one": "{{value}} कुल अंकबाट औसत {{avg}}",
+      "average_other": "{{value}} कुल अंकबाट औसत {{avg}}",
+      "done": "भयो"
     }
   }
 }

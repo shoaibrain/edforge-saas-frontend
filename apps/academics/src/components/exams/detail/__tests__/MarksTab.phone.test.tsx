@@ -74,8 +74,13 @@ describe('Exam mark entry on a phone', () => {
 
   it('shows one number field per student, with the paper as a row, and no table', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Science · Grade 5' })).toBeInTheDocument()
-    expect(screen.getByText('Second term exam · out of 100 · pass 40')).toBeInTheDocument()
+    // One heading per section (L-18, S11-06): "{subject} marks", the exam, class and full marks below.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Science marks' })).toBeInTheDocument()
+    expect(screen.getByText('Second term exam · Grade 5 · out of 100')).toBeInTheDocument()
+    // QA P2: the field reads "Mark for …", never "Mark mark for …".
+    expect(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Mark mark/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Grade 5')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Second term exam/ })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

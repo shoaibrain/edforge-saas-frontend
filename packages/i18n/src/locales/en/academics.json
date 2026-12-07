@@ -6938,6 +6938,15 @@
       "search": "Search {{value}} students",
       "unmarked": "Not marked",
       "noMatch": "No student matches the search."
+    },
+    "marks": {
+      "title": "{{subject}} marks",
+      "subtitle": "{{exam}} · {{class}} · out of {{full}}",
+      "entered": "{{entered}} of {{total}} entered · {{left}} left",
+      "savedAt": "Saved at {{time}}",
+      "average_one": "average {{avg}} from {{value}} total",
+      "average_other": "average {{avg}} from {{value}} totals",
+      "done": "Done"
     }
   }
 }
