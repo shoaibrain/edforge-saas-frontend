@@ -1,7 +1,7 @@
 /**
  * `/schools` on phones (#717 plan A2 T2, T2b): the hub for an admin with 2+
  * schools, with each school's figures read through one gate of four for at
- * most ten schools; Your school with one; Settings › Organization on desktop.
+ * most ten schools; Your school with one. Tablet and desktop: SchoolsPage.test.
  */
 import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
 import { schoolRow } from '@/test/personas'
-import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
+import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 
 const navigate = vi.hoisted(() => vi.fn())
 const choose = vi.hoisted(() => vi.fn())
@@ -221,14 +221,6 @@ describe('Schools hub (T2)', () => {
 })
 
 describe('/schools routing', () => {
-  it('desktop goes to Settings › Organization and reads nothing', () => {
-    setDesktop()
-    state.layout = 'desktop'
-    show()
-    expect(screen.getByTestId('redirect')).toHaveTextContent('/settings/organization')
-    expect(calls.total).toBe(0)
-  })
-
   it('someone who is not an organization admin goes back to Today', () => {
     state.isTenantAdmin = false
     show()
