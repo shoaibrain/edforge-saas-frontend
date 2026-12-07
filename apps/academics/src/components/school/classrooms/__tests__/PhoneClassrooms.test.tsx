@@ -103,7 +103,7 @@ describe('Classrooms on a phone on its side', () => {
     expect(within(six).getByText('Class 6 B')).toBeInTheDocument()
     expect(within(six).queryByText('Not marked')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Class 6 A/ })).toHaveAttribute('href', '/academics/classrooms/c')
-    expect(screen.getByPlaceholderText('Search classes')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search classrooms')).toBeInTheDocument()
     expect(getSectionRoster).not.toHaveBeenCalled()
     expect(getSectionAttendanceByDate).not.toHaveBeenCalled()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -156,7 +156,7 @@ describe('Classrooms on a phone on its side', () => {
     search = { q: 'zzz', filters: 'when:today' }
     const user = userEvent.setup()
     show(TEACHER)
-    expect(await screen.findByText('No classes match these filters')).toBeInTheDocument()
+    expect(await screen.findByText('No classrooms match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(wrote()).toEqual({ q: undefined, filters: undefined })
   })

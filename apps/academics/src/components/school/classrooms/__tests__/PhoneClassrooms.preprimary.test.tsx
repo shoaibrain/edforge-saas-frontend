@@ -84,7 +84,7 @@ describe('Pre-primary sections on Classes', () => {
 
   it('are one section each, named by the grade once, whichever spelling the school used', async () => {
     show()
-    const list = await screen.findByRole('region', { name: 'Classes' })
+    const list = await screen.findByRole('region', { name: 'Classrooms' })
     expect(within(list).getAllByRole('link').map((l) => l.querySelector('span span')?.textContent)).toEqual(['Nursery A', 'Lower KG B', 'Upper KG A'])
     expect(screen.queryByText(/NURSERY|LOWER|UPPER|एलकेजी/)).not.toBeInTheDocument()
   })

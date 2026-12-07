@@ -1657,7 +1657,7 @@
         "title": "Academics",
         "students": "Students",
         "enrolledThisYear": "enrolled this year",
-        "classes": "Classes",
+        "classes": "Classrooms",
         "exams": "Exams",
         "curriculum": "Curriculum",
         "classroomsTaken": "{{taken}} of {{total}} classrooms taken",
@@ -4212,7 +4212,7 @@
       }
     },
     "pushed": {
-      "back": "Classes",
+      "back": "Classrooms",
       "studentCount_one": "{{value}} student",
       "studentCount_other": "{{value}} students",
       "today": "Today",
@@ -6987,8 +6987,7 @@
       "noneYours": "No students in your classes yet."
     },
     "classes": {
-      "list": "classes",
-      "title": "Classes",
+      "list": "classrooms",
       "attendance": "Attendance",
       "notTaken": "Not marked",
       "taken": "Taken",
@@ -7000,16 +6999,16 @@
       "needs": "Needs",
       "attendanceNotTaken": "Attendance not marked",
       "notMarkedYet": "Not marked yet",
-      "markedToday_one": "Marked today · {{value}} class",
-      "markedToday_other": "Marked today · {{value}} classes",
-      "all": "Classes",
+      "markedToday_one": "Marked today · {{value}} classroom",
+      "markedToday_other": "Marked today · {{value}} classrooms",
+      "all": "Classrooms",
       "classTeacher": "Class teacher {{name}}",
       "section": "{{grade}} {{letter}}",
       "classOf": "Class {{name}}",
       "withSubject": "{{name}} · {{subject}}",
       "room": "Room {{room}}",
       "youClassTeacher": "class teacher",
-      "noneYours": "You have no classes this year.",
+      "noneYours": "You have no classrooms this year.",
       "notToday": "Not meeting today"
     },
     "exams": {

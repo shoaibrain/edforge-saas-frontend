@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * The classroom on a phone held upright (spec #756 §6.3, board D7): the
- * title and "‹ Classes" in the first frame, seeded from the class list (SH-5),
+ * title and "‹ Classrooms" in the first frame, seeded from the class list (SH-5),
  * and the dock's "Take attendance" only while it may be taken and is not.
  * Every read stays pending unless the test puts it in the cache, so what
  * renders is the first frame.
@@ -164,10 +164,10 @@ describe('the classroom held upright: the first frame (SH-5)', () => {
   })
   afterEach(() => resetViewport())
 
-  it('shows the title, "‹ Classes" and the header from the class list while the classroom loads', () => {
+  it('shows the title, "‹ Classrooms" and the header from the class list while the classroom loads', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Class 7 B' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
     expect(screen.getByText('34 students')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
     expect(screen.getByText('Science period')).toBeInTheDocument()
@@ -176,7 +176,7 @@ describe('the classroom held upright: the first frame (SH-5)', () => {
 
   it('opened cold, shows the bar and a title placeholder with skeleton rows, never a blank page', () => {
     renderPage({ list: false })
-    expect(screen.getByRole('button', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
     expect(document.querySelector('[data-title-placeholder]')).not.toBeNull()
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed' })

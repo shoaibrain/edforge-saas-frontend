@@ -1568,7 +1568,7 @@
       "inDays_other": "{{value}} दिनमा {{name}}",
       "sections": "खण्डहरू",
       "students": "विद्यार्थी",
-      "classrooms": "कक्षाहरू",
+      "classrooms": "कक्षाकोठाहरू",
       "exams": "परीक्षा",
       "attendance": {
         "title": "आजको हाजिरी",
@@ -1657,7 +1657,7 @@
         "title": "शैक्षिक",
         "students": "विद्यार्थी",
         "enrolledThisYear": "यो वर्ष भर्ना भएका",
-        "classes": "कक्षाहरू",
+        "classes": "कक्षाकोठाहरू",
         "exams": "परीक्षा",
         "curriculum": "पाठ्यक्रम",
         "classroomsTaken": "{{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
@@ -4212,7 +4212,7 @@
       }
     },
     "pushed": {
-      "back": "कक्षाहरू",
+      "back": "कक्षाकोठाहरू",
       "studentCount_one": "{{value}} विद्यार्थी",
       "studentCount_other": "{{value}} विद्यार्थी",
       "today": "आज",
@@ -6987,8 +6987,7 @@
       "noneYours": "तपाईंका कक्षामा अझै विद्यार्थी छैनन्।"
     },
     "classes": {
-      "list": "कक्षाहरू",
-      "title": "कक्षाहरू",
+      "list": "कक्षाकोठाहरू",
       "attendance": "हाजिरी",
       "notTaken": "हाजिरी बाँकी",
       "taken": "लिइयो",
@@ -7000,16 +6999,16 @@
       "needs": "बाँकी काम",
       "attendanceNotTaken": "हाजिरी बाँकी",
       "notMarkedYet": "हाजिरी लिन बाँकी",
-      "markedToday_one": "आज हाजिरी लिइयो · {{value}} कक्षा",
-      "markedToday_other": "आज हाजिरी लिइयो · {{value}} कक्षा",
-      "all": "कक्षाहरू",
+      "markedToday_one": "आज हाजिरी लिइयो · {{value}} कक्षाकोठा",
+      "markedToday_other": "आज हाजिरी लिइयो · {{value}} कक्षाकोठा",
+      "all": "कक्षाकोठाहरू",
       "classTeacher": "कक्षा शिक्षक {{name}}",
       "section": "{{grade}} {{letter}}",
       "classOf": "कक्षा {{name}}",
       "withSubject": "{{name}} · {{subject}}",
       "room": "कोठा {{room}}",
       "youClassTeacher": "कक्षा शिक्षक",
-      "noneYours": "यो वर्ष तपाईंको कुनै कक्षा छैन।",
+      "noneYours": "यो वर्ष तपाईंको कुनै कक्षाकोठा छैन।",
       "notToday": "आज नलाग्ने"
     },
     "exams": {

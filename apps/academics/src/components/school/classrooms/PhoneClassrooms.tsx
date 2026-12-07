@@ -1,5 +1,5 @@
 /**
- * Classes on a phone (/classrooms, #717 spec §5.3, #756 §6.2), tapping
+ * Classrooms on a phone (/classrooms, #717 spec §5.3, #756 §6.2), tapping
  * through to the classroom. No per-classroom reads (P6): today's counts come
  * from the one attendance overview read the attendance board uses
  * (`usePhoneClasses`). The tiles, the list grid and the quick look stay on
@@ -7,7 +7,7 @@
  *
  * Upright, by persona (§2 principle 6):
  * - Admin and principal (board A2): grade sections, not subject classrooms
- *   (C-2), "Not marked yet" first, then "Marked today · N classes"; each row
+ *   (C-2), "Not marked yet" first, then "Marked today · N classrooms"; each row
  *   with its class teacher, its students and "Not taken" or "N present"
  *   ("Taken" when the overview does not count who attended).
  * - Teacher (board A5): their own classes. "Today" in timetable order, each
@@ -233,8 +233,8 @@ export function PhoneClassrooms() {
 
   return (
     <MobilePageFrame
-      // Upright it is "Classes", as the dock and board A2 name it; on its side it keeps "Classrooms".
-      title={portrait ? t('phoneLists.classes.title') : t('classrooms.phone.listTitle')}
+      // "Classrooms" upright and on its side, as the dock names it (P-4: one name for every role, S7-10).
+      title={t('classrooms.phone.listTitle')}
       chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
       accessory={

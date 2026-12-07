@@ -2,7 +2,7 @@
 /**
  * Classes on an upright phone, by persona.
  * - A lead (board A2): grade sections, not subject classrooms (C-2), "Not
- *   marked yet" first, then "Marked today · N classes", each with its class
+ *   marked yet" first, then "Marked today · N classrooms", each with its class
  *   teacher, students and one pill.
  * - A teacher (board A5): their own classes, "Today" in timetable order with
  *   what each still needs, then "Rest of the week" with its days.
@@ -136,7 +136,7 @@ describe('Classes on an upright phone', () => {
     expect(six).toHaveTextContent('Not marked')
     // One teacher takes every classroom of 8 A: they are its class teacher.
     expect(within(notMarked).getByRole('link', { name: /8 A/ })).toHaveTextContent('Class teacher Teacher Me')
-    const marked = screen.getByRole('region', { name: 'Marked today · 1 class' })
+    const marked = screen.getByRole('region', { name: 'Marked today · 1 classroom' })
     // Science 7A and Maths 7A are one row; its students are not summed, and it opens the classroom holding the marks.
     const seven = within(marked).getByRole('link', { name: /7 A/ })
     expect(seven).toHaveTextContent('35 students')
@@ -147,11 +147,11 @@ describe('Classes on an upright phone', () => {
     expect(screen.queryByText('Science 7A')).not.toBeInTheDocument()
   })
 
-  it('is titled "Classes", as the dock and board A2 name it (#777 QA 7a)', async () => {
+  it('is titled "Classrooms", as the dock names it (P-4, S7-10; was "Classes", #777 QA 7a)', async () => {
     show(ADMIN)
     await screen.findByRole('region', { name: 'Not marked yet' })
     // A root screen's title is the one the shell's bar shows.
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classrooms' })
   })
 
   it('on a day the school is closed, a lead sees every section under "Not meeting today", never headerless (#777 QA 7b)', async () => {
@@ -175,7 +175,7 @@ describe('Classes on an upright phone', () => {
       show(ADMIN)
       const six = await screen.findByRole('link', { name: /६ B/ })
       expect(six).toHaveTextContent('३५ विद्यार्थी')
-      expect(screen.getByRole('region', { name: 'आज हाजिरी लिइयो · १ कक्षा' })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'आज हाजिरी लिइयो · १ कक्षाकोठा' })).toBeInTheDocument()
       // Section letters and the teachers' names are the school's own; every figure is Nepali.
       expect(document.body.textContent).not.toMatch(/[0-9]/)
     } finally {
@@ -229,10 +229,10 @@ describe('Classes on an upright phone', () => {
     expect(screen.queryByText(/Class 10 A/)).not.toBeInTheDocument()
   })
 
-  it('is titled "Classes" for a teacher too, as board A5 names it (#777 T-3)', async () => {
+  it('is titled "Classrooms" for a teacher too: one name for every role (P-4, S7-10)', async () => {
     show(TEACHER)
     await screen.findByRole('region', { name: 'Today' })
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classrooms' })
   })
 
   it('a teacher’s class says what its section still needs when the server expects the register elsewhere or nowhere (#777 T-2)', async () => {

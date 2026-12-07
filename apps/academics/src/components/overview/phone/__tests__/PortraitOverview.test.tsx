@@ -110,9 +110,9 @@ describe('Academics overview on an upright phone (A1)', () => {
   })
   afterEach(() => resetViewport())
 
-  describe('the Classes note follows the attendance policy, as Today does (#779 QA)', () => {
+  describe('the Classrooms note follows the attendance policy, as Today does (#779 QA)', () => {
     const rows = (registers: string[]) => READY.map((s) => ({ id: s.key, register: registers.includes(s.key) }))
-    const note = () => within(screen.getByRole('link', { name: /Classes/ }))
+    const note = () => within(screen.getByRole('link', { name: /Classrooms/ }))
 
     it('a once-a-day school with no register classroom shows no "not marked" note', () => {
       classes.current = { ...baseClasses, mode: 'daily_presence', rows: rows([]) } as typeof baseClasses
@@ -141,7 +141,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     expect(within(students).getByText('610')).toBeInTheDocument()
     // What it counts: this year's enrolments, not the Students list's active records (#777 QA 6a).
     expect(within(students).getByText('enrolled this year')).toBeInTheDocument()
-    const classesTile = screen.getByRole('link', { name: /Classes/ })
+    const classesTile = screen.getByRole('link', { name: /Classrooms/ })
     expect(classesTile).toHaveAttribute('href', '/academics/classrooms')
     // Grade sections, not subject classrooms.
     expect(within(classesTile).getByText('4')).toBeInTheDocument()
@@ -246,7 +246,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     classes.current = { ...baseClasses, sections: [], error: true }
     coursesFailed.current = true
     render(<PortraitOverview />)
-    for (const name of [/Classes/, /Curriculum/]) {
+    for (const name of [/Classrooms/, /Curriculum/]) {
       const tile = screen.getByRole('link', { name })
       expect(within(tile).getByText('—')).toBeInTheDocument()
       expect(within(tile).queryByText('0')).not.toBeInTheDocument()
@@ -273,7 +273,7 @@ describe('Academics overview on an upright phone (A1)', () => {
     try {
       render(<PortraitOverview />)
       expect(within(screen.getByRole('link', { name: /विद्यार्थी/ })).getByText('६१०')).toBeInTheDocument()
-      const classesTile = screen.getByRole('link', { name: /कक्षाहरू/ })
+      const classesTile = screen.getByRole('link', { name: /कक्षाकोठाहरू/ })
       expect(within(classesTile).getByText('४')).toBeInTheDocument()
       expect(within(classesTile).getByText('४ मध्ये २ कक्षाकोठा लिइयो')).toBeInTheDocument()
       expect(within(screen.getByRole('link', { name: /परीक्षा/ })).getByText('२')).toBeInTheDocument()
