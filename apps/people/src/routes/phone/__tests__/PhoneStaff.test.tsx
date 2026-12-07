@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
@@ -99,6 +99,27 @@ describe('Staff on a phone (P2)', () => {
     expect(screen.queryByRole('link', { name: /Anita Gurung/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove filter Can’t sign in yet' }))
     expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
+  })
+
+  it('searches from 2 characters, once typing pauses for 300 ms (S13-14)', () => {
+    vi.useFakeTimers()
+    try {
+      render(<StaffPage />)
+      const box = screen.getByPlaceholderText('Search staff')
+      fireEvent.change(box, { target: { value: 'b' } })
+      act(() => void vi.advanceTimersByTime(1000))
+      expect(h.navigate).not.toHaveBeenCalled()
+      fireEvent.change(box, { target: { value: 'bi' } })
+      act(() => void vi.advanceTimersByTime(299))
+      fireEvent.change(box, { target: { value: 'bim' } })
+      act(() => void vi.advanceTimersByTime(299))
+      expect(h.navigate).not.toHaveBeenCalled()
+      act(() => void vi.advanceTimersByTime(1))
+      expect(h.navigate).toHaveBeenCalledTimes(1)
+      expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ q: 'bim' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('finds people by phone number and says when nobody matches', async () => {

@@ -180,8 +180,6 @@ export function PhoneStaff() {
           listName={listName}
           search={search.q ?? ''}
           onSearch={(q) => set({ q: q || undefined })}
-          debounceMs={0}
-          minChars={1}
           chips={filters.chips}
           onRemoveChip={filters.remove}
           onOpenFilters={filters.openSheet}

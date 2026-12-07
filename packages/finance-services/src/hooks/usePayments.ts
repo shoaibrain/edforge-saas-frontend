@@ -996,7 +996,8 @@ export const studentKeys = {
 export function useSearchStudents(schoolId: string, search: string) {
   return useQuery({
     queryKey: studentKeys.search(schoolId, search),
-    queryFn: () => searchStudents(schoolId, search),
+    // A newer search cancels the read it replaces (S13-14).
+    queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
     enabled: !!schoolId && search.length >= 2,
     staleTime: 60 * 1000,
   })
