@@ -117,7 +117,7 @@ export function BulkChangeRoleDialog({ users, currentUserId, t, onClose, onDone 
   }
 
   return (
-    <Modal open onClose={() => !running && onClose()} title={t('usersAccess.bulk.role.title', { count: eligible.length })} description={t('usersAccess.roleChange.intro')} size="lg">
+    <Modal presentation="auto" open onClose={() => !running && onClose()} title={t('usersAccess.bulk.role.title', { count: eligible.length })} description={t('usersAccess.roleChange.intro')} size="lg">
       <BulkBody rows={eligible.map((user) => ({ user, detail: `${t(`usersAccess.globalRole.${user.globalRole}`)} → ${to}` }))} skipped={skipped} failed={failed} t={t}>
         <RadioGroup
           aria-label={t('usersAccess.col.globalRole')}
@@ -156,7 +156,7 @@ export function BulkDisableDialog({ users, currentUserId, t, onClose, onDone }: 
   }
 
   return (
-    <Modal open onClose={() => !running && onClose()} title={t('usersAccess.bulk.disable.title', { count: eligible.length })} description={t('usersAccess.bulk.disable.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !running && onClose()} title={t('usersAccess.bulk.disable.title', { count: eligible.length })} description={t('usersAccess.bulk.disable.body')} size="md">
       <BulkBody rows={eligible.map((user) => ({ user, detail: user.email }))} skipped={skipped} failed={failed} t={t} />
       <ModalFooter>
         {failed.length > 0 ? (

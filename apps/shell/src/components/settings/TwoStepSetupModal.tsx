@@ -60,7 +60,7 @@ export function TwoStepSetupModal({ accountName, onClose }: { accountName: strin
   const failure = confirm.isError ? t(`security.twoStep.errors.${mfaCodeErrorOf(confirm.error) ?? 'failed'}`) : null
 
   return (
-    <Modal open onClose={onClose} title={t('security.twoStep.setup.title')} description={t(`security.twoStep.setup.${step}Description`)} size="md">
+    <Modal presentation="auto" open onClose={onClose} title={t('security.twoStep.setup.title')} description={t(`security.twoStep.setup.${step}Description`)} size="md">
       {step === 'intro' && (
         <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
           {(['app', 'scan', 'code'] as const).map((key, i) => (

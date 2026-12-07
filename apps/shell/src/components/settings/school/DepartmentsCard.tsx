@@ -214,7 +214,7 @@ export function DepartmentsCard({ schoolId }: { schoolId: string }) {
         )}
       </SettingsCard>
 
-      <Modal
+      <Modal presentation="auto"
         open={modal !== null}
         onClose={() => setModal(null)}
         title={editing ? t('schoolDepartments.form.editTitle') : t('schoolDepartments.form.createTitle')}

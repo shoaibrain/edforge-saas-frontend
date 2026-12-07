@@ -244,6 +244,7 @@ export function RoomsCard({ schoolId }: { schoolId: string }) {
       </SettingsCard>
 
       <Drawer
+        presentation="auto"
         open={drawer !== null}
         onClose={closeDrawer}
         title={editing ? t('schoolRooms.drawer.editTitle') : t('schoolRooms.drawer.addTitle')}

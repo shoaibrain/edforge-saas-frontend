@@ -41,7 +41,7 @@ export function useFormDirtyGuard({ isDirty, onClose }: UseFormDirtyGuardOptions
 
   const discardSheet = (
     <ConfirmSheet
-      presentation="sheet"
+      presentation="auto"
       open={asking}
       title={t('confirmDiscard.title')}
       body={t('confirmDiscard.body')}

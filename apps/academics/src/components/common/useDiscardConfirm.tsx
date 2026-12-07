@@ -18,7 +18,7 @@ export function useDiscardConfirm(dirty: boolean, close: () => void) {
 
   const sheet = (
     <ConfirmSheet
-      presentation="sheet"
+      presentation="auto"
       open={asking}
       title={t('confirmDiscard.title')}
       body={t('confirmDiscard.body')}

@@ -103,7 +103,7 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
   }
 
   return (
-    <Modal open onClose={close} title={t(`${K}title`)} description={t(`${K}intro`)} size="lg">
+    <Modal presentation="auto" open onClose={close} title={t(`${K}title`)} description={t(`${K}intro`)} size="lg">
       <FormProvider {...methods}>
         <form id={FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="flex flex-col items-start gap-1">

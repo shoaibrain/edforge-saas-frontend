@@ -4,7 +4,8 @@
  * consequence in plain words, the checks that apply, and two equal buttons.
  * Focus is trapped while open and returns to the opener when it closes.
  *
- * `presentation="sheet"` makes it a bottom sheet on phones (#717 F0b): the
+ * `presentation="auto"` (as Modal's, S13-10) makes it a bottom sheet on phones
+ * and the centred dialog from 768 px (#717 F0b; `"sheet"` is the older name): the
  * checks list and two equal buttons at the bottom. `"alert"` (the default)
  * keeps the centred alertdialog everywhere, for a rare irreversible action.
  */
@@ -35,7 +36,7 @@ export interface ConfirmSheetProps {
   onConfirm: () => void
   onCancel: () => void
   /** `sheet`: a bottom sheet on phones. `alert`: the centred alertdialog everywhere. @default 'alert' */
-  presentation?: 'sheet' | 'alert'
+  presentation?: 'auto' | 'sheet' | 'alert'
 }
 
 const BTN = 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50'
@@ -81,7 +82,7 @@ export function ConfirmSheet({ open, title, body, checks, checksLabel, checkStat
     </div>
   )
 
-  if (presentation === 'sheet' && isPhone) {
+  if ((presentation === 'auto' || presentation === 'sheet') && isPhone) {
     return (
       <Sheet open={open} onClose={onCancel} title={title} height="auto" closeDisabled={busy} showCloseButton={false} footer={buttons}>
         <div className="flex flex-col gap-3.5">

@@ -87,7 +87,7 @@ export function SchoolRoleDetailDialog({
   }
 
   return (
-    <Modal open onClose={onClose} title={t('usersAccess.drawer.roleDetail.title', { school })} size="lg">
+    <Modal presentation="auto" open onClose={onClose} title={t('usersAccess.drawer.roleDetail.title', { school })} size="lg">
       {body}
     </Modal>
   )
