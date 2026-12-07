@@ -109,7 +109,7 @@ export default function AgreementsListPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <SearchPill className="w-full sm:w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
         <PillSelect
           label={k('toolbar.fee')}
           value={search.fee ?? ''}

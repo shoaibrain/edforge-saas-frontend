@@ -200,7 +200,7 @@ export function EnrollmentsTab() {
       )}
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.students.enrollments.searchPlaceholder')} aria-label={t('school.students.enrollments.searchLabel')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-72" />
+        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.students.enrollments.searchPlaceholder')} aria-label={t('school.students.enrollments.searchLabel')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-full sm:w-72" />
         <Select value={grade ?? ''} onChange={(v) => setGrade(v || null)} clearable placeholder={t('school.students.allGrades')} aria-label={t('school.students.gradeFilter')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} className="w-40" />
         {stage !== 'pending' && (
           <Select value={joined ?? ''} onChange={(v) => setJoined((v as Joined) || null)} clearable placeholder={t('school.students.enrollments.anyWay')} aria-label={t('school.students.enrollments.joinedLabel')} options={JOINED.map((j) => ({ value: j, label: t(`school.students.enrollments.joined.${j}`) }))} className="w-44" />

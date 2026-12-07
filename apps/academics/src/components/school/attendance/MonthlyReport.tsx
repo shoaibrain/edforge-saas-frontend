@@ -208,7 +208,7 @@ export function MonthlyReport({
                 />
                 {withStudents && (
                   <>
-                    <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.report.search')} aria-label={t('school.report.search')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-56" />
+                    <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.report.search')} aria-label={t('school.report.search')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-full sm:w-56" />
                     <Select value={sort} onChange={(v) => v && setSort(v as ReportSort)} aria-label={t('school.report.sortLabel')} options={(['grade', 'rate', 'absences'] as const).map((s) => ({ value: s, label: t(`school.report.sort.${s}`) }))} className="w-48" />
                   </>
                 )}

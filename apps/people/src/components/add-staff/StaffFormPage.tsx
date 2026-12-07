@@ -520,7 +520,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                       <Input
                         autoFocus
                         aria-label={t('addStaff.job.another')}
-                        className="h-10 w-48"
+                        className="h-10 w-full sm:w-48"
                         value={newSubject}
                         placeholder={t('addStaff.job.anotherPh')}
                         onChange={(e) => setNewSubject(e.target.value)}

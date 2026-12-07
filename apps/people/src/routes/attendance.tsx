@@ -177,7 +177,7 @@ function DesktopAttendance() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('leaveBoard.search')} />
+        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('leaveBoard.search')} />
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
           {t('attendance.allPresent')}
         </Button>

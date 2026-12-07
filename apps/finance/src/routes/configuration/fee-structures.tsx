@@ -152,7 +152,7 @@ export default function FeeStructuresPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
         <PillSelect
           label={k('toolbar.type')}
           value={search.type ?? ''}
