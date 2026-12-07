@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   /** Classrooms taken per school today, of two. */
   taken: {} as Record<string, number>,
   reads: [] as string[],
+  /** Schools whose overview carries no day summary. */
+  noSummary: new Set<string>(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -69,7 +71,7 @@ vi.mock('../../../../services/home.service', async (importOriginal) => ({
     const taken = state.taken[id] ?? 0
     return {
       isInstructionalDay: true,
-      todaySummary: { date: '', totalStudents: 80, totalRecorded: taken * 40, present: 0, absent: 0, late: 0, excused: 0, attendanceRate: taken * 46.5 },
+      todaySummary: state.noSummary.has(id) ? undefined : { date: '', totalStudents: 80, totalRecorded: taken * 40, present: 0, absent: 0, late: 0, excused: 0, attendanceRate: taken * 46.5 },
       sectionCompletion: {
         totalSections: 2,
         sectionsWithAttendance: taken,
@@ -80,7 +82,7 @@ vi.mock('../../../../services/home.service', async (importOriginal) => ({
       },
     }
   },
-  getYearClassrooms: async () => [{ sectionId: 'a' }, { sectionId: 'b' }],
+  getYearClassrooms: async () => [{ sectionId: 'a', currentEnrollment: 30 }, { sectionId: 'b', currentEnrollment: 30 }],
   getAttendanceTrend: async () => [90, 91, 92].map((attendanceRate) => ({ date: '', attendanceRate })),
 }))
 vi.mock('@edforge/finance-services', async () => ({
@@ -94,6 +96,9 @@ vi.mock('@edforge/finance-services', async () => ({
 }))
 
 import { WideSchoolsHub } from '../WideSchoolsHub'
+import { getAttendanceOverview, getYearClassrooms } from '../../../../services/home.service'
+import { classroomsDueToday, readTodayAttendance } from '../../../../hooks/useHomeData'
+import { getDashboardSummary, owedSummary } from '@edforge/finance-services'
 
 const SCHOOLS: School[] = [
   schoolRow('scoggins', { id: 'school-s', name: 'Suryodaya Secondary School', code: 'SS' }),
@@ -125,6 +130,7 @@ beforeEach(() => {
   state.archetype = 'PABSON'
   state.taken = { 'school-m': 0, 'school-s': 1, 'school-b': 2 }
   state.reads = []
+  state.noSummary = new Set()
 })
 
 afterEach(() => resetViewport())
@@ -147,8 +153,14 @@ describe('Schools hub on a desktop (S12-01)', () => {
     expect(within(tiles).getByText('1 of 2 taken')).toBeInTheDocument()
     expect(within(tiles).getByText('93% present')).toBeInTheDocument()
 
-    // 0 + 1 + 2 of 2 + 2 + 2 classrooms; 580 + 920 + 820 of 1000 + 4000 + 2000 paid (33%); two schools need you.
-    expect(within(band).getByText('of 6 classrooms taken')).toBeInTheDocument()
+    // 80 + 80 + 80 students; 0 + 40 + 80 marked, 0 + 1 + 2 of 6 classrooms;
+    // 580 + 920 + 820 of 1000 + 4000 + 2000 paid (33%); two schools need you.
+    expect(within(band).getByText('240')).toBeInTheDocument()
+    expect(within(band).getByText('80 + 80 + 80')).toBeInTheDocument()
+    expect(within(band).getByText('120')).toBeInTheDocument()
+    expect(within(band).getByText('of 240 marked')).toBeInTheDocument()
+    expect(within(band).getByRole('img', { name: '120 of 240 students marked' })).toBeInTheDocument()
+    expect(within(band).getByText('3 of 6 classrooms taken')).toBeInTheDocument()
     expect(within(band).getByText('33%')).toBeInTheDocument()
     expect(within(band).getByText('of NPR 7000')).toBeInTheDocument()
     expect(within(band).getByText('NPR 2320 collected this year · by value')).toBeInTheDocument()
@@ -162,7 +174,8 @@ describe('Schools hub on a desktop (S12-01)', () => {
     await waitFor(() => expect(rowNames(table)).toEqual(['Suryodaya Montessori', 'Suryodaya Secondary School', 'Suryodaya Basic School']))
     const montessori = within(table).getAllByRole('row')[1]
     expect(within(montessori).getByText('Not marked')).toBeInTheDocument()
-    expect(within(montessori).getByText('0 of 2 classrooms taken')).toBeInTheDocument()
+    expect(within(montessori).getByText('0 of 80 marked')).toBeInTheDocument()
+    expect(within(montessori).getByText('0 of 2 classrooms')).toBeInTheDocument()
     expect(within(montessori).getByText('58% of NPR 1000')).toBeInTheDocument()
     const secondary = within(table).getAllByRole('row')[2]
     expect(within(secondary).getByText('1 classroom to mark')).toBeInTheDocument()
@@ -186,7 +199,7 @@ describe('Schools hub on a desktop (S12-01)', () => {
     show()
     const band = screen.getByRole('region', { name: 'Suryodaya Education Group' })
     expect(within(band).getByRole('status', { name: 'Loading each school’s figures' })).toBeInTheDocument()
-    await waitFor(() => expect(within(band).getByText('of 6 classrooms taken')).toBeInTheDocument())
+    await waitFor(() => expect(within(band).getByText('of 240 marked')).toBeInTheDocument())
     expect(within(band).queryByText('Fees paid')).not.toBeInTheDocument()
   })
 
@@ -208,7 +221,7 @@ describe('Schools hub on a tablet (S12-01)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     const list = screen.getByRole('region', { name: 'Schools' })
     const row = within(list).getByRole('link', { name: /Suryodaya Secondary School/ })
-    await waitFor(() => expect(within(row).getByText('1 of 2 classrooms taken')).toBeInTheDocument())
+    await waitFor(() => expect(within(row).getByText('40 of 80 marked · 1 of 2 classrooms')).toBeInTheDocument())
     expect(within(row).getByText('23% of NPR 4000')).toBeInTheDocument()
     expect(within(row).getByRole('img', { name: 'Last 7 days' })).toBeInTheDocument()
     expect(within(row).getByRole('img', { name: '1 of 2 classrooms taken' })).toBeInTheDocument()
@@ -216,5 +229,45 @@ describe('Schools hub on a tablet (S12-01)', () => {
     fireEvent.click(row)
     expect(choose).not.toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({ href: '/academics' })
+  })
+})
+
+describe('Each school’s figures are Finance’s and Today’s (S12-03, L-21, L-22)', () => {
+  it('a row’s fees are the owed model’s paid so far, and its attendance is Today’s, from the same reads', async () => {
+    show()
+    const table = screen.getByRole('table', { name: 'Schools' })
+    await waitFor(() => expect(rowNames(table)[0]).toBe('Suryodaya Montessori'))
+    for (const s of SCHOOLS) {
+      const row = within(table).getByRole('link', { name: s.name }).closest('tr')!
+      // Finance: the year's dashboard summary through owedSummary (the Finance overview's paid-so-far figure).
+      const owed = owedSummary(await getDashboardSummary(s.id, { academicYear: '2083' }))
+      if (!owed.ok) throw new Error('fixture must give owed figures')
+      expect(within(row).getByText(`${Math.round(owed.paidSoFar.rate!)}% of NPR ${owed.paidSoFar.billed}`)).toBeInTheDocument()
+      // Today: the attendance overview over the classrooms due today, and the day summary's students.
+      const overview = await getAttendanceOverview(s.id, `year-${s.id}`, '')
+      const today = readTodayAttendance(overview, null, false, classroomsDueToday(overview, await getYearClassrooms(s.id, `year-${s.id}`), false))
+      if (today.taken < today.total) {
+        expect(within(row).getByText(`${overview.todaySummary!.totalRecorded} of ${overview.todaySummary!.totalStudents} marked`)).toBeInTheDocument()
+        expect(within(row).getByText(`${today.taken} of ${today.total} classrooms`)).toBeInTheDocument()
+      } else {
+        expect(within(row).getByText(`${Math.round(today.rate!)}% present`)).toBeInTheDocument()
+        expect(within(row).getByText(`all ${today.total} classrooms`)).toBeInTheDocument()
+      }
+    }
+  })
+
+  it('the band is the sum of the rows, and drops a figure a school cannot give', async () => {
+    const { unmount } = show()
+    const band = screen.getByRole('region', { name: 'Suryodaya Education Group' })
+    await waitFor(() => expect(within(band).getByText('of 240 marked')).toBeInTheDocument())
+    unmount()
+
+    // No day summary for one school: the students fall back to its classrooms, the marked column goes.
+    state.noSummary = new Set(['school-s'])
+    show()
+    const again = screen.getByRole('region', { name: 'Suryodaya Education Group' })
+    await waitFor(() => expect(within(again).getByText('of 6 classrooms taken')).toBeInTheDocument())
+    expect(within(again).queryByText(/^of \d+ marked$/)).not.toBeInTheDocument()
+    expect(within(again).getByText('80 + 60 + 80')).toBeInTheDocument()
   })
 })

@@ -100,7 +100,13 @@
         "ring": "कक्षाकोठा",
         "footnote": "तपाईंले हेर्नुपर्ने पहिले, त्यसपछि नामअनुसार। तिरिएको शुल्क रकमअनुसार, यो शैक्षिक वर्ष।",
         "organization": "संस्था",
-        "inSettings": "{{schools}} · सेटिङमा"
+        "inSettings": "{{schools}} · सेटिङमा",
+        "students": "विद्यार्थी",
+        "studentsUnit": "सक्रिय",
+        "marked": "{{enrolled}} मध्ये {{marked}} को हाजिरी भयो",
+        "markedUnit": "{{enrolled}} मध्ये हाजिरी भयो",
+        "markedBar": "{{enrolled}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो",
+        "classroomsOf": "{{total}} मध्ये {{taken}} कक्षाकोठा"
       }
     },
     "school": {

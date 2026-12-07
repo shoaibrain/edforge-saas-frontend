@@ -100,7 +100,13 @@
         "ring": "Classrooms",
         "footnote": "Needs you first, then by name. Fees paid is by value, this school year.",
         "organization": "Organization",
-        "inSettings": "{{schools}} · in Settings"
+        "inSettings": "{{schools}} · in Settings",
+        "students": "Students",
+        "studentsUnit": "active",
+        "marked": "{{marked}} of {{enrolled}} marked",
+        "markedUnit": "of {{enrolled}} marked",
+        "markedBar": "{{marked}} of {{enrolled}} students marked",
+        "classroomsOf": "{{taken}} of {{total}} classrooms"
       }
     },
     "school": {

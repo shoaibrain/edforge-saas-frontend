@@ -13,14 +13,16 @@
  * - The group: Organization (Settings keeps the organization's settings).
  *
  * Figures come from the hub's one reader (useSchoolPulses: the reads Today
- * makes, under the same keys, one gate of four, at most ten schools). Only a
- * needs-you item is coloured.
+ * makes, under the same keys, one gate of four, at most ten schools), so a
+ * school's row says what its Today and its Finance say (S12-03, L-21, L-22):
+ * attendance by the Today rule, fees paid as the owed model's paid so far.
+ * Only a needs-you item is coloured.
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Building2, ChevronRight, Clock, Plus } from 'lucide-react'
 import type { School } from '@edforge/types'
-import { GroupedList, ListRow, OfflineBanner, PulseBand, PulseSection, Ring, Sparkline, StatusBadge, useConstrainedNetwork } from '@edforge/ui'
+import { GroupedList, ListRow, OfflineBanner, PulseBand, PulseSection, Ring, Sparkline, StackBar, StatusBadge, useConstrainedNetwork } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
@@ -32,7 +34,7 @@ import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hoo
 import { useTenant } from '../../../lib/shell-context'
 import { cn } from '../../../lib/utils'
 import { Monogram } from '../../layout/SchoolSwitcher'
-import { groupTotals, orderSchools, pulseNeedsYou, shortNames } from '../hub'
+import { attendanceLine, groupTotals, orderSchools, pulseNeedsYou, shortNames } from '../hub'
 
 const ADD_SCHOOL = '/settings/organization/schools/new'
 const ORGANIZATION = '/settings/organization'
@@ -47,17 +49,23 @@ function useSchoolWords() {
   const num = (n: number) => localDigits(n, i18n.language)
   const pct = (rate: number) => num(Math.round(rate))
 
-  /** Today's attendance: classrooms taken until all are, then the share present. */
+  /** Today's attendance by the Today rule (attendanceLine): marked and classrooms until all are taken, then the share present. */
   const attendance = (p: SchoolPulse | undefined): { line: string; sub?: string } | null => {
     if (!p) return null
-    const { today } = p
-    if (today.status === 'no_school') return { line: t('phone.schools.noSchool') }
-    if (today.status === 'failed' || today.status === 'refused') return { line: t('phone.schools.unavailable') }
-    if (today.status !== 'ready' || today.total === 0) return null
-    if (today.taken >= today.total && today.rate != null) {
-      return { line: t('phone.schools.wide.present', { rate: pct(today.rate) }), sub: t('phone.schools.wide.allClassrooms', { count: today.total, n: num(today.total) }) }
+    if (p.today.status === 'no_school') return { line: t('phone.schools.noSchool') }
+    if (p.today.status === 'failed' || p.today.status === 'refused') return { line: t('phone.schools.unavailable') }
+    const day = attendanceLine(p)
+    if (!day) return null
+    if (day.kind === 'present') {
+      return { line: t('phone.schools.wide.present', { rate: pct(day.rate) }), sub: t('phone.schools.wide.allClassrooms', { count: day.total, n: num(day.total) }) }
     }
-    return { line: t('phone.schools.wide.classroomsTaken', { taken: num(today.taken), total: num(today.total) }) }
+    if (day.kind === 'marked') {
+      return {
+        line: t('phone.schools.wide.marked', { marked: num(day.marked), enrolled: num(day.enrolled) }),
+        sub: t('phone.schools.wide.classroomsOf', { taken: num(day.taken), total: num(day.total) }),
+      }
+    }
+    return { line: t('phone.schools.wide.classroomsTaken', { taken: num(day.taken), total: num(day.total) }) }
   }
 
   const fees = (p: SchoolPulse | undefined): string | null => {
@@ -157,21 +165,51 @@ function Tiles({ schools, pulses }: { schools: School[]; pulses: Record<string, 
 /** The group band: head line, one tile per school, then the group's figures. */
 function SchoolsBand({ label, schools, pulses, figureIds, withMoney, head }: {
   label: string
+  /** The rows, in their order: the band's sums read in the same order ("74 + 272 + 186"). */
   schools: School[]
   pulses: Record<string, SchoolPulse>
-  figureIds: string[]
+  figureIds: ReadonlySet<string>
   withMoney: boolean
   head: ReactNode
 }) {
   const { t } = useTranslation('dashboard')
   const words = useSchoolWords()
-  const totals = groupTotals(figureIds, pulses, withMoney)
+  const totals = groupTotals(schools.filter((s) => figureIds.has(s.id)).map((s) => s.id), pulses, withMoney)
   const settled = totals.needs !== null
   const needing = schools.filter((s) => pulseNeedsYou(pulses[s.id]))
   const names = new Map(schools.map((s, i) => [s.id, shortNames(schools.map((x) => x.name))[i]]))
 
   const columns: ReactNode[] = []
-  if (totals.classrooms) {
+  if (totals.students) {
+    columns.push(
+      <PulseSection
+        key="students"
+        tone="blue"
+        label={t('phone.schools.wide.students')}
+        value={words.num(totals.students.total)}
+        unit={t('phone.schools.wide.studentsUnit')}
+        caption={totals.students.parts.length > 1 ? totals.students.parts.map(words.num).join(' + ') : undefined}
+      />,
+    )
+  }
+  if (totals.marked && totals.classrooms) {
+    const { marked, enrolled } = totals.marked
+    columns.push(
+      <PulseSection
+        key="attendance"
+        tone="teal"
+        label={t('phone.schools.wide.attendance')}
+        value={words.num(marked)}
+        unit={t('phone.schools.wide.markedUnit', { enrolled: words.num(enrolled) })}
+        caption={t('phone.schools.wide.classroomsTaken', { taken: words.num(totals.classrooms.taken), total: words.num(totals.classrooms.total) })}
+      >
+        <StackBar
+          label={t('phone.schools.wide.markedBar', { marked: words.num(marked), enrolled: words.num(enrolled) })}
+          parts={[{ value: marked, tone: 'done' }, { value: Math.max(0, enrolled - marked), tone: 'rest' }]}
+        />
+      </PulseSection>,
+    )
+  } else if (totals.classrooms) {
     columns.push(
       <PulseSection
         key="attendance"
@@ -218,8 +256,8 @@ function BandSkeleton() {
   const { t } = useTranslation('dashboard')
   const bar = 'block rounded-md bg-[rgb(var(--track))]'
   return (
-    <div role="status" aria-label={t('phone.schools.wide.loading')} className="grid animate-pulse grid-cols-3 gap-4 px-5 py-4">
-      {[0, 1, 2].map((i) => (
+    <div role="status" aria-label={t('phone.schools.wide.loading')} className="grid animate-pulse grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
         <span key={i} className="flex flex-col gap-2">
           <span className={`${bar} h-3 w-20`} />
           <span className={`${bar} h-7 w-28`} />
@@ -434,7 +472,7 @@ export function WideSchoolsHub() {
         label={group}
         schools={ordered}
         pulses={pulses}
-        figureIds={figureIds}
+        figureIds={figures}
         withMoney={canSeeMoney}
         head={
           <>
