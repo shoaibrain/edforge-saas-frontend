@@ -13,6 +13,7 @@ import { localDigits } from '@edforge/date-utils'
 import { useSecureNavGroups } from './useSecureNavItems'
 import { useDockCounts } from './useDockCounts'
 import { dockNavGroups, wideBadges } from '../lib/persona-places'
+import { isSchoolsHub } from '../components/schools/hub'
 import type { ShellNav } from './useShellNav'
 import type { NavItemGroup } from '../config/sidebar-modules'
 
@@ -24,7 +25,7 @@ export function useNavBadges(nav: Pick<ShellNav, 'kind' | 'moduleId' | 'persona'
   const groups = useSecureNavGroups(persona ? dockNavGroups(persona) : NONE)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
   const counts = useDockCounts(persona, allowed, { cacheOnly: true })
-  const hub = pathname === '/schools' || pathname.startsWith('/schools/')
+  const hub = isSchoolsHub(pathname)
   return useMemo(() => {
     if (hub) return new Map<string, number>()
     const badges = wideBadges({ kind, moduleId, persona }, counts, allowed)
