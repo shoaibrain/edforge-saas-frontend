@@ -126,9 +126,9 @@ test.describe('Phone chrome — principal', () => {
 test.describe('Phone chrome — teacher', () => {
   test.use({ role: 'Teacher' })
 
-  test('a teacher gets Today, Classes and Students, and no Finance tab @phone', async ({ page }) => {
+  test('a teacher gets Today, Classrooms and Students, and no Finance tab @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Classes/, /Students/])
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Classrooms/, /Students/])
   })
 })
 

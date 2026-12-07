@@ -156,12 +156,12 @@ describe('Level 1', () => {
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Academics', 'People'])
   })
 
-  it('a teacher keeps Level 1 inside Academics: Today, Classes, Students', () => {
+  it('a teacher keeps Level 1 inside Academics: Today, Classrooms, Students', () => {
     at('/academics/classrooms', TEACHER, { counts: { classesNotMarked: 2 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Classes', 'Students'])
-    expect(within(dock).getByRole('link', { name: 'Classes' })).toHaveAttribute('aria-current', 'page')
+    expect(linkNames(dock)).toEqual(['Today', 'Classrooms', 'Students'])
+    expect(within(dock).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('button', { name: /Back to Today/ })).not.toBeInTheDocument()
   })
 

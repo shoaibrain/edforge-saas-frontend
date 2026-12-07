@@ -76,7 +76,7 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
   principal: [TODAY, ACADEMICS, PEOPLE],
   teacher: [
     TODAY,
-    { id: 'classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: STUDENTS_VIEW, count: 'classesNotMarked' },
+    { id: 'classes', labelKey: 'classrooms', href: '/academics/classrooms', icon: Presentation, permission: STUDENTS_VIEW, count: 'classesNotMarked' },
     { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW },
   ],
   accountant: [

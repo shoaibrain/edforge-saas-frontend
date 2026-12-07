@@ -55,10 +55,10 @@ describe('Level 1: the persona places', () => {
     expect(names(sidebar('/home', at('VicePrincipal')))).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
   })
 
-  it('teacher: Today, Classes, Students, Calendar, Settings; a classroom lights Classes; no Level 2', () => {
+  it('teacher: Today, Classrooms, Students, Calendar, Settings; a classroom lights Classrooms; no Level 2', () => {
     const nav = sidebar('/academics/classrooms/sec-7a', at('Teacher'))
-    expect(names(nav)).toEqual(['Today', 'Classes', 'Students', 'Calendar', 'Settings'])
-    expect(lit(nav)).toEqual(['Classes'])
+    expect(names(nav)).toEqual(['Today', 'Classrooms', 'Students', 'Calendar', 'Settings'])
+    expect(lit(nav)).toEqual(['Classrooms'])
   })
 
   it('accountant: Today, Payments, Student accounts, Also in Finance (Invoices, Fee structures), Settings', () => {
@@ -138,7 +138,7 @@ describe('Needs you badges (S7-09)', () => {
     expect(badges(sidebar('/academics/classrooms', ADMIN, { classesNotMarked: 6, examsToPublish: 2 }))).toEqual([['exams', '2']])
   })
 
-  it("a teacher's Classes carries the teacher's own classes not marked", () => {
+  it("a teacher's Classrooms carries the teacher's own classes not marked", () => {
     expect(badges(sidebar('/home', at('Teacher'), { classesNotMarked: 1 }))).toEqual([['classes', '1']])
   })
 

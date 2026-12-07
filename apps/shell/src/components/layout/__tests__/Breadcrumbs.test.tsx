@@ -117,7 +117,7 @@ describe('Breadcrumbs', () => {
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Today', 'Classes', 'Grade 7 A'])
+      expect(words()).toEqual(['Today', 'Classrooms', 'Grade 7 A'])
       expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics/classrooms'])
     })
 

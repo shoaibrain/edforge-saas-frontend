@@ -81,14 +81,14 @@ describe.each([820, 1023])('tablet shell at %i px', (width) => {
     for (const link of within(rail()).getAllByRole('link')) expect(link).toHaveClass('h-12', 'w-12')
   })
 
-  it('a principal has no Finance place; a teacher Today, Classes, Students; an accountant Also in Finance and Settings', () => {
+  it('a principal has no Finance place; a teacher Today, Classrooms, Students; an accountant Also in Finance and Settings', () => {
     setTablet({ width })
     const { unmount } = shell('/home', PRINCIPAL)
     expect(names()).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
     unmount()
     const teacher = shell('/academics/classrooms/sec-7a', TEACHER)
-    expect(names()).toEqual(['Today', 'Classes', 'Students', 'Calendar', 'Settings'])
-    expect(within(rail()).getByRole('link', { name: 'Classes' })).toHaveAttribute('aria-current', 'page')
+    expect(names()).toEqual(['Today', 'Classrooms', 'Students', 'Calendar', 'Settings'])
+    expect(within(rail()).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
     teacher.unmount()
     shell('/finance/accounts', ACCOUNTANT)
     expect(names()).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Fee structures', 'Settings'])

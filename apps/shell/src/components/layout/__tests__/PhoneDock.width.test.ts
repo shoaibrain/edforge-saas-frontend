@@ -41,6 +41,7 @@ const MEASURED: Record<string, number> = {
   People: 49.7,
   Finance: 57.3,
   Classes: 57.2,
+  Classrooms: 85.7,
   Students: 65.1,
   Payments: 71.7,
   Accounts: 69.1,
@@ -55,6 +56,8 @@ const MEASURED: Record<string, number> = {
   व्यक्तिहरू: 56.6,
   वित्त: 23.8,
   कक्षाहरू: 48.4,
+  // Scaled to this table's Devanagari basis from a side-by-side reading against कक्षाहरू (42 → 48.4).
+  कक्षाकोठा: 57.4,
   विद्यार्थी: 41.9,
   भुक्तानी: 46.1,
   खाताहरू: 50.8,
