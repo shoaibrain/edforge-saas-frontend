@@ -71,7 +71,7 @@ interface PageMetadata {
 }
 
 const PAGE_METADATA: Record<string, PageMetadata> = {
-  '/home': { title: 'Home', icon: 'Building2', module: 'home' },
+  '/home': { title: 'Today', icon: 'Building2', module: 'home' },
   '/academics': { title: 'Academics', icon: 'GraduationCap', module: 'academics' },
   '/academics/students': { title: 'Students', icon: 'Users', module: 'academics' },
   '/academics/classrooms': { title: 'Classrooms', icon: 'BookOpen', module: 'academics' },

@@ -139,7 +139,8 @@ export type SidebarModule =
 
 const homeModule: ModuleConfig = {
   id: 'home',
-  title: 'Home',
+  // Staff call /home Today (P-1, S9-06): the tab title reads "Today · EdForge".
+  title: 'Today',
   groups: [
     {
       id: 'main',
@@ -330,7 +331,7 @@ const settingsModule: ModuleConfig = {
   id: 'settings',
   title: 'Settings',
   icon: Settings,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'you',
@@ -460,7 +461,7 @@ const academicsModule: ModuleConfig = {
   id: 'academics',
   title: 'Academics',
   icon: GraduationCap,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
@@ -560,7 +561,7 @@ const financeModule: ModuleConfig = {
   id: 'finance',
   title: 'Finance',
   icon: Wallet,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
@@ -593,7 +594,7 @@ const peopleModule: ModuleConfig = {
   id: 'people',
   title: 'People',
   icon: Users,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
@@ -639,7 +640,7 @@ const studentPortalModule: ModuleConfig = {
   id: 'student-portal',
   title: 'Student Portal',
   icon: GraduationCap,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'academics',
@@ -679,7 +680,7 @@ const parentPortalModule: ModuleConfig = {
   id: 'parent-portal',
   title: 'Family Portal',
   icon: Baby,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'children',
@@ -738,7 +739,7 @@ const calendarModule: ModuleConfig = {
   id: 'calendar',
   title: 'Calendar',
   icon: CalendarDays,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [],
 }
 

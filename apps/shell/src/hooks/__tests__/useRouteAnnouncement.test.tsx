@@ -29,9 +29,9 @@ describe('useRouteAnnouncement', () => {
     vi.useFakeTimers()
     const { rerender } = render(<Probe />)
     route.pathname = '/home'
-    route.title = 'Home'
+    route.title = 'Today'
     rerender(<Probe />)
-    expect(document.title).toBe('Home · EdForge')
+    expect(document.title).toBe('Today · EdForge')
     await act(async () => {
       vi.advanceTimersByTime(300)
     })

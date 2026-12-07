@@ -102,3 +102,16 @@ describe('the lit sidebar item (S2-15)', () => {
     expect(lit('people', '/people')).toBe('people-home')
   })
 })
+
+describe('Home is Today for staff (S9-06)', () => {
+  it("names the staff home module Today, so the tab reads Today · EdForge, and every module's way back says Today", () => {
+    expect(getModuleConfig('home').title).toBe('Today')
+    const backs = (['academics', 'finance', 'people', 'settings'] as const).map((m) => getModuleConfig(m).backTo)
+    for (const back of backs) expect(back).toEqual({ path: '/home', label: 'Back to Today' })
+  })
+
+  it('students and parents keep their portal home', () => {
+    expect(getModuleConfig('home-student').title).toBe('My Portal')
+    expect(getModuleConfig('home-parent').title).toBe('Family Portal')
+  })
+})
