@@ -6926,7 +6926,8 @@
       "change": "Change",
       "changeLabel": "Change this day's attendance",
       "search": "Search {{value}} students",
-      "unmarked": "Not marked"
+      "unmarked": "Not marked",
+      "noMatch": "No student matches the search."
     }
   }
 }

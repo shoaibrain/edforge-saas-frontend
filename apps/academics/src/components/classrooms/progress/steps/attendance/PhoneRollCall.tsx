@@ -325,7 +325,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               items={shown}
               getKey={(s) => s.studentId}
               state={roll.loading ? 'loading' : students.length === 0 || shown.length === 0 ? 'empty' : 'ready'}
-              empty={{ title: students.length === 0 ? t('classrooms.progress.noStudents') : t('classrooms.people.noMatch') }}
+              empty={{ title: students.length === 0 ? t('classrooms.progress.noStudents') : t('p5.roll.noMatch') }}
               aria-label={t('attendance.phone.listLabel')}
               renderRow={(s) => {
                 const e = entries[s.studentId]

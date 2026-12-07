@@ -82,6 +82,13 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   const sorted = useMemo(() => sortRoll(students, entries, 'roll'), [students, entries])
   const searchable = students.length > ROLL_SEARCH_ABOVE
   const shown = useMemo(() => (searchable ? filterRoll(sorted, entries, { search: query }) : sorted), [searchable, sorted, entries, query])
+  // The large group board (P-5 board 5, S11-04): two balanced columns filled top-down by roll
+  // (1…⌈n/2⌉ on the left), so the eye runs down one column, then the next. Search narrows both;
+  // the counts stay whole-class and a hidden row keeps its mark.
+  const columns = useMemo(() => {
+    const half = Math.ceil(shown.length / 2)
+    return shown.length > 1 ? [shown.slice(0, half), shown.slice(half)] : [shown]
+  }, [shown])
   const firstNeedsReason = roll.needReasonIds[0]
   const n = (value: number) => formatNumber(value)
   const summary = rollSummary(counts, t, n)
@@ -257,25 +264,32 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       ) : students.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noStudents')}</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
+        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('p5.roll.noMatch')}</p>
       ) : (
-        <div ref={listRef} className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          {shown.map((s, index) => (
-            <RollRow
-              key={s.studentId}
-              student={s}
-              entry={entries[s.studentId]}
-              lock={locked.get(s.studentId) ?? null}
-              locked={lockedIds.has(s.studentId)}
-              changed={correcting && changedIds.includes(s.studentId)}
-              saved={saved}
-              readOnly={readOnly}
-              onChoose={(status) => roll.choose(s.studentId, status)}
-              onReason={(reason) => roll.update(s.studentId, (e) => ({ ...e, reason }))}
-              onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
-              onKeyDown={(e) => onRowKey(e, index, s.studentId)}
-              t={t}
-            />
+        <div ref={listRef} className={cn('grid items-start gap-3', columns.length > 1 && 'grid-cols-2')}>
+          {columns.map((column, c) => (
+            <div key={c} data-roll-column className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+              {column.map((s) => {
+                const index = c === 0 ? column.indexOf(s) : columns[0].length + column.indexOf(s)
+                return (
+                  <RollRow
+                    key={s.studentId}
+                    student={s}
+                    entry={entries[s.studentId]}
+                    lock={locked.get(s.studentId) ?? null}
+                    locked={lockedIds.has(s.studentId)}
+                    changed={correcting && changedIds.includes(s.studentId)}
+                    saved={saved}
+                    readOnly={readOnly}
+                    onChoose={(status) => roll.choose(s.studentId, status)}
+                    onReason={(reason) => roll.update(s.studentId, (e) => ({ ...e, reason }))}
+                    onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
+                    onKeyDown={(e) => onRowKey(e, index, s.studentId)}
+                    t={t}
+                  />
+                )
+              })}
+            </div>
           ))}
         </div>
       )}
@@ -366,13 +380,13 @@ function RollRow({
     <div
       data-roll-row
       onKeyDown={saved ? undefined : onKeyDown}
-      className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 first:border-t-0"
+      className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-3 py-2 first:border-t-0 lg:gap-3"
     >
-      <span className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+      <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <UserAvatar userName={student.name} size="sm" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-[rgb(var(--text-tertiary))]">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {asksReason && !saved && (
               <span data-roll-detail className="inline-flex">
@@ -384,7 +398,7 @@ function RollRow({
                   placeholder={t('classrooms.progress.roll.chooseReason')}
                   aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
                   disabled={readOnly}
-                  className="w-44"
+                  className="w-full max-w-44"
                 />
               </span>
             )}
