@@ -13,7 +13,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Figure, Flag, PulseBand, PulseSection, StackBar, YearChip, cn, type YearOption } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
-import type { InvoicesSearch } from '../../../lib/finance'
+import { percentLabel, type InvoicesSearch } from '../../../lib/finance'
 
 export interface InvoicesBandProps {
   /** The owed model of the year's dashboard summary; null while it loads. */
@@ -43,11 +43,13 @@ const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-s
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
 
 export function InvoicesBand(p: InvoicesBandProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const o = p.owed?.ok ? p.owed : null
   const unknown = p.owed && !p.owed.ok ? t(`overviewPage.owedModel.${p.owed.reason}`) : undefined
   const rate = o?.paidSoFar.rate ?? null
+  // "2.7% of the year's billing collected", never the raw ratio (#976 QA).
+  const percent = rate !== null ? percentLabel(rate, i18n.language) : null
   const late = o?.late
   const ages = o
     ? [
@@ -99,7 +101,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
         label={k('owed.label', { year: p.yearName })}
         value={o ? <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure> : '—'}
         unit={p.loading ? k('counting') : o ? k('owed.unit', { count: o.notDue.invoices + o.late.invoices }) : undefined}
-        caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent: rate }) : undefined)}
+        caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent }) : undefined)}
         action={
           <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
             {k('due.report')} →
@@ -108,7 +110,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
       >
         {o && rate !== null && (
           <StackBar
-            label={k('owed.bar', { percent: rate })}
+            label={k('owed.bar', { percent })}
             parts={[
               { value: o.paidSoFar.collected, tone: 'done' },
               { value: Math.max(0, o.paidSoFar.billed - o.paidSoFar.collected), tone: 'part' },
