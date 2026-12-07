@@ -20,6 +20,7 @@ import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { ArchiveStaffDialog, EmploymentStatusDialog, GiveLoginDialog } from '../../components/staff'
 import { usePerson, useStatusLine } from './person'
 import { usePush } from './push'
+import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
 
 const READY_ORDER: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const RECORDS: ProfileTab[] = ['work', 'leave', 'records', 'access', 'history']
@@ -117,6 +118,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       back={back}
       trailing={menu.length ? <MoreMenu label={t('actions.more')} items={menu} /> : undefined}
     >
+      {/* A status change dated ahead, as on a wider profile (#921 / #928). */}
+      <ScheduledChangeBanner staff={staff} enabled={isAdmin} />
       {(tel || shownEmail(staff.email) || canRecord) && (
         <div className="grid grid-cols-3 gap-2">
           {tel && (

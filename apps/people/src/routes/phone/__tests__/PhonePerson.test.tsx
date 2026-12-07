@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   security: vi.fn(),
   invite: vi.fn(),
   admin: true,
+  scheduled: null as null | { employmentStatus: string; effectiveDate: string; reason?: string },
 }))
 
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search, { staffId: 'anita' }))
@@ -32,6 +33,10 @@ vi.mock('../../../hooks', async () => ({
   useStaffDetail: () => h.detail(),
   useStaffLeaveRequests: () => ({ data: [] }),
   useUserRoles: () => h.roles(),
+}))
+vi.mock('../../../hooks/useStaff', async () => ({
+  ...(await vi.importActual<object>('../../../hooks/useStaff')),
+  useScheduledEmploymentChange: (_id: string, enabled: boolean) => ({ data: enabled ? h.scheduled : null }),
 }))
 vi.mock('../../../services/people.service', async () => ({
   ...(await vi.importActual<object>('../../../services/people.service')),
@@ -54,6 +59,7 @@ describe('One person on a phone (P3, P4)', () => {
     vi.clearAllMocks()
     h.search = {}
     h.admin = true
+    h.scheduled = null
     setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster([anita], [leave({ leaveId: 'l1', staffId: 'anita', endDate: '2026-12-03' })])
     h.detail.mockReturnValue({ data: anita, isLoading: false, isError: false, refetch: vi.fn() })
@@ -72,6 +78,20 @@ describe('One person on a phone (P3, P4)', () => {
     expect(screen.getByRole('region', { name: /Set up · 2 of 4/ })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Records' })).getByRole('link', { name: /Sign-in and roles/ })).toHaveAttribute('href', '/people/staff/anita?tab=access')
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('shows a status change dated ahead, as the wider profile does (#921)', async () => {
+    h.scheduled = { employmentStatus: 'on_leave', effectiveDate: '2026-12-20', reason: 'Study leave' }
+    renderPage()
+    expect(await screen.findByText(/Study leave/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument()
+  })
+
+  it('shows no scheduled change to someone who is not an organization admin', () => {
+    h.scheduled = { employmentStatus: 'on_leave', effectiveDate: '2026-12-20', reason: 'Study leave' }
+    h.admin = false
+    renderPage()
+    expect(screen.queryByText(/Study leave/)).not.toBeInTheDocument()
   })
 
   it('keeps Record leave for those who can open the form', () => {
