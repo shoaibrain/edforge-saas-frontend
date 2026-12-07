@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect, useRef } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -41,7 +41,8 @@ import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
-import { useToastOffset } from './hooks/useToastOffset'
+import { toasterPlacement } from './lib/toaster'
+import { useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
@@ -159,24 +160,13 @@ function ThemeSync() {
 // ============================================================================
 
 /**
- * The app's one toaster. On a phone held upright its toasts sit above the
- * dock or the screen's bottom bar, never over them (#756 SH-6).
+ * The app's one toaster, at the top so a toast never covers a Save button or
+ * a drawer's footer: top right on a tablet or desktop, top centre on a phone
+ * (`toasterPlacement`, #976 QA P2).
  */
 function ShellToaster() {
-  const box = useRef<HTMLDivElement>(null)
-  const offset = useToastOffset(box)
-  return (
-    <div ref={box} className="contents">
-      <Toaster
-        position="bottom-right"
-        richColors
-        closeButton
-        toastOptions={{ duration: 4000, className: 'font-sans' }}
-        offset={offset}
-        mobileOffset={offset}
-      />
-    </div>
-  )
+  const placement = toasterPlacement(useBreakpoint())
+  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
 }
 
 // ============================================================================
