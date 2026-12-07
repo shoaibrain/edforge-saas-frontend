@@ -107,7 +107,7 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       expect(screen.queryByRole('dialog', { name: 'Aafrin Khatun · Roll 1' })).not.toBeInTheDocument()
       expect(more('Aafrin Khatun')).toHaveAccessibleName('More marks for Aafrin Khatun: Excused')
       expect(more('Aafrin Khatun')).toHaveTextContent('E')
-      expect(screen.getByText(/0 present · 0 absent · 0 late · 1 excused/)).toBeInTheDocument()
+      expect(screen.getByText('3 present · 0 absent · 0 late · 1 excused')).toBeInTheDocument()
       // Excused asks a reason, like an absence.
       expect(screen.getByRole('button', { name: 'Reason for Aafrin Khatun' })).toBeInTheDocument()
     })
@@ -115,17 +115,16 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
     it('Remote shows R and counts as present, told apart', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }))
       await user.click(more('Bikash Gurung'))
       await user.click(screen.getByRole('menuitemradio', { name: /Remote/ }))
       expect(more('Bikash Gurung')).toHaveTextContent('R')
-      expect(screen.getByText(/^2 present \(1 remote\) · 0 absent · 0 late/)).toBeInTheDocument()
+      expect(screen.getByText('4 present (1 remote) · 0 absent · 0 late')).toBeInTheDocument()
       // Choosing the mark already on goes back to present.
       await user.click(more('Bikash Gurung'))
       expect(screen.getByRole('menuitemradio', { name: /Remote/ })).toHaveAttribute('aria-checked', 'true')
       await user.click(screen.getByRole('menuitemradio', { name: /Remote/ }))
       expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
-      expect(screen.getByText(/^2 present · 0 absent · 0 late/)).toBeInTheDocument()
+      expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     })
 
     it('keeps the E and R keys, and Escape closes the menu', async () => {
@@ -144,13 +143,12 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
     it('adds a note from the menu and sends it with the save', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }))
       await user.click(more('Aafrin Khatun'))
       await user.click(screen.getByRole('menuitem', { name: /Add a note/ }))
       await user.type(screen.getByRole('textbox', { name: 'Note for Aafrin Khatun' }), 'Came with a parent')
       await user.keyboard('{Escape}')
       await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-      expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined }])
+      expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined }]))
     })
 
     it('a row another classroom holds can be Excused but not Remote', async () => {

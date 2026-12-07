@@ -294,6 +294,17 @@ export function ClassroomDetailPage() {
       canDelete={section.currentEnrollment === 0}
     />
   ) : undefined
+  // Taking the roll is a task screen of its own (P-5 roll call): no classroom head, no tabs.
+  if (search.mode === 'attendance' && !showClose) {
+    return (
+      <div className="flex min-h-full flex-col p-4 lg:p-5">
+        <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
+          <ProgressTab section={section} closed={closed} />
+        </TabErrorBoundary>
+        {deleteSheet}
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
       <PageHero

@@ -11,7 +11,7 @@
  *   9:42, or kept on this phone until the internet is back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CloudDownload, Lock } from 'lucide-react'
+import { ChevronDown, CloudDownload, Lock, PenLine } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -42,15 +42,13 @@ import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } f
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
-import { RollMoreButton } from './RollMore'
-import { rollSummary } from './roll-more'
+import { RollMoreButton, RollPill } from './RollMore'
+import { ROLL_SEARCH_ABOVE, rollSummary } from './roll-more'
 import type { RollCall, RollCallStudent } from './useRollCall'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type Choice = 'present' | 'absent' | 'late'
 
-/** Search appears only when scrolling the roll would take longer than typing. */
-const SEARCH_FROM = 25
 const CHOICES: Choice[] = ['present', 'absent', 'late']
 const TONE: Record<Choice, StatusChoiceOption<Choice>['tone']> = { present: 'neutral', absent: 'danger', late: 'warning' }
 const META_TONE: Partial<Record<RollStatus, string>> = {
@@ -102,6 +100,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const [dayOpen, setDayOpen] = useState(false)
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
   const [editingPending, setEditingPending] = useState(false)
+  const [changing, setChanging] = useState(false)
 
   // The desktop's roll order and search (W2-C2): roll first, then name; name, roll or student ID.
   const sorted = useMemo(() => sortRoll(students, entries, 'roll'), [students, entries])
@@ -113,11 +112,16 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const saving = offline.saveStatus === 'saving'
   const keptOnPhone = samePending(roll) && (!offline.isOnline || offline.saveStatus === 'offline')
   const showPendingCard = keptOnPhone && !editingPending
+  // Saved (P-5 board 4): the day is on file and nothing changed; rows read as pills until Change.
+  const saved = !readOnly && !roll.loading && roll.server.size > 0 && !dirty && !changing && !keptOnPhone
 
   // A save that went through gets one quiet confirmation.
   const lastStatus = useRef(offline.saveStatus)
   useEffect(() => {
-    if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') toast({ message: t('attendance.phone.savedToast') })
+    if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') {
+      toast({ message: t('attendance.phone.savedToast') })
+      setChanging(false)
+    }
     lastStatus.current = offline.saveStatus
   }, [offline.saveStatus, toast, t])
 
@@ -159,6 +163,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
     const before = roll.bulkSet(roll.ids, statusTo)
+    setChanging(true)
     toast({ message, onUndo: () => roll.restore(before) })
   }
 
@@ -219,18 +224,21 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         hideTabBar
         back={{ label: classroomTitle(section), onPress: () => go({ to: 'back' }) }}
         subtitle={
-          <button
-            type="button"
-            onClick={() => setDayOpen(true)}
-            aria-label={t('attendance.phone.day.change', { date: dateText })}
-            className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
-          >
-            {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
-            <ChevronDown aria-hidden="true" className="h-4 w-4" />
-          </button>
+          <span className="inline-flex flex-wrap items-center gap-x-1.5">
+            <button
+              type="button"
+              onClick={() => setDayOpen(true)}
+              aria-label={t('attendance.phone.day.change', { date: dateText })}
+              className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
+            >
+              {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            </button>
+            {students.length > 0 && <span>· {t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
+          </span>
         }
         trailing={
-          readOnly ? undefined : (
+          readOnly || saved ? undefined : (
             <MoreMenu
               label={t('attendance.phone.more.label')}
               items={[
@@ -241,14 +249,14 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           )
         }
         accessory={
-          students.length > SEARCH_FROM && !showPendingCard ? (
-            <SearchBar value={query} onChange={setQuery} placeholder={t('classrooms.progress.roll.search')} debounceMs={0} minChars={1} />
+          students.length > ROLL_SEARCH_ABOVE && !showPendingCard ? (
+            <SearchBar value={query} onChange={setQuery} placeholder={t('p5.roll.search', { value: n(students.length) })} debounceMs={0} minChars={1} />
           ) : undefined
         }
         state={roll.failed ? 'error' : 'ready'}
         onRetry={roll.retry}
         bottomBar={
-          readOnly ? undefined : (
+          readOnly || saved ? undefined : (
             <StickySaveBar
               summary={summary}
               status={status?.text}
@@ -292,10 +300,26 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           </>
         ) : (
           <>
-            {!readOnly && students.length > 0 && (
-              <p className="-mt-2 m-0 text-sm leading-snug text-[rgb(var(--text-secondary))]">
-                {roll.defaulting ? t('attendance.phone.hint.default') : roll.server.size > 0 ? t('attendance.phone.hint.saved') : t('attendance.phone.hint.mark')}
-              </p>
+            {saved ? (
+              <div className="-mt-2 flex flex-col gap-1">
+                <p role="status" className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{status?.text}</p>
+                <p className="m-0 text-sm leading-snug tabular-nums text-[rgb(var(--text-secondary))]">{summary}</p>
+                <Button variant="ghost" size="sm" className="self-end" aria-label={t('p5.roll.changeLabel')} onClick={() => setChanging(true)}>
+                  <PenLine className="h-4 w-4" aria-hidden="true" />
+                  {t('p5.roll.change')}
+                </Button>
+              </div>
+            ) : (
+              !readOnly && students.length > 0 && (
+                <p className="-mt-2 m-0 text-sm leading-snug text-[rgb(var(--text-secondary))]">
+                  {roll.defaulting ? (
+                    <>
+                      <b className="block font-semibold text-[rgb(var(--text-primary))]">{t('p5.roll.hint.lead')}</b>
+                      {t('p5.roll.hint.rest')}
+                    </>
+                  ) : roll.server.size > 0 ? t('attendance.phone.hint.saved') : t('attendance.phone.hint.mark')}
+                </p>
+              )
             )}
             <MobileCardList
               items={shown}
@@ -321,7 +345,9 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                     }
                     meta={meta(s, e)}
                     control={
-                      locked.has(s.studentId) && e.status === null ? (
+                      saved ? (
+                        <RollPill status={e.status} t={t} />
+                      ) : locked.has(s.studentId) && e.status === null ? (
                         <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-base font-semibold text-[rgb(var(--text-secondary))]">
                           <Lock className="h-4 w-4" aria-hidden="true" />
                           {t('attendance.phone.marked')}
