@@ -33,11 +33,11 @@ function closureOn(iso: string) {
 }
 
 export function ledger2083() {
-  const days: { date: string; weekday: number; calendarDate: string; isInstructionalDay: boolean; reason?: string; source: 'calendar' | 'week' }[] = []
+  const days: { date: string; weekday: number; calendarDate: string; isInstructionalDay: boolean; reason?: string; source: 'calendar' | 'week'; name?: string }[] = []
   for (let d = YEAR.start; d <= YEAR.end; d = addDays(d, 1)) {
     const weekday = new Date(`${d}T00:00:00Z`).getUTCDay()
     const closure = closureOn(d)
-    if (closure) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: closure.reason, source: 'calendar' })
+    if (closure) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: closure.reason, source: 'calendar', name: closure.name })
     else if (weekday === 6) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: 'weekend', source: 'week' })
     else days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: true, source: 'week' })
   }
@@ -95,20 +95,31 @@ export function calendarDates2083() {
   return { items, hasMore: false }
 }
 
-/** The year's holidays as `GET …/holidays` lists them (S5-02). */
-export function holidays2083() {
-  return CLOSURES.map((c) => ({
-    holidayId: `hol-${c.name.toLowerCase().replace(/\s+/g, '-')}`,
-    yearId: YEAR_ID,
-    schoolId: SCHOOL,
-    name: c.name,
-    date: c.from,
-    ...(c.to !== c.from ? { endDate: c.to } : {}),
-    holidayType: c.reason === 'vacation' ? ('break' as const) : ('federal' as const),
-    affectsStudents: true,
-    affectsStaff: true,
-    createdAt: '2026-03-01T00:00:00Z',
-  }))
+/**
+ * The year's holidays and breaks as `GET /calendar-blocks` lists them
+ * (S5-02, #976 QA P1-4), with an exam week block that is not a holiday.
+ */
+export function blocks2083() {
+  return [
+    ...CLOSURES.map((c) => ({
+      blockId: `hol-${c.name.toLowerCase().replace(/\s+/g, '-')}`,
+      blockName: c.name,
+      blockDescriptor: c.reason === 'vacation' ? ('school_vacation' as const) : ('religious_festival' as const),
+      startDate: c.from,
+      endDate: c.to,
+      childEventType: c.reason === 'vacation' ? ('break' as const) : ('holiday' as const),
+      childDateCount: Math.round((Date.parse(c.to) - Date.parse(c.from)) / 86_400_000) + 1,
+    })),
+    {
+      blockId: 'blk-exams-3',
+      blockName: 'Term 3 exams',
+      blockDescriptor: 'exam_block' as const,
+      startDate: bs(2083, 10, 24),
+      endDate: bs(2083, 10, 29),
+      childEventType: 'exam_window' as const,
+      childDateCount: 6,
+    },
+  ]
 }
 
 /** 16 Mangsir 2083. */

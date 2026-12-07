@@ -1,6 +1,6 @@
 /** Labels and props both planner layouts share. */
 import { academicYearLabel, adMonthShort, bsMonthName, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
-import type { Holiday } from '@/services/tenant.service'
+import type { PlanHoliday } from './holidays'
 import type { Ledger, PlanCalendar, PlanMonth, PlanTerm, PlanYear } from './plan'
 import type { YearSearch } from './search'
 
@@ -37,7 +37,9 @@ export interface PlannerProps {
   title: string
   months: PlanMonth[]
   terms: PlanTerm[]
-  holidays: Holiday[]
+  holidays: PlanHoliday[]
+  /** Whether the holidays were read; an unread list is never shown as "No holidays yet". */
+  holidaysRead: boolean
   ledger: Ledger | undefined
   ledgerFailed: boolean
   names: ReadonlyMap<string, string>

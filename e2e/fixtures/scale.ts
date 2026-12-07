@@ -213,8 +213,6 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))
     if (path.endsWith('/grading-periods')) return r.fulfill(json({ items: [], hasMore: false }))
-    // The year planner's holidays and breaks (S5-02).
-    if (path.endsWith('/holidays')) return r.fulfill(json({ items: [], hasMore: false }))
     return r.fulfill(json({ items: [YEAR], hasMore: false }))
   }))
   await page.route(api('/education-organizations/hierarchy'), get((r) => r.fulfill(json({ sea: null, educationServiceCenters: [], unassigned: [] }))))
@@ -358,6 +356,7 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     if (/\/calendar-dates\/\d{4}-\d{2}-\d{2}$/.test(path)) return r.fulfill(json({ message: 'Not found' }, 404))
     return r.fulfill(json({ items: [], hasMore: false }))
   }))
+  // /calendar's blocks and the year planner's holidays and breaks (#976 QA P1-4).
   await page.route(api('/calendar-blocks'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
   // ── Finance ────────────────────────────────────────────────────────────────

@@ -40,11 +40,10 @@ const svc = vi.hoisted(() => ({
   getAcademicYears: vi.fn(),
   getGradingPeriods: vi.fn(),
   getSchoolConfiguration: vi.fn(),
-  getHolidays: vi.fn(),
   updateSchoolConfiguration: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
-const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn() }))
+const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn(), listCalendarBlocks: vi.fn() }))
 vi.mock('@/services/calendar.service', () => cal)
 
 import SchoolYearPlannerPage from '../index'
@@ -55,7 +54,7 @@ function serve({ ledgerFails = false, years = YEARS, periods = PERIODS }: { ledg
   svc.getAcademicYears.mockResolvedValue(years)
   svc.getGradingPeriods.mockResolvedValue(periods)
   svc.getSchoolConfiguration.mockResolvedValue({ schoolDays: [0, 1, 2, 3, 4, 5] })
-  svc.getHolidays.mockResolvedValue([])
+  cal.listCalendarBlocks.mockResolvedValue([])
   svc.updateSchoolConfiguration.mockResolvedValue({})
   cal.getCalendarDates.mockResolvedValue(calendarDates2083())
   api.apiGet.mockImplementation((url: string, params: Record<string, string>) => {

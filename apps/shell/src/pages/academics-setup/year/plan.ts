@@ -14,6 +14,8 @@ export interface LedgerDay {
   date: string
   isInstructionalDay: boolean
   reason?: string
+  /** The holiday or closure named on the day's calendar date. */
+  name?: string
 }
 
 export interface Ledger {

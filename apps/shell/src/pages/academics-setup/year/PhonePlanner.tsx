@@ -27,7 +27,6 @@ import {
 } from './plan'
 import { monthName, yearName, type PlannerProps } from './view'
 import { holidayLine } from './YearLists'
-import { kindOf } from './holidays'
 
 export function PhonePlanner(props: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -201,13 +200,13 @@ export function PhonePlanner(props: PlannerProps) {
         </GroupedList>
       </div>
 
-      <GroupedList header={t('year.holidays.title')} footer={props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
+      <GroupedList header={t('year.holidays.title')} footer={props.holidaysRead && props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
         {props.holidays.map((holiday) => (
           <ListRow
             key={holiday.holidayId}
             title={holiday.name}
             subtitle={holidayLine(holiday, calendar, language, t)}
-            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${kindOf(holiday.holidayType)}`) }}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${holiday.kind}`) }}
             onPress={props.write ? () => props.write!.editHoliday(holiday.holidayId) : undefined}
           />
         ))}

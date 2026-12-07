@@ -134,6 +134,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     months: data.months,
     terms: data.terms,
     holidays: data.holidays,
+    holidaysRead: data.holidaysRead,
     ledger: data.ledger,
     ledgerFailed: data.ledgerFailed,
     names: data.names,
@@ -192,6 +193,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           schoolId={schoolId}
           year={year}
           holiday={editedHoliday}
+          holidays={data.holidays}
           ledger={data.ledger}
           calendar={calendar}
           language={language}

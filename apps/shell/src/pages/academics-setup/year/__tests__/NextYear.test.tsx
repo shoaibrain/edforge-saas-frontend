@@ -157,8 +157,8 @@ describe('the rollover body', () => {
 
   it("reads the preview's week and keeps holidays inside the new year", () => {
     expect(weekDays(['friday', 'sunday', 'monday'])).toEqual([0, 1, 5])
-    const inside = { name: 'New Year', date: '2027-04-14', holidayType: 'federal' as const }
-    const before = { name: 'Old', date: '2027-04-13', holidayType: 'federal' as const }
+    const inside = { name: 'New Year', date: '2027-04-14', descriptor: 'national_observance' as const, eventType: 'holiday' as const }
+    const before = { name: 'Old', date: '2027-04-13', descriptor: 'national_observance' as const, eventType: 'holiday' as const }
     expect(holidaysWithin([before, inside], Y2084.start, Y2084.end)).toEqual([inside])
   })
 })
@@ -181,12 +181,21 @@ describe('starting 2084', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start 2084' }))
     await waitFor(() => expect(api.writes).toHaveLength(5))
-    const holidaysPath = `/schools/${SCHOOL}/academic-years/${NEW_ID}/holidays`
+    // The new year's holidays are calendar blocks in that year (#976 QA P1-4).
+    const block = { schoolId: SCHOOL, academicYearId: NEW_ID, source: SOURCE }
     expect(api.writes.slice(1)).toEqual([
       { method: 'POST', path: ROLLOVER, body: { name: '2084', shortName: '2084', calendarSystem: 'bikram_sambat', copyBellSchedules: true } },
-      { method: 'POST', path: holidaysPath, body: { name: 'New Year', date: bs(1, 1), holidayType: 'federal', source: SOURCE } },
-      { method: 'POST', path: holidaysPath, body: { name: 'Loktantra Diwas', date: bs(1, 11), holidayType: 'federal', source: SOURCE } },
-      { method: 'POST', path: holidaysPath, body: { name: 'Dashain break', date: bs(6, 20), endDate: bs(6, 29), holidayType: 'break', source: SOURCE } },
+      { method: 'POST', path: '/calendar-blocks', body: { ...block, blockName: 'New Year', blockDescriptor: 'national_observance', startDate: bs(1, 1), endDate: bs(1, 1), childEventType: 'holiday' } },
+      {
+        method: 'POST',
+        path: '/calendar-blocks',
+        body: { ...block, blockName: 'Loktantra Diwas', blockDescriptor: 'national_observance', startDate: bs(1, 11), endDate: bs(1, 11), childEventType: 'holiday' },
+      },
+      {
+        method: 'POST',
+        path: '/calendar-blocks',
+        body: { ...block, blockName: 'Dashain break', blockDescriptor: 'religious_festival', startDate: bs(6, 20), endDate: bs(6, 29), childEventType: 'break' },
+      },
     ])
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('2084 is set up.'))
     const call = nav.navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
@@ -204,7 +213,7 @@ describe('starting 2084', () => {
     await waitFor(() => expect(api.writes).toHaveLength(2))
     expect(api.writes[1].body).toEqual({ name: '2084', shortName: '2084', calendarSystem: 'bikram_sambat', copyBellSchedules: true })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('2084 is set up.'))
-    expect(api.writes.some((w) => w.path.endsWith('/holidays'))).toBe(false)
+    expect(api.writes.some((w) => w.path.startsWith('/calendar-blocks'))).toBe(false)
   })
 
   it('says when 2084 already exists and shows it instead', async () => {

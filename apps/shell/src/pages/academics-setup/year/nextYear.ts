@@ -9,10 +9,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { bsToGregorian, getBsMonthDays, gregorianToBs } from '@aibrains/shared-types'
 import type { RolloverAcademicYearDto, RolloverAcademicYearResponseDto } from '@aibrains/shared-types'
-import { tenantService, type CreateHolidayDto } from '@/services/tenant.service'
+import { tenantService } from '@/services/tenant.service'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import type { PlanCalendar, PlanYear } from './plan'
-import { addHolidays } from './holidays'
+import { addHolidays, type HolidayBody } from './holidays'
 import { yearsKey } from './status'
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
@@ -64,7 +64,7 @@ export function weekDays(days: readonly string[]): number[] {
 }
 
 /** The seed holidays that fall inside the new year's dates. */
-export function holidaysWithin(bodies: readonly CreateHolidayDto[], start: string, end: string): CreateHolidayDto[] {
+export function holidaysWithin(bodies: readonly HolidayBody[], start: string, end: string): HolidayBody[] {
   return bodies.filter((h) => h.date >= start.slice(0, 10) && (h.endDate ?? h.date) <= end.slice(0, 10))
 }
 
@@ -81,13 +81,13 @@ export function useRolloverPreview(schoolId: string, next: NextYear) {
 export interface StartedYear {
   result: RolloverAcademicYearResponseDto
   /** Holidays that couldn't be added to the new year. */
-  failed: { body: CreateHolidayDto; error: unknown }[]
+  failed: { body: HolidayBody; error: unknown }[]
 }
 
 export function useStartYear(schoolId: string, next: NextYear) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ holidays }: { holidays: CreateHolidayDto[] }): Promise<StartedYear> => {
+    mutationFn: async ({ holidays }: { holidays: HolidayBody[] }): Promise<StartedYear> => {
       const result = await tenantService.rolloverAcademicYear(schoolId, next.source.id, rolloverBody(next, false), REFUSAL_SHOWN)
       const yearId = result.targetYear.yearId
       const within = holidaysWithin(holidays, result.targetYear.startDate, result.targetYear.endDate)
