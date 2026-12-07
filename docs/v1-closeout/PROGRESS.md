@@ -143,3 +143,19 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S7-09 | #903 | 57abb2e3 | done: Needs you badges on the rail and the sidebar |
 | S7-10 | #904 | e08e5c16, a75430ce | done: Classrooms everywhere; the admin's four-place Academics dock keeps Classes, which is the only label that fits at 375 px |
 | S7-11 | #905 | 51a53650 | done: Settings hub and Calendar chrome in the new shell |
+
+| S8 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S8-01 | #906 | a6f7e1e7 | done: Payments on the list board: spec columns, 25-row pager, To fix, Quick look |
+| S8-02 | #907 | 416d06f8 | done: Students on the list board. "N of M classrooms taken" and the phone's today pill are left out (no field on the list read) |
+| S8-03 | #908 | 64c6b75d | done: Staff on the list board; To fix keeps the five existing flags (`?flag=` links depend on them) |
+| S8-04 | #909 | b796ae39 | partial: Invoices on the list board, band shows a whole percentage. Month filter blocked: the invoices endpoint has no due/issue date range |
+| S8-05 | #910 | eb3e7614 | partial: Student accounts on the list board. Late-age To fix blocked: no late-age filter or per-account oldest overdue days |
+| S8-06 | #911 | a3f10dd5 | done: Classrooms on the list board, no sideways scroll at 820. "N of M present" left out (no policy-applied present count) |
+| S8-07 | #912 | 5c37586c | done: Exams on the list board |
+| S8-08 | #913 | 35ed8ffd | done: Leave on the list board, waiting requests first |
+| S8-09 | #914 | 3f6e0097 | done: Users & access paged by the server (`limit` + cursor), nothing drained |
+| S8-10 | #915 | bc542614 | done: Student record opens on Today, then This term. The room is left out (no field on the profile) |
+| S8-11 | #916 | d256ed10 | partial: Receipt view on the board. "Paid by · relation" blocked: no payer on the receipt or payment |
+| S8-12 | #917 | bbb78caa | done: Take a payment and Bill students in the page kit |
+| S8-13 | #918 | 8f76911f, 8cddf797 | done: dead list/receipt leftovers deleted; every list toolbar is the kit's ListToolbar (grep: no page-local list toolbar left) |
