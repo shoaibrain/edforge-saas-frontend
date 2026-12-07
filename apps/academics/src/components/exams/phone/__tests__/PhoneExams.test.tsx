@@ -134,6 +134,8 @@ describe('Exams on a phone', () => {
     render(<PhoneExams />)
     expect(screen.getByRole('button', { name: /Term/ })).toBeInTheDocument()
     expect(screen.getByText('In progress')).toBeInTheDocument()
+    // One tone per stage on every width (S13-01): the desktop's chip, in progress on the warning tone.
+    expect(screen.getByText('In progress').className).toContain('--state-warning-bg')
   })
 
   it('says so when search and filters leave nothing, and Clear filters clears both', async () => {

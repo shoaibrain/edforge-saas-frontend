@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
-import { SeatMeter, TodayChip } from '../Chips'
+import { SeatMeter, TODAY_TONE, TodayChip } from '../Chips'
 import { seatState } from '../../../lib/school/seats'
 
 describe('seatState', () => {
@@ -46,6 +46,15 @@ describe('chips', () => {
   it('says today in words', () => {
     render(<TodayChip today={{ state: 'in_progress', recorded: 12, total: 30 }} />)
     expect(screen.getByText('12 of 30 marked')).toBeInTheDocument()
+  })
+
+  it('has one tone per attendance status, as the phone (S13-01): taken success, not taken warning', () => {
+    expect(TODAY_TONE).toEqual({ taken: 'success', in_progress: 'warning', not_taken: 'warning', off: 'neutral' })
+    const { unmount } = render(<TodayChip today={{ state: 'not_taken', recorded: 0, total: 30 }} />)
+    expect(document.querySelector('span')!.className).toContain('--state-warning-bg')
+    unmount()
+    render(<TodayChip today={{ state: 'taken', recorded: 30, total: 30 }} />)
+    expect(document.querySelector('span')!.className).toContain('--state-success-bg')
   })
 
   it('reads seats out for screen readers', () => {

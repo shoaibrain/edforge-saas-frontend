@@ -201,6 +201,8 @@ export interface ListRowProps {
   value?: ReactNode
   /** Semantic status chip. Never colour without a word. */
   status?: { tone: StatusTone; label: string }
+  /** A module's own status chip, in place of `status`, when its tones are the module's (exam stages). */
+  badge?: ReactNode
   /** Defaults to `chevron` when href/onPress is set, otherwise `none`. */
   accessory?: 'chevron' | 'check' | 'none'
   href?: string
@@ -231,6 +233,7 @@ export function ListRow({
   initials,
   value,
   status,
+  badge,
   accessory,
   href,
   onPress,
@@ -291,6 +294,7 @@ export function ListRow({
         {value !== undefined && value !== null && (
           <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
         )}
+        {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
           <StatusBadge tone={status.tone} size="sm" className="flex-none phone-portrait:rounded-full phone-portrait:px-2.25 phone-portrait:py-1 phone-portrait:font-semibold">
             {status.label}

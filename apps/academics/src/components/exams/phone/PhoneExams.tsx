@@ -50,6 +50,7 @@ import { validateExamsSearch, type ExamsSearch } from '../../../lib/exams/search
 import { useAcademicsI18n, usePhoneNumber } from '../../../lib/i18n'
 import { examGroups } from '../../../lib/phone-list-filters'
 import { EXAM_STAGES } from '../../../lib/exams/stages'
+import { ExamStatusChip } from '../ExamStatusChip'
 
 const DONE = new Set(['closed', 'published'])
 
@@ -112,7 +113,8 @@ export function PhoneExams() {
       key={e.examId}
       title={e.examName}
       subtitle={flags?.length ? <span className="text-[rgb(var(--state-warning-fg))]">{needText(e, flags)}</span> : line(e)}
-      status={{ tone: 'neutral', label: t(`examModule.status.${e.status}`) }}
+      // One tone per exam stage on every width (S13-01): the desktop's chip, not a grey badge.
+      badge={<ExamStatusChip status={e.status} />}
       {...open(e)}
     />
   )
