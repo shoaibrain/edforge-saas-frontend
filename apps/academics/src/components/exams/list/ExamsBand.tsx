@@ -10,12 +10,14 @@ import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { ExamsView } from '../../../lib/exams/list-view'
 import type { ExamFlag } from '../../../lib/exams/search'
-import { EXAM_STATUS_TONE } from '../../../lib/exams/status'
+import { EXAM_STATUSES, EXAM_STATUS_TONE } from '../../../lib/exams/status'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 
 const TICK = { neutral: 'neutral', blue: 'blue', orange: 'orange', violet: 'violet', teal: 'teal' } as const
+/** A draft has no colour of its own: its share of the bar stays the track's. */
+const BAR_TONE = { draft: 'rest', scheduled: 'blue', in_progress: 'orange', closed: 'violet', published: 'teal' } as const
 
 export interface ExamsBandProps {
   ctx: ExamsContext
@@ -87,6 +89,10 @@ export function ExamsBand({ ctx, view, exams, flag, loading, onTerm, onFlag, onO
   const live = exams.filter((e) => e.status === 'in_progress')
   const next = exams.filter((e) => e.status === 'scheduled' && e.startDate >= ctx.today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
   const ts = view.termSection
+  // The count is every exam in the term, drafts and published included, as the list's "All" chip counts them,
+  // so the line and the bar break down all of it and add up to the count (HQ QA).
+  const parts = EXAM_STATUSES.filter((s) => ts.byStatus[s] > 0)
+  const partsText = (sep: string) => parts.map((s) => k(`section.parts.${s}`, { count: ts.byStatus[s], n: formatNumber(ts.byStatus[s]) })).join(sep)
   const termName = view.term?.name ?? k('allYear')
   // 'live' is In progress at or past the end date: "ends today" only when that is true of every one.
   const liveOverdue = exams.some((e) => view.flags.live.includes(e.examId) && e.endDate < ctx.today)
@@ -121,20 +127,9 @@ export function ExamsBand({ ctx, view, exams, flag, loading, onTerm, onFlag, onO
         label={k('section.term', { term: termName })}
         value={loading ? '—' : k('section.exams', { count: ts.count })}
         unit={ts.grades.length ? k('section.grades', { grades: grades(ts.grades) }) : undefined}
-        caption={
-          loading
-            ? undefined
-            : k('section.line', { scheduled: formatNumber(ts.byStatus.scheduled), live: formatNumber(ts.byStatus.in_progress), closed: formatNumber(ts.byStatus.closed) })
-        }
+        caption={loading || parts.length === 0 ? undefined : partsText(' · ')}
       >
-        <StackBar
-          label={k('section.bar', { scheduled: ts.byStatus.scheduled, live: ts.byStatus.in_progress, closed: ts.byStatus.closed })}
-          parts={[
-            { value: ts.byStatus.scheduled, tone: 'blue' },
-            { value: ts.byStatus.in_progress, tone: 'orange' },
-            { value: ts.byStatus.closed, tone: 'violet' },
-          ]}
-        />
+        <StackBar label={partsText(', ')} parts={parts.map((s) => ({ value: ts.byStatus[s], tone: BAR_TONE[s] }))} />
       </PulseSection>
       <PulseSection tone="teal" label={k('marks.label')} caption={live.length === 0 && !next ? k('marks.none') : k('marks.caption')}>
         {live.slice(0, 3).map((e) => (
