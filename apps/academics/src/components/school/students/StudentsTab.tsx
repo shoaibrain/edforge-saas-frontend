@@ -591,8 +591,11 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
                         </TableCell>
                         {columns.map((f) =>
                           f.id === 'student' ? (
-                            <TableCell key={f.id} className="min-h-13 px-3 py-2">
-                              <span className={cn('flex min-w-0 items-center gap-3', compact ? 'max-w-56' : 'max-w-xs')}>
+                            // The student cell takes what the other columns leave and truncates the name (the guardian's
+                            // name truncates at 160 px too), so Status and the row's chevron are never pushed out of the table
+                            // (HQ QA, Students at 1280 beside Quick look).
+                            <TableCell key={f.id} className="min-h-13 w-full max-w-0 px-3 py-2">
+                              <span className="flex min-w-0 max-w-xs items-center gap-3">
                                 <UserAvatar userName={name} size="sm" />
                                 <span className="flex min-w-0 flex-col">
                                   <RowLink
