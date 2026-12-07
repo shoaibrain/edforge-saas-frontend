@@ -172,6 +172,8 @@ export interface SectionCompletionItem {
   courseName: string
   studentCount: number
   recordedCount: number
+  /** Students recorded as attending (any status but absent or excused). Absent on older servers. */
+  presentCount?: number
   isComplete: boolean
   /** Under the register policy, whether the classroom is due to take attendance today. */
   expected?: boolean

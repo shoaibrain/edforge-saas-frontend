@@ -4,18 +4,19 @@
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
 
-test.describe('Dashboard data', () => {
-  test('KPI cards render mocked enrollment data @smoke', async ({ page }) => {
+test.describe('Today on a desktop', () => {
+  test('opens on the Today band with the attendance column @smoke', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByText('Enrolled this year', { exact: true })).toBeVisible()
-    await expect(page.getByText('42', { exact: true }).first()).toBeVisible()
+    const band = page.getByRole('region', { name: 'Today', exact: true })
+    await expect(band.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    await expect(band.getByText('Attendance', { exact: true })).toBeVisible()
   })
 
-  test('Dashboard renders without console errors', async ({ page }) => {
+  test('Today renders without console errors', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/home')
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
-    await expect(page.getByText('Enrolled this year', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Today', exact: true }).getByText('Attendance', { exact: true })).toBeVisible()
     // External resources (fonts/CDNs) are unreachable in sandboxed E2E
     // environments — only application errors are the gate here.
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))

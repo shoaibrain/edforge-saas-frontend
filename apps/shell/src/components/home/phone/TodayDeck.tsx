@@ -37,9 +37,13 @@ function DeckCardSkeleton() {
   )
 }
 
-type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'>
+/**
+ * A card as the phone draws it; `figure` is the same headline split into the
+ * number and the rest of its sentence, for the wide band's columns (P-1).
+ */
+export type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'> & { figure?: { value: string; unit?: string } }
 
-function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
+export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
   const { t } = useTranslation('dashboard')
   const go = useGo()
   const num = useNum()
@@ -105,6 +109,11 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
         return {
           ...base,
           title,
+          figure: students
+            ? { value: num(students.marked), unit: t('phoneToday.deck.attendance.markedRest', { enrolled: num(students.enrolled) }) }
+            : classes
+              ? { value: num(classes.taken), unit: t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }) }
+              : undefined,
           subtitle,
           action: left ? link(t('phone.today.seeClasses', { count: left, n: num(left) }), ATTENDANCE_BOARD_HREF) : board,
         }
@@ -154,7 +163,12 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
         if (card.card.state === 'loading') return 'loading'
         if (card.card.state === 'unavailable') return { ...base, title: t('phoneToday.unavailable'), action }
         const n = card.card.payments
-        return { ...base, title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'), action }
+        return {
+          ...base,
+          title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'),
+          figure: n > 0 ? { value: num(n), unit: t('todayWide.paymentsToday', { count: n }) } : undefined,
+          action,
+        }
       }
       case 'fees':
         return {
@@ -280,7 +294,9 @@ export function TodayDeck({ cards, abilities, settled = true }: { cards: DeckCar
     : cards.flatMap((card) => {
         const v = view(card)
         if (v === null) return []
-        return [v === 'loading' ? <DeckCardSkeleton key={card.id} /> : <TodayCard key={card.id} {...v} />]
+        if (v === 'loading') return [<DeckCardSkeleton key={card.id} />]
+        const { figure: _figure, ...props } = v
+        return [<TodayCard key={card.id} {...props} />]
       })
   return (
     <TodayCardRow label={t('phoneToday.deck.label')}>

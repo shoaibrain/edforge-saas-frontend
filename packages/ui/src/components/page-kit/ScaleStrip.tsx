@@ -38,8 +38,10 @@ export interface ScaleRoom {
   /** The grade's short name for phone and tablet rows: "11 Mgmt". */
   gradeShort?: string
   students: number
-  /** Students present; `null` while attendance is not marked. */
+  /** Students present; `null` while attendance is not marked, or when the server does not count who attended. */
   present: number | null
+  /** The roll is complete though `present` is not known: drawn as taken, with no count or bar. */
+  taken?: boolean
   /** Students absent; `students − present` when left out. */
   absent?: number
   href?: string
@@ -52,7 +54,7 @@ export interface ScaleStripProps {
   className?: string
 }
 
-const taken = (r: ScaleRoom) => r.present !== null
+const taken = (r: ScaleRoom) => r.present !== null || r.taken === true
 const absentOf = (r: ScaleRoom) => (r.present === null ? 0 : r.absent ?? Math.max(0, r.students - r.present))
 const low = (r: ScaleRoom) => taken(r) && absentOf(r) >= SCALE_ABSENT_FLAG
 
@@ -103,7 +105,9 @@ export function ScaleStrip({ rooms, onOpen, className }: ScaleStripProps) {
         }
       : undefined
   const label = (room: ScaleRoom) =>
-    room.present === null
+    room.present === null && room.taken
+      ? t('pageKit.scale.roomTaken', { name: room.name, students: kit.n(room.students), defaultValue: '{{name}}: taken, {{students}} students' })
+      : room.present === null
       ? t('pageKit.scale.roomNotMarked', { name: room.name, students: kit.n(room.students), defaultValue: '{{name}}: not marked yet, {{students}} students' })
       : t('pageKit.scale.roomPresent', { name: room.name, present: kit.n(room.present), students: kit.n(room.students), defaultValue: '{{name}}: {{present}} of {{students}} present' })
   const notMarked = t('pageKit.scale.notMarked', { defaultValue: 'Not marked' })
@@ -128,7 +132,7 @@ export function ScaleStrip({ rooms, onOpen, className }: ScaleStripProps) {
             >
               <b className="truncate text-phone-body leading-5 text-[rgb(var(--text-primary))]">{room.code}</b>
               {room.present === null ? (
-                <span>{notMarked}</span>
+                <span>{room.taken ? t('pageKit.scale.keyTaken', { defaultValue: 'Taken' }) : notMarked}</span>
               ) : (
                 <>
                   <span className="tabular-nums">{t('pageKit.scale.present', { present: kit.n(room.present), students: kit.n(room.students), defaultValue: '{{present}} of {{students}}' })}</span>

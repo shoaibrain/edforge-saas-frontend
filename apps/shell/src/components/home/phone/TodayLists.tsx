@@ -16,7 +16,7 @@ import { useGo, useNum } from './hooks'
 
 const heading = 'm-0 px-4 pb-2 text-xl font-bold leading-tight tracking-[-0.01em] text-[rgb(var(--text-primary))]'
 
-interface NeedView {
+export interface NeedView {
   key: string
   text: string
   icon: LucideIcon
@@ -24,7 +24,7 @@ interface NeedView {
   href: string
 }
 
-function useNeedView(): (row: NeedRow) => NeedView | null {
+export function useNeedView(): (row: NeedRow) => NeedView | null {
   const { t } = useTranslation('dashboard')
   const num = useNum()
   return (row) => {

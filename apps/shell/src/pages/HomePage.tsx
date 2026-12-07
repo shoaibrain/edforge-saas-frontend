@@ -9,7 +9,8 @@
  *
  * All data is fetched from existing APIs (academics, finance, identity).
  * Greeting and date info are rendered in the Header topbar for admin V2.
- * Phones show staff the Today home of their role instead (#717 §10.2).
+ * Staff see the Today of their role on every width: the phone's cards
+ * (#717 §10.2), and on a tablet or desktop the same figures in one band (P-1).
  */
 
 import { useEffect } from 'react'
@@ -22,6 +23,7 @@ import { useOptionalShell } from '../lib/shell-context'
 import { phonePersona } from '../lib/phone-persona'
 import { useShellLayout } from '../hooks/useShellLayout'
 import { PhoneToday } from '../components/home/phone/PhoneToday'
+import { WideToday } from '../components/today/WideToday'
 
 // Dynamic Page Components
 import {
@@ -52,7 +54,8 @@ export default function HomePage() {
   const greeting = getGreeting(firstName, t, timeZone)
   const isV2Role = roleCategory === 'administrator' || roleCategory === 'educator' || roleCategory === 'student'
   const layout = useShellLayout()
-  const persona = layout === 'phone-portrait' || layout === 'phone-landscape' ? phonePersona(user, activeSchoolId) : null
+  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const persona = phonePersona(user, activeSchoolId)
 
   // Signal to Header that V2 home page is active (all V2 roles)
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function HomePage() {
   }, [isV2Role, setHomeV2Active])
 
   if (persona && activeSchoolId) {
-    return <PhoneToday persona={persona} schoolId={activeSchoolId} />
+    return phone ? <PhoneToday persona={persona} schoolId={activeSchoolId} /> : <WideToday persona={persona} schoolId={activeSchoolId} />
   }
 
   // Admin V2 — renders its own layout with data-page="home-v2"

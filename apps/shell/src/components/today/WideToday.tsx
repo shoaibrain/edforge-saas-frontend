@@ -1,0 +1,199 @@
+/**
+ * Today on a tablet or desktop (P-1, round 4 T band; D3). The phone's Today,
+ * widened: one band whose head row names the day, a picture strip of the
+ * persona's day, then the same figures as the phone's cards as columns
+ * divided by hairlines, each with its button as the go link. Needs you sits
+ * below as a panel. No KPI band, no widget grid.
+ *
+ * Every figure comes from the role's Today hook (useTodayContent), the one
+ * the phone reads, so the two widths show the same number from the same read.
+ * The head row's "Today" is the page's one visible title (S7-08); the
+ * greeting and the date stay in the top bar.
+ */
+import type { ReactNode } from 'react'
+import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PulseBand, PulseSection, type PulseTone } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import type { PhonePersona } from '../../lib/phone-persona'
+import type { DeckCard, NeedRow } from '../../lib/today-cards'
+import { useHomeGreeting } from '../../hooks/useHomeGreeting'
+import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
+import { useNeedView } from '../home/phone/TodayLists'
+import { useGo } from '../home/phone/hooks'
+import { useAccountantToday, useLeaderToday, useTeacherToday } from './useTodayContent'
+import { ClassroomStrip, PaymentStrip, PeriodStrip } from './TodayStrips'
+
+const TONE: Record<CardView['variant'], PulseTone> = {
+  brand: 'teal',
+  teal: 'teal',
+  violet: 'violet',
+  gold: 'gold',
+  orange: 'orange',
+  blue: 'blue',
+  red: 'red',
+}
+
+/** One of the phone's cards as a band column: its label, its figure, its caption and its button. */
+function Column({ view }: { view: CardView }) {
+  const label = typeof view.eyebrow === 'string' ? view.eyebrow : ''
+  return (
+    <PulseSection
+      tone={TONE[view.variant]}
+      label={label}
+      value={view.figure?.value ?? view.title}
+      unit={view.figure?.unit}
+      caption={view.subtitle}
+      go={view.action ? { label: view.action.label, href: view.action.href, onClick: view.action.onPress } : undefined}
+    />
+  )
+}
+
+/** The band while a source behind it is on its first read: its shape, no numbers. */
+function BandSkeleton() {
+  const { t } = useTranslation('dashboard')
+  const bar = 'block rounded-md bg-[rgb(var(--track))]'
+  return (
+    <div role="status" aria-label={t('phoneToday.loading')} className="grid animate-pulse grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className="flex flex-col gap-2">
+          <span className={`${bar} h-3 w-20`} />
+          <span className={`${bar} h-7 w-28`} />
+          <span className={`${bar} h-3 w-32`} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+interface BandProps {
+  cards: DeckCard[]
+  settled?: boolean
+  abilities: DeckAbilities
+  /** What the head row adds after the date: "10 classrooms", "272 students". */
+  facts?: string[]
+  strip?: ReactNode
+}
+
+/** The T band: head row, picture strip, figure columns. */
+export function TodayBand({ cards, settled = true, abilities, facts = [], strip }: BandProps) {
+  const { t } = useTranslation('nav')
+  const { date } = useHomeGreeting()
+  const view = useCardView(abilities)
+  const lead = cards[0]
+  const waiting = !settled || (lead !== undefined && view(lead) === 'loading')
+  const columns = waiting
+    ? []
+    : cards.flatMap((card) => {
+        const v = view(card)
+        return v === null || v === 'loading' ? [] : [<Column key={card.id} view={v} />]
+      })
+  return (
+    <PulseBand
+      label={t('phoneTabs.today')}
+     
+      head={
+        <>
+          <h1 className="m-0 text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-primary))]">{t('phoneTabs.today')}</h1>
+          {[date, ...facts].map((fact) => (
+            <span key={fact}>
+              <span aria-hidden="true">· </span>
+              {fact}
+            </span>
+          ))}
+        </>
+      }
+      strip={waiting ? undefined : strip}
+    >
+      {waiting ? <BandSkeleton /> : columns}
+    </PulseBand>
+  )
+}
+
+/** Needs you as a panel under the band: the phone's rows, one line each; a skeleton until every source has answered. */
+export function NeedsPanel({ rows }: { rows: NeedRow[] | null }) {
+  const { t } = useTranslation('dashboard')
+  const go = useGo()
+  const view = useNeedView()
+  const title = t('phoneToday.needs.title')
+  if (rows === null) {
+    return (
+      <OverviewPanel title={title}>
+        <GroupedListSkeleton label={t('phoneToday.needs.loading')} />
+      </OverviewPanel>
+    )
+  }
+  const shown = rows.flatMap((row) => {
+    const v = view(row)
+    return v ? [v] : []
+  })
+  if (shown.length === 0) return null
+  return (
+    <OverviewPanel title={title}>
+      <GroupedList>
+        {shown.map((v) => (
+          <ListRow key={v.key} title={v.text} icon={v.icon} iconTone={v.tone} href={v.href} onPress={go(v.href)} />
+        ))}
+      </GroupedList>
+    </OverviewPanel>
+  )
+}
+
+/** The page: the band, then the panels; `side` sits beside Needs you from 1024 px. */
+export function TodayFrame({ band, needs, side }: { band: ReactNode; needs: ReactNode; side?: ReactNode }) {
+  return (
+    <div data-page="today" className="flex flex-col gap-4 p-4 lg:p-5">
+      <OfflineBanner />
+      {band}
+      {side ? (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
+          {needs}
+          {side}
+        </div>
+      ) : (
+        needs
+      )}
+    </div>
+  )
+}
+
+function LeaderWide({ persona, schoolId }: { persona: 'admin' | 'principal'; schoolId: string }) {
+  const content = useLeaderToday(persona, schoolId, { wide: true })
+  return (
+    <TodayFrame
+      band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.rooms && <ClassroomStrip rooms={content.rooms} />} />}
+      needs={<NeedsPanel rows={content.needs} />}
+    />
+  )
+}
+
+function TeacherWide({ schoolId }: { schoolId: string }) {
+  const content = useTeacherToday(schoolId)
+  return (
+    <TodayFrame
+      band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.periods && <PeriodStrip periods={content.periods} />} />}
+      needs={<NeedsPanel rows={content.needs} />}
+    />
+  )
+}
+
+function AccountantWide({ schoolId }: { schoolId: string }) {
+  const content = useAccountantToday(schoolId)
+  return (
+    <TodayFrame
+      band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.payments && <PaymentStrip {...content.payments} />} />}
+      needs={<NeedsPanel rows={content.needs} />}
+    />
+  )
+}
+
+/** Today on a tablet or desktop, for each staff persona. */
+export function WideToday({ persona, schoolId }: { persona: PhonePersona; schoolId: string }) {
+  switch (persona) {
+    case 'teacher':
+      return <TeacherWide schoolId={schoolId} />
+    case 'accountant':
+      return <AccountantWide schoolId={schoolId} />
+    case 'admin':
+    case 'principal':
+      return <LeaderWide persona={persona} schoolId={schoolId} />
+  }
+}

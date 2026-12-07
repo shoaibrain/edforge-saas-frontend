@@ -446,5 +446,18 @@
     "scope": {
       "thisSchoolYear": "This school · {{year}}"
     }
+  },
+  "todayWide": {
+    "periodsLabel": "Your periods today",
+    "paymentsLabel": "Today’s payments, one block each",
+    "paymentCash": "Cash {{amount}} at {{time}}",
+    "paymentBank": "Bank {{amount}} at {{time}}",
+    "cash": "Cash",
+    "bank": "Bank",
+    "paymentsSince_one": "{{n}} payment since {{time}}, one block each, oldest first",
+    "paymentsSince_other": "{{n}} payments since {{time}}, one block each, oldest first",
+    "paymentsLatest": "The latest {{n}} of {{total}} payments, one block each, oldest first",
+    "paymentsToday_one": "payment today",
+    "paymentsToday_other": "payments today"
   }
 }

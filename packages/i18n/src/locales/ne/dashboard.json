@@ -446,5 +446,18 @@
     "scope": {
       "thisSchoolYear": "यो विद्यालय · {{year}}"
     }
+  },
+  "todayWide": {
+    "periodsLabel": "आजका तपाईंका पिरियड",
+    "paymentsLabel": "आजका भुक्तानी, प्रत्येकको एउटा ब्लक",
+    "paymentCash": "{{time}} मा नगद {{amount}}",
+    "paymentBank": "{{time}} मा बैंक {{amount}}",
+    "cash": "नगद",
+    "bank": "बैंक",
+    "paymentsSince_one": "{{time}} देखि {{n}} भुक्तानी, प्रत्येकको एउटा ब्लक, पुरानो पहिले",
+    "paymentsSince_other": "{{time}} देखि {{n}} भुक्तानी, प्रत्येकको एउटा ब्लक, पुरानो पहिले",
+    "paymentsLatest": "{{total}} मध्ये पछिल्ला {{n}} भुक्तानी, प्रत्येकको एउटा ब्लक, पुरानो पहिले",
+    "paymentsToday_one": "भुक्तानी आज",
+    "paymentsToday_other": "भुक्तानी आज"
   }
 }

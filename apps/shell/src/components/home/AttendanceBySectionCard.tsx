@@ -28,6 +28,8 @@ export interface SectionAttendanceItem {
   status: 'taken' | 'partial' | 'pending'
   studentCount?: number
   recordedCount?: number
+  /** Students recorded as attending, when the overview counts them. */
+  presentCount?: number
   attendanceRate?: number
 }
 

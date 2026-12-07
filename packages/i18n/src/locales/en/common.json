@@ -78,7 +78,8 @@
       "taken": "{{taken}} of {{count}} taken",
       "keyTaken": "Taken",
       "keyAbsent": "{{n}} or more absent",
-      "order": "Not-marked grades first"
+      "order": "Not-marked grades first",
+      "roomTaken": "{{name}}: taken, {{students}} students"
     }
   },
   "months": {

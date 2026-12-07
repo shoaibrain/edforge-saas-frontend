@@ -724,6 +724,7 @@ export function useSectionAttendanceItems(
           : 'pending' as const,
         studentCount: s.studentCount,
         recordedCount: s.recordedCount,
+        ...(s.presentCount !== undefined && { presentCount: s.presentCount }),
       }))
     }
 
