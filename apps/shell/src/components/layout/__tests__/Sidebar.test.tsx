@@ -100,6 +100,22 @@ it('a student keeps the portal sidebar under Home', () => {
   expect(lit(nav)).toEqual(['Home'])
 })
 
+describe('Settings and Calendar in the new shell (S7-11)', () => {
+  it('Settings: "‹ Today", Settings, then You / This school / Organization with the activity log in Organization', () => {
+    const nav = sidebar('/settings/school', ADMIN)
+    expect(within(nav).getByRole('link', { name: 'Back to Today' })).toBeInTheDocument()
+    const org = within(nav).getByRole('group', { name: /^organization$/i })
+    expect(within(org).getAllByRole('link').at(-1)).toHaveAccessibleName('Activity log')
+    expect(lit(nav)).toEqual(['School profile'])
+  })
+
+  it('Calendar keeps the persona places with Calendar lit', () => {
+    const nav = sidebar('/calendar', at('Principal'))
+    expect(names(nav)).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
+    expect(lit(nav)).toEqual(['Calendar'])
+  })
+})
+
 describe('Needs you badges (S7-09)', () => {
   const badges = (nav: HTMLElement) =>
     Array.from(nav.querySelectorAll('[data-sidebar-badge]')).map((b) => [b.closest('a')!.getAttribute('data-sidebar-item'), b.textContent])

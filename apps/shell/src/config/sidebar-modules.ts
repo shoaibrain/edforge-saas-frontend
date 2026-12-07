@@ -846,6 +846,15 @@ export const ACCOUNT_MENU_GROUPS: NavItemGroup[] = [
   { id: 'organization', items: [...settingsGroup('organization'), ...settingsGroup('activity')].filter((i) => i.id !== 'auth-debug') },
 ]
 
+/**
+ * Settings on the rail and the sidebar (P-4, S7-11): its own groups, the
+ * activity log closing Organization as on the board. One stable array, since
+ * the ABAC filter memoizes on it.
+ */
+export const SETTINGS_WIDE_GROUPS: NavItemGroup[] = settingsModule.groups
+  .filter((g) => g.id !== 'activity')
+  .map((g) => (g.id === 'organization' ? { ...g, items: [...g.items, ...settingsGroup('activity')] } : g))
+
 /** One group per module with a Setup group; the menu links its first item the person may open. */
 export const ACCOUNT_MENU_SETUP: NavItemGroup[] = (['academics', 'finance'] as const).map((module) => ({
   id: module,

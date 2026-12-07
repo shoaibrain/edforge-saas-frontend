@@ -146,6 +146,32 @@ for (const { role, path, trail } of TRAILS) {
   }
 }
 
+// Settings and Calendar in the new shell (P-4, S7-11).
+for (const size of WIDTHS) {
+  test.describe(`Settings and Calendar chrome — TenantAdmin (${size.width})`, () => {
+    test.use({ role: 'TenantAdmin', viewport: { width: size.width, height: size.height } })
+
+    test('Settings goes back to Today and reads You / This school / Organization, School profile lit', async ({ page }) => {
+      await page.goto('/settings/school')
+      const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+      await expect(nav.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
+      await expect(nav.getByRole('link', { name: 'School profile' })).toHaveAttribute('aria-current', 'page')
+      const names = await placeNames(page)
+      expect(names.slice(1, 4)).toEqual(['Your profile', 'Preferences', 'Sign-in & security'])
+      expect(names.at(-1)).toBe('Activity log')
+      await expect(page.getByRole('banner').getByRole('navigation', { name: 'Breadcrumb navigation' }).getByRole('listitem')).toHaveText(['Today', 'Settings', 'School profile'])
+    })
+
+    test('Calendar keeps the places with Calendar lit and reads Today › Calendar', async ({ page }) => {
+      await page.goto('/calendar')
+      const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+      await expect(nav.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+      await expect(nav.getByRole('link', { name: 'Back to Today' })).toHaveCount(0)
+      await expect(page.getByRole('banner').getByRole('navigation', { name: 'Breadcrumb navigation' }).getByRole('listitem')).toHaveText(['Today', 'Calendar'])
+    })
+  })
+}
+
 test.describe('Persona sidebar — a teacher stays on their places inside Academics (1280)', () => {
   test.use({ role: 'Teacher', viewport: { width: 1280, height: 800 } })
 

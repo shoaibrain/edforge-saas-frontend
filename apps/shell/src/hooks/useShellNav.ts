@@ -16,6 +16,7 @@ import {
   getHomeModuleForSchoolRole,
   getModuleConfig,
   isHomeModule,
+  SETTINGS_WIDE_GROUPS,
   type NavItem,
   type NavItemGroup,
   type SidebarModule,
@@ -48,7 +49,10 @@ export function shellNavModel(pathname: string, user: Pick<UserIdentity, 'global
     const moduleId = base === 'home' ? getHomeModuleForSchoolRole(role) : base
     return { kind: 'module', moduleId, persona, back: !isHomeModule(moduleId), groups: getModuleConfig(moduleId).groups }
   }
-  const module = base === 'settings' || base === 'calendar' || ((base === 'academics' || base === 'finance' || base === 'people') && hasModuleLevel(persona))
+  // Settings is Level 2 for everyone (P-4): You / This school / Organization, the activity log closing Organization.
+  if (base === 'settings') return { kind: 'module', moduleId: base, persona, back: true, groups: SETTINGS_WIDE_GROUPS }
+  // Calendar is one of the places (S7-11): Level 1 stays, with Calendar lit.
+  const module = (base === 'academics' || base === 'finance' || base === 'people') && hasModuleLevel(persona)
   if (module) return { kind: 'module', moduleId: base, persona, back: true, groups: getModuleConfig(base).groups }
   return { kind: 'places', moduleId: 'home', persona, back: false, groups: wideNavGroups(persona) }
 }

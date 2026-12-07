@@ -23,7 +23,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { useOptionalShell } from '@/lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth.store'
@@ -248,7 +247,6 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
-  const schoolName = useOptionalShell()?.activeSchool?.name ?? null
   const named = useCrumbLabels()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -337,8 +335,8 @@ export function Breadcrumbs() {
       }]
     })
 
-    // "This school" pages read Settings › {school} › {page} (SS14): the school is the
-    // header's, so its name stands in for the "school" segment; the overview is the school.
+    // "This school" pages read Today › Settings › School profile › {page} (P-4, S7-11; was the
+    // school's name, SS14): the page itself names the school picked at the top.
     // Their page names live under breadcrumb.schoolPage so the bare segments
     // ("grades", "attendance") keep their own labels elsewhere in the app.
     if (/^\/settings\/school(\/|$)/.test(pathname)) {
@@ -348,7 +346,7 @@ export function Breadcrumbs() {
       const pageCrumb = found && { ...found, label: tNav(`breadcrumb.schoolPage.${segment}`, { defaultValue: found.label }) }
       const schoolCrumb: BreadcrumbItem = {
         id: 'crumb-/settings/school',
-        label: schoolName || tNav('breadcrumb.schoolPage.overview'),
+        label: tNav('breadcrumb.schoolPage.overview'),
         path: '/settings/school',
         isCurrentPage: !pageCrumb,
         isDynamic: false,
@@ -386,7 +384,7 @@ export function Breadcrumbs() {
       ...items,
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, tNav, schoolName, named])
+  }, [matches, tNav, named])
 
   const breadcrumbs = useMemo(() => personaTrail(trail, persona, tNav), [trail, persona, tNav])
 

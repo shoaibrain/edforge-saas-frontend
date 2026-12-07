@@ -35,6 +35,19 @@ describe('shellNavModel', () => {
     }
   })
 
+  it('Settings reads You / This school / Organization, the activity log closing Organization (S7-11)', () => {
+    const { groups } = model('/settings/account', ADMIN as never)
+    expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization'])
+    expect(groups[2].items.at(-1)?.id).toBe('audit-trail')
+  })
+
+  it('Calendar is one of the places: Level 1 stays, Calendar lit (S7-11)', () => {
+    for (const user of [ADMIN as never, at('Principal'), at('Teacher')]) {
+      expect(model('/calendar', user)).toMatchObject({ kind: 'places', back: false })
+      expect(lit('/calendar', user)).toBe('calendar')
+    }
+  })
+
   it('students, parents and no school keep their role home module', () => {
     expect(model('/home', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'home-student', back: false, persona: null })
     expect(model('/home', at('Parent'))).toMatchObject({ kind: 'module', moduleId: 'home-parent', back: false })

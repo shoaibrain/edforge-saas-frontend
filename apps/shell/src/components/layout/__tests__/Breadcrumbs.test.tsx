@@ -129,6 +129,20 @@ describe('Breadcrumbs', () => {
       expect(screen.getByText('Student accounts')).toHaveAttribute('aria-current', 'page')
     })
 
+    it('This school pages read Today › Settings › School profile (S7-11)', () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = '/settings/school'
+      render(<Breadcrumbs />)
+      expect(words()).toEqual(['Today', 'Settings', 'School profile'])
+    })
+
+    it('the calendar reads Today › Calendar (S7-11)', () => {
+      who.user = at('Teacher')
+      pathname = '/calendar'
+      render(<Breadcrumbs />)
+      expect(words()).toEqual(['Today', 'Calendar'])
+    })
+
     it('a principal keeps the module crumb inside Finance', () => {
       who.user = at('Principal')
       pathname = '/finance/invoices'
