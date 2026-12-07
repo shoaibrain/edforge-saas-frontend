@@ -29,10 +29,12 @@ import {
 } from '../../test-utils/fixtures/parity-school'
 import { ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME, tenantId: TENANT_ID } = PARITY_IDS
 const NOW = '2026-12-06T04:00:00.000Z'
-const realToday = () => new Date().toISOString().split('T')[0]
+// The school's day, not the UTC day: from 18:15 UTC Kathmandu is on tomorrow.
+const realToday = () => schoolDay()
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
