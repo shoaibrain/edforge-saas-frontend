@@ -1,5 +1,5 @@
 // #717 A3 (M3): Invoices on a phone: the year's summary, days late amber
-// under 60 days, and a row that pushes the student's account. All / Late /
+// under 60 days, and a row that pushes the invoice (S13-18). All / Late /
 // Paid became the Filters sheet's Status (#756 §6.5): Late is its own status, and
 // an older ?late=true link opens as that filter. Runs in the phone projects
 // (@phone). Remote route — requires served remotes.
@@ -46,7 +46,7 @@ test.describe('Invoices on a phone', () => {
     await expect(page).toHaveURL(/filters=/)
     await expect(page.getByRole('link', { name: /Sita Sharma/ })).toHaveCount(0)
     await page.getByRole('link', { name: /Aarav Sharma/ }).click()
-    await expect(page).toHaveURL(/\/finance\/accounts\/stu-aarav/)
+    await expect(page).toHaveURL(/\/finance\/invoices\/inv-p1/)
   })
 
   test('an older Late link opens narrowed to the late invoices @phone', async ({ page }) => {
