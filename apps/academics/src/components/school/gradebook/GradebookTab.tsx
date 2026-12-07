@@ -5,6 +5,10 @@
  * term exams. The table opens a quick panel; recording and finalizing stay on
  * the classroom's own Progress page. URL: term, status, check, sel, gview.
  *
+ * The table reads every classroom's marks from the one sections summary
+ * (NET-1); the quick panel reads its classroom's grades when it opens, and
+ * only the Insights view reads each classroom's grades.
+ *
  * Replaces the Gradebook launchpad, the section grid and its modals; the
  * Insights view replaces Grade Analytics.
  */
@@ -31,6 +35,7 @@ import { useYearFileLabel } from '../../../hooks/useYearLabel'
 import { useClassroomsData } from '../classrooms/useClassroomsData'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { GradebookPanel } from './GradebookPanel'
+import { useClassroomBook } from './useClassroomBook'
 import { STATUS_CHIP, examLabel } from './labels'
 import { Insights } from './Insights'
 import { buildInsights } from '../../../lib/school/insights'
@@ -78,7 +83,8 @@ export function GradebookTab() {
   const search = useSearch({ strict: false }) as GradebookSearch
   const gradePerms = useResourcePermissions('grades')
   const isOnStaff = useClassroomStaffWrite()
-  const data = useClassroomsData(schoolId, search.year, search.term, undefined, { attendance: false })
+  const insightsView = search.gview === 'insights'
+  const data = useClassroomsData(schoolId, search.year, search.term, undefined, { attendance: false, summary: !insightsView })
   const { year, term, periods, policy, calendarSystem, today } = data
   const yearFile = useYearFileLabel()(year)
   const [teacherId, setTeacherId] = useState<string | null>(null)
@@ -93,6 +99,8 @@ export function GradebookTab() {
   const exams = useExams({ schoolId, academicYearId: year?.yearId, termId: term ? periodId(term) : undefined, limit: 100 }, !!year?.yearId && !!term)
   const termExams = useMemo<TermExam[]>(() => (exams.data?.items ?? []).map((e) => ({ examId: e.examId, examName: e.examName, status: e.status, startDate: e.startDate, gradeLevels: e.gradeLevels })), [exams.data])
 
+  const selId = !insightsView && search.sel ? search.sel : null
+  const fetchedBook = useClassroomBook(selId, schoolId, termId ?? null, !!selId && !data.books.has(selId))
   const open = useMemo(() => data.rows.filter((r) => r.isActive && (!teacherId || teachesHere(r, teacherId))), [data.rows, teacherId])
   const counts = statusCounts(open)
   const check = toCheck(open)
@@ -101,7 +109,7 @@ export function GradebookTab() {
       open.filter((r) => {
         if (search.status && r.marks?.status !== search.status) return false
         if (search.check === 'blank' && !(r.marks && r.marks.blanks > 0)) return false
-        if (search.check === 'zero' && !(r.marks && r.marks.zeroOnEverything.length > 0)) return false
+        if (search.check === 'zero' && !(r.marks && r.marks.zeroCount > 0)) return false
         return true
       }),
     [open, search.status, search.check],
@@ -147,6 +155,7 @@ export function GradebookTab() {
 
   if (!data.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
+
   const viewSwitch = (
     <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
       <button type="button" aria-pressed={search.gview !== 'insights'} onClick={() => setSearch({ gview: undefined })} className={seg(search.gview !== 'insights')}>
@@ -160,7 +169,7 @@ export function GradebookTab() {
     </div>
   )
 
-  if (search.gview === 'insights' && year) {
+  if (insightsView && year) {
     const exportStudents = () => {
       const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes })
       const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
@@ -204,6 +213,7 @@ export function GradebookTab() {
   }
 
   const openRow = search.sel ? open.find((r) => r.id === search.sel) ?? null : null
+  const openBook = (openRow && data.books.get(openRow.id)) ?? fetchedBook
   const exportRows = () => {
     const header = ['classroom', 'grades', 'teacher', 'assessments', 'entered', 'blanks', 'average', 'belowPass', 'exam', 'status'].map((k) => t(`school.gradebook.csv.${k}`))
     const lines = shown.map((r) => {
@@ -354,7 +364,7 @@ export function GradebookTab() {
               <GradebookPanel
                 key={openRow.id}
                 row={openRow}
-                book={data.books.get(openRow.id) ?? null}
+                book={openBook}
                 policy={policy}
                 termName={termName}
                 termId={termId ?? null}

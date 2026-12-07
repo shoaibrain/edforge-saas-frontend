@@ -105,3 +105,25 @@ describe('summaryMarks (NET-1)', () => {
     expect(summaryMarks({ ...g, finalizedCount: 4 }, { studentCount: 4, prePrimary: false }).status).toBe('finalized')
   })
 })
+
+describe('summaryMarks with the fill counts (#867)', () => {
+  const full = { gradedStudentCount: 4, finalizedCount: 0, passingCount: 3, averagePercentage: 70, assessmentCount: 3, totalCells: 15, enteredCells: 12, blankCount: 3, zeroOnEverythingCount: 1, ready: false }
+
+  it('gives the whole row the gradebook shows', () => {
+    const m = summaryMarks(full, { studentCount: 5, prePrimary: false, windowOpen: true })
+    expect(m).toMatchObject({ assessments: 3, entered: 12, cells: 15, blanks: 3, zeroCount: 1, belowPass: 1, status: 'marking' })
+    expect(m.fromSummary).toBeUndefined()
+    expect(hasMarks(m)).toBe(true)
+  })
+
+  it('is ready only while the finalize window is open', () => {
+    const ready = { ...full, enteredCells: 15, blankCount: 0, ready: true }
+    expect(summaryMarks(ready, { studentCount: 5, prePrimary: false, windowOpen: true }).status).toBe('ready')
+    expect(summaryMarks(ready, { studentCount: 5, prePrimary: false, windowOpen: false }).status).toBe('marking')
+  })
+
+  it('reads not started and finalized from the counts', () => {
+    expect(summaryMarks({ ...full, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, gradedStudentCount: 0 }, { studentCount: 5, prePrimary: false }).status).toBe('not_started')
+    expect(summaryMarks({ ...full, enteredCells: 15, blankCount: 0, finalizedCount: 4 }, { studentCount: 4, prePrimary: false }).status).toBe('finalized')
+  })
+})
