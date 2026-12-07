@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-import { state, reset, invoice, loadMore, serverList } from './invoices-page-harness'
+import { state, reset, invoice, loadMore, serverList, serverTotals } from './invoices-page-harness'
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
@@ -25,6 +25,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useInvoicesInfinite: (...a: Parameters<typeof serverList>) => serverList(...a),
+    useInvoiceTotals: (...a: Parameters<typeof serverTotals>) => serverTotals(...a),
     useDashboardSummary: () => ({ data: state.summary, isLoading: state.summary === undefined }),
     useGradingPeriods: () => ({ data: [{ termId: 't1', name: 'First Term', termType: 'term', startDate: '2026-04-14', endDate: '2026-08-16' }] }),
     useFeeStructures: () => ({ data: [] }),
@@ -127,13 +128,17 @@ describe('Invoices list: the list API filters (S4-08)', () => {
     expect(lastFilters()).toMatchObject({ status: 'draft' })
   })
 
-  it('Open is not one server status: it narrows the loaded rows and says so while more are left', () => {
+  it('Open goes to the server as its status list; a term still narrows the loaded rows and says so', () => {
     state.search = { chip: 'open' }
     state.hasMore = true
-    renderPage()
-    expect(lastFilters()).toEqual({ academicYear: '2083' })
+    const { unmount } = renderPage()
+    expect(lastFilters()).toEqual({ academicYear: '2083', status: ['issued', 'partially_paid', 'overdue'] })
     expect(screen.getByText('INV-A')).toBeTruthy()
     expect(screen.queryByText('INV-B')).toBeNull()
+    expect(screen.getByText('invoicesMonth.footer.loaded {"count":1}')).toBeTruthy()
+    unmount()
+    state.search = { term: 'First Term' }
+    renderPage()
     expect(screen.getByText('invoicesMonth.phone.filteredLoaded {"loaded":3}')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /invoicesMonth\.phone\.loadMore/ }))
     expect(loadMore).toHaveBeenCalled()

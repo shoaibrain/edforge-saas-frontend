@@ -1,34 +1,61 @@
 /**
- * The one hero band on Invoices: the year and the page's actions in its
- * header row; then what is still owed this year, what is late across the
- * school by age, and To fix (the drafts to issue). Every figure is the server's year
- * total (S4-08, L-19): owed and late from the owed model of the dashboard
- * summary (`outstanding`, `agingReport`), drafts from its `draftTotals`. The
+ * The one hero band on Invoices: the year, Due or Issued and the period in
+ * its header row; the year's months as an open chart; then what is still
+ * owed this year (or the picked month's figures), what is late across the
+ * school by age, and To fix (the drafts to issue).
+ *
+ * Owed and late come from the owed model of the year's dashboard summary
+ * (`outstanding`, `agingReport`), drafts from its `draftTotals` (S4-08,
+ * L-19). The months come from the server's invoice totals
+ * (`invoices/totals`, `byMonth` by due or issue month in the school's
+ * calendar); with no totals, or partial ones, there is no month chart. The
  * list's server pages never feed the band, so a figure is never short.
- * Totals per month need a server total the list API does not give, so the
- * band has no month chart. The share collected is a whole percentage.
  */
 import { Download, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Figure, PulseBand, PulseSection, PageActions, StackBar, TodoCards, YearChip, cn, type YearOption } from '@edforge/ui'
+import {
+  Figure,
+  MonthStrip,
+  MonthStripKey,
+  PulseBand,
+  PulseSection,
+  PageActions,
+  StackBar,
+  Tabs,
+  TodoCards,
+  YearChip,
+  cn,
+  type MonthStripMonth,
+  type YearOption,
+} from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
 import { type ActionsMenuItem } from '../../shared'
-import type { InvoicesSearch } from '../../../lib/finance'
+import { collectedPercent, monthName, monthShort, type InvoicesSearch, type MonthView } from '../../../lib/finance'
+import type { BandMonths } from './invoice-view'
 
 export interface InvoicesBandProps {
   /** The owed model of the year's dashboard summary; null while it loads. */
   owed: OwedSummary | null
   /** Drafts this year (the summary's `draftTotals.count`); null while it loads. */
   drafts: number | null
+  /** The months from the invoice totals; null while they load or when they are missing or partial. */
+  months: BandMonths | null
   years: readonly YearOption[]
   yearId: string
   yearName: string
   onYear: (yearId: string) => void
+  by: MonthView
+  onBy: (by: MonthView) => void
+  /** The school's month today, e.g. "2083-08". */
+  currentMonthKey: string
   search: InvoicesSearch
+  onMonth: (key: string | null) => void
   onLate: () => void
   /** Put the drafts filter on, or take it off (`undefined`). */
   onFlag: (flag: 'drafts' | undefined) => void
   money: (amount: number) => string
+  /** Short form for the month chart, e.g. "NPR 10.4L". */
+  short: (amount: number) => string
   onMonthReport: () => void
   /** The summary is still loading: say so instead of "nothing late". */
   loading?: boolean
@@ -96,7 +123,8 @@ export function InvoicesActions({ onExport, exporting, onTakePayment, onBill, mo
 }
 
 export function InvoicesBand(p: InvoicesBandProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const o = p.owed?.ok ? p.owed : null
   const unknown = p.owed && !p.owed.ok ? t(`overviewPage.owedModel.${p.owed.reason}`) : undefined
@@ -111,6 +139,35 @@ export function InvoicesBand(p: InvoicesBandProps) {
       ].map((a) => ({ ...a, value: o.lateAges[a.id].amount }))
     : []
 
+  const m = p.months
+  const pickKey = p.search.month && p.search.month !== 'all' ? p.search.month : null
+  const picked = m && pickKey ? (m.months.find((x) => x.key === pickKey) ?? null) : null
+  const pickedName = picked && m ? `${monthName(picked.month, m.calendar, lang)} ${picked.month.year}` : ''
+  const periodState = picked ? (picked.key === p.currentMonthKey ? k('period.inProgress') : picked.key < p.currentMonthKey ? k('period.closed') : k('period.notStarted')) : ''
+  const strip: MonthStripMonth[] = m
+    ? m.months.map((x) => {
+        const billed = x.figures.billed
+        const percent = collectedPercent(x.figures)
+        return {
+          key: x.key,
+          label: monthShort(x.month, m.calendar, lang),
+          series: [
+            { tone: 'gold', value: billed },
+            { tone: 'teal', value: x.figures.collected },
+          ],
+          // One line from 1024 px: a wrapped "NPR / 61.0L" pushes the list below the fold.
+          value: billed > 0 ? <span className="lg:whitespace-nowrap">{p.short(billed)}</span> : '—',
+          sub: billed > 0 ? `${percent}%` : undefined,
+          now: x.key === p.currentMonthKey,
+          later: x.key > p.currentMonthKey,
+          ariaLabel: k(p.by === 'due' ? 'strip.aria' : 'strip.ariaIssued', { month: monthName(x.month, m.calendar, lang), billed: p.money(billed), percent }),
+        }
+      })
+    : []
+  const yearPercent = m ? collectedPercent(m.year) : 0
+  const f = picked?.figures
+  const pct = f ? collectedPercent(f) : 0
+
   return (
     <PulseBand
       label={k('band')}
@@ -122,32 +179,95 @@ export function InvoicesBand(p: InvoicesBandProps) {
             onChange={p.onYear}
             labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (year, state) => k('year.change', { year, state }) }}
           />
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{k('period.allYear', { year: p.yearName })}</b>
-        </>
-      }
-    >
-      <PulseSection
-        tone="gold"
-        label={k('owed.label', { year: p.yearName })}
-        value={o ? <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure> : '—'}
-        unit={p.loading ? k('counting') : o ? k('owed.unit', { count: o.notDue.invoices + o.late.invoices }) : undefined}
-        caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent: rate }) : undefined)}
-        action={
-          <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
-            {k('due.report')} →
-          </button>
-        }
-      >
-        {o && rate !== null && (
-          <StackBar
-            label={k('owed.bar', { percent: rate })}
-            parts={[
-              { value: o.paidSoFar.collected, tone: 'done' },
-              { value: Math.max(0, o.paidSoFar.billed - o.paidSoFar.collected), tone: 'part' },
+          <Tabs
+            variant="segmented"
+            aria-label={k('view.label')}
+            value={p.by}
+            onChange={(v) => p.onBy(v === 'issued' ? 'issued' : 'due')}
+            tabs={[
+              { id: 'due', label: k('view.due') },
+              { id: 'issued', label: k('view.issued') },
             ]}
           />
-        )}
-      </PulseSection>
+          <span>
+            <b className="font-semibold text-[rgb(var(--text-primary))]">{picked ? pickedName : k('period.allYear', { year: p.yearName })}</b>
+            {periodState && ` · ${periodState}`}
+          </span>
+          {/* The strip's colour key sits in the head row, so the strip costs no extra line. */}
+          {m && (
+            <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
+              <MonthStripKey tone="gold">{p.by === 'due' ? k('strip.fallsDue') : k('strip.issuedKey')}</MonthStripKey>
+              <MonthStripKey tone="teal">{k('strip.collected')}</MonthStripKey>
+              <span>{k('strip.percent')}</span>
+            </span>
+          )}
+        </>
+      }
+      lead={
+        m ? (
+          <MonthStrip
+            months={strip}
+            value={picked?.key ?? null}
+            onChange={p.onMonth}
+            label={p.by === 'due' ? k('strip.label') : k('strip.labelIssued')}
+            nowLabel={k('strip.now')}
+            all={{
+              label: k('strip.allYear'),
+              value: <span className="lg:whitespace-nowrap">{p.short(m.year.billed)}</span>,
+              sub: `${yearPercent}%`,
+              ariaLabel: k('strip.allAria', { billed: p.money(m.year.billed), percent: yearPercent }),
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {picked && f && m ? (
+        <PulseSection
+          tone="gold"
+          label={k(p.by === 'due' ? 'due.label' : 'due.labelIssued', { month: monthName(picked.month, m.calendar, lang) })}
+          value={p.money(f.billed)}
+          unit={k('due.invoices', { count: f.count })}
+          caption={k('due.caption', { collected: p.money(f.collected), percent: pct, owed: p.money(f.owed) })}
+          action={
+            <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
+              {k('due.report')} →
+            </button>
+          }
+        >
+          {f.billed > 0 && (
+            <StackBar
+              label={k('due.bar', { percent: pct })}
+              parts={[
+                { value: f.collected, tone: 'done' },
+                { value: Math.max(0, f.billed - f.collected), tone: 'part' },
+              ]}
+            />
+          )}
+        </PulseSection>
+      ) : (
+        <PulseSection
+          tone="gold"
+          label={k('owed.label', { year: p.yearName })}
+          value={o ? <Figure name="owed" value={o.owed}>{p.money(o.owed)}</Figure> : '—'}
+          unit={p.loading ? k('counting') : o ? k('owed.unit', { count: o.notDue.invoices + o.late.invoices }) : undefined}
+          caption={p.loading ? undefined : unknown ?? (rate !== null ? k('owed.caption', { percent: rate }) : undefined)}
+          action={
+            <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
+              {k('due.report')} →
+            </button>
+          }
+        >
+          {o && rate !== null && (
+            <StackBar
+              label={k('owed.bar', { percent: rate })}
+              parts={[
+                { value: o.paidSoFar.collected, tone: 'done' },
+                { value: Math.max(0, o.paidSoFar.billed - o.paidSoFar.collected), tone: 'part' },
+              ]}
+            />
+          )}
+        </PulseSection>
+      )}
       <PulseSection
         tone="red"
         label={k('late.label')}

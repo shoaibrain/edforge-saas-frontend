@@ -38,6 +38,7 @@ import {
   getBulkPreview,
   getBulkPreviewByGrade,
   getStudentAccountSummary,
+  getInvoiceTotals,
   getAccountStatement,
   downloadStatementPdf,
   StatementTooLongError,
@@ -53,6 +54,7 @@ import type {
   BulkPreviewResponse,
   GradePreview,
   GradePreviewRequest,
+  InvoiceTotalsParams,
 } from '../services/invoices.service'
 import {
   initiatePayment,
@@ -95,6 +97,9 @@ export const paymentKeys = {
     [...paymentKeys.invoices(schoolId), 'list', filters] as const,
   invoice: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId] as const,
+  // Under `invoices`, so issuing, cancelling or generating an invoice refreshes the totals.
+  invoiceTotals: (schoolId: string, params: InvoiceTotalsParams) =>
+    [...paymentKeys.invoices(schoolId), 'totals', params] as const,
   // Family-billing (FB) — per-invoice provenance (agreement/catalog/custom).
   provenance: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId, 'provenance'] as const,
@@ -507,6 +512,20 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
     queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary', enrollment ?? 'any'] as const,
     queryFn: () => getStudentAccountSummary(schoolId, enrollment ? { enrollment } : undefined),
     enabled: !!schoolId,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * The server's totals for an invoice filter (`GET …/invoices/totals`, one
+ * read): count, billed, collected and owed, by status, open, late and by
+ * month in the school's calendar. `truncated` means every figure is partial.
+ */
+export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: paymentKeys.invoiceTotals(schoolId, params),
+    queryFn: () => getInvoiceTotals(schoolId, params),
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60_000,
   })
 }

@@ -6,6 +6,7 @@
  */
 import { vi } from 'vitest'
 import type { Invoice, InvoiceFilterDto } from '@edforge/types'
+import type { InvoiceTotals, InvoiceTotalsParams } from '@edforge/finance-services'
 
 export const navigate = vi.fn()
 export const state = {
@@ -22,6 +23,45 @@ export const state = {
   /** The year's dashboard summary; undefined while it loads. */
   summary: undefined as unknown,
   listCalls: [] as InvoiceFilterDto[],
+  /** The server's invoice totals; undefined while they load. */
+  totals: undefined as InvoiceTotals | undefined,
+  totalsCalls: [] as InvoiceTotalsParams[],
+}
+
+/** The totals API as `useInvoiceTotals` serves it. */
+export function serverTotals(_schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  if (options.enabled !== false) state.totalsCalls.push(params)
+  return { data: options.enabled === false ? undefined : state.totals, isLoading: state.totals === undefined }
+}
+
+/** Whole totals for the year: 2083 on the AD calendar here, so months are AD months. */
+export function totals(o: Partial<InvoiceTotals> = {}): InvoiceTotals {
+  const fig = (count: number, billed: number, collected: number, owed: number) => ({ count, billed, collected, owed })
+  return {
+    schoolId: 'school-1',
+    asOf: '2026-11-20',
+    calendarSystem: 'gregorian',
+    monthBy: 'due',
+    ...fig(240, 2400000, 1200000, 900000),
+    byStatus: [
+      { status: 'draft', ...fig(12, 120000, 0, 0) },
+      { status: 'issued', ...fig(80, 800000, 0, 600000) },
+      { status: 'partially_paid', ...fig(20, 200000, 100000, 100000) },
+      { status: 'overdue', ...fig(18, 180000, 0, 200000) },
+      { status: 'paid', ...fig(100, 1000000, 1000000, 0) },
+      { status: 'cancelled', ...fig(6, 60000, 0, 0) },
+      { status: 'written_off', ...fig(4, 40000, 0, 0) },
+    ],
+    open: fig(118, 1180000, 100000, 900000),
+    late: fig(31, 310000, 0, 310000),
+    byMonth: [
+      { month: '2026-10', startDate: '2026-10-01', endDate: '2026-10-31', ...fig(100, 1000000, 800000, 200000) },
+      { month: '2026-11', startDate: '2026-11-01', endDate: '2026-11-30', ...fig(140, 1400000, 400000, 700000) },
+    ],
+    byPeriod: [],
+    truncated: false,
+    ...o,
+  }
 }
 
 export const loadMore = vi.fn()
@@ -41,7 +81,7 @@ export function serverList(_schoolId: string, filters: InvoiceFilterDto = {}, op
   if (state.yearError) return { ...base, items: [], error: new Error('failed') }
   const items = state.invoices.filter(
     (i) =>
-      (!filters.status || i.status === filters.status) &&
+      (!filters.status || (Array.isArray(filters.status) ? filters.status.includes(i.status as never) : i.status === filters.status)) &&
       (!filters.gradeLevel || (i as { gradeLevel?: string }).gradeLevel === filters.gradeLevel) &&
       matches(i),
   )
@@ -78,5 +118,7 @@ export function reset() {
   state.elsewhere = []
   state.summary = undefined
   state.listCalls = []
+  state.totals = undefined
+  state.totalsCalls = []
   loadMore.mockReset()
 }
