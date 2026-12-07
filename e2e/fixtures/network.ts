@@ -243,8 +243,8 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
     ),
   )
 
-  // Owed now (AdminCommandCenter → useStudentAccountSummary) for roles that can view billing.
-  // Without it the catch-all's {} reached the KPI band and the Home route errored.
+  // Owed now (useStudentAccountSummary) for roles that can view billing.
+  // Without it the catch-all's {} reached a money figure and the route errored.
   await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
     route.fulfill(
       json({
@@ -253,6 +253,27 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         accountsFullyPaid: 30,
         totalOutstanding: 360000,
         totalPaid: 1200000,
+        truncated: false,
+      }),
+    ),
+  )
+
+  // Today's fees (Today's fees column on every width, S9). The catch-all's {}
+  // fails the summary's schema and logs a query error.
+  await page.route('**/api/finance/schools/*/payments/summary**', (route) =>
+    route.fulfill(
+      json({
+        schoolId: E2E_TENANT.schoolId,
+        completed: { count: 3, amount: 24000 },
+        partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 },
+        refunded: { count: 0, amount: 0 },
+        voided: { count: 0, amount: 0 },
+        pending: { count: 0, amount: 0 },
+        failed: { count: 0, amount: 0 },
+        netCollected: 24000,
+        totalRefunded: 0,
+        totalCount: 3,
+        generatedAt: new Date().toISOString(),
         truncated: false,
       }),
     ),

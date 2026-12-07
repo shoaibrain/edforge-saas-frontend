@@ -105,15 +105,6 @@
     "join": "सामेल हुनुहोस्"
   },
   "quickAction": {
-    "addStudent": "विद्यार्थी थप्नुहोस्",
-    "enrollNewStudent": "नयाँ विद्यार्थी भर्ना गर्नुहोस्",
-    "attendance": "उपस्थिति",
-    "markDailyAttendance": "दैनिक उपस्थिति लगाउनुहोस्",
-    "markClassAttendance": "कक्षा उपस्थिति लगाउनुहोस्",
-    "myClasses": "मेरा कक्षाहरू",
-    "viewYourClasses": "आफ्ना कक्षाहरू हेर्नुहोस्",
-    "gradebook": "ग्रेडबुक",
-    "enterGrades": "ग्रेड प्रविष्ट गर्नुहोस्",
     "grades": "ग्रेडहरू",
     "viewPerformance": "प्रदर्शन हेर्नुहोस्",
     "schedule": "तालिका",
@@ -270,7 +261,8 @@
       "draftInvoices_one": "{{n}} बिल अझै जारी भएको छैन",
       "draftInvoices_other": "{{n}} बिल अझै जारी भएको छैन",
       "overdueAccounts_one": "{{n}} खाता तीस दिनभन्दा बढी ढिलो",
-      "overdueAccounts_other": "{{n}} खाता तीस दिनभन्दा बढी ढिलो"
+      "overdueAccounts_other": "{{n}} खाता तीस दिनभन्दा बढी ढिलो",
+      "setup": "विद्यालय सेटअप गर्नुहोस् · {{total}} मध्ये {{done}} पूरा"
     },
     "day": {
       "title": "तपाईंको दिन",
@@ -282,48 +274,14 @@
     }
   },
   "homeV2": {
-    "selectSchool": "ड्यासबोर्ड हेर्न साइडबारबाट विद्यालय छान्नुहोस्।",
     "selectSchoolTeacher": "तपाईंको ड्यासबोर्ड हेर्न साइडबारबाट विद्यालय छान्नुहोस्।",
-    "offline": "तपाईं अफलाइन हुनुहुन्छ। क्यास गरिएको डाटा देखाउँदै।",
     "refresh": "रिफ्रेस",
     "kpi": {
-      "enrolledThisYear": "यो वर्ष भर्ना भएका",
-      "enrolledCaption": "यो वर्ष ({{year}})",
-      "activeClassrooms": "सक्रिय कक्षाकोठा",
-      "activeClassroomsCaption": "यो वर्ष खुला · कक्षाकोठा सूचीकै गन्ती",
-      "todaysAttendance": "आजको उपस्थिति",
-      "takenIn": "{{total}} मध्ये {{taken}} कक्षाकोठामा हाजिरी लिइयो",
-      "takenIn_other": "{{total}} मध्ये {{taken}} कक्षाकोठामा हाजिरी लिइयो",
-      "takenOf": "{{total}} मध्ये {{taken}}",
-      "takenSoFar": "कक्षाकोठाले अहिलेसम्म हाजिरी लिए",
-      "noClassroomsToday": "आज हाजिरी लिनुपर्ने कक्षाकोठा छैन",
-      "noSchool": "विद्यालय छैन",
-      "noSchoolCaption": "विद्यालय पात्रोमा बिदा वा सप्ताहान्त",
-      "owedNow": "अहिले बाँकी",
-      "owedOn": "{{total}} मध्ये {{accounts}} खातामा",
-      "owedPartial": "आंशिक जोड। विद्यार्थी खाता खोल्नुहोस्।",
-      "noYear": "चालु शैक्षिक वर्ष छैन",
-      "loadFailed": "ल्याउन सकिएन",
-      "collected": "{{rate}}% सङ्कलित",
       "aboveTarget": "+{{diff}}% लक्ष्यभन्दा माथि",
       "belowThreshold": "सीमाभन्दा तल",
-      "critical": "गम्भीर",
-      "region": "मुख्य मेट्रिक्स",
-      "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन",
-      "enrolledThisYearShort": "विद्यार्थी",
-      "activeClassroomsShort": "कक्षाकोठा",
-      "todaysAttendanceShort": "हाजिरी",
-      "owedNowShort": "बाँकी",
-      "notMarkedYet": "अझै हाजिरी लिइएको छैन",
-      "notMarkedSub_one": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
-      "notMarkedSub_other": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
-      "overdueLine": "{{year}} मा {{amount}} म्याद नाघेको"
+      "critical": "गम्भीर"
     },
     "alerts": {
-      "unableToLoad": "अलर्टहरू लोड गर्न असमर्थ",
-      "reviewBilling": "बिलिङ समीक्षा गर्नुहोस्",
-      "viewStudents": "विद्यार्थीहरू हेर्नुहोस्",
-      "region": "अलर्टहरू",
       "overdueTitle": "म्याद नाघेका बिल — {{amount}} उठ्न बाँकी",
       "overdueDescription": "सङ्कलन दर {{rate}}% छ। म्याद नाघेको बाँकी रकम पछ्याउनुपर्छ।",
       "lowAttendance_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
@@ -340,74 +298,6 @@
       "twoStepOffSub": "खाता सुरक्षित राख्न यसलाई चालु गर्नुहोस्।",
       "turnOnTwoStep": "चालु गर्नुहोस्"
     },
-    "attendance": {
-      "classroomAttendance": "कक्षा उपस्थिति",
-      "todayRate": "{{rate}}% आज",
-      "sectionsTotal": "आज हाजिरी लिनुपर्ने {{classrooms}} कक्षाकोठा",
-      "sectionsTotal_other": "आज हाजिरी लिनुपर्ने {{classrooms}} कक्षाकोठा",
-      "takenOf": "{{total}} मध्ये {{taken}} मा हाजिरी लिइयो",
-      "overallRate": "हाजिरी गरिएका विद्यार्थीमध्ये {{rate}}% उपस्थित",
-      "section": "खण्ड",
-      "students": "विद्यार्थीहरू",
-      "recordedCol": "रेकर्ड",
-      "rate": "दर",
-      "status": "स्थिति",
-      "taken": "लिइयो",
-      "partial": "आंशिक",
-      "pending": "बाँकी",
-      "noSectionsToday": "आज कुनै खण्ड तालिकामा छैन",
-      "noAcademicYear": "कुनै सक्रिय शैक्षिक वर्ष छैन।",
-      "setupAcademicYear": "सेटिङमा शैक्षिक वर्ष सेटअप गर्नुहोस्",
-      "captionPrefix": "कक्षाकोठाअनुसार आजको हाजिरी।"
-    },
-    "trend": {
-      "attendanceTrend": "उपस्थिति प्रवृत्ति",
-      "rollingAverage": "३०-दिन चलायमान औसत",
-      "actual": "वास्तविक",
-      "target": "{{target}}% लक्ष्य",
-      "avg": "औसत {{avg}}%",
-      "noData": "अहिलेसम्म कुनै उपस्थिति डाटा रेकर्ड गरिएको छैन",
-      "viewAttendance": "उपस्थिति हेर्नुहोस्",
-      "summary": "पछिल्ला {{days}} दिनमा उपस्थिति दर {{min}}% देखि {{max}}% सम्म रह्यो, औसत {{avg}}% भयो, जबकि लक्ष्य {{target}}% हो।",
-      "chartLabel": "पछिल्ला {{days}} दिनको उपस्थिति प्रवृत्ति",
-      "present": "{{total}} मध्ये {{present}} उपस्थित"
-    },
-    "finance": {
-      "financialOverview": "आर्थिक अवलोकन",
-      "collected": "सङ्कलित",
-      "outstanding": "बाँकी",
-      "overdue": "म्याद सकिएको",
-      "totalInvoiced": "यो वर्ष कुल बिल गरिएको",
-      "unableToLoad": "आर्थिक डाटा लोड गर्न असमर्थ",
-      "retry": "पुन: प्रयास",
-      "viewFinance": "वित्त हेर्नुहोस्",
-      "invoiced": "{{amount}} बिल गरिएको"
-    },
-    "activity": {
-      "recentActivity": "भर्खरको गतिविधि",
-      "viewAll": "सबै हेर्नुहोस्",
-      "noActivity": "कुनै भर्खरको गतिविधि छैन",
-      "today": "आज · {{time}}",
-      "yesterday": "हिजो · {{time}}",
-      "daysAgo_one": "{{days}} दिनअघि · {{time}}",
-      "daysAgo_other": "{{days}} दिनअघि · {{time}}",
-      "paymentReceived": "भुक्तानी प्राप्त — {{amount}} · {{method}}",
-      "overdue": "म्याद नाघेको बाँकी रकम — {{amount}}",
-      "autoDetected": "प्रणालीले आफैँ पत्ता लगाएको"
-    },
-    "teacher": {
-      "mySections": "मेरा खण्डहरू",
-      "totalStudents": "कुल विद्यार्थीहरू",
-      "assignedClasses": "तोकिएका कक्षाहरू",
-      "acrossAllSections": "सबै खण्डहरूमा",
-      "completionRate": "पूर्णता दर",
-      "viewAll": "सबै हेर्नुहोस्",
-      "noSectionsAssigned": "कुनै खण्ड तोकिएको छैन",
-      "contactAdmin": "कक्षा खण्डमा तोकिनको लागि आफ्नो प्रशासकलाई सम्पर्क गर्नुहोस्।",
-      "takeAttendance": "उपस्थिति लिनुहोस्",
-      "enterGrades": "ग्रेड प्रविष्ट गर्नुहोस्",
-      "notTakenYet": "अझै लिइएको छैन"
-    },
     "student": {
       "welcomeTitle": "तपाईंको पोर्टलमा स्वागत छ",
       "welcomeDescription": "आफ्नो शैक्षिक प्रगति ट्र्याक गर्नुहोस्, असाइनमेन्टहरू हेर्नुहोस्, र अद्यावधिक रहनुहोस्।",
@@ -419,26 +309,13 @@
       "scheduleDesc": "आफ्नो कक्षा तालिका हेर्नुहोस्"
     },
     "errors": {
-      "unableToLoadKpi": "KPI डाटा लोड गर्न असमर्थ",
-      "unableToLoadInsights": "अन्तर्दृष्टि लोड गर्न असमर्थ",
       "unableToLoadDetails": "विवरणहरू लोड गर्न असमर्थ",
-      "unableToLoadSections": "खण्डहरू लोड गर्न असमर्थ",
       "unableToLoadAttendance": "उपस्थिति डाटा लोड गर्न असमर्थ",
       "unableToLoadDashboard": "ड्यासबोर्ड लोड गर्न असमर्थ",
       "somethingWentWrong": "केही गलत भयो"
     },
     "headerZone": {
-      "needAttention": "ध्यान चाहिन्छ",
-      "allClear": "सबै ठीक छ",
-      "minimize": "सानो बनाउनुहोस्",
-      "acknowledge": "बुझेँ",
-      "acknowledged": "स्वीकार गरियो",
-      "acknowledgedHint": "स्वीकार गरियो — उल्टाउन क्लिक गर्नुहोस्",
-      "dismiss": "हटाउनुहोस्",
-      "emptyTitle": "तपाईं पूर्ण रूपमा अद्यावधिक हुनुहुन्छ।",
       "domains": {
-        "finance": "वित्त",
-        "attendance": "उपस्थिति",
         "access": "पहुँच",
         "security": "साइन इन"
       }

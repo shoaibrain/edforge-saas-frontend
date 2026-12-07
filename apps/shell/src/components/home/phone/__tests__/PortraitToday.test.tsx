@@ -42,6 +42,7 @@ vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
   useSchoolConfiguration: () => (data.policy ? { attendancePolicy: data.policy } : {}),
   useTenant: () => ({ archetype: data.archetype }),
+  useOptionalShell: () => null,
 }))
 vi.mock('@edforge/abac', () => ({
   usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),

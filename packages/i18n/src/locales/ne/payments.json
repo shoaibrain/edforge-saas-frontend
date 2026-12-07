@@ -1339,15 +1339,7 @@
     "receiptForbidden": "तपाईंलाई यो रसिद हेर्ने अनुमति छैन।"
   },
   "headerZone": {
-    "needAttention": "ध्यान चाहिन्छ",
-    "allClear": "सबै ठीक छ",
     "region": "ध्यान आवश्यक",
-    "minimize": "सानो बनाउनुहोस्",
-    "acknowledge": "बुझेँ",
-    "acknowledged": "स्वीकार गरियो",
-    "acknowledgedHint": "स्वीकार गरियो — उल्टाउन क्लिक गर्नुहोस्",
-    "dismiss": "हटाउनुहोस्",
-    "emptyTitle": "तपाईं पूर्ण रूपमा अद्यावधिक हुनुहुन्छ।",
     "selection": {
       "aria": "चयन कारबाहीहरू",
       "selected": "{{count}} चयन गरियो",

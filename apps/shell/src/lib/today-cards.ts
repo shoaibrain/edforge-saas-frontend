@@ -323,12 +323,14 @@ export type NeedRow =
   | { id: 'examResults'; count: number }
   | { id: 'marksLeft'; className: string; left: number }
   | { id: 'draftInvoices'; count: number }
+  /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
+  | { id: 'setup'; done: number; total: number; href: string }
 
-type NeedKind = 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'marksLeft' | 'draftInvoices'
+type NeedKind = 'setup' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'marksLeft' | 'draftInvoices'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['classes', 'signIns', 'overdueAccounts', 'examResults'],
+  admin: ['setup', 'classes', 'signIns', 'overdueAccounts', 'examResults'],
   principal: ['classes', 'examResults', 'signIns'],
   teacher: ['classes', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
@@ -349,11 +351,15 @@ export interface NeedsInput {
   /** No source yet. */
   marksLeft?: { className: string; left: number } | null
   draftInvoices?: number | null
+  /** The school's setup while it is unfinished and not dismissed; null when not shown. */
+  setup?: SetupProgress | null
 }
 
 export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[] {
   return NEEDS_ORDER[persona].flatMap((kind): NeedRow[] => {
     switch (kind) {
+      case 'setup':
+        return input.setup && input.setup.done < input.setup.total ? [{ id: 'setup', ...input.setup }] : []
       case 'classes': {
         if (persona !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
         const mine = input.myClassesNotMarked ?? []
@@ -372,6 +378,44 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
         return positive(input.draftInvoices) ? [{ id: 'draftInvoices', count: input.draftInvoices }] : []
     }
   })
+}
+
+// ---------------------------------------------------------------------------
+// Setting up a school (the getting-started checklist, S9-07)
+// ---------------------------------------------------------------------------
+
+export interface SetupProgress {
+  done: number
+  total: number
+  /** The first step not done. */
+  href: string
+}
+
+export const SCHOOL_SETUP_HREF = '/settings/organization/schools/new'
+
+/**
+ * The school's setup steps that Today's own reads can check, in order: a
+ * school, its year, its classrooms, students in them. `null` facts are not
+ * known yet, and the row waits. Inviting the team and fee structures were
+ * never checked (always open until dismissed), so they are not counted.
+ */
+export function setupProgress(facts: {
+  hasSchool: boolean
+  /** Null while the year read is answering. */
+  hasYear: boolean | null
+  classrooms: number | null
+  students: number | null
+}): SetupProgress | null {
+  const noYear = facts.hasYear === false
+  const steps: Array<[boolean | null, string]> = [
+    [facts.hasSchool, SCHOOL_SETUP_HREF],
+    [facts.hasYear, '/academics/setup/year'],
+    [noYear ? false : facts.classrooms === null ? null : facts.classrooms > 0, '/academics/classrooms'],
+    [noYear ? false : facts.students === null ? null : facts.students > 0, '/academics/students'],
+  ]
+  if (facts.hasSchool && steps.some(([done]) => done === null)) return null
+  const next = steps.find(([done]) => !done)
+  return { done: steps.filter(([done]) => done === true).length, total: steps.length, href: next ? next[1] : SCHOOL_SETUP_HREF }
 }
 
 // ---------------------------------------------------------------------------

@@ -105,15 +105,6 @@
     "join": "Join"
   },
   "quickAction": {
-    "addStudent": "Add Student",
-    "enrollNewStudent": "Enroll new student",
-    "attendance": "Attendance",
-    "markDailyAttendance": "Mark daily attendance",
-    "markClassAttendance": "Mark class attendance",
-    "myClasses": "My Classes",
-    "viewYourClasses": "View your classes",
-    "gradebook": "Gradebook",
-    "enterGrades": "Enter grades",
     "grades": "Grades",
     "viewPerformance": "View performance",
     "schedule": "Schedule",
@@ -270,7 +261,8 @@
       "draftInvoices_one": "{{n}} invoice not issued yet",
       "draftInvoices_other": "{{n}} invoices not issued yet",
       "overdueAccounts_one": "{{n}} account late more than 30 days",
-      "overdueAccounts_other": "{{n}} accounts late more than 30 days"
+      "overdueAccounts_other": "{{n}} accounts late more than 30 days",
+      "setup": "Set up your school · {{done}} of {{total}} done"
     },
     "day": {
       "title": "Your day",
@@ -282,48 +274,14 @@
     }
   },
   "homeV2": {
-    "selectSchool": "Select a school from the sidebar to view the dashboard.",
     "selectSchoolTeacher": "Select a school from the sidebar to view your dashboard.",
-    "offline": "You are offline. Viewing cached data.",
     "refresh": "Refresh",
     "kpi": {
-      "enrolledThisYear": "Enrolled this year",
-      "enrolledCaption": "This year ({{year}})",
-      "activeClassrooms": "Active classrooms",
-      "activeClassroomsCaption": "Open this year · same count as Classrooms",
-      "todaysAttendance": "Today's attendance",
-      "takenIn": "Taken in {{taken}} of {{total}} classroom",
-      "takenIn_other": "Taken in {{taken}} of {{total}} classrooms",
-      "takenOf": "{{taken}} of {{total}}",
-      "takenSoFar": "classrooms taken so far",
-      "noClassroomsToday": "No classrooms expected today",
-      "noSchool": "No school",
-      "noSchoolCaption": "A weekend or holiday on the school calendar",
-      "owedNow": "Owed now",
-      "owedOn": "on {{accounts}} of {{total}} accounts",
-      "owedPartial": "Partial total. Open Student accounts.",
-      "noYear": "No current academic year",
-      "loadFailed": "Couldn't load",
-      "collected": "{{rate}}% collected",
       "aboveTarget": "+{{diff}}% above target",
       "belowThreshold": "Below threshold",
-      "critical": "Critical",
-      "region": "Key metrics",
-      "notForRole": "Not shown for your role",
-      "enrolledThisYearShort": "Students",
-      "activeClassroomsShort": "Classrooms",
-      "todaysAttendanceShort": "Attendance",
-      "owedNowShort": "Owed",
-      "notMarkedYet": "Not marked yet",
-      "notMarkedSub_one": "No roll taken in {{total}} classroom today",
-      "notMarkedSub_other": "No roll taken in {{total}} classrooms today",
-      "overdueLine": "{{amount}} overdue in {{year}}"
+      "critical": "Critical"
     },
     "alerts": {
-      "unableToLoad": "Unable to load alerts",
-      "reviewBilling": "Review billing",
-      "viewStudents": "View students",
-      "region": "Alerts",
       "overdueTitle": "Overdue invoices — {{amount}} uncollected",
       "overdueDescription": "Collection rate is {{rate}}%. Outstanding overdue amount requires follow-up.",
       "lowAttendance_one": "{{students}} student below {{threshold}}% attendance over the last {{days}} days",
@@ -340,74 +298,6 @@
       "twoStepOffSub": "Turn it on to keep your account safe.",
       "turnOnTwoStep": "Turn it on"
     },
-    "attendance": {
-      "classroomAttendance": "Classroom attendance",
-      "todayRate": "{{rate}}% today",
-      "sectionsTotal": "{{classrooms}} classroom expected today",
-      "sectionsTotal_other": "{{classrooms}} classrooms expected today",
-      "takenOf": "{{taken}} of {{total}} taken",
-      "overallRate": "{{rate}}% present among students marked",
-      "section": "Section",
-      "students": "Students",
-      "recordedCol": "Recorded",
-      "rate": "Rate",
-      "status": "Status",
-      "taken": "Taken",
-      "partial": "Partial",
-      "pending": "Pending",
-      "noSectionsToday": "No sections scheduled today",
-      "noAcademicYear": "No active academic year.",
-      "setupAcademicYear": "Set up an academic year in Settings",
-      "captionPrefix": "Today's attendance by classroom."
-    },
-    "trend": {
-      "attendanceTrend": "Attendance trend",
-      "rollingAverage": "30-day rolling average",
-      "actual": "Actual",
-      "target": "{{target}}% target",
-      "avg": "Avg {{avg}}%",
-      "noData": "No attendance data recorded yet",
-      "viewAttendance": "View Attendance",
-      "summary": "Attendance rate ranged from {{min}}% to {{max}}% over the past {{days}} days, with an average of {{avg}}%, compared to the {{target}}% target.",
-      "chartLabel": "Attendance trend over {{days}} days",
-      "present": "{{present}} of {{total}} present"
-    },
-    "finance": {
-      "financialOverview": "Financial overview",
-      "collected": "Collected",
-      "outstanding": "Outstanding",
-      "overdue": "Overdue",
-      "totalInvoiced": "Total invoiced this year",
-      "unableToLoad": "Unable to load financial data",
-      "retry": "Retry",
-      "viewFinance": "View Finance",
-      "invoiced": "{{amount}} invoiced"
-    },
-    "activity": {
-      "recentActivity": "Recent activity",
-      "viewAll": "View all",
-      "noActivity": "No recent activity",
-      "today": "Today · {{time}}",
-      "yesterday": "Yesterday · {{time}}",
-      "daysAgo_one": "{{days}} day ago · {{time}}",
-      "daysAgo_other": "{{days}} days ago · {{time}}",
-      "paymentReceived": "Payment received — {{amount}} · {{method}}",
-      "overdue": "Outstanding overdue amount — {{amount}}",
-      "autoDetected": "Auto-detected by system"
-    },
-    "teacher": {
-      "mySections": "My Sections",
-      "totalStudents": "Total Students",
-      "assignedClasses": "assigned classes",
-      "acrossAllSections": "across all sections",
-      "completionRate": "completion rate",
-      "viewAll": "View all",
-      "noSectionsAssigned": "No sections assigned",
-      "contactAdmin": "Contact your administrator to be assigned to class sections.",
-      "takeAttendance": "Take Attendance",
-      "enterGrades": "Enter Grades",
-      "notTakenYet": "Not taken yet"
-    },
     "student": {
       "welcomeTitle": "Welcome to your portal",
       "welcomeDescription": "Track your academic progress, view assignments, and stay up to date.",
@@ -419,26 +309,13 @@
       "scheduleDesc": "View your class schedule"
     },
     "errors": {
-      "unableToLoadKpi": "Unable to load KPI data",
-      "unableToLoadInsights": "Unable to load insights",
       "unableToLoadDetails": "Unable to load details",
-      "unableToLoadSections": "Unable to load sections",
       "unableToLoadAttendance": "Unable to load attendance data",
       "unableToLoadDashboard": "Unable to load dashboard",
       "somethingWentWrong": "Something went wrong"
     },
     "headerZone": {
-      "needAttention": "need attention",
-      "allClear": "All clear",
-      "minimize": "Minimize",
-      "acknowledge": "Got it",
-      "acknowledged": "Acknowledged",
-      "acknowledgedHint": "Acknowledged — click to undo",
-      "dismiss": "Dismiss",
-      "emptyTitle": "You’re all caught up.",
       "domains": {
-        "finance": "Finance",
-        "attendance": "Attendance",
         "access": "Access",
         "security": "Sign-in"
       }

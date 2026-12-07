@@ -1339,15 +1339,7 @@
     "receiptForbidden": "You don't have permission to view this receipt."
   },
   "headerZone": {
-    "needAttention": "need attention",
-    "allClear": "All clear",
     "region": "Needs attention",
-    "minimize": "Minimize",
-    "acknowledge": "Got it",
-    "acknowledged": "Acknowledged",
-    "acknowledgedHint": "Acknowledged — click to undo",
-    "dismiss": "Dismiss",
-    "emptyTitle": "You’re all caught up.",
     "selection": {
       "aria": "Selection actions",
       "selected": "{{count}} selected",

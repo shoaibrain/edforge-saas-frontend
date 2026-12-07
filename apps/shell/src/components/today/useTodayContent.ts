@@ -30,7 +30,7 @@ import {
   useTodayAttendanceDetail,
 } from '../../hooks/useHomeData'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
-import { useSettings } from '../../lib/shell-context'
+import { useOptionalShell, useSettings } from '../../lib/shell-context'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
 import { classroomName } from '../../services/home.service'
 import {
@@ -40,6 +40,7 @@ import {
   dueWeekOf,
   effectiveAttendanceMode,
   needsYouRows,
+  setupProgress,
   todayDeck,
   type DeckCard,
   type DeckId,
@@ -136,6 +137,11 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const staff = useStaffCantSignIn(schoolId, canStaff)
   const staffLoading = useIsFetching({ queryKey: staffSummaryKey(schoolId) }) > 0
   const exams = useExamResultsReady(schoolId, yearId, canExams)
+  const setup = useSchoolSetup(persona, {
+    hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
+    classrooms: detail.classroomsInYear,
+    students: detail.studentsInYear,
+  })
 
   const attendance = attendanceCard({
     status: year.isError ? 'failed' : detail.status,
@@ -163,6 +169,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
         staffCantSignIn: staff,
         overdueAccounts: canMoney ? finance.data?.accountsOver30 : null,
         examResults: exams.data?.count,
+        setup,
       })
     : null
   // The row waits for each card's first answer, not for a refetch of one it already has.
@@ -215,6 +222,32 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       (!canExams || exams.data !== undefined) &&
       (!canMoney || finance.data?.accountsOver30 !== undefined),
   }
+}
+
+const SETUP_DISMISSED_PREFIX = 'edforge-getting-started-dismissed-'
+
+/**
+ * The getting-started checklist as admin Today's first Needs you row (S9-07):
+ * shown to an admin after onboarding until the steps Today can check are done
+ * or the guide was dismissed. It reads only what Today already loaded: the
+ * year and the year's classrooms. A failed year read does not hold the row.
+ */
+function useSchoolSetup(
+  persona: 'admin' | 'principal',
+  facts: { hasYear: boolean | null; classrooms: number | null; students: number | null },
+) {
+  const shell = useOptionalShell()
+  const tenantId = shell?.user?.tenantId
+  const onboarded = !!shell?.onboardingCompletedAt
+  if (persona !== 'admin' || !onboarded || !tenantId) return null
+  let dismissed = false
+  try {
+    dismissed = !!localStorage.getItem(`${SETUP_DISMISSED_PREFIX}${tenantId}`)
+  } catch {
+    /* storage blocked: show it */
+  }
+  if (dismissed) return null
+  return setupProgress({ hasSchool: true, ...facts })
 }
 
 /** "HH:MM" in the school's zone, kept current to the minute while Today is open. */

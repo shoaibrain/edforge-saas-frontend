@@ -58,15 +58,7 @@
     }
   },
   "headerZone": {
-    "needAttention": "need attention",
-    "allClear": "All clear",
     "region": "Needs attention",
-    "minimize": "Minimize",
-    "acknowledge": "Got it",
-    "acknowledged": "Acknowledged",
-    "acknowledgedHint": "Acknowledged — click to undo",
-    "dismiss": "Dismiss",
-    "emptyTitle": "You’re all caught up.",
     "domains": {
       "capacity": "Capacity",
       "dataQuality": "Data quality"

@@ -15,7 +15,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PulseBand, PulseSection, type PulseTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhonePersona } from '../../lib/phone-persona'
-import type { DeckCard, DeckId, NeedRow } from '../../lib/today-cards'
+import { SCHOOL_SETUP_HREF, type DeckCard, type DeckId, type NeedRow } from '../../lib/today-cards'
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
 import { useNeedView, type DayItem } from '../home/phone/TodayLists'
@@ -251,6 +251,17 @@ function AccountantWide({ schoolId }: { schoolId: string }) {
       side={content.settled && content.day && content.day.items.length > 0 ? <DayPanel title={content.day.title} items={content.day.items} /> : undefined}
     />
   )
+}
+
+const NO_ABILITIES: DeckAbilities = { setUpYear: false, setUpClasses: false }
+
+/**
+ * Today for staff with no school yet, at every width (S9-07): the title and
+ * the date, and for an admin the setup row whose first step is the school.
+ */
+export function NoSchoolToday({ persona }: { persona: PhonePersona }) {
+  const rows: NeedRow[] = persona === 'admin' ? [{ id: 'setup', done: 0, total: 4, href: SCHOOL_SETUP_HREF }] : []
+  return <TodayFrame band={<TodayBand cards={[]} abilities={NO_ABILITIES} />} needs={<NeedsPanel rows={rows} />} />
 }
 
 /** Today on a tablet or desktop, for each staff persona. */

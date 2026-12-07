@@ -15,7 +15,7 @@ import {
   useTodayAttendance,
 } from '../../../hooks/useHomeData'
 import { classroomName } from '../../../services/home.service'
-import type { SectionAttendanceItem } from '../AttendanceBySectionCard'
+import type { SectionAttendanceItem } from '../../../hooks/useHomeData'
 import { classAttendanceHref } from '../../../lib/today-moments'
 import { RowIcon, TodayCardSkeleton, TodayPage, TodaySection } from './parts'
 import { useGo, useNum } from './hooks'

@@ -29,6 +29,7 @@ const data = vi.hoisted(() => ({
   attendanceItems: [] as unknown[],
   today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
   periods: null as { items: unknown[] } | null,
+  shell: null as { user: { tenantId: string }; onboardingCompletedAt: string | null } | null,
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
@@ -36,6 +37,7 @@ vi.mock('../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
   useSchoolConfiguration: () => ({}),
   useTenant: () => ({ archetype: 'GENERIC' }),
+  useOptionalShell: () => data.shell,
 }))
 vi.mock('../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: 'Good morning', date: 'Monday 7 December' }) }))
 vi.mock('@edforge/abac', () => ({
@@ -65,7 +67,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
 }))
-import { WideToday } from '../WideToday'
+import { NoSchoolToday, WideToday } from '../WideToday'
 import { owedSummary } from '../../../../../../packages/finance-services/src/utils/owed'
 
 const owedOf = (rows: Array<[number, number, number]>) => {
@@ -120,6 +122,8 @@ beforeEach(() => {
   data.drafts = undefined
   data.periods = null
   data.teacherSections = []
+  data.shell = null
+  localStorage.clear()
 })
 
 afterEach(() => {
@@ -343,5 +347,65 @@ describe('the accountant', () => {
     show('accountant')
     expect(columns()).toEqual(['Find a student', 'See payments', 'See accounts'])
     expect(needs()).toEqual(['64 accounts late more than 30 days'])
+  })
+})
+
+describe('setting up the school (S9-07: the getting-started guide as a Needs you row)', () => {
+  const onboarded = () => {
+    data.shell = { user: { tenantId: 't1' }, onboardingCompletedAt: '2026-12-01T00:00:00Z' }
+  }
+
+  it("is admin Today's first row while a step Today can check is open, linking the next step", () => {
+    onboarded()
+    data.detail = { ...data.detail, classroomsInYear: 10, studentsInYear: 0 }
+    show('admin')
+    const rows = within(screen.getByRole('region', { name: 'Needs you' })).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('Set up your school · 3 of 4 done')
+    expect(rows[0]).toHaveAttribute('href', '/academics/students')
+  })
+
+  it('without a school year, the year is the next step and the later steps are not done', () => {
+    onboarded()
+    data.year = { data: null, isSuccess: true, isError: false, isLoading: false }
+    data.detail = { status: 'loading', sections: [], students: null, classroomsInYear: null, studentsInYear: null }
+    show('admin')
+    const row = screen.getByRole('link', { name: /Set up your school/ })
+    expect(row).toHaveTextContent('1 of 4 done')
+    expect(row).toHaveAttribute('href', '/academics/setup/year')
+  })
+
+  it('leaves out the row once every step is done, after the guide was dismissed, before onboarding, and for a principal', () => {
+    data.detail = { ...data.detail, classroomsInYear: 10, studentsInYear: 0 }
+    show('admin')
+    expect(screen.queryByText(/Set up your school/)).toBeNull()
+
+    onboarded()
+    localStorage.setItem('edforge-getting-started-dismissed-t1', '2026-12-02')
+    show('admin')
+    expect(screen.queryByText(/Set up your school/)).toBeNull()
+    localStorage.clear()
+
+    show('principal')
+    expect(screen.queryByText(/Set up your school/)).toBeNull()
+
+    data.detail = { ...data.detail, studentsInYear: 272 }
+    show('admin')
+    expect(screen.queryByText(/Set up your school/)).toBeNull()
+  })
+})
+
+describe('staff with no school yet (S9-07)', () => {
+  it("shows Today's one title, and an admin the setup row that starts with the school", () => {
+    render(<NoSchoolToday persona="admin" />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const row = screen.getByRole('link', { name: /Set up your school/ })
+    expect(row).toHaveTextContent('0 of 4 done')
+    expect(row).toHaveAttribute('href', '/settings/organization/schools/new')
+  })
+
+  it('shows anyone else the title alone', () => {
+    render(<NoSchoolToday persona="principal" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

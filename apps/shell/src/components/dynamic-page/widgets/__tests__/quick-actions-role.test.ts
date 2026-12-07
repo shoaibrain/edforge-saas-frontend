@@ -14,19 +14,13 @@ describe('getQuickActionsForRole', () => {
     expect(getQuickActionsForRole(null)).toEqual([])
   })
 
-  it('returns role-specific sets for known categories', () => {
-    const admin = getQuickActionsForRole('administrator')
-    const educator = getQuickActionsForRole('educator')
+  it('returns the portal sets for students and parents; staff have Today instead (S9-07)', () => {
     const student = getQuickActionsForRole('student')
     const parent = getQuickActionsForRole('parent')
 
-    expect(admin.length).toBeGreaterThan(0)
-    expect(admin.some((a) => a.id === 'add-student')).toBe(true)
-    expect(educator.length).toBeGreaterThan(0)
     expect(student.length).toBeGreaterThan(0)
     expect(parent.length).toBeGreaterThan(0)
-    // privileged admin action never leaks into other sets
-    expect(student.some((a) => a.id === 'add-student')).toBe(false)
-    expect(parent.some((a) => a.id === 'add-student')).toBe(false)
+    expect(getQuickActionsForRole('administrator')).toEqual([])
+    expect(getQuickActionsForRole('educator')).toEqual([])
   })
 })

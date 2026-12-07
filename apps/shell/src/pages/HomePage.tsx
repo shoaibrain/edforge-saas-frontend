@@ -1,16 +1,11 @@
 /**
- * Home Page - Role-Aware School Command Center (V2)
+ * Home Page: Today for staff, the portal Home for students and parents.
  *
- * Renders a data-driven dashboard that adapts to the user's role:
- * - Administrators see alerts, KPIs, charts, and quick actions (V2 layout)
- * - Teachers see V2-styled section cards with KPI tiles and attendance (Sprint 3)
- * - Students see V2-styled welcome card with relevant links (Sprint 3)
- * - Parents see V2-styled welcome card (Sprint 3.6 — deferred to future sprint)
- *
- * All data is fetched from existing APIs (academics, finance, identity).
- * Greeting and date info are rendered in the Header topbar for admin V2.
  * Staff see the Today of their role on every width: the phone's cards
  * (#717 §10.2), and on a tablet or desktop the same figures in one band (P-1).
+ * Staff with no school yet see Today's title and, for an admin, the setup row
+ * (S9-07). Students keep their dashboard; parents and unknown roles keep the
+ * widget layout (no parent-specific APIs exist yet).
  */
 
 import { useEffect } from 'react'
@@ -23,23 +18,13 @@ import { useOptionalShell } from '../lib/shell-context'
 import { phonePersona } from '../lib/phone-persona'
 import { useShellLayout } from '../hooks/useShellLayout'
 import { PhoneToday } from '../components/home/phone/PhoneToday'
-import { WideToday } from '../components/today/WideToday'
-
-// Dynamic Page Components
+import { NoSchoolToday, WideToday } from '../components/today/WideToday'
 import {
   DynamicPageLayout,
   GreetingHeader,
   QuickActionsWidget,
 } from '../components/dynamic-page'
-
-// Role-based command center layouts
-import { AdminCommandCenter } from '../components/home/AdminCommandCenter'
-import { TeacherDashboard } from '../components/home/TeacherDashboard'
 import { StudentDashboard } from '../components/home/StudentDashboard'
-
-// ============================================================================
-// HOME PAGE COMPONENT
-// ============================================================================
 
 export default function HomePage() {
   const user = useAuthStore((s) => s.user)
@@ -65,29 +50,15 @@ export default function HomePage() {
     }
   }, [isV2Role, setHomeV2Active])
 
-  if (persona && activeSchoolId) {
+  if (persona) {
+    if (!activeSchoolId) return <NoSchoolToday persona={persona} />
     return phone ? <PhoneToday persona={persona} schoolId={activeSchoolId} /> : <WideToday persona={persona} schoolId={activeSchoolId} />
   }
 
-  // Admin V2 — renders its own layout with data-page="home-v2"
-  if (roleCategory === 'administrator') {
-    return <AdminCommandCenter schoolId={activeSchoolId} />
-  }
-
-  // Teacher V2 — renders V2 layout directly (no DynamicPageLayout wrapper)
-  if (roleCategory === 'educator') {
-    return <TeacherDashboard schoolId={activeSchoolId} />
-  }
-
-  // Student V2 — renders V2 layout directly
   if (roleCategory === 'student') {
     return <StudentDashboard schoolId={activeSchoolId} />
   }
 
-  // Parent + unknown roles — keep DynamicPageLayout for now
-  // Ticket 3.6: Parent dashboard V2 — DEFERRED to future sprint.
-  // Rationale: No parent-specific APIs exist yet. Parents need child-specific
-  // attendance/grades endpoints before a meaningful V2 dashboard can be built.
   return (
     <DynamicPageLayout
       pageId="home"

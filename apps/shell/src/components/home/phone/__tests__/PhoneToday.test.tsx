@@ -33,6 +33,7 @@ const data = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../../../lib/shell-context', () => ({
+  useOptionalShell: () => null,
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
 }))
 vi.mock('@edforge/abac', () => ({ useCanAccess: () => data.canSeeMoney }))
