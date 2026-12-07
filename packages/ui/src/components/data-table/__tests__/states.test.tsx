@@ -3,14 +3,15 @@
  * rendering of loading, empty, error, filtered-empty and no permission for
  * every list. Each state is checked for its words (en and ne), its way out,
  * and its accessibility: a live region or alert, named controls, the
- * skeleton hidden from assistive tech. axe-core is not a dependency of this
- * repo, so the accessibility checks are written out below.
+ * skeleton hidden from assistive tech. axe-core runs on every state, and the
+ * checks it cannot see in jsdom (button type, focus order) are written out.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { ListState } from '../states'
 import { listStateOf } from '../states-model'
+import { axeViolations } from '../../../__tests__/axe'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -20,8 +21,9 @@ afterEach(async () => {
   await initI18n().changeLanguage('en')
 })
 
-/** What axe would check on these small trees: names, roles and hidden decoration. */
-function expectAccessible(container: HTMLElement) {
+/** axe on the tree, plus names, button types and hidden decoration. */
+async function expectAccessible(container: HTMLElement) {
+  expect(await axeViolations(container)).toEqual([])
   for (const el of container.querySelectorAll('button, a[href]')) {
     expect(el.textContent?.trim() || el.getAttribute('aria-label'), el.outerHTML).toBeTruthy()
     expect(el.getAttribute('tabindex')).not.toBe('-1')
@@ -36,7 +38,7 @@ function expectAccessible(container: HTMLElement) {
 }
 
 describe('ListState', () => {
-  it('loading: skeleton rows at the row height, announced once and hidden from assistive tech', () => {
+  it('loading: skeleton rows at the row height, announced once and hidden from assistive tech', async () => {
     const { container } = render(<ListState state="loading" rows={4} />)
     const status = screen.getByRole('status')
     expect(status).toHaveAttribute('aria-busy', 'true')
@@ -44,16 +46,16 @@ describe('ListState', () => {
     const rows = container.querySelectorAll('[data-list-state="loading"] > [aria-hidden="true"]')
     expect(rows).toHaveLength(4)
     for (const row of rows) expect(row.className).toContain('min-h-13')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
-  it("empty: the ListSpec's empty line and its action", () => {
+  it("empty: the ListSpec's empty line and its action", async () => {
     const { container } = render(
       <ListState state="empty" list="students" empty={{ title: 'No students yet', action: { label: 'Add student', href: '/academics/students/new' } }} />,
     )
     expect(screen.getByRole('status')).toHaveTextContent('No students yet')
     expect(screen.getByRole('link', { name: 'Add student' })).toHaveAttribute('href', '/academics/students/new')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('empty: without a line of its own it says what is missing', () => {
@@ -61,7 +63,7 @@ describe('ListState', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No payments yet')
   })
 
-  it('filtered: names the search and the pressed filter, and offers Clear search and Show all (board 5)', () => {
+  it('filtered: names the search and the pressed filter, and offers Clear search and Show all (board 5)', async () => {
     const clearSearch = vi.fn()
     const showAll = vi.fn()
     const { container } = render(
@@ -74,7 +76,7 @@ describe('ListState', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
     expect(clearSearch).toHaveBeenCalledOnce()
     expect(showAll).toHaveBeenCalledOnce()
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('filtered on a phone: "with these filters" and one Clear filters (board 5, phone)', () => {
@@ -94,24 +96,24 @@ describe('ListState', () => {
     expect(screen.getByRole('button', { name: 'Show all' })).toBeTruthy()
   })
 
-  it('error: says the list did not load, with Try again', () => {
+  it('error: says the list did not load, with Try again', async () => {
     const retry = vi.fn()
     const { container } = render(<ListState state="error" onRetry={retry} />)
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('This list did not load')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalledOnce()
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
-  it('no permission: says so and who can grant it', () => {
+  it('no permission: says so and who can grant it', async () => {
     const { container, rerender } = render(<ListState state="denied" grantedBy="A school administrator" />)
     expect(container).toHaveTextContent('You do not have access to this list')
     expect(container).toHaveTextContent('A school administrator can give you access.')
     expect(screen.queryByRole('button')).toBeNull()
     rerender(<ListState state="denied" />)
     expect(container).toHaveTextContent('An organization admin can give you access.')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('says every state in Nepali under ne', async () => {

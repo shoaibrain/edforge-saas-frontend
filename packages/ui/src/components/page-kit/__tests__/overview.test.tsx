@@ -65,7 +65,7 @@ describe('PageHero variant="overview"', () => {
 })
 
 describe('the band as the hero', () => {
-  it('draws the picture strip above figure columns, each column with its one action', () => {
+  it('draws the picture strip above figure columns, each column with its one action', async () => {
     const onSeeThem = vi.fn()
     const { container } = render(<AcademicsOverview onSeeThem={onSeeThem} />)
     const band = screen.getByRole('region', { name: 'Academics today' })
@@ -77,7 +77,7 @@ describe('the band as the hero', () => {
     fireEvent.click(seeThem)
     expect(onSeeThem).toHaveBeenCalledOnce()
     expect(within(band).getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/exams')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 })
 
@@ -96,7 +96,7 @@ describe('OverviewPanel', () => {
 })
 
 describe('OverviewLinks', () => {
-  it('is a named list of quiet pill links, each led by a 22 px crayon chip, with what it holds after the label', () => {
+  it('is a named list of quiet pill links, each led by a 22 px crayon chip, with what it holds after the label', async () => {
     const { container } = render(<OverviewLinks label="Set up" items={SETUP} />)
     const list = screen.getByRole('list', { name: 'Set up' })
     const links = within(list).getAllByRole('link')
@@ -106,7 +106,7 @@ describe('OverviewLinks', () => {
     const chip = links[0].querySelector('[data-tone="teal"]')
     expect(chip).toHaveAttribute('aria-hidden', 'true')
     expect(chip).toHaveClass('h-5.5', 'w-5.5', 'rounded-[7px]')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('writes a count in the reader’s digits, and leaves out one that is not known', async () => {

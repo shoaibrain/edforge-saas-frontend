@@ -36,14 +36,14 @@ function Band(props: { items?: FixItem[]; active?: Partial<Record<'check' | 'fla
 }
 
 describe('TodoCards variant="fix"', () => {
-  it('is the band column named "To fix": one flag per item, count then label', () => {
+  it('is the band column named "To fix": one flag per item, count then label', async () => {
     const { container } = render(<Band />)
     const group = screen.getByRole('group', { name: 'To fix' })
     const flags = within(group).getAllByRole('button')
     expect(flags.map((f) => f.textContent)).toEqual(['11Below 90%', '2Not in a classroom', '5No guardian phone', '2Possible duplicates'])
     expect(screen.getByText('To fix')).toBeInTheDocument()
     for (const f of flags) expect(f).toHaveAttribute('aria-pressed', 'false')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('applies the item’s filter key when pressed: flag= for a flag, check= for a check', () => {

@@ -1,6 +1,6 @@
 /**
- * A rule check for the page-kit tests, standing in for axe-core (not a
- * dependency of this repo). It covers the rules a kit part can break on its
+ * A rule check for the page-kit tests. expectAccessible runs axe-core first
+ * (see src/__tests__/axe.ts); these hand rules stay because they also cover the rules a kit part can break on its
  * own: every control and picture has a name, no control inside a control, ids
  * are unique and every id reference resolves, lists hold list items, toggle
  * states sit on buttons, nothing focusable hides from screen readers, no
@@ -9,6 +9,7 @@
  */
 import { expect } from 'vitest'
 import { computeAccessibleName } from 'dom-accessibility-api'
+import { axeViolations } from '../../../__tests__/axe'
 
 const INTERACTIVE = 'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="link"], [role="checkbox"], [role="menuitem"], [role="tab"], [role="option"], [role="switch"]'
 const NAMED = `${INTERACTIVE}, img, [role="img"], [role="meter"], [role="progressbar"]`
@@ -75,6 +76,7 @@ export function a11yViolations(root: Element): string[] {
   return out
 }
 
-export function expectAccessible(root: Element) {
+export async function expectAccessible(root: Element) {
+  expect(await axeViolations(root)).toEqual([])
   expect(a11yViolations(root)).toEqual([])
 }

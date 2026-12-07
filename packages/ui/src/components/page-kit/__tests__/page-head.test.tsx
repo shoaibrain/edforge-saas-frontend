@@ -45,13 +45,13 @@ describe('PageHero variant="page"', () => {
     expect(h1).toHaveClass('text-phone-title1', 'leading-8.5', 'tracking-[-0.02em]', 'font-bold', 'md:text-2xl', 'md:leading-7.5')
   })
 
-  it('puts the description on the title line from 768 px and the summary line under it on a phone', () => {
+  it('puts the description on the title line from 768 px and the summary line under it on a phone', async () => {
     const { container } = render(<StudentsHead />)
     const description = screen.getByText('272 active · Sunday 21 Mangsir')
     expect(description).toHaveClass('hidden', 'md:inline')
     const summary = screen.getByRole('list', { name: 'Students summary' })
     expect(summary.closest('.md\\:hidden')).not.toBeNull()
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('shows the primary as a 44 px circle on a phone and a pill from 768 px, both named and both acting', () => {
@@ -72,14 +72,14 @@ describe('PageHero variant="page"', () => {
     expect(screen.getByRole('button', { name: 'More' }).parentElement).toHaveClass('hidden', 'md:flex', 'lg:hidden')
   })
 
-  it('writes why a blocked primary is blocked and points both buttons at it', () => {
+  it('writes why a blocked primary is blocked and points both buttons at it', async () => {
     const { container } = render(<StudentsHead disabled />)
     const reason = screen.getByText('Ask an admin to add students')
     for (const b of screen.getAllByRole('button', { name: 'Add student' })) {
       expect(b).toBeDisabled()
       expect(b).toHaveAttribute('aria-describedby', reason.id)
     }
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('draws a pushed title at 26/32 under its 13/600 line, both inside the h1', () => {
@@ -100,7 +100,7 @@ describe('PageHero variant="page"', () => {
 })
 
 describe('FactsLine variant="summary"', () => {
-  it('leads with the first fact in the primary ink and separates the rest with a hidden "·"', () => {
+  it('leads with the first fact in the primary ink and separates the rest with a hidden "·"', async () => {
     const { container } = render(
       <FactsLine variant="summary" label="Students summary" items={[{ label: '272 active students' }, { value: '5', label: 'absent so far' }, { label: '113 of 272 marked' }]} />,
     )
@@ -109,10 +109,10 @@ describe('FactsLine variant="summary"', () => {
     expect(items[0]).toHaveClass('font-semibold')
     expect(items[1]).toHaveTextContent('· 5 absent so far')
     expect(items[1].querySelector('[aria-hidden="true"]')).toHaveTextContent('·')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
-  it('opens the band one tap away: a "Summary" button that says whether it is open', () => {
+  it('opens the band one tap away: a "Summary" button that says whether it is open', async () => {
     const onToggle = vi.fn()
     const { rerender, container } = render(
       <>
@@ -133,7 +133,7 @@ describe('FactsLine variant="summary"', () => {
       </>,
     )
     expect(screen.getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-expanded', 'true')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('says "Summary" in Nepali under ne', async () => {
@@ -158,7 +158,7 @@ describe('the band (PulseBand, round 4)', () => {
     )
   }
 
-  it('draws the head row, the padded strip and the columns, divided by 0.5 px hairlines at 15 %', () => {
+  it('draws the head row, the padded strip and the columns, divided by 0.5 px hairlines at 15 %', async () => {
     const { container } = render(<Band />)
     const band = screen.getByRole('region', { name: 'Students summary' })
     const [head, strip, columns] = Array.from(band.children)
@@ -169,7 +169,7 @@ describe('the band (PulseBand, round 4)', () => {
     expect(columns.className).toContain('grid-cols-2')
     expect(columns.className).toContain('md:grid-flow-col')
     expect(columns.children).toHaveLength(2)
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('sets a column figure at 28/32 on a phone and 24/28 from 768 px, in tabular figures', () => {
@@ -191,7 +191,7 @@ describe('BandAction page tones', () => {
     expect(screen.getByRole('button', { name: 'More' })).toHaveClass('bg-[rgb(var(--background-tertiary))]')
   })
 
-  it('draws a round link with the icon alone and the words as its name', () => {
+  it('draws a round link with the icon alone and the words as its name', async () => {
     const { container } = render(
       <BandAction tone="primary" shape="round" icon={<Plus />} href="/students/new">
         Add student
@@ -200,12 +200,12 @@ describe('BandAction page tones', () => {
     const link = screen.getByRole('link', { name: 'Add student' })
     expect(link).toHaveAttribute('href', '/students/new')
     expect(link).toHaveClass('h-11', 'w-11', 'rounded-full')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 })
 
 describe('SectionHead', () => {
-  it('is a 20/700 heading with a quiet note and one link at the end', () => {
+  it('is a 20/700 heading with a quiet note and one link at the end', async () => {
     const onMore = vi.fn()
     const { container } = render(<SectionHead title="Coming up" note="from the calendar" more={{ label: 'Calendar', onClick: onMore }} level={3} />)
     const h = screen.getByRole('heading', { level: 3, name: 'Coming up' })
@@ -213,7 +213,7 @@ describe('SectionHead', () => {
     expect(screen.getByText('from the calendar')).toHaveClass('text-phone-footnote')
     fireEvent.click(screen.getByRole('link', { name: 'Calendar' }))
     expect(onMore).toHaveBeenCalledOnce()
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 })
 

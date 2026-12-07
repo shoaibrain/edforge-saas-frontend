@@ -76,6 +76,9 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.17
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       happy-dom:
         specifier: ^20.6.0
         version: 20.9.0
@@ -2883,6 +2886,10 @@ packages:
 
   aws-amplify@6.16.4:
     resolution: {integrity: sha512-BeeLmYMz+J9BLsKHOW/iMrewyG9GwlkmIyqYRcfByo6RHNOz5BFgKn+ASo0RtbMX+duBK1llNWcjfdTbGMcTBw==}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   axios@1.15.2:
     resolution: {integrity: sha512-wLrXxPtcrPTsNlJmKjkPnNPK2Ihe0hn0wGSaTEiHRPxwjvJwT3hKmXF4dpqxmPO9SoNb2FsYXj/xEo0gHN+D5A==}
@@ -6915,6 +6922,8 @@ snapshots:
     transitivePeerDependencies:
       - '@aws-amplify/react-native'
       - aws-crt
+
+  axe-core@4.14.1: {}
 
   axios@1.15.2:
     dependencies:

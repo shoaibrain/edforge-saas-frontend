@@ -71,7 +71,7 @@ const BIG: ScaleRoom[] = GROUPS.flatMap(([grade, sections, short], gi) =>
 )
 
 describe('ScaleStrip at 10 classrooms', () => {
-  it('draws one tile per classroom, five to a row and ten from 1280 px, by short code', () => {
+  it('draws one tile per classroom, five to a row and ten from 1280 px, by short code', async () => {
     const { container } = render(<ScaleStrip rooms={TEN} />)
     const list = screen.getByRole('list', { name: 'Classrooms today' })
     expect(list).toHaveClass('grid-cols-5', 'xl:grid-cols-10')
@@ -82,7 +82,7 @@ describe('ScaleStrip at 10 classrooms', () => {
     expect(tiles[0]).toHaveAttribute('title', 'Grade 1 A')
     expect(tiles[0]).toHaveAttribute('href', '/classrooms/g1a')
     expect(screen.queryByText('Taken')).toBeNull()
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('names each tile for screen readers, fills a taken one with a bar to scale and outlines one not marked in gold', () => {
@@ -106,7 +106,7 @@ describe('ScaleStrip at 10 classrooms', () => {
 })
 
 describe('ScaleStrip at 114 classrooms', () => {
-  it('draws one row per grade and one square per classroom, two columns of rows from 1280 px', () => {
+  it('draws one row per grade and one square per classroom, two columns of rows from 1280 px', async () => {
     const { container } = render(<ScaleStrip rooms={BIG} />)
     const list = screen.getByRole('list', { name: 'Classrooms today, by grade' })
     const rows = within(list).getAllByRole('listitem')
@@ -114,7 +114,7 @@ describe('ScaleStrip at 114 classrooms', () => {
     expect(within(list).getAllByRole('link')).toHaveLength(114)
     expect(list).toHaveClass('xl:grid-cols-2', 'xl:grid-flow-col', 'xl:grid-rows-[repeat(var(--rows),auto)]')
     expect(list.style.getPropertyValue('--rows')).toBe('10')
-    expectAccessible(container)
+    await expectAccessible(container)
   })
 
   it('sorts grades least taken first, each row ending "N of M taken" (a phone reads "N/M")', () => {
