@@ -583,7 +583,15 @@
       "reviseTitle": "Revise previous dues?",
       "reviseMessage": "Revise previous dues from {{from}} to {{to}}? This adds an audit-trailed adjustment to the ledger; the original entry stays.",
       "revise": "Revise",
-      "profileSavedBalanceNot": "The profile was saved, but the previous dues were not changed. See the message in the form."
+      "profileSavedBalanceNot": "The profile was saved, but the previous dues were not changed. See the message in the form.",
+      "refused": {
+        "failed": "The previous dues could not be saved. Try again.",
+        "hasHistory": "Add a note: this account already has invoices or payments.",
+        "noteRequired": "A note is required for an account that already has invoices or payments.",
+        "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
+        "approverRequired": "Only a Principal or a tenant administrator can lower previous dues.",
+        "asofFuture": "The as-of date can't be after the school's today."
+      }
     },
     "editStudent": {
       "unsavedTitle": "Discard changes?",
