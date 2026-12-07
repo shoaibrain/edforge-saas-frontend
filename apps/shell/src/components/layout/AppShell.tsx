@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { useKeyboardOpen } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import { OfflineBanner, useKeyboardOpen } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { Header } from './Header'
@@ -41,6 +42,7 @@ const MAIN_STYLE: CSSProperties = {
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
 
 export function AppShell({ children }: AppShellProps) {
+  const { t } = useTranslation('common')
   const layout = useShellLayout()
   const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
   const isSchoolTransitioning = useAppStore((s) => s.isSchoolTransitioning)
@@ -129,6 +131,8 @@ export function AppShell({ children }: AppShellProps) {
             : `flex flex-col h-dvh pt-[var(--shell-topbar-h)] ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
+        {/* One offline notice for every tablet and desktop page, in the shell (S13-09, audit X9); phone screens keep theirs. */}
+        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] mb-2 rounded-xl" />}
         <div className={isPhone ? 'h-full' : 'flex-1 min-h-0 pt-0 px-[var(--shell-cp-gap)] pb-[var(--shell-cp-gap)]'}>{main}</div>
       </div>
       {showTabBar && <TabBar layout="bar" />}

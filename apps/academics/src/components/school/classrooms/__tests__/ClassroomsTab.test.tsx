@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render as rtlRender, screen, waitFor, within } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement, ReactNode } from 'react'
@@ -94,9 +94,11 @@ const rows: ClassroomRow[] = [
   row({ id: ID.g910, title: 'Opt. Math, Grades 9 and 10', grades: ['9', '10'], enrolled: 2, today: { state: 'taken', recorded: 2, total: 2 } }),
 ]
 
+const read = { failed: false, retry: vi.fn() }
+
 vi.mock('../useClassroomsData', () => ({
   useClassroomsData: () => ({
-    rows,
+    rows: read.failed ? [] : rows,
     years: [{ yearId: 'y83', name: '2083-academic-year', isCurrent: true }],
     year: { yearId: 'y83', name: '2083-academic-year', isCurrent: true },
     term: { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true },
@@ -111,6 +113,8 @@ vi.mock('../useClassroomsData', () => ({
     courses: [{ courseId: 'c-soc', name: 'Social Studies' }],
     staffName: (id: string) => (id === 'st' ? 'Sunita Thapa' : 'Ramesh Adhikari'),
     isLoading: false,
+    isError: read.failed,
+    retry: read.retry,
   }),
 }))
 
@@ -194,6 +198,18 @@ describe('ClassroomsTab toolbar and presets', () => {
     expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B'])
     expect(screen.getByRole('button', { name: /Teacher/ })).toHaveTextContent('Sunita Thapa')
     expect(screen.getByRole('button', { name: /Sort/ })).toHaveTextContent('Fullest first')
+  })
+
+  it('says the classrooms did not load, with Try again, when the read fails (S13-09)', () => {
+    read.failed = true
+    try {
+      render(<ClassroomsTab />)
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+      expect(read.retry).toHaveBeenCalled()
+    } finally {
+      read.failed = false
+    }
   })
 
   it('says the search found nothing instead of an empty table', async () => {

@@ -14,7 +14,7 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { toast } from 'sonner'
-import { InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
+import { Button, InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
@@ -98,6 +98,12 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     return (
       <SettingsFrame title={title} width="narrow">
         <InlineAlert variant={data.error ? 'warning' : 'info'}>{alert}</InlineAlert>
+        {/* The phone offers Try again on a failed read; the desktop does too (S13-09, audit X9). */}
+        {data.error && (
+          <Button variant="secondary" size="sm" className="mt-3" onClick={data.retry}>
+            {t('error.retry')}
+          </Button>
+        )}
       </SettingsFrame>
     )
   }

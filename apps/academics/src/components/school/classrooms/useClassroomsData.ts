@@ -100,6 +100,9 @@ export interface ClassroomsData {
   courses: { courseId: string; name: string }[]
   staffName: (staffId: string) => string
   isLoading: boolean
+  /** The year's classrooms could not be read (S13-09): the list says so and offers Try again. */
+  isError: boolean
+  retry: () => void
 }
 
 function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }>(query: T): T {
@@ -332,5 +335,7 @@ export function useClassroomsData(
     courses,
     staffName: (staffId) => staffById.get(staffId) ?? '—',
     isLoading: yearsQuery.isLoading || (!!yearId && (sectionsQuery.isLoading || !!sectionsQuery.hasNextPage)),
+    isError: yearsQuery.isError || sectionsQuery.isError,
+    retry: () => void (yearsQuery.isError ? yearsQuery.refetch() : sectionsQuery.refetch()),
   }
 }

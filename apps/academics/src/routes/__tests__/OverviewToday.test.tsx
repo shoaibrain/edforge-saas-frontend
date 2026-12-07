@@ -154,6 +154,13 @@ describe('Academics overview (S10-01)', () => {
     expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 
+  it('says the overview did not load, with Try again, when the current year cannot be read (S13-09)', async () => {
+    apiGet.mockImplementation(routes(undefined, (url) => (url === '/schools/school-1/academic-years/current' ? new Error('boom') : undefined)))
+    renderAs()
+    expect(await screen.findByRole('alert', {}, { timeout: 8000 })).toHaveTextContent('The overview did not load')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   it('leaves attendance out, never as 0, when its reads fail or say nothing', async () => {
     const { attendance: _none, ...noAttendance } = DASHBOARD
     apiGet.mockImplementation(

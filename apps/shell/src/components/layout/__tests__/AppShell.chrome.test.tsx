@@ -15,7 +15,7 @@ import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { MobilePageFrame } from '@edforge/ui'
 
-const layout = vi.hoisted(() => ({ current: 'phone-portrait' as 'phone-portrait' | 'phone-landscape' }))
+const layout = vi.hoisted(() => ({ current: 'phone-portrait' as 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tablet' }))
 
 vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/finance', search: {} } }),
@@ -45,6 +45,7 @@ vi.mock('../AppStartLoader', () => ({ endAppStart: () => undefined }))
 vi.mock('../SchoolTransitionOverlay', () => ({ SchoolTransitionOverlay: () => null }))
 vi.mock('../Sidebar', () => ({ Sidebar: () => null }))
 vi.mock('../Header', () => ({ Header: () => null }))
+vi.mock('../IconRail', () => ({ IconRail: () => null }))
 vi.mock('../TabBar', () => ({ TabBar: ({ layout: variant }: { layout: string }) => <nav aria-label="Main" data-layout={variant} /> }))
 vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
 
@@ -217,5 +218,19 @@ describe('AppShell phone chrome', () => {
     expect(within(header).getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-layout', 'inline')
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(within(header).queryByRole('button', { name: /sections/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('AppShell offline notice (S13-09)', () => {
+  it('a tablet or desktop page says once, in the shell, when the browser is offline', () => {
+    layout.current = 'desktop'
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('No internet. Changes are saved once you are back online.')
+    online.mockRestore()
   })
 })

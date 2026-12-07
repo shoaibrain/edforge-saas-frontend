@@ -25,6 +25,8 @@ import { navigateApp } from '@edforge/config/school-context-channel'
 import { ATTENDANCE_TARGET, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import {
+  Button,
+  ErrorState,
   Figure,
   MobilePageFrame,
   OverviewLinks,
@@ -269,7 +271,13 @@ export function OverviewToday() {
   const schoolId = useActiveSchoolId() || ''
   const data = useAcademicsToday(schoolId)
 
-  const body = data.noYear ? (
+  const body = data.failed ? (
+    <ErrorState
+      title={k('failed')}
+      description={k('failedBody')}
+      action={<Button variant="secondary" size="sm" onClick={data.retry}>{k('retry')}</Button>}
+    />
+  ) : data.noYear ? (
     <NoCurrentAcademicYearEmptyState />
   ) : (
     <>

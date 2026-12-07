@@ -111,6 +111,16 @@ describe('permission', () => {
 })
 
 describe('desktop planner (N4)', () => {
+  it('a year that does not load says so and offers Try again on the desktop too (S13-09)', async () => {
+    serve()
+    svc.getAcademicYears.mockRejectedValueOnce(new Error('down'))
+    renderPage()
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    serve()
+    fireEvent.click(retry)
+    await waitFor(() => expect(svc.getAcademicYears.mock.calls.length).toBeGreaterThan(1))
+  })
+
   it('shows the year, its status and figures equal to the ledger', async () => {
     serve()
     renderPage()

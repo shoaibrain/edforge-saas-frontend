@@ -309,7 +309,7 @@ export function ClassroomsTab() {
   ]
     .filter(Boolean)
     .join(' · ')
-  const state = listStateOf({ loading: data.isLoading, count: shown.length, filtered: rows.length > 0 })
+  const state = listStateOf({ loading: data.isLoading, error: data.isError, count: shown.length, filtered: rows.length > 0 })
   const stillToMark = todayTotals.notTaken + todayTotals.inProgress
 
   return (
@@ -530,6 +530,7 @@ export function ClassroomsTab() {
           cause={cause || undefined}
           onClearSearch={clearSearch}
           onShowAll={showAll}
+          onRetry={data.retry}
         />
       ) : view === 'cards' ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

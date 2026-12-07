@@ -16,7 +16,7 @@ import { useId, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusBadge } from '@edforge/ui'
+import { EmptyState, GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusBadge } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -182,7 +182,8 @@ export function PhoneOrganization() {
       )}
 
       {shown.length === 0 ? (
-        <p className="m-0 px-4 text-sm text-[rgb(var(--text-secondary))]">{needle ? t('organization.page.noMatch') : `${t('organization.page.empty')} ${t('organization.page.emptySub')}`}</p>
+        // The shared empty state, title and line as on the desktop's card (S13-09, audit §10.2), not a bare paragraph.
+        <EmptyState size="inline" title={needle ? t('organization.page.noMatch') : t('organization.page.empty')} description={needle ? undefined : t('organization.page.emptySub')} />
       ) : (
         <>
           {shown.map((g) => (

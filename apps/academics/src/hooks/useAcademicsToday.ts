@@ -39,6 +39,9 @@ export interface AcademicsToday {
   today: string
   /** The school has no current year (the page says so). */
   noYear: boolean
+  /** The current year could not be read, so nothing else can be: the page says so and offers Try again (S13-09). */
+  failed: boolean
+  retry: () => void
   yearName: string | null
   /** The classrooms expected today; null while unknown or not the reader's to see. */
   rooms: ScaleRoom[] | null
@@ -124,6 +127,8 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
     schoolId,
     today,
     noYear: year.isSuccess && !year.data,
+    failed: year.isError,
+    retry: () => void year.refetch(),
     yearName: year.data?.name ?? null,
     rooms: noSchool ? null : rooms,
     settling,
