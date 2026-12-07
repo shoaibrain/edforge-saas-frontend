@@ -109,6 +109,8 @@ describe('chips, pager, strip, hero, cards, tabs', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByRole('radio', { name: 'Term 2' })).toHaveAttribute('aria-checked', 'true')
     expect(container.querySelectorAll('.h-1').length).toBe(3)
+    // All year stays in view while the months scroll sideways (a tablet at 820).
+    expect(screen.getByRole('radio', { name: 'All year' }).className).toMatch(/\bsticky\b.*\bright-0\b/)
   })
 
   it('hero shows a blocked primary with its reason', () => {

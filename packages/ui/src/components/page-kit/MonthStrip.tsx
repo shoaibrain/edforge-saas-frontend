@@ -180,7 +180,8 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
             tabIndex={activeIndex === months.length ? 0 : -1}
             onClick={() => onChange(null)}
             onKeyDown={(e) => move(e, months.length)}
-            className={cn(cell(value === null), 'justify-end border-l border-[rgb(var(--border-secondary))] pl-3')}
+            // Pinned to the strip's end, so a strip that scrolls (a tablet at 820) never hides All year (#978 fold note).
+            className={cn(cell(value === null), 'sticky right-0 z-10 justify-end border-l border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] pl-3')}
           >
             <span className={cn('text-sm font-semibold', value === null ? INK[accent] : 'text-[rgb(var(--text-primary))]')}>{all.label}</span>
             <span className="text-xs tabular-nums text-[rgb(var(--text-secondary))]">{all.value}</span>
