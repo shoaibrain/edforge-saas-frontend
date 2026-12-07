@@ -6,7 +6,7 @@
  */
 import { useMemo, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { getInvoiceGenerateJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type GradePreviewRequest } from '@edforge/finance-services'
+import { getInvoiceGenerateJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type BulkPreviewResponse, type GradePreviewRequest } from '@edforge/finance-services'
 import { bulkReach, chunkIds, cycleOf, type PeriodKind, type ResolvedWho } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import type { CatalogFee } from '../generate-invoice/catalog'
@@ -29,7 +29,7 @@ export function useBillMany(args: {
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'>
   enabled: boolean
-}): BillSide & { grades: GradeCheck[]; unavailable: number } {
+}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null } {
   const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
   const { t } = useTranslation('payments')
   const generate = useBulkGenerateInvoices(schoolId)
@@ -65,6 +65,9 @@ export function useBillMany(args: {
     [preview.data, who.byGrade],
   )
   const reach = useMemo(() => bulkReach((preview.data ?? []).flatMap((p) => (p.preview.students ?? []).map((s) => ({ studentId: s.studentId, status: s.status, lines: s.lines })))), [preview.data])
+  // Students who already have a draft for the label: the preview says which invoice bills each of them and
+  // its status. Null when any of those invoices comes with no status, so the page never counts a part as all.
+  const draftStudents = useMemo(() => manyDrafts((preview.data ?? []).map((p) => p.preview)), [preview.data])
   const have = (feeId: string) =>
     (preview.data ?? []).flatMap((p) => p.preview.students ?? []).filter((s) => s.status === 'duplicate' && (s.lines ?? []).some((l) => l.feeStructureId === feeId)).length
 
@@ -149,5 +152,17 @@ export function useBillMany(args: {
     make,
     grades,
     unavailable,
+    draftStudents,
   }
+}
+
+/** How many students the previews say already have a draft; null when a duplicate's invoice status is not given. */
+export function manyDrafts(previews: readonly Pick<BulkPreviewResponse, 'duplicates' | 'students'>[]): number | null {
+  const status = new Map<string, string | undefined>()
+  for (const p of previews) {
+    for (const d of p.duplicates ?? []) status.set(d.studentId, d.status ?? status.get(d.studentId))
+    for (const s of p.students ?? []) if (s.status === 'duplicate' || s.duplicateInvoice) status.set(s.studentId, s.duplicateInvoice?.status ?? status.get(s.studentId))
+  }
+  if ([...status.values()].some((s) => s === undefined)) return null
+  return [...status.values()].filter((s) => s === 'draft').length
 }

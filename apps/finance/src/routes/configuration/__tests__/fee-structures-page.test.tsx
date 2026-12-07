@@ -1,14 +1,14 @@
 /**
  * Fee structures: the year's fees grouped by type with every count from the
  * rows; a grade filters; the quick look offers what the fee's standing
- * allows. Only fee structures are read (S4-07), so nothing says what a fee
- * billed, nothing claims a fee never billed, and Delete is not offered.
+ * allows (retire a billed fee, delete one the server's usage summary says
+ * never billed; with no or a partial summary, Retire and no billed figure).
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn() }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][] }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -17,12 +17,19 @@ const FEES = [
   fee('pri', { name: 'Tuition · Primary', amount: 2800, gradeLevels: ['1'] }),
   fee('adm', { name: 'Admission Fee', feeType: 'admission', frequency: 'one_time', amount: 20000, autoApplyOnEnrollment: true }),
   fee('spt', { name: 'Sports Fee', feeType: 'miscellaneous', frequency: 'annual' }),
-  fee('hst', { name: 'Hostel Fee', feeType: 'hostel', isActive: false }),
 ]
+const item = (id: string, over: Record<string, unknown> = {}) => ({ familyId: id, feeStructureIds: [id], currentFeeStructureId: id, invoices: 0, students: 0, billed: 0, paid: 0, drafts: 0, draftTotal: 0, draftsAtOldVersion: 0, agreements: 0, neverBilled: true, ...over })
+const USAGE = () => ({
+  schoolId: 's',
+  academicYear: '2083',
+  truncated: false,
+  items: [item('pri', { invoices: 1, students: 1, billed: 2800, neverBilled: false, agreements: 2 }), item('adm', { invoices: 1, students: 1, billed: 20000, neverBilled: false }), item('spt')],
+})
 
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }] }),
   useFeeStructures: () => ({ data: FEES, isSuccess: true, isError: false }),
+  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
@@ -47,27 +54,19 @@ beforeEach(() => {
   h.update.mockReset().mockResolvedValue({})
   h.remove.mockReset().mockResolvedValue({})
   h.search = {}
+  h.usage = USAGE()
+  h.usageArgs = []
 })
 afterEach(cleanup)
 
 const names = () => screen.getAllByRole('row').filter((r) => r.getAttribute('data-row-id')).map((r) => r.getAttribute('data-row-id'))
 
 describe('Fee structures', () => {
-  it('lists the active fees grouped by type, with chips counted from the rows', () => {
+  it('lists the fees in use grouped by type, with chips counted from the rows', () => {
     render(<Page />)
-    expect(names()).toEqual(['pri', 'adm', 'spt'])
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.in_use/ })).toHaveTextContent('3')
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.all/ })).toHaveTextContent('4')
-    expect(screen.queryByRole('button', { name: /never_billed/ })).not.toBeInTheDocument()
-  })
-
-  it('counts the fees in use and shows no billed money it cannot read', () => {
-    render(<Page />)
-    const band = screen.getByRole('region', { name: 'feesPage.band' })
-    expect(within(band).getByText('feesPage.inUse.label')).toBeInTheDocument()
-    expect(band.textContent).not.toMatch(/feesPage\.billed|NPR\s?0\b/)
-    expect(screen.queryByText('feesPage.table.billed')).not.toBeInTheDocument()
-    expect(screen.getAllByText(/feesPage\.table\.groupCount/).length).toBeGreaterThan(0)
+    expect(names()).toEqual(['pri', 'adm'])
+    expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: /feesPage\.chips\.all/ })).toHaveTextContent('3')
   })
 
   it('a grade in the band writes the URL', () => {
@@ -76,7 +75,7 @@ describe('Fee structures', () => {
     expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ grade: '1' })
   })
 
-  it('offers Retire on an active fee and asks why before retiring', async () => {
+  it('offers Retire on a fee that billed and asks why before retiring', async () => {
     h.search = { sel: 'pri' }
     render(<Page />)
     const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
@@ -88,19 +87,32 @@ describe('Fee structures', () => {
     await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { isActive: false, reason: 'Replaced by the new rate card' } }))
   })
 
-  it('never offers Delete: without a per-fee usage total a fee that billed could be the one deleted', () => {
+  it('offers Delete only on a fee that never billed', () => {
     h.search = { sel: 'spt', chip: 'all' }
     render(<Page />)
     const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    expect(within(panel).getByRole('button', { name: 'feesPage.quick.retire' })).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
-    expect(panel.textContent).not.toMatch(/thisYear|neverBilled|agreements/)
+    expect(within(panel).getByRole('button', { name: 'feesPage.quick.delete' })).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'feesPage.quick.retire' })).not.toBeInTheDocument()
   })
 
-  it('offers Bring back on a retired fee', () => {
-    h.search = { sel: 'hst', chip: 'all' }
+  it("reads the year's usage summary and shows what each fee billed, from it (#871)", () => {
+    h.search = { sel: 'pri' }
     render(<Page />)
+    expect(h.usageArgs[0]).toEqual(['s', '2083'])
+    expect(screen.getByText(/feesPage\.table\.billedLine:\{"billed":"[^"]*2,800","count":1/)).toBeInTheDocument()
     const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    expect(within(panel).getByRole('button', { name: 'feesPage.quick.restore' })).toBeInTheDocument()
+    expect(within(panel).getByText(/feesPage\.quick\.agreementsCount:\{"count":2\}/)).toBeInTheDocument()
+  })
+
+  it('with a partial summary, no billed figure, no never billed and no Delete', () => {
+    h.usage = { ...USAGE(), truncated: true }
+    h.search = { sel: 'spt', chip: 'all' }
+    render(<Page />)
+    expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('0')
+    expect(screen.queryByText(/feesPage\.table\.billedLine/)).toBeNull()
+    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
+    expect(within(panel).queryByRole('button', { name: 'feesPage.quick.delete' })).not.toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'feesPage.quick.retire' })).toBeInTheDocument()
+    expect(within(panel).queryByText('feesPage.quick.thisYear')).toBeNull()
   })
 })

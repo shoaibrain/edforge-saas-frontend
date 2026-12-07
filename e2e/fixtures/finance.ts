@@ -676,7 +676,10 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
 
   // ── Finance: fee structures (wrapped list) ─────────────────────────────────
   await page.route('**/api/finance/schools/*/fee-structures**', (route) =>
-    route.fulfill(json({ items: feeStructures, hasMore: false })),
+    // The year's usage summary (#871): partial here, so the fee pages show no billed figure and offer Retire.
+    new URL(route.request().url()).pathname.endsWith('/fee-structures/usage')
+      ? route.fulfill(json({ schoolId: 'school-1', academicYear: '2082', items: [], truncated: true }))
+      : route.fulfill(json({ items: feeStructures, hasMore: false })),
   )
 
   // ── Finance: dashboard summary ─────────────────────────────────────────────

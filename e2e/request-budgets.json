@@ -31,8 +31,8 @@
   },
   "/finance": {
     "phone": 13,
-    "tablet": 15,
-    "desktop": 15
+    "tablet": 13,
+    "desktop": 13
   },
   "/finance/payments": {
     "phone": 13,

@@ -1,8 +1,8 @@
 /**
- * S4-07 (#871): Fee structures reads only fee structures. Against the real
- * finance services and MSW, the page reads the school's years, the fee
- * structures (once) and the school's grades, and no invoices or agreements:
- * what each fee billed waits for a per-fee usage total from the server.
+ * S4-07 (#871): Fee structures reads fee structures and their usage summary.
+ * Against the real finance services and MSW, the page reads the school's
+ * years, the fee structures (once), the year's `fee-structures/usage` (once)
+ * and the school's grades, and no invoices or agreements.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
@@ -59,13 +59,14 @@ afterEach(() => {
 })
 
 describe('Fee structures reads (S4-07)', () => {
-  it('reads the fee structures once and no invoices or agreements', async () => {
+  it("reads the fee structures and the year's usage once each, and no invoices or agreements", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><Page /></QueryClientProvider>)
     await waitFor(() => expect(document.querySelector('[data-row-id="spt"]')).not.toBeNull(), { timeout: 5000 })
     expect(screen.getByRole('button', { name: /feesPage\.chips\.in_use/ })).toHaveTextContent('2')
 
-    expect(reads('/fee-structures')).toHaveLength(1)
+    expect(paths.filter((p) => /\/fee-structures(\?|$)/.test(p))).toHaveLength(1)
+    await waitFor(() => expect(reads('/fee-structures/usage')).toEqual(['/finance/schools/sch-1/fee-structures/usage?academicYear=2083']))
     expect(reads('/academic-years')).toHaveLength(1)
     // Removed: the year's invoices (every page) and every agreement.
     expect(reads('/invoices')).toEqual([])

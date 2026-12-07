@@ -2,12 +2,15 @@
  * Fee structures (Wave 3, H4).
  *
  * Route: /finance/configuration/fee-structures. The year's price list: what a
- * year at school costs in each grade, the fees in use by type, tidy-up flags;
- * then the fees grouped by type with a quick look (who pays, price history;
- * edit, retire, bring back). New fee and Edit open their own pages (H6).
- * Only fee structures are read (S4-07): what each fee billed, and so Delete
- * for a fee that never billed, waits for a per-fee usage total from the
- * server. The URL holds the state (validateFeesSearch).
+ * year at school costs in each grade, what the fees billed, tidy-up flags;
+ * then the fees grouped by type with a quick look (who pays, this year,
+ * agreements instead, price history; edit, retire, delete, bring back).
+ * New fee and Edit open their own pages (H6). It reads the fee structures and
+ * the year's usage summary (`fee-structures/usage`, one read: what each fee
+ * billed, its drafts and agreements, and whether it never billed), never the
+ * year's invoices. When the summary is missing or partial, no billed figure
+ * is shown and a fee offers Retire, not Delete. The URL holds the state
+ * (validateFeesSearch).
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -16,13 +19,13 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useFeeStructures } from '@edforge/finance-services'
+import { useAcademicYears, useFeeStructureUsage, useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../hooks/useYearLabel'
-import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
+import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageById, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
 import { FeesList } from '../../components/configuration/fees-page/FeesList'
@@ -48,7 +51,7 @@ export default function FeeStructuresPage() {
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
   const calendar = calendarKind(settings.calendarSystem)
-  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
   const set = (patch: Partial<FeesSearch>) =>
@@ -60,18 +63,22 @@ export default function FeeStructuresPage() {
   const { label: labelOf, options: yearOptions } = useYearLabel()
   const yearLabel = labelOf(year)
   const feesQuery = useFeeStructures(schoolId)
+  const usageQuery = useFeeStructureUsage(schoolId, year?.name)
+  // A partial or failed summary says nothing: no billed figure, no "never billed", no Delete.
+  const usage = usageQuery.data && !usageQuery.data.truncated ? usageById(usageQuery.data.items) : null
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
-  const ready = settingsReady && feesQuery.isSuccess
+  const ready = settingsReady && feesQuery.isSuccess && (!year || !usageQuery.isLoading)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const short = (n: number) => (ready ? formatCompact(n) : '—')
 
   const yearFees = useMemo(() => {
     const all = Array.isArray(feesQuery.data) ? feesQuery.data : []
     return year ? all.filter((f) => f.academicYearId === year.yearId || (!f.academicYearId && f.academicYear === year.name)) : all
   }, [feesQuery.data, year])
-  const entries = useMemo(() => catalogEntries(yearFees), [yearFees])
+  const entries = useMemo(() => catalogEntries(yearFees, usage), [yearFees, usageQuery.data]) // eslint-disable-line react-hooks/exhaustive-deps -- usage follows usageQuery.data
   const view = useMemo(() => buildFeesView({ entries, grades: gradeCodes, search }), [entries, gradeCodes, search])
   const selected = search.sel ? view.all.find((e) => e.fee.id === search.sel) : undefined
   const assigning = search.assign ? view.all.find((e) => e.fee.id === search.assign && e.fee.assignmentMode === 'opt_in')?.fee : undefined
@@ -137,6 +144,7 @@ export default function FeeStructuresPage() {
         search={search}
         head={head}
         money={money}
+        short={short}
         gradeLabel={gradeLabel}
         loading={!ready}
         onGrade={(grade) => set({ grade: search.grade === grade ? undefined : grade, sel: undefined })}
@@ -202,6 +210,7 @@ export default function FeeStructuresPage() {
             calendar={calendar}
             lang={lang}
             money={money}
+            short={short}
             gradeLabel={gradeLabel}
             selectedId={search.sel}
             compact={!!selected}
@@ -244,6 +253,7 @@ export default function FeeStructuresPage() {
           row={action.row}
           action={action.action}
           schoolId={schoolId}
+          money={money}
           onClose={() => setAction(null)}
           onDone={() => {
             setAction(null)

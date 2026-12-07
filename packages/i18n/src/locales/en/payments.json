@@ -2085,7 +2085,9 @@
       "keep": "Keep them",
       "cancelled_one": "{{count}} invoice cancelled",
       "cancelled_other": "{{count}} invoices cancelled",
-      "cancelFailed": "{{invoice}} could not be cancelled: {{reason}}"
+      "cancelFailed": "{{invoice}} could not be cancelled: {{reason}}",
+      "draftsMany_one": "{{count}} student already has a {{label}} draft, so no new bill is made for them.",
+      "draftsMany_other": "{{count}} students already have a {{label}} draft, so no new bill is made for them."
     },
     "period": {
       "title": "For",
@@ -3228,10 +3230,6 @@
       "bar": "{{grade}}: {{amount}} a year",
       "barNoTuition": "{{grade}}: {{amount}} a year, no tuition fee"
     },
-    "inUse": {
-      "label": "Fees in use",
-      "caption": "{{changed}} changed price · {{enrolment}} added on enrolment"
-    },
     "flags": {
       "label": "Tidy up",
       "caption": "Pick one to see those fees",
@@ -3243,7 +3241,8 @@
       "short": {
         "copies": "copies",
         "no_tuition": "tuition by grade",
-        "test": "test fees"
+        "test": "test fees",
+        "never_billed": "never billed"
       },
       "noTuitionMore": "grades with no tuition fee ({{grades}} and {{count}} more)"
     },
@@ -3269,7 +3268,8 @@
       "in_use": "In use",
       "on_enrolment": "Added on enrolment",
       "retired": "Retired",
-      "all": "All"
+      "all": "All",
+      "never_billed": "Never billed"
     },
     "showing": {
       "search": "Search results, every fee of the year",
@@ -3282,10 +3282,17 @@
       "grades": "Grades",
       "since": "Since",
       "allGrades": "All grades",
-      "groupCount_one": "· 1 fee",
-      "groupCount_other": "· {{count}} fees",
       "version": "v{{version}} · was {{was}}",
-      "chosenStudents": "assigned students only"
+      "chosenStudents": "assigned students only",
+      "billed": "Billed this year",
+      "groupSum_one": "· 1 fee · billed {{billed}}",
+      "groupSum_other": "· {{count}} fees · billed {{billed}}",
+      "billedBar": "Billed {{billed}}, paid {{paid}}",
+      "billedLine_one": "{{billed}} · 1 child · {{pct}}% paid",
+      "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
+      "draftsOnly_one": "1 draft, not sent",
+      "draftsOnly_other": "{{count}} drafts, not sent",
+      "neverBilled": "Never billed"
     },
     "per": {
       "monthly": "a month",
@@ -3325,7 +3332,7 @@
       "restore": "Bring back",
       "copies_one": "Retire 1 extra copy",
       "copies_other": "Retire {{count}} extra copies",
-      "noteTest": "Looks like a test record. Retire it so it never reaches a family.",
+      "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
       "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
       "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
       "noteQuarterly": "Quarterly bills 4 times a year.",
@@ -3334,7 +3341,19 @@
       "price": "Change price",
       "replaced": "replaced from {{date}}",
       "assign": "Manage students",
-      "assignedOnly": "Assigned students only"
+      "assignedOnly": "Assigned students only",
+      "thisYear": "This year",
+      "billedTo_one": "Billed to 1 child",
+      "billedTo_other": "Billed to {{count}} children",
+      "paid": "Paid",
+      "estimate": "estimate",
+      "drafts_one": "1 draft not sent",
+      "drafts_other": "{{count}} drafts not sent",
+      "agreements": "On agreements instead",
+      "agreementsCount_one": "1 agreement",
+      "agreementsCount_other": "{{count}} agreements",
+      "none": "none",
+      "delete": "Delete"
     },
     "dialog": {
       "cancel": "Cancel",
@@ -3360,7 +3379,11 @@
       "restoreConfirm": "Bring back",
       "restoreDone": "{{name}} is back",
       "copies_one": "This acts on the fee's one copy.",
-      "copies_other": "This acts on all {{count}} copies of the fee."
+      "copies_other": "This acts on all {{count}} copies of the fee.",
+      "retireSub_one": "No new bills will use it. The {{count}} invoice it made ({{billed}}) stays as it is.",
+      "retireSub_other": "No new bills will use it. The {{count}} invoices it made ({{billed}}) stay as they are.",
+      "drafts_one": "1 draft still carries this fee. It is not changed.",
+      "drafts_other": "{{count}} drafts still carry this fee. They are not changed."
     },
     "empty": {
       "loading": "Loading fees…",
@@ -3392,6 +3415,12 @@
       "printTitle": "Fee schedule {{year}}",
       "printSub": "Printed {{date}} · amounts {{per}}",
       "popup": "Allow pop-ups for this site to print the fee schedule."
+    },
+    "billed": {
+      "label": "Billed from these fees",
+      "unit": "this year · {{pct}}% paid",
+      "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
+      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees"
     }
   },
   "feeForm": {
