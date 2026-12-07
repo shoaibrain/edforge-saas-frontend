@@ -16,6 +16,7 @@
  * asks.
  */
 import type { LucideIcon } from 'lucide-react'
+import { isSchoolsHub } from '../components/schools/hub'
 import {
   LEVEL_1,
   MODULE_PLACES,
@@ -143,6 +144,9 @@ export function deriveDock(
 
   const defs = LEVEL_1[persona].filter(allowed)
   const activeId = activeOf(path, defs)
-  const badgeOf = (d: PlaceDef) => (d.lead ? moduleLead(d.lead, counts, env.allowed)?.count ?? 0 : d.count ? counts[d.count] ?? 0 : 0)
+  // The Schools hub spans every school, and a module badge counts one school's work: none there (P-6, S12-05).
+  const badgeOf = isSchoolsHub(path)
+    ? () => 0
+    : (d: PlaceDef) => (d.lead ? moduleLead(d.lead, counts, env.allowed)?.count ?? 0 : d.count ? counts[d.count] ?? 0 : 0)
   return { level: 'root', places: toPlaces(defs, activeId, badgeOf), activeId }
 }

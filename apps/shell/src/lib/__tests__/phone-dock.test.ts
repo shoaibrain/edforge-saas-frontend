@@ -224,6 +224,13 @@ describe('deriveDock badges', () => {
   it('a teacher sees their own classes not marked on Classes', () => {
     expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0 })
   })
+
+  it('the Schools hub spans every school, so no module carries a badge there (P-6, S12-05)', () => {
+    expect(badges(dock('/schools', 'admin', {}, counts))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    expect(badges(dock('/schools/', 'admin', {}, counts))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    // leaving the hub brings them back
+    expect(badges(dock('/home', 'admin', {}, counts))).toEqual({ home: 0, academics: 4, people: 6, finance: 9 })
+  })
 })
 
 describe('deriveDock badges: one figure per module on both levels (§4.5, #777 QA P-1, P-2)', () => {
