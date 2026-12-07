@@ -9,7 +9,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 
-const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null }))
+const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number> }))
 
 vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, search: {}, searchStr: '' } }),
@@ -19,6 +19,8 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
+// The badges' counts, as the cache would hold them (S7-09).
+vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups: unknown) => groups }))
@@ -28,8 +30,8 @@ import { Sidebar } from '../Sidebar'
 const ADMIN = { globalRole: 'TenantAdmin', assignments: {} }
 const at = (role: string) => ({ globalRole: 'StandardUser', assignments: { 'school-1': role } })
 
-function sidebar(path: string, user: Record<string, unknown>) {
-  Object.assign(state, { path, user })
+function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}) {
+  Object.assign(state, { path, user, counts })
   render(<Sidebar />)
   return screen.getByRole('navigation', { name: 'Sidebar navigation' })
 }
@@ -96,4 +98,39 @@ it('a student keeps the portal sidebar under Home', () => {
   const nav = sidebar('/home', at('Student'))
   expect(names(nav)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
   expect(lit(nav)).toEqual(['Home'])
+})
+
+describe('Needs you badges (S7-09)', () => {
+  const badges = (nav: HTMLElement) =>
+    Array.from(nav.querySelectorAll('[data-sidebar-badge]')).map((b) => [b.closest('a')!.getAttribute('data-sidebar-item'), b.textContent])
+
+  it("Level 1: a module place carries the module's lead count, named in the link", () => {
+    const nav = sidebar('/home', ADMIN, { classesNotMarked: 6, examsToPublish: 2, staffCantSignIn: 0, accountsOverdue30: 3 })
+    expect(badges(nav)).toEqual([['academics', '6'], ['finance', '3']])
+    expect(within(nav).getByRole('link', { name: 'Academics, 6 need you' })).toBeInTheDocument()
+  })
+
+  it('an unknown count draws no badge, never a 0', () => {
+    expect(badges(sidebar('/home', ADMIN, {}))).toEqual([])
+  })
+
+  it('Level 2: each Needs you item on its place (P-4: Classrooms 6, Exams 2)', () => {
+    expect(badges(sidebar('/academics/students', ADMIN, { classesNotMarked: 6, examsToPublish: 2 }))).toEqual([['classrooms', '6'], ['exams', '2']])
+  })
+
+  it('no badge on the lit place', () => {
+    expect(badges(sidebar('/academics/classrooms', ADMIN, { classesNotMarked: 6, examsToPublish: 2 }))).toEqual([['exams', '2']])
+  })
+
+  it("a teacher's Classes carries the teacher's own classes not marked", () => {
+    expect(badges(sidebar('/home', at('Teacher'), { classesNotMarked: 1 }))).toEqual([['classes', '1']])
+  })
+
+  it("an accountant's Student accounts carries the accounts overdue, 99+ past 99", () => {
+    expect(badges(sidebar('/home', at('Accountant'), { accountsOverdue30: 120 }))).toEqual([['accounts', '99+']])
+  })
+
+  it('the Schools hub draws none', () => {
+    expect(badges(sidebar('/schools', ADMIN, { classesNotMarked: 6 }))).toEqual([])
+  })
 })

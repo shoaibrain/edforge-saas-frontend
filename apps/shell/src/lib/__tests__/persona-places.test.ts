@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { getModuleConfig } from '../../config/sidebar-modules'
-import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideNavGroups } from '../persona-places'
+import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
 import type { PhonePersona } from '../phone-persona'
 
 const PERSONAS: PhonePersona[] = ['admin', 'principal', 'teacher', 'accountant']
@@ -132,5 +132,32 @@ describe('placeOwning and moduleOfPath', () => {
     expect(moduleOfPath('/finance')).toBe('finance')
     expect(moduleOfPath('/financed')).toBeNull()
     expect(moduleOfPath('/calendar')).toBeNull()
+  })
+})
+
+describe('wideBadges (S7-09)', () => {
+  const places = (persona: PhonePersona) => ({ kind: 'places' as const, moduleId: 'home', persona })
+  const inModule = (moduleId: string) => ({ kind: 'module' as const, moduleId, persona: 'admin' as const })
+
+  it("Level 1: each module place carries its lead; an unknown lead draws none, never the next item's", () => {
+    expect([...wideBadges(places('admin'), { classesNotMarked: 0, examsToPublish: 2, staffCantSignIn: 4 })]).toEqual([['academics', 2], ['people', 4]])
+    expect([...wideBadges(places('admin'), { examsToPublish: 2 })]).toEqual([])
+  })
+
+  it('Level 1: a counted place carries its own count; a zero draws none', () => {
+    expect([...wideBadges(places('teacher'), { classesNotMarked: 3 })]).toEqual([['classes', 3]])
+    expect([...wideBadges(places('accountant'), { accountsOverdue30: 0 })]).toEqual([])
+  })
+
+  it('Level 2: every Needs you item on its sidebar item, unless the person may not open it', () => {
+    const counts = { classesNotMarked: 6, examsToPublish: 2, accountsOverdue30: 1, invoicesToIssue: 5 }
+    expect([...wideBadges(inModule('academics'), counts)]).toEqual([['classrooms', 6], ['exams', 2]])
+    expect([...wideBadges(inModule('finance'), counts)]).toEqual([['student-accounts', 1], ['invoices', 5]])
+    expect([...wideBadges(inModule('academics'), counts, new Set(['academics:classes']))]).toEqual([['classrooms', 6]])
+  })
+
+  it('Settings, Calendar and the portals draw none', () => {
+    expect(wideBadges(inModule('settings'), { classesNotMarked: 6 }).size).toBe(0)
+    expect(wideBadges({ kind: 'places', moduleId: 'home-student', persona: null }, { classesNotMarked: 6 }).size).toBe(0)
   })
 })

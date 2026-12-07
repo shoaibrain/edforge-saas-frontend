@@ -828,20 +828,23 @@ export const staffSummaryKey = (schoolId: string) => ['staff', 'summary', school
  * Staff on the school's list who can't sign in: no login, invited, or login
  * off (`GET /staff/summary`). One small read with the first wave, for the
  * school's leaders only, since the server refuses anyone else
- * (STAFF_SUMMARY_RESTRICTED, never retried).
+ * (STAFF_SUMMARY_RESTRICTED, never retried). With `fetch` false it only
+ * reads what that read left in the cache (the rail and the sidebar, S7-09).
  */
-export function useStaffCantSignIn(schoolId: string | null, enabled: boolean): number | undefined {
+export function useStaffCantSignIn(schoolId: string | null, enabled: boolean, fetch = true): number | undefined {
   const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
-  return useQuery({
+  const allowed = enabled && lead && !!schoolId
+  const data = useQuery({
     queryKey: staffSummaryKey(schoolId!),
     queryFn: () => getStaffSummary(schoolId!),
-    enabled: enabled && lead && !!schoolId,
+    enabled: fetch && allowed,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
     retryDelay,
     select: staffCantSignInFromSummary,
   }).data
+  return allowed ? data : undefined
 }
 
 /**

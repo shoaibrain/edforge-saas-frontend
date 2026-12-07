@@ -231,3 +231,40 @@ export function placeOwning<T extends { id: string; href?: string }>(pathname: s
   }
   return best
 }
+
+// ============================================================================
+// BADGES ON THE RAIL AND THE SIDEBAR (S7-09)
+// ============================================================================
+
+/**
+ * The Needs you badges of the rail and the sidebar, by nav item id. Level 1:
+ * a module place carries the module's lead count (§4.5), a counted place its
+ * own (the teacher's Classrooms, the accountant's Accounts). Level 2: each
+ * Needs you item on the sidebar item it is (P-4: Classrooms 6, Exams 2). An
+ * unknown or zero count draws no badge; Settings, Calendar and the portals
+ * draw none.
+ */
+export function wideBadges(
+  view: { kind: 'places' | 'module'; moduleId: string; persona: PhonePersona | null },
+  counts: DockCounts,
+  allowed?: AllowedPlaces,
+): Map<string, number> {
+  const badges = new Map<string, number>()
+  const { persona } = view
+  if (!persona) return badges
+  if (view.kind === 'places') {
+    for (const def of LEVEL_1[persona]) {
+      const count = def.lead ? moduleLead(def.lead, counts, allowed)?.count : def.count ? counts[def.count] : undefined
+      if (count) badges.set(def.id, count)
+    }
+    return badges
+  }
+  const module = MODULES.find((m) => m === view.moduleId)
+  if (!module || !hasModuleLevel(persona)) return badges
+  for (const [key, placeId] of MODULE_NEEDS[module]) {
+    const count = counts[key]
+    const sidebarId = MODULE_PLACES[module].find((p) => p.id === placeId)?.sidebarId
+    if (count && sidebarId && (!allowed || allowed.has(placeId))) badges.set(sidebarId, count)
+  }
+  return badges
+}

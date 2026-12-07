@@ -23,6 +23,7 @@ import { ArrowLeft, ChevronLeft, Home, type LucideIcon } from 'lucide-react'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { SIDEBAR_NAV_ICON_SIZE } from '../../config/ui-constants'
 import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
+import { useBadgeWords, useNavBadges } from '../../hooks/useNavBadges'
 import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
@@ -94,8 +95,9 @@ function NavIcon({ icon, sigName }: { icon: LucideIcon; sigName?: IconName }) {
   )
 }
 
-function NavItemLink({ item, isActive, index }: { item: NavItem; isActive: boolean; index: number }) {
+function NavItemLink({ item, isActive, index, badge }: { item: NavItem; isActive: boolean; index: number; badge?: number }) {
   const labelOf = useNavItemLabel()
+  const words = useBadgeWords()
   const [isHovered, setIsHovered] = useState(false)
   const isDanger = item.variant === 'danger'
   const label = labelOf(item)
@@ -108,7 +110,7 @@ function NavItemLink({ item, isActive, index }: { item: NavItem; isActive: boole
     >
       <Link
         to={item.href || '#'}
-        aria-label={label}
+        aria-label={badge ? words.label(label, badge) : label}
         aria-current={isActive ? 'page' : undefined}
         // The sidebar picks its lit item itself (useShellNav); exact keeps the router from marking a parent too.
         activeOptions={{ exact: true }}
@@ -152,6 +154,15 @@ function NavItemLink({ item, isActive, index }: { item: NavItem; isActive: boole
           >
             {label}
           </span>
+          {badge ? (
+            <span
+              aria-hidden="true"
+              data-sidebar-badge=""
+              className="relative z-10 ms-auto h-5 min-w-5 flex-none rounded-full bg-[rgb(var(--badge-bg))] px-1.5 text-center text-2xs font-bold leading-5 tabular-nums text-[rgb(var(--text-on-accent))]"
+            >
+              {words.figure(badge)}
+            </span>
+          ) : null}
         </div>
       </Link>
     </motion.div>
@@ -162,7 +173,7 @@ function NavItemLink({ item, isActive, index }: { item: NavItem; isActive: boole
 // NAV GROUP
 // ============================================================================
 
-function NavGroup({ group, activeItemId, startIndex, first }: { group: NavItemGroup; activeItemId: string | null; startIndex: number; first: boolean }) {
+function NavGroup({ group, activeItemId, startIndex, first, badges }: { group: NavItemGroup; activeItemId: string | null; startIndex: number; first: boolean; badges: ReadonlyMap<string, number> }) {
   const { t: tNav } = useTranslation('nav')
   const heading = group.label ? tNav(`group.${group.id}`, { defaultValue: group.label }) : null
 
@@ -171,7 +182,7 @@ function NavGroup({ group, activeItemId, startIndex, first }: { group: NavItemGr
       {group.separated && !first && <div aria-hidden="true" className="mx-3 my-2 border-b border-[var(--shell-divider)]" />}
       {heading && <p className="px-5 pb-1.5 pt-4 text-3xs font-medium text-[var(--shell-sec-lbl)]">{heading}</p>}
       {group.items.map((item, idx) => (
-        <NavItemLink key={item.id} item={item} isActive={activeItemId === item.id} index={startIndex + idx} />
+        <NavItemLink key={item.id} item={item} isActive={activeItemId === item.id} index={startIndex + idx} badge={badges.get(item.id)} />
       ))}
     </div>
   )
@@ -226,6 +237,7 @@ function PortalHome({ back, active }: { back: boolean; active: boolean }) {
 export function Sidebar() {
   const { t } = useTranslation('nav')
   const nav = useShellNav()
+  const badges = useNavBadges(nav)
   const portal = nav.persona === null
   let itemIndex = 0
 
@@ -256,7 +268,7 @@ export function Sidebar() {
           {nav.groups.map((group, index) => {
             const start = itemIndex
             itemIndex += group.items.length
-            return <NavGroup key={group.id} group={group} activeItemId={nav.activeId} startIndex={start} first={index === 0} />
+            return <NavGroup key={group.id} group={group} activeItemId={nav.activeId} startIndex={start} first={index === 0} badges={badges} />
           })}
         </motion.div>
       </nav>

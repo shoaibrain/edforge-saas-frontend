@@ -16,6 +16,7 @@ import { Tooltip } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NavItem } from '../../config/sidebar-modules'
 import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
+import { useBadgeWords, useNavBadges } from '../../hooks/useNavBadges'
 import { cn } from '../../lib/utils'
 
 const TARGET = cn(
@@ -23,15 +24,16 @@ const TARGET = cn(
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]',
 )
 
-function RailItem({ item, active }: { item: NavItem; active: boolean }) {
+function RailItem({ item, active, badge }: { item: NavItem; active: boolean; badge?: number }) {
   const labelOf = useNavItemLabel()
+  const words = useBadgeWords()
   const label = labelOf(item)
   const Icon = item.icon
   return (
     <Tooltip content={label} side="right" sideOffset={10} className="block">
       <Link
         to={item.href ?? '#'}
-        aria-label={label}
+        aria-label={badge ? words.label(label, badge) : label}
         aria-current={active ? 'page' : undefined}
         // The rail picks its lit item itself (useShellNav); exact keeps the router from marking a parent too.
         activeOptions={{ exact: true }}
@@ -43,7 +45,18 @@ function RailItem({ item, active }: { item: NavItem; active: boolean }) {
             : 'text-[var(--shell-text-2)] hover:bg-[var(--shell-ni-hover)]',
         )}
       >
-        <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={active ? 2.2 : 1.75} />
+        <span className="relative flex">
+          <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={active ? 2.2 : 1.75} />
+          {badge ? (
+            <span
+              aria-hidden="true"
+              data-rail-badge=""
+              className="absolute -right-2.5 -top-1.75 h-4.5 min-w-4.5 rounded-full px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums text-[rgb(var(--text-on-accent))] bg-[rgb(var(--badge-bg))] ring-2 ring-[var(--shell-page-bg)]"
+            >
+              {words.figure(badge)}
+            </span>
+          ) : null}
+        </span>
       </Link>
     </Tooltip>
   )
@@ -54,6 +67,7 @@ const Rule = () => <li aria-hidden="true" className="my-1.5 h-px w-8 bg-[var(--s
 export function IconRail() {
   const { t } = useTranslation('nav')
   const nav = useShellNav()
+  const badges = useNavBadges(nav)
 
   return (
     <aside
@@ -83,7 +97,7 @@ export function IconRail() {
               {index > 0 && (group.separated || group.label) && <Rule />}
               {group.items.map((item) => (
                 <li key={item.id}>
-                  <RailItem item={item} active={nav.activeId === item.id} />
+                  <RailItem item={item} active={nav.activeId === item.id} badge={badges.get(item.id)} />
                 </li>
               ))}
             </Fragment>

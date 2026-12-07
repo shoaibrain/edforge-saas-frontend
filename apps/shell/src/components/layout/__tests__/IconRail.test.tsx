@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setTablet } from '../../../../../../test-utils/phone'
 
-const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, hidden: [] as string[] }))
+const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, hidden: [] as string[], counts: {} as Record<string, number> }))
 
 vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, search: {}, searchStr: '' } }),
@@ -20,6 +20,8 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
+// The badges' counts, as the cache would hold them (S7-09).
+vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1', isSchoolTransitioning: false }),
@@ -45,8 +47,8 @@ const TEACHER = { userId: 'u-2', name: 'Tara Teacher', globalRole: 'StandardUser
 const ACCOUNTANT = { userId: 'u-3', name: 'Anu Accountant', globalRole: 'StandardUser', assignments: { 'school-1': 'Accountant' } }
 const PRINCIPAL = { userId: 'u-4', name: 'Prem Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
 
-function shell(path: string, user: Record<string, unknown>) {
-  Object.assign(state, { path, user, hidden: [] })
+function shell(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}) {
+  Object.assign(state, { path, user, hidden: [], counts })
   return render(
     <AppShell>
       <p>page</p>
@@ -110,6 +112,14 @@ describe.each([820, 1023])('tablet shell at %i px', (width) => {
       'Rooms',
     ])
     expect(within(rail()).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it("a badge is the module's lead count at the icon's corner, named in the link; unknown draws none (S7-09)", () => {
+    setTablet({ width })
+    shell('/home', ADMIN, { classesNotMarked: 6, examsToPublish: 2 })
+    const badged = Array.from(rail().querySelectorAll('[data-rail-badge]')).map((b) => [b.closest('a')!.getAttribute('data-rail-item'), b.textContent])
+    expect(badged).toEqual([['academics', '6']])
+    expect(within(rail()).getByRole('link', { name: 'Academics, 6 need you' })).toBeInTheDocument()
   })
 })
 

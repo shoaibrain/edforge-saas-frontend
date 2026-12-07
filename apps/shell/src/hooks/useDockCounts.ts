@@ -16,12 +16,13 @@ import { useAccountsOverdue30Count, useClassesNotMarkedCount, useDraftInvoiceCou
 import type { DockCounts } from '../lib/persona-places'
 import type { PhonePersona } from '../lib/phone-persona'
 
-export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet<string>): DockCounts {
+/** `cacheOnly`: the rail and the sidebar read what the first wave left, and never add a request (S7-09). */
+export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet<string>, { cacheOnly = false }: { cacheOnly?: boolean } = {}): DockCounts {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const lead = persona === 'admin' || persona === 'principal'
   const mode = useAttendanceMode()
   const classesNotMarked = useClassesNotMarkedCount(schoolId, lead ? 'school' : persona === 'teacher' ? 'mine' : null, mode)
-  const staffCantSignIn = useStaffCantSignIn(schoolId, lead && (allowed.has('people') || allowed.has('people:staff')))
+  const staffCantSignIn = useStaffCantSignIn(schoolId, lead && (allowed.has('people') || allowed.has('people:staff')), !cacheOnly)
   const invoicesToIssue = useDraftInvoiceCount(schoolId, lead && allowed.has('finance:invoices'))
   const examsToPublish = useExamsToPublishCount(schoolId, lead && allowed.has('academics:exams'))
   // The accountant's Accounts place, and a leader's Finance lead.
