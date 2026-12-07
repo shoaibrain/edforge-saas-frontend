@@ -64,7 +64,7 @@ export function RepeatedFeeNotice({ schoolId, repeat, verdicts, who, canCancel, 
           {k('cancelExtra', { count: cancellable.length })}
         </Button>
       )}
-      <Modal open={open} onClose={() => !cancel.isPending && setOpen(false)} title={k('cancelTitle', { count: cancellable.length, fee: repeat.name })} description={k('cancelBody', { invoice: repeat.keep.invoiceNumber })}>
+      <Modal presentation="auto" open={open} onClose={() => !cancel.isPending && setOpen(false)} title={k('cancelTitle', { count: cancellable.length, fee: repeat.name })} description={k('cancelBody', { invoice: repeat.keep.invoiceNumber })}>
         <ul className="mb-3 list-inside list-disc text-sm text-[rgb(var(--text-secondary))]">
           {cancellable.map((i) => (
             <li key={i.id}>{i.invoiceNumber}</li>

@@ -104,7 +104,7 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
           onClose={() => setCancelTarget(null)}
         />
       )}
-      <Modal
+      <Modal presentation="auto"
         open={!!bulkIssueIds}
         onClose={() => !bulkIssueMutation.isPending && setBulkIssueIds(null)}
         title={t('invoices.bulkIssueTitle', { count: bulkIssueIds?.length ?? 0 })}

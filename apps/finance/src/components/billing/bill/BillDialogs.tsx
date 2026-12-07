@@ -14,7 +14,7 @@ export function DiscountDialog({ fee, max, initial, onSave, onClose }: { fee: st
   const n = Number(amount)
   const bad = amount !== '' && (!Number.isFinite(n) || n < 0 || n > max)
   return (
-    <Modal open onClose={onClose} title={k('title', { fee })}>
+    <Modal presentation="auto" open onClose={onClose} title={k('title', { fee })}>
       <div className="flex flex-col gap-3">
         <label className={LABEL}>
           {k('amount')}
@@ -46,7 +46,7 @@ export function OneOffDialog({ onAdd, onClose }: { onAdd: (line: CustomLine) => 
   const [feeType, setFeeType] = useState<AdHocFeeType>('miscellaneous')
   const ok = name.trim().length > 0 && Number(amount) > 0
   return (
-    <Modal open onClose={onClose} title={k('title')} description={k('body')}>
+    <Modal presentation="auto" open onClose={onClose} title={k('title')} description={k('body')}>
       <div className="flex flex-col gap-3">
         <label className={LABEL}>
           {k('name')}

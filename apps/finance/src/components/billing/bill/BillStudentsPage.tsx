@@ -285,7 +285,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
       )}
       {discountRow && <DiscountDialog fee={discountRow.name} max={discountRow.amount} initial={p.choices.discounts[discountRow.key]} onSave={(v) => p.setDiscounts((d) => ({ ...d, [discountRow.key]: v }))} onClose={() => setDiscountFor(null)} />}
       {oneOffOpen && <OneOffDialog onAdd={(line) => p.setOneOffs((all) => [...all, line])} onClose={() => setOneOffOpen(false)} />}
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={k('confirm.title', { count: studentsBilled * Math.max(1, p.labels.length) })} description={k('confirm.body', { labels: p.labels.join(', ') })}>
+      <Modal presentation="auto" open={confirm} onClose={() => setConfirm(false)} title={k('confirm.title', { count: studentsBilled * Math.max(1, p.labels.length) })} description={k('confirm.body', { labels: p.labels.join(', ') })}>
         <ul className="text-sm text-[rgb(var(--text-primary))]">
           {p.manySide.grades.map((g) => (
             <li key={g.grade} className="flex justify-between border-t border-[rgb(var(--border-primary)/0.35)] py-1.5">

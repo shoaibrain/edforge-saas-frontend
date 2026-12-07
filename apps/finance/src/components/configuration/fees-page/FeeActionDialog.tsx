@@ -4,10 +4,10 @@
  * billed can be deleted (a billed fee is retired); a replaced price version
  * can't come back, so Bring back is only offered on a retired fee.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
-import { Button, Field, Textarea, useFocusTrap } from '@edforge/ui'
+import { Button, Field, Modal, ModalFooter, Textarea } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useDeleteFeeStructure, useUpdateFeeStructure } from '@edforge/finance-services'
 import type { CatalogEntry } from '../../../lib/finance'
@@ -26,14 +26,7 @@ export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone 
   const remove = useDeleteFeeStructure(schoolId)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const box = useRef<HTMLDivElement>(null)
-  useFocusTrap(box, true)
   const pending = update.isPending || remove.isPending
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !pending) onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [pending, onClose])
   // Copies of one fee are one row: retire and delete act on every copy; "copies" retires all but the one new bills use.
   const keep = row.fee.versionParentId ?? row.fee.id
   const targets =
@@ -57,12 +50,19 @@ export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone 
     }
   }
 
+  // The shared Modal (S13-11): a sheet on a phone, the centred dialog from 768 px; it traps focus and closes on Escape.
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-24">
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="fee-action-title" className="w-full max-w-md space-y-4 rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl">
+    <Modal
+      open
+      presentation="auto"
+      onClose={() => !pending && onClose()}
+      closeDisabled={pending}
+      title={k(`${action}Title`, { name: row.fee.name })}
+      size="md"
+    >
+      <div className="space-y-4">
         <div>
-          <h3 id="fee-action-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">{k(`${action}Title`, { name: row.fee.name })}</h3>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
+          <p className="text-sm text-[rgb(var(--text-secondary))]">
             {action === 'retire' ? (row.usage && row.usage.invoices > 0 ? k('retireSub', { billed: money(row.usage.billed), count: row.usage.invoices }) : k('retireSub')) : action === 'copies' ? k('copiesSub', { count: targets.length }) : k(`${action}Sub`)}
           </p>
           {action !== 'copies' && new Set(targets.map((m) => m.versionParentId ?? m.id)).size > 1 && <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('copies', { count: new Set(targets.map((m) => m.versionParentId ?? m.id)).size })}</p>}
@@ -74,14 +74,14 @@ export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone 
           </Field>
         )}
         {error && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={pending}>{k('cancel')}</Button>
-          <Button variant={action === 'delete' ? 'danger' : 'primary'} onClick={() => void run()} disabled={pending}>
-            {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
-            {k(`${action}Confirm`)}
-          </Button>
-        </div>
       </div>
-    </div>
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={pending}>{k('cancel')}</Button>
+        <Button variant={action === 'delete' ? 'danger' : 'primary'} onClick={() => void run()} disabled={pending}>
+          {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+          {k(`${action}Confirm`)}
+        </Button>
+      </ModalFooter>
+    </Modal>
   )
 }

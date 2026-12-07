@@ -116,7 +116,7 @@ export function CancelOldDraftsDialog({ schoolId, yearName, yearLabel, onClose }
       : []
 
   return (
-    <Modal open onClose={close} title={k('dialog.title')} description={k('dialog.description', { year: yearLabel })} size="lg">
+    <Modal presentation="auto" open onClose={close} title={k('dialog.title')} description={k('dialog.description', { year: yearLabel })} size="lg">
       {step === 'choose' && (
         <>
           <div className="flex flex-col gap-4">
