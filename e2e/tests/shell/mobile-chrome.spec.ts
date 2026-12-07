@@ -106,6 +106,15 @@ test.describe('Phone chrome — organization admin', () => {
   })
 })
 
+test.describe('Phone chrome — principal', () => {
+  test.use({ role: 'Principal' })
+
+  test('a principal gets Today, Academics and People, and no Finance place (P-4) @phone', async ({ page }) => {
+    await page.goto('/home')
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Academics/, /People/])
+  })
+})
+
 test.describe('Phone chrome — teacher', () => {
   test.use({ role: 'Teacher' })
 

@@ -7,10 +7,9 @@
  * keep their portal tabs (out of scope for this programme). Desktop and tablet
  * keep the full sidebar.
  */
-import type { LucideIcon } from 'lucide-react'
-import { CircleDollarSign, GraduationCap, Home, Presentation, ReceiptText, UsersRound, Wallet } from 'lucide-react'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
-import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
+import type { NavItemGroup } from '../config/sidebar-modules'
+import { LEVEL_1 } from './persona-places'
 
 export type PhonePersona = 'teacher' | 'principal' | 'admin' | 'accountant'
 
@@ -35,49 +34,25 @@ export function phonePersona(user: Pick<UserIdentity, 'globalRole' | 'assignment
   }
 }
 
-interface PersonaTab {
-  id: string
-  /** i18n key under `nav:phoneTabs`. */
-  labelKey: string
-  href: string
-  icon: LucideIcon
-  permission?: NavItem['permission']
-}
-
-const TODAY: PersonaTab = { id: 'home', labelKey: 'today', href: '/home', icon: Home }
-
-const SCHOOL_LEAD: PersonaTab[] = [
-  TODAY,
-  { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
-  { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: { action: 'view', resource: 'staff' } },
-  { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: { action: 'view', resource: 'billing' } },
-]
-
-const TABS: Record<PhonePersona, PersonaTab[]> = {
-  teacher: [
-    TODAY,
-    { id: 'classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'students' } },
-    { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: { action: 'view', resource: 'students' } },
-  ],
-  principal: SCHOOL_LEAD,
-  // The Schools hub opens from the account sheet's school row (#752 UI-24).
-  admin: SCHOOL_LEAD,
-  accountant: [
-    TODAY,
-    { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: ReceiptText, permission: { action: 'view', resource: 'billing' } },
-    { id: 'accounts', labelKey: 'accounts', href: '/finance/accounts', icon: CircleDollarSign, permission: { action: 'view', resource: 'billing' } },
-  ],
-}
+const TAB_GROUPS = new Map<PhonePersona, NavItemGroup>()
 
 /**
- * The persona's tabs as one nav group, so they pass the sidebar's own ABAC
- * filter (useSecureNavGroups). `label` is the `nav:phoneTabs` key.
+ * The persona's Level 1 places (lib/persona-places, the dock's and the
+ * sidebar's own) as one nav group, so they pass the sidebar's ABAC filter
+ * (useSecureNavGroups). `label` is the `nav:phoneTabs` key. One stable group
+ * per persona, since the filter memoizes on it. The Schools hub opens from
+ * the account sheet's school row (#752 UI-24), not a tab.
  */
 export function personaTabGroup(persona: PhonePersona): NavItemGroup {
-  return {
-    id: `phone-${persona}`,
-    items: TABS[persona].map((tab) => ({ id: tab.id, label: tab.labelKey, href: tab.href, icon: tab.icon, permission: tab.permission })),
+  let group = TAB_GROUPS.get(persona)
+  if (!group) {
+    group = {
+      id: `phone-${persona}`,
+      items: LEVEL_1[persona].map((place) => ({ id: place.id, label: place.labelKey, href: place.href, icon: place.icon, permission: place.permission })),
+    }
+    TAB_GROUPS.set(persona, group)
   }
+  return group
 }
 
 /**

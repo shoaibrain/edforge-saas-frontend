@@ -1,7 +1,9 @@
 /**
  * The phone dock's model (#756 spec §4.2): a pure function of the route, the
  * module and the persona. It never reads history, scroll position or usage,
- * so the same place always shows the same dock.
+ * so the same place always shows the same dock. The places themselves are
+ * the persona's (lib/persona-places), the same config the tablet rail and the
+ * desktop sidebar draw.
  *
  * Level 1 (`root`): the persona's places and the account circle.
  * Level 2 (`module`): inside Academics, Finance or People, for the admin and
@@ -14,42 +16,22 @@
  * asks.
  */
 import type { LucideIcon } from 'lucide-react'
-import { ClipboardCheck, CalendarX, Clock, Coins, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, UserCheck, UsersRound, Wallet } from 'lucide-react'
-import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
+import {
+  LEVEL_1,
+  MODULE_PLACES,
+  TODAY,
+  dockNavGroups,
+  hasModuleLevel,
+  moduleLead,
+  moduleOfPath,
+  placeOwning,
+  type DockCounts,
+  type DockModule,
+  type PlaceDef,
+} from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
 
-export type DockModule = 'academics' | 'finance' | 'people'
-
-/** The Needs you counts the shell already holds (§4.5, §11); absent means unknown. */
-export interface DockCounts {
-  /** Classrooms not marked today: the school's for a leader, the teacher's own for a teacher. */
-  classesNotMarked?: number
-  /** Exam results ready to publish. */
-  examsToPublish?: number
-  /** Staff on the school's list who can't sign in (no login, invited, login off). */
-  staffCantSignIn?: number
-  /** Student accounts with an invoice overdue more than 30 days (dashboard summary `overdueAccounts.over30`). */
-  accountsOverdue30?: number
-  /** Draft invoices not issued yet. */
-  invoicesToIssue?: number
-}
-
-type CountKey = keyof DockCounts
-
-interface PlaceDef {
-  id: string
-  /** i18n key under `nav:phoneTabs`. */
-  labelKey: string
-  href: string
-  icon: LucideIcon
-  permission?: NavItem['permission']
-  requiresActiveSchool?: boolean
-  requiresSchoolFeature?: NavItem['requiresSchoolFeature']
-  /** A place counted on its own (the teacher's Classes, the accountant's Accounts). */
-  count?: CountKey
-  /** A Level 1 module place: its badge is the module's lead count (§4.5). */
-  lead?: DockModule
-}
+export { dockNavGroups, type DockCounts, type DockModule }
 
 export interface DockPlace {
   id: string
@@ -77,86 +59,6 @@ export interface DockEnv {
   allowed?: ReadonlySet<string>
 }
 
-const STUDENTS_VIEW = { action: 'view', resource: 'students' } as const
-const BILLING_VIEW = { action: 'view', resource: 'billing' } as const
-const STAFF_VIEW = { action: 'view', resource: 'staff' } as const
-
-const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home }
-
-/** Level 1 of the admin and principal, and the module switcher's list. */
-const SCHOOL_LEAD: PlaceDef[] = [
-  TODAY,
-  { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: STUDENTS_VIEW, lead: 'academics' },
-  { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: STAFF_VIEW, lead: 'people' },
-  { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: BILLING_VIEW, lead: 'finance' },
-]
-
-const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
-  admin: SCHOOL_LEAD,
-  principal: SCHOOL_LEAD,
-  teacher: [
-    TODAY,
-    { id: 'classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: STUDENTS_VIEW, count: 'classesNotMarked' },
-    { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW },
-  ],
-  accountant: [
-    TODAY,
-    { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, permission: BILLING_VIEW },
-    { id: 'accounts', labelKey: 'accounts', href: '/finance/accounts', icon: Coins, permission: BILLING_VIEW, count: 'accountsOverdue30' },
-  ],
-}
-
-/** Each module's four places (D3: Curriculum is an Overview tile), gated like the sidebar's items. */
-const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
-  academics: [
-    { id: 'academics:overview', labelKey: 'overview', href: '/academics', icon: LayoutGrid, permission: STUDENTS_VIEW },
-    { id: 'academics:students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
-    { id: 'academics:classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
-    { id: 'academics:exams', labelKey: 'exams', href: '/academics/exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true },
-  ],
-  finance: [
-    { id: 'finance:overview', labelKey: 'overview', href: '/finance', icon: LayoutGrid, permission: BILLING_VIEW },
-    { id: 'finance:payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, permission: BILLING_VIEW, requiresActiveSchool: true },
-    { id: 'finance:invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, permission: BILLING_VIEW, requiresActiveSchool: true },
-    { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', icon: Coins, permission: BILLING_VIEW, requiresActiveSchool: true },
-  ],
-  people: [
-    { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, permission: STAFF_VIEW },
-    { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true },
-    { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true },
-    { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
-  ],
-}
-
-const MODULES = Object.keys(MODULE_PLACES) as DockModule[]
-
-/**
- * Each module's Needs you counts in their Needs you order, with the place each
- * belongs to on Level 2. The module's badge is its lead item (§4.5): the
- * first that needs someone. Level 1 shows it on the module, and Level 2 on
- * that place only, so the two levels always show the same figure. An item
- * the shell can't know yet stops the search: the lead is then unknown, and
- * the module shows no badge rather than the next item's.
- */
-const MODULE_NEEDS: Record<DockModule, ReadonlyArray<readonly [CountKey, string]>> = {
-  academics: [['classesNotMarked', 'academics:classes'], ['examsToPublish', 'academics:exams']],
-  // Accounts overdue more than 30 days: the dashboard summary's `overdueAccounts` (shoaibrain/edforge#1610);
-  // unknown from an older server, and Finance then shows none.
-  finance: [['accountsOverdue30', 'finance:accounts'], ['invoicesToIssue', 'finance:invoices']],
-  people: [['staffCantSignIn', 'people:staff']],
-}
-
-/** The module's lead Needs you count and the Level 2 place it belongs to; null when none is known to need anyone. */
-export function moduleLead(module: DockModule, counts: DockCounts, env: DockEnv = {}): { count: number; placeId: string } | null {
-  for (const [key, placeId] of MODULE_NEEDS[module]) {
-    if (env.allowed && !env.allowed.has(placeId)) continue
-    const count = counts[key]
-    if (count === undefined) return null
-    if (count > 0) return { count, placeId }
-  }
-  return null
-}
-
 /** The module switcher's crayon per place (spec §4.2, board D6). */
 export const SWITCHER_TONE = { home: 'teal', academics: 'violet', people: 'orange', finance: 'gold' } as const
 
@@ -167,10 +69,6 @@ function normalise(pathname: string): string {
 
 function owns(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`)
-}
-
-function moduleOf(path: string): DockModule | null {
-  return MODULES.find((m) => owns(path, `/${m}`)) ?? null
 }
 
 /**
@@ -206,9 +104,7 @@ function allowedBy(env: DockEnv) {
 
 /** The place whose route is the longest prefix of the path; null when none owns it. */
 function activeOf(path: string, defs: PlaceDef[]): string | null {
-  if (path === '/home' || path.startsWith('/home/')) return defs.some((d) => d.id === TODAY.id) ? TODAY.id : null
-  const best = defs.filter((d) => d.href !== TODAY.href && owns(path, d.href)).sort((a, b) => b.href.length - a.href.length)[0]
-  return best?.id ?? null
+  return placeOwning(path, defs)?.id ?? null
 }
 
 function toPlaces(defs: PlaceDef[], activeId: string | null, badgeOf: (def: PlaceDef) => number): DockPlace[] {
@@ -232,15 +128,14 @@ export function deriveDock(
   if (persona === 'accountant' && path === ACCOUNTANT_INVOICES) return { level: 'pushed', parent: TODAY.href }
 
   const allowed = allowedBy(env)
-  const lead = persona === 'admin' || persona === 'principal'
-  const module = lead ? moduleOf(path) : null
+  const module = hasModuleLevel(persona) ? moduleOfPath(path) : null
   if (module) {
     const defs = MODULE_PLACES[module].filter(allowed)
     if (defs.length > 0) {
       // Every route under the module belongs to one of its places; the rest are the Overview's (Curriculum, Calendar…).
       const activeId = activeOf(path, defs)
-      const switcher = SCHOOL_LEAD.filter(allowed)
-      const needs = moduleLead(module, counts, env)
+      const switcher = LEVEL_1[persona].filter(allowed)
+      const needs = moduleLead(module, counts, env.allowed)
       const badgeOf = (d: PlaceDef) => (needs && d.id === needs.placeId ? needs.count : 0)
       return { level: 'module', module, places: toPlaces(defs, activeId, badgeOf), activeId, switcher: toPlaces(switcher, null, () => 0) }
     }
@@ -248,36 +143,6 @@ export function deriveDock(
 
   const defs = LEVEL_1[persona].filter(allowed)
   const activeId = activeOf(path, defs)
-  const badgeOf = (d: PlaceDef) => (d.lead ? moduleLead(d.lead, counts, env)?.count ?? 0 : d.count ? counts[d.count] ?? 0 : 0)
+  const badgeOf = (d: PlaceDef) => (d.lead ? moduleLead(d.lead, counts, env.allowed)?.count ?? 0 : d.count ? counts[d.count] ?? 0 : 0)
   return { level: 'root', places: toPlaces(defs, activeId, badgeOf), activeId }
-}
-
-function toNavItem(def: PlaceDef): NavItem {
-  return {
-    id: def.id,
-    label: def.labelKey,
-    href: def.href,
-    icon: def.icon,
-    permission: def.permission,
-    requiresActiveSchool: def.requiresActiveSchool,
-    requiresSchoolFeature: def.requiresSchoolFeature,
-  }
-}
-
-const NAV_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
-
-/**
- * Every place the persona's dock can show, as nav groups for the sidebar's
- * own ABAC filter (`useSecureNavGroups`). One stable array per persona, since
- * the filter memoizes on it.
- */
-export function dockNavGroups(persona: PhonePersona): NavItemGroup[] {
-  let groups = NAV_GROUPS.get(persona)
-  if (!groups) {
-    const lead = persona === 'admin' || persona === 'principal'
-    const defs = lead ? [...SCHOOL_LEAD, ...MODULES.flatMap((m) => MODULE_PLACES[m])] : LEVEL_1[persona]
-    groups = [{ id: `dock-${persona}`, items: defs.map(toNavItem) }]
-    NAV_GROUPS.set(persona, groups)
-  }
-  return groups
 }

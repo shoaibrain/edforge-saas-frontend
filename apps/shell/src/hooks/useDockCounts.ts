@@ -4,7 +4,7 @@
  * publish and draft invoices are read from what Today already loaded, with no
  * request of their own; staff who can't sign in is one small read with the
  * first wave, for the school's leaders. Which of them a module shows is
- * `moduleLead`'s rule in phone-dock.ts. Accounts overdue more than 30 days
+ * `moduleLead`'s rule in lib/persona-places.ts. Accounts overdue more than 30 days
  * comes from the same cached dashboard summary as the draft invoices
  * (`overdueAccounts.over30`); from an older server that doesn't send it, it
  * stays unknown and Finance and Accounts carry no badge.
@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 import { useAppStore } from '../stores/app.store'
 import { useAttendanceMode } from './useAttendanceMode'
 import { useAccountsOverdue30Count, useClassesNotMarkedCount, useDraftInvoiceCount, useExamsToPublishCount, useStaffCantSignIn } from './useHomeData'
-import type { DockCounts } from '../lib/phone-dock'
+import type { DockCounts } from '../lib/persona-places'
 import type { PhonePersona } from '../lib/phone-persona'
 
 export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet<string>): DockCounts {

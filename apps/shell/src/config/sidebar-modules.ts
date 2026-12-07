@@ -71,6 +71,8 @@ export interface NavItemPermission {
 export interface NavItem {
   id: string
   label: string
+  /** The full `nav:` key of the name, when it is not `sidebar.<id>` (a persona place, lib/persona-places). */
+  labelKey?: string
   icon: LucideIcon
   href?: string
   onClick?: () => void
@@ -103,6 +105,8 @@ export interface NavItem {
 export interface NavItemGroup {
   id: string
   label?: string  // Group header like "ACCOUNT", "WORKSPACE"
+  /** Drawn below a rule (P-4: Calendar and Settings under the persona's places). */
+  separated?: boolean
   items: NavItem[]
 }
 
