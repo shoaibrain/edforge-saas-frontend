@@ -135,6 +135,10 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
     r.fulfill(json({ items: students, hasMore: false, lastEvaluatedKey: undefined, total: students.length })),
   )
   await page.route('**/api/academics/attendance/student-trends**', (r) => r.fulfill(json({ trends: {} })))
+  // The Students page's other reads on open: possible duplicates and the school's families
+  // (DuplicateCandidatesResponse / FamilyListResponse, both `items` lists), none seeded.
+  await page.route('**/api/academics/students/duplicate-candidates**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/schools/*/families?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
 
   // Sections (classrooms) — some consumers read `items`, the attendance
   // fixture reads `sections`; provide both to be shape-agnostic.
