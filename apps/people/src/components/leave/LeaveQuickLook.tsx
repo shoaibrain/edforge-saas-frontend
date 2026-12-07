@@ -14,7 +14,7 @@ import { useTenantContext } from '@edforge/forms'
 import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
+import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, staffCode, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { daysAgo } from '../staff-list/quick-action'
 import { useBackLabel } from '../people-ui/back'
@@ -83,7 +83,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
             {person && (
               <span className="text-xs text-[rgb(var(--text-secondary))]">
                 {job}
-                {person.staff.staffUniqueId && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{person.staff.staffUniqueId}</b></>}
+                {staffCode(person.staff) && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{staffCode(person.staff)}</b></>}
               </span>
             )}
             <span className="flex flex-wrap items-center gap-1.5">

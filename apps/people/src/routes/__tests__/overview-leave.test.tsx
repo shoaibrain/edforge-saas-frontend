@@ -259,6 +259,27 @@ describe('People › Leave on the list board (S8-08)', () => {
     expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
   })
 
+  it('the quick look shows a real staff ID, never the record UUID (HQ QA P2)', async () => {
+    const uuid = '0b6d3c1e-8f2a-4c55-9d1e-2a7b9c4e5f60'
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, params?: unknown) =>
+      url === '/staff'
+        ? { items: [person('anita', { staffId: uuid, staffUniqueId: uuid }), person('prakash', { staffUniqueId: 'ST-042' })], hasMore: false }
+        : url === `/schools/${SCHOOL}/leave`
+          ? { items: [leave('a', uuid, { staffName: 'anita Rai' }), leave('w', 'prakash', { status: 'pending' })], truncated: false }
+          : base(url, params),
+    )
+    route.search = { f: 'all', sel: 'a' }
+    const { unmount } = renderUi(<LeavePage />)
+    expect((await screen.findAllByText('anita Rai', { selector: 'b' })).length).toBeGreaterThan(0)
+    await waitFor(() => expect(document.body.textContent).toContain('anita'))
+    expect(document.body.textContent).not.toContain(uuid)
+    unmount()
+    route.search = { f: 'all', sel: 'w' }
+    renderUi(<LeavePage />)
+    expect(await screen.findByText('ST-042')).toBeInTheDocument()
+  })
+
   it('puts waiting requests first under All', async () => {
     route.search = { f: 'all' }
     renderUi(<LeavePage />)
