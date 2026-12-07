@@ -1,16 +1,16 @@
 /**
- * Everything about one student's mark on a phone: the rarer statuses the
- * P / A / L control leaves out (excused, remote, half day, left early), the
- * reason, and a note. Opened by tapping the student's name.
+ * The phone's ⋯ sheet (P-5 board 3, R4-1): the marks the P / A / L control
+ * leaves out, Excused (absent with permission, counted apart) and Remote
+ * (joined from home, counts as present), and a note. Opened from a row's ⋯
+ * or by tapping the student's name. Choosing a mark closes the sheet.
  */
 import { Button, GroupedList, ListRow, Sheet, Textarea } from '@edforge/ui'
 import { EXCUSE_TYPES } from '../../../../attendance/roster/excuseTypes'
-import { LOCK_ALLOWED, type RollStatus } from '../../../../../lib/progress-steps'
+import { ROLL_MORE } from '../../../../attendance/attendanceStatus'
 import type { RollCall } from './useRollCall'
+import { moreAllowed, moreChoice, rollMoreTitle } from './roll-more'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
-
-const STATUSES: RollStatus[] = ['present', 'absent', 'late', 'excused', 'remote', 'half_day', 'early_departure']
 
 export interface StudentRollSheetProps {
   studentId: string | null
@@ -30,28 +30,42 @@ export function StudentRollSheet({ studentId, onClose, roll, t }: StudentRollShe
       open={!!student}
       onClose={onClose}
       closeOnBack
-      title={student?.name}
-      description={student?.roll ? t('attendance.phone.roll', { roll: student.roll }) : undefined}
+      title={student ? rollMoreTitle(student.name, student.roll, t) : undefined}
       padded={false}
       footer={
         <Button size="lg" className="w-full" onClick={onClose}>
-          {t('attendance.phone.student.done')}
+          {t('p5.roll.more.done')}
         </Button>
       }
     >
       {student && entry && (
         <div className="flex flex-col gap-5 pb-2 pt-3">
-          <GroupedList variant="plain" header={t('attendance.phone.student.status')} footer={lock ? t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`) }) : undefined}>
-            {STATUSES.map((s) => {
-              const blocked = roll.readOnly || (!!lock && !LOCK_ALLOWED.includes(s))
+          <GroupedList
+            variant="plain"
+            aria-label={t('p5.roll.more.label', { name: student.name })}
+            footer={lock ? t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`) }) : undefined}
+          >
+            {ROLL_MORE.map((s) => {
+              const on = entry.status === s
+              const blocked = roll.readOnly || !moreAllowed(s, !!lock)
               return (
                 <ListRow
                   key={s}
                   title={t(`attendance.status.${s}.label`)}
+                  subtitle={t(`p5.roll.more.${s}`)}
+                  leading={
+                    <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg border-2 border-[rgb(var(--tint)/0.4)] text-sm font-bold text-[rgb(var(--tint-ink))]">
+                      {t(`attendance.status.${s}.short`)}
+                    </span>
+                  }
                   accessory="check"
-                  selected={entry.status === s}
-                  disabled={blocked && entry.status !== s}
-                  onPress={() => roll.choose(student.studentId, s)}
+                  selected={on}
+                  disabled={blocked && !on}
+                  onPress={() => {
+                    if (blocked) return
+                    roll.choose(student.studentId, moreChoice(entry.status, s))
+                    onClose()
+                  }}
                 />
               )
             })}
@@ -74,7 +88,7 @@ export function StudentRollSheet({ studentId, onClose, roll, t }: StudentRollShe
 
           <div className="flex flex-col gap-1.5 px-4">
             <label htmlFor={`roll-note-${student.studentId}`} className="ef-hig-section-header text-xs font-semibold text-[rgb(var(--text-tertiary))]">
-              {t('attendance.phone.student.note')}
+              {t('p5.roll.more.note')}
             </label>
             <Textarea
               id={`roll-note-${student.studentId}`}
@@ -85,6 +99,7 @@ export function StudentRollSheet({ studentId, onClose, roll, t }: StudentRollShe
               maxLength={500}
               rows={2}
             />
+            <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('p5.roll.more.noteHint')}</span>
           </div>
 
           {entry.status !== null && !roll.readOnly && roll.server.has(student.studentId) && (

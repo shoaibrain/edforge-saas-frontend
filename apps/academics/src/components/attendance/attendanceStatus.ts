@@ -34,3 +34,19 @@ export function summarizeByBucket(
   }
   return { present, absent, excused, total: present + absent + excused }
 }
+
+/**
+ * The roll call's one mark set on every width (P-5, R4-1): Present, Absent
+ * and Late are always visible; Excused and Remote sit behind one ⋯ control
+ * with the note. Remote counts as present; Excused is counted apart.
+ * Labels come from `attendance.status.<status>.{label,short}`.
+ */
+export const ROLL_VISIBLE = ['present', 'absent', 'late'] as const satisfies readonly AttendanceStatus[]
+export const ROLL_MORE = ['excused', 'remote'] as const satisfies readonly AttendanceStatus[]
+
+export type RollVisible = (typeof ROLL_VISIBLE)[number]
+
+/** A status the P / A / L control does not show: the ⋯ shows its letter instead. */
+export function isBehindMore(status: AttendanceStatus | null | undefined): status is AttendanceStatus {
+  return !!status && !(ROLL_VISIBLE as readonly string[]).includes(status)
+}
