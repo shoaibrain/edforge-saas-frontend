@@ -1,12 +1,13 @@
 /**
- * The Staff band, as on the canvas: Working today, Logins and the to-do
- * flags. The page head above it carries the title (Staff · everyone who works
+ * The Staff band, as on the canvas: Working today, Logins and the kit's one
+ * To fix column (P-2 Staff board, #790 S8-03): each flag applies `?flag=`,
+ * and a flag whose count is not known yet is left out. The page head above it carries the title (Staff · everyone who works
  * here · today), Export and Add staff (S7-08). Every figure comes from the
  * same roster rows as the list.
  */
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Flag, PulseBand, PulseSection, StackBar, type PulseTone } from '@edforge/ui'
+import { PulseBand, PulseSection, StackBar, TodoCards, type PulseTone } from '@edforge/ui'
 import { FLAGS, type RosterCounts, type StaffFlag } from '../../lib/people'
 import { HeadLink, Legend } from '../people-ui/kit'
 
@@ -58,13 +59,12 @@ export function StaffBand({ counts, loading, flag, onFlag, onSeeAway }: {
           ]}
         />
       </PulseSection>
-      <PulseSection tone="orange" label={t('staffList.band.todo')} caption={loading || FLAGS.some((f) => counts.flags[f] > 0) ? t('staffList.band.pickOne') : t('staffList.band.allClear')}>
-        <span className="flex flex-wrap gap-2" role="group" aria-label={t('staffList.band.todo')}>
-          {FLAGS.filter((f) => counts.flags[f] > 0 || flag === f).map((f) => (
-            <Flag key={f} tone={FLAG_TONE[f]} count={n(counts.flags[f])} label={t(`flags.${f}`, { count: counts.flags[f] })} pressed={flag === f} onClick={() => onFlag(f)} />
-          ))}
-        </span>
-      </PulseSection>
+      <TodoCards
+        variant="fix"
+        items={FLAGS.map((f) => ({ id: f, tone: FLAG_TONE[f], count: loading ? null : counts.flags[f], label: t(`flags.${f}`, { count: counts.flags[f] }), filter: { key: 'flag' as const, value: f } }))}
+        active={flag ? { flag } : undefined}
+        onApply={(_, value) => onFlag((value ?? flag) as StaffFlag)}
+      />
     </PulseBand>
   )
 }

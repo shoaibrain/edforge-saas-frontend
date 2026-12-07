@@ -262,4 +262,22 @@ describe('Staff upright for a leader (board E2)', () => {
       await initI18n().changeLanguage('en')
     }
   })
+
+  it('shows 25 rows, then Show 25 more, with the page in the URL (S8-03)', async () => {
+    const user = userEvent.setup()
+    setLandscapePhone()
+    const crowd = Array.from({ length: 30 }, (_, i) => staff({ staffId: `t${String(i).padStart(2, '0')}`, firstName: `T${String(i).padStart(2, '0')}` }))
+    h.roster.mockReturnValue(roster(crowd))
+    const { unmount } = render(<StaffPage />)
+    expect(screen.getAllByRole('link', { name: /^T\d\d Rai/ })).toHaveLength(25)
+    expect(screen.getByRole('region', { name: 'Teachers · 30' })).toBeInTheDocument()
+    expect(screen.getByText('25 of 30')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show 5 more' }))
+    expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ page: 2 })
+    unmount()
+    h.search = { page: 2 }
+    render(<StaffPage />)
+    expect(screen.getAllByRole('link', { name: /^T\d\d Rai/ })).toHaveLength(30)
+    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument()
+  })
 })

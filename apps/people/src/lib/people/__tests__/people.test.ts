@@ -241,17 +241,20 @@ describe('buildRoster and rosterCounts', () => {
     expect(filterRoster(rows, { text: 'sita' }).length).toBe(2)
     expect(filterRoster(rows, { job: 'teacher' }).length).toBe(3)
     expect(filterRoster(rows, { sort: 'joined' })[0].id).toBe(noLogin.staffId)
-    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 2)).toEqual([suspended.staffId, noLogin.staffId])
+    // Needs a look first (P-2 Staff): who can't sign in first (no login, then invited), then left-but-signs-in, then suspended.
+    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 3)).toEqual([noLogin.staffId, invited.staffId, suspended.staffId])
     expect(filterRoster(rows, { login: 'invited' }).map((r) => r.id)).toEqual([invited.staffId])
   })
 })
 
 describe('URL state', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', shown: '30', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
-      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, shown: 30,
+    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', page: '3', size: '50', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
+      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, page: 3, size: 50,
     })
-    expect(validateStaffSearch({ shown: '10', view: 'grid' })).toMatchObject({ shown: undefined, view: undefined })
+    // The older "Show N more" count is gone; page 1 and 25 rows stay out of the URL.
+    expect(validateStaffSearch({ shown: '30', page: '1', size: '25', view: 'grid' })).toEqual(expect.objectContaining({ page: undefined, size: undefined, view: undefined }))
+    expect(validateStaffSearch({ shown: '30' })).not.toHaveProperty('shown')
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })

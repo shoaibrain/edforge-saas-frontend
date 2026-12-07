@@ -197,4 +197,61 @@ describe('People › Staff', () => {
     renderPage()
     expect(await screen.findByText('staffList.leaveMissing')).toBeTruthy()
   })
+
+  describe('on the list board (S8-03)', () => {
+    const many = Array.from({ length: 30 }, (_, i) => person(`p${String(i).padStart(2, '0')}`))
+    const withMany = (extra: unknown[] = []) => {
+      const base = apiGet.getMockImplementation()!
+      apiGet.mockImplementation(async (url: string, params?: unknown) => (url === '/staff' ? { items: [...many, ...extra], hasMore: false } : base(url, params)))
+    }
+
+    it('shows 25 rows a page with the pager in place of Show N more, and the page lives in the URL', async () => {
+      withMany()
+      renderPage()
+      expect(await screen.findByText('p00 Rai')).toBeTruthy()
+      expect(screen.getByText('p24 Rai')).toBeTruthy()
+      expect(screen.queryByText('p25 Rai')).toBeNull()
+      expect(screen.queryByText(/staffList\.footer\.showMore/)).toBeNull()
+      expect(within(screen.getByRole('navigation', { name: 'Pages' })).getAllByRole('button', { name: /^Page / }).map((b) => b.textContent)).toEqual(['1', '2'])
+      fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(navigate.mock.calls.at(-1)![0].search({ q: 'x' })).toMatchObject({ page: 2, q: 'x' })
+    })
+
+    it('opens page 2 from the URL, and a new filter goes back to page 1', async () => {
+      withMany()
+      search.value = { page: 2 }
+      renderPage()
+      expect(await screen.findByText('p29 Rai')).toBeTruthy()
+      expect(screen.queryByText('p00 Rai')).toBeNull()
+      expect(screen.getAllByRole('link')).toHaveLength(5)
+      fireEvent.click(screen.getByRole('button', { name: /chips\.working/ }))
+      expect(navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
+    })
+
+    it('makes each row a link to its quick look, and opening a row keeps the page', async () => {
+      withMany()
+      search.value = { page: 2 }
+      renderPage()
+      const link = await screen.findByRole('link', { name: 'p29 Rai' })
+      expect(link.getAttribute('href')).toContain('sel=p29')
+      fireEvent.click(link)
+      expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ sel: 'p29', page: 2 })
+    })
+
+    it("puts who can't sign in first for a lead", async () => {
+      withMany([person('zara', { accessStatus: 'invited' }), person('yuki', { accessStatus: 'none' })])
+      renderPage()
+      await screen.findByText('p00 Rai')
+      const names = screen.getAllByRole('link').map((a) => a.textContent)
+      expect(names.slice(0, 2)).toEqual([expect.stringContaining('yuki Rai'), expect.stringContaining('zara Rai')])
+    })
+
+    it('writes the Role pill to job', async () => {
+      renderPage()
+      await screen.findByText('sunita Rai')
+      fireEvent.click(screen.getByRole('button', { name: /^staffList\.toolbar\.role: / }))
+      fireEvent.click(await screen.findByRole('option', { name: 'roles.teacher' }))
+      expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ job: 'teacher' })
+    })
+  })
 })

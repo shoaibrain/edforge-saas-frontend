@@ -294,11 +294,26 @@
       "description": "Complete the wizard to create a new staff record"
     },
     "stepMeta": {
-      "personal": { "title": "Personal Info", "description": "Name, ID, and demographics" },
-      "contact": { "title": "Contact", "description": "Email, phone, addresses, and emergency contacts" },
-      "employment": { "title": "Employment", "description": "Role, type, department, and account setup" },
-      "assignment": { "title": "Assignment", "description": "Primary school and additional assignments" },
-      "review": { "title": "Review & Create", "description": "Confirm details and create staff record" }
+      "personal": {
+        "title": "Personal Info",
+        "description": "Name, ID, and demographics"
+      },
+      "contact": {
+        "title": "Contact",
+        "description": "Email, phone, addresses, and emergency contacts"
+      },
+      "employment": {
+        "title": "Employment",
+        "description": "Role, type, department, and account setup"
+      },
+      "assignment": {
+        "title": "Assignment",
+        "description": "Primary school and additional assignments"
+      },
+      "review": {
+        "title": "Review & Create",
+        "description": "Confirm details and create staff record"
+      }
     },
     "steps": {
       "personalInfo": "Personal Info",
@@ -1043,8 +1058,6 @@
       "setUpBar": "{{ready}} set up, {{missing}} missing a step",
       "cantSignIn_one": "{{n}} can't sign in",
       "cantSignIn_other": "{{n}} can't sign in",
-      "todo": "To do",
-      "allClear": "Nothing needs you",
       "everyone": "everyone who works here",
       "workingToday2": "Working today",
       "ofOnStaff2": "of {{n}} on staff",
@@ -1052,8 +1065,7 @@
       "leftThisYear_other": "{{n}} left this year",
       "seeAway": "See who's away",
       "canSignIn": "of {{n}} can sign in",
-      "loginWhy": "Teachers need a login to take attendance and record marks",
-      "pickOne": "Pick one to show those staff"
+      "loginWhy": "Teachers need a login to take attendance and record marks"
     },
     "toolbar": {
       "search": "Name, staff ID, phone or email",
@@ -1112,9 +1124,7 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {{page}}",
-      "nav": "Pages",
-      "showing": "Showing {{shown}} of {{total}}",
-      "showMore": "Show {{n}} more"
+      "nav": "Pages"
     },
     "bulk": {
       "label": "Selected staff",

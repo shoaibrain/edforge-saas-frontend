@@ -305,7 +305,18 @@ export function filterRoster(
   })
   if (q.job) rows = rows.filter((r) => r.staff.role === q.job)
   if (q.login) rows = rows.filter((r) => r.login === q.login)
-  const lookRank = (r: PersonRow) => (r.flag ? FLAGS.indexOf(r.flag) : r.today.kind === 'suspended' ? -1 : FLAGS.length + (r.today.kind === 'working' ? 1 : 0))
+  const lookRank = (r: PersonRow) => {
+    // "Needs a look first" (P-2 Staff board): who can't sign in comes first (no login, invited, sign-in off), then the other flags in order.
+    if (r.onStaff && r.today.kind !== 'suspended') {
+      const cant = (CANT_SIGN_IN_STATES as readonly string[]).indexOf(r.login)
+      if (cant >= 0) return cant
+    }
+    const base = CANT_SIGN_IN_STATES.length
+    if (r.flag === 'leftlogin') return base
+    if (r.today.kind === 'suspended') return base + 1
+    if (r.flag) return base + 2 + FLAGS.indexOf(r.flag)
+    return base + 2 + FLAGS.length + (r.today.kind === 'working' ? 1 : 0)
+  }
   const byName = (a: PersonRow, b: PersonRow) => a.name.localeCompare(b.name)
   const sorters: Record<StaffSort, (a: PersonRow, b: PersonRow) => number> = {
     look: (a, b) => lookRank(a) - lookRank(b) || a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),

@@ -1,10 +1,12 @@
 /**
  * People › Staff (/people/staff), as on the approved canvas.
  *
- * The band (Working today · Logins · To do), then search, Role, Login, Sort
- * and List/Cards; the chips On staff · Working · On leave · Suspended · New
- * this year · Left; a key row; fifteen rows at a time and a quick look
- * (`?sel=`). Ticking rows docks a selection bar (Message, Export, Give N
+ * The band (Working today · Logins · To do), then the list board's toolbar
+ * (search, Role = `job`, Login, Sort, List/Cards); the chips On staff ·
+ * Working · On leave · Suspended · New this year · Left; a key row; the
+ * Staff ListSpec, 25 rows a page (`page`, `size`), each row a link to its
+ * quick look (`?sel=`, #790 S8-03). A lead's default order puts who can't
+ * sign in first. Ticking rows docks a selection bar (Message, Export, Give N
  * logins). The roster, the school's leave and its classrooms are read once and
  * shared with the overview; the URL holds the view (validateStaffSearch).
  *
@@ -20,7 +22,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, PageActions, PageHero, PillSelect, SearchPill, cn } from '@edforge/ui'
+import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster } from '../hooks/usePeopleData'
@@ -28,7 +30,8 @@ import { invalidatePeople } from '../hooks/useStaff'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
 import { StaffBand } from '../components/staff-list/StaffBand'
-import { STAFF_PAGE, StaffList } from '../components/staff-list/StaffList'
+import { StaffList } from '../components/staff-list/StaffList'
+import { staffListSpec } from '../components/staff-list/staff-spec'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
 import type { QuickAction } from '../components/staff-list/quick-action'
 import { Segmented } from '../components/people-ui/choices'
@@ -62,11 +65,14 @@ function DesktopStaff() {
   const [bulkBusy, setBulkBusy] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  /** Any change but opening a row starts the list again at fifteen. */
+  /** Any change but opening a row or paging goes back to page 1. */
   const set = (patch: Partial<StaffSearch>) =>
-    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, shown: undefined, ...patch }), replace: true })
+    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, page: undefined, ...patch }), replace: true })
+  /** Opening a row, closing it or switching the view keeps the page. */
+  const keep = (patch: Partial<StaffSearch>) => set({ page: search.page, ...patch })
 
   const directory = !isLead
+  const spec = useMemo(() => staffListSpec(t, { today, directory }), [t, today, directory])
   const chip: StaffChip = search.chip ?? 'staff'
   const rows = useMemo(
     () => filterRoster(all, { text: search.q, chip, flag: search.flag, job: search.job, login: search.login, sort: search.sort ?? (directory ? 'name' : 'look') }),
@@ -196,48 +202,62 @@ function DesktopStaff() {
       {leaveMissing && !directory && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-80 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={t('staffList.toolbar.search')} />
-        <PillSelect
-          label={t('staffList.toolbar.role')}
-          value={search.job ?? ''}
-          active={!!search.job}
-          options={[{ value: '', label: t('staffList.toolbar.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
-          onChange={(v) => set({ job: v || undefined })}
-        />
-        {!directory && (
-          <PillSelect
-            label={t('staffList.toolbar.login')}
-            value={search.login ?? ''}
-            active={!!search.login}
-            options={[{ value: '', label: t('staffList.toolbar.anyLogin') }, ...LOGIN_FILTERS.map((l) => ({ value: l, label: t(`login.${l}`) }))]}
-            onChange={(v) => set({ login: (v || undefined) as StaffSearch['login'] })}
-          />
-        )}
-        <span className="ml-auto flex flex-wrap items-center gap-2">
-          <PillSelect
-            label={t('staffList.toolbar.sort')}
-            value={search.sort ?? (directory ? 'name' : 'look')}
-            options={[
-              ...(directory ? [] : [{ value: 'look', label: t('staffList.toolbar.sortLook') }]),
-              { value: 'name', label: t('staffList.toolbar.sortName') },
-              ...(directory ? [] : [{ value: 'ready', label: t('staffList.toolbar.sortReady') }]),
-              { value: 'joined', label: t('staffList.toolbar.sortJoined') },
-            ]}
-            onChange={(v) => set({ sort: v === (directory ? 'name' : 'look') ? undefined : (v as StaffSearch['sort']) })}
-          />
-          <Segmented
-            label={t('staffList.toolbar.view')}
-            value={search.view ?? 'list'}
-            options={[
-              { value: 'list', label: <><List className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.list')}</> },
-              { value: 'cards', label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.cards')}</> },
-            ]}
-            onChange={(v) => set({ view: v === 'cards' ? 'cards' : undefined, shown: search.shown, sel: search.sel })}
-          />
-          {directory && addStaff}
-        </span>
-      </div>
+      <ListToolbar
+        layout="desktop"
+        listName={t('staffList.title')}
+        placeholder={t('staffList.toolbar.search')}
+        search={search.q ?? ''}
+        onSearch={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })}
+        debounceMs={0}
+        minChars={1}
+        chips={[]}
+        onRemoveChip={() => undefined}
+        controls={
+          <>
+            <PillSelect
+              label={t('staffList.toolbar.role')}
+              value={search.job ?? ''}
+              active={!!search.job}
+              options={[{ value: '', label: t('staffList.toolbar.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
+              onChange={(v) => set({ job: v || undefined })}
+            />
+            {!directory && (
+              <PillSelect
+                label={t('staffList.toolbar.login')}
+                value={search.login ?? ''}
+                active={!!search.login}
+                options={[{ value: '', label: t('staffList.toolbar.anyLogin') }, ...LOGIN_FILTERS.map((l) => ({ value: l, label: t(`login.${l}`) }))]}
+                onChange={(v) => set({ login: (v || undefined) as StaffSearch['login'] })}
+              />
+            )}
+          </>
+        }
+        end={
+          <>
+            <PillSelect
+              label={t('staffList.toolbar.sort')}
+              value={search.sort ?? (directory ? 'name' : 'look')}
+              options={[
+                ...(directory ? [] : [{ value: 'look', label: t('staffList.toolbar.sortLook') }]),
+                { value: 'name', label: t('staffList.toolbar.sortName') },
+                ...(directory ? [] : [{ value: 'ready', label: t('staffList.toolbar.sortReady') }]),
+                { value: 'joined', label: t('staffList.toolbar.sortJoined') },
+              ]}
+              onChange={(v) => set({ sort: v === (directory ? 'name' : 'look') ? undefined : (v as StaffSearch['sort']) })}
+            />
+            <Segmented
+              label={t('staffList.toolbar.view')}
+              value={search.view ?? 'list'}
+              options={[
+                { value: 'list', label: <><List className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.list')}</> },
+                { value: 'cards', label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.cards')}</> },
+              ]}
+              onChange={(v) => keep({ view: v === 'cards' ? 'cards' : undefined, sel: search.sel })}
+            />
+            {directory && addStaff}
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={t('chips.label')} className="flex flex-wrap gap-2">
@@ -279,20 +299,22 @@ function DesktopStaff() {
       {!ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{t('staffList.loading')}</p>
       ) : (
-        <div className={cn(selectedShown && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+        <div className={cn(selectedShown && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]')}>
           <StaffList
+            spec={spec}
             rows={rows}
-            today={today}
             directory={directory}
             cards={search.view === 'cards'}
             compact={!!selectedShown}
             selectedId={selectedShown?.id}
-            onOpen={(r) => set({ sel: r.id, shown: search.shown })}
+            onOpen={(r) => keep({ sel: search.sel === r.id ? undefined : r.id })}
             checked={isAdmin ? checked : undefined}
             onCheck={(id, on) => setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })}
             onCheckAll={(ids, on) => setChecked((prev) => { const next = new Set(prev); ids.forEach((id) => (on ? next.add(id) : next.delete(id))); return next })}
-            shown={search.shown ?? STAFF_PAGE}
-            onShowMore={() => set({ shown: rows.length, sel: search.sel })}
+            page={search.page ?? 1}
+            size={search.size ?? 25}
+            onPage={(page) => keep({ page: page > 1 ? page : undefined, sel: search.sel })}
+            onSize={(size) => set({ size: size === 25 ? undefined : size, sel: search.sel })}
             emptyText={all.length === 0 ? t('staffList.empty.none') : searching ? t('staffList.empty.searched', { q: search.q?.trim() }) : t('staffList.empty.filtered')}
             onClear={filtered ? () => set({ q: undefined, flag: undefined, job: undefined, login: undefined, chip: undefined }) : undefined}
           />
@@ -304,7 +326,7 @@ function DesktopStaff() {
                 today={today}
                 canManage={isAdmin}
                 leaveMissing={leaveMissing}
-                onClose={() => set({ sel: undefined, shown: search.shown })}
+                onClose={() => keep({ sel: undefined })}
                 returnFocus={() => focusRow(selectedShown.id)}
                 onOpen={() => openProfile(selectedShown)}
                 onAction={(a) => onAction(selectedShown, a)}
