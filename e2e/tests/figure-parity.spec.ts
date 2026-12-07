@@ -40,6 +40,9 @@ async function serveReadyExams(page: Page): Promise<void> {
     resultGenerationStatus: 'generated',
     startDate: '2026-11-20',
     endDate,
+    // Three draft cards each, on the list item (#976 QA P1-1): the surfaces read no result cards to count them.
+    resultCardsDraftCount: 3,
+    resultCardsPublishedCount: 0,
     version: 2,
     createdAt: '2026-10-01T09:00:00.000Z',
     updatedAt: `${endDate}T09:00:00.000Z`,
@@ -47,12 +50,6 @@ async function serveReadyExams(page: Page): Promise<void> {
   const exams = [exam('exam-ready-1', 'Second Terminal Exam', '2026-11-27'), exam('exam-ready-2', 'Unit Test 3', '2026-11-30')]
   const isGet = (r: { request(): { method(): string } }) => r.request().method() === 'GET'
   await page.route((u) => u.pathname === '/api/academics/exams', (r) => (isGet(r) ? r.fulfill({ json: { items: exams, hasMore: false, total: exams.length } }) : r.fallback()))
-  await page.route((u) => u.pathname === '/api/academics/result-cards', (r) => {
-    if (!isGet(r)) return r.fallback()
-    const examId = new URL(r.request().url()).searchParams.get('examId') ?? ''
-    const items = Array.from({ length: 3 }, (_, i) => ({ resultCardId: `${examId}-card-${i}`, examId, schoolId: PARITY_IDS.schoolId, status: 'draft' }))
-    return r.fulfill({ json: { items, hasMore: false } })
-  })
 }
 
 /** Figures that must be read on at least two surfaces somewhere, or the parity check says nothing. */

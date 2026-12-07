@@ -4,11 +4,11 @@
  * and the exam pipeline; without exams:view the exam items are absent.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { bucketsApi, examReads, examsApi, userAs } from '../exams/__tests__/exams-fixtures'
+import { bucketsApi, examReads, examsApi, userAs, BUCKET_EXAMS_UNCOUNTED } from '../exams/__tests__/exams-fixtures'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({}) }))
@@ -74,13 +74,22 @@ describe('Overview today (wave 4)', () => {
     expect(screen.queryByRole('button', { name: 'Curriculum' })).not.toBeInTheDocument()
   })
 
-  it('reads result cards only for closed exams with results built, and no papers (S4-05)', async () => {
+  it('counts draft cards from the exam list: no result-card read per exam, and no papers (#976 QA P1-1)', async () => {
     apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params) ?? overviewApi(url)))
     const { container } = renderAs()
     // One publish card per ready exam, each with its draft cards counted; the section carries the shared figure.
     expect(await screen.findByText('3 result cards are ready to review.')).toBeInTheDocument()
     expect(screen.getByText('2 result cards are ready to review.')).toBeInTheDocument()
     expect(container.querySelector('[data-testid="figure-readyToPublish"]')).toHaveAttribute('data-value', '2')
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
+  })
+
+  it('leaves the card count out when an older server lists no counts, and still reads no cards', async () => {
+    apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params, BUCKET_EXAMS_UNCOUNTED) ?? overviewApi(url)))
+    const { container } = renderAs()
+    await waitFor(() => expect(container.querySelector('[data-testid="figure-readyToPublish"]')).toHaveAttribute('data-value', '2'))
+    expect(screen.queryByText(/result cards? (is|are) ready to review/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^0 result cards/)).not.toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 })

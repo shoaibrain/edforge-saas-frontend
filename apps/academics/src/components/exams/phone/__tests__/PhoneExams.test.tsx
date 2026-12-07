@@ -52,7 +52,6 @@ const EXAMS = [
 ]
 let items = EXAMS
 vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: { items, complete: true }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }))
-vi.mock('../../../../hooks/useResultCards', () => ({ useDraftCardCounts: () => new Map() }))
 
 const wrote = () => (navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search(search)
 
