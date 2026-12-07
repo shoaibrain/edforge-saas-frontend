@@ -271,7 +271,7 @@ export function MonthView({
                     {/* allow-presentation-style: room for this week's all-day lanes, drawn in the overlay below */}
                     {lanes > 0 && <div aria-hidden="true" className="shrink-0" style={{ height: `${lanes * LANE_REM}rem` }} />}
                     {closure && (
-                      <p className="m-0 truncate px-1 text-sm font-medium text-[rgb(var(--cal-closed-text))]">
+                      <p className="m-0 line-clamp-2 hyphens-auto px-1 text-sm font-medium text-[rgb(var(--cal-closed-text))] wrap-break-word" title={closure.title}>
                         {text.t('month.closedNamed', '{{name}} · closed', { name: closure.title })}
                       </p>
                     )}
