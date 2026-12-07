@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach, afterAll } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
-import type { OwedFigures } from '@edforge/finance-services'
+import type { OwedSummary } from '@edforge/finance-services'
 import { percentLabel } from '../../../../lib/finance'
 
 vi.mock('../../../shared', () => ({ ActionsMenu: () => null }))
@@ -21,7 +21,7 @@ import { InvoicesBand } from '../InvoicesBand'
 
 const billed = 9_403_000
 const collected = 250_000 // 2.6587259...% of billed
-const owed: OwedFigures = {
+const owed: OwedSummary = {
   ok: true,
   owed: billed - collected,
   notDue: { amount: billed - collected, invoices: 40 },
@@ -36,18 +36,20 @@ function renderBand() {
     <InvoicesBand
       owed={owed}
       drafts={0}
+      months={null}
       years={[]}
       yearId="y-1"
       yearName="2083"
       onYear={vi.fn()}
+      by="due"
+      onBy={vi.fn()}
+      currentMonthKey="2083-08"
       search={{}}
+      onMonth={vi.fn()}
       onLate={vi.fn()}
       onFlag={vi.fn()}
       money={(n) => `NPR ${n}`}
-      onExport={vi.fn()}
-      exporting={false}
-      onTakePayment={vi.fn()}
-      onBill={vi.fn()}
+      short={(n) => `NPR ${n}`}
       onMonthReport={vi.fn()}
     />,
   )
