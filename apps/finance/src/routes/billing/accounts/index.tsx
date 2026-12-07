@@ -32,6 +32,7 @@ import { gradeLabelOf } from '../../../components/billing/generate-invoice/label
 import { compareGrades } from '../../../components/billing/generate-invoice/selection'
 import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
+import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { DESKTOP_ACCOUNT_CHIPS, accountChipOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
@@ -93,6 +94,9 @@ function DesktopStudentAccounts() {
   const gradeOnLoaded = !!search.grade && list.hasMore
   const showing = searching ? k('showing.search') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  const emptyText = list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
+  // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.
+  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText })
 
   // Every row of the list, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
@@ -201,14 +205,9 @@ function DesktopStudentAccounts() {
         <div ref={listTop} className={cn('scroll-mt-4', selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
           <AccountsList
             rows={view.rows}
-            compact={!!selected}
-            calendar={calendar}
-            lang={lang}
-            money={money}
-            gradeLabel={gradeLabel}
+            fields={accountColumns(spec, !!selected)}
             selectedId={search.sel}
-            onOpen={(r: AccountRow) => set({ sel: r.account.studentId })}
-            emptyText={list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')}
+            emptyText={emptyText}
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, chip: 'all' }) : undefined}
             footer={footer}
           />

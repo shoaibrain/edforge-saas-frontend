@@ -5,9 +5,11 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { cardSlots } from '@edforge/ui'
 import type { StudentAccount } from '@edforge/types'
 import { AccountsList } from '../AccountsList'
 import { accountRow } from '../accounts-view'
+import { accountColumns, accountsListSpec } from '../accounts-list-spec'
 
 const acc = (id: string, name: string, balance: number) =>
   ({ id: `acc-${id}`, studentId: id, schoolId: 's', studentName: name, gradeLevel: '3', balance, totalPaid: 0, createdAt: '', updatedAt: '' }) as StudentAccount
@@ -17,7 +19,8 @@ const rows = [accountRow(acc('st-1', 'Manisha Sherpa', 9000)), accountRow(acc('s
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 function renderList(onOpen = vi.fn(), selectedId?: string) {
-  render(<AccountsList rows={rows} calendar="ad" lang="en" money={(n) => `NPR ${n}`} gradeLabel={(g) => `Grade ${g}`} onOpen={onOpen} selectedId={selectedId} emptyText="None" />)
+  const spec = accountsListSpec({ t: (key) => key, money: (n) => `NPR ${n}`, calendar: 'ad', lang: 'en', gradeLabel: (g) => `Grade ${g}`, onOpen, phoneLine: () => null, phoneBalance: () => null, empty: 'None' })
+  render(<AccountsList rows={rows} fields={accountColumns(spec, false)} selectedId={selectedId} emptyText="None" />)
   return onOpen
 }
 
@@ -47,5 +50,36 @@ describe('AccountsList rows', () => {
   it('marks the open row', () => {
     renderList(vi.fn(), 'st-2')
     expect(screen.getByRole('link', { name: 'Kshitiz Pandey' }).closest('tr')).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('Student accounts on the list board (S8-05)', () => {
+  const spec = accountsListSpec({
+    t: (key) => key,
+    money: (n) => `NPR ${n}`,
+    calendar: 'ad',
+    lang: 'en',
+    gradeLabel: (g) => `Grade ${g}`,
+    onOpen: vi.fn(),
+    phoneLine: (r) => `Grade ${r.grade}`,
+    phoneBalance: (r) => `NPR ${r.owed}`,
+    empty: 'None',
+  })
+
+  it("the table's columns are the ListSpec's; Quick look drops Last payment; Owed shows the list's order", () => {
+    const { unmount } = render(<AccountsList rows={rows} fields={accountColumns(spec, false)} emptyText="None" />)
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['accountsList.table.child', 'accountsList.table.owed', 'accountsList.table.late', 'accountsList.table.last'])
+    expect(screen.getByRole('columnheader', { name: 'accountsList.table.owed' })).toHaveAttribute('aria-sort', 'descending')
+    unmount()
+    render(<AccountsList rows={rows} fields={accountColumns(spec, true)} emptyText="None" />)
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['accountsList.table.child', 'accountsList.table.owed', 'accountsList.table.late'])
+  })
+
+  it('the phone card is the child, the line and the balance, linking to the account', () => {
+    const slots = cardSlots(spec.fields, rows[0]!)
+    expect(slots.title).toBe('Manisha Sherpa')
+    expect(slots.meta).toBe('Grade 3')
+    expect(slots.trailing).toBe('NPR 9000')
+    expect(spec.rowHref(rows[0]!)).toBe('/finance/accounts/st-1')
   })
 })

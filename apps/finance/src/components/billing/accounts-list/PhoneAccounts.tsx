@@ -19,6 +19,9 @@
  * adds "N invoices" from `openInvoiceCount`. Without those fields, and on
  * its side, a row is as before: the balance also holds what is not due yet,
  * so it stays in primary ink.
+ *
+ * S8-05: rows are the Student accounts ListSpec's card slots, the same
+ * fields the desktop table reads.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -34,6 +37,7 @@ import {
   MobilePageFrame,
   OfflineBanner,
   RowInitials,
+  cardSlots,
   decodeFilters,
   encodeFilters,
   useIsPhonePortrait,
@@ -47,6 +51,8 @@ import { withPageReset, type AccountsSearch } from '../../../lib/finance'
 import { accountFilters, accountGroups } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
+import { accountsListSpec } from './accounts-list-spec'
+import { accountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -124,6 +130,17 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
         </Figure>
       </Figure>
     ) : undefined
+  const spec = accountsListSpec({
+    t,
+    money: formatWhole,
+    calendar: 'ad',
+    lang: 'en',
+    gradeLabel: (g) => gradeLabelOf(g, t),
+    onOpen: () => {},
+    phoneLine: (r) => metaOf(r.account),
+    phoneBalance: (r) => balanceOf(r.account),
+    empty: everyone ? k('noAccounts') : k('nobodyOwes'),
+  })
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
   // The year's summary counts invoices, not the accounts this list pages through: no "left to send" count.
@@ -179,15 +196,12 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             onLoadMore={list.loadMore}
             pageSize={nextPage}
             renderRow={(a) => {
-              const name = nameOf(a)
-              const href = `/finance/accounts/${a.studentId}`
+              const row = accountRow(a)
               return (
                 <MobileCardRow
-                  leading={<RowInitials name={name} />}
-                  title={name}
-                  meta={metaOf(a)}
-                  trailing={balanceOf(a)}
-                  href={href}
+                  leading={<RowInitials name={nameOf(a)} />}
+                  {...cardSlots(spec.fields, row)}
+                  href={spec.rowHref(row)}
                   onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: a.studentId }, search: {} as never })}
                 />
               )
