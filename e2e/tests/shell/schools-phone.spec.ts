@@ -55,7 +55,8 @@ test.describe('Schools hub — organization admin', () => {
     const yourSchool = page.getByRole('link', { name: /Running a second branch\?/ })
     test.skip((await page.getByRole('region', { name: 'Schools' }).count()) > 0, 'Multi-school tenant: /schools is the hub')
     await expect(yourSchool).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+    // The page's own way back, not the dock's Today tab.
+    await expect(page.getByLabel('Main content').getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
     await expect(page.getByRole('link', { name: 'School settings' })).toBeVisible()
   })
 })

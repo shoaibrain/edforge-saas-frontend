@@ -61,3 +61,19 @@ export declare function storageStateForRole(
   opts?: { theme?: string },
 ): { cookies: Cookie[]; origins: { origin: string; localStorage: { name: string; value: string }[] }[] }
 export declare function roleSwitchSnippet(role: E2ERole): string
+
+export interface E2ESecondSchool {
+  schoolId: string
+  schoolName: string
+  schoolCode: string
+  schoolType: string
+  academicYearId: string
+  academicYearName: string
+}
+
+/** The second school of the two-school persona (#522, S12-06). */
+export declare const E2E_SECOND_SCHOOL: E2ESecondSchool
+/** District and province of each two-school persona school, by school id. */
+export declare const E2E_SCHOOL_ADDRESSES: Record<string, { district: string; province: string }>
+/** The two-school persona's TenantAdmin, assigned to both schools. */
+export declare const TWO_SCHOOL_ADMIN: E2EUser
