@@ -379,9 +379,11 @@ describe('AdminCommandCenter integration', () => {
     // Active classrooms
     expect(screen.getByText('12')).toBeInTheDocument()
 
-    // Owed now (student accounts); the financial overview card keeps the invoice figure
-    expect(screen.getByRole('status', { name: 'Owed now: Rs. 180,000' })).toBeInTheDocument()
-    expect(screen.getAllByText(/Rs\. 150,000/).length).toBeGreaterThan(0)
+    // Owed now is the owed model's figure, the same one the financial overview card shows —
+    // never every account's balance (the student accounts summary only counts accounts).
+    expect(screen.getByRole('status', { name: 'Owed now: Rs. 150,000' })).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Owed now: Rs. 180,000' })).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Rs\. 150,000/).length).toBeGreaterThan(1)
   })
 
   it('renders section attendance table with status badges', async () => {

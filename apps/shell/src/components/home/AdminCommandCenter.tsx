@@ -120,7 +120,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const { data: financeSummary, isLoading: financeLoading, isError: financeError, refetch: financeRefetch } =
     useFinanceSummary(canViewBilling && kpiSettled ? schoolId : null, academicYear?.name)
   const financePending = canViewBilling && (!kpiSettled || financeLoading)
-  // The same figure and source as Finance's "Owed now": every account's balance, previous dues included.
+  // How many accounts owe, of how many (as Finance's overview says it); the owed figure is the owed model's.
   const owed = useStudentAccountSummary(canViewBilling && schoolId ? schoolId : '')
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
   // The trend chart and its data load when the card scrolls into view.
@@ -187,26 +187,35 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               sub: today.status === 'failed' ? failed : today.status === 'ready' ? t('homeV2.kpi.noClassroomsToday') : undefined,
             }
 
-  // The school year's overdue, as Finance's overview counts it; the figure above is every account's balance.
-  const overdue = financeSummary?.year.overdue ?? 0
+  // Owed now is the owed model (L-1, `owedSummary`): this year's open invoices, the figure Finance's
+  // overview, Student accounts and Invoices show and the financial overview card below repeats.
+  // Previous dues stay apart; the accounts summary only says how many accounts owe.
+  const owedModel = financeSummary?.owed ?? null
+  const owedFig = owedModel?.ok ? owedModel : null
+  const late = owedFig?.late.amount ?? 0
+  const owedAccounts = owed.data && !owed.data.truncated ? owed.data : null
   const owedMetric: StatMetric = {
     label: t('homeV2.kpi.owedNow'),
     shortLabel: t('homeV2.kpi.owedNowShort'),
-    value: owed.data && !owed.data.truncated ? formatShort(owed.data.totalOutstanding) : '—',
-    ...(owed.data && !owed.data.truncated && { figure: { name: 'owed' as const, value: owed.data.totalOutstanding } }),
+    value: owedFig ? formatShort(owedFig.owed) : '—',
+    ...(owedFig && { figure: { name: 'owed' as const, value: owedFig.owed } }),
     iconSignature: 'fees',
     state: 'normal',
-    // An overdue amount is a status line under the figure — never a pill over it.
-    ...(overdue > 0 ? { subTone: 'danger' as const } : {}),
-    sub: overdue > 0
-      ? t('homeV2.kpi.overdueLine', { amount: formatShort(overdue), year: yearLabel })
-      : owed.data
-      ? owed.data.truncated
-        ? t('homeV2.kpi.owedPartial')
-        : t('homeV2.kpi.owedOn', { count: owed.data.accountsWithBalance, accounts: count(owed.data.accountsWithBalance), total: count(owed.data.totalAccounts) })
-      : owed.isError
-        ? failed
-        : undefined,
+    // A late amount is a status line under the figure — never a pill over it.
+    ...(late > 0 ? { subTone: 'danger' as const } : {}),
+    sub: late > 0
+      ? t('homeV2.kpi.overdueLine', { amount: formatShort(late), year: yearLabel })
+      : owedModel && !owedModel.ok
+        ? t(`homeV2.kpi.owedUnknown.${owedModel.reason}`)
+        : owedFig && owedAccounts
+          ? t('homeV2.kpi.owedOn', { count: owedAccounts.accountsWithBalance, accounts: count(owedAccounts.accountsWithBalance), total: count(owedAccounts.totalAccounts) })
+          : financeError
+            ? failed
+            : yearRefused
+              ? notForRole
+              : noYear
+                ? noYearSub
+                : undefined,
   }
 
   const metrics: StatMetric[] = [
@@ -388,11 +397,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                 footer={<FinanceSummaryFooter />}
               >
                 <FinanceSummaryCard
-                  totalInvoiced={financeSummary?.totalInvoiced ?? 0}
-                  totalCollected={financeSummary?.totalCollected ?? 0}
-                  outstanding={financeSummary?.outstanding ?? 0}
-                  overdue={financeSummary?.overdue ?? 0}
-                  collectionRate={financeSummary?.collectionRate ?? 0}
+                  owed={owedModel}
                   byFeeType={financeSummary?.byFeeType}
                   isLoading={financePending}
                   isError={financeError}

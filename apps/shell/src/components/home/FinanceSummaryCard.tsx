@@ -3,6 +3,12 @@
  *
  * Financial overview with 3 animated progress bars (collected, outstanding, overdue),
  * fee type breakdown, total invoiced footer, and V2 token-based styling.
+ *
+ * Every figure is the owed model's (L-1, `owedSummary`): outstanding is owed,
+ * overdue is late, and collected / invoiced are paid so far — the figures
+ * Home's "Owed now" tile and Finance show. When the model has no figure (its
+ * parts disagree, the read was cut short or came back partial) the card says
+ * so instead of showing 0.
  */
 
 import { useEffect, useState } from 'react'
@@ -10,14 +16,13 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { formatFeeType } from '@edforge/types'
 import { useTranslation } from '@edforge/i18n'
+import { Figure } from '@edforge/ui'
+import type { OwedSummary } from '@edforge/finance-services'
 import { formatRate, useShortMoney } from '../../hooks/useHomeData'
 
 interface FinanceSummaryCardProps {
-  totalInvoiced: number
-  totalCollected: number
-  outstanding: number
-  overdue: number
-  collectionRate: number
+  /** The owed model of the year's dashboard summary; null until it is in. */
+  owed: OwedSummary | null
   byFeeType?: Record<string, { totalAmount: number; collectedAmount: number; invoiceCount: number }>
   isLoading: boolean
   isError: boolean
@@ -105,11 +110,7 @@ function AnimatedBar({
 // formatFeeTypeName removed — using shared formatFeeType from @edforge/types
 
 export function FinanceSummaryCard({
-  totalInvoiced,
-  totalCollected,
-  outstanding,
-  overdue,
-  collectionRate,
+  owed,
   byFeeType,
   isLoading,
   isError,
@@ -118,6 +119,11 @@ export function FinanceSummaryCard({
 }: FinanceSummaryCardProps) {
   const { t, i18n } = useTranslation('dashboard')
   const formatShort = useShortMoney()
+  const o = owed?.ok ? owed : null
+  const totalInvoiced = o?.paidSoFar.billed ?? 0
+  const totalCollected = o?.paidSoFar.collected ?? 0
+  const outstanding = o?.owed ?? 0
+  const overdue = o?.late.amount ?? 0
   const total = totalCollected + outstanding
   const collectedPct = total > 0 ? (totalCollected / total) * 100 : 0
   const outstandingPct = total > 0 ? (outstanding / total) * 100 : 0
@@ -139,6 +145,10 @@ export function FinanceSummaryCard({
               </button>
             )}
           </div>
+        ) : !o ? (
+          <p className="py-8 text-center text-sm text-[rgb(var(--text-tertiary))]">
+            {owed && !owed.ok ? t(`homeV2.kpi.owedUnknown.${owed.reason}`) : t('homeV2.finance.unableToLoad')}
+          </p>
         ) : (
           <div className="flex flex-col gap-3">
             {/* Collected bar */}
@@ -165,7 +175,7 @@ export function FinanceSummaryCard({
                   {t('homeV2.finance.outstanding')}
                 </span>
                 <span className="text-xs font-medium text-[rgb(var(--state-warning-fg))]">
-                  {formatShort(outstanding)}
+                  <Figure name="owed" value={outstanding}>{formatShort(outstanding)}</Figure>
                 </span>
               </div>
               <AnimatedBar
@@ -182,7 +192,7 @@ export function FinanceSummaryCard({
                   {t('homeV2.finance.overdue')}
                 </span>
                 <span className="text-xs font-medium text-[rgb(var(--state-danger-fg))]">
-                  {formatShort(overdue)}
+                  <Figure name="late" value={overdue}>{formatShort(overdue)}</Figure>
                 </span>
               </div>
               <AnimatedBar
@@ -239,9 +249,9 @@ export function FinanceSummaryCard({
         <h3 className="text-sm font-medium text-[rgb(var(--text-secondary))]">
           {t('homeV2.finance.financialOverview')}
         </h3>
-        {!isLoading && !isError && (
+        {!isLoading && !isError && o?.paidSoFar.rate != null && (
           <span className="text-xs text-[rgb(var(--text-tertiary))]">
-            {t('homeV2.kpi.collected', { rate: formatRate(collectionRate, i18n.language) })}
+            {t('homeV2.kpi.collected', { rate: formatRate(o.paidSoFar.rate, i18n.language) })}
           </span>
         )}
       </div>

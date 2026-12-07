@@ -439,8 +439,10 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
   }))
+  // totalOutstanding is every account's balance — this year's invoices, previous dues and earlier years'
+  // open invoices — as the live server sends it, so a surface that shows it as "owed" fails figure parity.
   await page.route(api('/finance/schools/*/student-accounts/summary'), get((r) =>
-    r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed, totalPaid: PARITY.collectedYear, truncated: false })),
+    r.fulfill(json({ totalAccounts: PARITY.enrolled, accountsWithBalance: PARITY.accountsOwing, accountsFullyPaid: PARITY.accountsNothingOwed, totalOutstanding: PARITY.owed + PARITY.previousDues + 950_000, totalPaid: PARITY.collectedYear, truncated: false })),
   ))
   await page.route(api('/finance/schools/*/invoices'), get((r) => {
     const params = new URL(r.request().url()).searchParams

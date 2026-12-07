@@ -96,6 +96,10 @@ const TABLE: Record<string, unknown> = {
     outstanding: 2616000,
     overdue: 50000,
     collectionRate: 12.8,
+    agingReport: [
+      { label: 'Current', minDays: 0, maxDays: 0, count: 250, amount: 2566000 },
+      { label: '1-30', minDays: 1, maxDays: 30, count: 11, amount: 50000 },
+    ],
     byFeeType: [
       { feeType: 'tuition', totalAmount: 2900000, collectedAmount: 384000, invoiceCount: 261 },
       { feeType: 'other', totalAmount: 100000, collectedAmount: 0, invoiceCount: 4 },
@@ -132,7 +136,8 @@ describe('Home in Nepali', () => {
     renderHome()
 
     expect(await screen.findByRole('status', { name: 'यो वर्ष भर्ना भएका: २६१' }, { timeout: 10_000 })).toHaveTextContent('यो वर्ष (२०८३)')
-    expect(await screen.findByRole('status', { name: 'अहिले बाँकी: रू २६.० लाख' }, { timeout: 10_000 })).toHaveTextContent('२९२ मध्ये १४० खातामा')
+    // Owed now is the owed model's (this year's open invoices), not every account's balance (रू २६.० लाख).
+    expect(await screen.findByRole('status', { name: 'अहिले बाँकी: रू २६.२ लाख' }, { timeout: 10_000 })).toHaveTextContent('२०८३ मा रू ५०,००० म्याद नाघेको')
 
     const summary = await screen.findByText((text) => text.startsWith('पछिल्ला ३० दिनमा उपस्थिति दर'), {}, { timeout: 10_000 })
     expect(summary.textContent).toBe('पछिल्ला ३० दिनमा उपस्थिति दर ८०.०% देखि १००.०% सम्म रह्यो, औसत ९०.०% भयो, जबकि लक्ष्य ९०% हो।')

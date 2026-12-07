@@ -23,8 +23,8 @@ const VIEWPORTS = {
 } as const
 type Size = keyof typeof VIEWPORTS
 
-/** Every surface that shows a shared figure. */
-const SURFACES = ['/home', '/finance', '/finance/accounts', '/academics', '/academics/students', '/academics/classrooms?tab=attendance']
+/** Every surface that shows a shared figure (Home's tile and its financial overview card both show owed). */
+const SURFACES = ['/home', '/finance', '/finance/accounts', '/finance/invoices', '/academics', '/academics/students', '/academics/classrooms?tab=attendance']
 
 /** Two exams with results built and draft cards left: "2 exams ready to publish" (L-23). */
 async function serveReadyExams(page: Page): Promise<void> {
