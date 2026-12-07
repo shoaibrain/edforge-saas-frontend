@@ -255,7 +255,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                           data-mark-for={e.enrollmentId}
                           value={edit.text ?? ''}
                           readOnly={!canType}
-                          aria-label={k('cellAria', { part: k('mark'), name, full: paper.maxMarks })}
+                          aria-label={k('cellAriaWhole', { name, full: paper.maxMarks })}
                           aria-invalid={bad || undefined}
                           onFocus={() => setFocused(e.enrollmentId)}
                           onBlur={() => setFocused((cur) => (cur === e.enrollmentId ? null : cur))}
