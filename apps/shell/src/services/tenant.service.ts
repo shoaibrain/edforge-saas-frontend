@@ -767,6 +767,16 @@ export async function createGradingPeriods(
 }
 
 /**
+ * Delete a grading period (a guarded soft delete): 204, or 409
+ * GRADING_PERIOD_IN_USE while an exam or a gradebook row refers to it, and
+ * ACADEMIC_YEAR_CLOSED in a completed or archived year.
+ * DELETE /schools/{schoolId}/academic-years/{yearId}/grading-periods/{termId}
+ */
+export async function deleteGradingPeriod(schoolId: string, yearId: string, termId: string, config?: ExtraConfig): Promise<void> {
+  await apiDelete<void>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods/${termId}`, config)
+}
+
+/**
  * Sprint S2.1 — non-blocking warning that the server attaches to the
  * create/update GradingPeriod response when the exam window overlaps
  * an existing holiday. Operator may legitimately schedule make-up
@@ -1004,6 +1014,7 @@ export const tenantService = {
   // Grading Periods
   getGradingPeriods,
   createGradingPeriod,
+  deleteGradingPeriod,
   createGradingPeriods,
   updateGradingPeriod,
 

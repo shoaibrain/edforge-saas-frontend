@@ -43,7 +43,7 @@ export function servePlanner({
       if (m === method && new RegExp(`^${pattern}$`).test(path) && list.length) {
         const next = list.length > 1 ? list.shift()! : list[0]
         const res = typeof next === 'function' ? next(body) : next
-        return HttpResponse.json(res.body ?? null, { status: res.status })
+        return res.status === 204 ? new HttpResponse(null, { status: 204 }) : HttpResponse.json(res.body ?? null, { status: res.status })
       }
     }
     return HttpResponse.json({ ...(body as object), termId: 'gp-new', holidayId: 'hol-new' }, { status: method === 'POST' ? 201 : 200 })
