@@ -2,38 +2,36 @@
 
 **Seed:** `e2e/tests/seed.spec.ts` (per-role via `test.use({ role })`)
 
-The home sidebar is the platform's RBAC contract with the operator: which of
-the four module entries (Academics, People, Finance, Settings) each persona
-sees, and which home flavor (admin `home`, `home-student`, `home-parent`)
-they land on. Expected visibility is COMPUTED from the real ABAC engine
-(`packages/abac/src/engine.ts` `can()`) against the nav items' declared
-permissions (sidebar-modules.ts), so the spec tracks the permission matrix
-automatically instead of hardcoding a table.
+The home sidebar is the platform's RBAC contract with the operator: which
+places each persona sees (P-4, S7-05), and which home flavor (persona places,
+`home-student`, `home-parent`) they land on. Each staff role maps to a
+persona whose places are pinned in the board's order
+(`apps/shell/src/lib/persona-places.ts`); each place is then gated by the real
+ABAC engine (`packages/abac/src/engine.ts` `can()`), so the spec still tracks
+the permission matrix.
 
-### 1. Admin-home roles
+| Persona | Roles | Places (then gated by `can()`) |
+|---------|-------|--------------------------------|
+| admin | TenantAdmin | Today · Academics · People · Finance · Calendar · Settings |
+| principal | Principal, VicePrincipal, Staff | Today · Academics · People · Calendar · Settings |
+| teacher | Teacher, Counselor, Nurse | Today · Classrooms · Students · Calendar · Settings |
+| accountant | Accountant | Today · Payments · Student accounts · Also in Finance (Invoices, Fee structures) · Settings |
+
+### 1. Staff roles, at 1280 (sidebar) and 820 (icon rail)
 
 For each of TenantAdmin, Principal, VicePrincipal, Teacher, Accountant,
-Staff, Counselor, Nurse:
+Staff, Counselor, Nurse, at each width:
 
-#### 1.x <Role> sees exactly the permitted module entries
+#### 1.x <Role> sees the persona's places, gated by ABAC, Today lit
 **Steps:**
 1. Navigate to `/home` as <Role>
-2. For each of Academics (view students), People (view staff),
-   Finance (view billing), Settings (view settings): assert the sidebar link
-   is visible iff `can(user, permission)` allows it
+2. Assert the nav's links are exactly the persona's places that `can(user,
+   permission)` allows, in order, and Today is the current page
 
-Snapshot of today's matrix (informational — the spec computes it):
-
-| Role          | Academics | People | Finance | Settings |
-|---------------|-----------|--------|---------|----------|
-| TenantAdmin   | ✓ | ✓ | ✓ | ✓ |
-| Principal     | ✓ | ✓ | ✓ | ✓ |
-| VicePrincipal | ✓ | ✓ | ✓ | ✓ |
-| Teacher       | ✓ | ✓ | ✗ | ✓ |
-| Accountant    | ✓ | ✓ | ✓ | ✓ |
-| Staff         | ✓ | ✓ | ✗ | ✗ |
-| Counselor     | ✓ | ✓ | ✗ | ✗ |
-| Nurse         | ✓ | ✓ | ✗ | ✗ |
+#### 1.y Inside a module and pushed screens
+1. As TenantAdmin at `/academics/students`: "Back to Today", the heading
+   Academics, Students lit, no Curriculum entry
+2. As Teacher at `/academics/students`: Students lit, no "Back to Today"
 
 ### 2. Portal roles
 

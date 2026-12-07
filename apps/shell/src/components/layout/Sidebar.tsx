@@ -1,33 +1,29 @@
 /**
- * Dynamic Sidebar Component — Shell V2
+ * The desktop sidebar (≥ 1024 px, 240 px): the persona's places (P-4, S7-05).
  *
- * Gmail-inspired seamless sidebar with pill nav items and SIGNATURE animated icons.
- * Icon motion comes from @edforge/ui/motion and @edforge/theme (icon-motion.css).
- * This file wires the trigger contract (`.ef-motion` + `.is-active` on the
- * focusable <a>) and sets `--accent` to the single brand tint; CSS owns the
- * motion. Features ABAC permission filtering.
+ * - Level 1: the persona's places (lib/persona-places), the accountant's
+ *   "Also in Finance", then Calendar and Settings below a rule. Today is lit
+ *   on /home; a pushed screen lights the place that owns it.
+ * - Level 2 (the admin and the principal inside a module; Settings for
+ *   everyone): "‹ Today", the module's name, then its places and its Setup
+ *   group. A pushed screen lights its place; a page reached by a link from
+ *   the Overview lights the Overview.
+ * - Students, parents and no school: their role's home module, under Home.
  *
- * Icon mapping is EXPLICIT (NAV_SIGNATURE): an item animates only when it has a
- * hand-picked signature glyph. Every other item renders its original Lucide glyph
- * unchanged (static, but still tinted when active) — so the manifest's icon choice
- * is never silently swapped.
+ * The model is useShellNav's, the one the tablet rail draws. Icon motion
+ * comes from @edforge/ui/motion and @edforge/theme (icon-motion.css): an item
+ * animates only when it has a hand-picked signature glyph (NAV_SIGNATURE);
+ * every other item keeps its own Lucide glyph, static but tinted when lit.
  */
 
-import { useState, useEffect, useSyncExternalStore, type CSSProperties } from 'react'
-import { Link, useRouter } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Home,
-  ArrowLeft,
-  type LucideIcon,
-} from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { Link } from '@tanstack/react-router'
+import { motion } from 'framer-motion'
+import { ArrowLeft, ChevronLeft, Home, type LucideIcon } from 'lucide-react'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useSidebarStore } from '../../stores/sidebar.store'
-import { SIDEBAR_NAV_ICON_SIZE, SIDEBAR_NAV_ICON_SIZE_COLLAPSED } from '../../config/ui-constants'
-import { useSidebarModule, useActiveNavItem } from '../../hooks/useSidebarModule'
-import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
+import { SIDEBAR_NAV_ICON_SIZE } from '../../config/ui-constants'
+import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
 import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
-import { Tooltip } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 
@@ -35,12 +31,12 @@ import { cn } from '../../lib/utils'
 // SIGNATURE MAPPING — nav-item id → animated-glyph name
 // EXPLICIT and conservative: only items whose signature glyph is a clean match
 // for the manifest's icon are listed. Unlisted items keep their original Lucide
-// glyph (static). Adding a new animated item is a one-line entry here.
-// The accent hue per glyph lives in the motion registry (ICON_ACCENT).
+// glyph (static). The accent hue per glyph lives in the motion registry.
 // ============================================================================
 
 const NAV_SIGNATURE: Record<string, IconName> = {
-  // primary modules
+  // the persona places
+  home: 'home',
   academics: 'academics',
   people: 'people',
   finance: 'finance',
@@ -53,8 +49,6 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   students: 'people',
   'staff-directory': 'people',
   'student-accounts': 'people',
-  // book-shaped (BookOpen ≈ academic-setup open book)
-  curriculum: 'academicsetup',
   // grades (GraduationCap ≈ academics mortarboard)
   'my-grades': 'academics',
   'children-grades': 'academics',
@@ -85,192 +79,26 @@ const DANGER_VARS = {
   '--accent-ink': 'rgb(var(--state-danger-fg))',
 } as CSSProperties
 
-function navAccentVars(item: NavItem): CSSProperties {
-  return item.variant === 'danger' ? DANGER_VARS : TINT_VARS
-}
-
-// ============================================================================
-// NAV ICON — signature glyph (animated) or original Lucide glyph (static),
-// both inside the `.nav-ico` holder so the accent tint + glow apply uniformly.
-// ============================================================================
-
-function NavIcon({
-  icon: IconEl,
-  sigName,
-  isActive,
-  isHovered,
-  collapsed,
-}: {
-  icon: LucideIcon
-  sigName?: IconName
-  isActive: boolean
-  isHovered: boolean
-  collapsed: boolean
-}) {
-  const iconSize = collapsed ? SIDEBAR_NAV_ICON_SIZE_COLLAPSED : SIDEBAR_NAV_ICON_SIZE
-
-  // In collapsed state the icon container carries the active/hover tint.
-  const containerBg = collapsed && isActive
-    ? 'var(--accent-soft)'
-    : collapsed && isHovered && !isActive
-      ? 'var(--shell-ni-hover)'
-      : 'transparent'
-
-  return (
-    <div
-      className={cn(
-        'relative flex items-center justify-center flex-shrink-0',
-        collapsed ? 'w-12 h-12 rounded-xl' : 'w-9 h-9 rounded-[10px]',
-      )}
-      // allow-presentation-style: collapsed active/hover icon container tint is accent-driven
-      style={{ background: containerBg }}
-    >
-      {/* Accent is owned by the .ef-motion ancestor (<a>), so applyAccent={false}.
-          Mapped items play their bespoke signature; unmapped items render their
-          ORIGINAL lucide glyph with the generic fallback motion (no glyph swap). */}
-      <AnimatedIcon
-        name={sigName}
-        icon={IconEl}
-        size={iconSize}
-        strokeWidth={1.75}
-        applyAccent={false}
-      />
-    </div>
-  )
-}
+const ROW = 'relative mx-2 my-px flex h-11 items-center gap-3 rounded-3xl pl-[7px] pr-[14px]'
 
 // ============================================================================
 // NAV ITEM LINK — Pill Pattern
 // ============================================================================
 
-function NavItemLink({
-  item,
-  collapsed,
-  isActive,
-  index,
-}: {
-  item: NavItem
-  collapsed: boolean
-  isActive: boolean
-  index: number
-}) {
-  const { t: tNav } = useTranslation('nav')
+function NavIcon({ icon, sigName }: { icon: LucideIcon; sigName?: IconName }) {
+  return (
+    <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px]">
+      {/* Accent is owned by the .ef-motion ancestor (<a>), so applyAccent={false}. */}
+      <AnimatedIcon name={sigName} icon={icon} size={SIDEBAR_NAV_ICON_SIZE} strokeWidth={1.75} applyAccent={false} />
+    </div>
+  )
+}
+
+function NavItemLink({ item, isActive, index }: { item: NavItem; isActive: boolean; index: number }) {
+  const labelOf = useNavItemLabel()
   const [isHovered, setIsHovered] = useState(false)
   const isDanger = item.variant === 'danger'
-  const translatedLabel = tNav(`sidebar.${item.id}`, { defaultValue: item.label })
-
-  const accentStyle = navAccentVars(item)
-  const sigName = NAV_SIGNATURE[item.id]
-  const activeTextColor = 'var(--accent-ink)'
-
-  const linkContent = (
-    <Link
-      to={item.href || '#'}
-      aria-label={translatedLabel}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      // ef-motion = the CSS trigger contract; --accent drives icon, glow, pill, label.
-      className={cn('block relative ef-motion', isActive && 'is-active')}
-      style={accentStyle}
-    >
-      <div
-        className={cn(
-          'relative flex items-center rounded-3xl',
-          'mx-2 my-px',
-          collapsed ? 'justify-center h-14' : 'gap-3 h-11 pl-[7px] pr-[14px]',
-        )}
-      >
-        {/* Sliding pill — EXPANDED ONLY (collapsed active handled by icon container) */}
-        {isActive && !isDanger && !collapsed && (
-          <motion.div
-            layoutId="sidebar-nav-pill"
-            // allow-presentation-style: active nav pill bg is accent-driven (color-mix)
-            className="absolute inset-0 rounded-3xl"
-            style={{ background: 'var(--accent-soft)' }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          />
-        )}
-        {/* Danger active bg — expanded only (accent is already var(--color-danger)) */}
-        {isActive && isDanger && !collapsed && (
-          <div
-            // allow-presentation-style: active danger nav bg is accent-driven (color-mix)
-            className="absolute inset-0 rounded-3xl"
-            style={{ background: 'color-mix(in oklch, var(--accent) 12%, transparent)' }}
-          />
-        )}
-        {/* Hover bg — expanded only (collapsed hover handled by icon container) */}
-        {!isActive && isHovered && !collapsed && (
-          <div className="absolute inset-0 rounded-3xl transition-colors duration-150 bg-[var(--shell-ni-hover)]" />
-        )}
-
-        {/* Icon with container */}
-        <NavIcon
-          icon={item.icon}
-          sigName={sigName}
-          isActive={isActive}
-          isHovered={isHovered}
-          collapsed={collapsed}
-        />
-
-        {/* Label — animated visibility on collapse */}
-        <AnimatePresence mode="wait">
-          {!collapsed && (
-            <motion.span
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={{ duration: 0.15 }}
-              className={cn(
-                'text-sm whitespace-nowrap overflow-hidden relative z-10',
-                isActive && isDanger && 'text-[rgb(var(--state-danger-fg))] font-semibold',
-                !isActive && !isDanger && 'font-normal',
-                !isActive && isDanger && 'text-[rgb(var(--state-danger-fg))] font-normal',
-              )}
-              // allow-presentation-style: active nav label color is accent-driven
-              style={{
-                color: isActive && !isDanger
-                  ? activeTextColor
-                  : !isActive && !isDanger
-                    ? 'var(--shell-text-2)'
-                    : undefined,
-                fontWeight: isActive && !isDanger ? 600 : undefined,
-              }}
-            >
-              {translatedLabel}
-            </motion.span>
-          )}
-        </AnimatePresence>
-
-        {/* Badge */}
-        <AnimatePresence>
-          {item.badge && !collapsed && (
-            <motion.span
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              className="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] relative z-10"
-            >
-              {item.badge}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-    </Link>
-  )
-
-  if (collapsed) {
-    return (
-      <Tooltip content={translatedLabel} side="right" sideOffset={12} className="block">
-        <motion.div
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: index * 0.03, type: 'spring', stiffness: 400, damping: 25 }}
-        >
-          {linkContent}
-        </motion.div>
-      </Tooltip>
-    )
-  }
+  const label = labelOf(item)
 
   return (
     <motion.div
@@ -278,7 +106,54 @@ function NavItemLink({
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.03, type: 'spring', stiffness: 400, damping: 25 }}
     >
-      {linkContent}
+      <Link
+        to={item.href || '#'}
+        aria-label={label}
+        aria-current={isActive ? 'page' : undefined}
+        // The sidebar picks its lit item itself (useShellNav); exact keeps the router from marking a parent too.
+        activeOptions={{ exact: true }}
+        data-sidebar-item={item.id}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        // ef-motion = the CSS trigger contract; --accent drives icon, glow, pill, label.
+        className={cn('ef-motion relative block', isActive && 'is-active')}
+        style={isDanger ? DANGER_VARS : TINT_VARS}
+      >
+        <div className={ROW}>
+          {isActive && !isDanger && (
+            <motion.div
+              layoutId="sidebar-nav-pill"
+              // allow-presentation-style: active nav pill bg is accent-driven
+              className="absolute inset-0 rounded-3xl"
+              style={{ background: 'var(--accent-soft)' }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+            />
+          )}
+          {isActive && isDanger && (
+            // allow-presentation-style: active danger nav bg is accent-driven (color-mix)
+            <div className="absolute inset-0 rounded-3xl" style={{ background: 'color-mix(in oklch, var(--accent) 12%, transparent)' }} />
+          )}
+          {!isActive && isHovered && <div className="absolute inset-0 rounded-3xl bg-[var(--shell-ni-hover)] transition-colors duration-150" />}
+
+          <NavIcon icon={item.icon} sigName={NAV_SIGNATURE[item.id]} />
+
+          <span
+            className={cn(
+              'relative z-10 overflow-hidden whitespace-nowrap text-sm',
+              isActive && isDanger && 'font-semibold text-[rgb(var(--state-danger-fg))]',
+              !isActive && !isDanger && 'font-normal',
+              !isActive && isDanger && 'font-normal text-[rgb(var(--state-danger-fg))]',
+            )}
+            // allow-presentation-style: active nav label color is accent-driven
+            style={{
+              color: isActive && !isDanger ? 'var(--accent-ink)' : !isActive && !isDanger ? 'var(--shell-text-2)' : undefined,
+              fontWeight: isActive && !isDanger ? 600 : undefined,
+            }}
+          >
+            {label}
+          </span>
+        </div>
+      </Link>
     </motion.div>
   )
 }
@@ -287,231 +162,101 @@ function NavItemLink({
 // NAV GROUP
 // ============================================================================
 
-function NavGroup({
-  group,
-  collapsed,
-  activeItemId,
-  startIndex,
-}: {
-  group: NavItemGroup
-  collapsed: boolean
-  activeItemId: string | null
-  startIndex: number
-}) {
+function NavGroup({ group, activeItemId, startIndex, first }: { group: NavItemGroup; activeItemId: string | null; startIndex: number; first: boolean }) {
   const { t: tNav } = useTranslation('nav')
+  const heading = group.label ? tNav(`group.${group.id}`, { defaultValue: group.label }) : null
 
   return (
-    <div className="space-y-0.5">
-      {/* Group header */}
-      {group.label && !collapsed && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="px-5 pt-4 pb-1.5 text-3xs font-medium text-[var(--shell-sec-lbl)]"
-        >
-          {tNav(`group.${group.id}`, { defaultValue: group.label })}
-        </motion.p>
-      )}
-
-      {/* Group items */}
+    <div className="space-y-0.5" role={heading ? 'group' : undefined} aria-label={heading ?? undefined}>
+      {group.separated && !first && <div aria-hidden="true" className="mx-3 my-2 border-b border-[var(--shell-divider)]" />}
+      {heading && <p className="px-5 pb-1.5 pt-4 text-3xs font-medium text-[var(--shell-sec-lbl)]">{heading}</p>}
       {group.items.map((item, idx) => (
-        <NavItemLink
-          key={item.id}
-          item={item}
-          collapsed={collapsed}
-          isActive={activeItemId === item.id}
-          index={startIndex + idx}
-        />
+        <NavItemLink key={item.id} item={item} isActive={activeItemId === item.id} index={startIndex + idx} />
       ))}
     </div>
   )
 }
 
 // ============================================================================
-// HOME NAV BUTTON — Pill pattern, same as NavItemLink
+// THE HEAD OF LEVEL 2: "‹ Today" and the module's name
 // ============================================================================
 
-function useSidebarPathname(): string {
-  const router = useRouter()
-  return useSyncExternalStore(
-    (callback) => router.subscribe('onResolved', callback),
-    () => router.state.location.pathname,
-    () => router.state.location.pathname
+function BackToToday() {
+  const { t } = useTranslation('nav')
+  return (
+    <Link
+      to="/home"
+      aria-label={t('backToToday')}
+      className="mx-2 flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-[var(--shell-text-3)] no-underline hover:bg-[var(--shell-ni-hover)] hover:text-[var(--shell-text-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
+    >
+      <ChevronLeft aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+      {t('phoneTabs.today')}
+    </Link>
   )
 }
 
-function HomeNavButton({
-  collapsed,
-  isSubModule,
-}: {
-  collapsed: boolean
-  isSubModule: boolean
-}) {
-  const { t: tNav } = useTranslation('nav')
-  const pathname = useSidebarPathname()
-  const [isHovered, setIsHovered] = useState(false)
-
-  const isAtHome = pathname === '/home' || pathname === '/'
-  const isActive = !isSubModule && isAtHome
-  const showBackMode = isSubModule
-
-  const CurrentIcon = showBackMode ? ArrowLeft : Home
-  // Home animates (hop); the back arrow has no signature (static) but keeps the hue.
-  const sigName: IconName | undefined = showBackMode ? undefined : 'home'
-  const label = tNav('home')
-
-  const accentStyle = TINT_VARS
-  const activeTextColor = 'var(--accent-ink)'
-
-  const linkContent = (
-    <Link
-      to="/home"
-      aria-label={label}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className={cn('block relative ef-motion', isActive && 'is-active')}
-      style={accentStyle}
-    >
-      <div
-        className={cn(
-          'relative flex items-center rounded-3xl',
-          'mx-2 my-px',
-          collapsed ? 'justify-center h-14' : 'gap-3 h-11 pl-[7px] pr-[14px]',
-        )}
-      >
-        {/* Sliding pill — EXPANDED ONLY (collapsed active handled by icon container) */}
-        {isActive && !collapsed && (
-          <motion.div
-            layoutId="sidebar-nav-pill"
-            // allow-presentation-style: active nav pill bg is accent-driven (color-mix)
-            className="absolute inset-0 rounded-3xl"
-            style={{ background: 'var(--accent-soft)' }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          />
-        )}
-        {/* Hover bg — expanded only */}
-        {!isActive && isHovered && !collapsed && (
-          <div className="absolute inset-0 rounded-3xl transition-colors duration-150 bg-[var(--shell-ni-hover)]" />
-        )}
-
-        {/* Icon with container */}
-        <NavIcon
-          icon={CurrentIcon}
-          sigName={sigName}
-          isActive={isActive}
-          isHovered={isHovered}
-          collapsed={collapsed}
-        />
-
-        {/* Label */}
-        <AnimatePresence mode="wait">
-          {!collapsed && (
-            <motion.span
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={{ duration: 0.15 }}
-              // allow-presentation-style: active nav label color is accent-driven
-              className="text-sm whitespace-nowrap overflow-hidden relative z-10"
-              style={{
-                color: isActive
-                  ? activeTextColor
-                  : showBackMode
-                    ? 'var(--shell-text-3)'
-                    : 'var(--shell-text-2)',
-                fontWeight: isActive ? 600 : 400,
-              }}
-            >
-              {label}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-    </Link>
+/** Students, parents, no school: Home (or back to it) above their portal's places, as before P-4. */
+function PortalHome({ back, active }: { back: boolean; active: boolean }) {
+  const { t } = useTranslation('nav')
+  const label = t('home')
+  return (
+    <div className="mb-1">
+      <Link to="/home" aria-label={label} aria-current={active ? 'page' : undefined} className={cn('ef-motion relative block', active && 'is-active')} style={TINT_VARS}>
+        <div className={ROW}>
+          {active && <motion.div layoutId="sidebar-nav-pill" className="absolute inset-0 rounded-3xl bg-[var(--accent-soft)]" />}
+          <NavIcon icon={back ? ArrowLeft : Home} sigName={back ? undefined : 'home'} />
+          <span
+            className="relative z-10 whitespace-nowrap text-sm"
+            // allow-presentation-style: active nav label color is accent-driven
+            style={{ color: active ? 'var(--accent-ink)' : back ? 'var(--shell-text-3)' : 'var(--shell-text-2)', fontWeight: active ? 600 : 400 }}
+          >
+            {label}
+          </span>
+        </div>
+      </Link>
+      <div className="mx-3 mt-1 border-b border-[var(--shell-divider)]" />
+    </div>
   )
-
-  if (collapsed) {
-    return (
-      <Tooltip content={label} side="right" sideOffset={12} className="block">
-        {linkContent}
-      </Tooltip>
-    )
-  }
-
-  return linkContent
 }
 
 // ============================================================================
 // MAIN SIDEBAR COMPONENT
 // ============================================================================
 
-/** Tablet / desktop navigation. `rail` (tablet) is the 68px icon rail; phones use the tab bar. */
-export function Sidebar({ rail = false }: { rail?: boolean }) {
-  const collapsed = rail
-  const setModule = useSidebarStore((s) => s.setModule)
-
-  // Get current module based on route
-  const { moduleId, config, isSubModule } = useSidebarModule()
-  const activeItemId = useActiveNavItem()
-
-  // Filter groups based on permissions
-  const filteredGroups = useSecureNavGroups(config.groups)
-
-  // Update sidebar store when module changes
-  useEffect(() => {
-    setModule(moduleId)
-  }, [moduleId, setModule])
-
-  // Calculate cumulative index for stagger animation
+export function Sidebar() {
+  const { t } = useTranslation('nav')
+  const nav = useShellNav()
+  const portal = nav.persona === null
   let itemIndex = 0
 
   return (
     <aside
-      className="fixed left-0 top-0 bottom-0 z-40 flex flex-col overflow-hidden bg-[var(--shell-page-bg)]"
-      style={{
-        width: collapsed
-          ? 'var(--shell-sidebar-w-collapsed)'
-          : 'var(--shell-sidebar-w)',
-        transition: 'width var(--shell-transition), background 0.3s',
-      }}
+      className="fixed bottom-0 left-0 top-0 z-40 flex w-[var(--shell-sidebar-w)] flex-col overflow-hidden bg-[var(--shell-page-bg)]"
+      style={{ transition: 'background 0.3s' }}
       aria-label="Main navigation"
+      data-shell-sidebar=""
     >
-      {/* Spacer — aligns nav below topbar */}
-      <div style={{ height: 'var(--shell-topbar-h)', flexShrink: 0 }} aria-hidden />
+      {/* Spacer: the nav starts below the top bar. */}
+      <div className="h-[var(--shell-topbar-h)] flex-shrink-0" aria-hidden="true" />
 
-      {/* Navigation */}
       <nav
         className="flex-1 overflow-y-auto overflow-x-hidden py-1"
         style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--shell-scroll-thumb) transparent' }}
         aria-label="Sidebar navigation"
       >
-        <motion.div
-          key={moduleId}
-          initial={false}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.2, type: 'spring', stiffness: 300, damping: 30 }}
-          className="space-y-1"
-        >
-          {/* Home / Back button */}
-          <div className="mb-1">
-            <HomeNavButton collapsed={collapsed} isSubModule={isSubModule} />
-            <div className="mt-1 mx-3 border-b border-[var(--shell-divider)]" />
-          </div>
+        <motion.div key={`${nav.kind}:${nav.moduleId}`} initial={false} animate={{ opacity: 1, x: 0 }} className="space-y-1">
+          {portal && <PortalHome back={nav.back} active={!nav.back && nav.activeId === null} />}
+          {!portal && nav.back && (
+            <div className="mb-1">
+              <BackToToday />
+              <h2 className="m-0 px-5 pb-1 pt-2 text-phone-subhead font-semibold text-[var(--shell-text-1)]">{t(`module.${nav.moduleId}`)}</h2>
+            </div>
+          )}
 
-          {/* Module navigation groups */}
-          {filteredGroups.map((group) => {
-            const groupStartIndex = itemIndex
+          {nav.groups.map((group, index) => {
+            const start = itemIndex
             itemIndex += group.items.length
-
-            return (
-              <NavGroup
-                key={group.id}
-                group={group}
-                collapsed={collapsed}
-                activeItemId={activeItemId}
-                startIndex={groupStartIndex}
-              />
-            )
+            return <NavGroup key={group.id} group={group} activeItemId={nav.activeId} startIndex={start} first={index === 0} />
           })}
         </motion.div>
       </nav>
