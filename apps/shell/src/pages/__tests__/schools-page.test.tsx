@@ -33,7 +33,10 @@ vi.mock('../../hooks/useSchoolChoices', () => ({
 }))
 vi.mock('../../components/schools/phone/SchoolsHub', () => ({ SchoolsHub: () => <p data-testid="page">phone hub</p> }))
 vi.mock('../../components/schools/phone/OneSchool', () => ({ OneSchool: () => <p data-testid="page">your school</p> }))
-vi.mock('../../components/schools/wide/WideSchoolsHub', () => ({ WideSchoolsHub: () => <p data-testid="page">wide hub</p> }))
+vi.mock('../../components/schools/wide/WideSchoolsHub', () => ({
+  WideSchoolsHub: () => <p data-testid="page">wide hub</p>,
+  BandSkeleton: () => <p role="status">loading</p>,
+}))
 
 import SchoolsPage from '../SchoolsPage'
 
@@ -81,5 +84,7 @@ describe('/schools (S12-01)', () => {
     render(<SchoolsPage />)
     expect(screen.queryByTestId('redirect')).not.toBeInTheDocument()
     expect(screen.queryByTestId('page')).not.toBeInTheDocument()
+    // Not a blank page: the hub's loading state shows (HQ audit).
+    expect(screen.getByRole('status')).toBeInTheDocument()
   })
 })

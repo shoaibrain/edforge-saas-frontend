@@ -258,7 +258,8 @@ function SchoolsBand({ label, schools, pulses, figureIds, withMoney, head }: {
   )
 }
 
-function BandSkeleton() {
+/** The hub's figures while they load; also what /schools shows while the schools load. */
+export function BandSkeleton() {
   const { t } = useTranslation('dashboard')
   const bar = 'block rounded-md bg-[rgb(var(--track))]'
   return (

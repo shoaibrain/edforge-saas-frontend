@@ -14,7 +14,7 @@ import { useShellLayout } from '../hooks/useShellLayout'
 import { useSchoolChoices } from '../hooks/useSchoolChoices'
 import { SchoolsHub } from '../components/schools/phone/SchoolsHub'
 import { OneSchool } from '../components/schools/phone/OneSchool'
-import { WideSchoolsHub } from '../components/schools/wide/WideSchoolsHub'
+import { BandSkeleton, WideSchoolsHub } from '../components/schools/wide/WideSchoolsHub'
 
 const ADD_FIRST_SCHOOL = '/settings/organization/schools/new'
 
@@ -30,7 +30,8 @@ function PhoneSchools() {
 
 function WideSchools() {
   const { schools, isLoading } = useSchoolChoices()
-  if (isLoading) return null
+  // A loading state while the schools load, never a blank page (HQ audit).
+  if (isLoading) return <BandSkeleton />
   if (schools.length >= 2) return <WideSchoolsHub />
   if (schools.length === 1) return <Navigate to="/settings/school" replace />
   return <Navigate to={ADD_FIRST_SCHOOL} search={{ leaId: undefined } as never} replace />
