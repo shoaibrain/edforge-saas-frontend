@@ -1,13 +1,14 @@
 /**
  * The Users & Access people, as a list (the default) or as cards, from the
- * same rows. A row or card opens the person's drawer; while it is open the
- * list drops its middle columns below 2xl and the cards go to two across.
+ * same rows. The list's columns come from the Users & access ListSpec
+ * (`accessListSpec`, S8-09). A row or card opens the person's drawer; while
+ * it is open the list drops its priority-2 columns and the cards go to two across.
  * Below 2xl the global role moves under the person's name either way, so the
  * row actions stay in view next to the Settings sidebar.
  */
 
 import type { ReactNode } from 'react'
-import { Checkbox, cn } from '@edforge/ui'
+import { Checkbox, TABLET_HIDDEN, cn, visibleFields, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { openUnlessControl, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
 import { AccountBadge, LastSignIn, PersonCell, SchoolRoleChips } from './PersonParts'
@@ -31,25 +32,24 @@ interface Selection {
 
 const TH = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 
-export function PeopleList({ users, t, language, schoolName, actions, openId, onOpen, selection }: PeopleViewProps & { selection: Selection }) {
-  const wide = 'hidden 2xl:table-cell'
-  const side = openId ? wide : ''
+export function PeopleList({ spec, users, t, openId, onOpen, selection }: Pick<PeopleViewProps, 'users' | 't' | 'openId' | 'onOpen'> & { spec: ListSpec<UserListItem>; selection: Selection }) {
+  const fields = visibleFields(spec.fields, { layout: 'desktop', quickLook: !!openId })
   const allSelected = users.length > 0 && users.every((u) => selection.selected.has(u.userId))
   const someSelected = !allSelected && users.some((u) => selection.selected.has(u.userId))
+  const cell = (f: FieldSpec<UserListItem>) => cn(f.priority === 3 && TABLET_HIDDEN, f.column?.align === 'end' && 'text-right', f.column?.className)
   return (
-    <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+    <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]" data-list={spec.id}>
       <table className="w-full border-collapse text-sm" aria-label={t('usersAccess.list.label')}>
         <thead>
           <tr className="bg-[rgb(var(--background-primary))] text-left">
             <th scope="col" className="w-10 py-3 pl-4">
               <Checkbox size="sm" checked={allSelected} indeterminate={someSelected} onChange={selection.onToggleAll} aria-label={t('usersAccess.list.selectAll')} />
             </th>
-            <th scope="col" className={TH}>{t('usersAccess.col.person')}</th>
-            <th scope="col" className={cn(TH, wide)}>{t('usersAccess.col.globalRole')}</th>
-            <th scope="col" className={cn(TH, side)}>{t('usersAccess.col.schoolRoles')}</th>
-            <th scope="col" className={TH}>{t('usersAccess.col.account')}</th>
-            <th scope="col" className={cn(TH, side)}>{t('usersAccess.col.lastSignIn')}</th>
-            <th scope="col" className={TH}><span className="sr-only">{t('usersAccess.col.actions')}</span></th>
+            {fields.map((f) => (
+              <th key={f.id} scope="col" className={cn(TH, cell(f))}>
+                {f.id === 'actions' ? <span className="sr-only">{f.label}</span> : f.label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -58,24 +58,16 @@ export function PeopleList({ users, t, language, schoolName, actions, openId, on
             const open = openId === u.userId
             return (
               <tr
-                key={u.userId}
+                key={spec.rowId(u)}
                 onClick={(e) => openUnlessControl(e, () => onOpen(u))}
                 className={cn('cursor-pointer border-t border-[rgb(var(--border-secondary))] align-top hover:bg-[rgb(var(--background-primary))]', (selected || open) && 'bg-[rgb(var(--tint-soft)/0.4)]')}
               >
                 <td className="w-10 py-3 pl-4">
                   <Checkbox size="sm" checked={selected} onChange={() => selection.onToggle(u.userId)} aria-label={t('usersAccess.list.select', { name: personName(u) })} />
                 </td>
-                <td className="px-3 py-3">
-                  <div className="max-w-60">
-                    <PersonCell user={u} open={open} onOpen={onOpen} />
-                    <span className="mt-1 block truncate pl-11 text-xs text-[rgb(var(--text-tertiary))] 2xl:hidden">{t(`usersAccess.globalRole.${u.globalRole}`)}</span>
-                  </div>
-                </td>
-                <td className={cn('whitespace-nowrap px-3 py-3 text-[rgb(var(--text-primary))]', wide)}>{t(`usersAccess.globalRole.${u.globalRole}`)}</td>
-                <td className={cn('px-3 py-3', side)}><SchoolRoleChips user={u} t={t} schoolName={schoolName} /></td>
-                <td className="px-3 py-3"><AccountBadge user={u} t={t} language={language} /></td>
-                <td className={cn('px-3 py-3', side)}><LastSignIn at={u.lastLoginAt} t={t} language={language} /></td>
-                <td className="whitespace-nowrap px-3 py-3 text-right">{actions(u)}</td>
+                {fields.map((f) => (
+                  <td key={f.id} className={cn('px-3 py-3', cell(f))}>{f.value(u)}</td>
+                ))}
               </tr>
             )
           })}

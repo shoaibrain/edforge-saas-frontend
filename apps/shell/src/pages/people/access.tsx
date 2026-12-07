@@ -1,7 +1,9 @@
 /**
  * Users & Access (/settings/organization/access): a pulse band of account totals, the
- * filters (sent to `GET /users` and kept in the URL), then every person as a
- * list or as cards, with Resend or New invite on rows still waiting
+ * filters (sent to `GET /users` and kept in the URL), then the people as a
+ * list (the Users & access ListSpec) or as cards, one server page at a time:
+ * 25 rows by default (25 / 50 / 100, `size` in the URL), Previous and Next by
+ * the server's cursor (S8-09), with Resend or New invite on rows still waiting
  * to sign in, and "More actions" (Change role, Disable or Enable, Delete for
  * an account that never signed in). A row or card opens the person's drawer
  * (`?person=<id>`); Invite a person creates an account and opens its drawer.
@@ -18,6 +20,7 @@ import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import {
   Avatar,
   Button,
+  CursorPager,
   EmptyState,
   IconButton,
   InlineAlert,
@@ -31,6 +34,7 @@ import {
   SERVER_SEARCH_DEBOUNCE_MS,
   normalizeServerSearch,
   useIsPhone,
+  usePagerLabels,
   type MobilePageBack,
   type SelectionAction,
 } from '@edforge/ui'
@@ -39,14 +43,17 @@ import type { GlobalRole } from '@edforge/types'
 import { BulkChangeRoleDialog, BulkDisableDialog } from '@/components/users-access/BulkAccessDialogs'
 import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog'
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
+import { accessListSpec } from '@/components/users-access/access-spec'
 import { PersonActions } from '@/components/users-access/PersonParts'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
 import { AccessPulse } from '@/components/users-access/AccessPulse'
 import { ChangeRoleModal, DeleteAccountDialog, DisableAccountDialog } from '@/components/users-access/UserAccountDialogs'
 import { useEnableAccount, useRefusalToast } from '@/components/users-access/useAccountWrites'
-import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
+import { useAccountCensus, useSendInvitation, useUsersPage } from '@/hooks/useUsers'
 import { useShell } from '@/lib/shell-context'
 import {
+  ACCESS_PAGE_SIZE,
+  ACCESS_PAGE_SIZES,
   ACCOUNT_STATUSES,
   GLOBAL_ROLES,
   USER_SEARCH_MAX_LENGTH,
@@ -54,7 +61,7 @@ import {
   isLastActiveAdmin,
   isFilterRefusal,
   knownSchool,
-  listParamsOf,
+  pageParamsOf,
   personName,
   roleChipText,
   roleChips,
@@ -110,13 +117,20 @@ export default function PeopleSettingsPage() {
     if (search.school && !school) setSearch({ school: undefined })
   }, [search.school, school, setSearch])
 
+  // One server page at a time (S8-09): the cursors of the pages before this one; a new filter or size starts again.
+  const size = search.size ?? ACCESS_PAGE_SIZE
+  const scope = JSON.stringify([search.q, search.account, search.role, search.schoolRole, school, size])
+  const [paging, setPaging] = useState<{ scope: string; cursors: (string | undefined)[] }>({ scope, cursors: [undefined] })
+  const cursors = paging.scope === scope ? paging.cursors : [undefined]
+  const cursor = cursors[cursors.length - 1]
   const params = useMemo(
-    () => listParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }),
-    [search.q, search.account, search.role, search.schoolRole, school],
+    () => pageParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }, size, cursor),
+    [search.q, search.account, search.role, search.schoolRole, school, size, cursor],
   )
-  const list = useUsers(params, isTenantAdmin)
+  const list = useUsersPage(params, isTenantAdmin)
   const census = useAccountCensus(isTenantAdmin)
-  const users = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
+  const pagerLabels = usePagerLabels()
+  const users = useMemo(() => list.data?.items ?? [], [list.data])
 
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
@@ -245,8 +259,13 @@ export default function PeopleSettingsPage() {
   const closePerson = () => setSearch({ person: undefined })
   const focusPerson = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-person-open="${id}"]`)?.focus())
   const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson }
+  const spec = accessListSpec(viewProps)
+  const turnPage = (next: (string | undefined)[]) => {
+    setSelected(new Set())
+    setPaging({ scope, cursors: next })
+  }
 
-  const retry = () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())
+  const retry = () => void list.refetch()
   const loadFailure = isFilterRefusal(list.error) ? (
     <InlineAlert variant="warning">
       <span className="flex flex-wrap items-center justify-between gap-3">
@@ -395,22 +414,23 @@ export default function PeopleSettingsPage() {
           ) : view === 'cards' ? (
             <PeopleCards {...viewProps} />
           ) : (
-            <PeopleList {...viewProps} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
+            <PeopleList {...viewProps} spec={spec} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
           )}
 
-          {users.length > 0 &&
-            (list.hasNextPage ? (
-              <p className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-                {t('usersAccess.list.partial', { count: users.length })}{' '}
-                <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void list.fetchNextPage()} isLoading={list.isFetchingNextPage}>
-                  {t('usersAccess.list.loadMore')}
-                </Button>
-              </p>
-            ) : (
-              <p className="px-1 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-                {t('usersAccess.list.showing', { count: users.length })}
-              </p>
-            ))}
+          {(users.length > 0 || cursors.length > 1) && (
+            <CursorPager
+              page={cursors.length}
+              hasPrev={cursors.length > 1}
+              hasNext={!!list.next}
+              onPrev={() => turnPage(cursors.slice(0, -1))}
+              onNext={() => list.next && turnPage([...cursors, list.next])}
+              size={size}
+              sizes={ACCESS_PAGE_SIZES}
+              onSize={(n) => setSearch({ size: n === ACCESS_PAGE_SIZE ? undefined : n })}
+              loading={list.isPlaceholderData}
+              labels={{ page: pagerLabels.page }}
+            />
+          )}
         </div>
 
         {openId && (

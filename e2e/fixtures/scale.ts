@@ -133,6 +133,9 @@ const SCALE_USERS = SCALE_STAFF.filter((s) => s.userId).map((s) => ({
   status: 'active',
   globalRole: null,
   assignments: [{ schoolId: SCHOOL_ID, role: s.staffType === 'teacher' ? 'Teacher' : 'Staff' }],
+  // GET /users list items (userListItemSchema): Users & access reads both.
+  schoolRoles: [{ schoolId: SCHOOL_ID, roles: [s.staffType === 'teacher' ? 'Teacher' : 'Staff'] }],
+  accountStatus: 'active',
   createdAt: NOW,
   updatedAt: NOW,
 }))

@@ -37,7 +37,13 @@ export interface AccessSearch {
   view?: 'cards'
   /** The person open in the drawer. */
   person?: string
+  /** Rows a page: 25 (absent), 50 or 100 (S8-09). */
+  size?: number
 }
+
+/** The list's page sizes; `GET /users` takes a `limit` of 1 to 100. */
+export const ACCESS_PAGE_SIZES = [25, 50, 100] as const
+export const ACCESS_PAGE_SIZE = 25
 
 /**
  * Every key is returned, a dropped one as undefined: the router merges the
@@ -55,6 +61,10 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
     view: raw.view === 'cards' ? 'cards' : undefined,
     person: typeof raw.person === 'string' && raw.person !== '' ? raw.person : undefined,
+    size: (() => {
+      const n = Number(raw.size)
+      return n === 50 || n === 100 ? n : undefined
+    })(),
   }
 }
 
@@ -98,6 +108,13 @@ export function listParamsOf(search: AccessSearch): Omit<ListUsersParams, 'curso
 }
 
 export const COUNT_PARAMS = listParamsOf({})
+
+/** One page of the list as the server pages it: the filters, `size` rows, from `cursor` (S8-09). */
+export function pageParamsOf(search: AccessSearch, size: number, cursor: string | undefined): ListUsersParams {
+  const params: ListUsersParams = { ...listParamsOf(search), limit: size }
+  if (cursor) params.cursor = cursor
+  return params
+}
 
 // ============================================================================
 // PULSE-BAND COUNTS

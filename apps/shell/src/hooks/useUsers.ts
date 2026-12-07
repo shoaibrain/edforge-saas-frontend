@@ -7,6 +7,7 @@
 
 import { useEffect } from 'react'
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -51,6 +52,8 @@ export const userKeys = {
   all: ['users'] as const,
   lists: () => [...userKeys.all, 'list'] as const,
   list: (params: ListUsersParams) => [...userKeys.lists(), params] as const,
+  /** One server page of the list (S8-09), under `lists()` so every write that refreshes the list refreshes it. */
+  page: (params: ListUsersParams) => [...userKeys.lists(), 'page', params] as const,
   detail: (userId: string) => [...userKeys.all, 'detail', userId] as const,
   roles: (userId: string) => [...userKeys.detail(userId), 'roles'] as const,
   schoolRole: (userId: string, schoolId: string) => [...userKeys.roles(userId), schoolId] as const,
@@ -78,6 +81,24 @@ export function useUsers(params: Omit<ListUsersParams, 'cursor'> = {}, enabled =
     enabled,
     staleTime: 30 * 1000,
   })
+}
+
+/**
+ * One page of users as the server pages it (S8-09): `limit` rows from
+ * `cursor`, every filter applied by the server. The rows on show stay while
+ * the next page loads. `next` is the cursor of the page after, when there is one.
+ */
+export function useUsersPage(params: ListUsersParams, enabled = true) {
+  const query = useQuery({
+    queryKey: userKeys.page(params),
+    queryFn: () => listUsers(params),
+    placeholderData: keepPreviousData,
+    enabled,
+    staleTime: 30 * 1000,
+  })
+  const page = query.data
+  const next = page && (page.hasMore || page.partial) ? page.lastEvaluatedKey : undefined
+  return { ...query, next }
 }
 
 /**

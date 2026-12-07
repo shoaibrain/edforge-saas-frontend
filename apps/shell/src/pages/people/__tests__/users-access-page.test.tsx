@@ -122,24 +122,31 @@ describe('Users & Access page', () => {
     // To check: links to the expired and invited filters.
     expect(within(band).getByRole('link', { name: /1\s*invitation expired/ })).toBeInTheDocument()
     expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
-    expect(apiGet).toHaveBeenCalledTimes(1)
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
-    expect(screen.getByText('Showing 4 people')).toBeInTheDocument()
+    // The band's census (100 a page) and the list's first server page (25 rows, S8-09), side by side.
+    expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
+    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Showing 4 people')).not.toBeInTheDocument()
   })
 
-  it('shows no totals while more people are still on the server, and offers Load more', async () => {
+  it('shows no totals while more people are still on the server, and pages the list by cursor', async () => {
     mock(apiGet).mockImplementation((_url: string, params: { cursor?: string }) =>
       Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
     )
     renderAt('/settings/organization/access')
     await screen.findByText('This workspace has more than 500 people. Totals will show once the server can count them.')
-    expect(mock(apiGet).mock.calls).toHaveLength(5)
+    // Five census pages, and one list page.
+    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5)
+    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
     const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     // No partial totals: "—", named for screen readers.
     expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(2)
     expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
-    expect(screen.getByText(/The rest are still on the server\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, cursor: 'page-2' }))
+    expect(await screen.findByText('Page 2')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled())
   })
 
   it('sends the URL filters to GET /users', async () => {
@@ -148,7 +155,7 @@ describe('Users & Access page', () => {
     )
     renderAt('/settings/organization/access?q=casey&account=expired&role=StandardUser&school=school-hill')
     await screen.findByText('Casey Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'casey', accountStatus: 'expired', globalRole: 'TenantUser', schoolId: 'school-hill' })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, search: 'casey', accountStatus: 'expired', globalRole: 'TenantUser', schoolId: 'school-hill' })
     expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
     expect(screen.queryByText('Avery Example')).not.toBeInTheDocument()
   })
@@ -261,14 +268,15 @@ describe('Users & Access page', () => {
   it('shows the school-role filter from the Roles page as a pill that clears it', async () => {
     renderAt('/settings/organization/access?schoolRole=Teacher')
     await screen.findByText('Avery Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, role: 'Teacher' })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, role: 'Teacher' })
     expect(screen.getByRole('button', { name: /School role/ })).toBeInTheDocument()
   })
 
   it('drops URL values outside the allowed sets before GET /users, and the pills say All', async () => {
     renderAt('/settings/organization/access?account=bogus&role=Owner&view=grid')
     await screen.findByText('Avery Example')
-    expect(mock(apiGet).mock.calls).toEqual([['/users', { limit: 100 }]])
+    expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
+    expect(apiGet).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: 'Account: All' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Role: All' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
@@ -285,7 +293,7 @@ describe('Users & Access page', () => {
   it('cuts a long search to what the server accepts, and the box takes no more', async () => {
     renderAt(`/settings/organization/access?q=${'a'.repeat(300)}`)
     await screen.findByText('Avery Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'a'.repeat(100) })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, search: 'a'.repeat(100) })
     expect(screen.getByRole('searchbox', { name: 'Search people' })).toHaveAttribute('maxLength', '100')
   })
 
@@ -325,5 +333,15 @@ describe('Users & Access page', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('reads 50 or 100 a page from the URL, and a new size starts again at page 1 (S8-09)', async () => {
+    const router = renderAt('/settings/organization/access?size=50')
+    await screen.findByText('Avery Example')
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 50 })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page' }), { target: { value: '100' } })
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ size: 100 }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page' }), { target: { value: '25' } })
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('size'))
   })
 })
