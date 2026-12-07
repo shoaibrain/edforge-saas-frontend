@@ -1874,12 +1874,13 @@
       "changeMonth": "Change month, now {{month}}",
       "summary_one": "{{amount}} from {{count}} payment",
       "summary_other": "{{amount}} from {{count}} payments",
-      "received_one": "{{amount}} from {{count}} payment received in {{period}}",
-      "received_other": "{{amount}} from {{count}} payments received in {{period}}",
       "search": "Student or receipt number",
       "refunded": "refunded",
       "twice": "maybe recorded twice",
-      "yearsFailed": "The academic years could not be loaded."
+      "yearsFailed": "The academic years could not be loaded.",
+      "summaryLead": "{{period}}: {{amount}}",
+      "summaryCount_one": "{{count}} payment",
+      "summaryCount_other": "{{count}} payments"
     },
     "band": "Payments by month",
     "period": {
@@ -1925,16 +1926,6 @@
       "close": "Count and close the day",
       "labelOut": "Paid out today, more than came in"
     },
-    "check": {
-      "label": "To check, {{scope}}",
-      "thisMonth": "this month",
-      "thisYear": "this year",
-      "twice": "pairs may be one payment twice",
-      "refunded": "part refunded",
-      "voided": "voided",
-      "caption": "Pick one to show those payments",
-      "none": "Nothing to check"
-    },
     "toolbar": {
       "search": "Receipt, student or invoice",
       "month": "Month",
@@ -1952,8 +1943,8 @@
       "online": "Online"
     },
     "showing": {
-      "month": "Grouped by day · {{month}}",
-      "year": "Grouped by day · all of {{year}}",
+      "month": "Showing {{month}}",
+      "year": "Showing all of {{year}}",
       "search": "Search results across all payments"
     },
     "table": {
@@ -2038,6 +2029,12 @@
     "totals": {
       "failed": "The totals didn't load.",
       "truncated": "“All year” and Collected may be short: the server stopped counting before the last payment."
+    },
+    "fix": {
+      "label": "To fix · {{scope}}",
+      "twice": "Paid twice?",
+      "refunded": "Part refunded",
+      "voided": "Voided"
     }
   },
   "bill": {

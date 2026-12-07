@@ -57,7 +57,7 @@ import { phoneMethodLabel } from '../../lib/phone-list-filters'
 import { paymentStudentLine } from '../../lib/payment-targets'
 import { phoneNeedsYou, type PhoneNeed } from '../../components/overview/needs-you'
 import { PhoneNeedRow } from '../../components/overview/PhoneNeedRow'
-import { timeOf } from '../../components/billing/payments-month/PaymentsList'
+import { timeOf } from '../../components/billing/payments-month/payments-list-spec'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 
 /** The latest payments under "Collected today" (board F1). */

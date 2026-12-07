@@ -13,7 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PageHero, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, PageHero, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -26,10 +26,11 @@ import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
-import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
+import { paymentColumns, paymentsListSpec } from '../../../components/billing/payments-month/payments-list-spec'
 import { usePaymentActions } from '../../../components/billing/payments-month/usePaymentActions'
 import { buildPaymentsView, paymentTwins } from '../../../components/billing/payments-month/payment-view'
 import { PhonePayments } from './phone/PhonePayments'
@@ -172,6 +173,9 @@ function DesktopPayments() {
   const filtered = !!(search.q || search.method || search.flag)
   const later = !!view.picked && view.picked.key > currentMonthKey
   const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || (year?.name ?? '') })
+  // One declaration of the list (S8-01): the table's columns here, the card slots on a phone.
+  const spec = paymentsListSpec({ t, money, timeZone, who, applied, twinReceipt, phoneLine: () => null, empty: emptyText })
+  const period = view.picked ? `${pickedName} ${view.picked.month.year}` : k('period.allYear', { year: yearLabel })
   const methodChips: Array<{ id: PaymentMethod | 'all'; label: string }> = [
     { id: 'all', label: k('methods.all') },
     { id: 'cash', label: k('methods.cash') },
@@ -203,7 +207,7 @@ function DesktopPayments() {
       <PageHero
         variant="page"
         title={t('paymentsList.title')}
-        description={t('invoicesMonth.period.today', { date: dayLabel(schoolToday, calendar, lang) })}
+        description={period}
         menu={
           <PaymentsActions
             onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
@@ -243,7 +247,7 @@ function DesktopPayments() {
             currentMonthKey={currentMonthKey}
             search={effective}
             onMonth={(key) => set({ month: key ?? 'all', sel: undefined })}
-            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, sel: undefined })}
+            onFlag={(flag) => set({ flag, sel: undefined })}
             money={money}
             short={short}
             loading={!ready}
@@ -290,7 +294,7 @@ function DesktopPayments() {
                 </div>
                 <span className="flex-1" />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: yearLabel })}
+                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
                 </span>
               </div>
               {/* Quick look in the page (S6-07): 400 px beside the list at 1280 and up, above it below. */}
@@ -321,25 +325,23 @@ function DesktopPayments() {
                 >
                   <PaymentsList
                     days={view.days}
+                    fields={paymentColumns(spec, !!quick)}
+                    sort={search.sort ?? 'newest'}
                     page={search.page}
-                    size={search.size ?? 50}
+                    size={search.size ?? LIST_DEFAULT_PAGE_SIZE}
                     onPage={goPage}
-                    onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
+                    onSize={(size) => set({ size: size === LIST_DEFAULT_PAGE_SIZE ? undefined : (size as PageSize) })}
                     schoolToday={schoolToday}
                     yesterday={addIsoDays(schoolToday, -1)}
                     calendar={calendar}
                     lang={lang}
-                    timeZone={timeZone}
                     money={money}
                     who={who}
-                    applied={applied}
-                    twinReceipt={twinReceipt}
                     onOpen={(p) => set({ sel: p.id })}
                     selectedId={search.sel}
                     selected={picked}
                     onToggle={toggle}
                     onToggleAll={toggleAll}
-                    compact={!!quick}
                     emptyText={emptyText}
                     onClear={filtered ? () => set({ q: undefined, method: undefined, flag: undefined }) : undefined}
                   />

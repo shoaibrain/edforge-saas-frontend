@@ -1,33 +1,37 @@
 /**
- * Payments grouped by the day the money came in, newest first: receipt and
- * time, who it was for, what it paid, the amount with its method and any
- * refund, and the status in words. Rows, days and the whole list tick.
+ * Payments as the list board draws them (S8-01): the columns are the Payments
+ * ListSpec's (`payments-list-spec`), paged at 25. With 25 rows or more the
+ * rows sit under the day the money came in, newest first, each day with its
+ * sum; a shorter list drops the day rows. Rows, days and the page tick.
  */
 import type { KeyboardEvent } from 'react'
+import { ArrowDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Pager, cn } from '@edforge/ui'
+import { Pager, cn, type FieldSpec } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Payment } from '@edforge/types'
-import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethodLabel, paymentMoment, type CalendarKind, type DayGroup } from '../../../lib/finance'
-import { METHOD_CHIP, statusPillClass } from '../../shared/finance-status'
+import { dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethodLabel, type CalendarKind, type DayGroup } from '../../../lib/finance'
+import { PAYMENT_SORT_COLUMN } from './payments-list-spec'
+
+/** Fewer rows than this and the day rows are dropped (the board's list grammar). */
+const GROUP_FROM = 25
 
 export interface PaymentsListProps {
   days: readonly DayGroup<Payment>[]
+  /** The ListSpec's columns for this width and Quick look. */
+  fields: readonly FieldSpec<Payment>[]
+  sort: 'newest' | 'largest'
   schoolToday: string
   yesterday: string
   calendar: CalendarKind
   lang: 'en' | 'ne'
-  timeZone: string | undefined
   money: (amount: number) => string
   who: (p: Payment) => string
-  applied: (p: Payment) => string
-  twinReceipt: (p: Payment) => string | null
   onOpen: (p: Payment) => void
   selectedId?: string
   selected: ReadonlySet<string>
   onToggle: (id: string) => void
   onToggleAll: (ids: string[], on: boolean) => void
-  compact?: boolean
   emptyText: string
   onClear?: () => void
   page?: number
@@ -38,11 +42,13 @@ export interface PaymentsListProps {
 
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
-
-export function timeOf(iso: string, timeZone: string | undefined): string {
-  const at = new Date(iso)
-  if (!iso || Number.isNaN(at.getTime())) return '—'
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(at)
+/** Column widths, by field id; Quick look narrows the table to its key columns. */
+const WIDTH: Record<string, [wide: string, narrow: string]> = {
+  receipt: ['w-[17%]', 'w-[24%]'],
+  paidFor: ['w-[26%]', 'w-[32%]'],
+  applied: ['w-[22%]', 'w-[22%]'],
+  amount: ['w-[16%]', 'w-[22%]'],
+  status: ['w-[15%]', 'w-[18%]'],
 }
 
 export function PaymentsList(p: PaymentsListProps) {
@@ -50,6 +56,9 @@ export function PaymentsList(p: PaymentsListProps) {
   const k = (key: string, opts?: Record<string, unknown>) => t(`paymentsMonth.${key}`, opts)
   const all = p.days.flatMap((d) => d.payments)
   const slice = pageOf(all, p.page, p.size)
+  const narrow = !p.fields.some((f) => f.priority === 2)
+  const grouped = all.length >= GROUP_FROM
+  const sorted = PAYMENT_SORT_COLUMN[p.sort]
 
   if (all.length === 0) {
     return (
@@ -70,7 +79,7 @@ export function PaymentsList(p: PaymentsListProps) {
   const shownIds = days.flatMap((d) => d.shown.map((x) => x.id))
   const allOn = shownIds.length > 0 && shownIds.every((id) => p.selected.has(id))
   const someOn = shownIds.some((id) => p.selected.has(id))
-  const cols = p.compact ? 5 : 6
+  const cols = p.fields.length + 1
 
   const onKey = (e: KeyboardEvent<HTMLTableRowElement>, pay: Payment) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -84,22 +93,21 @@ export function PaymentsList(p: PaymentsListProps) {
       <table className="w-full table-fixed">
         <colgroup>
           <col className="w-10" />
-          <col className={p.compact ? 'w-[24%]' : 'w-[17%]'} />
-          <col className={p.compact ? 'w-[32%]' : 'w-[26%]'} />
-          {!p.compact && <col className="w-[22%]" />}
-          <col className={p.compact ? 'w-[22%]' : 'w-[16%]'} />
-          <col className={p.compact ? 'w-[18%]' : 'w-[15%]'} />
+          {p.fields.map((f) => (
+            <col key={f.id} className={WIDTH[f.id]?.[narrow ? 1 : 0]} />
+          ))}
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">
           <tr>
             <th scope="col" className={cn(TH, 'pr-0')}>
               <Checkbox size="sm" checked={allOn} indeterminate={someOn && !allOn} onChange={() => p.onToggleAll(shownIds, !allOn)} aria-label={k('table.selectAll')} />
             </th>
-            <th scope="col" className={TH}>{k('table.receipt')}</th>
-            <th scope="col" className={TH}>{k('table.paidFor')}</th>
-            {!p.compact && <th scope="col" className={TH}>{k('table.applied')}</th>}
-            <th scope="col" className={cn(TH, 'text-right')}>{k('table.amount')}</th>
-            <th scope="col" className={TH}>{k('table.status')}</th>
+            {p.fields.map((f) => (
+              <th key={f.id} scope="col" aria-sort={f.id === sorted ? 'descending' : undefined} className={cn(TH, f.column?.align === 'end' && 'text-right')}>
+                {f.label}
+                {f.id === sorted && <ArrowDown className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
+              </th>
+            ))}
           </tr>
         </thead>
         {days.map((d) => {
@@ -109,6 +117,7 @@ export function PaymentsList(p: PaymentsListProps) {
           const title = d.day === p.schoolToday ? k('table.today') : d.day === p.yesterday ? k('table.yesterday') : dayLabel(d.day, p.calendar, p.lang)
           return (
             <tbody key={d.day}>
+              {grouped && (
               <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.7)]">
                 <td className={cn(TD, 'py-2 pr-0')}>
                   <Checkbox size="sm" checked={dayOn} indeterminate={daySome && !dayOn} onChange={() => p.onToggleAll(ids, !dayOn)} aria-label={k('table.selectDay', { day: title })} />
@@ -123,11 +132,9 @@ export function PaymentsList(p: PaymentsListProps) {
                   </span>
                 </th>
               </tr>
+              )}
               {d.shown.map((pay) => {
                 const method = paymentMethodLabel(t, pay.gateway)
-                const refunded = completedRefunds(pay)
-                const twin = p.twinReceipt(pay)
-                const status = k(`status.${pay.status}`)
                 return (
                   <tr
                     key={pay.id}
@@ -147,27 +154,11 @@ export function PaymentsList(p: PaymentsListProps) {
                     <td className={cn(TD, 'pr-0')} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <Checkbox size="sm" checked={p.selected.has(pay.id)} onChange={() => p.onToggle(pay.id)} aria-label={k('table.selectRow', { receipt: pay.receiptNumber ?? '' })} />
                     </td>
-                    <td className={TD}>
-                      <span className="block truncate font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{pay.receiptNumber ?? '—'}</span>
-                      <span className="block text-xs text-[rgb(var(--text-secondary))]">{timeOf(paymentMoment(pay), p.timeZone)}</span>
-                    </td>
-                    <td className={TD}>
-                      <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{p.who(pay)}</span>
-                    </td>
-                    {!p.compact && (
-                      <td className={TD}>
-                        <span className="block truncate text-[rgb(var(--text-primary))]">{p.applied(pay)}</span>
+                    {p.fields.map((f) => (
+                      <td key={f.id} className={cn(TD, f.column?.align === 'end' && 'text-right')}>
+                        {f.value(pay)}
                       </td>
-                    )}
-                    <td className={cn(TD, 'text-right')}>
-                      <span className="block whitespace-nowrap font-bold tabular-nums text-[rgb(var(--text-primary))]">{p.money(pay.amount)}</span>
-                      <span className={cn('mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold', METHOD_CHIP)}>{method}</span>
-                      {refunded > 0 && <span className="block text-xs text-[rgb(var(--state-info-fg))]">{k('table.refunded', { amount: p.money(refunded) })}</span>}
-                    </td>
-                    <td className={TD}>
-                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', statusPillClass(pay.status))}>{status}</span>
-                      {twin && <span className="block text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{k('table.twice', { receipt: twin })}</span>}
-                    </td>
+                    ))}
                   </tr>
                 )
               })}

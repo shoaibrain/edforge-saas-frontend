@@ -6,7 +6,7 @@ import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { hasViewableReceipt } from '../../../lib/receipt-availability'
 import { completedRefunds, dayLabel, isVoided, paymentDay, paymentMethodLabel, paymentMoment, type CalendarKind } from '../../../lib/finance'
-import { timeOf } from './PaymentsList'
+import { timeOf } from './payments-list-spec'
 import { METHOD_CHIP } from '../../shared/finance-status'
 import { canRefund, canVoid } from './usePaymentActions'
 
