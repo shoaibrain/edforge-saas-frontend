@@ -2,7 +2,7 @@
  * The school's profile on a phone (G3, #717 plan §4 A1; SH-11; S2-13, D1,
  * L-24): settings, not a dashboard.
  * - Identity: a 56px monogram beside the full name (wraps, never cut), and a
- *   status dot and word · place · code.
+ *   status badge · place · code.
  * - A school setting up shows "Get it ready".
  * - About the school: its settings as rows. Set up in Academics: the school
  *   year (for people who may change the schedule), grades and rooms.
@@ -17,7 +17,7 @@ import { CheckCircle2, Circle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
-import { Button, GroupedList, ListRow, Sheet } from '@edforge/ui'
+import { Button, GroupedList, ListRow, Sheet, StatusBadge } from '@edforge/ui'
 import type { SchoolStatus } from '@edforge/types'
 import { DeleteDialog, StatusDialog, statusChoices, useDeleteSchool, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
 import { inSetupOrder } from '@/lib/settings/activation-order'
@@ -38,18 +38,12 @@ const REQUIREMENT_STEP: Record<string, string> = {
   bell_schedule: 'day',
 }
 
-const DOT: Record<string, string> = {
-  success: 'bg-[rgb(var(--state-success-mark))]',
-  warning: 'bg-[rgb(var(--state-warning-mark))]',
-  neutral: 'bg-[rgb(var(--state-neutral-mark))]',
-}
-
 function useLanguage() {
   const { i18n } = useTranslation('settings')
   return i18n.language === 'ne' ? 'ne' : 'en'
 }
 
-function Identity({ school }: { school: SchoolRecord }) {
+export function Identity({ school }: { school: SchoolRecord }) {
   const { t } = useTranslation('settings')
   const language = useLanguage()
   const a = school.address
@@ -58,12 +52,8 @@ function Identity({ school }: { school: SchoolRecord }) {
   const tone = SCHOOL_STATUS_TONE[school.status] ?? 'neutral'
   return (
     <p className="m-0 -mt-3 flex flex-wrap items-center gap-x-1.5 px-1 text-sm text-[rgb(var(--text-secondary))]">
-      {status && (
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[tone] ?? DOT.neutral}`} />
-          {status}
-        </span>
-      )}
+      {/* The same StatusBadge and tone as Settings › Organization (S13-04, audit §10.3), not raw dot classes. */}
+      {status && <StatusBadge tone={tone}>{status}</StatusBadge>}
       {[place, school.code ? t('schoolPages.phone.code', { code: localDigits(school.code, language) }) : ''].filter(Boolean).map((part) => (
         <span key={part}>· {part}</span>
       ))}
