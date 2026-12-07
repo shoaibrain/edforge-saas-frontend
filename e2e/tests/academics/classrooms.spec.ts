@@ -11,25 +11,25 @@ test.describe('Academics classrooms', () => {
     await mockAcademicsApi(page)
   })
 
-  test('loads with its four ARIA tabs @smoke', async ({ page }) => {
+  test('loads with its three ARIA tabs @smoke', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/classrooms')
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
-    // ClassroomsModule renders a real ARIA tablist with 4 tabs (classrooms /
-    // gradebook / policies / attendance). Scope to the module tablist —
+    // ClassroomsModule renders a real ARIA tablist with 3 tabs (classrooms /
+    // gradebook / policies); attendance moved to the Academics overview (S10-01). Scope to the module tablist —
     // since #308 the shared DataTableToolbar's FilterTabs render their own
     // role=tab elements, so an unscoped getByRole('tab') over-counts.
     const tabs = page.getByRole('tablist', { name: 'Classrooms tabs' }).getByRole('tab')
-    await expect(tabs).toHaveCount(4)
+    await expect(tabs).toHaveCount(3)
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 
   test('switching to the gradebook tab updates the URL + panel', async ({ page }) => {
     await page.goto('/academics/classrooms')
     const tabs = page.getByRole('tablist', { name: 'Classrooms tabs' }).getByRole('tab')
-    await expect(tabs).toHaveCount(4)
-    // Second tab is Gradebook (order: classrooms, gradebook, policies, attendance).
+    await expect(tabs).toHaveCount(3)
+    // Second tab is Gradebook (order: classrooms, gradebook, policies).
     await tabs.nth(1).click()
     await expect(page).toHaveURL(/tab=gradebook/)
     await expect(page.getByRole('tabpanel')).toBeVisible()
