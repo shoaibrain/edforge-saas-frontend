@@ -31,7 +31,7 @@ vi.mock('../../../../../hooks/useAttendance', async () => ({
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
 vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null }),
 }))
 
 import { apiDelete, apiGet } from '../../../../../lib/api'

@@ -15,8 +15,8 @@
  */
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Lock, PenLine, WifiOff } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, cn, useHigToast, useIsPhone } from '@edforge/ui'
+import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Lock, PenLine } from 'lucide-react'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
@@ -160,6 +160,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))
+  const saveState = saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
   const savedAt = offline.savedAt ? t('attendance.phone.state.savedAt', { time: formatSchoolTime(new Date(offline.savedAt), { language }) }) : t('attendance.phone.state.saved')
 
   return (
@@ -295,21 +296,21 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       )}
 
       {!saved && (
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-3 shadow-lg">
-          <span className="flex min-w-0 flex-col">
-            <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{summary}</span>
-            <SaveState status={offline.saveStatus} online={offline.isOnline} dirty={dirty} t={t} />
-          </span>
-          <span className="flex-1" />
-          {firstNeedsReason && !readOnly && (
-            <button type="button" onClick={() => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason))} className="text-sm font-semibold text-[rgb(var(--state-danger-fg))] hover:underline">
-              {t('classrooms.progress.roll.needReasonCount', { count: counts.needReason })}
-            </button>
-          )}
-          <Button onClick={save} disabled={readOnly || !dirty || !roll.rulesReady || offline.saveStatus === 'saving'} isLoading={offline.saveStatus === 'saving'}>
-            {saveLabel}
-          </Button>
-        </div>
+        // The system's save bar (W3-H, S11-05), laid out as one row on wide screens: counts and state, then Save.
+        <StickySaveBar
+          className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:flex-row md:items-center md:justify-between md:gap-4 md:px-5 [&>div:first-child]:flex-col [&>div:first-child]:items-start [&>div:last-child]:flex-none"
+          summary={<span className="tabular-nums">{summary}</span>}
+          status={saveState?.text}
+          statusTone={saveState?.tone}
+          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason)) } : undefined}
+          primary={{
+            label: saveLabel,
+            onPress: save,
+            disabled: readOnly || !dirty || !roll.rulesReady || offline.saveStatus === 'saving',
+            busy: offline.saveStatus === 'saving',
+            busyLabel: t('classrooms.progress.roll.state.saving'),
+          }}
+        />
       )}
 
       <ConfirmSheet
@@ -332,17 +333,14 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   )
 }
 
-function SaveState({ status, online, dirty, t }: { status: string; online: boolean; dirty: boolean; t: Translate }) {
-  if (!online || status === 'offline') {
-    return <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[rgb(var(--state-warning-fg))]"><WifiOff className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.progress.roll.offline')}</span>
-  }
-  const text = status === 'saving' ? t('classrooms.progress.roll.state.saving') : status === 'error' ? t('classrooms.progress.roll.state.failed') : dirty ? t('p5.roll.state.notSaved') : status === 'saved' ? t('classrooms.progress.roll.state.saved') : null
-  if (!text) return null
-  return (
-    <span role="status" className={cn('text-xs', status === 'error' ? 'font-semibold text-[rgb(var(--state-danger-fg))]' : dirty ? 'text-[rgb(var(--text-secondary))]' : 'font-semibold text-[rgb(var(--state-success-fg))]')}>
-      {text}
-    </span>
-  )
+/** What the save bar says: offline, saving, failed, not saved yet (kept on this device), or saved. */
+function saveStateOf(status: string, online: boolean, dirty: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
+  if (!online || status === 'offline') return { text: t('classrooms.progress.roll.offline'), tone: 'warning' }
+  if (status === 'saving') return { text: t('classrooms.progress.roll.state.saving'), tone: 'neutral' }
+  if (status === 'error') return { text: t('classrooms.progress.roll.state.failed'), tone: 'danger' }
+  if (dirty) return { text: t('p5.roll.state.notSaved'), tone: 'neutral' }
+  if (status === 'saved') return { text: t('classrooms.progress.roll.state.saved'), tone: 'success' }
+  return null
 }
 
 function RollRow({

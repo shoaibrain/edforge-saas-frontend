@@ -6921,7 +6921,7 @@
         "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
       },
       "state": {
-        "notSaved": "Not saved yet. Saving marks the class as taken."
+        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
       },
       "change": "Change",
       "changeLabel": "Change this day's attendance",
