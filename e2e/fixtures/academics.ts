@@ -29,12 +29,13 @@ function json(body: unknown) {
 /**
  * Deterministic roster shared across students/sections mocks. `fullName` is the
  * field StudentTable actually renders (accessorKey 'fullName') — include it
- * alongside first/last so both consumers resolve.
+ * alongside first/last so both consumers resolve. `currentGradeLevel` is the
+ * StudentResponseDto grade the Students list groups its rows by.
  */
 export const ACADEMICS_ROSTER = [
-  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', status: 'active', studentNumber: '001' },
-  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', status: 'active', studentNumber: '002' },
-  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', status: 'active', studentNumber: '003' },
+  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '001' },
+  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '002' },
+  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', currentGradeLevel: '10', status: 'active', studentNumber: '003' },
 ]
 
 /**
