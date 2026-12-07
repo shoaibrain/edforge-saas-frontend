@@ -2044,7 +2044,6 @@
   },
   "bill": {
     "title": "Bill students",
-    "subtitle": "One child or the whole school. Fees are matched to each student. A one-time or annual fee is billed once a year; any other repeat is flagged under Review repeats.",
     "selectSchool": "Pick a school to bill its students.",
     "cancel": "Cancel",
     "labelsCount": "{{count}} months",
@@ -2360,7 +2359,6 @@
       }
     },
     "title": "Take a payment",
-    "subtitle": "Find the child or the guardian; brothers and sisters come along. The money goes to the oldest due first.",
     "selectSchool": "Pick a school to take a payment.",
     "cancel": "Cancel",
     "find": "Who is paying?",

@@ -5,9 +5,9 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
+import { PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { Button, Modal, ModalFooter, PageHero } from '@edforge/ui'
 import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
@@ -115,37 +115,38 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   }
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-5 py-4">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--background-primary))]">
-          <FilePlus2 className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
-        </div>
-        {firstLabel && (
-          <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
-            <CalendarDays className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
-            <span>
-              <b className="block text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}</span>
-            </span>
-          </span>
-        )}
-        {draftCount > 0 && (
-          <Link to="/invoices" search={{ flag: 'drafts' }} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
-            <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
-            <span>
-              <b className="block text-[rgb(var(--text-primary))]">{k('drafts', { count: draftCount })}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{k('draftsSub')}</span>
-            </span>
-          </Link>
-        )}
-        <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
-          {k('cancel')}
-        </Button>
-      </header>
+    <div className="flex flex-col gap-5 px-6 pt-6">
+      <PageHero
+        variant="page"
+        title={k('title')}
+        description={
+          firstLabel ? (
+            <>
+              <b className="font-semibold text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
+              {' · '}
+              {k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}
+            </>
+          ) : undefined
+        }
+        menu={
+          <>
+            {draftCount > 0 && (
+              <Link
+                to="/invoices"
+                search={{ flag: 'drafts' }}
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))]"
+                title={k('draftsSub')}
+              >
+                <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
+                {k('drafts', { count: draftCount })}
+              </Link>
+            )}
+            <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
+              {k('cancel')}
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,44%)]">
         <div className="flex min-w-0 flex-col gap-7">

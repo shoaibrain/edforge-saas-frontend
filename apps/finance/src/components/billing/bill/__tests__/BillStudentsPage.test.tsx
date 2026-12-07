@@ -338,3 +338,17 @@ describe('Bill students: whole grades', () => {
     expect(await screen.findByText('4 invoices issued')).toBeTruthy()
   })
 })
+
+describe('Bill students in the page kit (S8-12)', () => {
+  it('has the page title as its one h1, with the drafts link and Cancel beside it', () => {
+    h.draftTotals = { count: 7, amount: 9000 }
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.textContent).toBe('Bill students')
+    const head = h1.closest('header')!
+    expect(head.textContent).toContain('7 drafts')
+    expect(head.textContent).toContain('Cancel')
+    expect(head.className).not.toContain('rounded-2xl')
+  })
+})
+

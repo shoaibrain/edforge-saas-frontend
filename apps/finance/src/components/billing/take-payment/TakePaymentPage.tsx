@@ -4,9 +4,8 @@
  * money on the right. Route: /finance/payments/record.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { ReceiptText, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button } from '@edforge/ui'
+import { Button, PageHero } from '@edforge/ui'
 import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useIsConcessionApprover } from '@edforge/abac'
@@ -45,39 +44,40 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const late = counterLate(p.lines)
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]">
-          <Wallet className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
-        </div>
-        <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
-          <ReceiptText className="h-4 w-4 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-          <span>
-            <b className="block text-[rgb(var(--text-primary))]">{today.received ? money(today.received.net) : '—'}</b>
-            <span className="text-xs text-[rgb(var(--text-secondary))]">
-              {today.received ? k('today.count', { count: today.received.count }) : today.failed ? (
-                <>
-                  {k('today.failed')}{' '}
-                  <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={today.retry}>{k('today.retry')}</button>
-                </>
-              ) : k('today.counting')}
-            </span>
-            {today.truncated && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('today.short')}</span>}
+    <div className="flex flex-col gap-5 p-6">
+      <PageHero
+        variant="page"
+        title={k('title')}
+        description={
+          <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+            {today.received ? (
+              <>
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{money(today.received.net)}</b>
+                <span aria-hidden="true">·</span>
+                <span>{k('today.count', { count: today.received.count })}</span>
+              </>
+            ) : today.failed ? (
+              <>
+                {k('today.failed')}{' '}
+                <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={today.retry}>{k('today.retry')}</button>
+              </>
+            ) : (
+              k('today.counting')
+            )}
+            {today.truncated && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('today.short')}</span>}
           </span>
-        </span>
-        <Button variant="secondary" onClick={() => void navigate({ to: '/payments' })}>
-          {k('cancel')}
-        </Button>
-      </header>
+        }
+        menu={
+          <Button variant="secondary" onClick={() => void navigate({ to: '/payments' })}>
+            {k('cancel')}
+          </Button>
+        }
+      />
 
       {p.result ? (
         <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onPrint={(id) => download.mutate({ schoolId, paymentId: id, receiptNumber: p.result?.recorded.find((r) => r.id === id)?.receiptNumber ?? undefined })} onSend={sendPending} onAnother={p.reset} />
       ) : !p.payer ? (
-        <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+        <section className="flex w-full max-w-2xl flex-col gap-3">
           <h2 className="text-lg font-bold text-[rgb(var(--text-primary))]">{k('find')}</h2>
           <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => p.setTokens(next.slice(0, 1))} families={families.data ?? []} grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={k('findPlaceholder')} />
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('findHint')}</p>

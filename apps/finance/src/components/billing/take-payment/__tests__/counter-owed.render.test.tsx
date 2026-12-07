@@ -129,3 +129,24 @@ describe('one late total on both counters (S3-11, W2-D1)', () => {
     p.paidTodayOnAccount = null
   })
 })
+
+describe('the desktop counter in the page kit (S8-12)', () => {
+  it('has the page title as its one h1, with Cancel beside it and no hero card', () => {
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.textContent).toBe('takePayment.title')
+    const head = h1.closest('header')!
+    expect(head.textContent).toContain('takePayment.cancel')
+    expect(head.className).not.toContain('rounded-2xl')
+  })
+
+  it("puts today's takings in the title line, not in a card", () => {
+    p.todayTotals = { received: { net: 4200, count: 3 }, failed: false, truncated: false, retry: vi.fn() } as never
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const head = screen.getByRole('heading', { level: 1 }).closest('header')!
+    expect(head.textContent).toContain('Rs 4200')
+    expect(head.textContent).toContain('takePayment.today.count')
+    p.todayTotals = { received: null, failed: false, truncated: false, retry: vi.fn() } as never
+  })
+})
+
