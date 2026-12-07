@@ -76,7 +76,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     )
   }
 
-  const draftCount = summary.data?.draftTotals.count ?? 0
+  // A summary without draft totals opens with no drafts link instead of crashing (#976 QA P1-3).
+  const draftCount = summary.data?.draftTotals?.count ?? 0
   const quick: { token: WhoToken; label: string }[] = [
     ...(p.who.grades.length > 1 ? p.who.grades.map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: `${gradeLabel(g.grade)} · ${g.count}` })).filter((o) => p.one?.grade === (o.token as { grade: string }).grade) : []),
     ...(family.data?.family ? [{ token: { kind: 'family', familyId: family.data.family.id, name: family.data.family.name } as WhoToken, label: k('who.familyOf', { name: family.data.family.name, count: family.data.siblings.length }) }] : []),
