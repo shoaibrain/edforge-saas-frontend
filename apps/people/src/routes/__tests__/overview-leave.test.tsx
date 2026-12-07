@@ -97,7 +97,7 @@ describe('People overview (S10-03)', () => {
     renderUi(<Overview />)
     const band = await screen.findByRole('region', { name: 'The staff room today' })
     await within(band).findByText('In today')
-    expect(within(band).getByText('Not taken')).toBeInTheDocument()
+    expect(within(band).getByText('Not marked')).toBeInTheDocument()
     expect(within(band).getByRole('link', { name: /Take attendance/ })).toHaveAttribute('href', '/people/attendance')
     expect(api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/configuration`)).toHaveLength(1)
   })

@@ -108,7 +108,7 @@ describe('Users & Access page', () => {
   it('is for organization admins only: a school Principal sees why and the list is never read', async () => {
     viewer.user = principal
     renderAt('/settings/organization/access')
-    await screen.findByText("You can't see Users & Access")
+    await screen.findByText("You can't see Users & access")
     expect(screen.getByText('Only an organization admin can see who has an account and change their access.')).toBeInTheDocument()
     expect(apiGet).not.toHaveBeenCalled()
   })

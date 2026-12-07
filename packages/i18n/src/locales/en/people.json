@@ -58,7 +58,7 @@
     }
   },
   "headerZone": {
-    "region": "Needs attention",
+    "region": "Needs you",
     "domains": {
       "capacity": "Capacity",
       "dataQuality": "Data quality"
@@ -67,7 +67,7 @@
   "dataTable": {
     "errorTitle": "Failed to load data",
     "errorDescription": "An unexpected error occurred.",
-    "retry": "Retry",
+    "retry": "Try again",
     "clearSearch": "Clear search",
     "clearFilters": "Clear filters",
     "clearActiveFilters": "Clear ({{count, number}})",
@@ -229,7 +229,7 @@
   },
   "employmentStatus": {
     "active": "Active",
-    "onLeave": "On Leave",
+    "onLeave": "On leave",
     "suspended": "Suspended",
     "terminated": "Terminated",
     "retired": "Retired",
@@ -795,7 +795,7 @@
   },
   "error": {
     "failedToLoad": "Failed to load staff",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try again"
   },
   "lifecycle": {
     "title": "Change {{name}}'s employment status",
@@ -865,15 +865,15 @@
     "submit": "Send login",
     "platformAccess": "Platform access",
     "hasLogin": "Signs in with a linked account.",
-    "noLogin": "No login yet, so they can't sign in.",
+    "noLogin": "They can't sign in yet.",
     "done": {
       "created": "Login created for {{name}}.",
       "createdNote": "An invite was emailed to {{email}}.",
       "linked": "{{name}} is linked to their existing account.",
       "linkedNote": "They sign in as before, now with their staff roles.",
-      "linkedDisabled": "That account is disabled. Enable it in Users & Access before they can sign in."
+      "linkedDisabled": "That account is disabled. Enable it in Users & access before they can sign in."
     },
-    "noLoginYet": "no login yet",
+    "noLoginYet": "can't sign in yet",
     "emailLabel": "Email to sign in with",
     "emailHint": "The invite goes here. If it's wrong, change it from Edit details first.",
     "ableTo": "They'll be able to",
@@ -1003,11 +1003,11 @@
       "summary": "{{n}} on staff · {{working}} working today",
       "search": "Name or phone",
       "show": "Show",
-      "attention": "Needs attention",
+      "attention": "Needs you",
       "clear": "Show everyone",
       "flag": {
         "leftlogin": "Left, but can still sign in",
-        "nologin": "No sign-in yet",
+        "nologin": "Can't sign in yet",
         "invited": "Invited, not signed in yet",
         "noroom": "Teachers without a classroom",
         "nophone": "No phone number"
@@ -1019,7 +1019,7 @@
         "office": "Office",
         "care": "Care and support"
       },
-      "noSignIn": "No sign-in",
+      "noSignIn": "Can't sign in",
       "signedHeader": "Signed in · {{n}}",
       "unknownHeader": "Sign-in not known · {{n}}",
       "invite": "Invite",
@@ -1162,7 +1162,7 @@
     "setUpCount": "Set up · {{ready}} of {{of}}",
     "waiting": "Asked for leave from {{dates}}, waiting for an answer",
     "todo": {
-      "giveLogin": "{{name}} has no login yet.",
+      "giveLogin": "{{name}} can't sign in yet.",
       "resendLogin": "{{name}} hasn't signed in yet.",
       "turnOffLogin": "{{name}} left but can still sign in.",
       "assignClassroom": "{{name}} has no classroom this year.",
@@ -1200,7 +1200,7 @@
       "leftOn": "{{status}} · {{date}}",
       "call": "Call",
       "message": "Message",
-      "editRecord": "Edit record",
+      "editRecord": "Edit details",
       "setUp": "Set up · {{ready}} of {{of}}",
       "fact": {
         "record": "Staff record",
@@ -1214,7 +1214,7 @@
       "login": {
         "active": "Signs in",
         "invited": "Invited, not signed in",
-        "none": "No sign-in",
+        "none": "Can't sign in",
         "disabled": "Turned off",
         "unknown": "Not known"
       },
@@ -1245,7 +1245,7 @@
       "noLeave": "No leave recorded yet.",
       "signIn": {
         "header": "Sign-in",
-        "none": "No sign-in yet",
+        "none": "Can't sign in yet",
         "invitedAgo": "Invited {{when}}",
         "notYet": "Not signed in yet",
         "sendAgain": "Send again",
@@ -1346,7 +1346,7 @@
       "volunteer": "Volunteer"
     },
     "access": {
-      "noLogin": "{{name}} has no login yet",
+      "noLogin": "{{name}} can't sign in yet",
       "noLoginHint": "A login lets them take attendance and record marks. It's sent by email and works for 7 days."
     },
     "since": "since {{date}}, {{tenure}}",
@@ -1375,7 +1375,7 @@
         "active": "Signs in",
         "invited": "Invited {{when}}",
         "invitedNoDate": "Invited, not signed in",
-        "none": "No login yet",
+        "none": "Can't sign in yet",
         "disabled": "Login off"
       },
       "classrooms": {
@@ -1428,7 +1428,7 @@
       "manage": "Manage login",
       "invited": "Invited {{when}}, not signed in yet.",
       "invitedMore": "The link works for 7 days. Send a new one if they can't find it, or check the email is right.",
-      "none": "No login yet.",
+      "none": "Can't sign in yet.",
       "noneMore": "A login lets them take attendance and record marks.",
       "disabled": "The login is off.",
       "active": "Signs in · last seen {{when}}",
@@ -1715,7 +1715,7 @@
       "notNow": "The staff record is added without a login. Link the existing one later with Give login on their profile.",
       "rail": "The existing login is linked",
       "save": "Add and link login",
-      "gone": "That login was linked to another staff record in the meantime, so it can't be linked here. Add the staff member without it, or check Users & Access."
+      "gone": "That login was linked to another staff record in the meantime, so it can't be linked here. Add the staff member without it, or check Users & access."
     },
     "rail": {
       "label": "What gets made",
@@ -1917,7 +1917,7 @@
       "of": "of {{n}}",
       "attendance": "Attendance",
       "inBar": "{{in}} of {{of}} in today",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "takeAttendance": "Take attendance",
       "working": "Working today",
       "workingBar": "{{working}} of {{of}} working today",
@@ -2208,14 +2208,14 @@
       "take": "Take attendance",
       "day": {
         "header": "{{day}} · {{n}} of {{of}} in",
-        "notTaken": "{{day}} · not taken yet",
+        "notTaken": "{{day}} · not marked yet",
         "in": "In",
         "inAt": "In at {{time}}",
-        "notIn": "Not in yet",
-        "notInPill": "Not in"
+        "notIn": "No check-in yet",
+        "notInPill": "Absent"
       }
     },
-    "title": "Attendance",
+    "title": "Staff attendance",
     "band": "Staff attendance",
     "leadsOnly": "Staff attendance is kept by the school's admins, principal and vice principal.",
     "off": {
@@ -2302,7 +2302,7 @@
       "list": "staff attendance",
       "status": "Status",
       "in": "In",
-      "notIn": "Not in",
+      "notIn": "Absent",
       "leave": "On leave"
     }
   }

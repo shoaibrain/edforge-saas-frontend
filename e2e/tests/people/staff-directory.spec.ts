@@ -42,7 +42,7 @@ test.describe('People › Staff', () => {
     await page.getByRole('row', { name: /Prakash Adhikari/ }).click()
     await expect(page).toHaveURL(/sel=staff-prakash/)
     const look = page.getByRole('complementary', { name: 'Staff quick look' })
-    await expect(look.getByText('Prakash has no login yet.')).toBeVisible()
+    await expect(look.getByText("Prakash can't sign in yet.")).toBeVisible()
     await expect(look.getByRole('button', { name: 'Give login' })).toBeVisible()
     await expect(look.getByRole('button', { name: 'Open full profile' })).toBeVisible()
   })

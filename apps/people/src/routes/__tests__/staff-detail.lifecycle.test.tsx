@@ -155,13 +155,13 @@ describe('staff profile lifecycle', () => {
   it('offers a login only to a tenant admin, on the Access tab too', async () => {
     route.search = { tab: 'access' }
     const view = renderPage()
-    expect(await screen.findByText('Asha has no login yet')).toBeInTheDocument()
+    expect(await screen.findByText("Asha can't sign in yet")).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Give login' }).length).toBeGreaterThan(0)
     view.unmount()
 
     admin.value = false
     renderPage()
-    await screen.findByText('Asha has no login yet')
+    await screen.findByText("Asha can't sign in yet")
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 

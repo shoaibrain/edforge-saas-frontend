@@ -268,7 +268,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it.each([
     ['Periods and bells', '/academics/setup/periods'],
     ['Fee structures', '/finance/configuration/fee-structures'],
-    ['Users and access', '/settings/organization/access'],
+    ['Users & access', '/settings/organization/access'],
     ['All settings', '/settings'],
   ] as const)('%s opens its page in place of the sheet; "‹ Account" returns to the opener with the sheet', async (name, path) => {
     const sheet = await openSheet(PERSONAS.orgAdmin)

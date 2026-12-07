@@ -63,10 +63,10 @@ describe('Staff on a phone (P2)', () => {
     const teachers = screen.getByRole('region', { name: 'Teachers · 2' })
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveTextContent('On leave')
-    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent('No sign-in')
+    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent("Can't sign in")
     expect(within(teachers).getByText('AG')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('region', { name: 'Office · 1' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
@@ -152,7 +152,7 @@ describe('Staff upright for a leader (board E2)', () => {
     expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByText(/on staff ·/)).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /^Teachers/ })).not.toBeInTheDocument()
-    expect(screen.queryByText('No sign-in')).not.toBeInTheDocument()
+    expect(screen.queryByText("Can't sign in")).not.toBeInTheDocument()
   })
 
   it('gives an admin an Invite pill where there is no sign-in and a Remind pill where the invite is waiting, beside the row’s link', () => {
