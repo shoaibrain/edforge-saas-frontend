@@ -19,6 +19,7 @@ import {
   monthSchoolDays,
   schoolDaysBetween,
   termColumns,
+  termLanes,
   todayFraction,
   yearFigures,
   yearStatus,
@@ -155,10 +156,14 @@ function Figure({ value, label }: { value: string; label: string }) {
   )
 }
 
-function Row({ id, count, label, children }: { id?: string; count: number; label: ReactNode; children: ReactNode }) {
+function Row({ id, count, rows = 1, label, children }: { id?: string; count: number; rows?: number; label: ReactNode; children: ReactNode }) {
   return (
-    <div id={id} className="grid items-center border-t border-[rgb(var(--cal-separator)/0.5)] py-3 first:border-t-0" style={{ gridTemplateColumns: `${LABEL_COL} repeat(${count}, minmax(0, 1fr))` }}>
-      <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+    <div
+      id={id}
+      className="grid items-center gap-y-1 border-t border-[rgb(var(--cal-separator)/0.5)] py-3 first:border-t-0"
+      style={{ gridTemplateColumns: `${LABEL_COL} repeat(${count}, minmax(0, 1fr))` }}
+    >
+      <span className="text-sm font-medium text-[rgb(var(--text-secondary))]" style={{ gridColumn: 1, gridRow: `1 / span ${rows}` }}>
         {label}
       </span>
       {children}
@@ -166,7 +171,7 @@ function Row({ id, count, label, children }: { id?: string; count: number; label
   )
 }
 
-const col = (from: number, to = from): CSSProperties => ({ gridColumn: `${from + 2} / ${to + 3}`, gridRow: 1 })
+const col = (from: number, to = from, row = 1): CSSProperties => ({ gridColumn: `${from + 2} / ${to + 3}`, gridRow: row })
 
 function Timeline({ months, terms, ledger, names, today, calendar, language, search, setSearch }: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -176,6 +181,9 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
   const toggle = (value: string) => setSearch({ select: selected === value ? undefined : value })
   if (!months.length) return null
   const count = months.length
+  // Terms sharing a month column sit in lanes, so every band is its own hit target.
+  const lanes = termLanes(months, terms)
+  const laneCount = Math.max(1, ...lanes.map((lane) => lane + 1))
 
   return (
     <section aria-label={t('year.timeline.label')} className="overflow-x-auto rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--cal-surface))]">
@@ -189,14 +197,14 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
           ))}
         </Row>
 
-        <Row id="year-row-terms" count={count} label={t('year.timeline.terms')}>
-          <span aria-hidden="true" className="h-12 rounded-lg bg-[rgb(var(--cal-track))]" style={{ gridColumn: '2 / -1', gridRow: 1 }} />
+        <Row id="year-row-terms" count={count} rows={laneCount} label={t('year.timeline.terms')}>
+          <span aria-hidden="true" className="h-full min-h-12 rounded-lg bg-[rgb(var(--cal-track))]" style={{ gridColumn: '2 / -1', gridRow: `1 / span ${laneCount}` }} />
           {terms.length === 0 && (
             <span className="px-3 text-sm text-[rgb(var(--text-tertiary))]" style={{ gridColumn: '2 / -1', gridRow: 1 }}>
               {t('year.timeline.noTerms')}
             </span>
           )}
-          {terms.map((term) => {
+          {terms.map((term, index) => {
             const span = termColumns(months, term)
             if (!span) return null
             const value = `term:${term.id}`
@@ -208,7 +216,7 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(value)}
-                style={col(span.from, span.to)}
+                style={col(span.from, span.to, lanes[index] + 1)}
                 className={cn(
                   'z-[1] mx-0.5 flex min-h-12 min-w-0 flex-col justify-center rounded-lg border-s-4 border-[rgb(var(--cal-term-band))] px-3 text-start',
                   on ? 'bg-[rgb(var(--cal-selected-fill))] ring-2 ring-[rgb(var(--cal-selected-ring))]' : 'bg-[rgb(var(--cal-track))]',

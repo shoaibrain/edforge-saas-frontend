@@ -75,6 +75,18 @@ export const PERIODS = [
   { id: 'gp-4', name: 'Term 4', sequence: 4, startDate: range(2083, 11).start, endDate: range(2083, 12).end },
 ]
 
+/**
+ * Four terms where a short one sits inside Bhadra between its neighbours
+ * (#976 QA P1-5): Term 1 ends 15 Bhadra, the short term runs 16–25 Bhadra
+ * and Term 2 starts 26 Bhadra, so three bands share the Bhadra column.
+ */
+export const PERIODS_WITH_SHORT = [
+  { id: 'gp-1', name: 'Term 1', sequence: 1, startDate: range(2083, 1).start, endDate: bs(2083, 5, 15) },
+  { id: 'gp-short', name: 'Bridge term', sequence: 2, startDate: bs(2083, 5, 16), endDate: bs(2083, 5, 25) },
+  { id: 'gp-2', name: 'Term 2', sequence: 3, startDate: bs(2083, 5, 26), endDate: range(2083, 9).end },
+  { id: 'gp-3', name: 'Term 3', sequence: 4, startDate: range(2083, 10).start, endDate: range(2083, 12).end },
+]
+
 export function calendarDates2083() {
   const items: { date: string; calendarEvents: { eventType: string; description: string }[] }[] = []
   for (const c of CLOSURES) {

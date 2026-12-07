@@ -237,6 +237,24 @@ export function termColumns(months: readonly PlanMonth[], term: PlanTerm): { fro
   return from < 0 || to < 0 ? null : { from, to }
 }
 
+/**
+ * The lane (0-based) each term's band sits in on the timeline, so two terms
+ * that share a month column never cover each other: a short term in the same
+ * month as its neighbours gets a lane of its own, and its band opens it.
+ * Terms in date order (termsOf); a term outside the year gets lane 0.
+ */
+export function termLanes(months: readonly PlanMonth[], terms: readonly PlanTerm[]): number[] {
+  const lastColumn: number[] = []
+  return terms.map((term) => {
+    const span = termColumns(months, term)
+    if (!span) return 0
+    let lane = lastColumn.findIndex((last) => last < span.from)
+    if (lane < 0) lane = lastColumn.length
+    lastColumn[lane] = span.to
+    return lane
+  })
+}
+
 /** The term a month belongs to: the one sharing the most of its days, or -1. */
 export function termOfMonth(month: PlanMonth, terms: readonly PlanTerm[]): number {
   let best = -1
