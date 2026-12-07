@@ -11,7 +11,7 @@
  * Status also offers Paid, and an older Paid link (`chip` or `status`) opens
  * on the paid invoices with a Paid chip.
  *
- * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
+ * An overdue invoice's amount is in danger ink (#765, F1 and F3); one
  * not due yet stays in primary ink, and on its side the phone keeps both plain.
  *
  * Upright, the accountant's Invoices is pushed from Today ("‹ Today"), not a
@@ -180,7 +180,7 @@ describe('PhoneInvoices', () => {
     expect(screen.getByRole('link', { name: /Nisha Bhandari.*Paid/ })).toBeTruthy()
   })
 
-  it('upright, an overdue amount is in danger ink and one not due yet is not; on its side neither is', () => {
+  it('an overdue amount is in danger ink upright and on its side, one not due yet is not (S13-03)', () => {
     const { unmount } = render(<InvoicesPage />)
     expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
     expect(screen.getByText('NPR 3,000').className).not.toContain('state-danger-fg')
@@ -188,7 +188,7 @@ describe('PhoneInvoices', () => {
     setLandscapePhone()
     try {
       render(<InvoicesPage />)
-      expect(screen.getByText('NPR 1,500').className).not.toContain('state-danger-fg')
+      expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
       expect(screen.getByText('12 days late').className).toContain('state-warning-fg')
     } finally {
       setPhone()

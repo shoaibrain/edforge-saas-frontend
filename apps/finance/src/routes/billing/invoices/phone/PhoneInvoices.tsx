@@ -12,7 +12,7 @@
  * then shows), chips, and the honest filtered-empty state. The month picker
  * and All / Late / Paid became the sheet's Month and Status; older links
  * (Late, Drafts) and the overview's Needs you rows open as chips.
- * Upright, an overdue invoice's amount is in danger ink (#765, boards F1 and
+ * An overdue invoice's amount is in danger ink (#765, boards F1 and
  * F3): the invoice knows its due date, so the whole balance is overdue.
  *
  * NET-3 / UI-10 (#752): the year's invoices arrive one server page at a time.
@@ -152,8 +152,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     const days = isLate(inv, schoolToday) ? daysPastDue(inv.dueDate, schoolToday) : 0
     return (
       <span className="block text-end">
-        {/* Upright an overdue amount is in danger ink, as on F1 and F3; on its side the lateness alone carries the colour. */}
-        <span className={cn('block', portrait && days > 0 && 'text-[rgb(var(--state-danger-fg))]')}>{formatWhole(inv.amountDue)}</span>
+        {/* An overdue amount is in danger ink upright and on its side, as on the desktop (S13-03, audit §10.3). */}
+        <span className={cn('block', days > 0 && 'text-[rgb(var(--state-danger-fg))]')}>{formatWhole(inv.amountDue)}</span>
         {days > 0 && <span className={cn('block text-sm', lateText(days))}>{lateLabel(days, (key, o) => t(key, vals(o)), 'invoicesMonth.table.daysLate')}</span>}
       </span>
     )
