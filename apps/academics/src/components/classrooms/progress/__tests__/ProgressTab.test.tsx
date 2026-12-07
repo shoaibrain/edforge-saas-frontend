@@ -232,7 +232,7 @@ describe('ProgressTab', () => {
   it('reads only on a finalized term', () => {
     final = true
     renderTab()
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
     expect(screen.queryByText('1 blank mark')).not.toBeInTheDocument()
     expect(screen.getByText('Finalized')).toBeInTheDocument()
@@ -275,7 +275,7 @@ describe('ProgressTab', () => {
   it('opens Record marks and Finalize as page steps', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Record marks' }))
+    await user.click(screen.getByRole('button', { name: 'Enter marks' }))
     again()
     expect(search).toMatchObject({ mode: 'marks' })
     expect(screen.getByText('Record marks step: choose')).toBeInTheDocument()
@@ -303,7 +303,7 @@ describe('ProgressTab', () => {
 
   it('reads only for a closed classroom: no attendance, marks, assessment changes or finalizing', () => {
     renderTab(true)
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
     expect(screen.queryByText('Not marked yet')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
@@ -317,7 +317,7 @@ describe('ProgressTab', () => {
     const { again } = renderTab()
     const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
     expect(editable()).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Finalize' })).toBeInTheDocument()
@@ -333,7 +333,7 @@ describe('ProgressTab', () => {
     const user = userEvent.setup()
     const { again } = renderTab()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
     await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
@@ -352,17 +352,17 @@ describe('ProgressTab', () => {
     Object.assign(gradePerms, { create: false, edit: false })
     const { again } = renderTab()
     const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(editable()).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
 
     staffOf = 'someone-else'
     again()
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
 
     staffOf = 'staff-1'
     again()
-    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     expect(editable().length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()

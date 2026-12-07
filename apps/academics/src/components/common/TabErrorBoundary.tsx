@@ -79,7 +79,7 @@ export function TabError({
           className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
-          Try Again
+          Try again
         </button>
       )}
     </div>

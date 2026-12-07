@@ -180,7 +180,7 @@ describe('Student record, today first (S8-10)', () => {
     expect(within(today).getByText('Fees due')).toBeInTheDocument()
     expect(within(today).getByText(/4,500 owed/)).toBeInTheDocument()
     expect(within(today).getByText(/11 days late/)).toBeInTheDocument()
-    expect(within(today).getByRole('link', { name: 'Take payment' })).toHaveAttribute('href', '/finance/payments/record?studentId=s1')
+    expect(within(today).getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', '/finance/payments/record?studentId=s1')
     unmount()
 
     m.billing = false
