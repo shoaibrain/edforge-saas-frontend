@@ -2,13 +2,14 @@
  * A term's writes on the planner (S5-01, P-8 "Edit a term and its exam
  * week"): a term is a grading period, and it carries its exam week
  * (`examStartDate` / `examEndDate`). Create is POST, edit is PUT with the
- * fields that changed, delete retires the period (`isActive: false`; the
- * server has no delete). Dates are the school's calendar days as
+ * fields that changed, delete is DELETE, which the server refuses (409
+ * GRADING_PERIOD_IN_USE) while the term has exams or marks: the term then
+ * stays. Dates are the school's calendar days as
  * YYYY-MM-DD, never instants, so the school's time zone is all that
  * decides them (#779, CAL-6/8).
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { isRefusal, readApiError } from '@edforge/api-client'
+import { isCode, isRefusal, readApiError } from '@edforge/api-client'
 import { tenantService, type CreateGradingPeriodDto, type UpdateGradingPeriodDto } from '@/services/tenant.service'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
@@ -97,6 +98,17 @@ export function writeErrorKey(err: unknown): { key: 'refused' | 'conflict' | 'fa
   return { key: 'failed', message: info.status && info.status < 500 ? info.message : undefined }
 }
 
+/**
+ * Why a delete was refused because the term is in use: it has exams or
+ * marks (`inUse`), or the server could not check that it has none
+ * (`unchecked`). Null for any other answer.
+ */
+export function termInUse(err: unknown): 'inUse' | 'unchecked' | null {
+  if (!isCode(err, 'GRADING_PERIOD_IN_USE')) return null
+  const meta = readApiError(err).payload.meta as { verified?: boolean } | undefined
+  return meta?.verified === false ? 'unchecked' : 'inUse'
+}
+
 export function useTermWrites(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
   const settle = () => {
@@ -112,7 +124,7 @@ export function useTermWrites(schoolId: string, yearId: string) {
     onSettled: settle,
   })
   const remove = useMutation({
-    mutationFn: (term: PlanTerm) => tenantService.updateGradingPeriod(schoolId, yearId, term.id, { isActive: false }, REFUSAL_SHOWN),
+    mutationFn: (term: PlanTerm) => tenantService.deleteGradingPeriod(schoolId, yearId, term.id, REFUSAL_SHOWN),
     onSettled: settle,
   })
   return { save, remove }

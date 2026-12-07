@@ -3,7 +3,9 @@
  * grading-periods API (MSW logs every request): create is one POST, edit is
  * one PUT with only what changed, an overlap with another term is refused
  * before any write, a 409 from the server shows in the panel, and delete
- * retires the period. Only `calendar:edit` opens the editor.
+ * is DELETE: a term with exams or marks is refused (409
+ * GRADING_PERIOD_IN_USE) and stays, with a plain message. Only
+ * `calendar:edit` opens the editor.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReducer } from 'react'
@@ -178,14 +180,44 @@ describe('edit a term (PUT)', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('deletes a term by retiring its grading period, after a confirm', async () => {
+  it('deletes a term with DELETE, after a confirm', async () => {
     const api = servePlanner()
+    api.answer('DELETE', `${PATH}/gp-4`, { status: 204 })
     renderPage()
     const panel = await openTerm('Term 4')
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
     expect(api.writes).toHaveLength(0)
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete term' }))
-    await waitFor(() => expect(api.writes).toEqual([{ method: 'PUT', path: `${PATH}/gp-4`, body: { isActive: false } }]))
+    await waitFor(() => expect(api.writes).toEqual([{ method: 'DELETE', path: `${PATH}/gp-4`, body: undefined }]))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('keeps a term with exams or marks and says so plainly', async () => {
+    const api = servePlanner()
+    api.answer('DELETE', `${PATH}/gp-4`, {
+      status: 409,
+      body: { code: 'GRADING_PERIOD_IN_USE', message: 'This grading period has exams or marks. Retire it instead (isActive false).', meta: { exams: true, grades: false, verified: true } },
+    })
+    renderPage()
+    const panel = await openTerm('Term 4')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete term' }))
+    expect(await within(panel).findByText('Term 4 has exams or marks, so it can’t be deleted.')).toBeInTheDocument()
+    expect(within(panel).getByText('The term stays in the year.')).toBeInTheDocument()
+    expect(within(panel).queryByText(/isActive/)).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Delete term' })).not.toBeInTheDocument()
+    expect(api.writes).toEqual([{ method: 'DELETE', path: `${PATH}/gp-4`, body: undefined }])
+  })
+
+  it('says it could not check for marks when the server could not confirm', async () => {
+    const api = servePlanner()
+    api.answer('DELETE', `${PATH}/gp-4`, { status: 409, body: { code: 'GRADING_PERIOD_IN_USE', message: 'x', meta: { exams: false, grades: false, verified: false } } })
+    renderPage()
+    const panel = await openTerm('Term 4')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete term' }))
+    expect(await within(panel).findByText('We couldn’t check that Term 4 has no marks, so it wasn’t deleted.')).toBeInTheDocument()
   })
 })
 

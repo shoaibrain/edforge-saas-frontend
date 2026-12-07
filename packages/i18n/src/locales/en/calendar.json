@@ -177,6 +177,9 @@
       "saved": "{{name}} saved.",
       "added": "{{name}} added.",
       "deleted": "{{name}} deleted.",
+      "inUse": "{{name}} has exams or marks, so it can’t be deleted.",
+      "unchecked": "We couldn’t check that {{name}} has no marks, so it wasn’t deleted.",
+      "kept": "The term stays in the year.",
       "problems": {
         "nameRequired": "Give the term a name.",
         "datesRequired": "Pick when the term starts and ends.",

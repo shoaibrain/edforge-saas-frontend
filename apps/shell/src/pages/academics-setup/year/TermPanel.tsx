@@ -4,15 +4,17 @@
  * phone. BS dates with the AD day as a hint; the term's school days count
  * live from the ledger. Overlaps and dates outside the year are refused
  * before the write; the server's own refusal (a 409) shows in the panel.
+ * Delete term is refused while the term has exams or marks: the panel says
+ * so plainly and the term stays.
  */
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Button, Drawer, Field, Input } from '@edforge/ui'
+import { Button, Drawer, Field, InlineAlert, Input } from '@edforge/ui'
 import { schoolDaysBetween, type Ledger, type PlanCalendar, type PlanTerm, type PlanYear } from './plan'
-import { draftOf, termProblems, useTermWrites, type TermDraft, type TermProblem } from './terms'
+import { draftOf, termInUse, termProblems, useTermWrites, type TermDraft, type TermProblem } from './terms'
 import { DateField, WriteError } from './fields'
 
 interface TermPanelProps {
@@ -48,6 +50,7 @@ function TermForm({ schoolId, year, term, terms, ledger, calendar, language, tod
     setDraft((d) => ({ ...d, ...patch }))
   }
   const days = ledger && draft.start && draft.end && draft.start <= draft.end ? schoolDaysBetween(ledger, draft.start, draft.end) : null
+  const inUse = remove.error ? termInUse(remove.error) : null
   const text = (p: TermProblem) => t(`year.term.problems.${p.key}`, p.key === 'overlap' ? { term: p.term } : undefined)
 
   const submit = () => {
@@ -70,6 +73,7 @@ function TermForm({ schoolId, year, term, terms, ledger, calendar, language, tod
         toast.success(t('year.term.deleted', { name: term.name }))
         onClose()
       },
+      onError: () => setConfirmDelete(false),
     })
   }
 
@@ -138,7 +142,13 @@ function TermForm({ schoolId, year, term, terms, ledger, calendar, language, tod
           ))}
         </fieldset>
 
-        <WriteError error={save.error ?? remove.error} />
+        {inUse && term ? (
+          <InlineAlert variant="warning" title={t(`year.term.${inUse}`, { name: term.name })}>
+            {t('year.term.kept')}
+          </InlineAlert>
+        ) : (
+          <WriteError error={save.error ?? remove.error} />
+        )}
       </div>
     </Drawer>
   )
