@@ -65,6 +65,8 @@ comment with the SHA and the evidence (tests, numbers, screenshots at 375 /
 
 - [`ROLLOUT.md`](ROLLOUT.md): the merge and deploy, the production smoke
   after the merge, the rollback (revert + `SW_KILL=1`) and the 48-hour watch.
+- [`OPERATOR-NOTES.md`](OPERATOR-NOTES.md): what changed, for school operators,
+  in English and Nepali.
 
 ## Resume ledger
 
