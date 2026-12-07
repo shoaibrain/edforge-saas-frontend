@@ -15,6 +15,38 @@ export function isSchoolsHub(pathname: string): boolean {
   return pathname === '/schools' || pathname.startsWith('/schools/')
 }
 
+/**
+ * The group's districts, counted from the school records (S12-04, L-25):
+ * each district once, sorted. `complete` only when every school names its
+ * district, so a header never claims "in 3 districts" over schools that have
+ * none.
+ */
+export function districtsOf(schools: readonly School[]): { names: string[]; complete: boolean } {
+  const of = schools.map((s) => s.address?.district?.trim() ?? '')
+  const names = [...new Set(of.filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  return { names, complete: schools.length > 0 && of.every(Boolean) }
+}
+
+/** The province every school is in, when they share one; null otherwise. */
+export function sharedProvince(schools: readonly School[]): string | null {
+  const of = new Set(schools.map((s) => s.address?.province?.trim() ?? ''))
+  if (of.size !== 1) return null
+  const [only] = of
+  return only || null
+}
+
+/**
+ * Archetypes whose schools belong to an association of the same name
+ * (S12-04, L-26). The association comes from the tenant's archetype, set at
+ * provisioning, never from seeded organization or authority records.
+ */
+const ASSOCIATION_ARCHETYPES: ReadonlySet<string> = new Set(['PABSON'])
+
+/** The group's association, from the tenant archetype; null when the archetype has none. */
+export function associationFor(archetype: string | null | undefined): string | null {
+  return archetype && ASSOCIATION_ARCHETYPES.has(archetype) ? archetype : null
+}
+
 /** The school's figures need the admin: attendance still open, or marks due. */
 export function pulseNeedsYou(pulse: SchoolPulse | undefined): boolean {
   return !!pulse?.moment && needsYou(pulse.moment)

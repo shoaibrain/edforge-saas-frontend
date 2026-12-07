@@ -106,7 +106,12 @@
         "marked": "{{enrolled}} मध्ये {{marked}} को हाजिरी भयो",
         "markedUnit": "{{enrolled}} मध्ये हाजिरी भयो",
         "markedBar": "{{enrolled}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो",
-        "classroomsOf": "{{total}} मध्ये {{taken}} कक्षाकोठा"
+        "classroomsOf": "{{total}} मध्ये {{taken}} कक्षाकोठा",
+        "inDistricts_one": "{{d}} जिल्लामा {{schools}}",
+        "inDistricts_other": "{{d}} जिल्लामा {{schools}}",
+        "districtList": "{{line}}: {{names}}",
+        "association": "संघ",
+        "member": "सदस्य"
       }
     },
     "school": {

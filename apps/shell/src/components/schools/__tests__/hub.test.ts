@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { School } from '@edforge/types'
 import type { SchoolPulse } from '../../../hooks/useSchoolPulses'
-import { attendanceLine, groupTotals, isSchoolsHub, orderSchools, shortNames } from '../hub'
+import { associationFor, attendanceLine, districtsOf, groupTotals, isSchoolsHub, orderSchools, sharedProvince, shortNames } from '../hub'
 
 const school = (id: string, name: string): School => ({ id, name, code: id, tenantId: 't', status: 'active', isActive: true })
 
@@ -118,5 +118,38 @@ describe('isSchoolsHub', () => {
     expect(isSchoolsHub('/schools/x')).toBe(true)
     expect(isSchoolsHub('/schoolsx')).toBe(false)
     expect(isSchoolsHub('/settings/organization/schools')).toBe(false)
+  })
+})
+
+describe('districtsOf (S12-04, L-25)', () => {
+  const at = (id: string, district?: string, province?: string): School => ({
+    ...school(id, id),
+    ...(district !== undefined || province !== undefined ? { address: { street1: '', city: '', state: '', postalCode: '', country: 'NPL', district, province } } : {}),
+  })
+
+  it('counts each district once, sorted, and is complete when every school has one', () => {
+    expect(districtsOf([at('a', 'Lalitpur'), at('b', 'Kathmandu'), at('c', ' Lalitpur ')])).toEqual({ names: ['Kathmandu', 'Lalitpur'], complete: true })
+  })
+
+  it('is not complete when a school has no district or a blank one', () => {
+    expect(districtsOf([at('a', 'Lalitpur'), at('b')])).toEqual({ names: ['Lalitpur'], complete: false })
+    expect(districtsOf([at('a', 'Lalitpur'), at('b', '  ')]).complete).toBe(false)
+    expect(districtsOf([]).complete).toBe(false)
+  })
+
+  it('names the province only when every school shares it', () => {
+    expect(sharedProvince([at('a', 'X', 'Bagmati Province'), at('b', 'Y', 'Bagmati Province')])).toBe('Bagmati Province')
+    expect(sharedProvince([at('a', 'X', 'Bagmati Province'), at('b', 'Y', 'Gandaki Province')])).toBeNull()
+    expect(sharedProvince([at('a', 'X'), at('b', 'Y')])).toBeNull()
+  })
+})
+
+describe('associationFor (S12-04, L-26)', () => {
+  it('comes from the archetype alone', () => {
+    expect(associationFor('PABSON')).toBe('PABSON')
+    expect(associationFor('GENERIC')).toBeNull()
+    expect(associationFor('NAIS_US')).toBeNull()
+    expect(associationFor(null)).toBeNull()
+    expect(associationFor(undefined)).toBeNull()
   })
 })
