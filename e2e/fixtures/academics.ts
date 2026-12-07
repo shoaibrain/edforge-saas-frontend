@@ -145,6 +145,23 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   // fixture reads `sections`; provide both to be shape-agnostic.
   await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
   await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students, total: students.length })))
+  // The class list's one-read summary (SectionsSummaryResponseDto) and its grade-mismatch report:
+  // every seeded classroom with its roster count, nothing marked today, no gradebook term asked.
+  await page.route('**/api/academics/sections/summary**', (r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      date: params.get('date') ?? today(),
+      termId: params.get('termId'),
+      items: sections.map((s) => ({
+        sectionId: s.sectionId,
+        studentCount: Number(s.currentEnrollment ?? 0),
+        attendance: { recordedCount: 0, byStatus: {}, state: Number(s.currentEnrollment ?? 0) ? 'not_started' : 'empty' },
+        gradebook: params.get('termId') ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null } : null,
+      })),
+    }))
+  })
+  await page.route('**/api/academics/sections/grade-mismatches**', (r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, sectionsChecked: sections.length, studentsChecked: totalEnrolled, mismatchCount: 0, sections: [] })))
   // The classroom page reads its classroom by id (GET /academics/sections/:id); the glob's `*`
   // stops at `/`, so the roster and the other sub-resources above keep their own mocks.
   await page.route('**/api/academics/sections/*', (r) => {
