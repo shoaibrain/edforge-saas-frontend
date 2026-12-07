@@ -9,11 +9,15 @@ import type { FamilySummaryResponse } from '@edforge/types'
 export function AccountFamily({ summary, studentId, money }: { summary: FamilySummaryResponse; studentId: string; money: (n: number) => string }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountPage.family.${key}`, o)
+  // A reply without its members is not a family summary: show nothing rather than crash.
+  if (!Array.isArray(summary.members)) return null
+  // The family total only when the server gave one; never a stand-in 0.
+  const total = typeof summary.totals?.balance === 'number' ? summary.totals.balance : null
   return (
     <section aria-labelledby="account-family" className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <h2 id="account-family" className="flex-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{k('title', { name: summary.familyName })}</h2>
-        <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(summary.totals.balance)}</span>
+        {total !== null && <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(total)}</span>}
       </div>
       <ul>
         {summary.members.map((m) => (
