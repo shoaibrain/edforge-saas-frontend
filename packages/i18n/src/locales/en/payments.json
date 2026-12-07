@@ -1750,10 +1750,7 @@
       "age60": "60+"
     },
     "todo": {
-      "label": "To do, all year",
-      "drafts": "drafts to issue",
-      "caption": "Pick one to show those invoices",
-      "none": "Nothing to tidy up"
+      "drafts": "drafts to issue"
     },
     "toolbar": {
       "search": "Invoice, student or period",

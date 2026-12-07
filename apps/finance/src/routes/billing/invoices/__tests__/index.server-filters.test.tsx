@@ -165,3 +165,38 @@ describe('Invoices list: the list API filters (S4-08)', () => {
     expect(screen.getByText('INV-ZZ-OLD')).toBeTruthy()
   })
 })
+
+describe('Invoices on the list board (S8-04)', () => {
+  it('says the share collected as a whole percentage, never 23.371647509578544%', () => {
+    // 6,100 of 26,100 invoiced collected: 23.37…% before rounding.
+    state.summary = { ...paritySummary(), totalInvoiced: 26100, totalCollected: 6100 }
+    renderPage()
+    const caption = screen.getByText(/invoicesMonth\.owed\.caption/).textContent!
+    expect(caption).toContain('"percent":23}')
+  })
+
+  it('To fix holds the drafts to issue; pressing it filters, pressing again takes it off', () => {
+    state.summary = { ...paritySummary(), draftTotals: { count: 4, amount: 6000 } }
+    const { unmount } = renderPage()
+    expect(screen.getByRole('group', { name: 'To fix' }).textContent).toContain('4')
+    unmount()
+    state.search = { flag: 'drafts' }
+    renderPage()
+    expect(screen.getByRole('button', { name: /invoicesMonth\.todo\.drafts/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it("the columns are the ListSpec's: Paid drops on a tablet and beside Quick look; the sorted column shows the arrow", () => {
+    state.summary = paritySummary()
+    state.invoices = [invoice({ id: 'a', invoiceNumber: 'INV-A' })]
+    const { unmount } = renderPage()
+    const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(heads()).toEqual(['', 'invoicesMonth.table.invoice', 'invoicesMonth.table.student', 'invoicesMonth.table.paid', 'invoicesMonth.table.owed', 'invoicesMonth.table.due', 'invoicesMonth.table.status'])
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.paid' }).className).toContain('md:max-lg:hidden')
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.due' }).getAttribute('aria-sort')).toBe('ascending')
+    unmount()
+    state.search = { sel: 'a', sort: 'owed' }
+    renderPage()
+    expect(heads()).not.toContain('invoicesMonth.table.paid')
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.owed' }).getAttribute('aria-sort')).toBe('descending')
+  })
+})

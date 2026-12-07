@@ -41,6 +41,7 @@ import { calendarKind, dayLabel, isListed, looksLikeTest, termsOf, withPageReset
 import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
+import { INVOICE_SORT_COLUMN, invoiceColumns, invoicesListSpec } from '../../../components/billing/invoices-month/invoices-list-spec'
 import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
@@ -152,6 +153,8 @@ function DesktopInvoices() {
   const openQuickLook = (inv: Invoice) => set({ sel: inv.id })
   const quick = search.sel ? (allInvoices.find((i) => i.id === search.sel) ?? elsewhere.find((i) => i.id === search.sel)) : undefined
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  // One declaration of the list (S8-04): the table's columns here, the card slots on a phone.
+  const spec = invoicesListSpec({ t, money, calendar, lang, schoolToday, gradeLabel, signals, onOpen: openQuickLook, phoneLine: () => null, phoneBalance: () => null, empty: emptyText })
   const actions = useInvoiceActions(schoolId, money)
   const accountLink = (inv: Pick<Invoice, 'studentId' | 'studentName'>) =>
     void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })
@@ -274,7 +277,7 @@ function DesktopInvoices() {
             onYear={(yearId) => set({ year: yearId, month: undefined, sel: undefined })}
             search={effective}
             onLate={() => set({ late: true, month: undefined, chip: undefined, status: undefined, flag: undefined, sel: undefined })}
-            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: undefined, late: undefined, chip: undefined, status: undefined, sel: undefined })}
+            onFlag={(flag) => set({ flag, month: undefined, late: undefined, chip: undefined, status: undefined, sel: undefined })}
             money={money}
             loading={!ready || yearSummary.isLoading}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
@@ -309,17 +312,13 @@ function DesktopInvoices() {
               <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
               <InvoicesList
                 rows={rows}
+                fields={invoiceColumns(spec, !!quick)}
+                sorted={INVOICE_SORT_COLUMN[search.sort ?? 'late']}
                 loaded={more ? allInvoices.length : undefined}
                 footer={footer}
                 grouped={effective.group === 'student'}
-                signals={signals}
-                schoolToday={schoolToday}
-                calendar={calendar}
-                lang={lang}
                 gradeLabel={gradeLabel}
                 money={money}
-                onOpen={openQuickLook}
-                compact={!!quick}
                 selected={picked}
                 onToggle={toggle}
                 onToggleAll={toggleAll}

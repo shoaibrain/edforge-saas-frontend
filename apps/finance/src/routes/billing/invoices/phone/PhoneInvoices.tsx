@@ -23,6 +23,10 @@
  *
  * S4-08 (L-19): a search goes to the list API's `search` filter, over every
  * invoice of the year, not only the loaded pages.
+ *
+ * S8-04: rows are the Invoices ListSpec's card slots, the same fields the
+ * desktop table reads. The summary line keeps saying what it covers (L-19);
+ * the phone makes none of the desktop's reads (no dashboard summary).
  */
 import { carryName } from '@edforge/config/carried-name'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -40,6 +44,7 @@ import {
   MobilePageFrame,
   OfflineBanner,
   RowInitials,
+  cardSlots,
   cn,
   decodeFilters,
   encodeFilters,
@@ -57,6 +62,7 @@ import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
 import { calendarKind, dayLabel, daysPastDue, figuresByMonth, isLate, monthName, withPageReset, yearMonths, type InvoicesSearch } from '../../../../lib/finance'
 import { INVOICE_LEGACY_CLEARED, invoiceFilters, invoiceGroups } from '../../../../lib/phone-list-filters'
 import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../../components/billing/invoices-month/invoice-view'
+import { invoicesListSpec } from '../../../../components/billing/invoices-month/invoices-list-spec'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { lateText } from '../../../../components/shared/late-tone'
 
@@ -169,6 +175,22 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     </span>
   )
   const summary = listState === 'ready' ? <span className="text-[rgb(var(--text-secondary))]">{summaryText}</span> : null
+  const spec = invoicesListSpec({
+    t,
+    money: formatWhole,
+    calendar,
+    lang,
+    schoolToday,
+    gradeLabel: (code) => (code ? gradeLabelOf(code, t) : ''),
+    signals,
+    onOpen: () => {},
+    phoneLine: (inv) => {
+      const grade = gradeOf(inv)
+      return [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
+    },
+    phoneBalance: balance,
+    empty: t('invoicesMonth.empty.month', { month: yearName }),
+  })
 
   return (
     <>
@@ -205,7 +227,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             getKey={(inv) => inv.id}
             aria-label={t('invoices.title')}
             state={listState}
-            empty={{ title: t('invoicesMonth.empty.month', { month: yearName }) }}
+            empty={spec.empty}
             errorTitle={t('invoicesMonth.error.title')}
             onRetry={() => void list.refetch()}
             footer={partialNote || undefined}
@@ -214,20 +236,14 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             onLoadMore={showMore}
             // Upright the button names what it adds: the next 25, or fewer when fewer are left (#777 A-4).
             pageSize={portrait && !more ? Math.min(PAGE, leftLoaded) : PAGE}
-            renderRow={(inv) => {
-              const grade = gradeOf(inv)
-              const meta = [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
-              return (
-                <MobileCardRow
-                  leading={<RowInitials name={inv.studentName} />}
-                  title={inv.studentName}
-                  meta={meta}
-                  trailing={balance(inv)}
-                  href={`/finance/accounts/${inv.studentId}`}
-                  onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
-                />
-              )
-            }}
+            renderRow={(inv) => (
+              <MobileCardRow
+                leading={<RowInitials name={inv.studentName} />}
+                {...cardSlots(spec.fields, inv)}
+                href={`/finance/accounts/${inv.studentId}`}
+                onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })}
+              />
+            )}
           />
         )}
       </MobilePageFrame>

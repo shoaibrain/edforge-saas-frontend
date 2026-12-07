@@ -1,16 +1,16 @@
 /**
  * The one hero band on Invoices: the year and the page's actions in its
  * header row; then what is still owed this year, what is late across the
- * school by age, and the drafts to issue. Every figure is the server's year
+ * school by age, and To fix (the drafts to issue). Every figure is the server's year
  * total (S4-08, L-19): owed and late from the owed model of the dashboard
  * summary (`outstanding`, `agingReport`), drafts from its `draftTotals`. The
  * list's server pages never feed the band, so a figure is never short.
  * Totals per month need a server total the list API does not give, so the
- * band has no month chart.
+ * band has no month chart. The share collected is a whole percentage.
  */
 import { Download, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Figure, Flag, PulseBand, PulseSection, PageActions, StackBar, YearChip, cn, type YearOption } from '@edforge/ui'
+import { Figure, PulseBand, PulseSection, PageActions, StackBar, TodoCards, YearChip, cn, type YearOption } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
 import { type ActionsMenuItem } from '../../shared'
 import type { InvoicesSearch } from '../../../lib/finance'
@@ -26,7 +26,8 @@ export interface InvoicesBandProps {
   onYear: (yearId: string) => void
   search: InvoicesSearch
   onLate: () => void
-  onFlag: (flag: 'drafts') => void
+  /** Put the drafts filter on, or take it off (`undefined`). */
+  onFlag: (flag: 'drafts' | undefined) => void
   money: (amount: number) => string
   onMonthReport: () => void
   /** The summary is still loading: say so instead of "nothing late". */
@@ -99,7 +100,8 @@ export function InvoicesBand(p: InvoicesBandProps) {
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const o = p.owed?.ok ? p.owed : null
   const unknown = p.owed && !p.owed.ok ? t(`overviewPage.owedModel.${p.owed.reason}`) : undefined
-  const rate = o?.paidSoFar.rate ?? null
+  // A whole percentage: the owed model's rate is a raw ratio (23.37…).
+  const rate = o && o.paidSoFar.rate !== null ? Math.round(o.paidSoFar.rate) : null
   const late = o?.late
   const ages = o
     ? [
@@ -168,11 +170,12 @@ export function InvoicesBand(p: InvoicesBandProps) {
           </>
         )}
       </PulseSection>
-      <PulseSection tone="orange" label={k('todo.label')} caption={p.loading || p.drafts === null ? k('counting') : p.drafts > 0 ? k('todo.caption') : k('todo.none')}>
-        <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
-          {!!p.drafts && <Flag tone="blue" count={p.drafts} label={k('todo.drafts')} pressed={p.search.flag === 'drafts'} onClick={() => p.onFlag('drafts')} />}
-        </span>
-      </PulseSection>
+      <TodoCards
+        variant="fix"
+        active={{ flag: p.search.flag }}
+        onApply={(_key, value) => p.onFlag(value === 'drafts' ? 'drafts' : undefined)}
+        items={[{ id: 'drafts', tone: 'blue', count: p.loading ? undefined : p.drafts, label: k('todo.drafts'), filter: { key: 'flag', value: 'drafts' } }]}
+      />
     </PulseBand>
   )
 }
