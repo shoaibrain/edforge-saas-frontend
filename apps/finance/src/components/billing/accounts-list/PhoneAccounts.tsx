@@ -20,6 +20,9 @@
  * its side, a row is as before: the balance also holds what is not due yet,
  * so it stays in primary ink.
  *
+ * B-5: with no search, the list covers enrolled students; the sheet's Status
+ * (Any status) drops that, and a row names a status other than active.
+ *
  * S8-05: rows are the Student accounts ListSpec's card slots, the same
  * fields the desktop table reads.
  */
@@ -48,11 +51,11 @@ import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { withPageReset, type AccountsSearch } from '../../../lib/finance'
-import { accountFilters, accountGroups } from '../../../lib/phone-list-filters'
+import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-import { accountsListSpec } from './accounts-list-spec'
-import { accountRow } from './accounts-view'
+import { accountsListSpec, statusLabel } from './accounts-list-spec'
+import { accountListParams, accountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -78,15 +81,16 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const everyone = search.chip === 'all' || search.chip === 'clear'
   const searching = query.length >= MIN_SEARCH
-  const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : everyone ? {} : { hasOutstandingBalance: true })
+  const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
+  // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
+  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined }, everyone ? 'all' : 'owes', searching ? query : null))
   // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
   const yearName = useCurrentAcademicYear(schoolId).data?.name
   const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
   const owed = yearSummary ? owedSummary(yearSummary) : null
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
-  const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
-  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, sel: undefined }))
+  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, status: undefined, sel: undefined }))
   const rows = filters.filter(list.items).sort((a, b) => b.balance - a.balance)
   const listName = t('phoneLists.accounts.list')
 
@@ -116,6 +120,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const metaOf = (a: StudentAccount) => {
     const parts = [
       ...(a.gradeLevel ? [gradeLabelOf(a.gradeLevel, t)] : []),
+      ...[statusLabel(t, { account: a })].filter((s): s is string => !!s),
       ...(portrait && a.openInvoiceCount !== undefined && a.openInvoiceCount > 0 ? [k('openInvoices', { count: a.openInvoiceCount, n: num(a.openInvoiceCount) })] : []),
     ]
     return parts.length ? parts.join(' · ') : undefined
@@ -147,7 +152,9 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const nextPage = PAGE
   // The server cannot filter by grade yet (backend #1611), so Grade filters the pages loaded so far. Upright the
   // list says so, and its button loads more accounts rather than promising more rows of the grade (#777 A-9).
-  const partial = portrait && filters.on && list.hasMore
+  // Status is the server's, so only Grade narrows the loaded pages.
+  const gradeOn = [filters.value.grade ?? []].flat().length > 0
+  const partial = portrait && gradeOn && list.hasMore
   const partialNote = partial && (
     <span className="flex flex-col items-start gap-2">
       <span>{k('filteredLoadedNoTotal', { loaded: num(list.items.length) })}</span>
@@ -179,7 +186,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
         }
       >
         {state === 'empty' && (searching || filters.on) ? (
-          <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, sel: undefined })} />
+          <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, status: undefined, sel: undefined })} />
         ) : (
           <MobileCardList
             header={header}

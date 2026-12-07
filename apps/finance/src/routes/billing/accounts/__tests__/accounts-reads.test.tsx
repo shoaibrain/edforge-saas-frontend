@@ -75,8 +75,8 @@ describe('Student accounts reads (S4-07)', () => {
     await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
     await waitFor(() => expect(reads('/dashboard/summary')).toHaveLength(1), { timeout: 5000 })
 
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?hasOutstandingBalance=true&limit=50'])
-    expect(reads('/student-accounts/summary')).toHaveLength(1)
+    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?hasOutstandingBalance=true&enrollment=active&limit=50'])
+    expect(reads('/student-accounts/summary')).toEqual(['/finance/schools/sch-1/student-accounts/summary?enrollment=active'])
     expect(reads('/dashboard/summary')).toEqual(['/finance/schools/sch-1/dashboard/summary?academicYear=2083'])
     expect(reads('/academic-years')).toHaveLength(1)
     // Removed: every account page, open invoices ×11, the year's invoices ×13, agreements, fee structures.

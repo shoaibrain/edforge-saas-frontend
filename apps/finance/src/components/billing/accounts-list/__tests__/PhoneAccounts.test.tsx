@@ -105,7 +105,7 @@ describe('PhoneAccounts', () => {
 
   it('opens on the students who owe, with the school total, and no table', () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
-    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
+    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
     expect(screen.getByPlaceholderText('Search accounts')).toBeTruthy()
     // The owed model (S3-08, L-1): this year's open invoices and the late part, from the year's summary Finance reads.
     expect(screen.getByText('NPR 4.3 lakh owed this year · NPR 1.3 lakh late')).toBeTruthy()
@@ -196,7 +196,12 @@ describe('PhoneAccounts', () => {
 
   it('a link to everyone shows every account', () => {
     render(<PhoneAccounts schoolId="s-1" search={{ chip: 'all' }} />)
-    expect(h.filters.at(-1)).toEqual({})
+    expect(h.filters.at(-1)).toEqual({ enrollment: 'active' })
+  })
+
+  it("Any status (the sheet's, or the desktop's link) drops the enrolled filter (B-5)", () => {
+    render(<PhoneAccounts schoolId="s-1" search={{ status: 'all' }} />)
+    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
   })
 
   it('filters by Grade over the loaded accounts, counting the rows it then shows', () => {

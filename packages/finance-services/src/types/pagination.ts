@@ -30,4 +30,6 @@ export interface StudentAccountListParams extends FinanceListQueryParams {
   /** Student name or student number; the server searches every account (≥ 2 characters). */
   search?: string
   hasOutstandingBalance?: boolean
+  /** `active`: only the accounts of students the school's roster has as active (list and summary). */
+  enrollment?: 'active'
 }

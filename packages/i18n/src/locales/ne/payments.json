@@ -3073,7 +3073,10 @@
       "anyGrade": "जुनसुकै कक्षा",
       "view": "विद्यार्थी वा परिवार",
       "children": "विद्यार्थी",
-      "families": "परिवार"
+      "families": "परिवार",
+      "status": "स्थिति",
+      "enrolled": "भर्ना भएका",
+      "anyStatus": "जुनसुकै स्थिति"
     },
     "chips": {
       "label": "खाता",
@@ -3122,6 +3125,14 @@
       "nothing": "केही बाँकी छैन।",
       "family": "{{name}} परिवार",
       "onlyChild": "यस विद्यालयमा दाजुभाइ दिदीबहिनी छैनन्"
+    },
+    "studentStatus": {
+      "inactive": "निष्क्रिय",
+      "pending": "बाँकी",
+      "graduated": "स्नातक",
+      "transferred": "स्थानान्तरित",
+      "withdrawn": "विद्यालय छाडेका",
+      "suspended": "निलम्बित"
     }
   },
   "accountPage": {

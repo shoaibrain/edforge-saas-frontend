@@ -8,7 +8,8 @@
  * accounts summary (how many owe, of how many) and the year's dashboard
  * summary (owed, the read Finance and Today make). No invoice, agreement or
  * fee structure is read for the list; a quick look reads its child's open
- * invoices when it opens. Grade narrows the pages loaded so far until the
+ * invoices when it opens. The list and the summary cover enrolled students
+ * unless Status says any (`enrollment=active`, B-5). Grade narrows the pages loaded so far until the
  * list API filters by grade (edforge#1611); the family view waits on
  * edforge#1496. The URL holds the state (validateAccountsSearch). Phones get
  * PhoneAccounts (#717 spec §5.2).
@@ -34,7 +35,7 @@ import { AccountsBand } from '../../../components/billing/accounts-list/Accounts
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
-import { DESKTOP_ACCOUNT_CHIPS, accountChipOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { DESKTOP_ACCOUNT_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
 
@@ -71,8 +72,10 @@ function DesktopStudentAccounts() {
   const searching = query.length >= MIN_SEARCH
   const chip = accountChipOf(search)
   // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
-  const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : chip === 'all' ? {} : { hasOutstandingBalance: true })
-  const summary = useStudentAccountSummary(schoolId).data
+  const enrolledOnly = search.status !== 'all'
+  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null))
+  // The summary in the same scope, so "by 64 of 272 children" counts enrolled children by default (B-5).
+  const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
   // The year's summary, the read Finance and Today make (one cache entry): owed comes from the owed model (S3-08, L-1).
   const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
@@ -89,7 +92,7 @@ function DesktopStudentAccounts() {
   const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
   const total = searching ? null : chipCount(chip)
   const selected = search.sel ? view.rows.find((r) => r.account.studentId === search.sel) : undefined
-  const filtered = searching || !!search.grade || chip !== 'owes'
+  const filtered = searching || !!search.grade || chip !== 'owes' || !enrolledOnly
   // Grade narrows the loaded pages only: say so while there are more to load.
   const gradeOnLoaded = !!search.grade && list.hasMore
   const showing = searching ? k('showing.search') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
@@ -176,13 +179,22 @@ function DesktopStudentAccounts() {
         chips={[]}
         onRemoveChip={() => undefined}
         controls={
-          <PillSelect
-            label={k('toolbar.grade')}
-            value={search.grade ?? ''}
-            active={!!search.grade}
-            options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.grades.map((g) => ({ value: g, label: gradeLabel(g) }))]}
-            onChange={(v) => set({ grade: v || undefined })}
-          />
+          <>
+            <PillSelect
+              label={k('toolbar.status')}
+              value={search.status ?? ''}
+              active={!enrolledOnly}
+              options={[{ value: '', label: k('toolbar.enrolled') }, { value: 'all', label: k('toolbar.anyStatus') }]}
+              onChange={(v) => set({ status: v === 'all' ? 'all' : undefined, sel: undefined })}
+            />
+            <PillSelect
+              label={k('toolbar.grade')}
+              value={search.grade ?? ''}
+              active={!!search.grade}
+              options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.grades.map((g) => ({ value: g, label: gradeLabel(g) }))]}
+              onChange={(v) => set({ grade: v || undefined })}
+            />
+          </>
         }
         end={
           <Tabs
@@ -219,7 +231,7 @@ function DesktopStudentAccounts() {
             fields={accountColumns(spec, !!selected)}
             selectedId={search.sel}
             emptyText={emptyText}
-            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, chip: 'all' }) : undefined}
+            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, chip: 'all', status: undefined }) : undefined}
             footer={footer}
           />
           {selected && (

@@ -65,7 +65,14 @@ describe('student-account read route shapes', () => {
 
     expect(mockApiGet).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/student-accounts/summary`,
+      undefined,
     )
     expect(summary.totalAccounts).toBe(607)
+  })
+
+  it('getStudentAccountSummary forwards enrollment=active (B-5)', async () => {
+    mockApiGet.mockResolvedValueOnce({ totalAccounts: 272 } as never)
+    await getStudentAccountSummary(SCHOOL, { enrollment: 'active' })
+    expect(mockApiGet).toHaveBeenCalledWith(`/finance/schools/${SCHOOL}/student-accounts/summary`, { enrollment: 'active' })
   })
 })

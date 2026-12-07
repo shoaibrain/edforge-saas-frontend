@@ -3073,7 +3073,10 @@
       "anyGrade": "Any grade",
       "view": "Children or families",
       "children": "Children",
-      "families": "Families"
+      "families": "Families",
+      "status": "Status",
+      "enrolled": "Enrolled",
+      "anyStatus": "Any status"
     },
     "chips": {
       "label": "Accounts",
@@ -3122,6 +3125,14 @@
       "nothing": "Nothing owed.",
       "family": "{{name}} family",
       "onlyChild": "No brother or sister at this school"
+    },
+    "studentStatus": {
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "graduated": "Graduated",
+      "transferred": "Transferred",
+      "withdrawn": "Withdrawn",
+      "suspended": "Suspended"
     }
   },
   "accountPage": {

@@ -151,9 +151,11 @@ describe('Accounts', () => {
   it('Grade from the loaded accounts, in school order, when there are two or more', () => {
     const rows = [account('a', '10'), account('b', 'LKG'), account('c', '2'), account('d', '2'), account('e')]
     const g = accountGroups(t, rows, (code) => `Grade ${code}`)
-    expect(ids(g)).toEqual([['grade', ['LKG', '2', '10']]])
+    expect(ids(g)).toEqual([['status', ['all']], ['grade', ['LKG', '2', '10']]])
     expect(run(rows, g, { grade: ['2', 'LKG'] }).map((a) => a.id)).toEqual(['b', 'c', 'd'])
-    expect(ids(accountGroups(t, [account('a', '5'), account('b', '5')], String))).toEqual([])
+    // Status is the server's: Any status narrows no row.
+    expect(run(rows, g, { status: 'all' })).toHaveLength(rows.length)
+    expect(ids(accountGroups(t, [account('a', '5'), account('b', '5')], String))).toEqual([['status', ['all']]])
     expect(['UKG', '1', 'NUR'].sort(byGrade)).toEqual(['NUR', 'UKG', '1'])
     // The one finance order (S3-13): ECD after UKG, as the bill and fee pages list it.
     expect(['ECD', 'LKG', '1'].sort(byGrade)).toEqual(['LKG', 'ECD', '1'])
@@ -161,6 +163,7 @@ describe('Accounts', () => {
 
   it('reads a desktop grade link as the Grade chip', () => {
     expect(accountFilters({ grade: '5' }, {})).toEqual({ grade: ['5'] })
+    expect(accountFilters({ status: 'all' }, {})).toEqual({ status: 'all' })
     expect(accountFilters({ grade: '5', filters: 'grade:6' }, { grade: ['6'] })).toEqual({ grade: ['6'] })
   })
 })

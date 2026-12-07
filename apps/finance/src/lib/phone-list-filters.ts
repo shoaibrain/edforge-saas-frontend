@@ -247,6 +247,14 @@ export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLa
   const asked = picked(value, 'grade')
   const grades = [...new Set([...loaded, ...asked])].sort(byGrade)
   return [
+    // Status is the server's (`enrollment=active` unless Any status): a single choice, never a narrowing of the rows.
+    {
+      id: 'status',
+      label: t('accountsList.toolbar.status'),
+      type: 'single',
+      options: [{ value: 'all', label: t('accountsList.toolbar.anyStatus') }],
+      match: () => true,
+    },
     {
       id: 'grade',
       label: t('phoneLists.accounts.grade'),
@@ -256,8 +264,11 @@ export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLa
   ]
 }
 
-/** The phone's filters, or the desktop's grade. */
+/** The phone's filters, or the desktop's grade and status. */
 export function accountFilters(search: AccountsSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
-  return search.grade ? { grade: [search.grade] } : {}
+  return { ...(search.grade ? { grade: [search.grade] } : {}), ...(search.status === 'all' ? { status: 'all' } : {}) }
 }
+
+/** Every status asked for (the sheet's Any status, or the desktop's link); else enrolled students only. */
+export const accountsAnyStatus = (value: FilterValue): boolean => picked(value, 'status').includes('all')
