@@ -191,3 +191,13 @@ describe('DateInput on Bikram Sambat: defaultYear (CAL-10)', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
   })
 })
+
+describe('DateInput on the Gregorian calendar (HQ decision 4b on #976)', () => {
+  it('links its label to the field without an id and is 16px on a phone, so iOS does not zoom in', () => {
+    render(<DateInput label="Received on" value="2026-11-24" onChange={() => {}} calendarSystem="gregorian" />)
+    const field = screen.getByLabelText('Received on') as HTMLInputElement
+    expect(field.type).toBe('date')
+    expect(field.className).toContain('phone:text-base')
+    expect(field.className).toContain('phone:min-h-11')
+  })
+})
