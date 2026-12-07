@@ -58,6 +58,20 @@ describe('owedSummary (S3-07, L-1): one owed for every surface', () => {
     expect(owedSummary(noCurrent)).toEqual({ ok: false, reason: 'mismatch' })
   })
 
+  it('gives no figure, and does not throw, from a malformed or partial summary (S10-02)', () => {
+    const bad = (patch: Record<string, unknown>) => owedSummary({ ...parity(), ...patch } as never)
+    const mismatch = { ok: false, reason: 'mismatch' }
+    expect(bad({ agingReport: undefined })).toEqual(mismatch)
+    expect(bad({ agingReport: null })).toEqual(mismatch)
+    expect(bad({ agingReport: { Current: 1 } })).toEqual(mismatch)
+    expect(bad({ agingReport: [null] })).toEqual(mismatch)
+    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2 }] })).toEqual(mismatch)
+    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2, amount: '100' }], outstanding: 100 })).toEqual(mismatch)
+    expect(bad({ outstanding: undefined })).toEqual(mismatch)
+    expect(bad({ outstanding: Number.NaN })).toEqual(mismatch)
+    expect(agingItems({ Current: 1 } as never)).toEqual([])
+  })
+
   it('gives no figure from a read the server cut short', () => {
     expect(owedSummary({ ...parity(), truncated: true })).toEqual({ ok: false, reason: 'truncated' })
   })

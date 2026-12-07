@@ -229,20 +229,10 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
 export interface OverviewSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  /** Absent: the whole academic year. "today", or a month key ("2083-08"). */
-  period?: string
-  /** The picked due date on Coming due (YYYY-MM-DD). */
-  due?: string
 }
 
 export function validateOverviewSearch(raw: Raw): OverviewSearch {
-  const period = str(raw.period)
-  const due = str(raw.due)
-  return {
-    year: str(raw.year),
-    period: period === 'today' || (period && parseMonthKey(period)) ? period : undefined,
-    due: due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : undefined,
-  }
+  return { year: str(raw.year) }
 }
 
 export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const

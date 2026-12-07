@@ -13,8 +13,9 @@ import type { DashboardSummary } from '@edforge/types'
  * - paid so far = collected ÷ billed, by value, on the same invoices.
  *
  * Figures come only from the server's totals, never from a loaded page.
- * When the buckets do not add up to `outstanding`, or the server stopped at
- * its row ceiling, the model says so and gives no figure.
+ * When the buckets do not add up to `outstanding`, the summary is malformed
+ * or partial (buckets or `outstanding` missing or not numbers), or the
+ * server stopped at its row ceiling, the model says so and gives no figure.
  */
 
 type AgingBucket = DashboardSummary['agingReport'][number]
@@ -44,7 +45,7 @@ export interface OwedFigures {
 
 export interface OwedUnknown {
   ok: false
-  /** `mismatch`: the age buckets do not add up to `outstanding`. `truncated`: the server read stopped at its row ceiling. */
+  /** `mismatch`: the age buckets do not add up to `outstanding`, or the summary is malformed or partial. `truncated`: the server read stopped at its row ceiling. */
   reason: 'mismatch' | 'truncated'
 }
 
@@ -117,7 +118,14 @@ export function owedAges(items: Iterable<OwedItem>): Record<OwedAge, OwedAmount>
 
 /** The server's age buckets as owed items. */
 export const agingItems = (aging: readonly AgingBucket[] | undefined): OwedItem[] =>
-  (aging ?? []).map((b) => ({ days: bucketDays(b), amount: b.amount, count: b.count }))
+  (Array.isArray(aging) ? aging : []).map((b) => ({ days: bucketDays(b), amount: b.amount, count: b.count }))
+
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
+
+/** Every bucket is a bucket: numeric days, amount and count. A summary that sends anything else gives no owed figure. */
+const wellFormed = (aging: unknown): aging is AgingBucket[] =>
+  Array.isArray(aging) &&
+  aging.every((b) => !!b && typeof b === 'object' && finite(b.minDays) && (b.maxDays === null || finite(b.maxDays)) && finite(b.amount) && finite(b.count))
 
 function sumAges(ages: Record<OwedAge, OwedAmount>, keep: (a: LateAge) => boolean): OwedAmount {
   const rows = LATE_AGES.filter(keep).map((a) => ages[a])
@@ -137,16 +145,18 @@ export function owedSummary(
   s: Pick<DashboardSummary, 'outstanding' | 'agingReport' | 'totalInvoiced' | 'totalCollected' | 'previousBalanceOutstanding' | 'previousBalanceAccounts' | 'truncated'>,
 ): OwedSummary {
   if (s.truncated) return { ok: false, reason: 'truncated' }
+  // A malformed or partial summary (no buckets, a bucket without numbers, no outstanding) is left out, never drawn as 0.
+  if (!wellFormed(s.agingReport) || !finite(s.outstanding)) return { ok: false, reason: 'mismatch' }
   const ages = owedAges(agingItems(s.agingReport))
   const notDue = ages.notDue
   const late = lateOf(ages)
-  const owed = money(s.outstanding ?? 0)
+  const owed = money(s.outstanding)
   // Parts that do not make the whole are not shown as either (half a paisa of rounding allowed).
   if (Math.abs(money(notDue.amount + late.amount) - owed) > 0.005) return { ok: false, reason: 'mismatch' }
   const lateAges = Object.fromEntries(LATE_AGES.map((age) => [age, ages[age]])) as Record<LateAge, OwedAmount>
   const prev = s.previousBalanceOutstanding
-  const billed = money(s.totalInvoiced ?? 0)
-  const collected = money(s.totalCollected ?? 0)
+  const billed = finite(s.totalInvoiced) ? money(s.totalInvoiced) : 0
+  const collected = finite(s.totalCollected) ? money(s.totalCollected) : 0
   return {
     ok: true,
     owed,

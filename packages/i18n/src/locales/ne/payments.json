@@ -3549,55 +3549,18 @@
     "phone": {
       "title": "वित्त",
       "search": "भुक्तानी लिन विद्यार्थी खोज्नुहोस्",
-      "collected": "यो वर्ष उठेको",
-      "ofBilled": "{{amount}} बिल गरिएकोमध्ये",
-      "notDue": "{{amount}} अझै तिर्ने दिन आएको छैन",
-      "overdue": "{{amount}} म्याद नाघेको",
-      "yearFailed": "यो वर्षका अङ्क लोड भएनन्।",
       "yearsFailed": "शैक्षिक वर्षहरू लोड भएनन्।",
-      "today": "आज",
-      "todayLine_one": "{{amount}} · {{count}} भुक्तानी",
-      "todayLine_other": "{{amount}} · {{count}} भुक्तानी",
       "todayNone": "अहिलेसम्म केही आएको छैन",
       "todayFailed": "आजका भुक्तानी लोड भएनन्।",
-      "needs": "तपाईंले हेर्नुपर्ने",
-      "needsLoading": "तपाईंले हेर्नुपर्ने कुरा जाँच्दै",
-      "drafts": "जारी नगरिएका मस्यौदा",
-      "pages": "वित्तका पृष्ठहरू",
-      "owing_one": "{{count}} जनाको बाँकी",
-      "owing_other": "{{count}} जनाको बाँकी",
-      "previousDues_one": "यी बिलबाहेक अघिल्लो बक्यौता: {{count}} विद्यार्थीको {{amount}} बाँकी",
-      "previousDues_other": "यी बिलबाहेक अघिल्लो बक्यौता: {{count}} विद्यार्थीको {{amount}} बाँकी",
-      "previousDuesAmount": "यी बिलबाहेक अघिल्लो बक्यौता: {{amount}}"
+      "pages": "वित्तका पृष्ठहरू"
     },
     "portrait": {
-      "notDue": "म्याद बाँकी",
-      "overdue": "म्याद नाघेको",
-      "invoices_one": "{{count}} बिल",
-      "invoices_other": "{{count}} बिल",
-      "accounts_one": "{{count}} खाता",
-      "accounts_other": "{{count}} खाता",
-      "noInvoices": "कुनै बिल छैन",
-      "figuresLoading": "यो वर्षका अङ्क लोड हुँदै",
       "noYear": "अहिलेसम्म कुनै शैक्षिक वर्ष खुलेको छैन",
-      "late30_one": "{{count}} बिल तीस दिनभन्दा बढी ढिलो",
-      "late30_other": "{{count}} बिल तीस दिनभन्दा बढी ढिलो",
-      "late30Accounts_one": "{{count}} खाता तीस दिनभन्दा बढी ढिलो",
-      "late30Accounts_other": "{{count}} खाता तीस दिनभन्दा बढी ढिलो",
-      "dueWeekAccounts_one": "{{count}} खाताको बिल यो हप्ता तिर्नुपर्ने",
-      "dueWeekAccounts_other": "{{count}} खाताको बिल यो हप्ता तिर्नुपर्ने",
-      "drafts_one": "{{count}} बिल अझै जारी भएको छैन",
-      "drafts_other": "{{count}} बिल अझै जारी भएको छैन",
-      "collected": "आजको संकलन",
-      "collectedAmount": "आजको संकलन · {{amount}}",
       "paymentsToday_one": "आज {{count}} भुक्तानी",
       "paymentsToday_other": "आज {{count}} भुक्तानी",
-      "setup": "शुल्क संरचना र छुट नियमहरू वित्त › सेटअपमा मिलाइन्छन्",
       "receiptTitle": "रसिद {{receipt}}",
       "paymentTitle": "भुक्तानी"
     },
-    "title": "वित्त सारांश",
-    "band": "आएको रकम, बिल र बाँकी",
     "error": "सारांश खोल्न सकिएन।",
     "retry": "फेरि प्रयास गर्नुहोस्",
     "year": {
@@ -3606,109 +3569,14 @@
       "closed": "बन्द",
       "change": "शैक्षिक वर्ष {{year}}, {{state}}। वर्ष बदल्नुहोस्"
     },
-    "today": "आज",
-    "showing": "देखाउँदै",
-    "actions": "कार्यहरू",
     "takePayment": "भुक्तानी लिनुहोस्",
     "bill": "विद्यार्थीलाई बिल गर्नुहोस्",
-    "period": {
-      "year": "{{year}} को अहिलेसम्म",
-      "today": "आज, {{date}}",
-      "yearEnded": "{{year}} भरि"
-    },
-    "strip": {
-      "label": "बिल गरिएको महिना",
-      "now": "अहिले",
-      "allYear": "पूरा वर्ष",
-      "billed": "महिनामा बिल गरिएको",
-      "paid": "ती बिलमा अहिलेसम्म तिरिएको",
-      "percent": "% तिरिएको",
-      "aria": "{{month}} मा बिल गरिएको: {{billed}}, {{pct}}% तिरिएको",
-      "later": "{{month}}: सुरु भएको छैन",
-      "allAria": "पूरा वर्ष: {{billed}} बिल, {{pct}}% तिरिएको"
-    },
-    "in": {
-      "label": "आएको रकम · {{period}}",
-      "unit_one": "१ भुक्तानी",
-      "unit_other": "{{count}} भुक्तानी",
-      "cheques": "चेक क्लियर नहुँदै गनिन्छ"
-    },
     "methods": {
       "cash": "नगद",
       "bank_transfer": "बैंक",
       "cheque": "चेक",
       "online": "इसेवा, खल्ती र कार्ड"
     },
-    "billed": {
-      "label": "बिल · {{period}}",
-      "unit_one": "१ बिल",
-      "unit_other": "{{count}} बिल",
-      "caption": "यी बिलको {{pct}}% तिरिएको छ",
-      "none": "केही बिल गरिएको छैन",
-      "noneToday": "आज केही बिल गरिएको छैन",
-      "ring": "यी बिलको {{pct}} प्रतिशत तिरिएको छ"
-    },
-    "owed": {
-      "label": "अहिले बाँकी",
-      "unit": "{{total}} मध्ये {{count}} खातामा",
-      "notDue": "म्याद नपुगेको",
-      "d1_30": "१–३० दिन",
-      "d31_60": "३१–६०",
-      "d60plus": "६०+",
-      "previous": "अघिल्लो बक्यौता",
-      "link": "विद्यार्थी खाता →",
-      "previousDues_one": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{count}} विद्यार्थीको {{amount}} बाँकी",
-      "previousDues_other": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{count}} विद्यार्थीको {{amount}} बाँकी",
-      "previousDuesAmount": "अघिल्लो बक्यौता (सुरुको बाँकी), बिलभन्दा छुट्टै गनिएको: {{amount}}"
-    },
-    "needs": {
-      "title": "तपाईंले हेर्नुपर्ने",
-      "loading": "हेर्नुपर्ने कुरा निकाल्दै…",
-      "none": "अहिले हेर्नुपर्ने केही छैन।"
-    },
-    "byFee": {
-      "title": "शुल्क अनुसार · {{year}} अहिलेसम्म",
-      "sub": "बिलमध्ये तिरिएको",
-      "link": "शुल्क संरचना →",
-      "aria": "{{billed}} बिलमध्ये {{paid}} तिरिएको, {{pct}}%",
-      "of": "{{billed}} मध्ये {{paid}}",
-      "estimate": "शुल्क अनुसार तिरिएको रकम अनुमान हो: हरेक भुक्तानी त्यसको बिलका शुल्कहरूमा बाँडिन्छ",
-      "none": "अझै केही बिल भएको छैन",
-      "loading": "खुल्दैछ…"
-    },
-    "counter": {
-      "title": "आज काउन्टरमा",
-      "loading": "खुल्दैछ…",
-      "count_one": "१ भुक्तानी",
-      "count_other": "{{count}} भुक्तानी",
-      "none": "आज अझै केही लिइएको छैन।",
-      "notCleared": "क्लियर भएको छैन",
-      "close": "मेरो दराज बन्द गर्नुहोस्",
-      "payments": "आजका भुक्तानी →"
-    },
-    "latest": {
-      "title": "पछिल्ला",
-      "sub": "भुक्तानी र बिल",
-      "link": "भुक्तानी →",
-      "loading": "खुल्दैछ…",
-      "none": "यो वर्ष अझै केही छैन।",
-      "unnamed": "नाम छैन",
-      "billed": "बिल {{number}}",
-      "billedAmount": "{{amount}} बिल"
-    },
-    "agreements": {
-      "title": "सम्झौता",
-      "sub": "लागू विशेष सर्त",
-      "link": "सम्झौता →",
-      "loading": "खुल्दैछ…",
-      "inForce": "लागू",
-      "inForceValue_one": "१ · {{children}} विद्यार्थी",
-      "inForceValue_other": "{{count}} · {{children}} विद्यार्थी",
-      "billedYear": "यो वर्ष तिनबाट बिल",
-      "billedYearValue_one": "{{amount}} · १ बिल",
-      "billedYearValue_other": "{{amount}} · {{count}} बिल"
-    },
-    "truncated": "{{year}} मा बिल गरिएको, मस्यौदा, सम्झौता र शुल्क अनुसारको जोड कम देखिन सक्छ: सर्भरले अन्तिम रेकर्डसम्म पढ्नुअघि नै रोक्यो।",
     "audit": {
       "action": "अडिट निर्यात",
       "title": "अडिट निर्यात",
@@ -3741,15 +3609,70 @@
       "working": "लग पढ्दै…"
     },
     "owedModel": {
-      "owed": "बाँकी {{amount}}",
-      "paid": "{{pct}}% तिरियो",
-      "lateAges": "ढिलो १–३० दिन {{d1}} · ३१–६० {{d31}} · ६०+ {{d60}}",
       "previous_one": "अघिल्लो बाँकी, छुट्टै: {{count}} खातामा {{amount}}",
       "previous_other": "अघिल्लो बाँकी, छुट्टै: {{count}} खातामा {{amount}}",
       "previousAmount": "अघिल्लो बाँकी, छुट्टै: {{amount}}",
-      "late": "ढिलो",
       "mismatch": "बाँकी देखाइएको छैन: यो वर्षका सर्भरका अङ्क मिल्दैनन्।",
       "truncated": "बाँकी देखाइएको छैन: सर्भरले यो वर्षका केही बिल मात्र पढ्यो।"
+    },
+    "hero": {
+      "band": "यो वर्षको बिल र बाँकी",
+      "billed": "यो वर्ष बिल गरिएको",
+      "definition": "बाँकी = यो वर्षका खुला बिल = म्याद नपुगेको + ढिलो",
+      "loading": "यो वर्षका अङ्क लोड हुँदै",
+      "collected": "उठेको",
+      "notDue": "म्याद नपुगेको",
+      "late1": "ढिलो १–३० दिन",
+      "late31": "३१–६०",
+      "late60": "६०+",
+      "owedBracket": "बाँकी {{amount}}",
+      "paidPct": "{{pct}}%",
+      "late": {
+        "label": "ढिलो",
+        "unit_one": "बिल",
+        "unit_other": "बिल",
+        "over60_one": "{{count}} साठी दिनभन्दा बढी",
+        "over60_other": "{{count}} साठी दिनभन्दा बढी",
+        "accountsOver30_one": "{{count}} खाता तीस दिनभन्दा बढी",
+        "accountsOver30_other": "{{count}} खाता तीस दिनभन्दा बढी",
+        "go": "हेर्नुहोस्"
+      },
+      "drafts": {
+        "label": "नपठाइएको",
+        "unit_one": "मस्यौदा",
+        "unit_other": "मस्यौदा",
+        "go": "मस्यौदा खोल्नुहोस्"
+      },
+      "dueWeek": {
+        "label": "यो हप्ता तिर्नुपर्ने",
+        "unit_one": "खाता",
+        "unit_other": "खाता",
+        "go": "हेर्नुहोस्"
+      },
+      "collectedPanel": {
+        "title": "उठेको {{amount}}",
+        "note_one": "यो वर्ष · {{count}} भुक्तानी",
+        "note_other": "यो वर्ष · {{count}} भुक्तानी",
+        "noteYear": "यो वर्ष",
+        "onBills": "यो वर्षका बिलमा तिरिएको",
+        "more": "भुक्तानी"
+      },
+      "todayPanel": {
+        "title": "आज {{amount}}",
+        "label": "आज",
+        "count_one": "{{count}} भुक्तानी",
+        "count_other": "{{count}} भुक्तानी",
+        "more": "सबै हेर्नुहोस्"
+      },
+      "links": {
+        "also": "वित्तमा अरू",
+        "setUp": "सेटअप",
+        "agreements": "सम्झौता",
+        "creditNotes": "क्रेडिट नोटहरू",
+        "repeats": "दोहोरो बिल गरिएका शुल्क",
+        "fees": "शुल्क संरचना",
+        "discounts": "छुट नियमहरू"
+      }
     }
   },
   "creditNotes": {

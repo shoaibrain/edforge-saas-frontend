@@ -3549,55 +3549,18 @@
     "phone": {
       "title": "Finance",
       "search": "Find a student to take a payment",
-      "collected": "Collected this year",
-      "ofBilled": "of {{amount}} billed",
-      "notDue": "{{amount}} not due yet",
-      "overdue": "{{amount}} overdue",
-      "yearFailed": "This year's figures could not be loaded.",
       "yearsFailed": "The academic years could not be loaded.",
-      "today": "Today",
-      "todayLine_one": "{{amount}} · {{count}} payment",
-      "todayLine_other": "{{amount}} · {{count}} payments",
       "todayNone": "Nothing received yet",
       "todayFailed": "Today's payments could not be loaded.",
-      "needs": "Needs you",
-      "needsLoading": "Checking what needs you",
-      "drafts": "Drafts not issued yet",
-      "pages": "Finance pages",
-      "owing_one": "{{count}} owes",
-      "owing_other": "{{count}} owe",
-      "previousDues_one": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} student",
-      "previousDues_other": "Previous dues, apart from these invoices: {{amount}} owed by {{count}} students",
-      "previousDuesAmount": "Previous dues, apart from these invoices: {{amount}}"
+      "pages": "Finance pages"
     },
     "portrait": {
-      "notDue": "Not due yet",
-      "overdue": "Overdue",
-      "invoices_one": "{{count}} invoice",
-      "invoices_other": "{{count}} invoices",
-      "accounts_one": "{{count}} account",
-      "accounts_other": "{{count}} accounts",
-      "noInvoices": "No invoices",
-      "figuresLoading": "Loading this year’s figures",
       "noYear": "No school year is open yet",
-      "late30_one": "{{count}} invoice late more than 30 days",
-      "late30_other": "{{count}} invoices late more than 30 days",
-      "late30Accounts_one": "{{count}} account late more than 30 days",
-      "late30Accounts_other": "{{count}} accounts late more than 30 days",
-      "dueWeekAccounts_one": "{{count}} account has an invoice due this week",
-      "dueWeekAccounts_other": "{{count}} accounts have an invoice due this week",
-      "drafts_one": "{{count}} invoice not issued yet",
-      "drafts_other": "{{count}} invoices not issued yet",
-      "collected": "Collected today",
-      "collectedAmount": "Collected today · {{amount}}",
       "paymentsToday_one": "{{count}} payment today",
       "paymentsToday_other": "{{count}} payments today",
-      "setup": "Fee structures and discount rules are set up in Finance › Setup",
       "receiptTitle": "Receipt {{receipt}}",
       "paymentTitle": "Payment"
     },
-    "title": "Finance overview",
-    "band": "Money in, billing, and what is owed",
     "error": "The overview couldn't be loaded.",
     "retry": "Try again",
     "year": {
@@ -3606,109 +3569,14 @@
       "closed": "Closed",
       "change": "Academic year {{year}}, {{state}}. Change year"
     },
-    "today": "Today",
-    "showing": "Showing",
-    "actions": "Actions",
     "takePayment": "Take a payment",
     "bill": "Bill students",
-    "period": {
-      "year": "all of {{year}} so far",
-      "today": "today, {{date}}",
-      "yearEnded": "all of {{year}}"
-    },
-    "strip": {
-      "label": "Billed in month",
-      "now": "Now",
-      "allYear": "All year",
-      "billed": "Billed in the month",
-      "paid": "Paid on those bills so far",
-      "percent": "% paid",
-      "aria": "Billed in {{month}}: {{billed}}, {{pct}}% paid",
-      "later": "{{month}}: not started",
-      "allAria": "The whole year: billed {{billed}}, {{pct}}% paid"
-    },
-    "in": {
-      "label": "Money in · {{period}}",
-      "unit_one": "1 payment",
-      "unit_other": "{{count}} payments",
-      "cheques": "Counts cheques before they clear"
-    },
     "methods": {
       "cash": "Cash",
       "bank_transfer": "Bank",
       "cheque": "Cheque",
       "online": "eSewa, Khalti and cards"
     },
-    "billed": {
-      "label": "Billed · {{period}}",
-      "unit_one": "1 invoice",
-      "unit_other": "{{count}} invoices",
-      "caption": "{{pct}}% of these bills is paid",
-      "none": "Nothing billed",
-      "noneToday": "Nothing billed today",
-      "ring": "{{pct}} percent of these bills is paid"
-    },
-    "owed": {
-      "label": "Owed now",
-      "unit": "on {{count}} of {{total}} accounts",
-      "notDue": "Not due",
-      "d1_30": "1–30 days",
-      "d31_60": "31–60",
-      "d60plus": "60+",
-      "previous": "Previous dues",
-      "link": "Student accounts →",
-      "previousDues_one": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} student",
-      "previousDues_other": "Previous dues (opening balances), counted apart from invoices: {{amount}} owed by {{count}} students",
-      "previousDuesAmount": "Previous dues (opening balances), counted apart from invoices: {{amount}}"
-    },
-    "needs": {
-      "title": "Needs you",
-      "loading": "Working out what needs you…",
-      "none": "Nothing needs you right now."
-    },
-    "byFee": {
-      "title": "By fee · {{year}} so far",
-      "sub": "paid of billed",
-      "link": "Fee structures →",
-      "aria": "{{paid}} paid of {{billed}} billed, {{pct}}%",
-      "of": "{{paid}} of {{billed}}",
-      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees",
-      "none": "Nothing billed yet",
-      "loading": "Loading…"
-    },
-    "counter": {
-      "title": "Today at the counter",
-      "loading": "Loading…",
-      "count_one": "1 payment",
-      "count_other": "{{count}} payments",
-      "none": "Nothing taken yet today.",
-      "notCleared": "not cleared yet",
-      "close": "Close my drawer",
-      "payments": "Today's payments →"
-    },
-    "latest": {
-      "title": "Latest",
-      "sub": "payments and bills",
-      "link": "Payments →",
-      "loading": "Loading…",
-      "none": "Nothing yet this year.",
-      "unnamed": "Unnamed",
-      "billed": "invoice {{number}}",
-      "billedAmount": "{{amount}} billed"
-    },
-    "agreements": {
-      "title": "Agreements",
-      "sub": "special terms in force",
-      "link": "Agreements →",
-      "loading": "Loading…",
-      "inForce": "In force",
-      "inForceValue_one": "1 · {{children}} children",
-      "inForceValue_other": "{{count}} · {{children}} children",
-      "billedYear": "Billed through them this year",
-      "billedYearValue_one": "{{amount}} · 1 invoice",
-      "billedYearValue_other": "{{amount}} · {{count}} invoices"
-    },
-    "truncated": "Billed in {{year}}, drafts, agreements and By fee may be short: the server stopped reading before the last record.",
     "audit": {
       "action": "Export audit",
       "title": "Export audit",
@@ -3741,15 +3609,70 @@
       "working": "Reading the log…"
     },
     "owedModel": {
-      "owed": "Owed {{amount}}",
-      "paid": "{{pct}}% paid",
-      "lateAges": "Late 1–30 days {{d1}} · 31–60 {{d31}} · 60+ {{d60}}",
       "previous_one": "Previous dues, kept apart: {{amount}} on {{count}} account",
       "previous_other": "Previous dues, kept apart: {{amount}} on {{count}} accounts",
       "previousAmount": "Previous dues, kept apart: {{amount}}",
-      "late": "Late",
       "mismatch": "Owed isn’t shown: the server’s figures for this year don’t add up.",
       "truncated": "Owed isn’t shown: the server read only part of this year’s invoices."
+    },
+    "hero": {
+      "band": "This year's billing and what is owed",
+      "billed": "Billed this year",
+      "definition": "owed = this year's open invoices = not due + late",
+      "loading": "Loading this year's figures",
+      "collected": "Collected",
+      "notDue": "Not due",
+      "late1": "Late 1–30 days",
+      "late31": "31–60",
+      "late60": "60+",
+      "owedBracket": "Owed {{amount}}",
+      "paidPct": "{{pct}}%",
+      "late": {
+        "label": "Late",
+        "unit_one": "invoice",
+        "unit_other": "invoices",
+        "over60_one": "{{count}} over 60 days",
+        "over60_other": "{{count}} over 60 days",
+        "accountsOver30_one": "{{count}} account over 30 days",
+        "accountsOver30_other": "{{count}} accounts over 30 days",
+        "go": "See them"
+      },
+      "drafts": {
+        "label": "Not sent",
+        "unit_one": "draft",
+        "unit_other": "drafts",
+        "go": "Open drafts"
+      },
+      "dueWeek": {
+        "label": "Due this week",
+        "unit_one": "account",
+        "unit_other": "accounts",
+        "go": "See them"
+      },
+      "collectedPanel": {
+        "title": "Collected {{amount}}",
+        "note_one": "this year · {{count}} payment",
+        "note_other": "this year · {{count}} payments",
+        "noteYear": "this year",
+        "onBills": "Paid on this year's bills",
+        "more": "Payments"
+      },
+      "todayPanel": {
+        "title": "Today {{amount}}",
+        "label": "Today",
+        "count_one": "{{count}} payment",
+        "count_other": "{{count}} payments",
+        "more": "See all"
+      },
+      "links": {
+        "also": "Also in Finance",
+        "setUp": "Set up",
+        "agreements": "Agreements",
+        "creditNotes": "Credit notes",
+        "repeats": "Fees billed twice",
+        "fees": "Fee structures",
+        "discounts": "Discount rules"
+      }
     }
   },
   "creditNotes": {

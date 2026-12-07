@@ -1,14 +1,14 @@
 /**
- * Finance Overview: opens on the whole year. Every figure is a server
- * summary's (S4-06): money in is the period's payments summary (the days
- * Payments reads); billed is the year's dashboard summary, or the same
- * summary narrowed to a picked month or today; owed now is the owed model
- * (`owedSummary`) with the accounts that owe from the accounts summary.
- * Needs you, By fee, the latest payments and bills and the agreements in
- * force come from the year's summary; the counter from today's payments
- * summary. Export audit opens from the head.
+ * Finance overview (S10-02, P-3 board 2, L-1): one page at every width. The
+ * band's strip is the year's money with Owed bracketed over not due + late
+ * (the owed model, `owedSummary`), previous dues apart; its columns are Late,
+ * Not sent and Due this week, each with its action; Collected and Today sit
+ * under it as panels; Agreements, Credit notes and Fees billed twice, then
+ * Set up, close the page as link rows. A malformed or partial summary gives
+ * no owed figure and no Late column, never a 0, and never a crash.
  */
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
+import type * as UiModule from '@edforge/ui'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
@@ -20,35 +20,36 @@ const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   search: {} as Record<string, unknown>,
   summary: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
-  picked: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
-  payments: new Map<string, unknown>(),
+  today: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
   summaryArgs: [] as unknown[][],
   paymentArgs: [] as unknown[][],
-  accounts: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 999, totalPaid: 0, truncated: false } as Record<string, unknown> | undefined,
   manages: true,
+  phone: false,
+  portrait: false,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
   ...(await vi.importActual<typeof OwedModule>('../../../../../packages/finance-services/src/utils/owed')),
   useDashboardSummary: (...args: unknown[]) => {
     h.summaryArgs.push(args)
-    const filters = args[1] as { from?: string }
-    return filters.from ? h.picked : h.summary
+    return h.summary
   },
   usePaymentsSummary: (...args: unknown[]) => {
     h.paymentArgs.push(args)
-    const period = args[1] as { from?: string; to?: string } | undefined
-    const data = period ? h.payments.get(`${period.from}..${period.to}`) : undefined
-    return { data, isSuccess: !!data, isError: false, refetch: vi.fn() }
+    return h.today
   },
-  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
-  useStudentAccountSummary: () => ({ data: h.accounts }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isSuccess: true }),
   useSchoolPaymentHistory: () => ({ data: undefined }),
   useExportFinanceAudit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('@edforge/ui', async (original) => ({
+  ...(await original<typeof UiModule>()),
+  useIsPhone: () => h.phone,
+  useIsPhonePortrait: () => h.portrait,
+}))
 vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
-vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22' }))
+vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', locale: 'en-US', timezone: 'Asia/Kathmandu' }),
   useFinanceSettingsReady: () => true,
@@ -73,126 +74,136 @@ const YEAR = summaryOf({
     { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: 2500 },
   ],
   overdueAccounts: { over30: 1, asOf: '2026-11-22' },
+  agingDueNext7Days: { from: '2026-11-22', to: '2026-11-28', count: 3, accountCount: 3, amount: 3300 },
+  paymentsByGateway: { cash: 5, bank_transfer: 1 },
+  paymentsByGatewayAmount: { cash: 9000, bank_transfer: 3000 },
   agreementCoverage: { activeAgreements: 2, studentsCovered: 3, invoicedViaAgreement: { count: 4, amount: 6400 } },
-  byFeeType: [{ feeType: 'tuition', invoiceCount: 3, totalAmount: 18500, collectedAmount: 11000 }],
   cashToday: { date: '2026-11-22', total: 2000, paymentCount: 2, byMethod: { cash: 1500, cheque: 500 }, lastPaymentAt: null },
-  recentPayments: [{ id: 'p1', amount: 1500, gateway: 'cash', status: 'completed', receiptNumber: 'R-9', paidAt: '2026-11-22T04:00:00Z', createdAt: '2026-11-22T04:00:00Z' }],
-  recentInvoices: [{ id: 'i1', invoiceNumber: 'INV-7', studentName: 'Aahil', grandTotal: 6000, amountDue: 5000, status: 'issued', issuedDate: '2026-11-18', createdAt: '2026-11-18' }],
+  recentPayments: [
+    { id: 'p1', amount: 1500, gateway: 'cash', status: 'completed', receiptNumber: 'R-9', paidAt: '2026-11-22T04:00:00Z', createdAt: '2026-11-22T04:00:00Z' },
+    { id: 'p0', amount: 900, gateway: 'cash', status: 'completed', receiptNumber: 'R-1', paidAt: '2026-11-20T04:00:00Z', createdAt: '2026-11-20T04:00:00Z' },
+  ],
 })
-const NOV = summaryOf({ totalInvoiced: 6000, totalCollected: 1000, invoicesByStatus: { issued: 1 } })
 
 beforeEach(() => {
   h.navigate.mockReset()
   h.search = {}
   h.summary = ok(YEAR)
-  h.picked = ok(NOV)
+  h.today = ok(paymentsSummaryOf({ completed: { count: 2, amount: 2000 }, netCollected: 2000 }))
   h.summaryArgs = []
   h.paymentArgs = []
-  h.payments = new Map<string, unknown>([
-    ['2026-04-14..2027-03-31', paymentsSummaryOf({ completed: { count: 3, amount: 13000 }, netCollected: 13000 })],
-    ['2026-11-01..2026-11-30', paymentsSummaryOf({ completed: { count: 2, amount: 3500 }, netCollected: 3500 })],
-    ['2026-11-22..2026-11-22', paymentsSummaryOf({ completed: { count: 2, amount: 2000 }, netCollected: 2000 })],
-  ])
-  h.accounts = { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 999, totalPaid: 0, truncated: false }
   h.manages = true
+  h.phone = false
+  h.portrait = false
 })
 afterEach(cleanup)
 
-const band = () => screen.getByRole('region', { name: 'overviewPage.band' }).textContent ?? ''
-const region = (name: string) => screen.getByRole('region', { name }).textContent ?? ''
+const band = () => screen.getByRole('region', { name: 'overviewPage.hero.band' })
+const text = (el: HTMLElement) => el.textContent ?? ''
+const panel = (name: RegExp) => screen.getByRole('region', { name })
 
-describe('Finance Overview', () => {
-  it("opens on the whole year: money in is the year's payments summary, billed the year's dashboard summary with the share paid", () => {
+describe('Finance overview (S10-02)', () => {
+  it("reads the year's dashboard summary and today's payments summary, and no year-long payments summary", () => {
     render(<Overview />)
     expect(h.summaryArgs[0]).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
-    expect(band()).toMatch(/13,000/)
-    expect(band()).toMatch(/overviewPage\.in\.unit:\{"count":3\}/)
-    expect(band()).toMatch(/18,500/)
-    expect(band()).toMatch(/overviewPage\.billed\.unit:\{"count":3\}/)
-    expect(screen.getByRole('img', { name: /overviewPage\.billed\.ring:\{"pct":59\}/ })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /overviewPage\.strip\.allAria:.*18,500.*"pct":59/ })).toBeInTheDocument()
+    expect(h.paymentArgs.every((a) => JSON.stringify(a[1]) === JSON.stringify({ from: '2026-11-22', to: '2026-11-22' }))).toBe(true)
   })
 
-  it('owed is the owed model of the year summary, not the accounts summary total, with the accounts that owe', () => {
+  it('heads the band with billed this year and the owed definition', () => {
     render(<Overview />)
-    const owed = document.querySelector('[data-testid="figure-owed"]')
-    expect(owed?.getAttribute('data-value')).toBe('7500')
-    expect(band()).toMatch(/overviewPage\.owed\.unit:\{"count":12,"total":40\}/)
-    expect(band()).not.toMatch(/999/)
+    expect(text(band())).toContain('overviewPage.hero.billed')
+    expect(text(band())).toMatch(/18,500/)
+    expect(text(band())).toContain('overviewPage.hero.definition')
   })
 
-  it('leaves out the accounts that owe when the accounts summary is partial', () => {
-    h.accounts = { ...h.accounts, truncated: true }
+  it('draws the money bar: Owed bracketed over not due + late, from the owed model', () => {
     render(<Overview />)
-    expect(band()).not.toContain('owed.unit')
+    const bar = within(band()).getByRole('img', { name: /owedBracket/ })
+    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.owedBracket:\{"amount":"[^"]*7,500/)
+    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.collected .*11,000/)
+    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.notDue .*5,000/)
+    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.late31 .*2,500/)
+    expect(document.querySelector('[data-testid="figure-owed"]')?.getAttribute('data-value')).toBe('7500')
+    // Paid so far: 11,000 of 18,500 = 59 %.
+    expect(document.querySelector('[data-testid="figure-paidSoFar"]')?.getAttribute('data-value')).toBe('59')
   })
 
-  it("says why owed is not shown when the summary's parts do not add up", () => {
-    h.summary = ok({ ...YEAR, outstanding: 9999 })
+  it('the Late column counts late invoices with their amount, and opens the late accounts', () => {
     render(<Overview />)
+    expect(text(band())).toMatch(/overviewPage\.hero\.late\.unit:\{"count":1\}/)
+    expect(document.querySelector('[data-testid="figure-late"]')?.getAttribute('data-value')).toBe('2500')
+    expect(text(band())).toMatch(/overviewPage\.hero\.late\.accountsOver30:\{"count":1\}/)
+    fireEvent.click(within(band()).getAllByRole('link', { name: /overviewPage\.hero\.late\.go/ })[0]!)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { chip: 'late' } })
+  })
+
+  it('Not sent and Due this week come from the same summary, each with its action', () => {
+    render(<Overview />)
+    expect(text(band())).toMatch(/overviewPage\.hero\.drafts\.unit:\{"count":2\}/)
+    expect(text(band())).toMatch(/4,200/)
+    expect(text(band())).toMatch(/overviewPage\.hero\.dueWeek\.unit:\{"count":3\}/)
+    fireEvent.click(within(band()).getByRole('link', { name: /overviewPage\.hero\.drafts\.go/ }))
+    expect(h.navigate.mock.calls[0][0]).toMatchObject({ to: '/invoices' })
+  })
+
+  it('leaves out Due this week on a server that does not send it, never a 0', () => {
+    h.summary = ok({ ...YEAR, agingDueNext7Days: undefined })
+    render(<Overview />)
+    expect(text(band())).not.toContain('dueWeek')
+  })
+
+  it('keeps previous dues apart from owed (FIN-2)', () => {
+    h.summary = ok({ ...YEAR, previousBalanceOutstanding: 4200, previousBalanceAccounts: 3 })
+    render(<Overview />)
+    expect(text(band())).toMatch(/overviewPage\.owedModel\.previous:\{"amount":"[^"]*4,200[^"]*","count":3\}/)
+    expect(within(band()).getByRole('img', { name: /owedBracket/ }).getAttribute('aria-label')).toMatch(/7,500/)
+  })
+
+  it.each([
+    ['the parts do not add up', { outstanding: 9999 }],
+    ['the age buckets are missing', { agingReport: undefined }],
+    ['the age buckets are not a list', { agingReport: { Current: 5000 } }],
+    ['a bucket has no amount', { agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 1 }] }],
+    ['outstanding is missing', { outstanding: undefined }],
+  ])('a malformed or partial summary (%s) shows why, with no bar, no owed and no Late column', (_why, patch) => {
+    h.summary = ok({ ...YEAR, ...patch })
+    render(<Overview />)
+    expect(text(band())).toContain('overviewPage.owedModel.mismatch')
+    expect(within(band()).queryByRole('img')).toBeNull()
+    expect(document.querySelector('[data-testid="figure-late"]')).toBeNull()
     expect(document.querySelector('[data-testid="figure-owed"]')).toBeNull()
-    expect(band()).toContain('overviewPage.owedModel.mismatch')
+    expect(text(band())).not.toContain('hero.late.')
+    expect(screen.queryByRole('region', { name: /collectedPanel/ })).toBeNull()
   })
 
-  it("a picked month takes billed from the summary narrowed to its days and money in from its payments summary; other months show no figure", () => {
-    h.search = { period: '2026-11' }
-    render(<Overview />)
-    expect(h.summaryArgs.some((a) => JSON.stringify(a[1]) === JSON.stringify({ from: '2026-11-01', to: '2026-11-30', academicYear: '2083' }))).toBe(true)
-    expect(band()).toMatch(/3,500/)
-    expect(band()).toMatch(/6,000/)
-    expect(screen.getByRole('img', { name: /overviewPage\.billed\.ring:\{"pct":17\}/ })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /overviewPage\.strip\.aria:.*"month":"November"/ })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'October' })).toHaveTextContent('—')
-  })
-
-  it('labels the strip with short month names, the full name kept for screen readers (L-19)', () => {
-    render(<Overview />)
-    const nov = screen.getByRole('radio', { name: 'November' })
-    expect(nov).toHaveTextContent(/Nov/)
-    expect(nov).not.toHaveTextContent('November')
-  })
-
-  it("today's money in is today's payments summary, split by method from the summary's cash today", () => {
-    h.search = { period: 'today' }
-    h.picked = ok(summaryOf())
-    render(<Overview />)
-    expect(band()).toMatch(/2,000/)
-    expect(band()).toMatch(/overviewPage\.methods\.cash 75%/)
-    expect(band()).toContain('overviewPage.in.cheques')
-    expect(screen.getByText('overviewPage.billed.noneToday')).toBeInTheDocument()
-  })
-
-  it('shows today at the counter from the payments summary, by method', () => {
-    render(<Overview />)
-    const counter = region('overviewPage.counter.title')
-    expect(counter).toMatch(/2,000/)
-    expect(counter).toMatch(/overviewPage\.counter\.count:\{"count":2\}/)
-    expect(counter).toMatch(/overviewPage\.methods\.cash/)
-    expect(counter).toMatch(/1,500/)
-  })
-
-  it("Needs you, the agreements in force and By fee come from the year's summary", () => {
-    render(<Overview />)
-    const needs = region('overviewPage.needs.title')
-    expect(needs).toMatch(/overviewPage\.portrait\.late30Accounts:\{"count":1\}/)
-    expect(needs).toMatch(/overviewPage\.portrait\.drafts:\{"count":2\}/)
-    const agreements = region('overviewPage.agreements.title')
-    expect(agreements).toMatch(/overviewPage\.agreements\.inForceValue:\{"count":2,"children":3\}/)
-    expect(agreements).toMatch(/overviewPage\.agreements\.billedYearValue:\{"amount":"[^"]*6,400[^"]*","count":4\}/)
-    expect(screen.getByRole('img', { name: /overviewPage\.byFee\.aria:.*"pct":59/ })).toBeInTheDocument()
-  })
-
-  it("lists the summary's latest payments and bills, a payment without a student titled by its receipt", () => {
-    render(<Overview />)
-    const latest = region('overviewPage.latest.title')
-    expect(latest).toMatch(/overviewPage\.portrait\.receiptTitle:\{"receipt":"R-9"\}/)
-    expect(latest).toMatch(/Aahil/)
-  })
-
-  it('says when the server stopped reading the year early', () => {
+  it('says why owed is not shown when the server stopped reading the year early', () => {
     h.summary = ok({ ...YEAR, truncated: true })
     render(<Overview />)
-    expect(screen.getByText(/overviewPage\.truncated/)).toBeInTheDocument()
+    expect(text(band())).toContain('overviewPage.owedModel.truncated')
+  })
+
+  it('Collected: what was paid on the year\'s bills, the payments that brought it, and the split by method', () => {
+    render(<Overview />)
+    const collected = panel(/collectedPanel\.title/)
+    expect(text(collected)).toMatch(/overviewPage\.hero\.collectedPanel\.title:\{"amount":"[^"]*11,000/)
+    expect(text(collected)).toMatch(/overviewPage\.hero\.collectedPanel\.note:\{"count":6\}/)
+    expect(text(collected)).toMatch(/overviewPage\.methods\.cash 75%/)
+  })
+
+  it("Today: today's payments summary, the split by method, and today's latest payments only", () => {
+    render(<Overview />)
+    const today = panel(/todayPanel\.title/)
+    expect(text(today)).toMatch(/overviewPage\.hero\.todayPanel\.title:\{"amount":"NPR 2,000"\}/)
+    expect(text(today)).toMatch(/overviewPage\.hero\.todayPanel\.count:\{"count":2\}/)
+    expect(text(today)).toMatch(/R-9/)
+    expect(text(today)).not.toMatch(/R-1"/)
+  })
+
+  it('a failed Today read offers Try again', () => {
+    h.today = { data: undefined, isSuccess: false, isError: true, refetch: vi.fn() }
+    render(<Overview />)
+    fireEvent.click(within(panel(/todayPanel\.label/)).getByRole('button', { name: 'overviewPage.retry' }))
+    expect(h.today.refetch).toHaveBeenCalled()
   })
 
   it('a failed summary shows the error, and Try again reads it again', () => {
@@ -202,41 +213,50 @@ describe('Finance Overview', () => {
     expect(h.summary.refetch).toHaveBeenCalled()
   })
 
-  it('shows the previous dues beside what is owed, never added into it (FIN-2)', () => {
-    h.summary = ok({ ...YEAR, previousBalanceOutstanding: 4200, previousBalanceAccounts: 3 })
+  it('Agreements, Credit notes and Fees billed twice are links, then Set up', () => {
     render(<Overview />)
-    expect(document.querySelector('[data-testid="figure-owed"]')?.getAttribute('data-value')).toBe('7500')
-    expect(band()).toMatch(/owed\.previousDues:\{"amount":"[^"]*4,200[^"]*","count":3/)
-  })
-
-  it('says nothing of previous dues when the server sends none', () => {
-    render(<Overview />)
-    expect(band()).not.toContain('previousDues')
-  })
-
-  it('the Today button writes the period to the URL', () => {
-    render(<Overview />)
-    fireEvent.click(screen.getByRole('button', { name: /overviewPage\.today/ }))
-    expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ period: 'today' })
-  })
-
-  it('Export audit opens the export dialog', () => {
-    render(<Overview />)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
-    expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
-  })
-
-  it('links to Agreements from the head now it is off the sidebar (S2-15)', () => {
-    render(<Overview />)
-    const actions = screen.getByRole('group', { name: 'overviewPage.actions' })
-    expect(within(actions).getByRole('link', { name: 'overviewPage.agreements.title' })).toHaveAttribute('href', '/agreements')
+    const also = screen.getByRole('list', { name: 'overviewPage.hero.links.also' })
+    expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
+    expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveTextContent('2')
+    expect(within(also).getByRole('link', { name: /links\.creditNotes/ })).toHaveAttribute('href', '/finance/credit-notes')
+    expect(within(also).getByRole('link', { name: /links\.repeats/ })).toHaveAttribute('href', '/finance/invoices/repeats')
+    const setUp = screen.getByRole('list', { name: 'overviewPage.hero.links.setUp' })
+    expect(within(setUp).getByRole('link', { name: /links\.fees/ })).toHaveAttribute('href', '/finance/configuration/fee-structures')
+    expect(within(setUp).getByRole('link', { name: /links\.discounts/ })).toHaveAttribute('href', '/finance/configuration/discount-rules')
   })
 
   it('has no Agreements link for someone who cannot manage billing (S2-15)', () => {
     h.manages = false
     render(<Overview />)
-    const actions = screen.getByRole('group', { name: 'overviewPage.actions' })
-    expect(within(actions).queryByRole('link', { name: 'overviewPage.agreements.title' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /links\.agreements/ })).toBeNull()
+  })
+
+  it('Export audit opens the export dialog; Bill students opens Bill students', () => {
+    render(<Overview />)
+    expect(screen.getByRole('link', { name: 'overviewPage.bill' })).toHaveAttribute('href', '/finance/invoices/generate')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
+  })
+
+  it('has one h1 at every width', () => {
+    render(<Overview />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('a phone shows the same band and panels, with no head actions', () => {
+    h.phone = true
+    h.portrait = true
+    render(<Overview />)
+    expect(within(band()).getByRole('img', { name: /owedBracket/ })).toBeInTheDocument()
+    expect(panel(/todayPanel\.title/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'overviewPage.audit.action' })).toBeNull()
+    expect(screen.queryByText('paymentsList.title')).toBeNull()
+  })
+
+  it('a phone on its side lists the Finance places as rows', () => {
+    h.phone = true
+    render(<Overview />)
+    expect(screen.getByRole('link', { name: 'paymentsList.title' })).toHaveAttribute('href', '/finance/payments')
   })
 })
