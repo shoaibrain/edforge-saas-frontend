@@ -462,6 +462,8 @@
     "classrooms_one": "{{n}} classroom",
     "classrooms_other": "{{n}} classrooms",
     "students_one": "{{n}} student",
-    "students_other": "{{n}} students"
+    "students_other": "{{n}} students",
+    "yourClasses_one": "Your {{n}} class",
+    "yourClasses_other": "Your {{n}} classes"
   }
 }

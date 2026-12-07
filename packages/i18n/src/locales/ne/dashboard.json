@@ -462,6 +462,8 @@
     "classrooms_one": "{{n}} कक्षाकोठा",
     "classrooms_other": "{{n}} कक्षाकोठा",
     "students_one": "{{n}} विद्यार्थी",
-    "students_other": "{{n}} विद्यार्थी"
+    "students_other": "{{n}} विद्यार्थी",
+    "yourClasses_one": "तपाईंको {{n}} कक्षा",
+    "yourClasses_other": "तपाईंका {{n}} कक्षा"
   }
 }

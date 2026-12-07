@@ -226,6 +226,17 @@ describe('the teacher', () => {
     expect(columns()).toEqual(['Take attendance', 'See timetable'])
     expect(needs()).toEqual(['Class 7 B attendance not taken'])
   })
+
+  it('names how many classes the teacher has today after the day; without a timetable, no strip and no count', () => {
+    const { unmount } = show('teacher')
+    expect(within(band()).getByText('Your 2 classes')).toBeInTheDocument()
+    unmount()
+    data.periods = { items: [] }
+    show('teacher')
+    expect(within(band()).queryByText(/^Your \d/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Your periods today' })).not.toBeInTheDocument()
+    expect(within(band()).getByText('Class 7 B')).toBeInTheDocument()
+  })
 })
 
 describe('the accountant', () => {

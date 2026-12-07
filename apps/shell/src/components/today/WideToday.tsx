@@ -207,10 +207,21 @@ function LeaderWide({ persona, schoolId }: { persona: 'admin' | 'principal'; sch
 }
 
 function TeacherWide({ schoolId }: { schoolId: string }) {
+  const { t } = useTranslation('dashboard')
+  const num = useNum()
   const content = useTeacherToday(schoolId)
+  const facts = content.classes ? [t('todayWide.yourClasses', { count: content.classes, n: num(content.classes) })] : []
   return (
     <TodayFrame
-      band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.periods && <PeriodStrip periods={content.periods} />} />}
+      band={
+        <TodayBand
+          cards={content.cards}
+          settled={content.settled}
+          abilities={content.abilities}
+          facts={facts}
+          strip={content.periods && <PeriodStrip periods={content.periods} />}
+        />
+      }
       needs={<NeedsPanel rows={content.needs} />}
     />
   )

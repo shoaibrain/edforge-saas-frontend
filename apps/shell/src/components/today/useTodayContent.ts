@@ -76,6 +76,8 @@ export interface LeaderContent extends TodayContent {
 /** The teacher's strip: today's periods in timetable order. Null while unknown or on a day off. */
 export interface TeacherContent extends TodayContent {
   periods: DayRow[] | null
+  /** The teacher's classes today, from the timetable; null when it is not known or there is no school. */
+  classes: number | null
 }
 
 /** One of today's payments as the accountant's strip draws it: a block sized by its amount. */
@@ -306,6 +308,7 @@ export function useTeacherToday(schoolId: string): TeacherContent {
       day: { title: t('phoneToday.day.title'), items },
       abilities: NO_SETUP,
       periods: showDay && day.rows.length > 0 ? day.rows : null,
+      classes: showDay && day.classes > 0 ? day.classes : null,
     }
   }, [mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
 }
