@@ -172,12 +172,12 @@ describe('Invoices list: the list API filters (S4-08)', () => {
 })
 
 describe('Invoices on the list board (S8-04)', () => {
-  it('says the share collected as a whole percentage, never 23.371647509578544%', () => {
+  it('says the share collected to one decimal, never 23.371647509578544% (#976 QA P2)', () => {
     // 6,100 of 26,100 invoiced collected: 23.37…% before rounding.
     state.summary = { ...paritySummary(), totalInvoiced: 26100, totalCollected: 6100 }
     renderPage()
     const caption = screen.getByText(/invoicesMonth\.owed\.caption/).textContent!
-    expect(caption).toContain('"percent":23}')
+    expect(caption).toContain('"percent":"23.4"}')
   })
 
   it('To fix holds the drafts to issue; pressing it filters, pressing again takes it off', () => {
