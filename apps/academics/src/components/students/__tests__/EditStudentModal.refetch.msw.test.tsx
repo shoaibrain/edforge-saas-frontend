@@ -20,7 +20,7 @@ const { server } = (await import(/* @vite-ignore */ SERVER_MODULE)) as { server:
 const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => 'test-token' }))
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string, o?: { amount?: string }) => (o?.amount ? `${k} ${o.amount}` : k), i18n: { language: 'en' } }) }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
@@ -138,9 +138,9 @@ describe('EditStudentModal save sequence (MSW)', () => {
     await ready()
     fireEvent.change(field('openingBalance'), { target: { value: '50' } })
     await save()
-    await waitFor(() => expect(screen.getAllByText(/Can't go below NPR 100, which is already collected/).length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('studentsModule.previousDues.refused.belowSettled NPR 100').length).toBeGreaterThan(0))
     await refetch()
-    expect(screen.getAllByText(/Can't go below NPR 100/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('studentsModule.previousDues.refused.belowSettled NPR 100').length).toBeGreaterThan(0)
     expect(field('openingBalance').value).toBe('50')
     expect(onClose).not.toHaveBeenCalled()
   })

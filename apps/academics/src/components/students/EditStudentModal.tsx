@@ -28,6 +28,8 @@ import {
 import type { StudentAccount } from '@edforge/types'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { getSchoolContext, onSchoolChange } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
@@ -165,7 +167,7 @@ export function EditStudentModal({
   const hasAccount = Boolean(billingAccount)
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
-  const { t } = useTranslation('academics')
+  const { t, i18n } = useTranslation('academics')
   // Confirmations use the app Modal: styled, translated, focus-trapped, Escape cancels.
   const [pendingConfirm, setPendingConfirm] = useState<{
     title: string
@@ -184,6 +186,9 @@ export function EditStudentModal({
   const [regional, setRegional] = useState(() => getSchoolContext().resolvedSettings)
   useEffect(() => onSchoolChange((ctx) => setRegional(ctx.resolvedSettings)), [])
   const today = schoolToday(regional?.timezone)
+  // Refusal amounts read in the person's language (#473): Nepali digits under ne.
+  const currencySettings = useMemo(() => ({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...regional }), [regional])
+  const { formatWhole } = useCurrency(currencySettings, { platformLanguage: i18n.language })
   // FIN-6.6: one Idempotency-Key per previous-balance request. A retry of the
   // same body reuses it; an edited body gets a new key (the PUT sets an
   // absolute amount, so a fresh key is safe), and so does a key the server
@@ -295,11 +300,11 @@ export function EditStudentModal({
       billingAccount?.openingBalance !== undefined &&
       newAmount < billingAccount.openingBalance
     ) {
-      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
+      setError('openingBalance', { message: t('studentsModule.previousDues.refused.approverRequired') })
       return
     }
     if (financialChanged && historyConfirm && !data.openingBalanceNote?.trim()) {
-      setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+      setError('openingBalanceNote', { message: t('studentsModule.previousDues.refused.hasHistory') })
       return
     }
     const isRevision =
@@ -371,32 +376,32 @@ export function EditStudentModal({
           switch (code) {
             case 'IDEMPOTENCY_KEY_REUSED':
               openingKeyRef.current = null
-              setOpeningError('The previous dues could not be saved. Try again.')
+              setOpeningError(t('studentsModule.previousDues.refused.failed'))
               return
             case 'OPENING_BALANCE_HAS_HISTORY':
               setHistoryConfirm(true)
               if (!data.openingBalanceNote?.trim()) {
-                setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+                setError('openingBalanceNote', { message: t('studentsModule.previousDues.refused.hasHistory') })
               }
               return
             case 'OPENING_BALANCE_NOTE_REQUIRED':
               setHistoryConfirm(true)
-              setError('openingBalanceNote', { message: 'A note is required for an account that already has invoices or payments.' })
+              setError('openingBalanceNote', { message: t('studentsModule.previousDues.refused.noteRequired') })
               return
             case 'OPENING_BALANCE_BELOW_SETTLED': {
-              const message = `Can't go below ${formatNpr(Number(params?.settled ?? 0))}, which is already collected. Void or refund those payments first.`
+              const message = t('studentsModule.previousDues.refused.belowSettled', { amount: formatWhole(Number(params?.settled ?? 0)) })
               setError('openingBalance', { message })
               setOpeningError(message)
               return
             }
             case 'APPROVER_REQUIRED':
-              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
+              setError('openingBalance', { message: t('studentsModule.previousDues.refused.approverRequired') })
               return
             case 'OPENING_BALANCE_ASOF_FUTURE':
-              setError('openingBalanceAsOf', { message: "The as-of date can't be after the school's today." })
+              setError('openingBalanceAsOf', { message: t('studentsModule.previousDues.refused.asofFuture') })
               return
           }
-          setOpeningError('The previous dues could not be saved. Try again.')
+          setOpeningError(t('studentsModule.previousDues.refused.failed'))
           return
         }
         openingKeyRef.current = null
@@ -611,7 +616,7 @@ export function EditStudentModal({
               )}
               {!approver && billingAccount?.openingBalance !== undefined && (
                 <p className="text-xs text-text-tertiary">
-                  Only a Principal or a tenant administrator can lower previous dues.
+                  {t('studentsModule.previousDues.refused.approverRequired')}
                 </p>
               )}
               <Field
