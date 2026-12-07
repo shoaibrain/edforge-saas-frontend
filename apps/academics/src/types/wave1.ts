@@ -899,31 +899,6 @@ export interface AssessmentChangeResult {
 }
 
 // ---------------------------------------------------------------------------
-// Chronic absence (GET /academics/attendance/chronic)
-// ---------------------------------------------------------------------------
-
-export interface ChronicAbsenceStudent {
-  studentId: string
-  studentName: string
-  gradeLevel?: string
-  attendanceRate: number
-  recordedDays: number
-  absentDays: number
-}
-
-/** Worst first. `total` counts every chronic student; students under `minimumRecordedDays` count only in `tooNewCount`. */
-export interface ChronicAbsencePage {
-  items: ChronicAbsenceStudent[]
-  total: number
-  tooNewCount: number
-  chronicThresholdPct: number
-  minimumRecordedDays: number
-  hasMore: boolean
-  lastEvaluatedKey?: string
-  partial?: true
-}
-
-// ---------------------------------------------------------------------------
 // Learning standards (learning-standard.schema): frameworks, their standards,
 // coverage, the framework import and the course standards move. Reads and dry
 // runs are always served; every write waits for `acadStandards`.

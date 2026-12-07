@@ -61,7 +61,6 @@ export {
 } from './useSchool'
 export { useSchoolEnabledGradeOptions } from './useGradeOptions'
 export {
-  useAttendanceSummary,
   useStudentAttendance,
   useStudentAttendanceSummary,
   useCalendarDate,

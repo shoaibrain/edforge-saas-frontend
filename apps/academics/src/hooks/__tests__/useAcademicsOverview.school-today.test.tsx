@@ -11,12 +11,11 @@ const service = vi.hoisted(() => ({
   getSections: vi.fn(),
   getAttendanceSummary: vi.fn(),
   getAttendanceAlerts: vi.fn(),
-  getAttendanceTrend: vi.fn(async () => []),
 }))
 vi.mock('../../services/academics.service', () => service)
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 
-import { useAcademicsOverview, useAttendanceTrendData } from '../useAcademicsOverview'
+import { useAcademicsOverview } from '../useAcademicsOverview'
 
 const originalTz = process.env.TZ
 
@@ -41,10 +40,5 @@ describe('the Academics dashboard asks for the school day', () => {
   it('dashboard/overview gets the date Classrooms uses', async () => {
     renderHook(() => useAcademicsOverview('school-1', 'year-1'), { wrapper })
     await waitFor(() => expect(service.getDashboardOverview).toHaveBeenCalledWith('school-1', 'year-1', '2026-11-24'))
-  })
-
-  it('the 30-day trend ends on the school day', async () => {
-    renderHook(() => useAttendanceTrendData('school-1'), { wrapper })
-    await waitFor(() => expect(service.getAttendanceTrend).toHaveBeenCalledWith('school-1', '2026-10-25', '2026-11-24'))
   })
 })

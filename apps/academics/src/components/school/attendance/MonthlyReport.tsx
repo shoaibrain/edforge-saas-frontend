@@ -1,5 +1,6 @@
 /**
- * The monthly attendance report (?tab=attendance&mode=report): pick the year
+ * The monthly attendance report (/classrooms?tab=attendance&mode=report, its own
+ * page since S10-01, opened from the Academics overview): pick the year
  * and a month of the school's own calendar (BS for a Bikram Sambat school),
  * check its school days, read the grades and students, and download it.
  *
@@ -119,7 +120,7 @@ export function MonthlyReport({
         {t('school.report.back')}
       </button>
       <div>
-        <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('school.report.title')}</h2>
+        <h1 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('school.report.title')}</h1>
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.intro')}</p>
       </div>
 

@@ -83,13 +83,13 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expect(page).toHaveURL(/tab=sections/)
   })
 
-  test('overview: to do today puts the exam ending today first', async ({ page }) => {
+  test('overview: the Exams column counts the exams ready to publish and opens them', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto('/academics')
-    await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Mid-term Exam ends today/ })).toBeVisible()
-    await expect(page.getByText('Exams · where each one is')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
+    await expect(page.getByTestId('figure-readyToPublish')).toBeVisible()
+    await expect(page.getByText('ready to publish')).toBeVisible()
   })
 })
 

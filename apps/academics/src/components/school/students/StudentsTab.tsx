@@ -368,7 +368,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
           unit={marks ? t('school.students.hero.ofMarked', { total: marks.total }) : t('school.students.hero.noMarks')}
           caption={marks ? t('school.students.hero.presentAbsent', { present: marks.present, absent: marks.absent }) : undefined}
           action={
-            <button type="button" className={GO} onClick={() => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never })}>
+            <button type="button" className={GO} onClick={() => navigate({ to: '/', search: {} as never })}>
               {t('school.students.hero.openAttendance')} →
             </button>
           }

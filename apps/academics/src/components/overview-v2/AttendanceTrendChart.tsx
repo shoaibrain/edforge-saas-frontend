@@ -79,13 +79,12 @@ interface AttendanceTrendChartProps {
   bare?: boolean
 }
 
-/** Reusable footer link → the attendance view (also usable as a WidgetCard footer). */
-export function AttendanceTrendChartFooter() {
+/** The footer link → the school's attendance, on the Academics overview. */
+function AttendanceTrendChartFooter() {
   const { t } = useTranslation('academics')
   return (
     <Link
-      to="/classrooms"
-      search={{ tab: 'attendance' }}
+      to="/"
       className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--accent-enrollment-text))]"
     >
       {t('moduleOverview.attendanceTrend.viewAttendance')}

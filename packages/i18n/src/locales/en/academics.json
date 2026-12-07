@@ -716,7 +716,7 @@
       "leaveBody": "Attendance for {{date}} is not saved yet.",
       "savedToast": "Attendance saved",
       "board": {
-        "back": "Attendance",
+        "back": "Academics",
         "listLabel": "Classrooms",
         "summary": "{{marked}} of {{enrolled}} marked · {{taken}} of {{total}} classrooms taken",
         "marked": "{{recorded}} of {{total}} marked",
@@ -1391,9 +1391,7 @@
       "title": "Needs Attention"
     },
     "errors": {
-      "attendanceTrend": "Unable to load attendance trend",
       "enrollmentChart": "Unable to load enrollment chart",
-      "atRiskStudents": "Unable to load at-risk students",
       "staffRoster": "Unable to load staff roster"
     },
     "attendanceTrend": {
@@ -1417,15 +1415,6 @@
       "tooltip_other": "{{count}} students · {{percentage}}%",
       "empty": "No enrollment data",
       "viewEnrollment": "View Enrollment"
-    },
-    "atRisk": {
-      "title": "At-risk student detail",
-      "total": "{{count}} at risk",
-      "empty": "No at-risk students",
-      "absent": "{{count}} absent",
-      "gradeAbsent": "{{grade}} · {{absent}}",
-      "progressLabel": "{{student}}: {{rate}}% attendance",
-      "viewAll": "View all {{count}} at-risk students"
     },
     "alerts": {
       "criticalTitle": "{{count}} student below 80% attendance — immediate intervention needed",
@@ -1495,193 +1484,70 @@
       }
     },
     "today": {
-      "greeting": {
-        "morning": "Good morning, {{name}}",
-        "afternoon": "Good afternoon, {{name}}",
-        "evening": "Good evening, {{name}}"
-      },
       "greetingPlain": {
         "morning": "Good morning",
         "afternoon": "Good afternoon",
         "evening": "Good evening"
-      },
-      "termWeek": "{{term}}, week {{week}}",
-      "enrol": "Enrol student",
-      "curriculum": "Curriculum",
-      "takeAttendance": "Take attendance",
-      "todoTitle": "To do today",
-      "todoHelp": "Most urgent first · clears as you act",
-      "todoNone": "Nothing needs you right now.",
-      "loading": "Looking at today…",
-      "todo": {
-        "endsTitle": "{{name}} ends today",
-        "endedTitle": "{{name}} has ended",
-        "endsBody": "Marks are still open. Close it once every paper is marked.",
-        "endsCta": "See who is behind",
-        "failedTitle": "{{name}}: results failed",
-        "failedBody": "Result cards could not be built. Marks are kept.",
-        "failedCta": "Open results",
-        "publishTitle": "Publish {{name}} results",
-        "publishBody_one": "{{count}}{{plus}} result card is ready to review.",
-        "publishBody_other": "{{count}}{{plus}} result cards are ready to review.",
-        "publishBodyUncounted": "Result cards are ready to review.",
-        "publishCta": "Review and publish",
-        "attendanceTitle": "Attendance is still coming in",
-        "attendanceBody": "{{recorded}} of {{total}} students marked so far today.",
-        "attendanceCta": "Take attendance",
-        "atRiskTitle_one": "{{count}} student is missing school",
-        "atRiskTitle_other": "{{count}} students are missing school",
-        "atRiskBody": "{{names}} attend less than 80% of days.",
-        "atRiskBodyMore_one": "{{names}} and {{count}} more attend less than 80% of days.",
-        "atRiskBodyMore_other": "{{names}} and {{count}} more attend less than 80% of days.",
-        "atRiskCta": "See students"
-      },
-      "facts": "School facts",
-      "factStudents": "students enrolled",
-      "factGrades": "grades",
-      "factSections": "active sections",
-      "factAttendance": "attendance, last 30 days",
-      "factExams": "exams this term",
-      "pipeline": {
-        "title": "Exams · where each one is",
-        "all": "All exams",
-        "none": "None",
-        "grades": "Grade {{grades}}",
-        "noSubjects": "no subjects yet",
-        "starts": "starts {{date}}",
-        "ends": "Ends {{date}}",
-        "endsToday": "Ends today",
-        "failed": "Results failed to build",
-        "ready": "Results ready to publish",
-        "building": "Building results…",
-        "published": "Published {{date}}",
-        "more_one": "and {{count}} more",
-        "more_other": "and {{count}} more"
       }
     },
     "phone": {
-      "title": "Academics",
-      "noYear": "No current academic year.",
-      "edit": "Edit",
-      "yearLabel": "The school year",
-      "termWeek": "{{term}} · week {{week}} of {{weeks}}",
-      "phase": {
-        "newSession": "New session",
-        "teaching": "Teaching",
-        "exams": "Exams",
-        "yearEnd": "Year end"
-      },
-      "inDays_one": "{{name}} in {{value}} day",
-      "inDays_other": "{{name}} in {{value}} days",
-      "sections": "Sections",
-      "students": "Students",
-      "classrooms": "Classrooms",
-      "exams": "Exams",
-      "attendance": {
-        "title": "Attendance today",
-        "lowest": "{{grade}} is lowest today at {{rate}}%",
-        "none": "No grade has attendance taken yet today.",
-        "noGrades": "No grades with students yet.",
-        "meter": "{{grade}}: {{rate}}% present",
-        "notYetFor": "{{grade}}: not marked yet",
-        "notYet": "Not yet",
-        "open": "Open attendance"
-      },
-      "marks": {
-        "title": "Marks",
-        "entered": "{{name}} · {{pct}}% entered",
-        "papers_one": "{{done}} of {{total}} paper",
-        "papers_other": "{{done}} of {{total}} papers",
-        "daysLeft_one": "{{value}} day left",
-        "daysLeft_other": "{{value}} days left",
-        "today": "Marks close today",
-        "ended": "Ended",
-        "meter": "{{name}}: {{pct}}% of marks entered",
-        "none": "No exam is in its window"
-      },
-      "admissions": {
-        "title": "Admissions and classes",
-        "waiting": "Waiting to be admitted",
-        "noTeacher": "Classrooms without a teacher",
-        "enrolled": "Students enrolled"
-      },
-      "closing": {
-        "title": "Closing the year",
-        "noFinal": "The year has no final exam yet.",
-        "marks": "Final exam marks",
-        "publish": "Publish results",
-        "promote": "Promote students",
-        "done": "Done",
-        "promoteWhere": "In school settings"
-      },
-      "also": {
-        "attendanceNotTaken": "Attendance today · not marked yet",
-        "title": "Also this time of year",
-        "footer": "Cards follow the school year. Tap Edit to pin the ones you always want.",
-        "attendance": "Attendance today · {{rate}}% present",
-        "exams": "This term's exams",
-        "waiting_one": "{{value}} student waiting",
-        "waiting_other": "{{value}} students waiting"
-      },
-      "needs": {
-        "title": "Needs attention",
-        "atRiskLabel_one": "{{value}} student",
-        "atRiskLabel_other": "{{value}} students",
-        "atRisk_one": "{{value}} student below {{pct}}% attendance",
-        "atRisk_other": "{{value}} students below {{pct}}% attendance",
-        "noTeacher_one": "{{value}} classroom without a teacher",
-        "noTeacher_other": "{{value}} classrooms without a teacher"
-      },
-      "card": {
-        "admissions": "Admissions",
-        "attendance": "Attendance today",
-        "marks": "Marks",
-        "closing": "Results and promotion"
-      },
-      "arrange": {
-        "title": "Arrange Academics",
-        "cancel": "Cancel",
-        "done": "Done",
-        "follow": "Follow the school year",
-        "followSub": "The card that matters most comes first",
-        "followBody": "Admissions lead at the start of the year, marks while an exam is on, results and promotion at the end, attendance the rest of the year. Your pinned cards stay on top.",
-        "pinned": "Pinned",
-        "unpin": "Unpin {{card}}",
-        "moveUp": "Move {{card}} up",
-        "shownYear": "Shown, in school-year order",
-        "shown": "Shown",
-        "leadsNow": "First now",
-        "hide": "Hide",
-        "pin": "Pin",
-        "hidden": "Hidden",
-        "show": "Show {{card}}",
-        "comesBackIn": "Comes back by itself in {{month}}",
-        "comesBack": "Comes back by itself when its time comes",
-        "yours": "This layout is yours. Other staff keep their own, and Reset puts the school-year order back.",
-        "reset": "Reset"
-      },
       "portrait": {
-        "title": "Academics",
-        "students": "Students",
-        "enrolledThisYear": "enrolled this year",
-        "classes": "Classrooms",
-        "exams": "Exams",
-        "curriculum": "Curriculum",
-        "classroomsTaken": "{{taken}} of {{total}} classrooms taken",
-        "allTaken": "All {{total}} classrooms taken",
-        "examsReady_one": "exam ready to publish",
-        "examsReady_other": "exams ready to publish",
-        "courses_one": "course",
-        "courses_other": "courses",
-        "coursesToCheck_one": "course · {{value}} to check",
-        "coursesToCheck_other": "courses · {{value}} to check",
-        "byGrade": "Attendance by grade",
-        "notTaken": "Not marked",
-        "rate": "{{value}}%",
-        "gradeRate": "{{grade}}: {{rate}}% present",
-        "gradeNotTaken": "{{grade}}: attendance not marked",
-        "setup": "School year, periods, grades and rooms are set up in Academics › Setup",
-        "unavailable": "Not available"
+        "title": "Academics"
+      }
+    },
+    "band": {
+      "label": "Academics today",
+      "title": "Academics",
+      "curriculum": "Curriculum",
+      "today": "Today",
+      "loading": "Reading today…",
+      "classroomsRange_one": "{{n}} classroom, {{first}}",
+      "classroomsRange_other": "{{n}} classrooms, {{first}} to {{last}}",
+      "classroomsGrades_one": "{{n}} classroom in {{grades}} grade groups",
+      "classroomsGrades_other": "{{n}} classrooms in {{grades}} grade groups",
+      "attendance": {
+        "label": "Attendance",
+        "unit": "of {{n}} marked",
+        "bar": "{{marked}} of {{enrolled}} students marked",
+        "classrooms": "{{taken}} of {{total}} classrooms taken",
+        "absent_one": "{{n}} absent",
+        "absent_other": "{{n}} absent",
+        "noSchool": "No school today",
+        "report": "Monthly report"
+      },
+      "atRisk": {
+        "label": "At risk",
+        "unit_one": "student",
+        "unit_other": "students",
+        "term": "below {{pct}}% this term",
+        "year": "below {{pct}}% this year",
+        "go": "See them"
+      },
+      "exams": {
+        "label": "Exams",
+        "unit": "ready to publish",
+        "cards_one": "{{n}}{{plus}} result card",
+        "cards_other": "{{n}}{{plus}} result cards",
+        "go": "Review"
+      },
+      "students": {
+        "label": "Students",
+        "unit": "active",
+        "go": "Open"
+      },
+      "comingUp": {
+        "title": "Coming up",
+        "note": "from the calendar",
+        "more": "Calendar",
+        "until": "to {{date}}",
+        "none": "Nothing on the calendar in the next {{n}} days."
+      },
+      "setup": {
+        "label": "Set up",
+        "year": "School year",
+        "periods": "Periods and bells",
+        "grades": "Grades and classes",
+        "rooms": "Rooms"
       }
     }
   },
@@ -2976,7 +2842,6 @@
       "overview": "Overview",
       "gradebook": "Gradebook",
       "attendance": "Attendance",
-      "attendanceBoard": "Attendance Board",
       "classwork": "Classwork",
       "people": "People",
       "progress": "Progress"
@@ -4592,7 +4457,6 @@
       "termDue": "{{term}} · grades due {{date}}",
       "hero": {
         "attendance": "Attendance · today",
-        "ofExpected": "{{taken}} of {{expected}}",
         "notTaken": "{{count}} not marked",
         "notTaken_other": "{{count}} not marked",
         "inProgress": "{{count}} in progress",
@@ -5047,87 +4911,6 @@
       "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
       "notUsedDivision": "Not grading any classroom · division by aggregate percent"
     },
-    "attendance": {
-      "weekday": {
-        "Sunday": "Sunday",
-        "Monday": "Monday",
-        "Tuesday": "Tuesday",
-        "Wednesday": "Wednesday",
-        "Thursday": "Thursday",
-        "Friday": "Friday",
-        "Saturday": "Saturday"
-      },
-      "csv": {
-        "classroom": "Classroom",
-        "grades": "Grades",
-        "teacher": "Teacher",
-        "recorded": "Students marked",
-        "students": "Students",
-        "status": "Today"
-      },
-      "prevDay": "Previous school day",
-      "nextDay": "Next school day",
-      "today": "today",
-      "dailyPresence": "Daily presence: present in any classroom counts the day",
-      "backToToday": "Back to today",
-      "markClosed": "Mark a day closed",
-      "exportDay": "This day's classrooms (CSV)",
-      "exportMonth": "Monthly attendance report",
-      "heroLabel": "Where the school's attendance stands",
-      "policyExcusedPresent": "Counts follow the attendance policy: tardy is present, excused is present",
-      "policyExcusedAbsent": "Counts follow the attendance policy: tardy is present, excused is absent",
-      "taken": "Taken today",
-      "expected": "classrooms taken",
-      "notTakenFirst": "Not marked first ↓",
-      "atSchool": "At school so far",
-      "marked": "{{marked}} of {{total}} students marked",
-      "tardyPresent": "{{count}} tardy, counted present",
-      "tardyPresent_other": "{{count}} tardy, counted present",
-      "seeWho": "See who →",
-      "thisYear": "This school year",
-      "sinceJoined": "Since each student joined · {{count}} too new to judge",
-      "sinceJoined_other": "Since each student joined · {{count}} too new to judge",
-      "missing": "missing {{pct}}% or more",
-      "classroomsToday": "Classrooms today",
-      "groupLabel": "Group classrooms",
-      "by": {
-        "status": "By status",
-        "grade": "By grade",
-        "teacher": "By teacher"
-      },
-      "status": {
-        "not_taken": "Not marked",
-        "in_progress": "In progress",
-        "taken": "Taken",
-        "off": "No class"
-      },
-      "tileAria": "{{name}}: {{state}}. Open Take attendance",
-      "tilesNote": "A tile opens that classroom's Take attendance step for this date. Until meeting days are set, every open classroom is expected each school day.",
-      "recent": "Recent: last {{count}} school days",
-      "recentSub": "Share of students at school each day.",
-      "noRecent": "No school days recorded yet this year.",
-      "recentAria": "Share at school over the last {{count}} school days",
-      "line90": "90% line",
-      "watchSub": "This school year, since each student joined · worst first",
-      "noneMissing": "No student has missed that much so far.",
-      "watchLine": "{{classroom}} · missed {{missed}} of {{days}} days",
-      "tooNew": "{{count}} student with fewer than {{days}} school days since joining is not judged yet.",
-      "tooNew_other": "{{count}} students with fewer than {{days}} school days since joining are not judged yet.",
-      "textGuardians": "Text guardians of today's absentees",
-      "byWeekday": "By weekday",
-      "byWeekdaySub": "This school year · the school's week, {{first}} to {{last}}",
-      "byGrade": "By grade, this school year",
-      "byGradeSub": "Share of school days at school, each student's own grade",
-      "watchFailed": "Couldn't load who is chronically absent.",
-      "retry": "Try again",
-      "watchMore": "Showing the {{shown}} with the lowest attendance, of {{total}}.",
-      "watchPartial": "Some days couldn't be read, so this list may be short.",
-      "absentCount": "{{count}} absent",
-      "absentCount_other": "{{count}} absent",
-      "absentToday": "Absent today",
-      "absentFailed": "Couldn't load who is absent.",
-      "noReasonYet": "No reason yet"
-    },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",
       "retry": "Try again",
@@ -5136,7 +4919,7 @@
       "missingClassroomDays": "School days with a classroom register not marked: {{count}}",
       "reportingIdMissing": "No reporting ID: {{count}} students",
       "reportingGradeUnmapped": "Grades with no reporting grade: {{count}} students",
-      "back": "Back to attendance",
+      "back": "Back to Academics",
       "title": "Monthly attendance report",
       "intro": "Each student's present, absent and excused days for one month, by grade. EdForge prepares it in the format your school reports in.",
       "monthPicker": "Year and month",

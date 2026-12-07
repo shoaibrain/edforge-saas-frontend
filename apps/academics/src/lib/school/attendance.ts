@@ -85,56 +85,6 @@ export function classroomsToday(entries: readonly ClassroomMarks[]): ClassroomsT
   }
 }
 
-/** A `/sections/summary` item's day as ClassroomMarks; present follows the school's counting policy. */
-export function summaryDay(
-  item: { studentCount: number; attendance: { recordedCount: number; byStatus: Record<string, number>; state: string } },
-  policy: CountingPolicy = {},
-): ClassroomMarks {
-  const attending = attendingSet(policy)
-  let present = 0
-  for (const [status, count] of Object.entries(item.attendance.byStatus ?? {})) {
-    const s = status.toLowerCase()
-    if (attending.has(s) || s === 'early_departure') present += count
-    else if (s === 'half_day') present += count / 2
-  }
-  return {
-    studentCount: item.studentCount,
-    recordedCount: item.attendance.recordedCount,
-    presentCount: present,
-    isComplete: item.attendance.state === 'complete',
-  }
-}
-
-/**
- * The school's day from the sections summary (S4-03): the same marked and
- * classrooms-taken figures as every surface (`classroomsToday`), the share
- * present so far (present ÷ marked, null before anyone is marked), and the
- * absent and tardy counts, all from per-classroom counts in one read.
- */
-export interface SummarySchoolDay extends ClassroomsToday {
-  /** Present ÷ marked so far, 0–100 to one decimal; null when nobody is marked. */
-  rateSoFar: number | null
-  absent: number
-  tardy: number
-}
-
-export function summarySchoolDay(
-  items: ReadonlyArray<{ studentCount: number; attendance: { recordedCount: number; byStatus: Record<string, number>; state: string } }>,
-  policy: CountingPolicy = {},
-): SummarySchoolDay {
-  const live = items.filter((i) => i.studentCount > 0)
-  const days = live.map((i) => summaryDay(i, policy))
-  const counts = classroomsToday(days)
-  const present = days.reduce((n, d) => n + Math.min(d.presentCount ?? 0, d.studentCount), 0)
-  const status = (s: string) => live.reduce((n, i) => n + (i.attendance.byStatus?.[s] ?? 0), 0)
-  return {
-    ...counts,
-    rateSoFar: counts.marked > 0 ? Math.min(100, Math.round((present / counts.marked) * 1000) / 10) : null,
-    absent: status('absent'),
-    tardy: status('late') + status('tardy'),
-  }
-}
-
 export interface CountingPolicy {
   attendingCategories?: readonly string[]
   excusedTreatment?: 'absent_for_rate' | 'present_for_rate'

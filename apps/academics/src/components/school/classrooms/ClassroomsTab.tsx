@@ -334,7 +334,7 @@ export function ClassroomsTab() {
               ...(todayTotals.off > 0 ? [t('school.classrooms.hero.off', { count: todayTotals.off })] : []),
             ].join(' · ')}
             action={
-              <button type="button" className={GO} onClick={() => navigate({ search: { tab: 'attendance' } as never })}>
+              <button type="button" className={GO} onClick={() => navigate({ to: '/', search: {} as never })}>
                 {t('school.classrooms.hero.openAttendance')} →
               </button>
             }

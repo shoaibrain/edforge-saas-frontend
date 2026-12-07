@@ -1,140 +1,300 @@
 /**
- * Academics Overview, wave 4 (plan §5.5, Overview.dc.html), on larger
- * screens. Route trace: shell academicsRoute → academics indexRoute (/) →
- * routes/overview.tsx → this page; phones get T3 (components/overview/phone).
+ * The Academics overview (P-3 `academics` and `academics-scale`, S10-01), the
+ * same page at every width. Route trace: shell academicsRoute (/academics/$)
+ * → academics indexRoute (/) → routes/overview.tsx → this page.
  *
- * A greeting, "To do today" (most urgent first, at most six), a facts line,
- * where each exam is, and the attendance trend and at-risk widgets. Exam items
- * render only for people with exams:view; without it they are absent (no
- * refusal box). The date filters and the enrolment and staff widgets are gone
- * (they never reached the query, D9).
+ * One band, in the list band's T shape: a head row naming the day and the
+ * classrooms, the classrooms today as the picture strip (tiles up to 12,
+ * a row of squares per grade above that; ScaleStrip), then four figure
+ * columns, each with its one link: Attendance, At risk, Exams, Students.
+ * Coming up from the calendar sits under it as a panel, and Set up closes the
+ * page as a quiet row of links. Curriculum opens from the head (it is a
+ * linked page, not a place).
+ *
+ * The school's attendance board lives here now: the Classrooms › Attendance
+ * tab is a legacy entry that lands on this page (its monthly report stays,
+ * opened from the Attendance column).
+ *
+ * Every figure comes from useAcademicsToday; one that cannot be read is left
+ * out, never drawn as 0.
  */
-import { useContext, useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ABACContext, usePermission } from '@edforge/abac'
-import { BandAction, FactsLine, Figure, figureAttrs, PageHero, SectionCard, TodoCards, WidgetCard, WidgetErrorBoundaryV2, WidgetGrid, type TodoCard } from '@edforge/ui'
-import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { BookOpen, ClipboardCheck, UserPlus } from 'lucide-react'
+import { BellRing, BookOpen, Building2, CalendarDays, Layers } from 'lucide-react'
+import { navigateApp } from '@edforge/config/school-context-channel'
+import { ATTENDANCE_TARGET, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import {
+  Figure,
+  MobilePageFrame,
+  OverviewLinks,
+  OverviewPanel,
+  PageHero,
+  PulseBand,
+  PulseSection,
+  SCALE_TILE_LIMIT,
+  ScaleStrip,
+  StackBar,
+  cn,
+  figureAttrs,
+  focusRing,
+  useIsPhone,
+  type OverviewLink,
+} from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../components/common'
-import { AttendanceTrendChart, AttendanceTrendChartFooter } from '../components/overview-v2/AttendanceTrendChart'
-import { AtRiskStudentsCard, AtRiskStudentsCardFooter } from '../components/overview-v2/AtRiskStudentsCard'
-import { ExamPipeline } from '../components/overview/ExamPipeline'
-import { useAcademicsOverviewV2 } from '../hooks/useAcademicsOverviewV2'
-import { useExamsContext } from '../hooks/useExamsContext'
-import { useYearExams } from '../hooks/useExams'
-import { useExamBuckets } from '../hooks/useExamBuckets'
-import { buildTodoFeed, partOfDay, weekOfTerm, type TodoItem } from '../lib/overview/todo'
-import { termContaining } from '../lib/exams/dates'
-import { termOf } from '../lib/exams/list-view'
-import { readyToPublish } from '../lib/exams/buckets'
+import { useActiveSchoolId } from '../stores/app.store'
+import { COMING_UP_DAYS, useAcademicsToday, type AcademicsToday } from '../hooks/useAcademicsToday'
 import { useAcademicsI18n } from '../lib/i18n'
-import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+import type { ComingUpItem } from '../lib/overview/academics-today'
 
-export function OverviewToday() {
-  const { t, formatNumber } = useAcademicsI18n()
-  const k = (key: string, o?: Record<string, unknown>) => t(`moduleOverview.today.${key}`, o)
+const MONTHLY_REPORT = { to: '/classrooms', search: { tab: 'attendance', mode: 'report' } }
+
+function useBandText() {
+  const { t, formatNumber, i18n } = useAcademicsI18n()
+  const k = (key: string, o?: Record<string, unknown>) => t(`moduleOverview.band.${key}`, o)
+  const n = (value: number) => localDigits(formatNumber(value), i18n.language)
+  return { k, n }
+}
+
+/** Curriculum, a linked page opened from the overview's head (S1). */
+function CurriculumLink({ className }: { className?: string }) {
+  const { k } = useBandText()
   const navigate = useNavigate()
-  const ctx = useExamsContext()
-  const settings = useSchoolSettings()
-  const user = useContext(ABACContext)?.user
-  const data = useAcademicsOverviewV2(ctx.schoolId)
-  const canEnrol = usePermission('create', 'students', ctx.schoolId)
-  const canTake = usePermission('create', 'attendance', ctx.schoolId)
-  const canSeeCourses = usePermission('view', 'courses', ctx.schoolId)
-  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
-  const exams = useMemo(() => (ctx.perms.view ? (year.data?.items ?? []) : null), [ctx.perms.view, year.data])
-  // Each publish card says how many result cards it holds (S4-05: the only result-card reads here).
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: true })
+  return (
+    <a
+      href="/academics/curriculum"
+      onClick={(e) => {
+        e.preventDefault()
+        void navigate({ to: '/curriculum', search: {} as never })
+      }}
+      className={cn(
+        'inline-flex h-9 items-center gap-1.5 rounded-full bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] no-underline shadow-[inset_0_0_0_1px_rgb(var(--border-primary)/0.15)] hover:bg-[rgb(var(--background-tertiary))]',
+        focusRing,
+        className,
+      )}
+    >
+      <BookOpen className="h-4 w-4" aria-hidden="true" />
+      {k('curriculum')}
+    </a>
+  )
+}
 
-  if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
+/** The band while its first reads are on their way: its shape, no numbers. */
+function BandSkeleton() {
+  const { k } = useBandText()
+  const bar = 'block rounded-md bg-[rgb(var(--track))]'
+  return (
+    <div role="status" aria-label={k('loading')} className="grid animate-pulse grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className="flex flex-col gap-2">
+          <span className={`${bar} h-3 w-20`} />
+          <span className={`${bar} h-7 w-28`} />
+          <span className={`${bar} h-3 w-32`} />
+        </span>
+      ))}
+    </div>
+  )
+}
 
-  const term = termContaining(ctx.terms, ctx.today)
-  const first = user?.displayName || user?.name?.split(' ')[0] || ''
-  // The same date line as Home: "Friday, 18 Mangsir 2083 · Dec 4" (#752 CAL-3).
-  const weekday = formatSchoolDate(ctx.today, 'weekday', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
-  const subtitle = [weekday, term ? k('termWeek', { term: term.name, week: weekOfTerm(term, ctx.today) }) : ''].filter(Boolean).join(' · ')
-  const summary = data.overview.todayAttendanceSummary
-  const feed = buildTodoFeed({
-    today: ctx.today,
-    attendance: data.canViewAttendance && summary ? { recorded: summary.totalRecorded ?? 0, total: summary.totalStudents } : null,
-    exams,
-    draftCards,
-    atRisk: data.canViewAttendance ? data.alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD) : null,
-  })
-  const openExam = (examId: string, tab?: string) => navigate({ to: '/exams/$examId', params: { examId }, search: (tab ? { tab } : {}) as never })
-  const card = (item: TodoItem): TodoCard => {
-    const v = item.values
-    switch (item.kind) {
-      case 'examEndsToday':
-        return { id: item.id, tone: item.tone, title: k(v.late ? 'todo.endedTitle' : 'todo.endsTitle', { name: v.name }), body: k('todo.endsBody'), cta: k('todo.endsCta'), onClick: () => openExam(item.examId!, 'overview') }
-      case 'resultsFailed':
-        return { id: item.id, tone: item.tone, title: k('todo.failedTitle', { name: v.name }), body: k('todo.failedBody'), cta: k('todo.failedCta'), onClick: () => openExam(item.examId!, 'cards') }
-      case 'publish':
-        return { id: item.id, tone: item.tone, title: k('todo.publishTitle', { name: v.name }), body: v.count === null ? k('todo.publishBodyUncounted') : k('todo.publishBody', { count: v.count as number, plus: v.capped ? '+' : '' }), cta: k('todo.publishCta'), onClick: () => openExam(item.examId!, 'cards') }
-      case 'attendance':
-        return { id: item.id, tone: item.tone, title: k('todo.attendanceTitle'), body: k('todo.attendanceBody', { recorded: formatNumber(v.recorded as number), total: formatNumber(v.total as number) }), cta: k('todo.attendanceCta'), onClick: () => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never }) }
-      case 'atRisk':
-        return { id: item.id, tone: item.tone, title: k('todo.atRiskTitle', { count: v.count as number }), body: (v.more as number) > 0 ? k('todo.atRiskBodyMore', { names: v.names, count: v.more as number }) : k('todo.atRiskBody', { names: v.names }), cta: k('todo.atRiskCta'), onClick: () => navigate({ to: '/students', search: {} as never }) }
-    }
+/** "10 classrooms, Grade 1 A to 10 A"; above 12, "114 classrooms in 19 grade groups". */
+function classroomsFact(data: AcademicsToday, k: ReturnType<typeof useBandText>['k'], n: (v: number) => string): string | null {
+  const rooms = data.rooms
+  if (!rooms || rooms.length === 0) return null
+  if (rooms.length > SCALE_TILE_LIMIT) {
+    const grades = new Set(rooms.map((r) => r.grade)).size
+    return k('classroomsGrades', { count: rooms.length, n: n(rooms.length), grades: n(grades) })
   }
-  const examsThisTerm = exams && term ? exams.filter((e) => termOf(e, ctx.terms)?.id === term.id).length : null
-  const grades = data.overview.enrollmentByGradeLevel ? Object.keys(data.overview.enrollmentByGradeLevel).length : null
+  return k('classroomsRange', { count: rooms.length, n: n(rooms.length), first: rooms[0].name, last: rooms[rooms.length - 1].code })
+}
+
+function Band({ data }: { data: AcademicsToday }) {
+  const { k, n } = useBandText()
+  const navigate = useNavigate()
+  const { format } = useSchoolDate()
+  const go = (to: Record<string, unknown>) => () => void navigate(to as never)
+  const fact = classroomsFact(data, k, n)
+  const a = data.attendance
+  const columns: ReactNode[] = []
+
+  if (a.allowed && (a.noSchool || a.students || a.classrooms)) {
+    const caption = a.noSchool
+      ? k('attendance.noSchool')
+      : [
+          a.classrooms && (
+            <Figure key="taken" name="classroomsTaken" value={`${a.classrooms.taken}/${a.classrooms.total}`}>
+              {k('attendance.classrooms', { taken: n(a.classrooms.taken), total: n(a.classrooms.total) })}
+            </Figure>
+          ),
+          a.students && <span key="absent">{k('attendance.absent', { count: a.students.absent, n: n(a.students.absent) })}</span>,
+        ]
+          .filter(Boolean)
+          .flatMap((part, i) => (i === 0 ? [part] : [<span key={`dot${i}`} aria-hidden="true"> · </span>, part]))
+    columns.push(
+      <PulseSection
+        key="attendance"
+        tone="teal"
+        label={k('attendance.label')}
+        value={a.students ? <span {...figureAttrs('marked', `${a.students.marked}/${a.students.enrolled}`)}>{n(a.students.marked)}</span> : undefined}
+        unit={a.students ? k('attendance.unit', { n: n(a.students.enrolled) }) : undefined}
+        caption={caption}
+        go={{ label: k('attendance.report'), href: '/academics/classrooms?tab=attendance&mode=report', onClick: go(MONTHLY_REPORT) }}
+      >
+        {a.students && (
+          <StackBar
+            label={k('attendance.bar', { marked: n(a.students.marked), enrolled: n(a.students.enrolled) })}
+            parts={[
+              { value: a.students.marked, tone: 'done' },
+              { value: Math.max(0, a.students.enrolled - a.students.marked), tone: 'rest' },
+            ]}
+          />
+        )}
+      </PulseSection>,
+    )
+  }
+
+  if (data.atRisk) {
+    columns.push(
+      <PulseSection
+        key="atRisk"
+        tone="red"
+        label={k('atRisk.label')}
+        value={n(data.atRisk.count)}
+        unit={k('atRisk.unit', { count: data.atRisk.count })}
+        caption={k(data.atRisk.thisTerm ? 'atRisk.term' : 'atRisk.year', { pct: n(LOW_ATTENDANCE_THRESHOLD) })}
+        go={data.atRisk.count > 0 ? { label: k('atRisk.go'), href: '/academics/students?check=low_attendance', onClick: go({ to: '/students', search: { check: 'low_attendance' } }) } : undefined}
+      />,
+    )
+  }
+
+  if (data.exams) {
+    const { ready, cards } = data.exams
+    columns.push(
+      <PulseSection
+        key="exams"
+        tone="violet"
+        label={k('exams.label')}
+        value={<Figure name="readyToPublish" value={ready}>{n(ready)}</Figure>}
+        unit={k('exams.unit')}
+        caption={cards ? k('exams.cards', { count: cards.count, n: n(cards.count), plus: cards.capped ? '+' : '' }) : undefined}
+        go={{ label: k('exams.go'), href: ready > 0 ? '/academics/exams?flag=ready' : '/academics/exams', onClick: go({ to: '/exams', search: ready > 0 ? { flag: 'ready' } : {} }) }}
+      />,
+    )
+  }
+
+  if (data.students !== null) {
+    columns.push(
+      <PulseSection
+        key="students"
+        tone="blue"
+        label={k('students.label')}
+        value={<Figure name="students" value={data.students}>{n(data.students)}</Figure>}
+        unit={k('students.unit')}
+        go={{ label: k('students.go'), href: '/academics/students', onClick: go({ to: '/students', search: {} }) }}
+      />,
+    )
+  }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 p-6">
-      <PageHero
-        title={first ? k(`greeting.${partOfDay(settings?.timezone)}`, { name: first }) : k(`greetingPlain.${partOfDay(settings?.timezone)}`)}
-        subtitle={subtitle}
-        secondary={
-          <>
-            {canEnrol && <BandAction tone="blue" icon={<UserPlus className="h-4 w-4" />} onClick={() => navigate({ to: '/students/new', search: {} as never })}>{k('enrol')}</BandAction>}
-            {/* Curriculum left the sidebar (S2-15): a header link until the overviews sprint. */}
-            {canSeeCourses && <BandAction tone="violet" icon={<BookOpen className="h-4 w-4" />} onClick={() => navigate({ to: '/curriculum', search: {} as never })}>{k('curriculum')}</BandAction>}
-            {canTake && <BandAction tone="primary" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never })}>{k('takeAttendance')}</BandAction>}
-          </>
-        }
-      />
-      {/* One publish card per ready exam: the section carries the count the phone tile shows (L-23, S3-21). */}
-      <section aria-labelledby="todo-today" className="flex flex-col gap-3" {...(exams && year.data ? figureAttrs('readyToPublish', exams.filter((e) => readyToPublish(e, draftCards)).length) : {})}>
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="todo-today" className="text-lg font-semibold text-[rgb(var(--text-primary))]">{k('todoTitle')}</h2>
-          {feed.length > 0 && <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-red-soft))] px-2 text-xs font-bold text-[rgb(var(--crayon-red-ink))]">{feed.length}</span>}
-          <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('todoHelp')}</span>
-        </div>
-        {feed.length === 0 ? <p className="text-sm text-[rgb(var(--text-secondary))]">{data.overview.isLoading ? k('loading') : k('todoNone')}</p> : <TodoCards label={k('todoTitle')} items={feed.map(card)} />}
-      </section>
-      <FactsLine
-        label={k('facts')}
-        items={[
-          ...(data.overview.totalEnrolled !== null ? [{ value: <Figure name="students" value={data.overview.totalEnrolled}>{formatNumber(data.overview.totalEnrolled)}</Figure>, label: k('factStudents') }] : []),
-          ...(grades !== null ? [{ value: formatNumber(grades), label: k('factGrades') }] : []),
-          ...(data.overview.activeSections !== null ? [{ value: <Figure name="classrooms" value={data.overview.activeSections}>{formatNumber(data.overview.activeSections)}</Figure>, label: k('factSections') }] : []),
-          ...(data.canViewAttendance && data.trend.summary ? [{ value: `${Math.round(data.trend.summary.avg)}%`, label: k('factAttendance') }] : []),
-          ...(examsThisTerm !== null ? [{ value: formatNumber(examsThisTerm), label: k('factExams') }] : []),
-        ]}
-      />
-      {exams && (
-        <SectionCard
-          title={k('pipeline.title')}
-          actions={<button type="button" className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={() => navigate({ to: '/exams', search: {} as never })}>{k('pipeline.all')}</button>}
-        >
-          <ExamPipeline ctx={ctx} exams={exams} draftsWithoutPapers={draftsWithoutPapers} onOpen={(e) => openExam(e.examId)} />
-        </SectionCard>
+    <PulseBand
+      label={k('label')}
+      head={
+        <>
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{k('today')}</b>
+          {[format(data.today, 'weekday'), fact].filter(Boolean).map((part) => (
+            <span key={part}>
+              <span aria-hidden="true">· </span>
+              {part}
+            </span>
+          ))}
+        </>
+      }
+      strip={!data.settling && data.rooms && data.rooms.length > 0 ? <ScaleStrip rooms={data.rooms} target={ATTENDANCE_TARGET} onOpen={(room) => {
+        const taken = room.taken || room.present !== null
+        void navigate({ to: '/classrooms/$sectionId', params: { sectionId: room.id }, search: (taken ? {} : { tab: 'progress', mode: 'attendance' }) as never })
+      }} /> : undefined}
+    >
+      {data.settling ? <BandSkeleton /> : columns.length > 0 ? columns : undefined}
+    </PulseBand>
+  )
+}
+
+function ComingUp({ items }: { items: ComingUpItem[] }) {
+  const { k, n } = useBandText()
+  const { format } = useSchoolDate()
+  return (
+    <OverviewPanel title={k('comingUp.title')} note={k('comingUp.note')} more={{ label: k('comingUp.more'), href: '/calendar', onClick: () => navigateApp('/calendar') }}>
+      {items.length === 0 ? (
+        <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{k('comingUp.none', { n: n(COMING_UP_DAYS) })}</p>
+      ) : (
+        <ol className="relative m-0 grid list-none grid-cols-2 gap-x-4 gap-y-4 p-0 md:grid-cols-4">
+          <span aria-hidden="true" className="absolute left-1.5 right-0 top-1.5 hidden h-px bg-[rgb(var(--border-primary)/0.3)] md:block" />
+          {items.map((item) => (
+            <li key={item.id} className="relative flex min-w-0 flex-col gap-0.5">
+              <i aria-hidden="true" className="mb-1.5 block h-3 w-3 rounded-full bg-[rgb(var(--background-primary))] shadow-[inset_0_0_0_2px_rgb(var(--tint))]" />
+              <span className="text-2xs font-bold uppercase tracking-[0.05em] tabular-nums text-[rgb(var(--tint-ink))]">{format(item.start, 'monthDay')}</span>
+              <b className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-primary))]">{item.title}</b>
+              {item.end && <span className="text-phone-caption1 tabular-nums text-[rgb(var(--text-secondary))]">{k('comingUp.until', { date: format(item.end, 'monthDay') })}</span>}
+            </li>
+          ))}
+        </ol>
       )}
-      {data.canViewAttendance && (
-        <WidgetGrid>
-          <WidgetCard title={t('moduleOverview.attendanceTrend.title')} iconSignature="metric_attendance" subtitle={t('moduleOverview.attendanceTrend.subtitle')} span={6} footer={<AttendanceTrendChartFooter />}>
-            <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.attendanceTrend')}>
-              <AttendanceTrendChart chartData={data.trend.chartData} summary={data.trend.summary} isLoading={data.trend.isLoading} bare />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-          <WidgetCard title={t('moduleOverview.atRisk.title')} iconSignature="atrisk" span={6} metric={t('moduleOverview.atRisk.total', { count: data.alerts.totalCount })} footer={<AtRiskStudentsCardFooter totalAtRisk={data.alerts.totalCount} />}>
-            <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.atRiskStudents')}>
-              <AtRiskStudentsCard students={data.alerts.students} totalAtRisk={data.alerts.totalCount} isLoading={data.alerts.isLoading} bare />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-        </WidgetGrid>
-      )}
+    </OverviewPanel>
+  )
+}
+
+function SetUp({ data }: { data: AcademicsToday }) {
+  const { k } = useBandText()
+  const link = (href: string) => ({ href, onClick: () => navigateApp(href) })
+  const items: OverviewLink[] = [
+    ...(data.can.setUpYear
+      ? [
+          { id: 'year', label: k('setup.year'), count: data.yearName, icon: CalendarDays, tone: 'teal' as const, ...link('/academics/setup/year') },
+          { id: 'periods', label: k('setup.periods'), icon: BellRing, tone: 'blue' as const, ...link('/academics/setup/periods') },
+        ]
+      : []),
+    ...(data.can.setUpSchool
+      ? [
+          { id: 'grades', label: k('setup.grades'), icon: Layers, tone: 'violet' as const, ...link('/academics/setup/grades') },
+          { id: 'rooms', label: k('setup.rooms'), icon: Building2, tone: 'gold' as const, ...link('/academics/setup/rooms') },
+        ]
+      : []),
+  ]
+  if (items.length === 0) return null
+  return <OverviewLinks label={k('setup.label')} items={items} />
+}
+
+export function OverviewToday() {
+  const { k } = useBandText()
+  const isPhone = useIsPhone()
+  const schoolId = useActiveSchoolId() || ''
+  const data = useAcademicsToday(schoolId)
+
+  const body = data.noYear ? (
+    <NoCurrentAcademicYearEmptyState />
+  ) : (
+    <>
+      <Band data={data} />
+      {data.comingUp && <ComingUp items={data.comingUp} />}
+      <SetUp data={data} />
+    </>
+  )
+
+  if (isPhone) {
+    return (
+      <MobilePageFrame title={k('title')} chrome="root">
+        {data.can.courses && (
+          <div className="-mb-2 flex justify-end">
+            <CurriculumLink />
+          </div>
+        )}
+        {body}
+      </MobilePageFrame>
+    )
+  }
+  return (
+    <div data-page="academics-overview" className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
+      <PageHero variant="page" title={k('title')} menu={data.can.courses ? <CurriculumLink /> : undefined} className="pb-0 md:pb-0" />
+      {body}
     </div>
   )
 }

@@ -30,6 +30,8 @@ import type {
   GuardianDirectoryQueryDto,
   GuardianLinkResultDto,
   AttendancePolicy,
+  CalendarBlockListItemDto,
+  CalendarBlockListResponseDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -134,7 +136,6 @@ import type {
   BulkUnfinalizeResult,
   CheckSectionRequest,
   CheckSectionResponse,
-  ChronicAbsencePage,
   CloseSectionBody,
   CloseSectionResponse,
   CourseListFilter,
@@ -2214,6 +2215,21 @@ export async function getCalendarDays(
   return result.items ?? []
 }
 
+/**
+ * The school calendar's named blocks (events, closures, exam weeks) that touch
+ * a range, first page only: the Academics overview lists the next few.
+ * GET /calendar-blocks?schoolId&from&to
+ */
+export async function getCalendarBlocks(
+  schoolId: string,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<CalendarBlockListItemDto[]> {
+  const res = await apiGet<CalendarBlockListResponseDto>('/calendar-blocks', { schoolId, from, to, limit: 50 }, { signal })
+  return res.items ?? []
+}
+
 // ============================================================================
 // ATTENDANCE TREND (Sprint 5)
 // ============================================================================
@@ -2376,17 +2392,6 @@ export async function getSectionsSummary(
   signal?: AbortSignal,
 ): Promise<SectionsSummaryResponseDto> {
   return apiGet<SectionsSummaryResponseDto>('/academics/sections/summary', params, { signal })
-}
-
-/**
- * Students chronically absent between two dates, worst first, paged
- * GET /academics/attendance/chronic?schoolId=&academicYearId=&startDate=&endDate=&limit=&cursor=
- */
-export async function getChronicAbsence(
-  params: { schoolId: string; academicYearId: string; startDate: string; endDate: string; limit?: number; cursor?: string },
-  signal?: AbortSignal,
-): Promise<ChronicAbsencePage> {
-  return apiGet<ChronicAbsencePage>('/academics/attendance/chronic', params, { signal })
 }
 
 // ============================================================================
