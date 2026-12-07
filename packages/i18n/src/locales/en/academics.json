@@ -6907,6 +6907,25 @@
         "all": "All {{value}}",
         "roll": "Roll {{roll}}"
       }
+    },
+    "roll": {
+      "more": {
+        "label": "More marks for {{name}}",
+        "labelWith": "More marks for {{name}}: {{status}}",
+        "title": "{{name}} · Roll {{roll}}",
+        "excused": "Absent with permission; counted apart",
+        "remote": "Joined from home; counts as present",
+        "note": "Add a note",
+        "noteEdit": "Note",
+        "noteHint": "Seen by the class teacher and the office",
+        "noteLabel": "Note for {{name}}",
+        "done": "Done"
+      },
+      "count": {
+        "presentRemote": "{{value}} present ({{remote}} remote)",
+        "excused": "{{value}} excused"
+      },
+      "keys": "P, A, L mark the student · E, R and a note are behind ⋯ · ↑↓ next student · ←→ change mark"
     }
   }
 }

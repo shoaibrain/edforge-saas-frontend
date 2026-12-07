@@ -4,8 +4,8 @@
  *
  * - Everyone starts present on a day with nothing saved; Present is the quiet
  *   chip, so only the exceptions stand out.
- * - One tap per exception on a P / A / L control; the rarer statuses, the
- *   reason and a note live in the student's sheet (tap the name).
+ * - One tap per exception on a P / A / L control; Excused, Remote and a note
+ *   live behind the row's ⋯ (a sheet; tapping the name opens it too).
  * - Absence reasons are asked once, at Save, in one sheet.
  * - One bulk save. The bar says what is true: not saved yet, saving, saved at
  *   9:42, or kept on this phone until the internet is back.
@@ -42,6 +42,8 @@ import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } f
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
+import { RollMoreButton } from './RollMore'
+import { rollSummary } from './roll-more'
 import type { RollCall, RollCallStudent } from './useRollCall'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -106,14 +108,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const shown = useMemo(() => filterRoll(sorted, entries, { search: query }), [sorted, entries, query])
 
   const n = (value: number) => formatNumber(value)
-  const summary = [
-    t('attendance.phone.count.present', { count: counts.present, value: n(counts.present) }),
-    t('attendance.phone.count.absent', { count: counts.absent, value: n(counts.absent) }),
-    t('attendance.phone.count.late', { count: counts.tardy, value: n(counts.tardy) }),
-    ...(counts.excused + counts.other > 0 ? [t('attendance.phone.count.other', { count: counts.excused + counts.other, value: n(counts.excused + counts.other) })] : []),
-    ...(counts.unmarked > 0 ? [t('attendance.phone.count.unmarked', { count: counts.unmarked, value: n(counts.unmarked) })] : []),
-    ...(counts.elsewhere > 0 ? [t('attendance.phone.count.elsewhere', { count: counts.elsewhere, value: n(counts.elsewhere) })] : []),
-  ].join(' · ')
+  const summary = rollSummary(counts, t, n)
 
   const saving = offline.saveStatus === 'saving'
   const keptOnPhone = samePending(roll) && (!offline.isOnline || offline.saveStatus === 'offline')
@@ -319,7 +314,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                       <button
                         type="button"
                         onClick={() => setStudentId(s.studentId)}
-                        className={cn('border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-36 after:content-[""]', focusRingInset)}
+                        className={cn('border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-48 after:content-[""]', focusRingInset)}
                       >
                         {s.name}
                       </button>
@@ -332,14 +327,16 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                           {t('attendance.phone.marked')}
                         </span>
                       ) : (
-                      <StatusChoice
-                        className="relative"
-                        value={value}
-                        onChange={(c) => roll.choose(s.studentId, c)}
-                        options={options(s)}
-                        disabled={readOnly}
-                        aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
-                      />
+                        <span className="relative flex items-center gap-1">
+                          <StatusChoice
+                            value={value}
+                            onChange={(c) => roll.choose(s.studentId, c)}
+                            options={options(s)}
+                            disabled={readOnly}
+                            aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
+                          />
+                          <RollMoreButton name={s.name} status={e.status} expanded={studentId === s.studentId} onPress={() => setStudentId(s.studentId)} t={t} />
+                        </span>
                       )
                     }
                   />

@@ -1,7 +1,7 @@
 /**
  * Take attendance — a Progress page step (?mode=attendance&date=). One row
- * per student with Present, Absent, Late, Excused and Remote as a real radio
- * group. Today takes the roll; a past day corrects it; a day the school
+ * per student with Present, Absent and Late as a real radio group; Excused,
+ * Remote and a note sit behind the row's ⋯ (P-5, R4-1). Today takes the roll; a past day corrects it; a day the school
  * calendar marks as not a school day reads only. Rows another classroom has
  * already marked as attending (daily presence) take only Late or Excused.
  * Unmarking a saved row clears its mark on the server, after a confirm. A
@@ -14,6 +14,8 @@ import { addIsoDays } from '@edforge/date-utils'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, LayoutGrid, List, Lock, Search, WifiOff } from 'lucide-react'
 import { Button, ConfirmSheet, DateInput, FilterTabs, Input, SegmentedControl, Select, cn, useIsPhone } from '@edforge/ui'
+import { useAcademicsI18n } from '../../../../lib/i18n'
+import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
@@ -23,10 +25,13 @@ import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollChip, type Ro
 import { useRollCall, type RollCall, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
 import { ClearSheet } from './attendance/ClearSheet'
+import { RollMoreMenu } from './attendance/RollMore'
+import { rollSummary } from './attendance/roll-more'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-const ENTRY: RollStatus[] = ['present', 'absent', 'late', 'excused', 'remote']
+/** On the row; Excused and Remote are behind ⋯ but keep their keys (E, R). */
+const ENTRY: RollStatus[] = [...ROLL_VISIBLE]
 const KEY: Record<string, RollStatus> = { p: 'present', a: 'absent', l: 'late', t: 'late', e: 'excused', r: 'remote' }
 const ON: Record<RollStatus, string> = {
   present: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
@@ -66,6 +71,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   const [sort, setSort] = useState<RollSort>('name')
   const [layout, setLayout] = useState<'list' | 'class'>('list')
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
+  const { formatNumber } = useAcademicsI18n()
   const listRef = useRef<HTMLDivElement>(null)
 
   const shown = useMemo(() => sortRoll(filterRoll(students, entries, { search: query, chip }), entries, sort), [students, entries, query, chip, sort])
@@ -239,7 +245,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
               </button>
             ))}
           </div>
-          <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.roll.keys')}</span>
+          <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('p5.roll.keys')}</span>
         </div>
       )}
 
@@ -275,7 +281,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-3 shadow-lg">
         <span className="text-sm tabular-nums text-[rgb(var(--text-primary))]">
-          {t('classrooms.progress.roll.counts', { present: counts.present, absent: counts.absent, tardy: counts.tardy, excused: counts.excused, unmarked: counts.unmarked })}
+          {rollSummary(counts, t, formatNumber)}
         </span>
         <span className="flex-1" />
         <SaveState status={offline.saveStatus} online={offline.isOnline} dirty={dirty} t={t} />
@@ -350,10 +356,8 @@ function RollRow({
   onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void
   t: Translate
 }) {
-  const [noteOpen, setNoteOpen] = useState(!!entry.note)
   const showReason = entry.status === 'absent' || entry.status === 'excused'
   const missingReason = needsReason(entry)
-  const statuses = entry.status && !ENTRY.includes(entry.status) ? [...ENTRY, entry.status] : ENTRY
   return (
     <div
       data-roll-row
@@ -378,7 +382,7 @@ function RollRow({
         {missingReason && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
       </span>
       <div role="radiogroup" aria-label={t('classrooms.progress.roll.rowLabel', { name: student.name })} className="flex gap-1">
-        {statuses.map((s) => {
+        {ENTRY.map((s) => {
           const on = entry.status === s
           const blocked = readOnly || (locked && !LOCK_ALLOWED.includes(s))
           return (
@@ -401,37 +405,18 @@ function RollRow({
           )
         })}
       </div>
-      {(showReason || noteOpen || !readOnly) && (
+      <RollMoreMenu name={student.name} roll={student.roll} entry={entry} locked={locked} readOnly={readOnly} onChoose={onChoose} onNote={onNote} t={t} />
+      {showReason && (
         <div data-roll-detail className={cn('flex flex-wrap items-center gap-2', layout === 'class' && 'basis-full')}>
-          {showReason && (
-            <Select
-              value={entry.reason || null}
-              onChange={(v) => onReason(v ?? '')}
-              options={EXCUSE_TYPES.map((o) => ({ value: o.value, label: t(`classrooms.progress.roll.reason.${o.value}`) }))}
-              placeholder={t('classrooms.progress.roll.chooseReason')}
-              aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
-              disabled={readOnly}
-              className="w-48"
-            />
-          )}
-          {noteOpen ? (
-            <Input
-              value={entry.note}
-              onChange={(e) => onNote(e.target.value)}
-              placeholder={t('classrooms.progress.roll.notePlaceholder')}
-              aria-label={t('classrooms.progress.roll.noteFor', { name: student.name })}
-              disabled={readOnly}
-              size="sm"
-              className="w-56"
-              maxLength={500}
-            />
-          ) : (
-            !readOnly && (
-              <button type="button" onClick={() => setNoteOpen(true)} className="text-xs font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline">
-                {t('classrooms.progress.roll.addNote')}
-              </button>
-            )
-          )}
+          <Select
+            value={entry.reason || null}
+            onChange={(v) => onReason(v ?? '')}
+            options={EXCUSE_TYPES.map((o) => ({ value: o.value, label: t(`classrooms.progress.roll.reason.${o.value}`) }))}
+            placeholder={t('classrooms.progress.roll.chooseReason')}
+            aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
+            disabled={readOnly}
+            className="w-48"
+          />
         </div>
       )}
     </div>
