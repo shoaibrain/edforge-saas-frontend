@@ -13,6 +13,7 @@ import {
   useFamiliesMembers,
   useFeeStructures,
   useInvoice,
+  usePayerPayments,
   usePaymentsSummary,
   useRecordManualPayment,
   useSchoolFamilies,
@@ -49,8 +50,9 @@ export interface PayResult {
 
 /**
  * `phone` keeps the counter inside the phone budget (spec §5.2, P6): no
- * school-wide family drain and no day summary. On both, "already paid
- * today" reads the payer's account, never the school's payments (S3-11).
+ * school-wide family drain, no day summary and no payment history. On both,
+ * "already paid today" reads the payer's account; the desktop shows the
+ * payer's last 10 payments from one filtered read, never the school's list.
  */
 export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
   const carried = useCarriedName()
@@ -161,6 +163,10 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   // brings what they owe, carries the day of its last payment; no payment list is read.
   const payerAccount = payables[people.findIndex((p) => p.studentId === firstStudent)]?.data?.account ?? undefined
   const paidTodayOnAccount = !!payerAccount?.lastPaymentDate && schoolDayOf(payerAccount.lastPaymentDate, timeZone) === today
+  // The desktop counter's last 10 payments of the payer (Q9): the family's when there is one, else the
+  // child's, in one read once the family lookup has answered. The phone keeps its budget and reads none.
+  const historyBy = !payer || (payer.kind === 'student' && family.isLoading) ? null : familyId ? { familyId } : firstStudent ? { studentId: firstStudent } : null
+  const history = usePayerPayments(schoolId, historyBy, { enabled: !phone })
 
   const record = useRecordManualPayment(schoolId)
   const keys = useRef(new Map<string, string>())
@@ -294,6 +300,13 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     },
     paidTodayOnAccount,
     payerAccount,
+    history: {
+      payments: history.data,
+      loading: !phone && !!historyBy && history.isLoading,
+      failed: history.isError,
+      retry: () => void history.refetch(),
+      family: !!historyBy && 'familyId' in historyBy,
+    },
     blocked,
     busy,
     submit,

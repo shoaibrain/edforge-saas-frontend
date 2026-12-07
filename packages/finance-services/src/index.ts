@@ -234,6 +234,7 @@ export {
   useAdjustInvoiceCharge,
   useInvoicePayments,
   usePaymentsOfStudents,
+  usePayerPayments,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,

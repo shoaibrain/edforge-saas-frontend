@@ -330,6 +330,30 @@ export function usePaymentsOfStudents(schoolId: string, terms: readonly string[]
 }
 
 /**
+ * A payer's last payments, newest first, in one read: a family's
+ * (`familyId=`) or one student's (`studentId=`), `limit` at most (10 by
+ * default). The counter shows them; it never reads the school's list.
+ */
+export function usePayerPayments(
+  schoolId: string,
+  payer: { familyId: string } | { studentId: string } | null,
+  options: { enabled?: boolean; limit?: number } = {},
+) {
+  const limit = options.limit ?? 10
+  const by = payer && 'familyId' in payer ? { familyId: payer.familyId } : payer ? { studentId: payer.studentId } : null
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'payer', schoolId, by, limit] as const,
+    queryFn: async () => {
+      const page = await getSchoolPayments(schoolId, { ...by!, limit })
+      const at = (p: Payment) => p.paidAt ?? p.createdAt ?? ''
+      return [...page.items].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0)).slice(0, limit)
+    },
+    enabled: (options.enabled ?? true) && !!schoolId && !!by,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
  * Reads an invoice and its payments fresh from the server (bypassing the
  * cache) and stores the results in the cache. Used after a payment request
  * whose outcome is unknown, to see whether it was recorded.

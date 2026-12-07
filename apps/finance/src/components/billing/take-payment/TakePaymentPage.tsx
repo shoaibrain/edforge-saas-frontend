@@ -10,6 +10,7 @@ import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-servi
 import { useCurrency } from '@edforge/types/use-currency'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
 import { calendarKind, counterLate, counterOwed } from '../../../lib/finance'
 import { lateText } from '../../shared/late-tone'
@@ -18,6 +19,7 @@ import { WhoField } from '../bill/WhoField'
 import { MoneyPanel } from './MoneyPanel'
 import { OwedList } from './OwedList'
 import { PaidPanel } from './PaidPanel'
+import { RecentPayments } from './RecentPayments'
 import { Payer } from './Payer'
 import { useTakePayment, type PaySearch } from './useTakePayment'
 
@@ -33,6 +35,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const families = useSchoolFamilies(schoolId)
   const download = useDownloadReceiptPdf()
   const p = useTakePayment(schoolId, search)
+  const timeZone = useSchoolTimeZone()
   const today = p.todayTotals
   // A counter discount is a concession: the same people who may adjust a charge.
   const discountApprover = useIsConcessionApprover(schoolId)
@@ -128,6 +131,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                   {...(discountApprover && !p.discountsDisabled ? { discounts: p.discounts, onDiscount: p.setDiscount } : {})}
                 />
               )}
+              <RecentPayments read={p.history} money={money} calendar={calendar} lang={lang} timeZone={timeZone} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id } })} />
             </div>
             <div className="xl:sticky xl:top-4">
               <MoneyPanel

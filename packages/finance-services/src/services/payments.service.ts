@@ -32,6 +32,10 @@ export type SchoolPaymentListParams = FinanceListQueryParams & {
   gateway?: string
   gradeLevel?: string
   search?: string
+  /** One student's payments, by key. */
+  studentId?: string
+  /** Every member's payments of this family. Not with `studentId` or `search`. */
+  familyId?: string
 }
 
 // ============================================================================
