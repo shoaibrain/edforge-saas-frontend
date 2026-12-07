@@ -34,4 +34,27 @@ test.describe('Academics classrooms', () => {
     await expect(page).toHaveURL(/tab=gradebook/)
     await expect(page.getByRole('tabpanel')).toBeVisible()
   })
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 820, height: 1180 },
+  ]) {
+    test(`the table's first row is above the fold, and the list never scrolls sideways, at ${viewport.width}×${viewport.height} (S8-06)`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/academics/classrooms')
+      const first = page.locator('tr[data-classroom-row]').first()
+      await expect(first).toBeVisible()
+      const box = await first.boundingBox()
+      expect(box).not.toBeNull()
+      test.info().annotations.push({ type: 'fold', description: `first row bottom ${Math.round(box!.y + box!.height)} of ${viewport.height}` })
+      console.log(`fold /academics/classrooms ${viewport.width}x${viewport.height}: first row bottom ${Math.round(box!.y + box!.height)}`)
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+      // The old grid had a min-width that scrolled sideways at 820 px.
+      const overflow = await page.getByRole('table', { name: 'Classrooms' }).evaluate((table) => {
+        const box = table.parentElement as HTMLElement
+        return { table: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      })
+      expect(overflow).toEqual({ table: 0, page: 0 })
+    })
+  }
 })

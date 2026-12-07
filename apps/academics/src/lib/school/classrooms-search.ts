@@ -7,7 +7,8 @@ import { z } from 'zod'
  */
 export interface ClassroomsModuleSearch {
   tab?: 'gradebook' | 'policies' | 'attendance'
-  view?: 'list'
+  /** The table is the default (`list` is its older name); `cards` shows a card per classroom. */
+  view?: 'list' | 'cards'
   group?: 'grade' | 'course' | 'none'
   grade?: string
   focus?: 'full' | 'low'
@@ -23,9 +24,16 @@ export interface ClassroomsModuleSearch {
   tgroup?: 'grade' | 'teacher'
   month?: string
   rview?: 'students'
-  /** The phone list's search and filters (`encodeFilters`). */
+  /** The phone list's search and filters (`encodeFilters`); the desktop list's search too. */
   q?: string
   filters?: string
+  /** The desktop list (S8-06): teacher, status (`active` is the default), today's preset, sort, page and size. */
+  teacher?: string
+  state?: 'closed' | 'all'
+  today?: 'not_marked' | 'marked'
+  sort?: string
+  page?: number
+  size?: 50 | 100
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -33,7 +41,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 export function parseClassroomsSearch(search: Record<string, unknown>): ClassroomsModuleSearch {
   return {
     tab: opt(z.enum(['gradebook', 'policies', 'attendance']), search.tab),
-    view: opt(z.enum(['list']), search.view),
+    view: opt(z.enum(['list', 'cards']), search.view),
     group: opt(z.enum(['grade', 'course', 'none']), search.group),
     // The router reads ?grade=6 as the number 6; a grade code is still a string.
     grade: opt(z.union([z.string(), z.number().int()]).transform(String).pipe(z.string().min(1).max(20)), search.grade),
@@ -52,5 +60,11 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     rview: opt(z.enum(['students']), search.rview),
     q: opt(z.coerce.string().trim().min(1).max(100), search.q),
     filters: opt(z.string().min(1).max(500), search.filters),
+    teacher: opt(z.string().min(1).max(64), search.teacher),
+    state: opt(z.enum(['closed', 'all']), search.state),
+    today: opt(z.enum(['not_marked', 'marked']), search.today),
+    sort: opt(z.string().regex(/^-?(grade|attention|fullest|emptiest|teacher)$/), search.sort),
+    page: opt(z.coerce.number().int().min(2), search.page),
+    size: opt(z.coerce.number().pipe(z.union([z.literal(50), z.literal(100)])), search.size),
   }
 }

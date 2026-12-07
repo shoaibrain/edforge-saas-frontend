@@ -137,6 +137,10 @@ describe('Classes on an upright phone', () => {
     // One teacher takes every classroom of 8 A: they are its class teacher.
     expect(within(notMarked).getByRole('link', { name: /8 A/ })).toHaveTextContent('Class teacher Teacher Me')
     const marked = screen.getByRole('region', { name: 'Marked today · 1 classroom' })
+    // The rows counted above them (S8-06, P-4 board): "N classrooms · 1 marked today · M not yet".
+    const notYet = within(notMarked).getAllByRole('link').length
+    const total = notYet + 1 + within(screen.getByRole('region', { name: 'Not meeting today' })).getAllByRole('link').length
+    expect(screen.getByTestId('classes-day-summary')).toHaveTextContent(`${total} classrooms · 1 marked today · ${notYet} not yet`)
     // Science 7A and Maths 7A are one row; its students are not summed, and it opens the classroom holding the marks.
     const seven = within(marked).getByRole('link', { name: /7 A/ })
     expect(seven).toHaveTextContent('35 students')

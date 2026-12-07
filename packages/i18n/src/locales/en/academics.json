@@ -2944,7 +2944,9 @@
       "ofMarked": "{{recorded}} of {{total}}",
       "notTakenShort": "Not marked",
       "gradeFilter": "Grade",
-      "allGrades": "All grades"
+      "allGrades": "All grades",
+      "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
+      "daySummary_other": "{{total}} classrooms · {{marked}} marked today · {{notYet}} not yet"
     },
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
@@ -4522,7 +4524,10 @@
         "today": "Today",
         "classroom": "Classroom",
         "grade": "Grade",
-        "open": "Open"
+        "open": "Open",
+        "teacher": "Class teacher",
+        "students": "Students",
+        "marks": "Marks"
       },
       "take": "Take attendance",
       "takeFor": "Take attendance for {{name}}",
@@ -4584,14 +4589,13 @@
       "hero": {
         "attendance": "Attendance · today",
         "ofExpected": "{{taken}} of {{expected}}",
-        "attendanceUnit": "classrooms taken",
         "notTaken": "{{count}} not marked",
         "notTaken_other": "{{count}} not marked",
         "inProgress": "{{count}} in progress",
         "inProgress_other": "{{count}} in progress",
         "off": "{{count}} doesn't meet today",
         "off_other": "{{count}} don't meet today",
-        "openAttendance": "Open Attendance →",
+        "openAttendance": "Attendance",
         "attendanceBar": "{{taken}} taken, {{part}} in progress, {{none}} not marked",
         "noSchool": "No school today",
         "noSchoolCaption": "A weekend or holiday on the school calendar.",
@@ -4604,17 +4608,20 @@
         "dueIn": "Grades due {{date}} · {{count}} day left",
         "dueIn_other": "Grades due {{date}} · {{count}} days left",
         "duePassed": "Grades were due {{date}}",
-        "openGradebook": "Open Gradebook →",
+        "openGradebook": "Gradebook",
         "marksBar": "{{marking}} with marks, {{none}} not started",
         "seats": "Seats",
         "seatsUnit": "of {{count}} seat filled",
         "seatsUnit_other": "of {{count}} seats filled",
         "noLimits": "No seat limits set",
-        "pickFlag": "Pick one to show those classrooms below",
         "noFlags": "No classroom is full or under 40%",
         "seatFlags": "Show classrooms by seats",
         "full": "full",
-        "low": "under 40%"
+        "low": "under 40%",
+        "takenOf": "of {{expected}} classrooms taken · {{marked}} of {{enrolled}} marked",
+        "stillToMark_one": "{{value}} still to mark",
+        "stillToMark_other": "{{value}} still to mark",
+        "marksOf": "of {{total}} classrooms have marks"
       },
       "searchPlaceholder": "Search classroom, course or teacher",
       "searchLabel": "Search classrooms",
@@ -4628,7 +4635,6 @@
         "closed": "Closed",
         "all": "All"
       },
-      "sortLabel": "Sort classrooms",
       "sort": {
         "grade": "Grade, then name",
         "attention": "Needs a look first",
@@ -4636,31 +4642,18 @@
         "emptiest": "Emptiest first",
         "teacher": "Teacher"
       },
-      "groupLabel": "Group classrooms",
-      "group": {
-        "teacher": "Group by teacher",
-        "grade": "Group by grade",
-        "course": "Group by course",
-        "none": "No groups"
-      },
       "export": "Export",
       "viewLabel": "View",
-      "classView": "Class",
+      "classView": "By classroom",
       "listView": "List",
-      "gradeFilter": "Grade",
       "allGrades": "All",
       "showingSome": "Showing {{shown}} of {{total}} classrooms",
       "showingAll": "Showing {{count}} classroom",
       "showingAll_other": "Showing all {{count}} classrooms",
       "showAll": "Show all",
-      "selectedCount": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
       "rosterPdfs": "Roster PDFs",
-      "exportThese": "Export these",
       "messageTeachers": "Message their teachers",
-      "clear": "Clear",
       "emptyTitle": "No classrooms in {{year}} yet",
-      "emptyBody": "Create a classroom for a course, pick its teacher and seats, then add students.",
       "newClassroom": "New classroom",
       "noMatch": "No classroom matches these filters.",
       "notes": {
@@ -4678,7 +4671,24 @@
         "list": "Classrooms to review",
         "classroom": "{{name}} · {{count}}",
         "more": "and {{count}} more"
-      }
+      },
+      "anyTeacher": "Any",
+      "sortPill": "Sort",
+      "clearSearch": "Clear search",
+      "todayFilter": "Today",
+      "preset": {
+        "not_marked": "Not marked",
+        "marked": "Marked today"
+      },
+      "cause": {
+        "not_marked": "not marked today",
+        "marked": "marked today"
+      },
+      "selectionLabel": "Selected classrooms",
+      "pagerRange": "{{from}}–{{to}} of {{total}} classrooms",
+      "pagerNav": "Classroom list pages",
+      "headLine_one": "{{value}} classroom · {{date}}",
+      "headLine_other": "{{value}} classrooms · {{date}}"
     },
     "gradebook": {
       "exam": {

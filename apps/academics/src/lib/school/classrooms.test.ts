@@ -7,8 +7,10 @@ import {
   groupClassrooms,
   marksText,
   marksTotals,
+  matchesTodayPreset,
   seatsSummary,
   sortClassrooms,
+  studentsMarkedToday,
   todaySummary,
   type ClassroomRow,
 } from './classrooms'
@@ -181,5 +183,26 @@ describe('classroomsToCsv', () => {
       '"Grade 5, Section B",Math,MATH100,Grade 5,Ramesh Adhikari,15,30,Active,Taken,80%',
       '',
     ])
+  })
+})
+
+describe('today presets (S8-06)', () => {
+  const day = [
+    row({ id: 'a', today: { state: 'taken', recorded: 30, total: 30 } }),
+    row({ id: 'b', today: { state: 'in_progress', recorded: 12, total: 28 } }),
+    row({ id: 'c', today: { state: 'not_taken', recorded: 0, total: 25 } }),
+    row({ id: 'd', today: { state: 'off', recorded: 0, total: 20 } }),
+    row({ id: 'e', isActive: false, today: { state: 'not_taken', recorded: 0, total: 10 } }),
+    row({ id: 'f', today: { state: 'not_taken', recorded: 0, total: 0 } }),
+  ]
+
+  it('counts a part-marked classroom as not marked, and leaves out closed, empty and off classrooms', () => {
+    expect(day.filter((r) => matchesTodayPreset(r, 'marked')).map((r) => r.id)).toEqual(['a'])
+    expect(day.filter((r) => matchesTodayPreset(r, 'not_marked')).map((r) => r.id)).toEqual(['b', 'c'])
+    expect(day.filter((r) => matchesTodayPreset(r, null))).toHaveLength(6)
+  })
+
+  it('counts the students marked of those due today, each classroom capped at its roster', () => {
+    expect(studentsMarkedToday([...day, row({ id: 'g', today: { state: 'taken', recorded: 9, total: 8 } })])).toEqual({ marked: 50, enrolled: 91 })
   })
 })

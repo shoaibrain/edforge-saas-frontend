@@ -206,6 +206,27 @@ export function todaySummary(rows: readonly ClassroomRow[]): TodaySummary {
   return { expected: live.length - off, taken: count('taken'), inProgress: count('in_progress'), notTaken: count('not_taken'), off }
 }
 
+/** Today's preset on the list (P-4 board): "Not marked" and "Marked today" count only open classrooms due today. */
+export type TodayPreset = 'not_marked' | 'marked'
+
+export function matchesTodayPreset(row: ClassroomRow, preset: TodayPreset | null | undefined): boolean {
+  if (!preset) return true
+  if (!row.isActive || row.today.total <= 0) return false
+  return preset === 'marked' ? row.today.state === 'taken' : row.today.state === 'not_taken' || row.today.state === 'in_progress'
+}
+
+/** Students marked today and students on the rosters of the classrooms due today, each capped at its roster. */
+export function studentsMarkedToday(rows: readonly ClassroomRow[]): { marked: number; enrolled: number } {
+  let marked = 0
+  let enrolled = 0
+  for (const r of rows) {
+    if (!r.isActive || r.today.total <= 0 || r.today.state === 'off') continue
+    enrolled += r.today.total
+    marked += Math.min(r.today.recorded, r.today.total)
+  }
+  return { marked, enrolled }
+}
+
 export interface MarksTotals {
   classrooms: number
   withMarks: number

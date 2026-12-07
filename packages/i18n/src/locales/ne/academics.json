@@ -2944,7 +2944,9 @@
       "ofMarked": "{{total}} मध्ये {{recorded}}",
       "notTakenShort": "हाजिरी बाँकी",
       "gradeFilter": "कक्षा",
-      "allGrades": "सबै कक्षा"
+      "allGrades": "सबै कक्षा",
+      "daySummary_one": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी",
+      "daySummary_other": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी"
     },
     "roster": {
       "notEnrolledForYear": "पहिले यो विद्यार्थीलाई यस वर्षका लागि विद्यालयमा भर्ना गर्नुहोस्।",
@@ -4522,7 +4524,10 @@
         "today": "आज",
         "classroom": "कक्षाकोठा",
         "grade": "कक्षा",
-        "open": "खोल्नुहोस्"
+        "open": "खोल्नुहोस्",
+        "teacher": "कक्षा शिक्षक",
+        "students": "विद्यार्थी",
+        "marks": "अंक"
       },
       "take": "हाजिरी लिनुहोस्",
       "takeFor": "{{name}} को हाजिरी लिनुहोस्",
@@ -4584,14 +4589,13 @@
       "hero": {
         "attendance": "हाजिरी · आज",
         "ofExpected": "{{expected}} मध्ये {{taken}}",
-        "attendanceUnit": "कक्षाकोठा लिइयो",
         "notTaken": "{{count}} को हाजिरी बाँकी",
         "notTaken_other": "{{count}} को हाजिरी बाँकी",
         "inProgress": "{{count}} चलिरहेको",
         "inProgress_other": "{{count}} चलिरहेका",
         "off": "{{count}} को आज कक्षा छैन",
         "off_other": "{{count}} को आज कक्षा छैन",
-        "openAttendance": "हाजिरी खोल्नुहोस् →",
+        "openAttendance": "हाजिरी",
         "attendanceBar": "{{taken}} लिइयो, {{part}} चलिरहेको, {{none}} बाँकी",
         "noSchool": "आज विद्यालय छैन",
         "noSchoolCaption": "विद्यालय पात्रोमा बिदा वा सप्ताहान्त।",
@@ -4604,17 +4608,20 @@
         "dueIn": "ग्रेड {{date}} सम्म · {{count}} दिन बाँकी",
         "dueIn_other": "ग्रेड {{date}} सम्म · {{count}} दिन बाँकी",
         "duePassed": "ग्रेडको अन्तिम मिति {{date}} थियो",
-        "openGradebook": "ग्रेडबुक खोल्नुहोस् →",
+        "openGradebook": "ग्रेडबुक",
         "marksBar": "{{marking}} मा अंक, {{none}} सुरु भएको छैन",
         "seats": "सिट",
         "seatsUnit": "{{count}} सिटमध्ये भरिएको",
         "seatsUnit_other": "{{count}} सिटमध्ये भरिएको",
         "noLimits": "सिट सीमा तोकिएको छैन",
-        "pickFlag": "तलका कक्षाकोठा देखाउन एउटा छान्नुहोस्",
         "noFlags": "कुनै कक्षाकोठा भरिएको वा ४०% भन्दा कम छैन",
         "seatFlags": "सिट अनुसार कक्षाकोठा देखाउनुहोस्",
         "full": "भरिएको",
-        "low": "४०% भन्दा कम"
+        "low": "४०% भन्दा कम",
+        "takenOf": "{{expected}} कक्षाकोठामध्ये लिइयो · {{enrolled}} मध्ये {{marked}} को हाजिरी",
+        "stillToMark_one": "{{value}} मा हाजिरी बाँकी",
+        "stillToMark_other": "{{value}} मा हाजिरी बाँकी",
+        "marksOf": "{{total}} कक्षाकोठामध्ये अंक छन्"
       },
       "searchPlaceholder": "कक्षाकोठा, पाठ्यक्रम वा शिक्षक खोज्नुहोस्",
       "searchLabel": "कक्षाकोठा खोज्नुहोस्",
@@ -4628,7 +4635,6 @@
         "closed": "बन्द",
         "all": "सबै"
       },
-      "sortLabel": "कक्षाकोठा क्रमबद्ध गर्नुहोस्",
       "sort": {
         "grade": "कक्षा, त्यसपछि नाम",
         "attention": "पहिले हेर्नुपर्ने",
@@ -4636,31 +4642,18 @@
         "emptiest": "कम भरिएको पहिले",
         "teacher": "शिक्षक"
       },
-      "groupLabel": "कक्षाकोठा समूहबद्ध गर्नुहोस्",
-      "group": {
-        "teacher": "शिक्षक अनुसार",
-        "grade": "कक्षा अनुसार",
-        "course": "पाठ्यक्रम अनुसार",
-        "none": "समूह बिना"
-      },
       "export": "निर्यात",
       "viewLabel": "दृश्य",
-      "classView": "कार्ड",
+      "classView": "कक्षाकोठा अनुसार",
       "listView": "सूची",
-      "gradeFilter": "कक्षा",
       "allGrades": "सबै",
       "showingSome": "{{total}} मध्ये {{shown}} कक्षाकोठा देखाइँदै",
       "showingAll": "{{count}} कक्षाकोठा देखाइँदै",
       "showingAll_other": "सबै {{count}} कक्षाकोठा देखाइँदै",
       "showAll": "सबै देखाउनुहोस्",
-      "selectedCount": "{{count}} छानियो",
-      "selectedCount_other": "{{count}} छानिए",
       "rosterPdfs": "नामावली PDF",
-      "exportThese": "यिनलाई निर्यात गर्नुहोस्",
       "messageTeachers": "यिनका शिक्षकलाई सन्देश पठाउनुहोस्",
-      "clear": "हटाउनुहोस्",
       "emptyTitle": "{{year}} मा अहिलेसम्म कक्षाकोठा छैन",
-      "emptyBody": "पाठ्यक्रमका लागि कक्षाकोठा बनाउनुहोस्, शिक्षक र सिट तोक्नुहोस्, त्यसपछि विद्यार्थी थप्नुहोस्।",
       "newClassroom": "नयाँ कक्षाकोठा",
       "noMatch": "यी फिल्टरसँग मिल्ने कक्षाकोठा छैन।",
       "notes": {
@@ -4678,7 +4671,24 @@
         "list": "हेर्नुपर्ने कक्षाकोठा",
         "classroom": "{{name}} · {{count}}",
         "more": "र थप {{count}}"
-      }
+      },
+      "anyTeacher": "जुनसुकै",
+      "sortPill": "क्रम",
+      "clearSearch": "खोज हटाउनुहोस्",
+      "todayFilter": "आज",
+      "preset": {
+        "not_marked": "हाजिरी बाँकी",
+        "marked": "आज हाजिरी लिइयो"
+      },
+      "cause": {
+        "not_marked": "आज हाजिरी बाँकी",
+        "marked": "आज हाजिरी लिइएका"
+      },
+      "selectionLabel": "छानिएका कक्षाकोठा",
+      "pagerRange": "{{total}} कक्षाकोठामध्ये {{from}}–{{to}}",
+      "pagerNav": "कक्षाकोठा सूचीका पानाहरू",
+      "headLine_one": "{{value}} कक्षाकोठा · {{date}}",
+      "headLine_other": "{{value}} कक्षाकोठा · {{date}}"
     },
     "gradebook": {
       "exam": {

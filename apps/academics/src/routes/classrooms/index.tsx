@@ -1,7 +1,7 @@
 /**
  * Classrooms module (/classrooms): the school-wide classroom tabs.
  *
- * - Classrooms: every classroom of a year as cards or a grouped list, under
+ * - Classrooms: every classroom of a year as a table (or cards), under
  *   one hero band (components/school/classrooms).
  * - Gradebook: every classroom's marks for a term, and insights
  *   (components/school/gradebook).
@@ -19,6 +19,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
 import { Button, PageHero, Tabs, useIsPhone } from '@edforge/ui'
+import { schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
@@ -70,7 +72,9 @@ function ClassroomsPage() {
   const navigate = useNavigate()
   const schedPerms = useResourcePermissions('scheduling')
   const schoolId = useActiveSchoolId() || ''
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
+  const { format } = useSchoolDate()
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
   // Counted from the list the tab shows: the server's total is a page count for a teacher's own classrooms.
@@ -112,6 +116,12 @@ function ClassroomsPage() {
         <PageHero
           variant="page"
           title={t('classrooms.pageTitle')}
+          // "10 classrooms · Sunday 21 Mangsir" (P-4 board): the count the tab shows, then the school's today.
+          description={
+            activeTab === 'classrooms' && sectionCount !== undefined
+              ? t('school.classrooms.headLine', { count: sectionCount, value: formatNumber(sectionCount), date: format(today, 'weekday') })
+              : undefined
+          }
           menu={
             schedPerms.create && (
               <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>

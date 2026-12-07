@@ -138,12 +138,14 @@ describe('ClassroomsTab notes', () => {
 })
 
 describe('ClassroomsTab hero', () => {
-  it('counts attendance today, marks this term and seats from open classrooms', () => {
+  it('reads attendance today as the school sentence, then marks this term and seats', () => {
     render(<ClassroomsTab />)
     const hero = screen.getByRole('region', { name: "Where the school's classrooms stand" })
-    expect(within(hero).getByText('2 of 4')).toBeInTheDocument()
-    expect(within(hero).getByText('1 not marked · 1 in progress')).toBeInTheDocument()
-    expect(within(hero).getByText('3 of 4')).toBeInTheDocument()
+    // 2 of 4 classrooms taken; 17 + 12 + 0 + 2 of 64 students marked (S8-06, P-4 board).
+    expect(within(hero).getByText('of 4 classrooms taken · 31 of 64 marked')).toBeInTheDocument()
+    expect(within(hero).getByText('2 still to mark')).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: 'Attendance →' })).toBeInTheDocument()
+    expect(within(hero).getByText('of 4 classrooms have marks')).toBeInTheDocument()
     expect(within(hero).getByText('53%')).toBeInTheDocument()
     expect(within(hero).getByText('of 120 seats filled')).toBeInTheDocument()
   })
@@ -160,16 +162,57 @@ describe('ClassroomsTab hero', () => {
     await userEvent.click(screen.getByRole('button', { name: '1full' }))
     expect(search.focus).toBe('full')
     view.rerender(<ClassroomsTab />)
-    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Grade 5 Section B'])
+    expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B'])
     expect(screen.getByRole('button', { name: '1full' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
-describe('ClassroomsTab class view', () => {
-  it('shows a grade chip per grade, with a two-grade classroom under both', () => {
+describe('ClassroomsTab toolbar and presets', () => {
+  it('offers All, Not marked and Marked today, counting a part-marked classroom as not marked', async () => {
+    const view = render(<ClassroomsTab />)
+    const presets = within(screen.getByRole('group', { name: 'Today' })).getAllByRole('button').map((b) => b.textContent)
+    expect(presets).toEqual(['All4', 'Not marked2', 'Marked today2'])
+    await userEvent.click(screen.getByRole('button', { name: 'Not marked2' }))
+    expect(search.today).toBe('not_marked')
+    view.rerender(<ClassroomsTab />)
+    expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B', 'Social Studies 5B'])
+    expect(screen.getByText('Showing 2 of 4 classrooms')).toBeInTheDocument()
+  })
+
+  it('narrows by search and offers Show all', async () => {
     render(<ClassroomsTab />)
-    const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
-    expect(chips).toEqual(['All 4', 'UKG 1', 'Grade 5 2', 'Grade 9 1', 'Grade 10 1'])
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search classrooms' }), 'sunita')
+    expect(screen.getAllByRole('link', { name: /^Quick look at / })).toHaveLength(1)
+    expect(screen.getByText('Showing 1 of 4 classrooms')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(screen.getAllByRole('link', { name: /^Quick look at / })).toHaveLength(4)
+  })
+
+  it('reads the teacher and the sort from the URL', async () => {
+    search = { teacher: 'st', sort: 'fullest' }
+    render(<ClassroomsTab />)
+    expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B'])
+    expect(screen.getByRole('button', { name: /Teacher/ })).toHaveTextContent('Sunita Thapa')
+    expect(screen.getByRole('button', { name: /Sort/ })).toHaveTextContent('Fullest first')
+  })
+
+  it('says the search found nothing instead of an empty table', async () => {
+    search = { q: 'zzz' }
+    render(<ClassroomsTab />)
+    expect(screen.getByText(/zzz/)).toBeInTheDocument()
+    expect(screen.queryAllByRole('link', { name: /^Quick look at / })).toHaveLength(0)
+  })
+})
+
+describe('ClassroomsTab cards', () => {
+  beforeEach(() => {
+    search = { view: 'cards' }
+  })
+
+  it('shows a card per classroom under By classroom', () => {
+    render(<ClassroomsTab />)
+    expect(screen.getByRole('button', { name: 'By classroom' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('article')).toHaveLength(4)
   })
 
   it('names each card action with its classroom and links into the classroom', () => {
@@ -195,15 +238,6 @@ describe('ClassroomsTab class view', () => {
     expect(screen.getByRole('link', { name: 'Record marks for Grade 5 Section B' })).toHaveAttribute('href', `/classrooms/${ID.g5b}?tab=progress&term=t1`)
     expect(screen.queryByRole('link', { name: 'Record marks for Social Studies 5B' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Record marks for World Around Us' })).not.toBeInTheDocument()
-  })
-
-  it('narrows by search and offers Show all', async () => {
-    render(<ClassroomsTab />)
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search classrooms' }), 'sunita')
-    expect(screen.getAllByRole('article')).toHaveLength(1)
-    expect(screen.getByText('Showing 1 of 4 classrooms')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
-    expect(screen.getAllByRole('article')).toHaveLength(4)
   })
 })
 
@@ -238,23 +272,39 @@ describe('ClassroomsTab grade report', () => {
   })
 })
 
-describe('ClassroomsTab list view', () => {
-  beforeEach(() => {
-    search = { view: 'list' }
+describe('ClassroomsTab table', () => {
+  it('is the default: Classroom, Class teacher, Students, Today and Marks, a row per classroom', () => {
+    render(<ClassroomsTab />)
+    const table = screen.getByRole('table', { name: 'Classrooms' })
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'Classroom', 'Class teacher', 'Students', 'Today', 'Marks', 'Open'])
+    const row = screen.getByRole('link', { name: 'Quick look at Grade 5 Section B' }).closest('tr') as HTMLElement
+    expect(row).toHaveTextContent('Sunita Thapa')
+    expect(row).toHaveTextContent('12 of 30 marked')
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('groups by teacher of record', () => {
-    render(<ClassroomsTab />)
-    expect(screen.getByText('Ramesh Adhikari · 3')).toBeInTheDocument()
-    expect(screen.getByText('· 34 seats filled')).toBeInTheDocument()
-    expect(screen.getByText('Sunita Thapa · 1')).toBeInTheDocument()
+  it('pages 25 rows at a time, the page and its size in the URL', async () => {
+    const extra = Array.from({ length: 30 }, (_, i) => row({ id: `00000000-0000-4000-8000-1000000000${String(i).padStart(2, '0')}`, title: `Room ${String(i).padStart(2, '0')}`, grades: ['8'] }))
+    rows.push(...extra)
+    try {
+      const view = render(<ClassroomsTab />)
+      expect(screen.getAllByRole('link', { name: /^Quick look at / })).toHaveLength(25)
+      expect(screen.getByText('1–25 of 34 classrooms')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(search.page).toBe('2')
+      view.rerender(<ClassroomsTab />)
+      expect(screen.getAllByRole('link', { name: /^Quick look at / })).toHaveLength(9)
+    } finally {
+      rows.splice(4)
+    }
   })
 
   it('a selection downloads one class list PDF per classroom', async () => {
     render(<ClassroomsTab />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Social Studies 5B' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Grade 5 Section B' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Roster PDFs' }))
+    const bar = screen.getByRole('toolbar', { name: 'Selected classrooms' })
+    await userEvent.click(within(bar).getByRole('button', { name: /Roster PDFs/ }))
     await waitFor(() => expect(saved).toHaveLength(2))
     expect(apiGetRaw).toHaveBeenCalledWith(`/academics/sections/${ID.ss5}/roster.pdf`, {
       params: { schoolId: 'school-1', include: 'studentId,grade', order: 'name', students: undefined, printedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
@@ -267,25 +317,30 @@ describe('ClassroomsTab list view', () => {
   it('a selection can message its teachers, which waits on the backend', async () => {
     render(<ClassroomsTab />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Social Studies 5B' }))
-    expect(screen.getByText('1 selected')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Message their teachers' }))
+    const bar = screen.getByRole('toolbar', { name: 'Selected classrooms' })
+    expect(bar).toHaveTextContent('1 selected')
+    await userEvent.click(within(bar).getByRole('button', { name: /Message their teachers/ }))
     expect(backendPending).toHaveBeenCalledWith('Message their teachers', ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })
   })
 
-  it('opens the quick look from a row, with the term marks and permitted links', async () => {
+  it('a row is a link to its quick look, with the term marks and permitted links', async () => {
     const view = render(<ClassroomsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'Quick look at Social Studies 5B' }))
+    const link = screen.getByRole('link', { name: 'Quick look at Social Studies 5B' })
+    expect(link).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(link)
     expect(search.sel).toBe(ID.ss5)
     view.rerender(<ClassroomsTab />)
     const panel = screen.getByRole('complementary', { name: 'Social Studies 5B' })
     expect(panel).toHaveTextContent('5 of 15 students · 10 blank')
     expect(within(panel).getByText('Below the 35% pass mark')).toBeInTheDocument()
     expect(within(panel).getByRole('link', { name: 'Edit classroom' })).toHaveAttribute('href', `/classrooms/${ID.ss5}/edit`)
+    // Beside Quick look the table keeps Classroom, Class teacher and Today.
+    expect(within(screen.getByRole('table', { name: 'Classrooms' })).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'Classroom', 'Class teacher', 'Today', 'Open'])
   })
 
   it('the quick look leaves out Edit without permission', async () => {
     perms.edit = false
-    search = { view: 'list', sel: ID.ss5 }
+    search = { sel: ID.ss5 }
     render(<ClassroomsTab />)
     const panel = screen.getByRole('complementary', { name: 'Social Studies 5B' })
     expect(within(panel).queryByRole('link', { name: 'Edit classroom' })).not.toBeInTheDocument()

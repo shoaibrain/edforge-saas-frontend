@@ -134,6 +134,10 @@ export function PhoneClassrooms() {
       body =
         data.dayKnown && data.schoolDay ? (
           <>
+            {/* "10 classrooms · 4 marked today · 6 not yet" (P-4 board): the rows below, counted. */}
+            <p className="px-4 pb-1 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]" data-testid="classes-day-summary">
+              {t('classrooms.phone.daySummary', { count: shown.length, total: n(shown.length), marked: n(day.marked.length), notYet: n(day.notMarked.length) })}
+            </p>
             {day.notMarked.length > 0 && <GroupedList header={t('phoneLists.classes.notMarkedYet')}>{day.notMarked.map(row)}</GroupedList>}
             {day.marked.length > 0 && <GroupedList header={t('phoneLists.classes.markedToday', { count: day.marked.length, value: n(day.marked.length) })}>{day.marked.map(row)}</GroupedList>}
             {day.other.length > 0 && <GroupedList header={t('phoneLists.classes.notToday')}>{day.other.map(row)}</GroupedList>}

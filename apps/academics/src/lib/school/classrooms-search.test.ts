@@ -33,4 +33,10 @@ describe('parseClassroomsSearch', () => {
       year: undefined,
     })
   })
+
+  it('keeps the desktop list state: teacher, status, today, sort, page and size (S8-06)', () => {
+    const parsed = parseClassroomsSearch(defaultParseSearch('?view=cards&teacher=st&state=all&today=not_marked&sort=-fullest&page=3&size=50'))
+    expect(parsed).toMatchObject({ view: 'cards', teacher: 'st', state: 'all', today: 'not_marked', sort: '-fullest', page: 3, size: 50 })
+    expect(parseClassroomsSearch({ state: 'active', today: 'some', sort: 'name', page: 1, size: 25 })).toEqual({ tab: undefined })
+  })
 })
