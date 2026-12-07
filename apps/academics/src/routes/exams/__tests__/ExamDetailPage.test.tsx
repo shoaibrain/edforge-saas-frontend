@@ -83,7 +83,7 @@ describe('Exam details (wave 4)', () => {
       return undefined
     })
     renderAs()
-    const cell = await screen.findByRole('textbox', { name: /Mark mark for Aarav Sharma/ })
+    const cell = await screen.findByRole('textbox', { name: /Mark for Aarav Sharma/ })
     await waitFor(() => expect(cell).toHaveValue('62'))
     expect(cell).not.toBeDisabled()
   })

@@ -13,6 +13,9 @@ import { ArrowLeft, ClipboardPaste, Search } from 'lucide-react'
 import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn, ConfirmSheet } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
+import { useAcademicsI18n } from '../../../../lib/i18n'
+import { classroomTitle } from '../../../../lib/classroom-title'
+import { markSavedLine, type MarksAverage } from '../../../exams/detail/marks/saved-line'
 import { gradeKeys } from '../../../../hooks/useGrades'
 import { recordBulkGrades } from '../../../../services/academics.service'
 import { gradeRefusal } from '../../../../lib/grade-refusals'
@@ -154,7 +157,13 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
   const shown = students.filter((s) => !q || s.name.toLowerCase().includes(q) || s.number.toLowerCase().includes(q))
   const preview: PastePreview | null = pasteText.trim() ? parsePaste(pasteText, students, max) : null
 
-  const setDraft = (id: string, d: MarkDraft) => setDrafts((prev) => ({ ...prev, [id]: d }))
+  // Saved (S11-06): the time and the class average stay on screen with Done; any new edit clears it.
+  const [savedState, setSavedState] = useState<{ at: number; average: MarksAverage | null } | null>(null)
+  const { formatNumber, i18n } = useAcademicsI18n()
+  const setDraft = (id: string, d: MarkDraft) => {
+    setSavedState(null)
+    setDrafts((prev) => ({ ...prev, [id]: d }))
+  }
 
   const focusInput = (id: string) =>
     requestAnimationFrame(() => listRef.current?.querySelector<HTMLInputElement>(`[data-mark-input="${id}"]`)?.focus())
@@ -200,8 +209,8 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
         toast.warning(t('classrooms.progress.marksStep.savedSome', { count: result.recorded, names }))
       } else {
         toast.success(t('classrooms.progress.marksStep.saved', { count: result.recorded, name: name.trim() }))
+        setSavedState({ at: Date.now(), average: stats.average !== null ? { value: stats.average, of: stats.counted } : null })
       }
-      onDone()
     } catch (err) {
       const nameOf = (id: string) => students.find((s) => s.studentId === id)?.name ?? id
       toast.error(t('classrooms.progress.marksStep.saveFailed', { reason: gradeRefusal(err, t, nameOf).text }))
@@ -212,6 +221,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
 
   const fillFromPaste = () => {
     if (!preview) return
+    setSavedState(null)
     setDrafts((prev) => {
       const next = { ...prev }
       for (const m of preview.matched) next[m.studentId] = { value: String(m.value), status: 'marked' }
@@ -234,10 +244,14 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
         </button>
       </div>
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.recordMarks')}</h2>
-        <p className="text-sm text-[rgb(var(--text-secondary))]">
-          {termName ? `${termName}. ` : ''}{t('classrooms.progress.marksStep.intro')}
-        </p>
+        {/* One heading per section (L-18): "{subject} marks", the term and classroom, and how far along. */}
+        <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{t('p5.marks.title', { subject: section.courseName || classroomTitle(section) })}</h2>
+        <p className="text-sm text-[rgb(var(--text-secondary))]">{[termName, classroomTitle(section)].filter(Boolean).join(' · ')}</p>
+        {students.length > 0 && (
+          <p className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">
+            {t('p5.marks.entered', { entered: formatNumber(counts.marked), total: formatNumber(students.length), left: formatNumber(counts.blank) })}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
@@ -446,8 +460,17 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
             {t('classrooms.progress.marksStep.toFix', { count: errors.length, name: errors[0].name })}
           </button>
         )}
-        <Button variant="ghost" onClick={cancel}>{t('classrooms.actions.cancel')}</Button>
-        <Button onClick={() => void save()} isLoading={saving} disabled={saving}>{t('classrooms.progress.marksStep.save')}</Button>
+        {savedState ? (
+          <>
+            <span role="status" className="text-sm font-semibold text-[rgb(var(--state-success-fg))]">{markSavedLine(savedState.at, savedState.average, t, i18n.language, formatNumber)}</span>
+            <Button onClick={onDone}>{t('p5.marks.done')}</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={cancel}>{t('classrooms.actions.cancel')}</Button>
+            <Button onClick={() => void save()} isLoading={saving} disabled={saving}>{t('classrooms.progress.marksStep.save')}</Button>
+          </>
+        )}
       </div>
 
       <ConfirmSheet

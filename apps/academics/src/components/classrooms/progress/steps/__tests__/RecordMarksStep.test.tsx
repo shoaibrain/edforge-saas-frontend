@@ -98,7 +98,18 @@ describe('RecordMarksStep', () => {
       assignment: { assignmentId: 'q1', assignmentName: 'Unit 3 Quiz', possiblePoints: 20 },
       grades: [{ studentId: 's2', studentName: 'Bikash Gurung', earnedPoints: 6 }],
     })
+    // Saved (S11-06): the time and the class average stay, with Done.
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Saved at .+ · average [\d.]+ from \d+ totals?$/)
+    expect(onDone).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(onDone).toHaveBeenCalled()
+  })
+
+  it('heads the step "{subject} marks" with the term and classroom', () => {
+    renderStep('q1')
+    expect(screen.getByRole('heading', { level: 2, name: 'ECD marks' })).toBeInTheDocument()
+    expect(screen.getByText(/^Term 3 · /)).toBeInTheDocument()
+    expect(screen.getByText(/of \d+ entered · \d+ left$/)).toBeInTheDocument()
   })
 
   it('links a classwork item by its id and due date', async () => {

@@ -58,7 +58,7 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto(`/academics/exams/${EXAM_IDS.midTerm}?tab=marks`)
-    const cell = page.getByRole('textbox', { name: /Mark mark for Aarav Sharma/ })
+    const cell = page.getByRole('textbox', { name: /Mark for Aarav Sharma/ })
     await expect(cell).toHaveValue('62')
     await expect(cell).toBeEnabled()
   })
