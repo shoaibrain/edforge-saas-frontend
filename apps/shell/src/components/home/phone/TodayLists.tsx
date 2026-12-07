@@ -100,6 +100,8 @@ export interface DayItem {
   amount?: string
   /** Its time has passed: struck through. */
   done?: boolean
+  /** Where the wide Today's row opens (the phone's day list is not a link). */
+  href?: string
 }
 
 /** The list under Needs you: a teacher's day, an accountant's latest payments. */

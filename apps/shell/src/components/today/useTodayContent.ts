@@ -335,6 +335,7 @@ export function useAccountantToday(schoolId: string): AccountantContent {
       title: p.studentName || method,
       sub: [p.receiptNumber, p.studentName ? method : null].filter(Boolean).join(' · ') || undefined,
       amount: money(p.amount),
+      href: `/finance/payments/${p.id}/receipt`,
     }
   })
   const settled = !summary.isLoading && !year.isLoading && !finance.isLoading

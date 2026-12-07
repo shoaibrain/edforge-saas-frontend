@@ -240,6 +240,13 @@ describe('the accountant', () => {
     expect(within(band()).getByText('The latest 2 of 5 payments, one block each, oldest first')).toBeInTheDocument()
   })
 
+  it('lists the latest payments beside Needs you, newest first, each opening its receipt', () => {
+    show('accountant')
+    const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('link')
+    expect(rows.map((a) => a.textContent)).toEqual(['BTBibek T.Bank transfer · 10:45NPR 9,000', 'AKAsha K.Cash · 10:12NPR 12,500'])
+    expect(rows[1]).toHaveAttribute('href', '/finance/payments/p1/receipt')
+  })
+
   it("columns are the phone's: take a payment, collected, late; Needs you the accounts late", () => {
     show('accountant')
     expect(columns()).toEqual(['Find a student', 'See payments', 'See accounts'])

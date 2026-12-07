@@ -17,7 +17,7 @@ import type { PhonePersona } from '../../lib/phone-persona'
 import type { DeckCard, NeedRow } from '../../lib/today-cards'
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
-import { useNeedView } from '../home/phone/TodayLists'
+import { useNeedView, type DayItem } from '../home/phone/TodayLists'
 import { useGo } from '../home/phone/hooks'
 import { useAccountantToday, useLeaderToday, useTeacherToday } from './useTodayContent'
 import { ClassroomStrip, PaymentStrip, PeriodStrip } from './TodayStrips'
@@ -137,6 +137,29 @@ export function NeedsPanel({ rows }: { rows: NeedRow[] | null }) {
   )
 }
 
+/** A list beside Needs you: the accountant's latest payments, each opening its receipt. */
+export function DayPanel({ title, items }: { title: string; items: DayItem[] }) {
+  const go = useGo()
+  if (items.length === 0) return null
+  return (
+    <OverviewPanel title={title}>
+      <GroupedList>
+        {items.map((item) => (
+          <ListRow
+            key={item.key}
+            initials={item.title}
+            title={item.title}
+            subtitle={[item.sub, item.when].filter(Boolean).join(' · ')}
+            value={item.amount && <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{item.amount}</span>}
+            href={item.href}
+            onPress={item.href ? go(item.href) : undefined}
+          />
+        ))}
+      </GroupedList>
+    </OverviewPanel>
+  )
+}
+
 /** The page: the band, then the panels; `side` sits beside Needs you from 1024 px. */
 export function TodayFrame({ band, needs, side }: { band: ReactNode; needs: ReactNode; side?: ReactNode }) {
   return (
@@ -181,6 +204,7 @@ function AccountantWide({ schoolId }: { schoolId: string }) {
     <TodayFrame
       band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.payments && <PaymentStrip {...content.payments} />} />}
       needs={<NeedsPanel rows={content.needs} />}
+      side={content.settled && content.day && content.day.items.length > 0 ? <DayPanel title={content.day.title} items={content.day.items} /> : undefined}
     />
   )
 }
