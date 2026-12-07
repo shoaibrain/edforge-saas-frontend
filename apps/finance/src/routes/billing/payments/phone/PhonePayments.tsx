@@ -49,7 +49,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../../layouts
 import { useSchoolTimeZone, useSchoolToday } from '../../../../hooks/useSchoolToday'
 import { useYearLabel } from '../../../../hooks/useYearLabel'
 import { useLocalNumbers } from '../../../../hooks/useLocalNumbers'
-import { paymentStudentLine, paymentTargetLabel } from '../../../../lib/payment-targets'
+import { paymentSearchText, paymentStudentLine } from '../../../../lib/payment-targets'
 import { calendarKind, dayLabel, groupByDay, isVoided, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, paymentMonthKey, receivedOf, withPageReset, yearMonths, type MethodTotals, type PaymentMethod, type PaymentsSearch } from '../../../../lib/finance'
 import { paymentFilters, paymentGroups, phoneMethodLabel } from '../../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
@@ -108,7 +108,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         timeZone,
         schoolToday,
         twins,
-        matches: (p, q) => `${p.receiptNumber ?? ''} ${who(p)} ${paymentTargetLabel(p, t, settings) ?? ''}`.toLowerCase().includes(q),
+        // Every invoice a payment paid, not only the row's label ("2 invoices" on a family payment).
+        matches: (p, q) => `${p.receiptNumber ?? ''} ${paymentSearchText(p, t, settings)}`.toLowerCase().includes(q),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- who and the target label only read settings and t
     [all, months, effective, calendar, timeZone, schoolToday, twins],

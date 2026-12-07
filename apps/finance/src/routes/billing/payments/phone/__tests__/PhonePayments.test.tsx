@@ -259,6 +259,22 @@ describe('PhonePayments', () => {
     expect(check.map((c) => [c.textContent, c.getAttribute('aria-checked')])).toEqual([['Maybe recorded twice', 'true'], ['Voided', 'false']])
   })
 
+  it('search finds a family payment by any invoice it paid, not only its "2 invoices" label', () => {
+    h.rows = [
+      pay('fam', 'RCP-0003', 'Aarav Sharma, Sita Sharma', '2026-11-22T05:55:00Z', 9000, {
+        targets: [
+          { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', studentId: 's1', studentName: 'Aarav Sharma', amount: 5000 },
+          { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2082-0002', studentId: 's2', studentName: 'Sita Sharma', amount: 4000 },
+        ],
+      }),
+      pay('one', 'RCP-0004', 'Ram Thapa', '2026-11-22T06:55:00Z', 500, { invoiceNumber: 'INV-2082-0003' }),
+    ]
+    h.search = { q: 'inv-2082-0002' }
+    render(<PaymentsPage />)
+    expect(receiptPart(document.body, 'RCP-0003')).toBeTruthy()
+    expect(screen.queryByText(/RCP-0004/)).toBeNull()
+  })
+
   it('says when nothing matches, and when the payments fail to load', () => {
     h.search = { q: 'nobody' }
     const { unmount } = render(<PaymentsPage />)

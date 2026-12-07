@@ -24,7 +24,7 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
+import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
 import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
@@ -105,9 +105,10 @@ function DesktopPayments() {
         timeZone,
         schoolToday,
         twins,
-        matches: (p, q) => `${p.receiptNumber ?? ''} ${who(p)} ${applied(p)}`.toLowerCase().includes(q),
+        // Every invoice a payment paid, not only the row's label ("2 invoices" on a family payment).
+        matches: (p, q) => `${p.receiptNumber ?? ''} ${paymentSearchText(p, t, settings)}`.toLowerCase().includes(q),
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- who/applied only read settings and t, which `all`/`effective` re-render with
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the matcher only reads settings and t, which `all`/`effective` re-render with
     [all, months, effective, calendar, timeZone, schoolToday, twins],
   )
 
