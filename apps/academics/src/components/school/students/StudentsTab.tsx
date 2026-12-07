@@ -26,12 +26,12 @@ import {
   ListState,
   Modal,
   Pager,
+  ListToolbar,
   PillSelect,
   QuickLookFrame,
   ROW_LINK_CONTROL,
   ROW_LINK_ROW,
   RowLink,
-  SearchPill,
   SelectionContextBar,
   TABLET_HIDDEN,
   TodoCards,
@@ -386,29 +386,44 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         <TodoCards variant="fix" items={fixItems} active={{ check }} onApply={(_key, value) => setFilter('check', value)} />
       </PulseBand>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <SearchPill value={query} onChange={setQuery} placeholder={t('school.students.searchPlaceholder')} label={t('school.students.searchLabel')} clearLabel={t('school.students.clearSearch')} className="w-full sm:w-72" maxLength={100} />
-        <PillSelect
-          label={t('school.students.statusLabel')}
-          value={status}
-          active={status !== DEFAULT_STUDENT_STATUS}
-          onChange={(v) => setFilter('status', v === DEFAULT_STUDENT_STATUS ? undefined : v)}
-          options={STATUS_FILTERS.map((value) => ({ value, label: t(`school.students.status.${value}`), count: rosterReady ? formatNumber(byStatus[value]) : undefined }))}
-        />
-        <span className="flex-1" />
-        <div role="group" aria-label={t('school.students.groupLabel')} className="inline-flex gap-0.5 rounded-full bg-[rgb(var(--background-tertiary))] p-1">
-          <button type="button" aria-pressed={group !== 'family'} onClick={() => setFilter('group', undefined)} className={seg(group !== 'family')}>
-            {t('school.students.byGrade')}
-          </button>
-          <button type="button" aria-pressed={group === 'family'} onClick={() => setFilter('group', 'family')} className={seg(group === 'family')}>
-            {t('school.students.byFamily')}
-          </button>
-        </div>
-        <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          {t('school.students.export')}
-        </Button>
-      </div>
+      <ListToolbar
+        layout="desktop"
+        listName={t('school.students.tab')}
+        placeholder={t('school.students.searchPlaceholder')}
+        searchLabel={t('school.students.searchLabel')}
+        maxLength={100}
+        search={query}
+        onSearch={setQuery}
+        debounceMs={0}
+        minChars={1}
+        chips={[]}
+        onRemoveChip={() => undefined}
+        controls={
+          <PillSelect
+            label={t('school.students.statusLabel')}
+            value={status}
+            active={status !== DEFAULT_STUDENT_STATUS}
+            onChange={(v) => setFilter('status', v === DEFAULT_STUDENT_STATUS ? undefined : v)}
+            options={STATUS_FILTERS.map((value) => ({ value, label: t(`school.students.status.${value}`), count: rosterReady ? formatNumber(byStatus[value]) : undefined }))}
+          />
+        }
+        end={
+          <>
+            <div role="group" aria-label={t('school.students.groupLabel')} className="inline-flex gap-0.5 rounded-full bg-[rgb(var(--background-tertiary))] p-1">
+              <button type="button" aria-pressed={group !== 'family'} onClick={() => setFilter('group', undefined)} className={seg(group !== 'family')}>
+                {t('school.students.byGrade')}
+              </button>
+              <button type="button" aria-pressed={group === 'family'} onClick={() => setFilter('group', 'family')} className={seg(group === 'family')}>
+                {t('school.students.byFamily')}
+              </button>
+            </div>
+            <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('school.students.export')}
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {gradeChips.length > 1 && (

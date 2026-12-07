@@ -7,11 +7,12 @@
  * under the compact bar and gives it the glass and the hairline when stuck.
  *
  * On tablet and desktop (`layout="desktop"`, #790 S6-03) the same parts sit
- * on one line, as the P-2 boards draw the pill toolbar: the search field at a
- * fixed width, the filter controls (`controls`: pills, or the filter button
- * with its label), then the list's own end controls (`end`: view switch,
- * Export). The chips stay below, so the URL and the filters are the same on
- * every width.
+ * on one line, as the P-2 boards draw the pill toolbar: the search pill at
+ * 320 px (40 high, the shape of the pills beside it; it gives up width to
+ * 160 px before the line wraps), the filter controls
+ * (`controls`: pills, or the filter button with its label), then the list's
+ * own end controls (`end`: view switch, Export). The chips stay below, so
+ * the URL and the filters are the same on every width.
  *
  * ListFilterEmpty is the list's honest empty state when filters leave nothing
  * (L3): "No {list} match these filters" and "Clear filters". It never goes blank.
@@ -32,6 +33,10 @@ export interface ListToolbarProps {
   onSearch: (value: string) => void
   /** Overrides "Search {list}" when the list searches something more specific. */
   placeholder?: string
+  /** The search field's accessible name when the placeholder is not enough. Defaults to the placeholder. */
+  searchLabel?: string
+  /** The longest search the server accepts. */
+  maxLength?: number
   inputMode?: SearchBarProps['inputMode']
   debounceMs?: number
   minChars?: number
@@ -56,6 +61,8 @@ export function ListToolbar({
   search,
   onSearch,
   placeholder,
+  searchLabel,
+  maxLength,
   inputMode,
   debounceMs,
   minChars,
@@ -78,11 +85,15 @@ export function ListToolbar({
             value={search}
             onChange={onSearch}
             placeholder={placeholder ?? labels.searchList(listName)}
+            aria-label={searchLabel}
+            maxLength={maxLength}
             inputMode={inputMode}
             debounceMs={debounceMs}
             minChars={minChars}
             focusOnArrival={focusSearch}
-            className="w-80 max-w-full"
+            shape="pill"
+            // 320 px where the line has room; down to 160 px before the controls wrap to a second line.
+            className="min-w-0 max-w-80 flex-[1_1_10rem]"
           />
           {onOpenFilters && (
             <button
@@ -127,6 +138,8 @@ export function ListToolbar({
           value={search}
           onChange={onSearch}
           placeholder={placeholder ?? labels.searchList(listName)}
+          aria-label={searchLabel}
+          maxLength={maxLength}
           inputMode={inputMode}
           debounceMs={debounceMs}
           minChars={minChars}

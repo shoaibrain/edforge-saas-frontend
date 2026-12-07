@@ -27,8 +27,8 @@ import {
   MobilePageFrame,
   PageHeader,
   PageShell,
+  ListToolbar,
   PillSelect,
-  SearchPill,
   SegmentedControl,
   SelectionContextBar,
   SERVER_SEARCH_DEBOUNCE_MS,
@@ -325,68 +325,78 @@ export default function PeopleSettingsPage() {
           }
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SearchPill
-            className="w-full sm:w-auto sm:max-w-xs sm:grow sm:basis-48"
-            value={text}
-            onChange={setText}
-            placeholder={t('usersAccess.toolbar.search')}
-            label={t('usersAccess.toolbar.searchLabel')}
-            clearLabel={t('usersAccess.toolbar.clearSearch')}
-            maxLength={USER_SEARCH_MAX_LENGTH}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.account')}
-            value={search.account ?? ''}
-            active={!!search.account}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) }))]}
-            onChange={(v) => setSearch({ account: (v || undefined) as AccountStatus | undefined })}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.role')}
-            value={search.role ?? ''}
-            active={!!search.role}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))]}
-            onChange={(v) => setSearch({ role: (v || undefined) as GlobalRole | undefined })}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.school')}
-            value={school ?? ''}
-            active={!!school}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
-            onChange={(v) => setSearch({ school: v || undefined })}
-          />
-          {search.schoolRole && (
-            // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
-            <PillSelect
-              label={t('usersAccess.toolbar.schoolRole')}
-              value={search.schoolRole}
-              active
-              hue="teal"
-              options={[
-                { value: '', label: t('usersAccess.toolbar.all') },
-                ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
-              ]}
-              onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
-            />
-          )}
-          <SegmentedControl
-            aria-label={t('usersAccess.toolbar.view')}
-            value={view}
-            onChange={(v) => {
-              setSelected(new Set())
-              setSearch({ view: v === 'cards' ? 'cards' : undefined })
-            }}
-            tabs={[
-              { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
-              { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
-            ]}
-          />
-          <IconButton className="ml-auto" variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
-        </div>
+        <ListToolbar
+          layout="desktop"
+          listName={t('usersAccess.title')}
+          placeholder={t('usersAccess.toolbar.search')}
+          searchLabel={t('usersAccess.toolbar.searchLabel')}
+          maxLength={USER_SEARCH_MAX_LENGTH}
+          search={text}
+          onSearch={setText}
+          debounceMs={0}
+          minChars={1}
+          chips={[]}
+          onRemoveChip={() => undefined}
+          controls={
+            <>
+              <PillSelect
+                label={t('usersAccess.toolbar.account')}
+                value={search.account ?? ''}
+                active={!!search.account}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) }))]}
+                onChange={(v) => setSearch({ account: (v || undefined) as AccountStatus | undefined })}
+              />
+              <PillSelect
+                label={t('usersAccess.toolbar.role')}
+                value={search.role ?? ''}
+                active={!!search.role}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))]}
+                onChange={(v) => setSearch({ role: (v || undefined) as GlobalRole | undefined })}
+              />
+              <PillSelect
+                label={t('usersAccess.toolbar.school')}
+                value={school ?? ''}
+                active={!!school}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
+                onChange={(v) => setSearch({ school: v || undefined })}
+              />
+              {search.schoolRole && (
+                // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
+                <PillSelect
+                  label={t('usersAccess.toolbar.schoolRole')}
+                  value={search.schoolRole}
+                  active
+                  hue="teal"
+                  options={[
+                    { value: '', label: t('usersAccess.toolbar.all') },
+                    ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
+                  ]}
+                  onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
+                />
+              )}
+            </>
+          }
+          end={
+            <>
+              <SegmentedControl
+                aria-label={t('usersAccess.toolbar.view')}
+                value={view}
+                onChange={(v) => {
+                  setSelected(new Set())
+                  setSearch({ view: v === 'cards' ? 'cards' : undefined })
+                }}
+                tabs={[
+                  { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
+                  { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
+                ]}
+              />
+              <IconButton variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
+            </>
+          }
+        />
       )}
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">

@@ -1071,7 +1071,6 @@
     "toolbar": {
       "search": "Search name or email",
       "searchLabel": "Search people",
-      "clearSearch": "Clear search",
       "searchShort": "Search",
       "account": "Account",
       "role": "Role",

@@ -32,6 +32,7 @@ import {
   ListKeyTerm,
   ListState,
   Pager,
+  ListToolbar,
   PillSelect,
   PulseBand,
   PulseSection,
@@ -39,7 +40,6 @@ import {
   ROW_LINK_CONTROL,
   ROW_LINK_ROW,
   RowLink,
-  SearchPill,
   SelectionContextBar,
   StackBar,
   TABLET_HIDDEN,
@@ -405,53 +405,62 @@ export function ClassroomsTab() {
         </PulseSection>
       </PulseBand>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <SearchPill
-          value={query}
-          onChange={setQuery}
-          placeholder={t('school.classrooms.searchPlaceholder')}
-          label={t('school.classrooms.searchLabel')}
-          clearLabel={t('school.classrooms.clearSearch')}
-          className="w-full sm:w-72"
-          maxLength={100}
-        />
-        <PillSelect
-          label={t('school.classrooms.teacher')}
-          value={teacherId ?? ''}
-          active={!!teacherId}
-          onChange={(v) => setFilter('teacher', v || undefined)}
-          options={[
-            { value: '', label: t('school.classrooms.anyTeacher') },
-            ...data.teachers.filter((x) => teacherCounts.has(x.staffId)).map((x) => ({ value: x.staffId, label: x.name, count: formatNumber(teacherCounts.get(x.staffId) ?? 0) })),
-          ]}
-        />
-        <PillSelect
-          label={t('school.classrooms.status')}
-          value={status}
-          active={status !== 'active'}
-          onChange={(v) => setFilter('state', v === 'active' ? undefined : v)}
-          options={STATUSES.map((value) => ({ value, label: t(`school.classrooms.statusOption.${value}`) }))}
-        />
-        <span className="flex-1" />
-        <PillSelect
-          label={t('school.classrooms.sortPill')}
-          value={sort}
-          onChange={(v) => list.set({ sort: v === 'grade' ? undefined : { key: v, dir: 'asc' } })}
-          options={CLASSROOMS_SORT_KEYS.map((value) => ({ value, label: t(`school.classrooms.sort.${value}`) }))}
-        />
-        <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-full bg-[rgb(var(--background-tertiary))] p-1">
-          <button type="button" aria-pressed={view === 'cards'} onClick={() => setSearch({ view: 'cards', sel: undefined })} className={seg(view === 'cards')}>
-            {t('school.classrooms.classView')}
-          </button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ view: undefined })} className={seg(view === 'list')}>
-            {t('school.classrooms.listView')}
-          </button>
-        </div>
-        <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          {t('school.classrooms.export')}
-        </Button>
-      </div>
+      <ListToolbar
+        layout="desktop"
+        listName={t('school.tabs.classrooms')}
+        placeholder={t('school.classrooms.searchPlaceholder')}
+        searchLabel={t('school.classrooms.searchLabel')}
+        maxLength={100}
+        search={query}
+        onSearch={setQuery}
+        debounceMs={0}
+        minChars={1}
+        chips={[]}
+        onRemoveChip={() => undefined}
+        controls={
+          <>
+            <PillSelect
+              label={t('school.classrooms.teacher')}
+              value={teacherId ?? ''}
+              active={!!teacherId}
+              onChange={(v) => setFilter('teacher', v || undefined)}
+              options={[
+                { value: '', label: t('school.classrooms.anyTeacher') },
+                ...data.teachers.filter((x) => teacherCounts.has(x.staffId)).map((x) => ({ value: x.staffId, label: x.name, count: formatNumber(teacherCounts.get(x.staffId) ?? 0) })),
+              ]}
+            />
+            <PillSelect
+              label={t('school.classrooms.status')}
+              value={status}
+              active={status !== 'active'}
+              onChange={(v) => setFilter('state', v === 'active' ? undefined : v)}
+              options={STATUSES.map((value) => ({ value, label: t(`school.classrooms.statusOption.${value}`) }))}
+            />
+          </>
+        }
+        end={
+          <>
+            <PillSelect
+              label={t('school.classrooms.sortPill')}
+              value={sort}
+              onChange={(v) => list.set({ sort: v === 'grade' ? undefined : { key: v, dir: 'asc' } })}
+              options={CLASSROOMS_SORT_KEYS.map((value) => ({ value, label: t(`school.classrooms.sort.${value}`) }))}
+            />
+            <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-full bg-[rgb(var(--background-tertiary))] p-1">
+              <button type="button" aria-pressed={view === 'cards'} onClick={() => setSearch({ view: 'cards', sel: undefined })} className={seg(view === 'cards')}>
+                {t('school.classrooms.classView')}
+              </button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ view: undefined })} className={seg(view === 'list')}>
+                {t('school.classrooms.listView')}
+              </button>
+            </div>
+            <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('school.classrooms.export')}
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {todayKind === 'school' && rows.length > 0 && (

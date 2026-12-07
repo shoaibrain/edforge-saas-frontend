@@ -13,7 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, PageHero, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, ListToolbar, PageHero, PillSelect, QuickLookFrame, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -261,26 +261,37 @@ function DesktopPayments() {
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={k('toolbar.search')} />
-                <PillSelect
-                  label={k('toolbar.month')}
-                  value={effective.month ?? 'all'}
-                  active={!view.searching && !!effective.month && effective.month !== 'all'}
-                  options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
-                  onChange={(v) => set({ month: v, sel: undefined })}
-                />
-                <span className="flex-1" />
-                <PillSelect
-                  label={k('toolbar.sort')}
-                  value={search.sort ?? 'newest'}
-                  options={[
-                    { value: 'newest', label: k('toolbar.newest') },
-                    { value: 'largest', label: k('toolbar.largest') },
-                  ]}
-                  onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
-                />
-              </div>
+              <ListToolbar
+                layout="desktop"
+                listName={t('paymentsList.title')}
+                placeholder={k('toolbar.search')}
+                search={search.q ?? ''}
+                onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+                debounceMs={0}
+                minChars={1}
+                chips={[]}
+                onRemoveChip={() => undefined}
+                controls={
+                  <PillSelect
+                    label={k('toolbar.month')}
+                    value={effective.month ?? 'all'}
+                    active={!view.searching && !!effective.month && effective.month !== 'all'}
+                    options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
+                    onChange={(v) => set({ month: v, sel: undefined })}
+                  />
+                }
+                end={
+                  <PillSelect
+                    label={k('toolbar.sort')}
+                    value={search.sort ?? 'newest'}
+                    options={[
+                      { value: 'newest', label: k('toolbar.newest') },
+                      { value: 'largest', label: k('toolbar.largest') },
+                    ]}
+                    onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
+                  />
+                }
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
                   {methodChips.map((c) => {

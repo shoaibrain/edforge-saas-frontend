@@ -4,7 +4,7 @@
  * academics `examsRoute` (/exams) → `ExamsModule` switch in
  * routes/exams/index.tsx → this page.
  *
- * One band, a toolbar, the table and a quick look; every figure comes from
+ * One band, the kit's ListToolbar, the table and a quick look; every figure comes from
  * `buildExamsView` over the year's exams. The list is the kit's (S8-07): the
  * columns come from `examsListSpec`, the rows sit in their stage (Ready to
  * publish, Entering marks, Coming up, Published) or by grade, 25 a page
@@ -21,12 +21,21 @@ import { Download, Lock, RefreshCw } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import {
+  AlertChip,
+  ChipsDivider,
+  ChipsShowing,
   ConfirmSheet,
   EmptyState,
+  FilterChips,
   InlineAlert,
+  ListKey,
+  ListKeyTerm,
   ListState,
+  ListToolbar,
   PageHero,
+  PillSelect,
   QuickLookFrame,
+  SegmentedControl,
   SelectionContextBar,
   listStateOf,
   useListSelection,
@@ -38,7 +47,6 @@ import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
 import { ExamsBand, ExamsHead } from '../../components/exams/list/ExamsBand'
-import { ExamsToolbar } from '../../components/exams/list/ExamsToolbar'
 import { ExamsList, examsInOrder } from '../../components/exams/list/ExamsList'
 import { examsListSpec, tableFields } from '../../components/exams/list/examsListSpec'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
@@ -54,6 +62,9 @@ import { downloadCsv } from '../../lib/school/classrooms'
 import { transitionExamStatus, parseApiError } from '../../services/academics.service'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { useQueryClient } from '@tanstack/react-query'
+
+/** The status chips that add up, in the board's order. */
+const STATUS_CHIPS = ['all', 'draft', 'scheduled', 'in_progress', 'closed', 'published'] as const
 
 export function ExamsPage() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -186,6 +197,7 @@ export function ExamsPage() {
   const showing = search.flag ? k(`showing.${search.flag}`) : view.term ? k('showing.term', { term: view.term.name }) : k('showing.year')
   const filtered = !!(search.q || search.grade || search.type || search.chip || search.flag)
   const termOptions = [{ value: 'all', label: k('toolbar.allTerms') }, ...ctx.terms.map((tm) => ({ value: tm.id, label: tm.name }))]
+  const termValue = search.term ?? view.term?.id ?? 'all'
   const gradeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.gradeChoices.map((g) => ({ value: g.value, label: g.label }))]
   const typeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.pattern.map((p) => ({ value: p, label: typeLabel(p) }))]
   // The filtered state names what narrows the list, in the words the toolbar uses.
@@ -214,7 +226,72 @@ export function ExamsPage() {
       />
       {year.data && !year.data.complete && <InlineAlert variant="warning">{k('incomplete')}</InlineAlert>}
       {exams.length > 0 && (
-        <ExamsToolbar search={search} set={set} view={view} termOptions={termOptions} gradeOptions={gradeOptions} typeOptions={typeOptions} showing={showing} bs={ctx.bs} />
+        // The toolbar, the chips and the key read as one block, 12 px apart, as before.
+        <div className="flex flex-col gap-3">
+          <ListToolbar
+            layout="desktop"
+            listName={t('phoneLists.exams.list')}
+            placeholder={k('toolbar.search')}
+            searchLabel={k('toolbar.searchLabel')}
+            search={search.q ?? ''}
+            onSearch={(q) => set({ q: q || undefined })}
+            debounceMs={0}
+            minChars={1}
+            chips={[]}
+            onRemoveChip={() => undefined}
+            controls={
+              <>
+                <PillSelect label={k('toolbar.term')} value={termValue} options={termOptions} active={termValue !== 'all'} onChange={(v) => set({ term: v, flag: undefined })} />
+                <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
+                <PillSelect label={k('toolbar.type')} value={search.type ?? ''} options={typeOptions} active={!!search.type} onChange={(v) => set({ type: v || undefined })} />
+              </>
+            }
+            end={
+              <>
+                <PillSelect
+                  label={k('toolbar.sort')}
+                  value={search.sort ?? 'soonest'}
+                  options={[
+                    { value: 'soonest', label: k('toolbar.sortSoonest') },
+                    { value: 'latest', label: k('toolbar.sortLatest') },
+                    { value: 'name', label: k('toolbar.sortName') },
+                  ]}
+                  onChange={(v) => set({ sort: v === 'soonest' ? undefined : (v as ExamsSearch['sort']) })}
+                />
+                <SegmentedControl
+                  aria-label={k('toolbar.group')}
+                  value={search.group ?? 'stage'}
+                  onChange={(v) => set({ group: v === 'grade' ? 'grade' : undefined })}
+                  tabs={[
+                    { id: 'stage', label: k('toolbar.byStage') },
+                    { id: 'grade', label: k('toolbar.byGrade') },
+                  ]}
+                />
+              </>
+            }
+          />
+          {/* The status chips that add up, Needs action, and the showing line at the end. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterChips
+              label={k('chips.label')}
+              chips={STATUS_CHIPS.map((id) => ({ id, label: id === 'all' ? k('chips.all') : t(`examModule.status.${id}`), count: view.chips[id], pressed: !search.flag && (search.chip ?? 'all') === id }))}
+              onPick={(id) => set({ chip: id === 'all' ? undefined : (id as ExamsSearch['chip']), flag: undefined })}
+            />
+            <ChipsDivider />
+            <AlertChip label={k('chips.action')} count={view.actionIds.size} pressed={search.flag === 'action'} onClick={() => set({ flag: search.flag === 'action' ? undefined : 'action', chip: undefined })} />
+            <ChipsShowing>{showing}</ChipsShowing>
+          </div>
+          <ListKey
+            items={[
+              <>
+                <ListKeyTerm>{k('key.late')}</ListKeyTerm>
+                <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('table.endsToday')}</b>
+                {k('key.lateText')}
+              </>,
+            ]}
+            end={ctx.bs ? k('key.datesBs') : undefined}
+          />
+        </div>
       )}
       {listState ? (
         <ListState

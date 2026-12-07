@@ -8,7 +8,7 @@
  */
 import { afterAll, describe, it, expect, vi, beforeEach } from 'vitest'
 import { resetViewport, setDesktop, setTablet } from '../../../../../../../test-utils/phone'
-import { cleanup, render, screen, fireEvent, within } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import en from '@edforge/i18n/locales/en/payments.json'
@@ -149,13 +149,14 @@ describe('Payments list', () => {
     expect(within(rowOf('RCP-0004')).getByText('INV-2082-0003')).toBeTruthy()
   })
 
-  it('search narrows the loaded year and writes the URL', () => {
+  it('search narrows the loaded year and writes the URL', async () => {
     state.search = { q: 'ram' }
     renderPage()
     expect(screen.getByText('RCP-0004')).toBeTruthy()
     expect(screen.queryByText('RCP-0001')).toBeNull()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Sita' } })
-    expect(lastSearch()).toMatchObject({ q: 'Sita' })
+    // The kit's search box commits after its (zero) debounce.
+    await waitFor(() => expect(lastSearch()).toMatchObject({ q: 'Sita' }))
   })
 
   it('search finds a family payment by any invoice it paid, not only its label', () => {

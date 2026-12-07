@@ -2,8 +2,8 @@
  * Invoices: the school's year of invoices.
  *
  * One band (the year, what is still owed, late across the school by age, the
- * drafts to issue), then the toolbar, the status chips, the drafts tray while
- * drafts are shown, and the list. S4-08 (L-19): the list is the server's,
+ * drafts to issue), then the kit's ListToolbar, the status chips, the drafts
+ * tray while drafts are shown, and the list. S4-08 (L-19): the list is the server's,
  * 50 at a time, filtered by the list API (year, one status, grade, search,
  * agreement); the band's figures are the year's dashboard summary through
  * the owed model, never a sum of loaded rows. What the list API cannot
@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, PageHero, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
   useAcademicYears,
@@ -37,9 +37,10 @@ import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, dayLabel, isListed, looksLikeTest, termsOf, withPageReset, type InvoicesSearch } from '../../../lib/finance'
+import { calendarKind, dayLabel, isListed, looksLikeTest, termsOf, withPageReset, type InvoicesSearch, type StatusChip } from '../../../lib/finance'
 import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
-import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
+import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
+import { lateText } from '../../../components/shared/late-tone'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
 import { INVOICE_SORT_COLUMN, invoiceColumns, invoicesListSpec } from '../../../components/billing/invoices-month/invoices-list-spec'
 import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
@@ -51,6 +52,8 @@ import { PhoneInvoices } from './phone/PhoneInvoices'
 
 /** A server page of the list. */
 const PAGE = 50
+/** The status chips, in the board's order. */
+const STATUS_CHIPS: ReadonlyArray<StatusChip | 'all'> = ['all', 'draft', 'open', 'paid', 'written_off']
 
 export default function InvoicesPage() {
   const isPhone = useIsPhone()
@@ -288,14 +291,102 @@ function DesktopInvoices() {
             </p>
           ) : (
             <>
-              <InvoicesToolbar
-                search={effective}
-                set={set}
-                gradeOptions={gradeOptions}
-                termOptions={termOptions}
-                showing={showing}
-                bsDates={calendar === 'bs'}
-              />
+              {/* The toolbar, the chips and the key read as one block, 12 px apart, as before. */}
+              <div className="flex flex-col gap-3">
+                <ListToolbar
+                  layout="desktop"
+                  listName={t('invoices.title')}
+                  placeholder={k('toolbar.search')}
+                  search={effective.q ?? ''}
+                  onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, late: undefined, status: undefined })}
+                  debounceMs={0}
+                  minChars={1}
+                  chips={[]}
+                  onRemoveChip={() => undefined}
+                  controls={
+                    <>
+                      <PillSelect label={k('toolbar.grade')} value={effective.grade ?? ''} options={gradeOptions} active={!!effective.grade} onChange={(v) => set({ grade: v || undefined })} />
+                      {termOptions.length > 1 && <PillSelect label={k('toolbar.term')} value={effective.term ?? ''} options={termOptions} active={!!effective.term} onChange={(v) => set({ term: v || undefined })} />}
+                    </>
+                  }
+                  end={
+                    <>
+                      <PillSelect
+                        label={k('toolbar.sort')}
+                        value={effective.sort ?? 'late'}
+                        options={[
+                          { value: 'late', label: k('toolbar.sortLate') },
+                          { value: 'due', label: k('toolbar.sortDue') },
+                          { value: 'owed', label: k('toolbar.sortOwed') },
+                          { value: 'number', label: k('toolbar.sortNumber') },
+                        ]}
+                        onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
+                      />
+                      <Tabs
+                        variant="segmented"
+                        aria-label={k('toolbar.group')}
+                        value={effective.group ?? 'invoices'}
+                        onChange={(v) => set({ group: v === 'student' ? 'student' : undefined })}
+                        tabs={[
+                          { id: 'invoices', label: k('toolbar.invoices') },
+                          { id: 'student', label: k('toolbar.byStudent') },
+                        ]}
+                      />
+                    </>
+                  }
+                />
+                {/* The status chips (no counts: the list API gives no totals) and the Late toggle; the showing line at the end. */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div role="group" aria-label={k('chips.label')} className="flex flex-wrap items-center gap-2">
+                    {STATUS_CHIPS.map((id) => {
+                      const on = (effective.chip ?? 'all') === id && !effective.status
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={on}
+                          className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)}
+                          onClick={() => set({ chip: id === 'all' ? undefined : id, status: undefined, sel: undefined })}
+                        >
+                          {k(`chips.${id}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span aria-hidden="true" className="mx-1 h-5 w-px bg-[rgb(var(--border-secondary))]" />
+                  <button
+                    type="button"
+                    aria-pressed={!!effective.late}
+                    className={cn(
+                      CHIP,
+                      effective.late
+                        ? 'border-transparent bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]'
+                        : 'border-[rgb(var(--state-warning-mark)/0.6)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--state-warning-fg))]',
+                    )}
+                    onClick={() => set({ late: effective.late ? undefined : true, sel: undefined })}
+                  >
+                    <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-warning-mark))]" />
+                    {k('chips.late')}
+                  </button>
+                  <span className="flex-1" />
+                  <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
+                  <span className="inline-flex items-center gap-2">
+                    <b className="font-bold uppercase tracking-wide">{k('key.paid')}</b>
+                    <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
+                      <span className="block h-full w-3/5 bg-[rgb(var(--crayon-teal))]" />
+                    </span>
+                    {k('key.paidText')}
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
+                    <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
+                    {k('key.lateText')}
+                  </span>
+                  {calendar === 'bs' && <span className="ml-auto">{k('key.datesBs')}</span>}
+                </div>
+              </div>
               {showsDrafts && year && (
                 <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
