@@ -18,7 +18,7 @@ import { useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, PageActions, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
+import { Button, InlineAlert, PageActions, PageHero, PillSelect, SearchPill, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { owedSummary, useAcademicYears, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
@@ -122,7 +122,7 @@ function DesktopStudentAccounts() {
   if (list.error && list.items.length === 0) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
+        <PageHero variant="page" title={k('title')} />
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
@@ -135,15 +135,11 @@ function DesktopStudentAccounts() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
-      <AccountsBand
-        owed={owed}
-        accounts={accounts}
-        todayLabel={dayLabel(today, calendar, lang)}
-        money={money}
-        short={short}
-        loading={!settingsReady}
-        actions={
+      <PageHero
+        variant="page"
+        title={k('title')}
+        description={k('today', { date: dayLabel(today, calendar, lang) })}
+        menu={
           <PageActions
             secondary={[
               {
@@ -163,6 +159,7 @@ function DesktopStudentAccounts() {
           />
         }
       />
+      <AccountsBand owed={owed} accounts={accounts} money={money} short={short} loading={!settingsReady} />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchPill className="w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />

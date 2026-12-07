@@ -10,7 +10,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, PageActions, Tabs, cn, useIsPhone } from '@edforge/ui'
+import { Card, PageActions, PageHero, Tabs, cn, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
@@ -80,44 +80,48 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <h1 className="sr-only">{t('school.students.title')}</h1>
-      <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-3">
-        <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
-        {perms.create && (
-          <PageActions
-            className="mb-2"
-            secondary={[
-              {
-                label: t('school.students.importStudents'),
-                icon: <Upload className="h-4 w-4" aria-hidden="true" />,
-                onSelect: () => void navigate({ to: '/students/import' }),
-                node: (
-                  <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
-                    {t('school.students.importStudents')}
+      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-4">
+        <PageHero
+          variant="page"
+          title={t('school.students.title')}
+          menu={
+            perms.create && (
+              <PageActions
+                secondary={[
+                  {
+                    label: t('school.students.importStudents'),
+                    icon: <Upload className="h-4 w-4" aria-hidden="true" />,
+                    onSelect: () => void navigate({ to: '/students/import' }),
+                    node: (
+                      <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+                        {t('school.students.importStudents')}
+                      </Link>
+                    ),
+                  },
+                  {
+                    label: t('school.students.reports'),
+                    icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+                    onSelect: () => void navigate({ to: '/students/reports' }),
+                    node: (
+                      <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                        {t('school.students.reports')}
+                      </Link>
+                    ),
+                  },
+                ]}
+                primary={
+                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
+                    {t('school.students.addStudent')}
                   </Link>
-                ),
-              },
-              {
-                label: t('school.students.reports'),
-                icon: <FileText className="h-4 w-4" aria-hidden="true" />,
-                onSelect: () => void navigate({ to: '/students/reports' }),
-                node: (
-                  <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
-                    {t('school.students.reports')}
-                  </Link>
-                ),
-              },
-            ]}
-            primary={
-              <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
-                <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
-                {t('school.students.addStudent')}
-              </Link>
-            }
-          />
-        )}
+                }
+              />
+            )
+          }
+        />
+        <Tabs className="min-w-0" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
       </div>
       <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'students' ? t('school.students.tab') : t(`school.students.${active}.tab`)}>
         <AnimatePresence mode="wait">

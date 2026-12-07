@@ -28,19 +28,71 @@ export interface InvoicesBandProps {
   onLate: () => void
   onFlag: (flag: 'drafts') => void
   money: (amount: number) => string
-  onExport: () => void
-  exporting: boolean
-  onTakePayment: () => void
-  onBill: () => void
   onMonthReport: () => void
-  /** The head's ⋯ menu: pages that open from Invoices rather than the sidebar (S2-15). */
-  more?: ActionsMenuItem[]
   /** The summary is still loading: say so instead of "nothing late". */
   loading?: boolean
 }
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
+
+/**
+ * The Invoices page head's actions (S7-03 / S7-08): Export and Take a payment
+ * beside Bill students from 1024 px, behind More on a tablet; the ⋯ menu
+ * holds the pages that open from Invoices rather than the sidebar (S2-15).
+ */
+export function InvoicesActions({ onExport, exporting, onTakePayment, onBill, more }: {
+  onExport: () => void
+  exporting: boolean
+  onTakePayment: () => void
+  onBill: () => void
+  more?: ActionsMenuItem[]
+}) {
+  const { t } = useTranslation('payments')
+  const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
+  return (
+    <PageActions
+      secondary={[
+        {
+          label: k('actions.export'),
+          icon: <Download className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onExport,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={onExport} aria-busy={exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.export')}
+            </button>
+          ),
+        },
+        {
+          label: k('actions.takePayment'),
+          icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onTakePayment,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')} onClick={onTakePayment}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}>
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.takePayment')}
+            </button>
+          ),
+        },
+      ]}
+      overflow={(more ?? []).map((m) => ({ label: m.label, icon: m.icon, danger: m.danger, onSelect: m.onClick }))}
+      overflowLabel={k('actions.more')}
+      primary={
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onBill}>
+          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </span>
+          {k('actions.bill')}
+        </button>
+      }
+    />
+  )
+}
 
 export function InvoicesBand(p: InvoicesBandProps) {
   const { t } = useTranslation('payments')
@@ -69,47 +121,6 @@ export function InvoicesBand(p: InvoicesBandProps) {
             labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (year, state) => k('year.change', { year, state }) }}
           />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{k('period.allYear', { year: p.yearName })}</b>
-          <span className="flex-1" />
-          <PageActions
-            secondary={[
-              {
-                label: k('actions.export'),
-                icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                onSelect: p.onExport,
-                node: (
-                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
-                      <Download className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    {k('actions.export')}
-                  </button>
-                ),
-              },
-              {
-                label: k('actions.takePayment'),
-                icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
-                onSelect: p.onTakePayment,
-                node: (
-                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')} onClick={p.onTakePayment}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}>
-                      <Wallet className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    {k('actions.takePayment')}
-                  </button>
-                ),
-              },
-            ]}
-            overflow={(p.more ?? []).map((m) => ({ label: m.label, icon: m.icon, danger: m.danger, onSelect: m.onClick }))}
-            overflowLabel={k('actions.more')}
-            primary={
-              <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onBill}>
-                <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </span>
-                {k('actions.bill')}
-              </button>
-            }
-          />
         </>
       }
     >

@@ -9,6 +9,7 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { HomeTitle } from './HomeTitle'
 import {
   StatBand,
   type StatMetric,
@@ -137,6 +138,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
     >
+      <HomeTitle />
       {/* SECTION 1: StatBand — teacher KPIs */}
       <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadKpi')}>
         <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>

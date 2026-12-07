@@ -38,17 +38,19 @@ export interface PageActionsProps {
   overflowLabel?: string
   /** The page's main action, always shown. */
   primary?: ReactNode
+  /** Names the actions as a group for screen readers, e.g. "Actions". */
+  label?: string
   className?: string
 }
 
 const menuItem = ({ label, icon, onSelect, href, disabled, disabledReason }: PageAction): MoreMenuItem => ({ label, icon, onSelect, href, disabled, disabledReason })
 
-export function PageActions({ secondary = [], overflow = [], overflowLabel, primary, className }: PageActionsProps) {
+export function PageActions({ secondary = [], overflow = [], overflowLabel, primary, label, className }: PageActionsProps) {
   const { more } = useKitText()
   const tablet = [...secondary.map(menuItem), ...overflow]
   if (tablet.length === 0 && !primary) return null
   return (
-    <div className={cn('flex shrink-0 items-center gap-2', className)} data-page-actions="">
+    <div className={cn('flex shrink-0 items-center gap-2', className)} data-page-actions="" role={label ? 'group' : undefined} aria-label={label}>
       {secondary.length > 0 && (
         <div className="hidden items-center gap-2 lg:flex" data-actions="desktop">
           {secondary.map((a) =>

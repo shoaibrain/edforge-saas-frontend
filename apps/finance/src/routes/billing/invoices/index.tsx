@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
   useAcademicYears,
@@ -37,8 +37,8 @@ import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, isListed, looksLikeTest, termsOf, withPageReset, type InvoicesSearch } from '../../../lib/finance'
-import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
+import { calendarKind, dayLabel, isListed, looksLikeTest, termsOf, withPageReset, type InvoicesSearch } from '../../../lib/finance'
+import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
 import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
@@ -204,7 +204,7 @@ function DesktopInvoices() {
   if (yearsQuery.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('invoices.title')}</h1>
+        <PageHero variant="page" title={t('invoices.title')} />
         <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
       </div>
     )
@@ -213,7 +213,7 @@ function DesktopInvoices() {
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('invoices.title')}</h1>
+        <PageHero variant="page" title={t('invoices.title')} />
         <InlineAlert variant="info">{k('noYear')}</InlineAlert>
       </div>
     )
@@ -221,7 +221,27 @@ function DesktopInvoices() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{t('invoices.title')}</h1>
+      <PageHero
+        variant="page"
+        title={t('invoices.title')}
+        description={k('period.today', { date: dayLabel(schoolToday, calendar, lang) })}
+        menu={
+          <InvoicesActions
+            onExport={() =>
+              exportCsv.mutate(schoolId, {
+                onError: () => toast.error(k('error.exportFailed')),
+              })
+            }
+            exporting={exportCsv.isPending}
+            onTakePayment={() => void navigate({ to: '/payments/record' })}
+            onBill={() => void navigate({ to: '/invoices/generate' })}
+            more={[
+              { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
+              { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
+            ]}
+          />
+        }
+      />
       {actions.dialogs}
 
       {search.agreementChainId && (
@@ -256,18 +276,6 @@ function DesktopInvoices() {
             onLate={() => set({ late: true, month: undefined, chip: undefined, status: undefined, flag: undefined, sel: undefined })}
             onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: undefined, late: undefined, chip: undefined, status: undefined, sel: undefined })}
             money={money}
-            onExport={() =>
-              exportCsv.mutate(schoolId, {
-                onError: () => toast.error(k('error.exportFailed')),
-              })
-            }
-            exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
-            more={[
-              { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
-              { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
-            ]}
             loading={!ready || yearSummary.isLoading}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
           />

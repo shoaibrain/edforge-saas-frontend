@@ -15,12 +15,12 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, InlineAlert, PulseBand, PulseSection, StackBar, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, InlineAlert, PageActions, PageHero, PulseBand, PulseSection, StackBar, buttonVariants, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleAudit, usePeopleRoster, useSchoolConfig, useSchoolDays } from '../hooks/usePeopleData'
 import { JOB_FAMILIES, addDays, awayToday, comingUp, hasFlag, isWaiting, jobKey, leaveTypeKey, needTone, needsYou, teaches, workingDaysOff, type ComingUp, type Need, type PersonRow, type StaffFlag } from '../lib/people'
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
-import { BandHead, HeadLink, Legend, PCard, SeriesBar, TileButton } from '../components/people-ui/kit'
+import { HeadLink, Legend, PCard, SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useBackLabel } from '../components/people-ui/back'
 import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
@@ -162,7 +162,7 @@ function DesktopOverview() {
   if (firstRun) {
     return (
       <div className="flex flex-col gap-5 p-6">
-        <h1 className="sr-only">{t('peopleOverview.title')}</h1>
+        <PageHero variant="page" title={t('peopleOverview.title')} />
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-[rgb(var(--background-primary))] px-8 py-14 text-center">
           <Tile tone="people" size="lg"><UserPlus /></Tile>
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('peopleOverview.first.title')}</h2>
@@ -181,26 +181,28 @@ function DesktopOverview() {
   const coverRooms = away.reduce((sum, r) => sum + r.teaching.classrooms.length, 0)
   return (
     <div className={cn('flex flex-col gap-5 p-6', TABLET)}>
-      <h1 className="sr-only">{t('peopleOverview.title')}</h1>
-      {leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
-      <PulseBand
-        label={t('peopleOverview.band')}
-        head={
-          <BandHead
-            title={t('peopleOverview.head')}
-            parts={[format(today, 'weekday')]}
-            actions={
-              isLead && (
-                <>
-                  {emails.length > 0 && <TileButton icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton>}
-                  {isAdmin && <TileButton icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton>}
-                  {isAdmin && <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>}
-                </>
-              )
-            }
-          />
+      <PageHero
+        variant="page"
+        title={t('peopleOverview.title')}
+        description={`${t('peopleOverview.head')} · ${format(today, 'weekday')}`}
+        menu={
+          isLead && (
+            <PageActions
+              secondary={[
+                ...(emails.length > 0
+                  ? [{ label: t('peopleOverview.message'), icon: <Send className="h-4 w-4" aria-hidden="true" />, href: `mailto:?bcc=${emails.join(',')}`, node: <TileButton icon={<Send />} href={`mailto:?bcc=${emails.join(',')}`}>{t('peopleOverview.message')}</TileButton> }]
+                  : []),
+                ...(isAdmin
+                  ? [{ label: t('peopleOverview.record'), icon: <CalendarPlus className="h-4 w-4" aria-hidden="true" />, onSelect: () => void navigate({ to: '/leave', search: { rec: true } }), node: <TileButton icon={<CalendarPlus />} onClick={() => void navigate({ to: '/leave', search: { rec: true } })}>{t('peopleOverview.record')}</TileButton> }]
+                  : []),
+              ]}
+              primary={isAdmin ? <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton> : undefined}
+            />
+          )
         }
-      >
+      />
+      {leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
+      <PulseBand label={t('peopleOverview.band')}>
         <PulseSection
           tone="orange"
           label={t('staffList.band.onStaff')}

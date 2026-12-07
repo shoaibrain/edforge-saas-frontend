@@ -15,11 +15,11 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Lock, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
-import { ConfirmSheet, EmptyState, InlineAlert, SelectionContextBar, type SelectionAction } from '@edforge/ui'
+import { ConfirmSheet, EmptyState, InlineAlert, PageHero, SelectionContextBar, type SelectionAction } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
-import { ExamsBand } from '../../components/exams/list/ExamsBand'
+import { ExamsBand, ExamsHead } from '../../components/exams/list/ExamsBand'
 import { ExamsToolbar } from '../../components/exams/list/ExamsToolbar'
 import { ExamsList } from '../../components/exams/list/ExamsList'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
@@ -125,7 +125,7 @@ export function ExamsPage() {
   if (refused && !year.isLoading) {
     return (
       <div className="flex flex-col gap-5 p-6">
-        <h1 className="sr-only">{k('title')}</h1>
+        <PageHero variant="page" title={k('title')} />
         <EmptyState icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={k('refused.title')} description={k('refused.body')} />
       </div>
     )
@@ -139,19 +139,15 @@ export function ExamsPage() {
 
   return (
     <div className="flex min-h-full flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
+      <ExamsHead ctx={ctx} canCreate={abilities.create} onCreate={create} createHref="/academics/exams/new" onExport={exportRows} />
       <ExamsBand
         ctx={ctx}
         view={view}
         exams={exams}
         flag={search.flag}
         loading={year.isLoading}
-        canCreate={abilities.create}
         onTerm={(term) => set({ term, flag: undefined, sel: undefined })}
         onFlag={(flag: ExamFlag) => set({ flag: search.flag === flag ? undefined : flag, chip: undefined, sel: undefined })}
-        onCreate={create}
-        createHref="/academics/exams/new"
-        onExport={exportRows}
         onOpenMarks={(e) => openExam(e, 'marks')}
       />
       {year.isError && !refused && (

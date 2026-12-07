@@ -13,6 +13,7 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { HomeTitle } from './HomeTitle'
 import { Link } from '@tanstack/react-router'
 import {
   GraduationCap,
@@ -88,6 +89,7 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
     >
+      <HomeTitle />
       {/* ⑤ WidgetCard — student welcome + quick links */}
       <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadDashboard')}>
         <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>

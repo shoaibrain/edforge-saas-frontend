@@ -16,7 +16,7 @@ const ctx = { calendar: 'gregorian', lang: 'en', today: '2026-12-06', gradeOrder
 function band(draftCards: Map<string, { drafts: number; capped: boolean } | undefined>) {
   const view = buildExamsView({ exams, terms: [], draftsWithoutPapers: new Set(), draftCards, search: {}, today: '2026-12-06' })
   return render(
-    <ExamsBand ctx={ctx} view={view} exams={exams} loading={false} canCreate={false} onTerm={vi.fn()} onFlag={vi.fn()} onCreate={vi.fn()} onExport={vi.fn()} onOpenMarks={vi.fn()} />,
+    <ExamsBand ctx={ctx} view={view} exams={exams} loading={false} onTerm={vi.fn()} onFlag={vi.fn()} onOpenMarks={vi.fn()} />,
   )
 }
 

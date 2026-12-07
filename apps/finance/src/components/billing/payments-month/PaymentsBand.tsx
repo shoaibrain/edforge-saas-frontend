@@ -34,10 +34,6 @@ export interface PaymentsBandProps {
   onFlag: (flag: NonNullable<PaymentsSearch['flag']>) => void
   money: (amount: number) => string
   short: (amount: number) => string
-  onExport: () => void
-  exporting: boolean
-  onBill: () => void
-  onTakePayment: () => void
   onMonthReport: () => void
   onCloseDay: () => void
   /** Payments are still loading: say so instead of "nothing to check". */
@@ -47,6 +43,55 @@ export interface PaymentsBandProps {
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
 const LINK = 'font-semibold text-[rgb(var(--text-primary))] hover:underline'
+
+/**
+ * The Payments page head's actions (S7-03 / S7-08): Export and Bill students
+ * beside Take a payment from 1024 px, behind More on a tablet.
+ */
+export function PaymentsActions({ onExport, exporting, onBill, onTakePayment }: { onExport: () => void; exporting: boolean; onBill: () => void; onTakePayment: () => void }) {
+  const { t } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.${key}`, o)
+  return (
+    <PageActions
+      secondary={[
+        {
+          label: k('actions.export'),
+          icon: <Download className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onExport,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={onExport} aria-busy={exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.export')}
+            </button>
+          ),
+        },
+        {
+          label: k('actions.bill'),
+          icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onBill,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={onBill}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.bill')}
+            </button>
+          ),
+        },
+      ]}
+      primary={
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onTakePayment}>
+          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </span>
+          {k('actions.takePayment')}
+        </button>
+      }
+    />
+  )
+}
 
 /** A share bar in the method hues: cash orange, bank blue, cheque violet, online teal. */
 function MethodBar({ parts, label }: { parts: { value: number; cls: string }[]; label: string }) {
@@ -108,46 +153,6 @@ export function PaymentsBand(p: PaymentsBandProps) {
             <b className="font-semibold text-[rgb(var(--text-primary))]">{picked ? `${name} ${picked.month.year}` : k('period.allYear', { year: p.yearName })}</b>
             {state && ` · ${state}`}
           </span>
-          <span className="flex-1" />
-          <PageActions
-            className="ml-auto"
-            secondary={[
-              {
-                label: k('actions.export'),
-                icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                onSelect: p.onExport,
-                node: (
-                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
-                      <Download className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    {k('actions.export')}
-                  </button>
-                ),
-              },
-              {
-                label: k('actions.bill'),
-                icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" />,
-                onSelect: p.onBill,
-                node: (
-                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={p.onBill}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
-                      <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    {k('actions.bill')}
-                  </button>
-                ),
-              },
-            ]}
-            primary={
-              <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onTakePayment}>
-                <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </span>
-                {k('actions.takePayment')}
-              </button>
-            }
-          />
         </>
       }
       lead={

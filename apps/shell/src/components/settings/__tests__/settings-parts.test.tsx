@@ -52,15 +52,23 @@ describe('Settings parts', () => {
     for (const button of within(bar).getAllByRole('button')) expect(button.className).toContain('phone:flex-1')
   })
 
-  it('frame: a heading for screen readers and one lead line', () => {
-    render(
+  it('frame: a visible title from 768 px (S7-08, #902) and one lead line', () => {
+    const page = (
       <SettingsFrame title="Preferences" lead="How EdForge looks and reads for you.">
         <p>body</p>
-      </SettingsFrame>,
+      </SettingsFrame>
     )
+    const { unmount } = render(page)
     const heading = screen.getByRole('heading', { level: 1, name: 'Preferences' })
-    expect(heading).toHaveClass('sr-only')
+    expect(heading).not.toHaveClass('sr-only')
+    expect(heading.className).not.toContain('md:sr-only')
     expect(screen.getByText('How EdForge looks and reads for you.')).toBeInTheDocument()
+    unmount()
+
+    // A phone without a back is unchanged: its heading stays for screen readers.
+    setPhone()
+    render(page)
+    expect(screen.getByRole('heading', { level: 1, name: 'Preferences' })).toHaveClass('sr-only')
   })
 
   it('frame with a back: a pushed screen on a phone, with no module switch (#760); the page elsewhere', () => {
@@ -70,7 +78,7 @@ describe('Settings parts', () => {
       </SettingsFrame>
     )
     const { unmount } = render(page)
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).toHaveClass('sr-only')
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).not.toHaveClass('sr-only')
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
     unmount()
 

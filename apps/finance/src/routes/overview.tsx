@@ -21,7 +21,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download, FileSignature, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { InlineAlert, YearChip, cn, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { InlineAlert, PageActions, PageHero, YearChip, cn, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { owedSummary, useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory, useStudentAccountSummary } from '@edforge/finance-services'
 import { useAppStore } from '../stores/app.store'
@@ -130,7 +130,7 @@ function DesktopOverview() {
   if (yearsQuery.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
+        <PageHero variant="page" title={k('title')} />
         <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
       </div>
     )
@@ -142,7 +142,7 @@ function DesktopOverview() {
   if (yearSummary.isError || pickedSummary.isError || periodPayments.isError || todayPayments.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
+        <PageHero variant="page" title={k('title')} />
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('error')}
@@ -173,34 +173,62 @@ function DesktopOverview() {
         {k('today')} <span className="font-normal opacity-80">{dayLabel(today, calendar, lang)}</span>
       </button>
       <span>{k('showing')} <b className="font-semibold text-[rgb(var(--text-primary))]">{periodName}</b></span>
-      <span className="flex-1" />
-      <span className="ml-auto flex items-center gap-2" role="group" aria-label={k('actions')}>
-        {/* Agreements left the sidebar (S2-15): a header link until the overviews sprint. */}
-        {managesBilling && (
-          <Link to="/agreements" className={cn(ACT, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
-            <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--crayon-teal-soft))]')}><FileSignature className="h-4 w-4" aria-hidden="true" /></span>
-            {k('agreements.title')}
-          </Link>
-        )}
-        <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={() => setAuditOpen(true)}>
-          <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}><Download className="h-4 w-4" aria-hidden="true" /></span>
-          {k('audit.action')}
-        </button>
-        <Link to="/payments/record" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>
-          <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}><Wallet className="h-4 w-4" aria-hidden="true" /></span>
-          {k('takePayment')}
-        </Link>
-        <Link to="/invoices/generate" className={cn(ACT, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')}>
+    </>
+  )
+
+  const actions = (
+    <PageActions
+      label={k('actions')}
+      secondary={[
+        // Agreements left the sidebar (S2-15): a header link until the overviews sprint.
+        ...(managesBilling
+          ? [{
+              label: k('agreements.title'),
+              icon: <FileSignature className="h-4 w-4" aria-hidden="true" />,
+              onSelect: () => void navigate({ to: '/agreements' }),
+              node: (
+                <Link to="/agreements" className={cn(ACT, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+                  <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--crayon-teal-soft))]')}><FileSignature className="h-4 w-4" aria-hidden="true" /></span>
+                  {k('agreements.title')}
+                </Link>
+              ),
+            }]
+          : []),
+        {
+          label: k('audit.action'),
+          icon: <Download className="h-4 w-4" aria-hidden="true" />,
+          onSelect: () => setAuditOpen(true),
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={() => setAuditOpen(true)}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}><Download className="h-4 w-4" aria-hidden="true" /></span>
+              {k('audit.action')}
+            </button>
+          ),
+        },
+        {
+          label: k('takePayment'),
+          icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
+          onSelect: () => void navigate({ to: '/payments/record' }),
+          node: (
+            <Link to="/payments/record" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}><Wallet className="h-4 w-4" aria-hidden="true" /></span>
+              {k('takePayment')}
+            </Link>
+          ),
+        },
+      ]}
+      primary={
+        <Link to="/invoices/generate" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')}>
           <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}><Plus className="h-4 w-4" aria-hidden="true" /></span>
           {k('bill')}
         </Link>
-      </span>
-    </>
+      }
+    />
   )
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
+      <PageHero variant="page" title={k('title')} menu={actions} />
       <OverviewBand
         figures={figures}
         owed={owed}

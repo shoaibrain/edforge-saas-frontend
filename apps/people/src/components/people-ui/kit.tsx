@@ -4,7 +4,6 @@
  * "What happens" list and the selection dock.
  */
 import type { ReactNode } from 'react'
-import { Fragment } from 'react'
 import { Check, X, AlertTriangle } from 'lucide-react'
 import { StackBar, cn, type StackPart } from '@edforge/ui'
 import { SOFT, type Tone } from './tones'
@@ -36,20 +35,6 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   if (href) return <a className={cls} href={href}>{tile}{children}</a>
   return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{tile}{children}</button>
 }
-
-/** The line above a band: bold title, then quiet context separated by dots; actions on the right. */
-export function BandHead({ title, parts, actions }: { title: ReactNode; parts: ReactNode[]; actions?: ReactNode }) {
-  return (
-    <>
-      <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
-        <b className="font-semibold text-[rgb(var(--text-primary))]">{title}</b>
-        {parts.filter(Boolean).map((p, i) => <Fragment key={i}> · {p}</Fragment>)}
-      </span>
-      {actions && <span className="ml-auto flex flex-wrap items-center gap-2">{actions}</span>}
-    </>
-  )
-}
-
 
 /** A share bar of chart series (`SERIES_FILL`, People's own data), named for screen readers. */
 export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: number; fill: string }>; label: string }) {

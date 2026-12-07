@@ -97,6 +97,13 @@ describe('PageActions at 820 px', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('names its actions as a group when given a label, and is no group without one (S7-08)', () => {
+    const { rerender } = render(<PageActions label="Actions" secondary={[{ label: 'Export', onSelect: vi.fn() }]} />)
+    expect(screen.getByRole('group', { name: 'Actions' })).toHaveAttribute('data-page-actions')
+    rerender(<PageActions secondary={[{ label: 'Export', onSelect: vi.fn() }]} />)
+    expect(screen.queryByRole('group')).toBeNull()
+  })
+
   it('names More in Nepali', async () => {
     await i18n.changeLanguage('ne')
     render(<StudentsActions />)

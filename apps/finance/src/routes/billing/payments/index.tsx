@@ -13,7 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, PageHero, PillSelect, QuickLookFrame, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -26,8 +26,8 @@ import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
-import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
-import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
+import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
 import { usePaymentActions } from '../../../components/billing/payments-month/usePaymentActions'
@@ -183,7 +183,7 @@ function DesktopPayments() {
   if (yearsQuery.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('paymentsList.title')}</h1>
+        <PageHero variant="page" title={t('paymentsList.title')} />
         <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
       </div>
     )
@@ -192,7 +192,7 @@ function DesktopPayments() {
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('paymentsList.title')}</h1>
+        <PageHero variant="page" title={t('paymentsList.title')} />
         <InlineAlert variant="info">{t('invoicesMonth.noYear')}</InlineAlert>
       </div>
     )
@@ -200,7 +200,19 @@ function DesktopPayments() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{t('paymentsList.title')}</h1>
+      <PageHero
+        variant="page"
+        title={t('paymentsList.title')}
+        description={t('invoicesMonth.period.today', { date: dayLabel(schoolToday, calendar, lang) })}
+        menu={
+          <PaymentsActions
+            onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
+            exporting={exportCsv.isPending}
+            onBill={() => void navigate({ to: '/invoices/generate' })}
+            onTakePayment={() => void navigate({ to: '/payments/record' })}
+          />
+        }
+      />
       {actions.dialogs}
       {paymentsQuery.isError ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
@@ -234,10 +246,6 @@ function DesktopPayments() {
             onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, sel: undefined })}
             money={money}
             short={short}
-            onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
-            exporting={exportCsv.isPending}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
             loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
             onCloseDay={() => backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/payments/day-close · count and close the day'], { everyClick: true })}

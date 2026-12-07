@@ -20,7 +20,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, PageActions, PillSelect, SearchPill, cn } from '@edforge/ui'
+import { InlineAlert, PageActions, PageHero, PillSelect, SearchPill, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster } from '../hooks/usePeopleData'
@@ -146,7 +146,7 @@ function DesktopStaff() {
   if (error) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('staffList.title')}</h1>
+        <PageHero variant="page" title={t('staffList.title')} />
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {t('staffList.error')}
@@ -163,16 +163,12 @@ function DesktopStaff() {
   const emails = checkedRows.map((r) => shownEmail(r.staff.email)).filter(Boolean) as string[]
   return (
     <div className="flex flex-col gap-5 p-6 pb-24">
-      <h1 className="sr-only">{t('staffList.title')}</h1>
-      {!directory && (
-        <StaffBand
-          counts={counts}
-          loading={!ready}
-          flag={search.flag}
-          dateLabel={format(today, 'weekday')}
-          onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
-          onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
-          actions={
+      <PageHero
+        variant="page"
+        title={t('staffList.title')}
+        description={`${t('staffList.band.everyone')} · ${format(today, 'weekday')}`}
+        menu={
+          !directory && (
             <PageActions
               secondary={[
                 {
@@ -185,7 +181,16 @@ function DesktopStaff() {
               ]}
               primary={addStaff || undefined}
             />
-          }
+          )
+        }
+      />
+      {!directory && (
+        <StaffBand
+          counts={counts}
+          loading={!ready}
+          flag={search.flag}
+          onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
+          onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
         />
       )}
       {leaveMissing && !directory && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}

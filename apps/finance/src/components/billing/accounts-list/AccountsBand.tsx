@@ -2,22 +2,21 @@
  * The Student accounts band: what is owed now by how late, previous dues
  * apart, from the owed model (`owedSummary` of the year's dashboard summary,
  * the figures Finance and Today show), and how many children owe, from the
- * accounts summary (S4-07). No figure is counted from the rows loaded.
+ * accounts summary (S4-07). No figure is counted from the rows loaded. The
+ * page's title, its day and its actions sit in the page head above (S7-08).
  */
 import { useTranslation } from '@edforge/i18n'
 import { Figure, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
 
-export function AccountsBand({ owed, accounts, todayLabel, money, short, loading, actions }: {
+export function AccountsBand({ owed, accounts, money, short, loading }: {
   /** The owed model; null while the year's summary is read. */
   owed: OwedSummary | null
   /** Children who owe, of all (the accounts summary); null when it is not in or is partial. */
   accounts: { owing: number; total: number } | null
-  todayLabel: string
   money: (n: number) => string
   short: (n: number) => string
   loading: boolean
-  actions: React.ReactNode
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
@@ -32,16 +31,7 @@ export function AccountsBand({ owed, accounts, todayLabel, money, short, loading
       ]
     : []
   return (
-    <PulseBand
-      label={k('band')}
-      head={
-        <>
-          <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b> · {k('today', { date: todayLabel })}</span>
-          <span className="flex-1" />
-          {actions}
-        </>
-      }
-    >
+    <PulseBand label={k('band')}>
       <PulseSection
         tone="red"
         label={k('owed.label')}

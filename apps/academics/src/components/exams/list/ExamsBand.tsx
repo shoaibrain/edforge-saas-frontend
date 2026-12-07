@@ -5,7 +5,7 @@
  * summary (B22), so in-progress lines link to the mark sheets instead.
  */
 import { Download, Plus } from 'lucide-react'
-import { BandAction, Flag, MeterLine, MonthStrip, MonthStripKey, PageActions, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
+import { BandAction, Flag, MeterLine, MonthStrip, MonthStripKey, PageActions, PageHero, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { ExamsView } from '../../../lib/exams/list-view'
@@ -23,16 +23,48 @@ export interface ExamsBandProps {
   exams: readonly ExamResponseDto[]
   flag?: ExamFlag
   loading: boolean
-  canCreate: boolean
   onTerm: (termId: string) => void
   onFlag: (flag: ExamFlag) => void
-  onCreate: () => void
-  createHref?: string
-  onExport: () => void
   onOpenMarks: (exam: ExamResponseDto) => void
 }
 
-export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, onFlag, onCreate, createHref, onExport, onOpenMarks }: ExamsBandProps) {
+export interface ExamsHeadProps {
+  ctx: ExamsContext
+  canCreate: boolean
+  onCreate: () => void
+  createHref?: string
+  onExport: () => void
+}
+
+/**
+ * The page head above the band (S7-08): the visible title with the year and
+ * today, Export (behind More on a tablet) and Create exam.
+ */
+export function ExamsHead({ ctx, canCreate, onCreate, createHref, onExport }: ExamsHeadProps) {
+  const { t } = useAcademicsI18n()
+  const k = (key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o)
+  return (
+    <PageHero
+      variant="page"
+      title={k('title')}
+      description={k('head', { year: ctx.yearLabel, today: formatSchoolDate(ctx.today, 'medium', { calendar: ctx.calendar, language: ctx.lang }) })}
+      menu={
+        <PageActions
+          secondary={[{ label: k('export'), icon: <Download className="h-4 w-4" />, onSelect: onExport, tone: 'blue' }]}
+          primary={
+            canCreate && (
+              <BandAction tone="primary" icon={<Plus className="h-4 w-4" />} href={createHref} onClick={onCreate} className="max-lg:h-11">
+                {k('create')}
+              </BandAction>
+            )
+          }
+        />
+      }
+    />
+  )
+}
+
+export function ExamsBand({ ctx, view, exams, flag, loading, onTerm, onFlag, onOpenMarks }: ExamsBandProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o)
   const day = (d: string, style: 'monthDay' | 'medium' = 'monthDay') => formatSchoolDate(d, style, { calendar: ctx.calendar, language: ctx.lang })
@@ -63,24 +95,6 @@ export function ExamsBand({ ctx, view, exams, flag, loading, canCreate, onTerm, 
   return (
     <PulseBand
       label={k('band')}
-      head={
-        <>
-          <span>
-            <b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b> · {k('head', { year: ctx.yearLabel, today: day(ctx.today, 'medium') })}
-          </span>
-          <span className="flex-1" />
-          <PageActions
-            secondary={[{ label: k('export'), icon: <Download className="h-4 w-4" />, onSelect: onExport, tone: 'blue' }]}
-            primary={
-              canCreate && (
-                <BandAction tone="primary" icon={<Plus className="h-4 w-4" />} href={createHref} onClick={onCreate} className="max-lg:h-11">
-                  {k('create')}
-                </BandAction>
-              )
-            }
-          />
-        </>
-      }
       lead={
         <MonthStrip
           months={months}

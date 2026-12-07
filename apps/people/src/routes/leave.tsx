@@ -18,7 +18,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
+import { Avatar, Flag, InlineAlert, PageHero, PillSelect, PulseBand, PulseSection, SearchPill, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
@@ -112,7 +112,7 @@ function DesktopLeave() {
   if (!isLead) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('leaveBoard.title')}</h1>
+        <PageHero variant="page" title={t('leaveBoard.title')} />
         <InlineAlert variant="info">{t('leaveBoard.leadsOnly')}</InlineAlert>
       </div>
     )
@@ -125,7 +125,11 @@ function DesktopLeave() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{t('leaveBoard.title')}</h1>
+      <PageHero
+        variant="page"
+        title={t('leaveBoard.title')}
+        menu={isAdmin && <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>}
+      />
       {leaveQuery.isError && (
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
@@ -155,11 +159,6 @@ function DesktopLeave() {
             </span>
             {search.month && (
               <button type="button" className="text-sm font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={() => set({ month: undefined, day: undefined })}>{t('leaveBoard.thisMonth')}</button>
-            )}
-            {isAdmin && (
-              <span className="ml-auto">
-                <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>
-              </span>
             )}
           </>
         }

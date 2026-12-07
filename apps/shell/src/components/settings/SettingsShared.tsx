@@ -8,7 +8,7 @@
 import { useId, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Hourglass, type LucideIcon } from 'lucide-react'
-import { Button, MobilePageFrame, useIsPhone, type MobilePageBack } from '@edforge/ui'
+import { Button, MobilePageFrame, PageHero, useIsPhone, type MobilePageBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
 import { usePendingBackend, type PendingBackendItem } from '@/lib/settings/pending-backend'
@@ -355,7 +355,7 @@ export function SettingsFrame({ title, lead, width = 'wide', back, children, cla
         className,
       )}
     >
-      <h1 className="sr-only">{title}</h1>
+      {phone ? <h1 className="sr-only">{title}</h1> : <PageHero variant="page" title={title} className="pb-0 md:pb-0" />}
       {leadLine}
       {children}
     </div>

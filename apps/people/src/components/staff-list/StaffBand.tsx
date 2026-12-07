@@ -1,31 +1,29 @@
 /**
- * The Staff band, as on the canvas: a head line (Staff · everyone who works
- * here · today) with Export and Add staff; Working today, Logins and the
- * to-do flags. Every figure comes from the same roster rows as the list.
+ * The Staff band, as on the canvas: Working today, Logins and the to-do
+ * flags. The page head above it carries the title (Staff · everyone who works
+ * here · today), Export and Add staff (S7-08). Every figure comes from the
+ * same roster rows as the list.
  */
-import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Flag, PulseBand, PulseSection, StackBar, type PulseTone } from '@edforge/ui'
 import { FLAGS, type RosterCounts, type StaffFlag } from '../../lib/people'
-import { BandHead, HeadLink, Legend } from '../people-ui/kit'
+import { HeadLink, Legend } from '../people-ui/kit'
 
 const FLAG_TONE: Record<StaffFlag, PulseTone> = { leftlogin: 'red', nologin: 'gold', invited: 'blue', noroom: 'violet', nophone: 'orange' }
 
-export function StaffBand({ counts, loading, flag, onFlag, dateLabel, actions, onSeeAway }: {
+export function StaffBand({ counts, loading, flag, onFlag, onSeeAway }: {
   counts: RosterCounts
   loading: boolean
   flag?: StaffFlag
   onFlag: (flag: StaffFlag) => void
-  dateLabel: string
-  actions?: ReactNode
   onSeeAway: () => void
 }) {
   const { t, i18n } = useTranslation('people')
   const n = (v: number) => (loading ? '—' : localDigits(v, i18n.language))
   const l = counts.login
   return (
-    <PulseBand label={t('staffList.band.label')} head={<BandHead title={t('staffList.title')} parts={[t('staffList.band.everyone'), dateLabel]} actions={actions} />}>
+    <PulseBand label={t('staffList.band.label')}>
       <PulseSection
         tone="teal"
         label={t('staffList.band.workingToday2')}

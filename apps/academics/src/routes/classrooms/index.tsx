@@ -18,7 +18,7 @@ import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
-import { Button, Tabs, useIsPhone } from '@edforge/ui'
+import { Button, PageHero, Tabs, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
@@ -108,23 +108,27 @@ function ClassroomsPage() {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <h1 className="sr-only">{t('classrooms.pageTitle')}</h1>
-
-      <div className="flex flex-col-reverse gap-2 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:flex-row sm:items-end sm:gap-3 sm:px-6">
+      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-4 sm:px-6">
+        <PageHero
+          variant="page"
+          title={t('classrooms.pageTitle')}
+          menu={
+            schedPerms.create && (
+              <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('school.classrooms.newClassroom')}
+              </Button>
+            )
+          }
+        />
         <Tabs
-          className="min-w-0 flex-1"
+          className="min-w-0"
           variant="line"
           value={activeTab}
           onChange={(v) => setActiveTab(v as ClassroomTabId)}
           tabs={tabItems}
           aria-label={t('classrooms.aria.tabs')}
         />
-        {schedPerms.create && (
-          <Button size="sm" className="shrink-0 self-end max-lg:h-11 sm:mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.classrooms.newClassroom')}
-          </Button>
-        )}
       </div>
 
       <div className="p-6 min-h-128" role="tabpanel" aria-label={activeTabLabel}>

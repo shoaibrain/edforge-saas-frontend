@@ -10,6 +10,7 @@
 
 import { lazy, Suspense, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { HomeTitle } from './HomeTitle'
 import { WifiOff } from 'lucide-react'
 import {
   StatBand,
@@ -293,6 +294,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
     >
+      <HomeTitle />
       {/* Ticket 4.2: Offline banner */}
       {!isOnline && (
         <div
