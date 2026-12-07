@@ -76,6 +76,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
+import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
 import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
 import { MissingPrimaryBanner } from '../../components/profile/MissingPrimaryBanner'
 import { TabErrorBoundary } from '../../components/profile/TabErrorBoundary'
@@ -1232,6 +1233,8 @@ function DesktopStaffDetail() {
                 onRecordLeave={isTenantAdmin ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
             />
+
+            <ScheduledChangeBanner staff={staff} enabled={isTenantAdmin} />
 
             {repair && <MissingPrimaryBanner staff={staff} repair={repair} schoolName={schoolMap.get(staff.primarySchoolId) ?? staff.primarySchoolName} />}
 

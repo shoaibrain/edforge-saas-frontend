@@ -340,6 +340,8 @@
     "classrooms_other": "{{n}} कक्षाकोठा",
     "students_one": "{{n}} विद्यार्थी",
     "students_other": "{{n}} विद्यार्थी",
+    "staff_one": "{{n}} कर्मचारी",
+    "staff_other": "{{n}} कर्मचारी",
     "yourClasses_one": "तपाईंको {{n}} कक्षा",
     "yourClasses_other": "तपाईंका {{n}} कक्षा",
     "allClear": "अहिले तपाईंले हेर्नुपर्ने केही छैन"
