@@ -52,6 +52,8 @@ describe('mark sheet with classroom rosters loaded', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={qc}><MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} /></QueryClientProvider>)
     expect(await screen.findByRole('textbox', { name: /mark for Aarav Sharma/i })).toBeInTheDocument()
+    // One "Mark", not "Mark mark for …" (HQ QA).
+    expect(screen.queryByRole('textbox', { name: /mark mark/i })).toBeNull()
     await new Promise((r) => setTimeout(r, 200))
     spy.mockRestore()
     expect(errors.map((e) => String((e as unknown[])[0])).filter((m) => /Maximum update depth/.test(m))).toEqual([])

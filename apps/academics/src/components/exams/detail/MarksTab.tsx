@@ -193,7 +193,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                               value={notTaking ? '' : value}
                               disabled={!canType || notTaking}
                               onKeyDown={onCellKey}
-                              aria-label={k('cellAria', { part: parts ? (p.label ?? p.code) : k('mark'), name, full: p.fullMarks })}
+                              aria-label={parts ? k('cellAria', { part: p.label ?? p.code, name, full: p.fullMarks }) : k('cellAriaWhole', { name, full: p.fullMarks })}
                               aria-invalid={bad || undefined}
                               onChange={(ev) => {
                                 const v = ev.target.value

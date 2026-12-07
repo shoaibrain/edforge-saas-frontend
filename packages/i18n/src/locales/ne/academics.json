@@ -1968,6 +1968,7 @@
       "notInSectionRow": "यस पाठ्यक्रमको सेक्सनमा छैन",
       "changedByOther": "अरू कसैले बदल्नुभयो",
       "cellAria": "{{name}} को {{part}} अंक, {{full}} मध्ये",
+      "cellAriaWhole": "{{name}} को अंक, {{full}} मध्ये",
       "max": "अधिकतम {{full}}",
       "state": {
         "notMarked": "अंक छैन",

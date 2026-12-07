@@ -1968,6 +1968,7 @@
       "notInSectionRow": "Not in a section of this course",
       "changedByOther": "Changed by someone else",
       "cellAria": "{{part}} mark for {{name}}, out of {{full}}",
+      "cellAriaWhole": "Mark for {{name}}, out of {{full}}",
       "max": "Max {{full}}",
       "state": {
         "notMarked": "Not marked",
