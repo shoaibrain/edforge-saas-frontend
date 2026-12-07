@@ -1,8 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * The classroom on a phone held upright (spec #756 §6.3, board D7): the
+ * The classroom on a phone held upright (P-5 `classroom`, S11-01): the
  * title and "‹ Classrooms" in the first frame, seeded from the class list (SH-5),
- * and the dock's "Take attendance" only while it may be taken and is not.
+ * the band in place of the grouped rows, and the dock's "Take attendance"
+ * only while it may be taken and is not.
  * Every read stays pending unless the test puts it in the cache, so what
  * renders is the first frame.
  */
@@ -168,9 +169,12 @@ describe('the classroom held upright: the first frame (SH-5)', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Class 7 B' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
-    expect(screen.getByText('34 students')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
-    expect(screen.getByText('Science period')).toBeInTheDocument()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).getByText('34 students')).toBeInTheDocument()
+    expect(within(band).getByText('Today')).toBeInTheDocument()
+    // Nothing read yet: no column is drawn with a made-up figure.
+    expect(within(band).queryByText('Attendance today')).not.toBeInTheDocument()
+    expect(within(band).queryByText('0')).not.toBeInTheDocument()
     expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Class 7 B' })
   })
 
@@ -213,7 +217,9 @@ describe('"Take attendance" in the dock', () => {
   it('is not offered once today is taken', () => {
     renderPage({ detail: listed, records: ALL_PRESENT })
     expect(primary()).toBeUndefined()
-    expect(screen.getByText('34 of 34 present')).toBeInTheDocument()
+    expect(screen.getByText('Attendance today')).toBeInTheDocument()
+    expect(screen.getByText('of 34 present')).toBeInTheDocument()
+    expect(screen.getByText('34')).toBeInTheDocument()
   })
 
   it('is still offered while only part of the class is marked: taken is every student (S3-02)', () => {
@@ -224,7 +230,8 @@ describe('"Take attendance" in the dock', () => {
   it('says who attended from the class list’s overview before today’s marks are read (#1612 B5)', () => {
     renderPage({ recordedToday: 34, presentToday: 31 })
     expect(primary()).toBeUndefined()
-    expect(screen.getByText('31 of 34 present')).toBeInTheDocument()
+    expect(screen.getByText('31')).toBeInTheDocument()
+    expect(screen.getByText('of 34 present')).toBeInTheDocument()
   })
 
   it('waits for today’s marks when the overview does not count who attended', () => {
@@ -242,8 +249,10 @@ describe('"Take attendance" in the dock', () => {
     recordsFail = true
     try {
       renderPage({ detail: listed })
-      const row = screen.getByText('Attendance').closest('[data-list-row], li, button') as HTMLElement
-      expect(await within(row).findByText('—')).toBeInTheDocument()
+      // Left out, never guessed: no "Not marked" and no count.
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.queryByText('Attendance today')).not.toBeInTheDocument()
+      expect(screen.queryByText('Not marked')).not.toBeInTheDocument()
       expect(primary()).toBeUndefined()
     } finally {
       recordsFail = false
@@ -280,7 +289,9 @@ describe('"Enter marks" in the dock', () => {
     renderPage({ detail: listed, records: [], marks: { finals: [false, false] } })
     expect(primary()).toBe('Take attendance')
     expect(secondary()).toBe('Enter marks')
-    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+    expect(screen.getByText('of 2 entered')).toBeInTheDocument()
+    // Every mark is in: the column links to the marks, not to entering more.
+    expect(screen.getByRole('link', { name: 'See marks' })).toBeInTheDocument()
   })
 
   it('takes the pill once attendance is taken, so the dock never shows a lone circle', () => {
@@ -315,7 +326,7 @@ describe('other phones and screens keep their own view', () => {
     search = {}
     setLandscapePhone()
     renderPage({ detail: listed, records: [] })
-    expect(screen.queryByText('Science period')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Science today' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
   })
 
@@ -324,5 +335,22 @@ describe('other phones and screens keep their own view', () => {
     setDesktop()
     renderPage()
     expect(screen.queryByRole('heading', { level: 1, name: 'Class 7 B' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the band held upright: Students by roll (P-5, S11-01)', () => {
+  beforeEach(() => {
+    search = {}
+    canTake = true
+    flags = {}
+    setPhone()
+  })
+  afterEach(() => resetViewport())
+
+  it('lists the first three by roll and links to all of them', () => {
+    renderPage({ detail: listed, records: [], marks: { finals: [false, false, false, false] } })
+    const panel = screen.getByRole('region', { name: 'Students' })
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(panel).getByRole('link', { name: 'All 4' })).toBeInTheDocument()
   })
 })

@@ -6863,5 +6863,50 @@
         "test": "Looks like a test"
       }
     }
+  },
+  "p5": {
+    "classroom": {
+      "band": "{{name}} today",
+      "head": {
+        "today": "Today",
+        "at": "{{subject}} {{time}}",
+        "notToday": "No period today"
+      },
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "room": "Room {{room}}",
+      "attendance": {
+        "label": "Attendance today",
+        "notMarked": "Not marked",
+        "take": "Take attendance",
+        "of": "of {{total}} present",
+        "register": "See the register"
+      },
+      "month": {
+        "label": "This month",
+        "unit": "present",
+        "go": "See them"
+      },
+      "marks": {
+        "label": "Term marks",
+        "labelTerm": "{{term}} marks",
+        "of": "of {{total}} entered",
+        "enter": "Enter marks",
+        "see": "See marks"
+      },
+      "absent3": {
+        "label": "Absent 3+ days",
+        "unit_one": "student",
+        "unit_other": "students",
+        "go": "See who"
+      },
+      "students": {
+        "title": "Students",
+        "note_one": "first {{value}} by roll",
+        "note_other": "first {{value}} by roll",
+        "all": "All {{value}}",
+        "roll": "Roll {{roll}}"
+      }
+    }
   }
 }
