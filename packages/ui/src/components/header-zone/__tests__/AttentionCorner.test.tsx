@@ -44,7 +44,7 @@ describe('AttentionCorner — pill', () => {
     const pill = getByRole('button', { expanded: false })
     // one of each severity
     expect(pill.textContent).toContain('1')
-    expect(pill.textContent).toContain('need attention')
+    expect(pill.textContent).toContain('need you')
   })
 
   it('names each count by domain when asked, in the given digits, leaving acknowledged signals out', () => {
@@ -53,13 +53,13 @@ describe('AttentionCorner — pill', () => {
         <AttentionCornerPill byDomain formatCount={(n) => `#${n}`} />
       </AttentionCorner>,
     )
-    expect(getByRole('button', { expanded: false }).textContent).toBe('#2 attendance#1 data qualityneed attention')
+    expect(getByRole('button', { expanded: false }).textContent).toBe('#2 attendance#1 data qualityneed you')
     rerender(
       <AttentionCorner signals={SIGNALS} acked={['crit-1']}>
         <AttentionCornerPill byDomain />
       </AttentionCorner>,
     )
-    expect(getByRole('button', { expanded: false }).textContent).toBe('1 attendance1 data qualityneed attention')
+    expect(getByRole('button', { expanded: false }).textContent).toBe('1 attendance1 data qualityneed you')
   })
 
   it('excludes acknowledged signals from the pill count but keeps them in the shade', () => {
@@ -87,7 +87,7 @@ describe('AttentionCorner — pill', () => {
     const pill = getByRole('button', { expanded: false })
     fireEvent.click(pill)
     expect(pill.getAttribute('aria-expanded')).toBe('true')
-    expect(getByRole('region', { name: 'Needs attention' })).toBeTruthy()
+    expect(getByRole('region', { name: 'Needs you' })).toBeTruthy()
   })
 })
 
@@ -169,7 +169,7 @@ describe('AttentionCorner — shade rows', () => {
       </AttentionCorner>,
     )
     fireEvent.click(getByRole('button', { expanded: false }))
-    const region = getByRole('region', { name: 'Needs attention' })
+    const region = getByRole('region', { name: 'Needs you' })
     expect(region.className).not.toContain('pt-3')
     expect(region.className).toContain('overflow-hidden')
     expect((region.firstElementChild as HTMLElement).className).toContain('pt-3')

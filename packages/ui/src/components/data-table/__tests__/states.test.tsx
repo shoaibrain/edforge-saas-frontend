@@ -130,7 +130,7 @@ describe('ListState', () => {
 
     rerender(<ListState state="error" onRetry={() => {}} />)
     expect(screen.getByRole('alert')).toHaveTextContent('यो सूची लोड भएन')
-    expect(screen.getByRole('button', { name: 'पुन: प्रयास गर्नुहोस्' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'फेरि प्रयास गर्नुहोस्' })).toBeTruthy()
 
     rerender(<ListState state="denied" />)
     expect(container).toHaveTextContent('तपाईंलाई यो सूची हेर्ने अनुमति छैन')

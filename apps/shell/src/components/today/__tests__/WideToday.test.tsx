@@ -214,7 +214,7 @@ describe('the done state (today-done)', () => {
     allMarked()
     show('principal')
     expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(within(band()).getByText('94% present · 16 absent · all 10 classrooms taken')).toBeInTheDocument()
+    expect(within(band()).getByText('94% present · 16 absent · all 10 classrooms marked')).toBeInTheDocument()
     expect(needs()).toEqual(['2 exams ready to publish', '3 staff can’t sign in'])
   })
 
@@ -223,7 +223,7 @@ describe('the done state (today-done)', () => {
     data.detail = { ...data.detail, students: { marked: 270, enrolled: 272, rate: 94.1, absent: 16 } }
     show('principal')
     expect(within(band()).queryByText(/% present/)).not.toBeInTheDocument()
-    expect(within(band()).getByText('10 of 10 classrooms taken')).toBeInTheDocument()
+    expect(within(band()).getByText('10 of 10 classrooms marked')).toBeInTheDocument()
   })
 
   it("draws the 90 % line on each classroom's bar, gold below it", () => {
@@ -289,15 +289,15 @@ describe('the teacher', () => {
   it("draws the day's periods with the class up next marked, then Up next and Your day", () => {
     show('teacher')
     const items = within(screen.getByRole('list', { name: 'Your periods today' })).getAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual(['10:00Class 6 ARoom 8', '10:45Lunch10:45 to 11:00', '11:00Class 7 BNot taken'])
+    expect(items.map((li) => li.textContent)).toEqual(['10:00Class 6 ARoom 8', '10:45Lunch10:45 to 11:00', '11:00Class 7 BNot marked'])
     expect(within(items[2]).getByRole('link')).toHaveAttribute('href', '/academics/classrooms/7b?tab=progress&mode=attendance')
     expect(columns()).toEqual(['Take attendance', 'See timetable'])
-    expect(needs()).toEqual(['Class 7 B attendance not taken'])
+    expect(needs()).toEqual(['Class 7 B roll call not taken'])
   })
 
   it('names how many classes the teacher has today after the day; without a timetable, no strip and no count', () => {
     const { unmount } = show('teacher')
-    expect(within(band()).getByText('Your 2 classes')).toBeInTheDocument()
+    expect(within(band()).getByText('Your 2 classrooms')).toBeInTheDocument()
     unmount()
     data.periods = { items: [] }
     show('teacher')
@@ -346,7 +346,7 @@ describe('the accountant', () => {
   it("columns are the phone's: take a payment, collected, late; Needs you the accounts late", () => {
     show('accountant')
     expect(columns()).toEqual(['Find a student', 'See payments', 'See accounts'])
-    expect(needs()).toEqual(['64 accounts late more than 30 days'])
+    expect(needs()).toEqual(['64 accounts late 31+ days'])
   })
 })
 

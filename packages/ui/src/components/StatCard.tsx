@@ -133,10 +133,10 @@ export function StatCard({
             <button
               onClick={onRetry}
               className="flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]"
-              title="Retry loading"
+              title="Try loading again"
             >
               <RotateCcw className="w-2.5 h-2.5" />
-              Retry
+              Try again
             </button>
           )}
         </div>

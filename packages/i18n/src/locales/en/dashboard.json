@@ -27,7 +27,7 @@
       "yearSoFar": "This year so far",
       "feesCollected": "Fees collected",
       "feesOfBilled": "{{collected}} of {{billed}} billed",
-      "overdue": "{{amount}} overdue",
+      "overdue": "{{amount}} late",
       "students": "Students",
       "inClassrooms_one": "in {{n}} classroom",
       "inClassrooms_other": "in {{n}} classrooms",
@@ -130,9 +130,9 @@
       "allMarked": "All your classes are marked",
       "allMarkedSub": "Attendance is in for today.",
       "today": "Today's attendance",
-      "noClasses": "No classes yet",
-      "noClassesSub": "Your classes show here once a principal assigns them to you.",
-      "yourClasses": "Your classes",
+      "noClasses": "No classrooms yet",
+      "noClassesSub": "Your classrooms show here once a principal assigns them to you.",
+      "yourClasses": "Your classrooms",
       "classes_one": "{{n}} class",
       "classes_other": "{{n}} classes",
       "marked": "Marked",
@@ -140,7 +140,7 @@
     },
     "school": {
       "attendanceTitle": "Today's attendance",
-      "owedNow": "Owed now",
+      "owedNow": "Owed",
       "urgent": "Urgent"
     },
     "accountant": {
@@ -164,10 +164,10 @@
       "attendance": {
         "label": "Attendance",
         "markedRest": "of {{enrolled}} marked",
-        "classesRest": "of {{total}} classrooms taken",
-        "classesTaken": "{{taken}} of {{total}} classrooms taken · {{left}} still to mark",
-        "classesOnly": "{{taken}} of {{total}} classrooms taken",
-        "done": "{{rate}}% present · {{absent}} absent · all {{total}} classrooms taken",
+        "classesRest": "of {{total}} classrooms marked",
+        "classesTaken": "{{taken}} of {{total}} classrooms marked · {{left}} still to mark",
+        "classesOnly": "{{taken}} of {{total}} classrooms marked",
+        "done": "{{rate}}% present · {{absent}} absent · all {{total}} classrooms marked",
         "doneStudents": "{{rate}}% present · {{absent}} absent",
         "noneMarked": "None marked",
         "quiet": "Nothing due",
@@ -233,12 +233,12 @@
         "action": "See payments"
       },
       "overdue": {
-        "label": "Overdue",
+        "label": "Late",
         "invoices_one": "{{n}} invoice",
         "invoices_other": "{{n}} invoices",
         "action": "See accounts",
-        "over30_one": "{{invoices}} · {{n}} account late more than 30 days",
-        "over30_other": "{{invoices}} · {{n}} accounts late more than 30 days"
+        "over30_one": "{{invoices}} · {{n}} account late 31+ days",
+        "over30_other": "{{invoices}} · {{n}} accounts late 31+ days"
       },
       "dueWeek": {
         "label": "Due this week",
@@ -253,15 +253,15 @@
       "loading": "Checking what needs you",
       "classes_one": "{{n}} class hasn’t taken attendance",
       "classes_other": "{{n}} classes haven’t taken attendance",
-      "classAttendance": "{{name}} attendance not taken",
+      "classAttendance": "{{name}} roll call not taken",
       "signIns_one": "{{n}} staff can’t sign in",
       "signIns_other": "{{n}} staff can’t sign in",
       "examsReady_one": "{{n}} exam ready to publish",
       "examsReady_other": "{{n}} exams ready to publish",
       "draftInvoices_one": "{{n}} invoice not issued yet",
       "draftInvoices_other": "{{n}} invoices not issued yet",
-      "overdueAccounts_one": "{{n}} account late more than 30 days",
-      "overdueAccounts_other": "{{n}} accounts late more than 30 days",
+      "overdueAccounts_one": "{{n}} account late 31+ days",
+      "overdueAccounts_other": "{{n}} accounts late 31+ days",
       "setup": "Set up your school · {{done}} of {{total}} done"
     },
     "day": {
@@ -270,7 +270,7 @@
       "free": "Free period",
       "taken": "Taken",
       "next": "Next",
-      "notTaken": "Not taken"
+      "notTaken": "Not marked"
     }
   },
   "homeV2": {
@@ -282,8 +282,8 @@
       "critical": "Critical"
     },
     "alerts": {
-      "overdueTitle": "Overdue invoices — {{amount}} uncollected",
-      "overdueDescription": "Collection rate is {{rate}}%. Outstanding overdue amount requires follow-up.",
+      "overdueTitle": "Late invoices — {{amount}} uncollected",
+      "overdueDescription": "Collection rate is {{rate}}%. The late amount needs follow-up.",
       "lowAttendance_one": "{{students}} student below {{threshold}}% attendance over the last {{days}} days",
       "lowAttendance_other": "{{students}} students below {{threshold}}% attendance over the last {{days}} days",
       "lowAttendanceAtLeast_one": "At least {{students}} student below {{threshold}}% attendance over the last {{days}} days",
@@ -340,8 +340,8 @@
     "classrooms_other": "{{n}} classrooms",
     "students_one": "{{n}} student",
     "students_other": "{{n}} students",
-    "yourClasses_one": "Your {{n}} class",
-    "yourClasses_other": "Your {{n}} classes",
+    "yourClasses_one": "Your {{n}} classroom",
+    "yourClasses_other": "Your {{n}} classrooms",
     "allClear": "Nothing needs you right now"
   }
 }

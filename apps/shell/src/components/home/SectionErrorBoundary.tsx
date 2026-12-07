@@ -75,7 +75,7 @@ export class SectionErrorBoundary extends Component<Props, State> {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border border-[rgb(var(--state-warning-border))]"
             >
               <RotateCcw className="w-3 h-3" />
-              Retry
+              Try again
             </button>
           </div>
           {/* Ticket 4.3: debug mode — show error stack */}

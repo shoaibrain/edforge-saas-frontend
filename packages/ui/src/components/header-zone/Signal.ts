@@ -37,7 +37,7 @@ export interface AttentionCornerLabels {
   needAttention: string
   /** Pill label when no live signals remain. */
   allClear: string
-  /** Shade eyebrow, e.g. "Needs attention". */
+  /** Shade eyebrow, e.g. "Needs you". */
   region: string
   minimize: string
   /** Acknowledge button ("Got it"). */
@@ -51,9 +51,9 @@ export interface AttentionCornerLabels {
 }
 
 export const DEFAULT_ATTENTION_LABELS: AttentionCornerLabels = {
-  needAttention: 'need attention',
+  needAttention: 'need you',
   allClear: 'All clear',
-  region: 'Needs attention',
+  region: 'Needs you',
   minimize: 'Minimize',
   acknowledge: 'Got it',
   acknowledged: 'Acknowledged',

@@ -27,7 +27,7 @@
       "yearSoFar": "यो वर्ष अहिलेसम्म",
       "feesCollected": "शुल्क संकलन",
       "feesOfBilled": "बिल गरिएको {{billed}} मध्ये {{collected}}",
-      "overdue": "{{amount}} म्याद नाघेको",
+      "overdue": "{{amount}} ढिलो",
       "students": "विद्यार्थी",
       "inClassrooms_one": "{{n}} कक्षामा",
       "inClassrooms_other": "{{n}} कक्षामा",
@@ -130,9 +130,9 @@
       "allMarked": "तपाईंका सबै कक्षाको हाजिरी भयो",
       "allMarkedSub": "आजको हाजिरी पूरा भयो।",
       "today": "आजको हाजिरी",
-      "noClasses": "अहिलेसम्म कुनै कक्षा छैन",
-      "noClassesSub": "प्रधानाध्यापकले कक्षा तोकेपछि यहाँ देखिन्छ।",
-      "yourClasses": "तपाईंका कक्षाहरू",
+      "noClasses": "अहिलेसम्म कुनै कक्षाकोठा छैन",
+      "noClassesSub": "प्रधानाध्यापकले कक्षाकोठा तोकेपछि यहाँ देखिन्छ।",
+      "yourClasses": "तपाईंका कक्षाकोठाहरू",
       "classes_one": "{{n}} कक्षा",
       "classes_other": "{{n}} कक्षा",
       "marked": "हाजिरी भयो",
@@ -140,7 +140,7 @@
     },
     "school": {
       "attendanceTitle": "आजको हाजिरी",
-      "owedNow": "बाँकी रकम",
+      "owedNow": "बाँकी",
       "urgent": "जरुरी"
     },
     "accountant": {
@@ -164,10 +164,10 @@
       "attendance": {
         "label": "हाजिरी",
         "markedRest": "{{enrolled}} मध्ये हाजिरी भयो",
-        "classesRest": "{{total}} मध्ये कक्षाकोठा लिइयो",
-        "classesTaken": "{{total}} मध्ये {{taken}} कक्षाकोठा लिइयो · {{left}} बाँकी",
-        "classesOnly": "{{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
-        "done": "{{rate}}% उपस्थित · {{absent}} अनुपस्थित · सबै {{total}} कक्षाकोठा लिइयो",
+        "classesRest": "{{total}} मध्ये कक्षाकोठाको हाजिरी भयो",
+        "classesTaken": "{{total}} मध्ये {{taken}} कक्षाकोठाको हाजिरी भयो · {{left}} बाँकी",
+        "classesOnly": "{{total}} मध्ये {{taken}} कक्षाकोठाको हाजिरी भयो",
+        "done": "{{rate}}% उपस्थित · {{absent}} अनुपस्थित · सबै {{total}} कक्षाकोठाको हाजिरी भयो",
         "doneStudents": "{{rate}}% उपस्थित · {{absent}} अनुपस्थित",
         "noneMarked": "हाजिरी बाँकी",
         "quiet": "आज केही छैन",
@@ -233,12 +233,12 @@
         "action": "भुक्तानीहरू हेर्नुहोस्"
       },
       "overdue": {
-        "label": "म्याद नाघेको",
+        "label": "ढिलो",
         "invoices_one": "{{n}} बिल",
         "invoices_other": "{{n}} बिल",
         "action": "खाताहरू हेर्नुहोस्",
-        "over30_one": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी ढिलो",
-        "over30_other": "{{invoices}} · {{n}} खाता तीस दिनभन्दा बढी ढिलो"
+        "over30_one": "{{invoices}} · {{n}} खाता ३१+ दिन ढिलो",
+        "over30_other": "{{invoices}} · {{n}} खाता ३१+ दिन ढिलो"
       },
       "dueWeek": {
         "label": "यो हप्ता तिर्नुपर्ने",
@@ -260,8 +260,8 @@
       "examsReady_other": "{{n}} परीक्षा प्रकाशित गर्न तयार",
       "draftInvoices_one": "{{n}} बिल अझै जारी भएको छैन",
       "draftInvoices_other": "{{n}} बिल अझै जारी भएको छैन",
-      "overdueAccounts_one": "{{n}} खाता तीस दिनभन्दा बढी ढिलो",
-      "overdueAccounts_other": "{{n}} खाता तीस दिनभन्दा बढी ढिलो",
+      "overdueAccounts_one": "{{n}} खाता ३१+ दिन ढिलो",
+      "overdueAccounts_other": "{{n}} खाता ३१+ दिन ढिलो",
       "setup": "विद्यालय सेटअप गर्नुहोस् · {{total}} मध्ये {{done}} पूरा"
     },
     "day": {
@@ -270,7 +270,7 @@
       "free": "खाली घण्टी",
       "taken": "लिइयो",
       "next": "अर्को",
-      "notTaken": "लिइएन"
+      "notTaken": "हाजिरी बाँकी"
     }
   },
   "homeV2": {
@@ -282,8 +282,8 @@
       "critical": "गम्भीर"
     },
     "alerts": {
-      "overdueTitle": "म्याद नाघेका बिल — {{amount}} उठ्न बाँकी",
-      "overdueDescription": "सङ्कलन दर {{rate}}% छ। म्याद नाघेको बाँकी रकम पछ्याउनुपर्छ।",
+      "overdueTitle": "ढिलो बिल — {{amount}} उठ्न बाँकी",
+      "overdueDescription": "सङ्कलन दर {{rate}}% छ। ढिलो रकम पछ्याउनुपर्छ।",
       "lowAttendance_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
       "lowAttendance_other": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
       "lowAttendanceAtLeast_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",
@@ -340,8 +340,8 @@
     "classrooms_other": "{{n}} कक्षाकोठा",
     "students_one": "{{n}} विद्यार्थी",
     "students_other": "{{n}} विद्यार्थी",
-    "yourClasses_one": "तपाईंको {{n}} कक्षा",
-    "yourClasses_other": "तपाईंका {{n}} कक्षा",
+    "yourClasses_one": "तपाईंको {{n}} कक्षाकोठा",
+    "yourClasses_other": "तपाईंका {{n}} कक्षाकोठा",
     "allClear": "अहिले तपाईंले हेर्नुपर्ने केही छैन"
   }
 }

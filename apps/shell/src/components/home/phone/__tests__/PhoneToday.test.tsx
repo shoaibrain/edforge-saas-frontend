@@ -138,7 +138,7 @@ describe('Teacher Today', () => {
 
   it('lists the teacher’s classes with today’s status and no greeting', () => {
     show('teacher')
-    const list = screen.getByRole('region', { name: 'Your classes' })
+    const list = screen.getByRole('region', { name: 'Your classrooms' })
     expect(within(list).getByText('Not marked')).toBeInTheDocument()
     expect(within(list).getByText('Marked')).toBeInTheDocument()
     expect(screen.queryByText(/Good (morning|afternoon|evening)/i)).not.toBeInTheDocument()
@@ -155,8 +155,8 @@ describe('Teacher Today', () => {
     data.teacherSections = []
     data.attendanceItems = []
     show('teacher')
-    expect(screen.getByText('No classes yet')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Your classes' })).not.toBeInTheDocument()
+    expect(screen.getByText('No classrooms yet')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your classrooms' })).not.toBeInTheDocument()
   })
 })
 
@@ -222,7 +222,7 @@ describe('Principal Today', () => {
     expect(financeReads.every((y) => y === '2083-84')).toBe(true)
     expect(within(fees).getByText('This school · 2083')).toBeInTheDocument()
     expect(within(fees).getByText('NPR 1460000 of NPR 2150000 billed')).toBeInTheDocument()
-    expect(within(fees).getByText('NPR 90000 overdue')).toBeInTheDocument()
+    expect(within(fees).getByText('NPR 90000 late')).toBeInTheDocument()
     expect(fees.textContent).not.toMatch(/%/)
     const students = within(year).getByRole('link', { name: /Students/ })
     expect(students).toHaveAttribute('href', '/academics/students')
@@ -344,7 +344,7 @@ describe('Accountant Today — counter first', () => {
     expect(screen.getByRole('link', { name: /Collected today · 12 payments/ })).toHaveAttribute('href', '/finance/payments')
     expect(screen.getByRole('link', { name: /RCPT-0001/ })).toHaveAttribute('href', '/finance/payments/pay-1/receipt')
     const followUp = screen.getByRole('region', { name: 'To follow up' })
-    expect(within(followUp).getByRole('link', { name: /Owed now/ })).toHaveAttribute('href', '/finance/accounts?chip=owes')
+    expect(within(followUp).getByRole('link', { name: /Owed/ })).toHaveAttribute('href', '/finance/accounts?chip=owes')
     expect(within(followUp).getByText('This school · 2083')).toBeInTheDocument()
     expect(within(followUp).queryByText('Late')).not.toBeInTheDocument()
   })

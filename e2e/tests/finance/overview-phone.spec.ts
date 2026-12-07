@@ -50,7 +50,7 @@ test.describe('Finance overview on a phone', () => {
       await expect(glance).toContainText('9 today')
       await expect(glance).toContainText('NPR 42,000')
       // What is late, from the same owed model (1–30 + 61–90 buckets): 2.1 lakh on 71 invoices.
-      await expect(glance).toContainText('OverdueNPR 2.1 lakh71 invoices')
+      await expect(glance).toContainText('LateNPR 2.1 lakh71 invoices')
       await expect(page.getByRole('link', { name: '7 invoices not issued yet' })).toBeVisible()
     } else {
       await expect(page.getByRole('heading', { level: 1, name: 'Finance' })).toBeVisible()

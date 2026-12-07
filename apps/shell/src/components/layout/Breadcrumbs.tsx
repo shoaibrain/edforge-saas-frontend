@@ -353,7 +353,7 @@ export function Breadcrumbs() {
         isNonNavigable: false,
       }
       return [
-        { id: 'crumb-home', label: tNav('home'), path: '/home', isCurrentPage: false, isDynamic: false, isNonNavigable: false },
+        { id: 'crumb-home', label: tNav('module.home'), path: '/home', isCurrentPage: false, isDynamic: false, isNonNavigable: false },
         ...(settingsCrumb ? [settingsCrumb] : []),
         schoolCrumb,
         ...(pageCrumb ? [{ ...pageCrumb, isCurrentPage: true }] : []),
