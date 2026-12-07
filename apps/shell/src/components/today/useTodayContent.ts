@@ -62,6 +62,12 @@ export interface TodayContent {
   needs: NeedRow[] | null
   day?: { title: string; items: DayItem[] }
   abilities: DeckAbilities
+  /**
+   * Every source behind Needs you has answered with data (or is not the
+   * person's to read): only then may an empty list say that nothing needs
+   * them. A failed or missing read leaves it false (today-done).
+   */
+  needsComplete: boolean
 }
 
 /** The admin's and the principal's strip: the classrooms expected today. Null while unknown. */
@@ -202,6 +208,12 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     rooms,
     facts: { classrooms: detail.classroomsInYear, students: detail.students?.enrolled ?? null },
     readOnly: persona === 'principal' ? ['fees'] : [],
+    needsComplete:
+      needs !== null &&
+      (attendance.state === 'open' || attendance.state === 'quiet' || attendance.state === 'no_school') &&
+      (!canStaff || staff !== undefined) &&
+      (!canExams || exams.data !== undefined) &&
+      (!canMoney || finance.data?.accountsOver30 !== undefined),
   }
 }
 
@@ -309,6 +321,7 @@ export function useTeacherToday(schoolId: string): TeacherContent {
       abilities: NO_SETUP,
       periods: showDay && day.rows.length > 0 ? day.rows : null,
       classes: showDay && day.classes > 0 ? day.classes : null,
+      needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
     }
   }, [mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
 }
@@ -362,5 +375,6 @@ export function useAccountantToday(schoolId: string): AccountantContent {
     day: { title: t('phoneToday.accountant.justNow'), items },
     abilities: NO_SETUP,
     payments: settled && finance.data && summary.data ? { blocks, paid, split } : null,
+    needsComplete: needs !== null && finance.data?.accountsOver30 !== undefined && drafts !== undefined,
   }
 }

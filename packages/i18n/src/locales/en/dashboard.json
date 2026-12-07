@@ -464,6 +464,7 @@
     "students_one": "{{n}} student",
     "students_other": "{{n}} students",
     "yourClasses_one": "Your {{n}} class",
-    "yourClasses_other": "Your {{n}} classes"
+    "yourClasses_other": "Your {{n}} classes",
+    "allClear": "Nothing needs you right now"
   }
 }

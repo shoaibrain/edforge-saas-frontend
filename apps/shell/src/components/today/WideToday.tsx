@@ -11,6 +11,7 @@
  * greeting and the date stay in the top bar.
  */
 import type { ReactNode } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PulseBand, PulseSection, type PulseTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhonePersona } from '../../lib/phone-persona'
@@ -110,8 +111,13 @@ export function TodayBand({ cards, settled = true, abilities, facts = [], strip,
   )
 }
 
-/** Needs you as a panel under the band: the phone's rows, one line each; a skeleton until every source has answered. */
-export function NeedsPanel({ rows }: { rows: NeedRow[] | null }) {
+/**
+ * Needs you as a panel under the band: the phone's rows, one line each; a
+ * skeleton until every source has answered. With no rows it says nothing
+ * needs the person only when every source answered with data (`complete`);
+ * after a failed read it says nothing at all.
+ */
+export function NeedsPanel({ rows, complete = false }: { rows: NeedRow[] | null; complete?: boolean }) {
   const { t } = useTranslation('dashboard')
   const go = useGo()
   const view = useNeedView()
@@ -127,7 +133,16 @@ export function NeedsPanel({ rows }: { rows: NeedRow[] | null }) {
     const v = view(row)
     return v ? [v] : []
   })
-  if (shown.length === 0) return null
+  if (shown.length === 0) {
+    if (!complete) return null
+    return (
+      <OverviewPanel title={title}>
+        <GroupedList>
+          <ListRow title={t('todayWide.allClear')} icon={CheckCircle2} iconTone="teal" />
+        </GroupedList>
+      </OverviewPanel>
+    )
+  }
   return (
     <OverviewPanel title={title}>
       <GroupedList>
@@ -201,7 +216,7 @@ function LeaderWide({ persona, schoolId }: { persona: 'admin' | 'principal'; sch
           strip={content.rooms && <ClassroomStrip rooms={content.rooms} />}
         />
       }
-      needs={<NeedsPanel rows={content.needs} />}
+      needs={<NeedsPanel rows={content.needs} complete={content.needsComplete} />}
     />
   )
 }
@@ -222,7 +237,7 @@ function TeacherWide({ schoolId }: { schoolId: string }) {
           strip={content.periods && <PeriodStrip periods={content.periods} />}
         />
       }
-      needs={<NeedsPanel rows={content.needs} />}
+      needs={<NeedsPanel rows={content.needs} complete={content.needsComplete} />}
     />
   )
 }
@@ -232,7 +247,7 @@ function AccountantWide({ schoolId }: { schoolId: string }) {
   return (
     <TodayFrame
       band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.payments && <PaymentStrip {...content.payments} />} />}
-      needs={<NeedsPanel rows={content.needs} />}
+      needs={<NeedsPanel rows={content.needs} complete={content.needsComplete} />}
       side={content.settled && content.day && content.day.items.length > 0 ? <DayPanel title={content.day.title} items={content.day.items} /> : undefined}
     />
   )

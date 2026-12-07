@@ -13,7 +13,7 @@ import { useAccountantToday, useLeaderToday, useTeacherToday, type TodayContent 
 import { DayList, NeedsYou } from './TodayLists'
 import { TodayDeck } from './TodayDeck'
 
-function TodayBody({ cards, settled, needs, day, abilities }: TodayContent) {
+function TodayBody({ cards, settled, needs, day, abilities }: Omit<TodayContent, 'needsComplete'>) {
   return (
     <>
       <TodayDeck cards={cards} settled={settled} abilities={abilities} />

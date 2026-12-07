@@ -194,3 +194,27 @@ describe('scaleCounts', () => {
     expect(scaleCounts([{ ...base, present: null }])).toEqual({ classrooms: 1, taken: 0, notMarked: 1, threePlusAbsent: 0 })
   })
 })
+
+describe('the target line and a roll whose attendees are not counted (S9-05)', () => {
+  it('marks the target on each bar and fills a classroom below it gold', () => {
+    const { container } = render(<ScaleStrip rooms={TEN} target={90} />)
+    // 29 of 30 is 96.7 %, 25 of 27 is 92.6 %; 27 of 28 is 96.4 %: all at or over 90.
+    expect(container.querySelectorAll('[data-target]')).toHaveLength(4)
+    expect(container.querySelectorAll('[data-below-target]')).toHaveLength(0)
+    const low = render(<ScaleStrip rooms={[{ ...TEN[0], present: 24 }]} target={90} />)
+    expect(low.container.querySelectorAll('[data-below-target]')).toHaveLength(1)
+    expect((low.container.querySelector('[data-target]') as HTMLElement).style.left).toBe('90%')
+  })
+
+  it('without a target, draws no line and no gold', () => {
+    const { container } = render(<ScaleStrip rooms={TEN} />)
+    expect(container.querySelectorAll('[data-target], [data-below-target]')).toHaveLength(0)
+  })
+
+  it('a taken roll whose attendees the server does not count reads Taken, with no count or bar', () => {
+    render(<ScaleStrip rooms={[{ ...TEN[0], present: null, taken: true }]} />)
+    const tile = screen.getByRole('link', { name: 'Grade 1 A: taken, 30 students' })
+    expect(tile).toHaveTextContent('1 ATaken')
+    expect(scaleCounts([{ ...TEN[0], present: null, taken: true }])).toMatchObject({ taken: 1, notMarked: 0 })
+  })
+})

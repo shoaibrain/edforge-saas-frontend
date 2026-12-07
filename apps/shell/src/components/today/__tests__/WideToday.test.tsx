@@ -195,6 +195,70 @@ describe('the principal', () => {
   })
 })
 
+describe('the done state (today-done)', () => {
+  /** 2:00, every classroom taken and every enrolled student marked. */
+  const allMarked = () => {
+    data.detail = {
+      ...data.detail,
+      sections: ROOMS.map((r) => ({ sectionId: r.id, name: r.name, isComplete: true })),
+      students: { marked: 272, enrolled: 272, rate: 94.1, absent: 16 },
+    }
+    data.attendanceItems = ROOMS.map((r, i) => ({ sectionId: r.id, name: r.name, status: 'taken', studentCount: 30, recordedCount: 30, presentCount: i === 9 ? 25 : 28 }))
+  }
+
+  it('says the share present and the absent once every student is marked; the classrooms row leaves Needs you', () => {
+    allMarked()
+    show('principal')
+    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
+    expect(within(band()).getByText('94% present · 16 absent · all 10 classrooms taken')).toBeInTheDocument()
+    expect(needs()).toEqual(['2 exams ready to publish', '3 staff can’t sign in'])
+  })
+
+  it('never shows a share present while a student is still to mark, even with every classroom taken', () => {
+    allMarked()
+    data.detail = { ...data.detail, students: { marked: 270, enrolled: 272, rate: 94.1, absent: 16 } }
+    show('principal')
+    expect(within(band()).queryByText(/% present/)).not.toBeInTheDocument()
+    expect(within(band()).getByText('10 of 10 classrooms taken')).toBeInTheDocument()
+  })
+
+  it("draws the 90 % line on each classroom's bar, gold below it", () => {
+    allMarked()
+    const { container } = show('principal')
+    expect(container.querySelectorAll('[data-target]')).toHaveLength(10)
+    // 25 of 30 is 83 %: under the line.
+    expect(container.querySelectorAll('[data-below-target]')).toHaveLength(1)
+  })
+
+  it('says nothing needs the person only when every source answered and is clear', () => {
+    allMarked()
+    data.staff = 0
+    data.exams = { count: 0, exam: null }
+    data.finance = { accountsOver30: 0 }
+    show('admin')
+    expect(within(screen.getByRole('region', { name: 'Needs you' })).getByText('Nothing needs you right now')).toBeInTheDocument()
+  })
+
+  it('a failed read is not a clear day: no all-clear when a source did not answer', () => {
+    allMarked()
+    data.staff = 0
+    data.exams = undefined
+    data.finance = { accountsOver30: 0 }
+    show('admin')
+    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+  })
+
+  it('an attendance overview that failed is not a clear day either', () => {
+    data.detail = { status: 'failed', sections: [], students: null, classroomsInYear: 10 }
+    data.staff = 0
+    data.exams = { count: 0, exam: null }
+    data.finance = { accountsOver30: 0 }
+    show('admin')
+    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
+  })
+})
+
 describe('the teacher', () => {
   const section = (sectionId: string, sectionName: string, courseName: string, roomNumber: string, meetings: unknown[]) => ({
     sectionId, sectionName, courseName, roomNumber, meetings, sectionNumber: '1', courseCode: null, currentEnrollment: 34, maxEnrollment: 40, locationRoomNumber: null, isActive: true,

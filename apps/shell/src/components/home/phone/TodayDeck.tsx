@@ -83,7 +83,11 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
         // the share present and the absent only once the day is complete.
         const { students, classes } = card
         const left = classesLeft(card)
-        const complete = classes ? classes.total > 0 && classes.taken >= classes.total : !!students && students.enrolled > 0 && students.marked >= students.enrolled
+        // Complete only when every classroom is taken and every enrolled student is marked (L-2, today-done):
+        // a part of the day never reads as its share present.
+        const classesDone = !classes || (classes.total > 0 && classes.taken >= classes.total)
+        const studentsDone = !students || (students.enrolled > 0 && students.marked >= students.enrolled)
+        const complete = (!!classes || !!students) && classesDone && studentsDone
         const rate = complete && students && students.marked > 0 ? students.rate : null
         // The figure large, the rest of the sentence small (board P-1): "113 of 272 marked".
         const figure = (value: number, rest: string) => (

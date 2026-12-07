@@ -51,12 +51,19 @@ export interface ScaleStripProps {
   rooms: readonly ScaleRoom[]
   /** Called with the room a tile or square opens (its link still carries `href`). */
   onOpen?: (room: ScaleRoom) => void
+  /**
+   * The attendance target in percent (ATTENDANCE_TARGET): each tile's bar
+   * marks it, and a classroom present below it fills gold instead of teal.
+   */
+  target?: number
   className?: string
 }
 
 const taken = (r: ScaleRoom) => r.present !== null || r.taken === true
 const absentOf = (r: ScaleRoom) => (r.present === null ? 0 : r.absent ?? Math.max(0, r.students - r.present))
 const low = (r: ScaleRoom) => taken(r) && absentOf(r) >= SCALE_ABSENT_FLAG
+/** Present as a share of the classroom, in percent; 0 until counted. */
+const share = (r: ScaleRoom) => (r.present !== null && r.students > 0 ? (r.present / r.students) * 100 : 0)
 
 /** What the strip draws, counted the same way: classrooms taken, not marked, and with 3 or more absent. */
 export function scaleCounts(rooms: readonly ScaleRoom[]) {
@@ -94,7 +101,7 @@ function marked(text: string): [string, string, string] {
   return [before, value, after]
 }
 
-export function ScaleStrip({ rooms, onOpen, className }: ScaleStripProps) {
+export function ScaleStrip({ rooms, onOpen, target, className }: ScaleStripProps) {
   const { t } = useTranslation('common')
   const kit = useKitText()
   const open = (room: ScaleRoom) =>
@@ -136,8 +143,13 @@ export function ScaleStrip({ rooms, onOpen, className }: ScaleStripProps) {
               ) : (
                 <>
                   <span className="tabular-nums">{t('pageKit.scale.present', { present: kit.n(room.present), students: kit.n(room.students), defaultValue: '{{present}} of {{students}}' })}</span>
-                  <span aria-hidden="true" className="mt-1 block h-1 overflow-hidden rounded-sm bg-[rgb(var(--background-secondary)/0.7)]">
-                    <i className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${room.students > 0 ? Math.round((room.present / room.students) * 100) : 0}%` }} />
+                  <span aria-hidden="true" className="relative mt-1 block h-1 overflow-hidden rounded-sm bg-[rgb(var(--background-secondary)/0.7)]">
+                    <i
+                      data-below-target={target !== undefined && share(room) < target ? '' : undefined}
+                      className={cn('block h-full', target !== undefined && share(room) < target ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-teal))]')}
+                      style={{ width: `${Math.round(share(room))}%` }}
+                    />
+                    {target !== undefined && <i data-target="" className="absolute inset-y-0 block w-px bg-[rgb(var(--text-primary)/0.5)]" style={{ left: `${target}%` }} />}
                   </span>
                 </>
               )}
