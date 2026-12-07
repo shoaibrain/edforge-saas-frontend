@@ -12,9 +12,9 @@ import { shownEmail } from '@edforge/types'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { formatSchoolTime } from '@edforge/date-utils'
+import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { Tabs, Button, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
@@ -25,8 +25,6 @@ import {
     School,
     Plus,
     ArrowLeft,
-    Copy,
-    Check,
     Clock,
     MapPin,
     Monitor,
@@ -73,7 +71,7 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
@@ -133,48 +131,6 @@ interface SectionData {
 // ============================================================================
 // HELPER COMPONENTS
 // ============================================================================
-
-function CopyButton({ text }: { text: string }) {
-    const { t } = useTranslation('people')
-    const [copied, setCopied] = useState(false)
-
-    const handleCopy = async () => {
-        await navigator.clipboard.writeText(text)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-    }
-
-    return (
-        <button
-            type="button"
-            onClick={handleCopy}
-            className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-            title={t('actions.copyToClipboard')}
-        >
-            <AnimatePresence mode="wait">
-                {copied ? (
-                    <motion.div
-                        key="check"
-                        initial={{ scale: 0.5, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.5, opacity: 0 }}
-                    >
-                        <Check className="w-4 h-4 text-[rgb(var(--state-success-fg))]" />
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="copy"
-                        initial={{ scale: 0.5, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.5, opacity: 0 }}
-                    >
-                        <Copy className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </button>
-    )
-}
 
 function DeviceIcon({ deviceType }: { deviceType: string }) {
     switch (deviceType) {
@@ -301,7 +257,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                         )}
                         <div className="space-y-1">
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">Staff Unique ID</span>
-                            <p className="text-sm font-mono text-[rgb(var(--action-secondary-fg))]  font-medium">{staff.staffUniqueId}</p>
+                            <p className="text-sm font-mono text-[rgb(var(--action-secondary-fg))]  font-medium">{staffCode(staff) ?? '—'}</p>
                         </div>
                     </div>
                 </div>
@@ -494,26 +450,10 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                                 <span className="text-xs text-[rgb(var(--text-tertiary))]">Ed-Fi Identifier</span>
                             </div>
                             <p className="text-lg font-mono font-semibold text-[rgb(var(--action-secondary-fg))] ">
-                                {staff.staffUniqueId}
+                                {staffCode(staff) ?? '—'}
                             </p>
                             <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1">
                                 Human-readable identifier for HR and Ed-Fi reporting
-                            </p>
-                        </div>
-
-                        {/* System Staff ID — Internal UUID */}
-                        <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
-                                    System Staff ID
-                                </span>
-                                <CopyButton text={staff.staffId} />
-                            </div>
-                            <p className="text-xs font-mono text-[rgb(var(--text-secondary))] break-all">
-                                {staff.staffId}
-                            </p>
-                            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1">
-                                Internal database identifier (UUID)
                             </p>
                         </div>
 
@@ -1089,7 +1029,7 @@ function SecurityTab({
  * comes from the same data as the Staff list.
  */
 function DesktopStaffDetail() {
-    const { t } = useTranslation('people')
+    const { t, i18n } = useTranslation('people')
     const { staffId } = useParams({ from: '/staff/$staffId' })
     const search = useSearch({ strict: false }) as ProfileSearch
     const navigate = useNavigate()
@@ -1108,6 +1048,7 @@ function DesktopStaffDetail() {
     const isTenantAdmin = useIsTenantAdmin()
     const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
+    const { calendar } = useSchoolDate()
     const schoolDays = useSchoolDays(schoolId)
     const ownLeave = useStaffLeaveRequests(staffId).data
     const leaveRequests = useMemo(() => personLeave(staffId, ownLeave, roster.leaves), [ownLeave, roster.leaves, staffId])
@@ -1248,7 +1189,7 @@ function DesktopStaffDetail() {
                         rows={roster.rows}
                         leaves={leaveRequests}
                         yearStart={year?.startDate?.slice(0, 10)}
-                        yearName={year?.name}
+                        yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined}
                         schoolDays={schoolDays}
                         schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                         audit={audit}
