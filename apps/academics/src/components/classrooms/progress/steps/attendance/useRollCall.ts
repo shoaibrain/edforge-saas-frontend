@@ -5,10 +5,15 @@
  * who still needs a reason, clearing saved marks, and saving through the
  * offline queue (one bulk POST per save).
  *
- * `defaultPresent` (phone, #717 decision 4): on a day with nothing saved,
- * every unlocked student reads as present until the teacher marks an
- * exception. The default is a view, not stored, so a late-loading lock or
- * holiday never leaves a stale mark behind.
+ * `defaultPresent` (#717 decision 4; every width since P-5): on a day with
+ * nothing saved, every unlocked student reads as present until the teacher
+ * marks an exception. The default is a view, not stored, so a late-loading
+ * lock or holiday never leaves a stale mark behind.
+ *
+ * Writes only on Save (Q6, S11-05). The rows the teacher tapped are kept on
+ * this device as a draft and restored after a reload (a queued save first,
+ * then the draft, then the server); the draft is never sent. A queued save
+ * that already matches the server is dropped, not sent again.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -110,19 +115,30 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     },
   })
   const pending = offline.pending ?? null
+  const kept = offline.draft ?? null
 
   const [draft, setDraft] = useState<Record<string, RollEntry>>({})
   const [loaded, setLoaded] = useState<Map<string, RollServerRecord> | null>(null)
   useEffect(() => {
     if (records.data && loaded === null) {
       const next: Record<string, RollEntry> = {}
+      const onServer = new Map(records.data.map((r) => [r.studentId, r]))
       for (const r of records.data) next[r.studentId] = entryFromServer(r)
-      // A save kept on this device (offline, or a reload before it went out) wins over the server copy.
-      for (const p of pending ?? []) next[p.studentId] = { status: (p.status as RollStatus | null) ?? null, reason: p.excuseReason ?? '', note: p.notes ?? '' }
+      const asEntry = (p: { status: string | null; excuseReason?: string; notes?: string }): RollEntry => ({ status: (p.status as RollStatus | null) ?? null, reason: p.excuseReason ?? '', note: p.notes ?? '' })
+      // The marks tapped before a reload (local only), then a save kept on this device: each wins over the server copy.
+      for (const d of kept ?? []) next[d.studentId] = asEntry(d)
+      const queued = pending ?? []
+      if (queued.length > 0 && queued.every((p) => !entryChanged(asEntry(p), onServer.get(p.studentId)))) {
+        // The server already holds this save (it went out before a reload): drop it, never send it again.
+        offline.clearSaved()
+      } else {
+        for (const p of queued) next[p.studentId] = asEntry(p)
+      }
       setDraft(next)
       setLoaded(new Map(records.data.map((r) => [r.studentId, r])))
     }
-  }, [records.data, loaded, pending])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [records.data, loaded, pending, kept])
 
   const defaulting = defaultPresent && loaded !== null && server.size === 0 && !readOnly
   const base = useCallback((id: string): RollEntry => (defaulting && !lockedIds.has(id) ? PRESENT : emptyEntry()), [defaulting, lockedIds])
@@ -134,6 +150,20 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   const changedIds = useMemo(() => ids.filter((id) => entryChanged(entries[id], server.get(id))), [ids, entries, server])
   const dirty = changedIds.length > 0
+
+  // Keep what the teacher tapped (not the present default) on this device until it matches the server.
+  const tapped = useMemo(
+    () => changedIds.filter((id) => id in draft).map((id) => ({ studentId: id, status: entries[id].status, notes: entries[id].note, excuseReason: entries[id].reason || undefined })),
+    [changedIds, draft, entries],
+  )
+  const tappedKey = JSON.stringify(tapped)
+  const { keepDraft, dropDraft } = offline
+  useEffect(() => {
+    if (loaded === null || readOnly) return
+    if (tapped.length === 0) dropDraft()
+    else keepDraft(tapped as never)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tappedKey, loaded, readOnly, keepDraft, dropDraft])
   useEffect(() => {
     if (!dirty && loaded !== null && records.data) setLoaded(new Map(records.data.map((r) => [r.studentId, r])))
     // eslint-disable-next-line react-hooks/exhaustive-deps

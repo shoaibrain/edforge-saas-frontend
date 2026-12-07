@@ -38,7 +38,7 @@ vi.mock('../../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
 }))
 vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
 }))
 
 function setPhone(phone: boolean) {
@@ -99,7 +99,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Sort/ })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'More actions' })).toBeInTheDocument()
-      expect(screen.getByText('Not saved yet. Saving marks the class as taken.')).toBeInTheDocument()
+      expect(screen.getByText('Not saved yet. Saving marks the class as taken; until then it is kept on this device.')).toBeInTheDocument()
     })
 
     it('marked: an absent row asks its reason under the name', async () => {

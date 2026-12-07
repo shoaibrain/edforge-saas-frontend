@@ -40,7 +40,7 @@ vi.mock('../../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
 }))
 vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
 }))
 
 function setPhone(phone: boolean) {
