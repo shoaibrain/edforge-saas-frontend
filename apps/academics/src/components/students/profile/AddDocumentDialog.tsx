@@ -60,7 +60,7 @@ export function AddDocumentDialog({ studentId, schoolId, t, onClose }: { student
   }
 
   return (
-    <Modal presentation="auto" open onClose={running ? () => undefined : onClose} title={t('school.students.documents.addTitle')} description={t('school.students.documents.addBody')} size="md">
+    <Modal presentation="panel" open onClose={running ? () => undefined : onClose} title={t('school.students.documents.addTitle')} description={t('school.students.documents.addBody')} size="md">
       <div className="flex flex-col gap-4">
         <Select
           label={t('school.students.documents.kind')}

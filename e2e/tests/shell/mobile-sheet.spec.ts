@@ -1,9 +1,9 @@
 // spec: #711 PR-1 (opt-in sheet presentation)
 // seed: e2e/tests/seed.spec.ts
 //
-// Settings → Security → Change password opts into presentation="auto": a
-// bottom sheet on phones (portrait 390×844 and landscape 727×400, via the
-// phone-* projects), unchanged centred dialog on desktop.
+// Settings → Security → Change password is an edit flow (presentation="panel",
+// S7-04): a bottom sheet on phones (portrait 390×844 and landscape 727×400,
+// via the phone-* projects), a right-side panel on tablet and desktop.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -69,13 +69,29 @@ test.describe('Sheet presentation — phone', () => {
   })
 })
 
-test.describe('Sheet presentation — desktop unchanged', () => {
-  test.use({ role: 'TenantAdmin', viewport: { width: 1280, height: 720 } })
+for (const [name, viewport] of [
+  ['tablet', { width: 820, height: 1180 }],
+  ['desktop', { width: 1280, height: 720 }],
+] as const) {
+  test.describe(`Side panel presentation — ${name}`, () => {
+    test.use({ role: 'TenantAdmin', viewport })
 
-  test('the same Modal stays a centred dialog on desktop @smoke', async ({ page }) => {
-    await openChangePassword(page)
-    const dialog = page.getByRole('dialog', { name: 'Change password' })
-    await expect(dialog.getByRole('button', { name: 'Close modal' })).toBeVisible()
-    await expect(dialog.locator('[data-sheet]')).toHaveCount(0)
+    test(`the same Modal opens as a full-height side panel on the right at ${viewport.width} @smoke`, async ({ page }) => {
+      const trigger = await openChangePassword(page)
+      const dialog = page.getByRole('dialog', { name: 'Change password' })
+      await expect(dialog.getByRole('button', { name: 'Close modal' })).toBeVisible()
+      await expect(dialog.locator('[data-sheet]')).toHaveCount(0)
+      const panel = dialog.locator('.shadow-modal')
+      // Wait out the slide-in, then measure: flush right, top to bottom.
+      await expect.poll(async () => Math.round(((await panel.boundingBox())?.x ?? 0) + ((await panel.boundingBox())?.width ?? 0))).toBe(viewport.width)
+      const box = (await panel.boundingBox())!
+      expect(Math.round(box.y)).toBe(0)
+      expect(Math.round(box.height)).toBe(viewport.height)
+      expect(box.width).toBeLessThan(viewport.width)
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(trigger).toBeFocused()
+    })
   })
-})
+}

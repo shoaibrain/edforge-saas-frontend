@@ -414,7 +414,7 @@ export function EditStudentModal({
   })
 
   return (
-    <Modal presentation="auto"
+    <Modal presentation="panel"
       open={open}
       onClose={handleClose}
       title="Edit Student"

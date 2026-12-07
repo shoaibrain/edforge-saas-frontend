@@ -133,7 +133,7 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
   return (
     <Modal
       open
-      presentation="auto"
+      presentation="panel"
       size="xl"
       sheetHeight="auto"
       onClose={() => !mutation.isPending && onClose()}

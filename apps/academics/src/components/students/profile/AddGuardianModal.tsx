@@ -163,7 +163,7 @@ export function AddGuardianModal({
   })
 
   return (
-    <Modal presentation="auto"
+    <Modal presentation="panel"
       open={open}
       onClose={handleClose}
       title={t('studentProfile.guardian.addTitle')}

@@ -106,7 +106,7 @@ export function EditAssignmentModal({
     <Modal
       open={open}
       onClose={() => void handleClose()}
-      presentation="auto"
+      presentation="panel"
       title={t('assignments.editTitle')}
       description={t('assignments.editDescription', { school: assignment.schoolName || t('assignments.schoolFallback') })}
       size="lg"

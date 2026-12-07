@@ -122,6 +122,8 @@ export interface DrawerProps {
   presentation?: DrawerPresentation
   /** Sheet height in sheet presentation. @default 'full' */
   sheetHeight?: SheetHeight
+  /** The close button's accessible name. @default 'Close drawer' */
+  closeLabel?: string
 }
 
 export type DrawerPresentation = 'auto' | 'drawer' | 'sheet'
@@ -164,6 +166,7 @@ export function Drawer({
   className,
   presentation = 'drawer',
   sheetHeight = 'full',
+  closeLabel = 'Close drawer',
 }: DrawerProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
@@ -183,7 +186,7 @@ export function Drawer({
         height={sheetHeight}
         footer={footer}
         showCloseButton={showCloseButton}
-        closeLabel="Close drawer"
+        closeLabel={closeLabel}
         closeDisabled={closeDisabled}
       >
         {children}
@@ -260,7 +263,7 @@ export function Drawer({
                       focusRingInset,
                       'transition-colors'
                     )}
-                    aria-label="Close drawer"
+                    aria-label={closeLabel}
                   >
                     <X className="w-5 h-5" />
                   </button>

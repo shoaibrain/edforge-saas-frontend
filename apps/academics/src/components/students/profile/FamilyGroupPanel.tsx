@@ -232,7 +232,7 @@ function LinkFamilyModal({
   }
 
   return (
-    <Modal presentation="auto" open={open} onClose={handleClose} title={t('family.group.linkAction')} size="md">
+    <Modal presentation="panel" open={open} onClose={handleClose} title={t('family.group.linkAction')} size="md">
       <div className="space-y-4">
         <SegmentedControl
           value={mode}
