@@ -159,7 +159,9 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
         sectionId: s.sectionId,
         studentCount: Number(s.currentEnrollment ?? 0),
         attendance: { recordedCount: 0, byStatus: {}, state: Number(s.currentEnrollment ?? 0) ? 'not_started' : 'empty' },
-        gradebook: params.get('termId') ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null } : null,
+        gradebook: params.get('termId')
+          ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, zeroOnEverythingCount: 0, ready: false }
+          : null,
       })),
     }))
   })

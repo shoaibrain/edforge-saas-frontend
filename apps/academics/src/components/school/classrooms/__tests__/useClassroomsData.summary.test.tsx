@@ -14,7 +14,7 @@ import { useClassroomsData } from '../useClassroomsData'
 const DAY = '2026-11-30'
 const CLASSROOMS = 40
 
-const io = vi.hoisted(() => ({ calls: [] as { url: string; params?: Record<string, unknown> }[] }))
+const io = vi.hoisted(() => ({ calls: [] as { url: string; params?: Record<string, unknown> }[], live: null as null | { isSchoolDay: boolean | null; coTeacher: boolean } }))
 
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }) }))
 vi.mock('@edforge/date-utils', async (importOriginal) => ({ ...(await importOriginal<object>()), schoolToday: () => DAY }))
@@ -25,6 +25,7 @@ const section = (i: number) => ({
   sectionName: `Room ${i}`,
   sectionNumber: '1',
   primaryTeacherId: 't1',
+  ...(io.live?.coTeacher && i === 4 ? { coTeacherIds: ['t2'] } : {}),
   isActive: true,
   currentEnrollment: 3,
   maxEnrollment: 30,
@@ -32,10 +33,31 @@ const section = (i: number) => ({
 
 function respond(url: string, params?: Record<string, unknown>): unknown {
   if (url.endsWith('/academic-years')) return [{ yearId: 'y1', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }]
-  if (url.endsWith('/grading-periods')) return [{ termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true }]
+  // With the live summary, grades are due soon, so the finalize window is open.
+  if (url.endsWith('/grading-periods')) return [{ termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true, ...(io.live ? { gradesDueDate: '2026-12-10' } : {}) }]
   if (url === '/academics/sections') return { items: Array.from({ length: CLASSROOMS }, (_, i) => section(i)), hasMore: false }
   if (url === '/academics/courses') return { items: [{ courseId: 'c-ukg', courseName: 'World Around Us', gradeLevels: ['UKG'] }, { courseId: 'c-5', courseName: 'Science', gradeLevels: ['5'] }], hasMore: false }
   if (url.includes('/calendar-dates')) return { items: [{ date: DAY, isInstructionalDay: true }] }
+  if (url === '/academics/sections/summary' && io.live)
+    return {
+      schoolId: params?.schoolId,
+      date: params?.date,
+      termId: params?.termId ?? null,
+      isSchoolDay: io.live.isSchoolDay,
+      items: Array.from({ length: CLASSROOMS }, (_, i) => ({
+        sectionId: `s${i}`,
+        studentCount: 3,
+        primaryTeacherName: 'Ramesh Adhikari',
+        courseName: 'Science',
+        attendance: { recordedCount: 0, byStatus: {}, state: 'not_started' },
+        gradebook:
+          i === 1
+            ? { gradedStudentCount: 3, finalizedCount: 0, passingCount: 3, averagePercentage: 80, assessmentCount: 2, totalCells: 6, enteredCells: 6, blankCount: 0, zeroOnEverythingCount: 0, ready: true }
+            : i === 2
+              ? { gradedStudentCount: 3, finalizedCount: 0, passingCount: 2, averagePercentage: 40, assessmentCount: 2, totalCells: 6, enteredCells: 4, blankCount: 2, zeroOnEverythingCount: 1, ready: false }
+              : { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, zeroOnEverythingCount: 0, ready: false },
+      })),
+    }
   if (url === '/academics/sections/summary')
     return {
       schoolId: params?.schoolId,
@@ -69,6 +91,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 afterEach(() => {
   io.calls = []
+  io.live = null
 })
 
 describe('useClassroomsData with the sections summary (NET-1)', () => {
@@ -109,5 +132,51 @@ describe('useClassroomsData with the sections summary (NET-1)', () => {
     expect(result.current.rosters.size).toBe(0)
     expect(result.current.books.size).toBe(0)
     expect(result.current.dayRecords.size).toBe(0)
+  })
+})
+
+describe('useClassroomsData with the gradebook counts, names and school-day flag (#867)', () => {
+  const settle = async (result: { current: ReturnType<typeof useClassroomsData> }) => {
+    await waitFor(() => expect(result.current.rows).toHaveLength(CLASSROOMS))
+    await waitFor(() => expect(result.current.rows.every((r) => r.marks !== null)).toBe(true))
+    await new Promise((r) => setTimeout(r, 50))
+  }
+
+  it('takes the fill counts and ready from the summary, with no calendar or staff read', async () => {
+    io.live = { isSchoolDay: true, coTeacher: false }
+    const { result } = renderHook(() => useClassroomsData('school-1', undefined, undefined, undefined, { attendance: false, summary: true }), { wrapper })
+    await settle(result)
+    const row = (id: string) => result.current.rows.find((r) => r.id === id)!
+
+    expect(row('s1').marks).toMatchObject({ assessments: 2, entered: 6, cells: 6, blanks: 0, zeroCount: 0, status: 'ready' })
+    expect(row('s1').marks?.fromSummary).toBeUndefined()
+    expect(row('s2').marks).toMatchObject({ assessments: 2, entered: 4, cells: 6, blanks: 2, zeroCount: 1, belowPass: 1, status: 'marking' })
+    expect(row('s3').marks).toMatchObject({ assessments: 0, status: 'not_started' })
+    expect(row('s1').teacherName).toBe('Ramesh Adhikari')
+    expect(result.current.todayKind).toBe('school')
+
+    const urls = io.calls.map((c) => c.url)
+    expect(urls.filter((u) => u.includes('/calendar-dates'))).toEqual([])
+    expect(urls.filter((u) => u.endsWith('/staff'))).toEqual([])
+    expect(urls.filter((u) => /\/grades\/section\/|\/students$/.test(u))).toEqual([])
+    // Years, classrooms, courses, policies, terms and the summary.
+    expect(io.calls).toHaveLength(6)
+  })
+
+  it('reads a day off from the summary', async () => {
+    io.live = { isSchoolDay: false, coTeacher: false }
+    const { result } = renderHook(() => useClassroomsData('school-1', undefined, undefined, undefined, { summary: true }), { wrapper })
+    await settle(result)
+    expect(result.current.todayKind).toBe('no_school')
+    expect(io.calls.filter((c) => c.url.includes('/calendar-dates'))).toEqual([])
+  })
+
+  it('reads the calendar day when the summary cannot say, and staff for a co-teacher', async () => {
+    io.live = { isSchoolDay: null, coTeacher: true }
+    const { result } = renderHook(() => useClassroomsData('school-1', undefined, undefined, undefined, { summary: true }), { wrapper })
+    await settle(result)
+    await waitFor(() => expect(io.calls.some((c) => c.url.includes('/calendar-dates'))).toBe(true))
+    await waitFor(() => expect(io.calls.some((c) => c.url.endsWith('/staff'))).toBe(true))
+    expect(result.current.todayKind).toBe('school')
   })
 })

@@ -70,7 +70,7 @@ describe('classroomDetail', () => {
 })
 
 function marks(p: Partial<ClassroomMarks>): ClassroomMarks {
-  return { assessments: 1, entered: 1, cells: 1, blanks: 0, classAverage: 80, graded: 1, belowPass: 0, zeroOnEverything: [], missingCategories: [], status: 'marking', ...p }
+  return { assessments: 1, entered: 1, cells: 1, blanks: 0, classAverage: 80, graded: 1, belowPass: 0, zeroOnEverything: [], zeroCount: 0, missingCategories: [], status: 'marking', ...p }
 }
 const row = (id: string, m: ClassroomMarks | null, isActive = true) => ({ id, isActive, marks: m }) as unknown as ClassroomRow
 
@@ -78,7 +78,7 @@ describe('totals', () => {
   const rows = [
     row('a', marks({ status: 'not_started', assessments: 0 })),
     row('b', marks({ blanks: 10 })),
-    row('c', marks({ blanks: 3, zeroOnEverything: ['x', 'y'] })),
+    row('c', marks({ blanks: 3, zeroOnEverything: ['x', 'y'], zeroCount: 2 })),
     row('d', marks({ status: 'finalized' })),
     row('e', null),
     row('f', marks({ blanks: 5 }), false),

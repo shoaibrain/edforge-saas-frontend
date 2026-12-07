@@ -25,15 +25,20 @@ export interface ClassroomMarks {
   belowPass: number | null
   /** Students with 0 on every one of two or more assessments: usually an entry slip. */
   zeroOnEverything: string[]
+  /**
+   * How many students have zero on everything. Equals `zeroOnEverything.length`
+   * from the classroom's own grades; the sections summary sends only the count.
+   */
+  zeroCount: number
   /** Weighted categories with no assessment yet. */
   missingCategories: string[]
   status: MarkingStatus
   /**
-   * NET-1: built from the sections summary's per-classroom figures, which
-   * carry no assessment columns: `assessments`, `entered`, `cells`, `blanks`,
-   * `zeroOnEverything` and `missingCategories` are unknown (0 / empty). Read
+   * NET-1: built from a sections summary that carries no assessment counts
+   * (an older backend): `assessments`, `entered`, `cells`, `blanks`,
+   * `zeroCount` and `missingCategories` are unknown (0 / empty). Read
    * "has marks" with `hasMarks`, and "students still without a mark" from
-   * `unmarked`.
+   * `unmarked`. A summary with the counts gives full marks without this flag.
    */
   fromSummary?: true
   /** With `fromSummary`: students on the roster without a term mark. */
@@ -51,27 +56,59 @@ export interface SummaryGradebook {
   finalizedCount: number
   passingCount: number
   averagePercentage: number | null
+  assessmentCount?: number
+  totalCells?: number
+  enteredCells?: number
+  blankCount?: number
+  zeroOnEverythingCount?: number
+  /** Every mark entered and not every student finalized. */
+  ready?: boolean
 }
 
 /**
  * One classroom's marks from the sections summary: the same average, graded
- * count and below-pass count the classroom's own grades give, without the
- * per-assessment detail. Pre-primary classrooms are never judged pass or fail.
+ * count and below-pass count the classroom's own grades give. With the fill
+ * counts (assessments, cells, blanks, zero on everything, ready) it is the
+ * whole row the gradebook shows; "ready" also needs the finalize window open.
+ * Which students have zero on everything, and which weighted categories have
+ * no assessment, need the classroom's own grades. Pre-primary classrooms are
+ * never judged pass or fail.
  */
-export function summaryMarks(g: SummaryGradebook, input: { studentCount: number; prePrimary: boolean }): ClassroomMarks {
+export function summaryMarks(g: SummaryGradebook, input: { studentCount: number; prePrimary: boolean; windowOpen?: boolean }): ClassroomMarks {
   const graded = g.gradedStudentCount
-  const status: MarkingStatus = graded === 0 ? 'not_started' : g.finalizedCount >= graded ? 'finalized' : 'marking'
+  const classAverage = g.averagePercentage === null ? null : Math.round(g.averagePercentage * 10) / 10
+  const belowPass = input.prePrimary ? null : Math.max(0, graded - g.passingCount)
+  const allFinal = graded > 0 && g.finalizedCount >= graded
+  const { assessmentCount, totalCells, enteredCells, blankCount, zeroOnEverythingCount } = g
+  if (assessmentCount !== undefined && totalCells !== undefined && enteredCells !== undefined && blankCount !== undefined && zeroOnEverythingCount !== undefined) {
+    const status: MarkingStatus =
+      assessmentCount === 0 ? 'not_started' : g.ready ? (input.windowOpen ?? true ? 'ready' : 'marking') : allFinal ? 'finalized' : 'marking'
+    return {
+      assessments: assessmentCount,
+      entered: enteredCells,
+      cells: totalCells,
+      blanks: blankCount,
+      classAverage,
+      graded,
+      belowPass,
+      zeroOnEverything: [],
+      zeroCount: zeroOnEverythingCount,
+      missingCategories: [],
+      status,
+    }
+  }
   return {
     assessments: 0,
     entered: 0,
     cells: 0,
     blanks: 0,
-    classAverage: g.averagePercentage === null ? null : Math.round(g.averagePercentage * 10) / 10,
+    classAverage,
     graded,
-    belowPass: input.prePrimary ? null : Math.max(0, graded - g.passingCount),
+    belowPass,
     zeroOnEverything: [],
+    zeroCount: 0,
     missingCategories: [],
-    status,
+    status: graded === 0 ? 'not_started' : allFinal ? 'finalized' : 'marking',
     fromSummary: true,
     unmarked: Math.max(0, input.studentCount - graded),
   }
@@ -128,6 +165,7 @@ export function classroomMarks(input: {
     graded: summary.graded,
     belowPass: prePrimary ? null : summary.belowPass,
     zeroOnEverything,
+    zeroCount: zeroOnEverything.length,
     missingCategories,
     status,
   }

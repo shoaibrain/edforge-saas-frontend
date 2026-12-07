@@ -275,14 +275,23 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const items = SCALE_SECTIONS.map((sec, i) => {
       const [, n, p] = PARITY_CLASSROOMS[i]
       const marked = date === today() && p !== null
+      const teacher = SCALE_STAFF.find((s) => s.staffId === sec.primaryTeacherId)
       return {
         sectionId: sec.sectionId,
+        sectionName: sec.sectionName,
+        courseId: sec.courseId,
+        primaryTeacherId: sec.primaryTeacherId,
+        ...(teacher ? { primaryTeacherName: teacher.displayName } : {}),
         studentCount: n,
         attendance: marked ? { recordedCount: n, byStatus: { present: p, absent: n - p }, state: 'complete' } : { recordedCount: 0, byStatus: {}, state: 'not_started' },
-        gradebook: termId ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null } : null,
+        gradebook: termId
+          ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, zeroOnEverythingCount: 0, ready: false }
+          : null,
       }
     })
-    return r.fulfill(json({ schoolId: SCHOOL_ID, date, termId, items }))
+    // Sunday to Friday are school days; Saturday is the weekly holiday (as the school calendar below).
+    const isSchoolDay = new Date(`${date}T00:00:00Z`).getUTCDay() !== 6
+    return r.fulfill(json({ schoolId: SCHOOL_ID, date, termId, isSchoolDay, items }))
   }))
   await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
   await page.route(api('/academics/courses'), get((r) => paged(r, COURSES, 100)))

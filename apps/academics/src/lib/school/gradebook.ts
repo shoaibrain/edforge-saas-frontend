@@ -116,7 +116,7 @@ export function toCheck(rows: readonly ClassroomRow[]): ToCheck {
   return {
     blanks: open.reduce((n, r) => n + (r.marks?.blanks ?? 0), 0),
     blankClassrooms: open.filter((r) => (r.marks?.blanks ?? 0) > 0).length,
-    zero: open.reduce((n, r) => n + (r.marks?.zeroOnEverything.length ?? 0), 0),
-    zeroClassrooms: open.filter((r) => (r.marks?.zeroOnEverything.length ?? 0) > 0).length,
+    zero: open.reduce((n, r) => n + (r.marks?.zeroCount ?? 0), 0),
+    zeroClassrooms: open.filter((r) => (r.marks?.zeroCount ?? 0) > 0).length,
   }
 }

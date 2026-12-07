@@ -54,7 +54,7 @@ function render(ui: ReactElement) {
 }
 
 function marks(p: Partial<ClassroomMarks> = {}): ClassroomMarks {
-  return { assessments: 1, entered: 5, cells: 15, blanks: 10, classAverage: 88, graded: 5, belowPass: 0, zeroOnEverything: [], missingCategories: [], status: 'marking', ...p }
+  return { assessments: 1, entered: 5, cells: 15, blanks: 10, classAverage: 88, graded: 5, belowPass: 0, zeroOnEverything: [], zeroCount: 0, missingCategories: [], status: 'marking', ...p }
 }
 
 function row(p: Partial<ClassroomRow> & { id: string; title: string }): ClassroomRow {

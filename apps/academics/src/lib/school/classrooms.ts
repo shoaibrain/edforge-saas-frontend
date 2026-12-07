@@ -106,7 +106,7 @@ export function attentionScore(row: ClassroomRow): number {
   if (seats === 'full') score += 2
   else if (seats === 'low') score += 1
   const m = row.marks
-  if (m && (m.blanks > 0 || m.zeroOnEverything.length > 0 || (m.fromSummary && hasMarks(m) && (m.unmarked ?? 0) > 0))) score += 1
+  if (m && (m.blanks > 0 || m.zeroCount > 0 || (m.fromSummary && hasMarks(m) && (m.unmarked ?? 0) > 0))) score += 1
   return score
 }
 
