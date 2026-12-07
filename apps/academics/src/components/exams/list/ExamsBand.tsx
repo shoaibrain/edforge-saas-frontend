@@ -1,11 +1,11 @@
 /**
  * The hero band on Exams (Main.dc.html `fx-pulse`): the year and today with
  * Export and Create; the term strip with one tick per exam; "In {term}",
- * "Marks coming in" and the to-do flags. Marks figures wait for the year
+ * "Marks coming in" and the To fix column. Marks figures wait for the year
  * summary (B22), so in-progress lines link to the mark sheets instead.
  */
 import { Download, Plus } from 'lucide-react'
-import { BandAction, Flag, MeterLine, MonthStrip, MonthStripKey, PageActions, PageHero, PulseBand, PulseSection, StackBar, type MonthStripMonth } from '@edforge/ui'
+import { BandAction, MeterLine, MonthStrip, MonthStripKey, PageActions, PageHero, PulseBand, PulseSection, StackBar, TodoCards, type MonthStripMonth } from '@edforge/ui'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { ExamsView } from '../../../lib/exams/list-view'
@@ -90,7 +90,6 @@ export function ExamsBand({ ctx, view, exams, flag, loading, onTerm, onFlag, onO
   const termName = view.term?.name ?? k('allYear')
   // 'live' is In progress at or past the end date: "ends today" only when that is true of every one.
   const liveOverdue = exams.some((e) => view.flags.live.includes(e.examId) && e.endDate < ctx.today)
-  const totalFlags = view.flags.live.length + view.flags.failed.length + view.flags.ready.length + view.flags.empty.length
 
   return (
     <PulseBand
@@ -153,28 +152,30 @@ export function ExamsBand({ ctx, view, exams, flag, loading, onTerm, onFlag, onO
         ))}
         {next && <MeterLine label={next.examName} parts={[{ value: 1, tone: 'rest' }]} ariaLabel={k('marks.opensAria', { name: next.examName })} value={k('marks.opens', { date: day(next.startDate) })} />}
       </PulseSection>
-      <PulseSection tone="red" label={k('flags.label')} caption={loading ? k('counting') : totalFlags > 0 ? k('flags.hint') : k('flags.none')}>
-        {totalFlags > 0 && (
-          <span className="flex flex-wrap gap-2" role="group" aria-label={k('flags.label')}>
-            {view.flags.live.length > 0 && <Flag tone="orange" count={view.flags.live.length} label={k(liveOverdue ? 'flags.liveOverdue' : 'flags.live', { count: view.flags.live.length })} pressed={flag === 'live'} onClick={() => onFlag('live')} />}
-            {view.flags.failed.length > 0 && <Flag tone="red" count={view.flags.failed.length} label={k('flags.failed')} pressed={flag === 'failed'} onClick={() => onFlag('failed')} />}
-            {view.flags.ready.length > 0 && (
-              // Counts exams; the cards are named apart once every ready exam's are counted (L-23).
-              <Flag
-                tone="violet"
-                count={view.flags.ready.length}
-                label={[
-                  k('flags.ready', { count: view.flags.ready.length }),
-                  view.flags.readyCards && k(view.flags.readyCards.capped ? 'flags.readyCardsCapped' : 'flags.readyCards', { count: view.flags.readyCards.count, n: formatNumber(view.flags.readyCards.count) }),
-                ].filter(Boolean).join(' · ')}
-                pressed={flag === 'ready'}
-                onClick={() => onFlag('ready')}
-              />
-            )}
-            {view.flags.empty.length > 0 && <Flag tone="gold" count={view.flags.empty.length} label={k('flags.empty', { count: view.flags.empty.length })} pressed={flag === 'empty'} onClick={() => onFlag('empty')} />}
-          </span>
-        )}
-      </PulseSection>
+      {/* The one To fix column (S8-07, R4-5): each item applies `?flag=`; a count not known yet is left out. */}
+      <TodoCards
+        variant="fix"
+        items={[
+          { id: 'live', tone: 'orange', count: loading ? null : view.flags.live.length, label: k(liveOverdue ? 'flags.liveOverdue' : 'flags.live', { count: view.flags.live.length }), filter: { key: 'flag', value: 'live' } },
+          { id: 'failed', tone: 'red', count: loading ? null : view.flags.failed.length, label: k('flags.failed'), filter: { key: 'flag', value: 'failed' } },
+          {
+            id: 'ready',
+            tone: 'violet',
+            count: loading ? null : view.flags.ready.length,
+            // Counts exams; the cards are named apart once every ready exam's are counted (L-23).
+            label: [
+              k('flags.ready', { count: view.flags.ready.length }),
+              view.flags.readyCards && k(view.flags.readyCards.capped ? 'flags.readyCardsCapped' : 'flags.readyCards', { count: view.flags.readyCards.count, n: formatNumber(view.flags.readyCards.count) }),
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            filter: { key: 'flag', value: 'ready' },
+          },
+          { id: 'empty', tone: 'gold', count: loading ? null : view.flags.empty.length, label: k('flags.empty', { count: view.flags.empty.length }), filter: { key: 'flag', value: 'empty' } },
+        ]}
+        active={{ flag }}
+        onApply={(_key, value) => onFlag((value ?? flag) as ExamFlag)}
+      />
     </PulseBand>
   )
 }

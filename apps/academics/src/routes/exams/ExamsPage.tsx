@@ -5,23 +5,42 @@
  * routes/exams/index.tsx → this page.
  *
  * One band, a toolbar, the table and a quick look; every figure comes from
- * `buildExamsView` over the year's exams. Subject counts and the Marks column
+ * `buildExamsView` over the year's exams. The list is the kit's (S8-07): the
+ * columns come from `examsListSpec`, the rows sit in their stage (Ready to
+ * publish, Entering marks, Coming up, Published) or by grade, 25 a page
+ * (25 / 50 / 100), the quick look is `?sel=` beside the table from 1280, the
+ * checkbox selects into the floating selection bar, and loading, empty,
+ * error and filtered are ListState. Subject counts and the Marks column
  * wait for the year summary (B22). Reads: the year's exams (drafts with no
  * papers from `papersTotal`) and a capped draft-card read for each closed,
  * generated exam only (S4-05).
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Lock, Plus } from 'lucide-react'
+import { Download, Lock, RefreshCw } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
-import { ConfirmSheet, EmptyState, InlineAlert, PageHero, SelectionContextBar, type SelectionAction } from '@edforge/ui'
+import {
+  ConfirmSheet,
+  EmptyState,
+  InlineAlert,
+  ListState,
+  PageHero,
+  QuickLookFrame,
+  SelectionContextBar,
+  listStateOf,
+  useListSelection,
+  useQuickLook,
+  visibleFields,
+  type SelectionAction,
+} from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
 import { ExamsBand, ExamsHead } from '../../components/exams/list/ExamsBand'
 import { ExamsToolbar } from '../../components/exams/list/ExamsToolbar'
-import { ExamsList } from '../../components/exams/list/ExamsList'
+import { ExamsList, examsInOrder } from '../../components/exams/list/ExamsList'
+import { examsListSpec, tableFields } from '../../components/exams/list/examsListSpec'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useDeleteExam, useYearExams, examKeys } from '../../hooks/useExams'
@@ -68,9 +87,24 @@ export function ExamsPage() {
 
   const selectedExam = search.sel ? exams.find((e) => e.examId === search.sel) : undefined
   const staffName = useStaffNames(ctx.schoolId, k('quick.someone'), ctx.perms.view, [selectedExam?.createdBy, selectedExam?.updatedBy])
-  const rowsRef = useRef<HTMLDivElement>(null)
-
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const grouped = search.group === 'grade' ? 'grade' : 'stage'
+  const ordered = useMemo(() => examsInOrder(view.rows, grouped, ctx.gradeOrder), [view.rows, grouped, ctx.gradeOrder])
+  const size = search.size ?? 25
+  const pages = Math.max(1, Math.ceil(ordered.length / size))
+  const page = Math.min(search.page ?? 1, pages)
+  const pageRows = useMemo(() => ordered.slice((page - 1) * size, page * size), [ordered, page, size])
+  const selection = useListSelection({
+    pageIds: useMemo(() => pageRows.map((e) => e.examId), [pageRows]),
+    allIds: useMemo(() => ordered.map((e) => e.examId), [ordered]),
+    enabled: !abilities.readOnly,
+    resetKey: JSON.stringify([search.term, search.grade, search.type, search.chip, search.flag, search.q]),
+  })
+  const ql = useQuickLook({
+    sel: search.sel,
+    onSelect: (id) => set({ sel: id }),
+    recordHref: (id) => `/exams/${encodeURIComponent(id)}`,
+    onPush: (href) => void navigate({ to: href as never }),
+  })
   const [bulk, setBulk] = useState<{ open: boolean; busy: boolean; results: Record<string, 'ok' | string> }>({ open: false, busy: false, results: {} })
   const [deleting, setDeleting] = useState<ExamResponseDto | null>(null)
   const deleteExam = useDeleteExam()
@@ -86,7 +120,7 @@ export function ExamsPage() {
     downloadCsv(lines.map((l) => l.map(csvCell).join(',')).join('\r\n') + '\r\n', `exams-${ctx.today}.csv`)
   }
 
-  const selectedRows = view.rows.filter((e) => selected.has(e.examId))
+  const selectedRows = view.rows.filter((e) => selection.isSelected(e.examId))
   const sameStatus = selectedRows.length > 0 && selectedRows.every((e) => e.status === selectedRows[0]?.status)
   const target = sameStatus && selectedRows[0] ? nextStatus(selectedRows[0].status) : null
   const bulkAllowed = abilities.transition && !!target && target !== 'published'
@@ -107,7 +141,7 @@ export function ExamsPage() {
     await queryClient.invalidateQueries({ queryKey: examKeys.all })
     const failed = Object.values(results).filter((r) => r !== 'ok').length
     setBulk({ open: failed > 0, busy: false, results })
-    if (failed === 0) setSelected(new Set())
+    if (failed === 0) selection.clear()
   }
 
   const selectionActions: SelectionAction[] = [
@@ -116,10 +150,28 @@ export function ExamsPage() {
       label: k('selection.changeStatus'),
       applicableIds: bulkAllowed ? selectedRows.map((e) => e.examId) : [],
       disabledReason: !abilities.transition ? k('selection.noRights') : !sameStatus ? k('selection.mixed') : k('selection.noNext'),
+      icon: <RefreshCw className="h-4 w-4" aria-hidden="true" />,
       onAction: () => setBulk({ open: true, busy: false, results: {} }),
     },
-    { id: 'export', label: k('selection.export'), applicableIds: selectedRows.map((e) => e.examId), onAction: exportRows },
+    { id: 'export', label: k('selection.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((e) => e.examId), onAction: exportRows },
   ]
+
+  const spec = useMemo(
+    () =>
+      examsListSpec({
+        t,
+        formatNumber,
+        ctx,
+        flagsOf: view.flagsOf,
+        draftsWithoutPapers,
+        readyCards: draftCards,
+        rowHref: (e) => `/exams/${encodeURIComponent(e.examId)}`,
+        addHref: abilities.create ? '/exams/new' : undefined,
+      }),
+    [t, formatNumber, ctx, view.flagsOf, draftsWithoutPapers, draftCards, abilities.create],
+  )
+  const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: !!selectedExam })
+  const subField = spec.fields.find((f) => f.id === 'sub')!
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
   if (refused && !year.isLoading) {
@@ -136,6 +188,16 @@ export function ExamsPage() {
   const termOptions = [{ value: 'all', label: k('toolbar.allTerms') }, ...ctx.terms.map((tm) => ({ value: tm.id, label: tm.name }))]
   const gradeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.gradeChoices.map((g) => ({ value: g.value, label: g.label }))]
   const typeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.pattern.map((p) => ({ value: p, label: typeLabel(p) }))]
+  // The filtered state names what narrows the list, in the words the toolbar uses.
+  const cause = [
+    search.flag ? k(`showing.${search.flag}`) : '',
+    search.chip ? t(`examModule.status.${search.chip}`) : '',
+    search.grade ? ctx.gradeLabel(search.grade) : '',
+    search.type ? typeLabel(search.type) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const listState = listStateOf({ loading: year.isLoading || ctx.yearLoading, error: year.isError && !refused ? year.error ?? true : undefined, count: exams.length === 0 ? 0 : view.rows.length, filtered: exams.length > 0 && filtered })
 
   return (
     <div className="flex min-h-full flex-col gap-5 p-6">
@@ -150,72 +212,26 @@ export function ExamsPage() {
         onFlag={(flag: ExamFlag) => set({ flag: search.flag === flag ? undefined : flag, chip: undefined, sel: undefined })}
         onOpenMarks={(e) => openExam(e, 'marks')}
       />
-      {year.isError && !refused && (
-        <InlineAlert variant="danger" title={k('error.title')}>
-          <button type="button" className="font-semibold underline" onClick={() => year.refetch()}>
-            {k('error.retry')}
-          </button>
-        </InlineAlert>
-      )}
       {year.data && !year.data.complete && <InlineAlert variant="warning">{k('incomplete')}</InlineAlert>}
-      {!year.isLoading && exams.length === 0 && !year.isError ? (
-        <EmptyState
-          title={k('empty.title')}
-          description={k('empty.body')}
-          action={
-            abilities.create ? (
-              <button type="button" onClick={create} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {k('create')}
-              </button>
-            ) : undefined
-          }
+      {exams.length > 0 && (
+        <ExamsToolbar search={search} set={set} view={view} termOptions={termOptions} gradeOptions={gradeOptions} typeOptions={typeOptions} showing={showing} bs={ctx.bs} />
+      )}
+      {listState ? (
+        <ListState
+          state={listState}
+          list={t('phoneLists.exams.list')}
+          empty={exams.length === 0 ? spec.empty : { title: k('empty.term') }}
+          search={search.q}
+          cause={cause || undefined}
+          onClearSearch={() => set({ q: undefined })}
+          onShowAll={() => set({ q: undefined, grade: undefined, type: undefined, chip: undefined, flag: undefined })}
+          onRetry={() => void year.refetch()}
         />
       ) : (
-        <>
-          <ExamsToolbar search={search} set={set} view={view} termOptions={termOptions} gradeOptions={gradeOptions} typeOptions={typeOptions} showing={showing} bs={ctx.bs} />
-          {year.isLoading && <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>}
-          <div ref={rowsRef} className={selectedExam ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'flex flex-col gap-4'}>
-            <div className="flex min-w-0 flex-col gap-3">
-              {!abilities.readOnly && selected.size > 0 && (
-                <div className="sticky top-0 z-10">
-                  <SelectionContextBar
-                    selectedCount={selected.size}
-                    totalCount={view.rows.length}
-                    onClear={() => setSelected(new Set())}
-                    onSelectAll={() => setSelected(new Set(view.rows.map((e) => e.examId)))}
-                    actions={selectionActions}
-                    aria-label={k('selection.label')}
-                    labels={{
-                      selected: (count) => k('selection.selected', { count, value: formatNumber(count), note: sameStatus && selectedRows[0] ? k('selection.allStatus', { status: t(`examModule.status.${selectedRows[0].status}`) }) : k('selection.mixed') }),
-                      selectAll: (total) => k('selection.selectAllN', { count: total }),
-                      clear: k('selection.clear'),
-                    }}
-                  />
-                </div>
-              )}
-              <ExamsList
-                ctx={ctx}
-                rows={view.rows}
-                grouped={search.group === 'grade'}
-                flagsOf={view.flagsOf}
-                draftsWithoutPapers={draftsWithoutPapers}
-                readyCards={draftCards}
-                selectedId={search.sel}
-                onOpen={(e) => set({ sel: search.sel === e.examId ? undefined : e.examId })}
-                selectable={!abilities.readOnly}
-                selected={selected}
-                onToggle={(id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })}
-                onToggleAll={(ids, on) => setSelected((s) => { const n = new Set(s); for (const id of ids) { if (on) n.add(id); else n.delete(id) } return n })}
-                page={search.page ?? 1}
-                size={search.size ?? 25}
-                onPage={(page) => set({ page: page === 1 ? undefined : page })}
-                onSize={(size) => set({ size: size === 25 ? undefined : size, page: undefined })}
-                emptyText={filtered ? k('empty.filtered') : k('empty.term')}
-                onClear={filtered ? () => set({ q: undefined, grade: undefined, type: undefined, chip: undefined, flag: undefined }) : undefined}
-              />
-            </div>
-            {selectedExam && (
+        <QuickLookFrame
+          width={400}
+          panel={
+            selectedExam && (
               <ExamQuickLook
                 ctx={ctx}
                 exam={selectedExam}
@@ -224,13 +240,47 @@ export function ExamsPage() {
                 canDelete={abilities.delete && selectedExam.status === 'draft'}
                 staffName={staffName}
                 onClose={() => set({ sel: undefined })}
-                returnFocus={() => rowsRef.current?.querySelector<HTMLElement>('tr[aria-selected="true"] [data-row-link]')?.focus()}
+                returnFocus={() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectedExam.examId)}"]`)?.focus()}
                 onOpen={(tab) => openExam(selectedExam, tab)}
                 onDelete={() => setDeleting(selectedExam)}
               />
-            )}
-          </div>
-        </>
+            )
+          }
+        >
+          <ExamsList
+            columns={columns}
+            sub={subField}
+            rows={ordered}
+            grouped={grouped}
+            gradeOrder={ctx.gradeOrder}
+            gradeLabel={ctx.gradeLabel}
+            openId={search.sel}
+            href={ql.href}
+            onOpen={ql.onOpen}
+            selection={abilities.readOnly ? null : selection}
+            page={page}
+            size={size}
+            onPage={(next) => set({ page: next === 1 ? undefined : next })}
+            onSize={(next) => set({ size: next === 25 ? undefined : next, page: undefined })}
+          />
+        </QuickLookFrame>
+      )}
+
+      {!abilities.readOnly && (
+        <SelectionContextBar
+          variant="float"
+          selectedCount={selection.count}
+          totalCount={ordered.length}
+          onClear={selection.clear}
+          onSelectAll={selection.selectAll}
+          actions={selectionActions}
+          aria-label={k('selection.label')}
+          labels={{
+            selected: (count) => k('selection.selected', { count, value: formatNumber(count), note: sameStatus && selectedRows[0] ? k('selection.allStatus', { status: t(`examModule.status.${selectedRows[0].status}`) }) : k('selection.mixed') }),
+            selectAll: (total) => k('selection.selectAllN', { count: total }),
+            clear: k('selection.clear'),
+          }}
+        />
       )}
 
       <ConfirmSheet

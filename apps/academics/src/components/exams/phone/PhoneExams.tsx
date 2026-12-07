@@ -49,16 +49,9 @@ import { gradeListLabel } from '../../../lib/exams/grades'
 import { validateExamsSearch, type ExamsSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n, usePhoneNumber } from '../../../lib/i18n'
 import { examGroups } from '../../../lib/phone-list-filters'
+import { EXAM_STAGES } from '../../../lib/exams/stages'
 
 const DONE = new Set(['closed', 'published'])
-
-/** The stages an upright phone lists the year's exams in, in this order (board A3). */
-const STAGES = [
-  { key: 'ready', label: 'phoneLists.exams.ready', statuses: ['closed'] },
-  { key: 'marking', label: 'phoneLists.exams.marking', statuses: ['in_progress'] },
-  { key: 'coming', label: 'phoneLists.exams.coming', statuses: ['draft', 'scheduled'] },
-  { key: 'published', label: 'phoneLists.exams.published', statuses: ['published'] },
-] as const
 
 export function PhoneExams() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -164,7 +157,8 @@ export function PhoneExams() {
       />
     )
   }
-  const byStage = STAGES.map((stage) => ({
+  // The same stages as the desktop list (S8-07).
+  const byStage = EXAM_STAGES.map((stage) => ({
     ...stage,
     rows: rows
       .filter((e) => (stage.statuses as readonly string[]).includes(e.status))

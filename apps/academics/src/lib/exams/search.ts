@@ -47,7 +47,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
     q: str(s.q, 100),
     sel: str(s.sel),
     page: int(s.page, 1, 10_000),
-    size: pick(String(s.size ?? ''), ['25', '50'] as const) ? Number(s.size) : undefined,
+    size: pick(String(s.size ?? ''), ['25', '50', '100'] as const) ? Number(s.size) : undefined,
     filters: str(s.filters, 500),
   }
 }

@@ -118,4 +118,31 @@ describe('Exams list (wave 4)', () => {
     expect(screen.getByRole('button', { name: /^1\s*draft with no subjects$/ })).toBeInTheDocument()
     expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
   })
+
+  it('lists the exams by stage: ready to publish, entering marks, coming up, then published (S8-07)', async () => {
+    search.current = { term: 'all' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    await screen.findByText('Final Exam')
+    const names = screen.getAllByRole('link', { name: /, / }).filter((a) => a.closest('tr[data-exam-row]')).map((a) => a.textContent)
+    expect(names).toEqual(['Unit Test 2', 'Mid-term Exam', 'Send-up Exam', 'Final Exam'])
+    // Under 25 rows the stage group rows are dropped (the list board).
+    expect(screen.queryByRole('rowheader', { name: /Ready to publish/ })).not.toBeInTheDocument()
+  })
+
+  it('beside the quick look keeps Exam and Status, and the selection bar floats over the list (S8-07)', async () => {
+    search.current = { term: 'all', sel: 'mid' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    await screen.findByRole('complementary', { name: /quick look/i })
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(heads).toEqual(['', 'Exam', 'Status'])
+    fireEvent.click(screen.getByRole('checkbox', { name: /Unit Test 2/ }))
+    expect(screen.getByRole('toolbar', { name: /exams/i })).toHaveTextContent(/1/)
+  })
+
+  it('says the search found nothing instead of an empty table (S8-07)', async () => {
+    search.current = { term: 'all', q: 'zzz' }
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(await screen.findByText(/zzz/)).toBeInTheDocument()
+    expect(document.querySelector('[data-list-state="filtered"]')).not.toBeNull()
+  })
 })

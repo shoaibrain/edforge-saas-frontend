@@ -1,4 +1,4 @@
-/** Search, Term / Grade / Type pills, sort, Exams or By grade, the status chips that add up, Needs action and the key. */
+/** Search, Term / Grade / Type pills, sort, By stage or By grade, the status chips that add up, Needs action and the key. */
 import { AlertChip, ChipsDivider, ChipsShowing, FilterChips, ListKey, ListKeyTerm, PillSelect, SearchPill, SegmentedControl, type PillSelectOption } from '@edforge/ui'
 import type { ExamsSearch } from '../../../lib/exams/search'
 import type { ExamsView } from '../../../lib/exams/list-view'
@@ -23,7 +23,7 @@ export function ExamsToolbar({ search, set, view, termOptions, gradeOptions, typ
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={k('toolbar.search')} label={k('toolbar.searchLabel')} />
+        <SearchPill className="w-full sm:w-48" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={k('toolbar.search')} label={k('toolbar.searchLabel')} />
         <PillSelect label={k('toolbar.term')} value={termValue} options={termOptions} active={termValue !== 'all'} onChange={(v) => set({ term: v, flag: undefined })} />
         <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
         <PillSelect label={k('toolbar.type')} value={search.type ?? ''} options={typeOptions} active={!!search.type} onChange={(v) => set({ type: v || undefined })} />
@@ -40,10 +40,10 @@ export function ExamsToolbar({ search, set, view, termOptions, gradeOptions, typ
         />
         <SegmentedControl
           aria-label={k('toolbar.group')}
-          value={search.group ?? 'exams'}
+          value={search.group ?? 'stage'}
           onChange={(v) => set({ group: v === 'grade' ? 'grade' : undefined })}
           tabs={[
-            { id: 'exams', label: k('toolbar.exams') },
+            { id: 'stage', label: k('toolbar.byStage') },
             { id: 'grade', label: k('toolbar.byGrade') },
           ]}
         />
