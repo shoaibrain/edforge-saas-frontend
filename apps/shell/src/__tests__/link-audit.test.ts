@@ -62,7 +62,7 @@ interface Link {
   file: string
   line: number
   path: string
-  /** Written as `href="…" onClick={appLinkClick('…')}`: an app path, not module-relative. */
+  /** Written as `href="…" onClick={appLinkClick('…')}` (or `navigateApp('…')`): an app path, not module-relative. */
   absolute?: boolean
 }
 
@@ -80,7 +80,8 @@ function links(): Link[] {
       }
       const path = raw.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
       if (SKIP.test(path)) continue
-      const absolute = text.slice(m.index, m.index + 200).includes(`appLinkClick('${raw}')`)
+      const near = text.slice(m.index, m.index + 200)
+      const absolute = near.includes(`appLinkClick('${raw}')`) || near.includes(`navigateApp('${raw}')`)
       out.push({ file: relative(APPS, file), line: text.slice(0, m.index).split('\n').length, path, absolute })
     }
   }
