@@ -68,6 +68,8 @@ export interface StickySaveBarProps {
   primary: StickySaveBarAction
   /** A text button on the leading side, e.g. Discard. */
   secondary?: { label: string; onPress: () => void }
+  /** A control before the buttons, e.g. an "Add another" switch on a create form. */
+  leading?: ReactNode
   /** One line above the button: "38 present · 2 absent · 1 late". */
   summary?: ReactNode
   /** "Saved", "Unsaved changes", "Not saved: check your connection". */
@@ -90,6 +92,7 @@ const STATUS_TONE = {
 export function StickySaveBar({
   primary,
   secondary,
+  leading,
   summary,
   status,
   statusTone = 'neutral',
@@ -120,6 +123,7 @@ export function StickySaveBar({
         </div>
       )}
       <div className="flex items-center gap-2">
+        {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
             {secondary.label}

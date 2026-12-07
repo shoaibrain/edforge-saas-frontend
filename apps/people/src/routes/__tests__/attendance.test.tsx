@@ -7,7 +7,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -113,6 +113,19 @@ describe('People › Attendance', () => {
     await screen.findByText(/Marked by Gita/)
     await user.click(await saveButton())
     await waitFor(() => expect(api.apiPut).toHaveBeenCalledWith(`/schools/${SCHOOL}/staff-attendance/${TODAY}`, { entries: [expect.objectContaining({ staffId: 'anita', status: 'present' })], expectedVersion: 3 }))
+  })
+
+  it('keeps Save in the shared sticky save bar, which says when the day is unsaved (S13-17)', async () => {
+    const user = userEvent.setup()
+    renderUi()
+    await screen.findByText(/Marked by Gita/)
+    const save = await saveButton()
+    const bar = save.closest('.sticky')
+    expect(bar).not.toBeNull()
+    expect(bar?.className).toContain('bottom-0')
+    expect(document.querySelector('.fixed.inset-x-0.bottom-0')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Mark everyone else present' }))
+    expect(within(bar as HTMLElement).getByRole('status')).toHaveTextContent('Changes not saved yet')
   })
 
   it('sends no version for a day never saved', async () => {

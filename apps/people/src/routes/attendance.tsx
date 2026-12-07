@@ -15,7 +15,7 @@ import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn, type PulseTone } from '@edforge/ui'
+import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, StickySaveBar, cn, type PulseTone } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
@@ -206,14 +206,12 @@ function DesktopAttendance() {
         </ul>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-end gap-3">
-          {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--state-warning-fg))]" role="status">{t('attendance.unsaved')}</span>}
-          <Button onClick={() => void save()} isLoading={saving} disabled={!ready || lines.length === 0}>
-            {t('attendance.save', { date: format(date, 'monthDay') })}
-          </Button>
-        </div>
-      </div>
+      <StickySaveBar
+        className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:flex-row md:items-center md:justify-between md:gap-4 md:px-5 [&>div:last-child]:flex-none"
+        status={dirty ? t('attendance.unsaved') : undefined}
+        statusTone="warning"
+        primary={{ label: t('attendance.save', { date: format(date, 'monthDay') }), onPress: () => void save(), busy: saving, disabled: !ready || lines.length === 0 }}
+      />
     </div>
   )
 }

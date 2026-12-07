@@ -10,7 +10,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
@@ -150,6 +150,15 @@ describe('People reads per route, desktop (S4-02)', () => {
     renderAt(<StaffNewPage />)
     await settle()
     expect(log()).toEqual(['/staff'])
+  })
+
+  it('/people/staff/new: Add staff and its Add-another switch sit in the shared sticky save bar (S13-17)', async () => {
+    renderAt(<StaffNewPage />)
+    const save = await screen.findByRole('button', { name: 'Add staff' })
+    const bar = save.closest('.sticky') as HTMLElement
+    expect(bar).not.toBeNull()
+    expect(bar.className).toContain('bottom-0')
+    expect(within(bar).getByRole('switch', { name: 'Add another after this' })).toBeInTheDocument()
   })
 
   it('/people/staff/:id/edit: the edit form reads the staff and the classrooms it shows, no leave or accounts', async () => {

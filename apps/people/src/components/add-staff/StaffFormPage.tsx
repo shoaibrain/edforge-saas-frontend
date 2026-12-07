@@ -33,7 +33,7 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
-import { InlineAlert, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { Field, Input, Select, Switch } from '@edforge/ui/forms'
 import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -772,36 +772,37 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-6 mt-auto border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-3">
-          <span className="min-w-0 truncate text-sm text-[rgb(var(--text-secondary))]">
-            {name && <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>}
-            {[jobName, startsOn && t('addStaff.dock.starts', { date: startsOn })].filter(Boolean).map((p, i) => <span key={i}> · {p}</span>)}
-          </span>
-          {tried && Object.keys(errors).length > 0 ? (
-            <span className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]" role="status">{t('addStaff.fix', { count: Object.keys(errors).length })}</span>
-          ) : editing ? (
-            dirty && <Chip tone="warning">{t('addStaff.edit.unsaved')}</Chip>
-          ) : (
-            name && !phoneOk && <Chip tone="warning">{t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })}</Chip>
-          )}
-          <span className="ml-auto flex items-center gap-4">
-            {editing ? (
-              <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
-            ) : (
-              <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />
-            )}
-            <button
-              type="button"
-              onClick={() => void submit()}
-              disabled={saving}
-              className={cn('inline-flex h-10 items-center rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-60', FOCUS)}
-            >
-              {editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : t('addStaff.save')}
-            </button>
-          </span>
-        </div>
-      </div>
+      <StickySaveBar
+        className="-mx-6 mt-auto px-6 md:flex-row md:items-center md:justify-between md:gap-4 [&>div:first-child]:min-w-0 [&>div:first-child]:flex-1 [&>div:last-child]:flex-none"
+        summary={
+          name || jobName || startsOn ? (
+            <span className="block min-w-0 truncate font-normal text-[rgb(var(--text-secondary))]">
+              {name && <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>}
+              {[jobName, startsOn && t('addStaff.dock.starts', { date: startsOn })].filter(Boolean).map((p, i) => <span key={i}> · {p}</span>)}
+            </span>
+          ) : undefined
+        }
+        status={
+          tried && Object.keys(errors).length > 0
+            ? t('addStaff.fix', { count: Object.keys(errors).length })
+            : editing
+              ? dirty
+                ? t('addStaff.edit.unsaved')
+                : undefined
+              : name && !phoneOk
+                ? t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })
+                : undefined
+        }
+        statusTone={tried && Object.keys(errors).length > 0 ? 'danger' : 'warning'}
+        leading={editing ? undefined : <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />}
+        secondary={editing ? { label: t('addStaff.cancel'), onPress: cancel } : undefined}
+        primary={{
+          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : t('addStaff.save'),
+          onPress: () => void submit(),
+          disabled: saving,
+          busy: saving,
+        }}
+      />
 
       {rehire && <EmploymentStatusDialog staff={rehire} initialStatus="active" onClose={() => setRehire(null)} />}
       {editing && statusOpen && <EmploymentStatusDialog staff={staff} onClose={() => setStatusOpen(false)} />}
