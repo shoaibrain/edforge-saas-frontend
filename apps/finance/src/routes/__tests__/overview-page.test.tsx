@@ -159,16 +159,17 @@ describe('Finance overview (S10-02)', () => {
     expect(within(band()).getByRole('img', { name: /owedBracket/ }).getAttribute('aria-label')).toMatch(/7,500/)
   })
 
+  // Parts that do not add up are a mismatch; a figure missing from the summary is incomplete (#976 QA P0-1).
   it.each([
-    ['the parts do not add up', { outstanding: 9999 }],
-    ['the age buckets are missing', { agingReport: undefined }],
-    ['the age buckets are not a list', { agingReport: { Current: 5000 } }],
-    ['a bucket has no amount', { agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 1 }] }],
-    ['outstanding is missing', { outstanding: undefined }],
-  ])('a malformed or partial summary (%s) shows why, with no bar, no owed and no Late column', (_why, patch) => {
+    ['the parts do not add up', { outstanding: 9999 }, 'mismatch'],
+    ['the age buckets are missing', { agingReport: undefined }, 'incomplete'],
+    ['the age buckets are not a list', { agingReport: { Current: 5000 } }, 'incomplete'],
+    ['a bucket has no amount', { agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 1 }] }, 'incomplete'],
+    ['outstanding is missing', { outstanding: undefined }, 'incomplete'],
+  ])('a malformed or partial summary (%s) shows why, with no bar, no owed and no Late column', (_why, patch, reason) => {
     h.summary = ok({ ...YEAR, ...patch })
     render(<Overview />)
-    expect(text(band())).toContain('overviewPage.owedModel.mismatch')
+    expect(text(band())).toContain(`overviewPage.owedModel.${reason}`)
     expect(within(band()).queryByRole('img')).toBeNull()
     expect(document.querySelector('[data-testid="figure-late"]')).toBeNull()
     expect(document.querySelector('[data-testid="figure-owed"]')).toBeNull()

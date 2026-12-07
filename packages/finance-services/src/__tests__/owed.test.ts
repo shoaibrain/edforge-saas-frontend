@@ -60,15 +60,17 @@ describe('owedSummary (S3-07, L-1): one owed for every surface', () => {
 
   it('gives no figure, and does not throw, from a malformed or partial summary (S10-02)', () => {
     const bad = (patch: Record<string, unknown>) => owedSummary({ ...parity(), ...patch } as never)
-    const mismatch = { ok: false, reason: 'mismatch' }
-    expect(bad({ agingReport: undefined })).toEqual(mismatch)
-    expect(bad({ agingReport: null })).toEqual(mismatch)
-    expect(bad({ agingReport: { Current: 1 } })).toEqual(mismatch)
-    expect(bad({ agingReport: [null] })).toEqual(mismatch)
-    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2 }] })).toEqual(mismatch)
-    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2, amount: '100' }], outstanding: 100 })).toEqual(mismatch)
-    expect(bad({ outstanding: undefined })).toEqual(mismatch)
-    expect(bad({ outstanding: Number.NaN })).toEqual(mismatch)
+    // A figure missing from the summary is incomplete, not a mismatch (#976 QA P0-1).
+    const incomplete = { ok: false, reason: 'incomplete' }
+    expect(bad({ agingReport: undefined })).toEqual(incomplete)
+    expect(bad({ agingReport: null })).toEqual(incomplete)
+    expect(bad({ agingReport: { Current: 1 } })).toEqual(incomplete)
+    expect(bad({ agingReport: [null] })).toEqual(incomplete)
+    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2 }] })).toEqual(incomplete)
+    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2, amount: '100' }], outstanding: 100 })).toEqual(incomplete)
+    expect(bad({ agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, amount: 100 }], outstanding: 100 })).toEqual(incomplete)
+    expect(bad({ outstanding: undefined })).toEqual(incomplete)
+    expect(bad({ outstanding: Number.NaN })).toEqual(incomplete)
     expect(agingItems({ Current: 1 } as never)).toEqual([])
   })
 
