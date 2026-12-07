@@ -340,6 +340,8 @@
     "classrooms_other": "{{n}} classrooms",
     "students_one": "{{n}} student",
     "students_other": "{{n}} students",
+    "staff_one": "{{n}} staff",
+    "staff_other": "{{n}} staff",
     "yourClasses_one": "Your {{n}} class",
     "yourClasses_other": "Your {{n}} classes",
     "allClear": "Nothing needs you right now"

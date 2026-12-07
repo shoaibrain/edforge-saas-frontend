@@ -37,6 +37,8 @@ import type {
   StaffSummaryDto,
   UserListResponseDto,
   UserResponseDto,
+  StaffScheduledChangeDto,
+  StaffScheduledChangeResponseDto,
 } from '@aibrains/shared-types'
 
 // Re-export types for convenience
@@ -273,6 +275,17 @@ export async function previewEmploymentStatus(
   return result.plan
 }
 
+/** GET /staff/:staffId/employment-status: the pending future-dated change, or null (TenantAdmin). */
+export async function getScheduledEmploymentChange(staffId: string): Promise<StaffScheduledChangeDto | null> {
+  const res = await apiGet<StaffScheduledChangeResponseDto>(`/staff/${staffId}/employment-status`)
+  return res?.item ?? null
+}
+
+/** DELETE /staff/:staffId/employment-status: cancel the pending change before it runs (204). */
+export async function cancelScheduledEmploymentChange(staffId: string): Promise<void> {
+  await apiDelete(`/staff/${staffId}/employment-status`)
+}
+
 /**
  * Get employment history for a staff member
  * GET /staff/:staffId/employment-history
@@ -466,6 +479,8 @@ export const staffService = {
   // Employment History
   updateEmploymentStatus,
   previewEmploymentStatus,
+  getScheduledEmploymentChange,
+  cancelScheduledEmploymentChange,
   getEmploymentHistory,
   // Credentials
   getStaffCredentials,

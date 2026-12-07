@@ -149,6 +149,8 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   await page.route('**/api/staff/*/trainings**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/leave**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/employment-history**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
+  // The pending scheduled status change (StaffScheduledChangeResponseDto): none pending.
+  await page.route('**/api/staff/*/employment-status', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ item: null })) : r.fallback()))
 
   // School-wide reads of the redesigned pages: leave, classrooms, configuration,
   // staff attendance and the people audit.

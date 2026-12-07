@@ -43,7 +43,7 @@ import {
   classroomName,
 } from '../services/home.service'
 import { classesToday, effectiveAttendanceMode, examResultsReady } from '../lib/today-cards'
-import type { AttendancePolicy } from '@aibrains/shared-types'
+import type { AttendancePolicy, StaffSummaryDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // DEBUG LOGGING (Ticket 1.2)
@@ -817,6 +817,33 @@ export function useStaffCantSignIn(schoolId: string | null, enabled: boolean, fe
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
     retryDelay,
     select: staffCantSignInFromSummary,
+  }).data
+  return allowed ? data : undefined
+}
+
+/**
+ * People on staff at the school from the staff summary's `byRole`: each
+ * staff member once, by their role here, counting only those whose
+ * employment has not ended (`active`). Nothing from an older server that
+ * sends no `byRole`.
+ */
+export function staffOnStaffFromSummary(summary: Pick<StaffSummaryDto, 'byRole'> | null | undefined): number | undefined {
+  if (!summary?.byRole) return undefined
+  return Object.values(summary.byRole).reduce((sum, role) => sum + (role?.active ?? 0), 0)
+}
+
+/**
+ * "24 staff" on the leaders' Today: read from the staff summary Today's own
+ * Can't-sign-in read leaves in the cache, so it makes no request.
+ */
+export function useStaffOnStaff(schoolId: string | null, enabled: boolean): number | undefined {
+  const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
+  const allowed = enabled && lead && !!schoolId
+  const data = useQuery({
+    queryKey: staffSummaryKey(schoolId!),
+    queryFn: () => getStaffSummary(schoolId!),
+    enabled: false,
+    select: staffOnStaffFromSummary,
   }).data
   return allowed ? data : undefined
 }

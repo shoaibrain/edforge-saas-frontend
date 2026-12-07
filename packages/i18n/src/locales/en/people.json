@@ -1481,6 +1481,14 @@
       "title": "Recent",
       "full": "Full history",
       "none": "No changes yet."
+    },
+    "scheduled": {
+      "title": "Scheduled: {{name}} becomes {{status}} on {{date}}",
+      "body": "Nothing changes until then. The change runs that day by itself.",
+      "reason": "Reason: {{reason}}",
+      "cancel": "Cancel change",
+      "cancelled": "{{name}} won't become {{status}}. The change is cancelled.",
+      "cancelFailed": "Couldn't cancel the change. Try again."
     }
   },
   "addStaff": {

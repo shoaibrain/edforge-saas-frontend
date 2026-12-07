@@ -20,6 +20,7 @@ const data = vi.hoisted(() => ({
   year: { data: { yearId: 'year-1', name: '2083-84' } as unknown, isSuccess: true, isError: false, isLoading: false },
   detail: {} as Record<string, unknown>,
   staff: 3 as number | undefined,
+  onStaff: undefined as number | undefined,
   exams: { count: 2, exam: 'Term 3' } as { count: number; exam: string | null } | undefined,
   collected: null as Record<string, unknown> | null,
   feesEnabled: [] as boolean[],
@@ -60,6 +61,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
+  useStaffOnStaff: (_school: string, enabled: boolean) => (enabled ? data.onStaff : undefined),
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) => ({ data: enabled ? data.exams : undefined, isLoading: false }),
   useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null, isLoading: false }),
   useDraftInvoiceCount: () => data.drafts,
@@ -115,6 +117,7 @@ beforeEach(() => {
     ...(r.done && { presentCount: 29 - i }),
   }))
   data.staff = 3
+  data.onStaff = undefined
   data.exams = { count: 2, exam: 'Term 3' }
   data.collected = { netCollected: 110700, completed: { count: 11, amount: 110700 }, partiallyRefunded: { count: 0 } }
   data.feesEnabled = []
@@ -145,6 +148,14 @@ describe('the frame', () => {
     data.detail = { ...data.detail, students: null, classroomsInYear: null }
     show('principal')
     expect(within(screen.getAllByRole('region', { name: 'Today' })[1]).queryByText(/students$/)).not.toBeInTheDocument()
+  })
+
+  it('counts the staff on staff from the staff summary, and says nothing without it (#921)', () => {
+    show('admin')
+    expect(within(band()).queryByText('24 staff')).not.toBeInTheDocument()
+    data.onStaff = 24
+    show('principal')
+    expect(within(screen.getAllByRole('region', { name: 'Today' })[1]).getByText('24 staff')).toBeInTheDocument()
   })
 })
 

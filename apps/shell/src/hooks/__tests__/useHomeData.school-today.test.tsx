@@ -43,3 +43,21 @@ describe('Home asks for the school day', () => {
     await waitFor(() => expect(service.getAttendanceOverview).toHaveBeenCalledWith('school-1', 'year-1', '2026-11-24'))
   })
 })
+
+describe('staff on staff from the staff summary (#921)', () => {
+  it('adds up the people whose employment has not ended, role by role', async () => {
+    const { staffOnStaffFromSummary } = await import('../useHomeData')
+    const byRole = {
+      teacher: { active: 18, inactive: 2 },
+      principal: { active: 1, inactive: 0 },
+      staff: { active: 5, inactive: 1 },
+    }
+    expect(staffOnStaffFromSummary({ byRole } as never)).toBe(24)
+  })
+
+  it('says nothing for an older server that sends no byRole', async () => {
+    const { staffOnStaffFromSummary } = await import('../useHomeData')
+    expect(staffOnStaffFromSummary({} as never)).toBeUndefined()
+    expect(staffOnStaffFromSummary(undefined)).toBeUndefined()
+  })
+})

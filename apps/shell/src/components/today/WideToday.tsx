@@ -17,6 +17,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { PhonePersona } from '../../lib/phone-persona'
 import { SCHOOL_SETUP_HREF, type DeckCard, type DeckId, type NeedRow } from '../../lib/today-cards'
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
+import { useStaffOnStaff } from '../../hooks/useHomeData'
 import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
 import { useNeedView, type DayItem } from '../home/phone/TodayLists'
 import { useGo, useNum } from '../home/phone/hooks'
@@ -200,9 +201,11 @@ function LeaderWide({ persona, schoolId }: { persona: 'admin' | 'principal'; sch
   const num = useNum()
   const content = useLeaderToday(persona, schoolId, { wide: true })
   const { classrooms, students } = content.facts
+  const staff = useStaffOnStaff(schoolId, true)
   const facts = [
     classrooms ? t('todayWide.classrooms', { count: classrooms, n: num(classrooms) }) : null,
     students ? t('todayWide.students', { count: students, n: num(students) }) : null,
+    staff ? t('todayWide.staff', { count: staff, n: num(staff) }) : null,
   ].filter((f): f is string => f !== null)
   return (
     <TodayFrame
