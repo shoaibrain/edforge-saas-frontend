@@ -146,12 +146,12 @@ describe('Academics overview (S10-01)', () => {
     expect(navigateApp).toHaveBeenCalledWith('/academics/setup/periods')
   })
 
-  it('reads result cards only for closed exams with results built (S4-05)', async () => {
+  it('counts draft result cards from the exam list, with no result-card read per exam (S4-05, #976 QA P1-1)', async () => {
     apiGet.mockImplementation(routes(undefined, bucketsApi))
     const { container } = renderAs()
     await vi.waitFor(() => expect(figure(container, 'readyToPublish')).toHaveAttribute('data-value', '2'))
     expect(await screen.findByText('5 result cards')).toBeInTheDocument()
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 
   it('leaves attendance out, never as 0, when its reads fail or say nothing', async () => {
