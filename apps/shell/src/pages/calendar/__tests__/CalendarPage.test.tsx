@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { can } from '@edforge/abac'
+import { bsRange } from '@edforge/date-utils'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type * as Abac from '@edforge/abac'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
@@ -18,6 +19,8 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   user: null as unknown,
   schoolId: 'school-sm' as string | null,
+  /** Grading periods to serve instead of the one Term 3. */
+  terms: null as Record<string, string>[] | null,
 }))
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
@@ -74,7 +77,7 @@ function respond(url: string, params?: Record<string, string>) {
   if (url.endsWith('/academic-years/current')) return { yearId: 'y1' }
   if (url.endsWith('/grading-periods')) {
     return {
-      items: [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
+      items: state.terms ?? [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
     }
   }
   throw new Error(`unexpected ${url}`)
@@ -102,6 +105,7 @@ beforeEach(() => {
   apiGet.mockImplementation(async (url: string, params?: Record<string, string>) => respond(url, params))
   state.user = person('Principal')
   state.schoolId = SCHOOL
+  state.terms = null
 })
 
 afterEach(() => resetViewport())
@@ -195,6 +199,32 @@ describe('on a phone at 360', () => {
 
 describe('on desktop', () => {
   beforeEach(() => setDesktop({ width: 1440 }))
+
+  it('names the terms covering the month shown, not today’s term: Bhadra, Poush across two, Magh, and none in Chaitra (#976 QA P1-6)', async () => {
+    const month = (m: number) => bsRange(2083, m)!
+    // Today (15 Mangsir) is in Term 2.
+    state.terms = [
+      { termId: 't1', name: 'Term 1', startDate: month(1).start, endDate: month(4).end },
+      { termId: 't2', name: 'Term 2', startDate: month(5).start, endDate: '2026-12-30' },
+      { termId: 't3', name: 'Term 3', startDate: '2026-12-31', endDate: month(11).end },
+    ]
+    const cases: [string, string, string | null, RegExp | null][] = [
+      ['2083-05-10', 'Bhadra 2083', 'Term 2 · ', /Term [13]/],
+      ['2083-09-10', 'Poush 2083', 'Term 2 and Term 3 · ', /Term 1/],
+      ['2083-10-10', 'Magh 2083', 'Term 3 · ', /Term [12]/],
+      ['2083-12-10', 'Chaitra 2083', null, /Term \d/],
+    ]
+    for (const [date, title, line, absent] of cases) {
+      const { unmount } = show({ view: 'month', date })
+      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+      await waitFor(() => expect(screen.getAllByText(/\d+ school days/).length).toBeGreaterThan(0))
+      // The terms read lands with the ledger's; wait for the month's own line.
+      if (line) await waitFor(() => expect(screen.getAllByText(new RegExp(`(^| · )${line}\\d+ school days`)).length).toBeGreaterThan(0))
+      else await waitFor(() => expect(apiGet.mock.calls.some(([u]) => String(u).endsWith('/grading-periods'))).toBe(true))
+      expect(screen.queryByText(absent!)).toBeNull()
+      unmount()
+    }
+  })
 
   it('shows Month (N1): the toolbar title and term, closed days named, and the layers in the sidebar', async () => {
     show()
