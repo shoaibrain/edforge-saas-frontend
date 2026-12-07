@@ -11,6 +11,7 @@ import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRou
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 vi.mock('../../../lib/api', () => ({
   apiGet: vi.fn(),
@@ -333,6 +334,20 @@ describe('Users & Access page', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('opens on cards on a phone, and List is kept in the URL (S13-13, #954)', async () => {
+    setPhone()
+    try {
+      const router = renderAt('/settings/organization/access')
+      const cards = await screen.findByRole('list', { name: 'People' })
+      expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'List' }))
+      await waitFor(() => expect(router.state.location.search).toEqual({ view: 'list' }))
+    } finally {
+      resetViewport()
+    }
   })
 
   it('reads 50 or 100 a page from the URL, and a new size starts again at page 1 (S8-09)', async () => {

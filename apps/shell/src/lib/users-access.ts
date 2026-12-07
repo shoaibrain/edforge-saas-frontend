@@ -34,7 +34,8 @@ export interface AccessSearch {
   /** A school role held at any school (the Roles page's "Held by N" link); sent as `role`. */
   schoolRole?: AbacSchoolRole
   school?: string
-  view?: 'cards'
+  /** Cards or the list; absent is the layout's default (cards on a phone, the list otherwise; S13-13). */
+  view?: 'cards' | 'list'
   /** The person open in the drawer. */
   person?: string
   /** Rows a page: 25 (absent), 50 or 100 (S8-09). */
@@ -59,7 +60,7 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
     role: GLOBAL_ROLES.includes(raw.role as GlobalRole) ? (raw.role as GlobalRole) : undefined,
     schoolRole: abacSchoolRoleSchema.safeParse(raw.schoolRole).success ? (raw.schoolRole as AbacSchoolRole) : undefined,
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
-    view: raw.view === 'cards' ? 'cards' : undefined,
+    view: raw.view === 'cards' || raw.view === 'list' ? raw.view : undefined,
     person: typeof raw.person === 'string' && raw.person !== '' ? raw.person : undefined,
     size: (() => {
       const n = Number(raw.size)

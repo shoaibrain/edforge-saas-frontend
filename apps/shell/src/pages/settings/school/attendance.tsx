@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { SettingsCard, SettingsRow, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { StaffAttendanceSetting } from '@/components/settings/StaffAttendanceSetting'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
+import { useBack } from '../phone/shared'
 
 const MODES: readonly AttendancePolicy[] = ['daily_presence', 'per_section_granular']
 
@@ -37,8 +38,10 @@ const MODE_TILE: Record<AttendancePolicy, { icon: LucideIcon; tone: string }> = 
 export default function SchoolAttendancePage() {
   const { t } = useTranslation('settings')
   const page = useSchoolPage()
+  // A phone gets the pushed screen with its title and "‹ Your school", as the school's other pages (S13-13); wider widths are unchanged.
+  const back = useBack(t('schoolPages.title'), '/settings/school')
   return (
-    <SchoolPageFrame page={page} title={t('schoolPages.attendance.title')} lead={t('schoolPages.attendance.lead')}>
+    <SchoolPageFrame page={page} title={t('schoolPages.attendance.title')} lead={t('schoolPages.attendance.lead')} back={back}>
       {(_school, schoolId) => <AttendanceRules key={schoolId} schoolId={schoolId} isAdmin={page.isAdmin} />}
     </SchoolPageFrame>
   )

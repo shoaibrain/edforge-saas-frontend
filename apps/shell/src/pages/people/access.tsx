@@ -83,7 +83,10 @@ export default function PeopleSettingsPage() {
   const search = useSearch({ strict: false }) as AccessSearch
   // Settings › Organization (S2-14): the phone's back is "‹ Settings".
   const back = useSetupBack(t('root.back'), '/settings')
-  const view = search.view === 'cards' ? 'cards' : 'list'
+  // A phone opens on cards; a saved choice on either layout wins (S13-13, #954).
+  const phoneLayout = useIsPhone()
+  const defaultView = phoneLayout ? 'cards' : 'list'
+  const view = search.view ?? defaultView
 
   // GET /users answers only a TenantAdmin
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
@@ -386,7 +389,7 @@ export default function PeopleSettingsPage() {
                 value={view}
                 onChange={(v) => {
                   setSelected(new Set())
-                  setSearch({ view: v === 'cards' ? 'cards' : undefined })
+                  setSearch({ view: v === defaultView ? undefined : v === 'cards' ? 'cards' : 'list' })
                 }}
                 tabs={[
                   { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
