@@ -1,8 +1,6 @@
 export { ReceiptDetailHeader } from './ReceiptDetailHeader'
-export { ReceiptSummaryBand } from './ReceiptSummaryBand'
 export { ReceiptCoversCard } from './ReceiptCoversCard'
 export { ReceiptSharesCard } from './ReceiptSharesCard'
-export { ReceiptDetailAside } from './ReceiptDetailAside'
 export { ReceiptPartiesCard } from './ReceiptPartiesCard'
 export { ReceiptRecordedBanner } from './ReceiptRecordedBanner'
 export { PaymentStateDetail, PaymentStateBanner, PaymentRefundsCard } from './PaymentStateDetail'

@@ -4531,7 +4531,6 @@
         "seats": "सिट",
         "today": "आज",
         "classroom": "कक्षाकोठा",
-        "grade": "कक्षा",
         "open": "खोल्नुहोस्",
         "teacher": "कक्षा शिक्षक",
         "students": "विद्यार्थी",
@@ -4548,9 +4547,6 @@
       "select": "{{name}} छान्नुहोस्",
       "quickLookAt": "{{name}} छिटो हेर्नुहोस्",
       "closeQuickLook": "छिटो हेराइ बन्द गर्नुहोस्",
-      "groupHead": "{{name}} · {{count}}",
-      "groupSeats": "· {{count}} सिट भरिएको",
-      "groupSeats_other": "· {{count}} सिट भरिएको",
       "ql": {
         "teachers": "शिक्षक",
         "lead": "मुख्य शिक्षक",

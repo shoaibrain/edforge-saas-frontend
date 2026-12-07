@@ -1400,15 +1400,7 @@
       "region": "भुक्तानी सारांश",
       "amountReceived": "प्राप्त रकम",
       "datePaid": "भुक्तानी मिति",
-      "method": "भुक्तानी विधि",
-      "recordedBy": "{{name}} द्वारा रेकर्ड",
-      "appliedTo": "लागू भएको",
-      "settled": "पूरा चुक्ता",
-      "invoiceTotal": "बीजकको जम्मा",
-      "withPrevious": "अघिल्लो बक्यौता सहित",
-      "invoicesOnly": "बीजकहरूमा बाँडिएको",
-      "invoiceBalance": "बीजकको बाँकी",
-      "stillOwingShort": "अझै बाँकी"
+      "method": "भुक्तानी विधि"
     },
     "covers": {
       "lineDiscount": "{{amount}} छुट घटाएर",
@@ -1431,16 +1423,10 @@
       "total": "जम्मा"
     },
     "aside": {
-      "details": "विवरण",
-      "receiptNo": "रसिद नं.",
-      "status": "स्थिति",
       "paidOn": "भुक्तानी मिति",
       "method": "भुक्तानी विधि",
       "reference": "सन्दर्भ",
       "recordedBy": "रेकर्ड गर्ने",
-      "issuedBy": "जारी गर्ने",
-      "paymentId": "भुक्तानी ID",
-      "studentNo": "विद्यार्थी नं.",
       "emisId": "EMIS ID",
       "viewAccount": "विद्यार्थी खाता हेर्नुहोस्"
     },

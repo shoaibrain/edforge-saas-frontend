@@ -1400,15 +1400,7 @@
       "region": "Payment summary",
       "amountReceived": "Amount received",
       "datePaid": "Date paid",
-      "method": "Method",
-      "recordedBy": "recorded by {{name}}",
-      "appliedTo": "Applied to",
-      "settled": "settled in full",
-      "invoiceTotal": "Invoice total",
-      "withPrevious": "includes previous dues",
-      "invoicesOnly": "spread across invoices",
-      "invoiceBalance": "Invoice balance",
-      "stillOwingShort": "still owing"
+      "method": "Method"
     },
     "covers": {
       "lineDiscount": "less {{amount}} discount",
@@ -1431,16 +1423,10 @@
       "total": "Total"
     },
     "aside": {
-      "details": "Details",
-      "receiptNo": "Receipt no.",
-      "status": "Status",
       "paidOn": "Paid on",
       "method": "Method",
       "reference": "Reference",
       "recordedBy": "Recorded by",
-      "issuedBy": "Issued by",
-      "paymentId": "Payment ID",
-      "studentNo": "Student no.",
       "emisId": "EMIS ID",
       "viewAccount": "View student account"
     },

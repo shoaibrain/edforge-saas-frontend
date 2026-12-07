@@ -4,7 +4,6 @@ import {
   filterClassrooms,
   gradeChips,
   gradesLabel,
-  groupClassrooms,
   marksText,
   marksTotals,
   matchesTodayPreset,
@@ -117,26 +116,6 @@ describe('sortClassrooms', () => {
     expect(sortClassrooms(withNoLimit, 'fullest').map((r) => r.id)[0]).toBe('g5')
     expect(sortClassrooms(withNoLimit, 'emptiest').map((r) => r.id)[0]).toBe('g6')
     expect(sortClassrooms(withNoLimit, 'emptiest').at(-1)?.id).toBe('nolimit')
-  })
-})
-
-describe('groupClassrooms', () => {
-  const open = filterClassrooms(rows, {})
-  it('groups by teacher of record with seats filled', () => {
-    const groups = groupClassrooms(open, 'teacher', 'No course', (g) => g)
-    expect(groups.map((g) => [g.label, g.rows.length, g.enrolled])).toEqual([
-      ['Kishor KC', 1, 15],
-      ['Ramesh Adhikari', 3, 48],
-      ['Sunita Thapa', 1, 30],
-    ])
-  })
-  it('groups by grade with a two-grade classroom in both groups', () => {
-    const groups = groupClassrooms(open, 'grade', 'No course', (g) => `G${g}`)
-    expect(groups.map((g) => g.label)).toEqual(['GUKG', 'G4', 'G5', 'G6', 'G9', 'G10'])
-    expect(groups.find((g) => g.label === 'G10')?.rows.map((r) => r.id)).toEqual(['g910'])
-  })
-  it('one group without groups', () => {
-    expect(groupClassrooms(open, 'none', 'No course', (g) => g)).toHaveLength(1)
   })
 })
 

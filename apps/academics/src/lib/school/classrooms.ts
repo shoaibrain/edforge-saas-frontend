@@ -40,7 +40,6 @@ export interface ClassroomRow {
 export type StatusFilter = 'active' | 'closed' | 'all'
 export type SeatFocus = 'full' | 'low'
 export type ClassroomSort = 'grade' | 'attention' | 'fullest' | 'emptiest' | 'teacher'
-export type ClassroomGroup = 'teacher' | 'grade' | 'course' | 'none'
 
 export interface ClassroomFilter {
   query?: string
@@ -127,44 +126,6 @@ export function sortClassrooms(rows: readonly ClassroomRow[], sort: ClassroomSor
     teacher: (a, b) => a.teacherName.localeCompare(b.teacherName) || byGrade(a, b),
   }
   return [...rows].sort(compare[sort])
-}
-
-export interface ClassroomGroupOf {
-  key: string
-  label: string
-  /** The teacher's id when grouped by teacher. */
-  staffId?: string
-  rows: ClassroomRow[]
-  enrolled: number
-}
-
-/** Groups for the list. By grade, a two-grade classroom sits in both groups. */
-export function groupClassrooms(
-  rows: readonly ClassroomRow[],
-  group: ClassroomGroup,
-  noCourse: string,
-  gradeName: (grade: string) => string,
-): ClassroomGroupOf[] {
-  if (group === 'none') return [{ key: 'all', label: '', rows: [...rows], enrolled: rows.reduce((n, r) => n + r.enrolled, 0) }]
-  const groups = new Map<string, ClassroomGroupOf>()
-  const add = (key: string, label: string, row: ClassroomRow, staffId?: string) => {
-    const g = groups.get(key) ?? { key, label, staffId, rows: [], enrolled: 0 }
-    g.rows.push(row)
-    g.enrolled += row.enrolled
-    groups.set(key, g)
-  }
-  for (const r of rows) {
-    if (group === 'teacher') add(`t:${r.teacherId}`, r.teacherName, r, r.teacherId)
-    else if (group === 'course') add(`c:${r.courseId ?? ''}`, r.courseName || noCourse, r)
-    else if (r.grades.length === 0) add('g:', '—', r)
-    else for (const g of r.grades) add(`g:${g}`, gradeName(g), r)
-  }
-  const list = [...groups.values()]
-  if (group === 'grade') {
-    const order = sortGradeCodes(list.map((g) => g.key.slice(2)))
-    return list.sort((a, b) => order.indexOf(a.key.slice(2)) - order.indexOf(b.key.slice(2)))
-  }
-  return list.sort((a, b) => a.label.localeCompare(b.label))
 }
 
 export interface SeatsSummary {

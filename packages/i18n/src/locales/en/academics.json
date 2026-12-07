@@ -4531,7 +4531,6 @@
         "seats": "Seats",
         "today": "Today",
         "classroom": "Classroom",
-        "grade": "Grade",
         "open": "Open",
         "teacher": "Class teacher",
         "students": "Students",
@@ -4548,9 +4547,6 @@
       "select": "Select {{name}}",
       "quickLookAt": "Quick look at {{name}}",
       "closeQuickLook": "Close quick look",
-      "groupHead": "{{name}} · {{count}}",
-      "groupSeats": "· {{count}} seat filled",
-      "groupSeats_other": "· {{count}} seats filled",
       "ql": {
         "teachers": "Teachers",
         "lead": "Teacher of record",
