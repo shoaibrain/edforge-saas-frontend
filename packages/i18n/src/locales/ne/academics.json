@@ -225,7 +225,6 @@
       "addDescription": "{{student}} को profile मा parent वा guardian थप्नुहोस्",
       "editTitle": "अभिभावक सम्पादन गर्नुहोस्",
       "editDescription": "{{guardian}} को सम्पर्क विवरण अद्यावधिक गर्नुहोस्",
-      "unsavedChangesConfirm": "तपाईंसँग unsaved changes छन्। बन्द गर्न निश्चित हुनुहुन्छ?",
       "unsavedChanges": "तपाईंसँग unsaved changes छन्",
       "saved": "अभिभावक सुरक्षित गरियो",
       "added": "अभिभावक थपियो",

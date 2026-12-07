@@ -70,7 +70,7 @@ export function OrgNetworkForm({ open, onClose, mode, editId }: OrgNetworkFormPr
     reset,
     formState: { isDirty },
   } = methods
-  const { guardedClose } = useFormDirtyGuard({ isDirty, onClose })
+  const { guardedClose, discardSheet } = useFormDirtyGuard({ isDirty, onClose })
 
   // Populate form for edit mode
   useEffect(() => {
@@ -229,6 +229,7 @@ export function OrgNetworkForm({ open, onClose, mode, editId }: OrgNetworkFormPr
           {isEdit ? t('organization.networkForm.updateAction') : t('organization.networkForm.createAction')}
         </Button>
       </ModalFooter>
+      {discardSheet}
     </Modal>
   )
 }
