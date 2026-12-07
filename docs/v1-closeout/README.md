@@ -61,6 +61,11 @@ comment with the SHA and the evidence (tests, numbers, screenshots at 375 /
 - Only the owner merges. If asked, the branch can be merged at
   `v1-closeout-s5`, with the work continuing on a new draft PR.
 
+## Release
+
+- [`ROLLOUT.md`](ROLLOUT.md): the merge and deploy, the production smoke
+  after the merge, the rollback (revert + `SW_KILL=1`) and the 48-hour watch.
+
 ## Resume ledger
 
 [`PROGRESS.md`](PROGRESS.md) has one line per ticket (id, issue, SHA,
