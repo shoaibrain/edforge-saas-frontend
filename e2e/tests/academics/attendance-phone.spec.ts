@@ -39,7 +39,7 @@ test.describe('Take attendance on a phone', () => {
 
     const row = (name: string) => page.getByRole('radiogroup', { name: `Attendance for ${name}` })
     await expect(row('Aarav Sharma').getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeVisible()
+    await expect(page.getByText('Everyone starts present.')).toBeVisible()
 
     await row('Bhavna Poudel').getByRole('radio', { name: 'Absent' }).click()
     await row('Chandra Thapa').getByRole('radio', { name: 'Late' }).click()

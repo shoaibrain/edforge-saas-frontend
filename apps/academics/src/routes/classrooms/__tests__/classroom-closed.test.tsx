@@ -232,4 +232,12 @@ describe('the classroom page on a desktop: the band, not a dark hero (P-5, S11-0
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
   })
+  it('taking the roll is its own task screen: no classroom head, no tabs (S11-03)', () => {
+    search = { tab: 'progress', mode: 'attendance' }
+    renderPage()
+    expect(screen.getByText('Progress tab editable')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Classroom tabs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+  })
 })

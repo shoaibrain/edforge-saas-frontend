@@ -31,3 +31,6 @@ export function moreChoice(current: RollStatus | null, chosen: RollStatus): Roll
 export function moreAllowed(status: RollStatus, locked: boolean): boolean {
   return !locked || LOCK_ALLOWED.includes(status)
 }
+
+/** Search shows only above this many students (P-5 board 5): a full classroom never needs it. */
+export const ROLL_SEARCH_ABOVE = 30

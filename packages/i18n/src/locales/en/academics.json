@@ -6925,7 +6925,18 @@
         "presentRemote": "{{value}} present ({{remote}} remote)",
         "excused": "{{value}} excused"
       },
-      "keys": "P, A, L mark the student · E, R and a note are behind ⋯ · ↑↓ next student · ←→ change mark"
+      "keys": "P, A, L mark the student · E, R and a note are behind ⋯ · ↑↓ next student · ←→ change mark",
+      "hint": {
+        "lead": "Everyone starts present.",
+        "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
+      },
+      "state": {
+        "notSaved": "Not saved yet. Saving marks the class as taken."
+      },
+      "change": "Change",
+      "changeLabel": "Change this day's attendance",
+      "search": "Search {{value}} students",
+      "unmarked": "Not marked"
     }
   }
 }
