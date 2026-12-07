@@ -363,7 +363,7 @@ function DesktopInvoices() {
                   listName={t('invoices.title')}
                   placeholder={k('toolbar.search')}
                   search={effective.q ?? ''}
-                  onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, late: undefined, status: undefined })}
+                  onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, status: undefined })}
                   debounceMs={0}
                   minChars={1}
                   chips={[]}
