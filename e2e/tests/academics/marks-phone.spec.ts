@@ -21,7 +21,7 @@ test.describe('Exam mark entry on a phone', () => {
     await expect(page.getByRole('button', { name: 'Next' })).toBeVisible()
     // Tap away on the step's title to put the number pad down. Not a corner of the page: held sideways
     // the step's Back sits in the top-left corner, and a tap there leaves the step.
-    await page.getByRole('heading', { level: 1, name: 'Mathematics · Grade 9' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mathematics marks' }).click()
     await page.getByRole('button', { name: 'Save 1 mark' }).click()
     await expect.poll(() => state.writes.filter((w) => w.path.endsWith('/scores/bulk')).length).toBe(1)
   })
