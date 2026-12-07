@@ -1415,7 +1415,7 @@
       "counterDiscounts": "काउन्टरमा दिइएको छुट (प्राप्त रकम होइन)",
       "discountsReversed": "यो भुक्तानी रद्द गर्दा फिर्ता भयो।",
       "otherInvoice": "अर्को बिलमा: खोल्नुहोस्",
-      "title": "यो भुक्तानीले समेटेको",
+      "title": "भुक्तानी गरिएको",
       "openInvoice": "बीजक खोल्नुहोस्",
       "invoiceTotal": "बीजकको जम्मा",
       "thisPayment": "यो भुक्तानी",
@@ -1423,7 +1423,7 @@
       "taxNote": "करयोग्य रकम {{taxable}} · कर {{tax}}"
     },
     "shares": {
-      "title": "रकम कहाँ गयो",
+      "title": "भुक्तानी गरिएको",
       "item": "विवरण",
       "thisPayment": "यो भुक्तानी",
       "owedNow": "अहिले बाँकी",
@@ -1461,6 +1461,15 @@
       "stillHeld": "{{amount}} अझै राखिएको",
       "refunds": "फिर्ताहरू",
       "receiptUnavailable": "रसिद लोड गर्न सकिएन, त्यसैले भुक्तानीको अभिलेख देखाइएको छ।"
+    },
+    "title": "रसिद {{number}}",
+    "voidOrRefund": "रद्द वा फिर्ता",
+    "printOrShare": "प्रिन्ट वा सेयर",
+    "card": {
+      "region": "कसले तिर्‍यो र कसले बुझ्यो",
+      "receivedBy": "बुझिलिने",
+      "school": "विद्यालय",
+      "pan": "प्यान {{pan}}"
     }
   },
   "parent": {
@@ -1483,7 +1492,6 @@
   },
   "pdf": {
     "invoice": "बिल PDF",
-    "receipt": "रसिद PDF",
     "preparing": "तयार हुँदैछ…",
     "downloaded": "डाउनलोड भयो",
     "downloadInvoice": "बिल {{number}} PDF मा डाउनलोड गर्नुहोस्",

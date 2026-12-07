@@ -19,9 +19,11 @@ export interface ActionsMenuProps {
   items: ActionsMenuItem[]
   /** Accessible name for the trigger button. */
   label: string
+  /** Shown beside the ⋯ when the trigger should read as a named button ("Void or refund"). */
+  text?: string
 }
 
-export function ActionsMenu({ items, label }: ActionsMenuProps) {
+export function ActionsMenu({ items, label, text }: ActionsMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -52,7 +54,8 @@ export function ActionsMenu({ items, label }: ActionsMenuProps) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'grid h-9 w-9 place-items-center rounded-lg border transition-colors',
+          text ? 'inline-flex h-9 items-center gap-2 px-3 text-sm font-medium' : 'grid h-9 w-9 place-items-center',
+          'rounded-lg border transition-colors',
           'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
           'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
           open && 'bg-[rgb(var(--background-tertiary))]',
@@ -60,6 +63,7 @@ export function ActionsMenu({ items, label }: ActionsMenuProps) {
         )}
       >
         <MoreHorizontal className="h-4 w-4" />
+        {text && <span>{text}</span>}
       </button>
       {open && (
         <div

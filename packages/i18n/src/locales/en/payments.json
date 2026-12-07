@@ -1415,7 +1415,7 @@
       "counterDiscounts": "Discounts at the counter (not money received)",
       "discountsReversed": "Reversed when this payment was voided.",
       "otherInvoice": "On another invoice: open it",
-      "title": "What this payment covers",
+      "title": "Paid against",
       "openInvoice": "Open invoice",
       "invoiceTotal": "Invoice total",
       "thisPayment": "This payment",
@@ -1423,7 +1423,7 @@
       "taxNote": "Taxable amount {{taxable}} · tax {{tax}}"
     },
     "shares": {
-      "title": "Where the money went",
+      "title": "Paid against",
       "item": "Item",
       "thisPayment": "This payment",
       "owedNow": "Owed now",
@@ -1461,6 +1461,15 @@
       "stillHeld": "{{amount}} still held",
       "refunds": "Refunds",
       "receiptUnavailable": "The receipt could not be loaded, so the payment record is shown instead."
+    },
+    "title": "Receipt {{number}}",
+    "voidOrRefund": "Void or refund",
+    "printOrShare": "Print or share",
+    "card": {
+      "region": "Who paid and who received it",
+      "receivedBy": "Received by",
+      "school": "School",
+      "pan": "PAN {{pan}}"
     }
   },
   "parent": {
@@ -1483,7 +1492,6 @@
   },
   "pdf": {
     "invoice": "Invoice PDF",
-    "receipt": "Receipt PDF",
     "preparing": "Preparing…",
     "downloaded": "Downloaded",
     "downloadInvoice": "Download invoice {{number}} as PDF",

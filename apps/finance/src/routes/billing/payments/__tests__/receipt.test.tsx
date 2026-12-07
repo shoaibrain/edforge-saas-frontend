@@ -165,10 +165,9 @@ describe('a one-invoice receipt', () => {
     expect(screen.getByRole('button', { name: 'pdf.downloadReceipt' })).toBeTruthy()
   })
 
-  it('shows the day it was paid, with its BS date', () => {
+  it('shows the day it was paid, BS first and then AD', () => {
     render(<FinanceReceiptPage />)
-    expect(screen.getAllByText('06/11/2026').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('BS 2083/02/28').length).toBeGreaterThan(0)
+    expect(screen.getByText('BS 2083/02/28 (06/11/2026)')).toBeTruthy()
   })
 
   it('lists the invoice line items, this payment, and the amount in words', () => {
@@ -278,8 +277,7 @@ describe('actions', () => {
     window.history.pushState({}, '', '/finance/payments/pay-585/receipt?recorded=true&invoiceId=inv-585')
     render(<FinanceReceiptPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.moreActions' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'receiptDetail.copyLink' }))
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.copyLink' }))
 
     const copied = new URL(writeText.mock.calls[0][0] as string)
     expect(copied.searchParams.has('recorded')).toBe(false)
@@ -289,7 +287,7 @@ describe('actions', () => {
 
   it('voids through the one void alert, with a reason, and stays on the page', async () => {
     render(<FinanceReceiptPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.moreActions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.voidOrRefund' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'paymentsList.voidPayment' }))
 
     const dialog = await screen.findByRole('alertdialog')
@@ -520,5 +518,57 @@ describe("from the payment's targets (Sprint 11 Phase 1)", () => {
     expect(screen.getByText('Asha Thakur, Bikash Thakur')).toBeTruthy()
     expect(screen.getByText('INV-A')).toBeTruthy()
     expect(screen.getByText('INV-B')).toBeTruthy()
+  })
+})
+
+describe('on the receipt board (S8-11)', () => {
+  it('leads with the receipt number, the date paid with its time, and the amount large', () => {
+    h.payment = payment({ paidAt: '2026-06-11T04:46:00.000Z' })
+    render(<FinanceReceiptPage />)
+    const title = screen.getByRole('heading', { level: 1 })
+    expect(title.textContent).toContain('receiptDetail.title')
+    expect(title.textContent).toContain('BS 2083/02/28 (06/11/2026), 10:31')
+    expect(screen.getByText('Eight Thousand Nine Hundred Rupees Only')).toBeTruthy()
+  })
+
+  it('keeps Void and Refund behind their own menu, beside Print or share', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.printOrShare')).toBeTruthy()
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.voidOrRefund' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'paymentsMonth.quick.refund',
+      'paymentsList.voidPayment',
+    ])
+  })
+
+  it('a voided payment has nothing to void or refund', () => {
+    h.payment = payment({ status: 'cancelled' })
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByRole('button', { name: 'receiptDetail.voidOrRefund' })).toBeNull()
+  })
+
+  it('names the child, the method, who received it, and the school with its PAN and address', () => {
+    h.receipt = {
+      ...SAMPLE_RECEIPT,
+      schoolAddress: 'Lalitpur',
+      taxBreakdown: { ...SAMPLE_RECEIPT.taxBreakdown, panNumber: '601234567' },
+    }
+    render(<FinanceReceiptPage />)
+    const card = screen.getByRole('region', { name: 'receiptDetail.card.region' })
+    expect(card.textContent).toContain('Aastha Uraw')
+    expect(card.textContent).toContain('DPPSW-2026-00092')
+    expect(card.textContent).toContain('receiptDetail.card.receivedBy')
+    expect(card.textContent).toContain('Shoaib Rain')
+    expect(screen.getByText('Scoggins Middle School')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.card.pan · Lalitpur')).toBeTruthy()
+    expect(hrefs()).toContain('/accounts/$studentId')
+  })
+
+  it('shows what it paid against, with what the invoice still owes', () => {
+    h.invoices['inv-585'] = { ...(h.invoices['inv-585'] as object), amountDue: 1200 }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.covers.title')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.covers.owedToday')).toBeTruthy()
   })
 })

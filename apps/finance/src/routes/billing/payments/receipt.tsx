@@ -5,9 +5,11 @@
  * (resolves through Finance MFE's `basepath: '/finance'` from the
  * router-local path `/payments/$paymentId/receipt`)
  *
- * The same layout as Invoice Details: header with actions, a band of key
- * figures, what the payment covered, and a details column. The printable
- * copy is the server-rendered PDF.
+ * Laid out as the receipt board (S8-11): one line with the receipt number
+ * and the date paid in BS and AD, the amount large, "Void or refund" behind
+ * its own menu beside "Print or share" (the server-rendered PDF); on the
+ * left the child, method, who received it and the school with its PAN; on
+ * the right what it paid against and what each invoice still owes.
  *
  * Voided and refunded payments keep their receipt (Sprint 11 Phase 2): the
  * page shows it under a banner saying what happened, with the refunds.
@@ -26,10 +28,10 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
+import { useCreateRefund, useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
 import { Skeleton, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { readPaymentTargets } from '@edforge/types'
+import { readPaymentTargets, type CreateRefundDto, type Payment } from '@edforge/types'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -37,16 +39,21 @@ import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { hasReceiptStatus } from '../../../lib/receipt-availability'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
+import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
+import { canRefund } from '../../../components/billing/payments-month/usePaymentActions'
+import { timeOf } from '../../../components/billing/payments-month/payments-list-spec'
+import { bsSubOf } from '../../../components/billing/invoice-detail/invoice-detail-utils'
+import { formatDate } from '../../../utils/format-date'
+import { amountInWords } from '../../../utils/amount-in-words'
 import {
   PaymentRefundsCard,
   PaymentStateBanner,
   PaymentStateDetail,
   ReceiptCoversCard,
-  ReceiptDetailAside,
   ReceiptDetailHeader,
+  ReceiptPartiesCard,
   ReceiptRecordedBanner,
   ReceiptSharesCard,
-  ReceiptSummaryBand,
   receiptShape,
 } from '../../../components/billing/receipt-detail'
 import { PhoneReceipt } from '../../../components/billing/receipt-detail/PhoneReceipt'
@@ -64,6 +71,7 @@ export default function FinanceReceiptPage() {
   const settings = useFinanceSettings()
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const [voidOpen, setVoidOpen] = useState(false)
+  const [refundOpen, setRefundOpen] = useState(false)
 
   const { data: receipt, isLoading, isPending, error, refetch } = usePaymentReceipt(
     paymentId,
@@ -198,6 +206,12 @@ export default function FinanceReceiptPage() {
   const status = payment?.status ?? receipt.status ?? 'completed'
 
   const canVoidPayment = !!payment && payment.status === 'completed'
+  // BS first, then AD, as a printed receipt carries both; the time only
+  // when the payment record says when it was taken.
+  const paidAd = formatDate(receipt.paidDate, settings)
+  const paidBs = bsSubOf(receipt.paidDate, settings)
+  const paidTime = payment?.paidAt && payment.paidAt.includes('T') ? timeOf(payment.paidAt, settings.timezone) : null
+  const paidWhen = [paidBs ? `BS ${paidBs} (${paidAd})` : paidAd, paidTime].filter(Boolean).join(', ')
   const voidAlert = (
     <VoidReceiptAlert
       payment={voidOpen && payment ? payment : null}
@@ -257,6 +271,9 @@ export default function FinanceReceiptPage() {
         receipt={receipt}
         status={status}
         schoolId={activeSchoolId ?? ''}
+        when={paidWhen}
+        amount={format(receipt.amount)}
+        words={amountInWords(receipt.amount, i18n.language === 'ne' ? 'ne' : 'en')}
         invoice={
           shape.kind === 'invoice'
             ? { id: singleInvoiceId, number: invoice?.invoiceNumber ?? receipt.invoiceNumber }
@@ -264,17 +281,14 @@ export default function FinanceReceiptPage() {
         }
         shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
         onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
+        onRefund={payment && canRefund(payment) ? () => setRefundOpen(true) : undefined}
       />
 
-      <ReceiptSummaryBand
-        receipt={receipt}
-        shape={shape}
-        invoice={invoice}
-        settings={settings}
-        format={format}
-      />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <ReceiptPartiesCard
+          receipt={receipt}
+          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
+        />
         <div className="min-w-0 space-y-4">
           {shape.kind === 'invoice' ? (
             <ReceiptCoversCard
@@ -306,16 +320,34 @@ export default function FinanceReceiptPage() {
             />
           )}
         </div>
-        <ReceiptDetailAside
-          receipt={receipt}
-          status={status}
-          settings={settings}
-          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
-        />
       </div>
 
       {voidAlert}
+      {refundOpen && payment && (
+        <ReceiptRefund payment={payment} schoolId={activeSchoolId ?? ''} onClose={() => setRefundOpen(false)} />
+      )}
     </div>
+  )
+}
+
+/** The refund dialog, mounted only while open: the refund mutation lives with it. */
+function ReceiptRefund({ payment, schoolId, onClose }: { payment: Payment; schoolId: string; onClose: () => void }) {
+  const { t } = useTranslation('payments')
+  const refundMutation = useCreateRefund(schoolId)
+  const confirm = async (data: CreateRefundDto) => {
+    // A refusal is explained inside the dialog, which stays open.
+    await refundMutation.mutateAsync({ paymentId: payment.id, data })
+    toast.success(t('paymentsList.refundSuccess'))
+    onClose()
+  }
+  return (
+    <RefundPaymentDialog
+      payment={payment}
+      schoolId={schoolId}
+      isPending={refundMutation.isPending}
+      onConfirm={confirm}
+      onCancel={onClose}
+    />
   )
 }
 

@@ -108,10 +108,10 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     await mockFinanceApi(page, { payments: [s.refunded] })
     await page.goto('/finance/payments/pay-refunded/receipt')
     await expect(page.getByText('This payment was refunded in full.')).toBeVisible()
-    // One invoice: the header names the student and links the invoice it paid
-    // (the table lists that invoice's fee lines).
+    // One invoice: the header links the invoice it paid and the left card
+    // names the student (the table lists that invoice's fee lines; S8-11).
     const header = page.getByText('Payment for').locator('..')
-    await expect(header).toContainText('Aarav Sharma')
     await expect(header.getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
+    await expect(page.getByRole('region', { name: 'Who paid and who received it' })).toContainText('Aarav Sharma')
   })
 })

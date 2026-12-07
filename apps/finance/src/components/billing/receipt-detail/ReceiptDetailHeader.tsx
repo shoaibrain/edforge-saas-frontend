@@ -1,13 +1,15 @@
 /**
- * Receipt header: mono receipt number + status chip, who paid and what for,
- * and the actions — Receipt PDF (the printable copy) and a menu with Copy
- * link and Void payment.
+ * Receipt header, as the receipt board draws it: one line naming the receipt
+ * and when it was paid (BS first, then AD, then the time when the payment
+ * carries one), the amount large with the amount in words, and the actions.
+ * "Void or refund" sits behind its own menu; "Print or share" is the PDF, the
+ * printable copy; Copy link shares the page itself.
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Ban, Link2 } from 'lucide-react'
+import { ArrowUpRight, Ban, Link2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, PdfAction } from '@edforge/ui'
+import { PdfAction } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
@@ -18,25 +20,33 @@ interface ReceiptDetailHeaderProps {
   /** Payment status; receipts exist only for completed payments. */
   status: string
   schoolId: string
+  /** When it was paid, already worded: "BS 2083/08/21 (12/06/2026), 10:31". */
+  when: string
+  /** The amount received, formatted. */
+  amount: string
+  /** The amount in words. */
+  words: string
   /** The invoice this payment paid, when it paid exactly one. */
   invoice: { id: string | null; number: string } | null
   /** How many things the payment was spread over, when it was spread. */
   shareCount: number | null
-  /** Absent when the payment record could not be loaded. */
+  /** Absent when the payment cannot be voided, or its record could not be loaded. */
   onVoid?: () => void
-}
-
-function Dot() {
-  return <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
+  /** Absent when the payment cannot be refunded, or its record could not be loaded. */
+  onRefund?: () => void
 }
 
 export function ReceiptDetailHeader({
   receipt,
   status,
   schoolId,
+  when,
+  amount,
+  words,
   invoice,
   shareCount,
   onVoid,
+  onRefund,
 }: ReceiptDetailHeaderProps) {
   const { t } = useTranslation('payments')
   const download = useDownloadReceiptPdf()
@@ -57,11 +67,12 @@ export function ReceiptDetailHeader({
     )
   }
 
-  const menuItems: ActionsMenuItem[] = [
-    { label: t('receiptDetail.copyLink'), icon: <Link2 className="h-4 w-4" />, onClick: copyLink },
-  ]
+  const voidOrRefund: ActionsMenuItem[] = []
+  if (onRefund) {
+    voidOrRefund.push({ label: t('paymentsMonth.quick.refund'), icon: <Undo2 className="h-4 w-4" />, onClick: onRefund })
+  }
   if (onVoid) {
-    menuItems.push({
+    voidOrRefund.push({
       label: t('paymentsList.voidPayment'),
       icon: <Ban className="h-4 w-4" />,
       danger: true,
@@ -72,53 +83,59 @@ export function ReceiptDetailHeader({
   return (
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-64 flex-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
-            {receipt.receiptNumber}
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-sm font-semibold text-[rgb(var(--text-secondary))]">
+            {t('receiptDetail.title', { number: receipt.receiptNumber })}
+            <span aria-hidden="true"> · </span>
+            <span className="font-normal">{when}</span>
           </h1>
-          <FinanceStatusChip status={status} />
+          {status !== 'completed' && <FinanceStatusChip status={status} />}
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-          <span className="inline-flex items-center gap-1.5">
-            <Avatar name={receipt.studentName} size="xs" />
-            {receipt.studentName}
-          </span>
-          {receipt.studentNumber && (
-            <>
-              <Dot />
-              <span className="font-mono text-xs">{receipt.studentNumber}</span>
-            </>
-          )}
+        <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))] tabular-nums">
+          {amount}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[rgb(var(--text-tertiary))]">
+          <span>{words}</span>
           {invoice && (
             <>
-              <Dot />
+              <span aria-hidden="true">·</span>
               <span>{t('receiptDetail.paymentFor')}</span>
               {invoice.id ? (
                 <Link
                   to="/invoices/$invoiceId"
                   params={{ invoiceId: invoice.id }}
-                  className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+                  className="inline-flex items-center gap-0.5 font-mono font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
                 >
                   {invoice.number}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               ) : (
-                <span className="font-mono text-xs font-semibold">{invoice.number}</span>
+                <span className="font-mono font-semibold">{invoice.number}</span>
               )}
             </>
           )}
           {shareCount != null && (
             <>
-              <Dot />
+              <span aria-hidden="true">·</span>
               <span>{t('receiptDetail.shareCount', { count: shareCount })}</span>
             </>
           )}
-        </div>
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <ActionsMenu items={voidOrRefund} label={t('receiptDetail.voidOrRefund')} text={t('receiptDetail.voidOrRefund')} />
+        <button
+          type="button"
+          onClick={copyLink}
+          aria-label={t('receiptDetail.copyLink')}
+          title={t('receiptDetail.copyLink')}
+          className="grid h-9 w-9 place-items-center rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
+        >
+          <Link2 className="h-4 w-4" />
+        </button>
         <PdfAction
-          label={t('pdf.receipt')}
+          label={t('receiptDetail.printOrShare')}
           pendingLabel={t('pdf.preparing')}
           doneLabel={t('pdf.downloaded')}
           aria-label={t('pdf.downloadReceipt', { number: receipt.receiptNumber })}
@@ -134,7 +151,6 @@ export function ReceiptDetailHeader({
             })
           }
         />
-        <ActionsMenu items={menuItems} label={t('receiptDetail.moreActions')} />
       </div>
     </div>
   )
