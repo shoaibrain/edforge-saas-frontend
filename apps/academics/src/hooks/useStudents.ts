@@ -16,6 +16,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { duplicateGroupsOf } from '../lib/school/students'
 import {
   getStudents,
   type StudentListView,
@@ -265,7 +266,7 @@ export function useDuplicateCandidates(schoolId: string, enabled = true) {
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  const groups = useMemo<DuplicateCandidateGroup[]>(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
+  const groups = useMemo<DuplicateCandidateGroup[]>(() => duplicateGroupsOf(query.data?.pages), [query.data])
   return { groups, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, error: query.error, refetch: query.refetch }
 }
 
