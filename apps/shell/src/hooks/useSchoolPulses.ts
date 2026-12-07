@@ -43,7 +43,15 @@ export interface SchoolPulse {
   today: TodayAttendance
   /** Students marked today, the weight of this school's rate in the hub's sentence. */
   recorded: number | null
-  /** The last seven school days' rates, oldest first; empty until read. */
+  /**
+   * Students marked today of those enrolled, from the attendance overview's
+   * day summary: the figures Today shows ("113 of 272 marked", S12-03, L-22).
+   * Null until today's attendance is ready, or when the server counts nobody.
+   */
+  students: { marked: number; enrolled: number } | null
+  /** Students enrolled across the year's open classrooms; null until read, or when the read failed. */
+  studentsInYear: number | null
+  /** The last seven school days' rates, oldest first; today's only once every classroom is taken. Empty until read. */
   week: number[]
   /** Paid so far this year by value, and what is late (`owedSummary`); null without billing access, until read, or when the summary's parts do not add up. */
   money: { collected: number; billed: number; rate: number | null; late: number } | null
@@ -119,10 +127,18 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
     const attendance = readTodayAttendance(overview?.data, overview?.error, overview?.isError ?? false, sections)
     const owed = money[i]?.data ? owedSummary(money[i]!.data!) : null
     const noYear = (years[i]?.isSuccess && !years[i]?.data) || years[i]?.isError
+    const summary = attendance.status === 'ready' ? overview?.data?.todaySummary : undefined
+    // A half-marked morning is not the day's figure: today's point joins the line once every classroom is taken.
+    const dayComplete = attendance.status === 'ready' && attendance.total > 0 && attendance.taken >= attendance.total
     pulses[id] = {
       today: attendance,
-      recorded: attendance.status === 'ready' ? overview?.data?.todaySummary?.totalRecorded ?? null : null,
-      week: (trends[i]?.data ?? []).slice(-WEEK).map((d) => d.attendanceRate),
+      recorded: summary?.totalRecorded ?? null,
+      students: summary && summary.totalStudents > 0 ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents } : null,
+      studentsInYear: rooms?.data ? rooms.data.reduce((sum, c) => sum + (c.currentEnrollment ?? 0), 0) : null,
+      week: (trends[i]?.data ?? [])
+        .filter((d) => d.date !== today || dayComplete)
+        .slice(-WEEK)
+        .map((d) => d.attendanceRate),
       money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,
       moment: attendance.status === 'loading' ? null : topMoment({ attendance }),
       settled: !!noYear || attendance.status !== 'loading',
