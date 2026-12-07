@@ -2187,8 +2187,14 @@
         "exams_one": "{{count}} परीक्षा",
         "exams_other": "{{count}} परीक्षा",
         "grades": "कक्षा {{grades}}",
-        "line": "{{scheduled}} तालिकामा · {{live}} चलिरहेको · {{closed}} बन्द",
-        "bar": "{{scheduled}} तालिकामा, {{live}} चलिरहेको, {{closed}} बन्द"
+        "parts": {
+          "draft_one": "{{n}} मस्यौदा",
+          "draft_other": "{{n}} मस्यौदा",
+          "scheduled": "{{n}} तालिकामा",
+          "in_progress": "{{n}} चलिरहेको",
+          "closed": "{{n}} बन्द",
+          "published": "{{n}} प्रकाशित"
+        }
       },
       "marks": {
         "label": "आउँदै गरेका अंक",

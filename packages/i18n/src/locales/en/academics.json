@@ -2187,8 +2187,14 @@
         "exams_one": "{{count}} exam",
         "exams_other": "{{count}} exams",
         "grades": "Grades {{grades}}",
-        "line": "{{scheduled}} scheduled · {{live}} in progress · {{closed}} closed",
-        "bar": "{{scheduled}} scheduled, {{live}} in progress, {{closed}} closed"
+        "parts": {
+          "draft_one": "{{n}} draft",
+          "draft_other": "{{n}} drafts",
+          "scheduled": "{{n}} scheduled",
+          "in_progress": "{{n}} in progress",
+          "closed": "{{n}} closed",
+          "published": "{{n}} published"
+        }
       },
       "marks": {
         "label": "Marks coming in",

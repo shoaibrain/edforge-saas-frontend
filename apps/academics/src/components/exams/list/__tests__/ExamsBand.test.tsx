@@ -42,3 +42,17 @@ describe('ExamsBand ready to publish (S3-05, L-23)', () => {
     expect(screen.getByRole('button', { name: /exam ready to publish/ })).toHaveTextContent('1exam ready to publish · 500+ result cards')
   })
 })
+
+describe('ExamsBand term count (HQ QA)', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  it('breaks the count down by every status, drafts and published included, so the parts add up to it', () => {
+    const term = [exam('a', 'draft'), exam('b', 'draft'), exam('c', 'scheduled'), exam('d', 'in_progress'), exam('e', 'closed'), exam('f', 'published')]
+    const view = buildExamsView({ exams: term, terms: [], draftsWithoutPapers: new Set(), draftCards: new Map(), search: {}, today: '2026-12-06' })
+    render(<ExamsBand ctx={ctx} view={view} exams={term} loading={false} onTerm={vi.fn()} onFlag={vi.fn()} onOpenMarks={vi.fn()} />)
+    expect(screen.getByText('2 drafts · 1 scheduled · 1 in progress · 1 closed · 1 published')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '2 drafts, 1 scheduled, 1 in progress, 1 closed, 1 published' })).toBeInTheDocument()
+  })
+})
