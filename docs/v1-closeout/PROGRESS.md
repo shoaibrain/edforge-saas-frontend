@@ -126,6 +126,6 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S6-06 | #889 | 491c05a | done: 25-row pager with 25 / 50 / 100, Show 25 more on the phone (opt-in) |
 | S6-07 | #890 | e755fad | done: Quick look beside the table from 1280 px, above it below; Payments uses it |
 | S6-08 | #891 | 18862f5 | done: selection: page first, then Select all N, sent as a scope on server-paged lists |
-| S6-09 | #892 | 6ec50a8 | done: one ListState for loading, empty, error, filtered-empty and no permission. axe-core is not a dependency (adding it needs owner OK), so the tests check names and roles by hand |
+| S6-09 | #892 | 6ec50a8 | done: one ListState for loading, empty, error, filtered-empty and no permission. axe-core (dev only, HQ-approved) now runs on every state and page-kit part in 2248988 |
 | S6-10 | #893 | b3553e8 | done: overview kit: the band is the hero, column actions, panels, link rows |
 | S6-11 | #894 | 6dd265f | done: scale strip: tiles to 12, grade rows of squares above |
