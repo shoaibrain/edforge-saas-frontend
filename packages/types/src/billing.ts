@@ -409,6 +409,12 @@ export interface InvoiceFilterDto {
   agreementChainId?: string
   /** Student name or invoice number (≥ 2 characters; Sprint 11 Phase 2). */
   search?: string
+  /** Inclusive AD dates on `dueDate` (S8-04, #909). */
+  dueFrom?: string
+  dueTo?: string
+  /** Inclusive AD dates on `issuedDate`. */
+  issuedFrom?: string
+  issuedTo?: string
   /** Server-side cursor pagination — prefer over deprecated page/pageSize. */
   limit?: number
   cursor?: string

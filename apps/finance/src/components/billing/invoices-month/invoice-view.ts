@@ -6,7 +6,7 @@
  */
 import type { InvoiceTotals, InvoiceTotalsFigure } from '@edforge/finance-services'
 import type { FeeStructure, Invoice } from '@edforge/types'
-import { isoDateInTimeZone } from '@edforge/date-utils'
+import { bsRange, isoDateInTimeZone } from '@edforge/date-utils'
 import {
   chipCounts,
   collectedPercent,
@@ -19,6 +19,7 @@ import {
   lateSummary,
   looksLikeTest,
   monthKey,
+  parseMonthKey,
   repeatedFees,
   statusChip,
   type CalendarKind,
@@ -242,4 +243,23 @@ export function bandMonths(totals: InvoiceTotals | null | undefined, months: (ca
       return { key, month, figures: row ? { count: row.count, billed: row.billed, collected: row.collected, owed: row.owed } : none }
     }),
   }
+}
+
+/**
+ * A month key ("2083-08", in the school's calendar) as inclusive AD days:
+ * the totals' own `startDate`/`endDate` when they list the month, else the
+ * month's days in that calendar. Null for the whole year or a bad key.
+ */
+export function monthRange(key: string | undefined, kind: CalendarKind, rows?: InvoiceTotals['byMonth']): { from: string; to: string } | null {
+  if (!key || key === 'all') return null
+  const row = Array.isArray(rows) ? rows.find((r) => r.month === key) : undefined
+  if (row?.startDate && row.endDate) return { from: row.startDate, to: row.endDate }
+  const m = parseMonthKey(key)
+  if (!m) return null
+  if (kind === 'bs') {
+    const r = bsRange(m.year, m.month)
+    return r ? { from: r.start, to: r.end } : null
+  }
+  const last = new Date(Date.UTC(m.year, m.month, 0)).getUTCDate()
+  return { from: `${key}-01`, to: `${key}-${String(last).padStart(2, '0')}` }
 }
