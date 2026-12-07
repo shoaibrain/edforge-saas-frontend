@@ -60,7 +60,9 @@ function respond(url: string, params?: Record<string, string>) {
       const reason = d === '2026-12-13' ? 'holiday' : d === '2027-01-01' ? 'holiday' : weekday === 6 ? 'weekend' : undefined
       days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: !reason, ...(reason && { reason }), source: 'calendar' })
     }
-    return { days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: days.filter((d) => d.isInstructionalDay).length }
+    const ledger = { days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: days.filter((d) => d.isInstructionalDay).length }
+    // With include=blocks the ledger carries the range's blocks (#873).
+    return params!.include === 'blocks' ? { ...ledger, blocks: (respond('/calendar-blocks', params) as { items: unknown[] }).items } : ledger
   }
   if (url === '/calendar-blocks') {
     const all = [
@@ -225,12 +227,12 @@ describe('on desktop', () => {
   it('opens a shared link on the named school when the viewer can see it, else on their own', async () => {
     state.user = person(null, 'TenantAdmin')
     const first = show({ school: 'school-gg' })
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/calendar-blocks', expect.objectContaining({ schoolId: 'school-gg' }), expect.anything()))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/attendance/school-calendar', expect.objectContaining({ schoolId: 'school-gg' }), expect.anything()))
     first.unmount()
     apiGet.mockClear()
     state.user = person('Principal')
     show({ school: 'school-gg' })
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/calendar-blocks', expect.objectContaining({ schoolId: SCHOOL }), expect.anything()))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/attendance/school-calendar', expect.objectContaining({ schoolId: SCHOOL }), expect.anything()))
     expect(apiGet.mock.calls.some(([, p]) => p?.schoolId === 'school-gg')).toBe(false)
   })
 })

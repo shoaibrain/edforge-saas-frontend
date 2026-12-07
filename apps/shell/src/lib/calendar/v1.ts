@@ -2,11 +2,15 @@
  * CalendarSource v1 (#717 CK-05): today's data, read only.
  *
  * - Day statuses and closed days: the academics school-calendar ledger (ADR-04),
- *   `GET /academics/attendance/school-calendar?schoolId&from&to`, one read per
- *   range. It says whether each day is a school day and why not, but carries no
- *   names, so a closed day nobody named shows by its reason ("Holiday").
- * - Named closures, school events and staff days: calendar blocks,
- *   `GET /calendar-blocks?schoolId&from&to`, one read per range.
+ *   `GET /academics/attendance/school-calendar?schoolId&from&to&include=blocks`,
+ *   one read per range. It says whether each day is a school day, why not and
+ *   the name on the day's calendar row, so a closed day shows by its name
+ *   ("Bibah Panchami"), else its reason ("Holiday"). With `include=blocks` it
+ *   also carries the range's calendar blocks.
+ * - Named closures, school events and staff days: calendar blocks. With the
+ *   closures layer they come with the ledger; without it (no `attendance:view`)
+ *   from `GET /calendar-blocks?schoolId&from&to`, one read per range. A ledger
+ *   answer without blocks (an older server) reads them there too.
  * - Terms and exam weeks: the current year's grading periods, one read per
  *   school (`GET /schools/:id/academic-years/current`, then its grading periods).
  *
@@ -44,21 +48,29 @@ const day = (value: string | undefined) => (value ? value.slice(0, 10) : undefin
 
 export function ledgerChunk(res: Pick<SchoolCalendarResponseDto, 'days' | 'schoolWeek' | 'instructionalDays'>): SourceChunk {
   const days: Record<string, DayStatus> = {}
-  for (const d of res.days) days[d.date.slice(0, 10)] = d.reason ? { instructional: d.isInstructionalDay, reason: d.reason } : { instructional: d.isInstructionalDay }
+  for (const d of res.days) {
+    days[d.date.slice(0, 10)] = { instructional: d.isInstructionalDay, ...(d.reason && { reason: d.reason }), ...(d.name && { name: d.name }) }
+  }
   return { days, schoolWeek: res.schoolWeek, schoolDays: res.instructionalDays }
 }
 
-const CLOSING = new Set(['holiday', 'non_instructional_day', 'break', 'weather_day'])
-const STAFF = new Set(['teacher_only', 'student_holiday', 'in_service'])
-const EXAM = new Set(['exam_window', 'monthly_test'])
+const CLOSING = new Set<string>(['holiday', 'non_instructional_day', 'break', 'weather_day'])
+const STAFF = new Set<string>(['teacher_only', 'student_holiday', 'in_service'])
+const EXAM = new Set<string>(['exam_window', 'monthly_test'])
 
-export function blockEvent(block: Pick<CalendarBlockListItemDto, 'blockId' | 'blockName' | 'blockDescriptor' | 'startDate' | 'endDate' | 'childEventType'>): LayeredEvent {
+/** A block from the blocks list, or from the ledger's `include=blocks` (where the child event type is optional). */
+type BlockFields = Pick<CalendarBlockListItemDto, 'blockId' | 'blockName' | 'blockDescriptor' | 'startDate' | 'endDate'> & {
+  childEventType?: CalendarBlockListItemDto['childEventType']
+}
+
+export function blockEvent(block: BlockFields): LayeredEvent {
   const start = block.startDate.slice(0, 10)
   const end = block.endDate.slice(0, 10)
   const base = { id: `block:${block.blockId}`, title: block.blockName, start, ...(end > start && { end }) }
-  if (block.blockDescriptor === 'exam_block' || EXAM.has(block.childEventType)) return { ...base, layer: 'terms', role: 'exam' }
-  if (STAFF.has(block.childEventType)) return { ...base, layer: 'staff', role: 'staff' }
-  if (CLOSING.has(block.childEventType)) return { ...base, layer: 'closures', role: 'closure' }
+  const type = block.childEventType ?? ''
+  if (block.blockDescriptor === 'exam_block' || EXAM.has(type)) return { ...base, layer: 'terms', role: 'exam' }
+  if (STAFF.has(type)) return { ...base, layer: 'staff', role: 'staff' }
+  if (CLOSING.has(type)) return { ...base, layer: 'closures', role: 'closure' }
   return { ...base, layer: 'events', role: 'event' }
 }
 
@@ -86,7 +98,7 @@ export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<Sou
   return { terms, events }
 }
 
-async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<CalendarBlockListItemDto[]> {
+async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<BlockFields[]> {
   const items: CalendarBlockListItemDto[] = []
   let cursor: string | undefined
   for (let page = 0; page < BLOCK_PAGES; page++) {
@@ -138,26 +150,32 @@ export function createV1Source(words: SourceWords, lang = 'en', client?: QueryCl
     ledger(schoolId, range) {
       return {
         key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range)],
-        layers: ['closures'],
+        layers: ['closures', 'events', 'staff', 'terms'],
         staleTime: FIVE_MINUTES,
         fetch: async (signal) => {
           const res = await orEmpty(
-            apiGet<SchoolCalendarResponseDto | null>('/academics/attendance/school-calendar', { schoolId, from: range.start, to: range.end }, { signal }),
+            apiGet<SchoolCalendarResponseDto | null>(
+              '/academics/attendance/school-calendar',
+              { schoolId, from: range.start, to: range.end, include: 'blocks' },
+              { signal },
+            ),
             null,
           )
-          return res ? ledgerChunk(res) : {}
+          if (!res) return {}
+          const blocks = res.blocks ?? (await readBlocks(schoolId, range, signal))
+          return { ...ledgerChunk(res), events: blocks.map(blockEvent) }
         },
       }
     },
     reads(schoolId, range, layers) {
       const reads: SourceRead[] = []
       const key = rangeKey(schoolId, range)
-      // The ledger also gives the school week and the range's school days for the toolbar.
+      // The ledger also gives the school week, the range's school days for the toolbar, and the range's blocks.
       if (layers.includes('closures')) reads.push(source.ledger(schoolId, range))
-      if (any(layers, 'events', 'staff', 'closures', 'terms')) {
+      else if (any(layers, 'events', 'staff', 'terms')) {
         reads.push({
           key: ['calendar', 'v1', 'blocks', schoolId, key],
-          layers: ['events', 'staff', 'closures', 'terms'],
+          layers: ['events', 'staff', 'terms'],
           staleTime: FIVE_MINUTES,
           fetch: async (signal) => ({ events: (await readBlocks(schoolId, range, signal)).map(blockEvent) }),
         })
