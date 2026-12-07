@@ -299,6 +299,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
       totalStudents: PARITY.enrolled,
       totalRecorded: recorded,
       attendanceRate: Math.round((present / recorded) * 100),
+      // The school's day (the live contract): the enrolled count every "X of N marked" headline reads (#976 QA P0-2).
+      todaySummary: { date: today(), schoolId: SCHOOL_ID, totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, halfDay: 0, attendanceRate: Math.round((present / recorded) * 100) },
       sectionCompletion: {
         totalSections: PARITY.classrooms,
         sectionsWithAttendance: PARITY.classroomsTaken,

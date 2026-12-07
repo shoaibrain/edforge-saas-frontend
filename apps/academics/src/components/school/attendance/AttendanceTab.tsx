@@ -30,7 +30,7 @@ import { useAttendanceOverview, useAttendancePolicy, useChronicAbsence } from '.
 import { getCalendarDays } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend } from '../../../lib/progress'
-import { summarySchoolDay, type CountingPolicy } from '../../../lib/school/attendance'
+import { schoolMarked, summarySchoolDay, type CountingPolicy } from '../../../lib/school/attendance'
 import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/classrooms'
 import { gradeRates, groupTiles, isSchoolDay, schoolWeek, stepSchoolDay, type TileGroup } from '../../../lib/school/attendance-day'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
@@ -124,6 +124,8 @@ function DesktopAttendanceTab() {
   const dayKnown = items !== null && todayKind === 'school'
   const school = summarySchoolDay(items ?? [], policy)
   const totals = todaySummary(data.rows)
+  // "X of N students marked" counts the school's enrolled students, as Academics and Students do; tiles keep their rosters.
+  const headline = schoolMarked(overview.data?.todaySummary)
   // Names only on "See who", and only from the classrooms the summary says have someone absent.
   const absentIds = useMemo(() => (items ?? []).filter((i) => (i.attendance.byStatus?.absent ?? 0) > 0).map((i) => i.sectionId), [items])
   const absentees = useDayAbsentees(schoolId, day, absentIds, showAbsent && dayKnown)
@@ -256,7 +258,7 @@ function DesktopAttendanceTab() {
           tone="teal"
           label={t('school.attendance.atSchool')}
           value={!dayKnown || school.rateSoFar === null ? '—' : `${school.rateSoFar}%`}
-          unit={dayKnown ? <Figure name="marked" value={`${school.marked}/${school.enrolled}`}>{t('school.attendance.marked', { marked: school.marked, total: school.enrolled })}</Figure> : undefined}
+          unit={dayKnown && headline ? <Figure name="marked" value={`${headline.marked}/${headline.enrolled}`}>{t('school.attendance.marked', { marked: headline.marked, total: headline.enrolled })}</Figure> : undefined}
           caption={dayKnown && school.marked > 0 ? [t('school.attendance.absentCount', { count: school.absent }), t('school.attendance.tardyPresent', { count: school.tardy })].join(' · ') : undefined}
           action={dayKnown && school.absent > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
         />
@@ -332,7 +334,10 @@ function DesktopAttendanceTab() {
                           aria-label={t('school.attendance.tileAria', { name: r.title, state: todayText(r.today, t) })}
                           className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-3.5 py-3 hover:border-[rgb(var(--tint))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
                         >
-                          <b className="w-14 flex-none text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{r.today.state === 'off' ? '—' : `${r.today.recorded}/${r.today.total}`}</b>
+                          <span className="flex w-14 flex-none flex-col">
+                            <b className="text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{r.today.state === 'off' ? '—' : `${r.today.recorded}/${r.today.total}`}</b>
+                            {r.today.state !== 'off' && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.rostered')}</span>}
+                          </span>
                           <span className="min-w-0 flex-1">
                             <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{r.title}</b>
                             <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{gradesLabel(r.grades, t)} · {r.teacherName}</span>

@@ -48,6 +48,12 @@ describe('Overview today (wave 4)', () => {
     expect(screen.getAllByRole('button', { name: /Take attendance/ }).length).toBeGreaterThan(0)
   })
 
+  it("says students marked of the school's enrolled, the figure Classrooms › Attendance and Students show (#976 QA P0-2)", async () => {
+    renderAs()
+    expect(await screen.findByText('1 of 3 students marked so far today.')).toBeInTheDocument()
+    expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '1/3')
+  })
+
   it('leaves exam items out for a role without exams:view', async () => {
     renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['attendance:view,create', 'students:view'])
     expect(await screen.findByRole('heading', { name: /Ram/ })).toBeInTheDocument()

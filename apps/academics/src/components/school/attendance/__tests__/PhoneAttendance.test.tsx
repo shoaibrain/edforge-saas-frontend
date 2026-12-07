@@ -9,6 +9,8 @@ const navigate = vi.fn()
 const getSectionAttendanceByDate = vi.fn()
 const getSectionRoster = vi.fn()
 const getReport = vi.fn()
+// The school's day: 140 enrolled, of whom the three classrooms roster 91 (#976 QA P0-2).
+let todaySummary: Record<string, unknown> | undefined = { totalStudents: 140, totalRecorded: 53, present: 50, absent: 3, late: 0, excused: 0 }
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -51,6 +53,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
     isLoading: false,
     data: {
+      todaySummary,
       sectionCompletion: {
         totalSections: 3,
         sectionsWithAttendance: 2,
@@ -88,22 +91,33 @@ describe('The attendance board on a phone', () => {
     vi.clearAllMocks()
     setPhone()
     search = {}
+    todaySummary = { totalStudents: 140, totalRecorded: 53, present: 50, absent: 3, late: 0, excused: 0 }
   })
 
   it('lists open classrooms by grade with what is taken, from one overview read', () => {
     wrap()
-    expect(screen.getByText('53 of 91 marked · 1 of 3 classrooms taken')).toBeInTheDocument()
+    // Marked of the school's enrolled, the figure Academics and Students show; rows keep their rosters.
+    expect(screen.getByText('53 of 140 marked · 1 of 3 classrooms taken')).toBeInTheDocument()
+    expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '53/140')
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Class 5 A')).toBeInTheDocument()
     expect(within(five).getByText('Teacher One')).toBeInTheDocument()
-    expect(within(five).getByText('41 of 41 marked')).toBeInTheDocument()
-    expect(within(five).getByText('12 of 30 marked')).toBeInTheDocument()
+    expect(within(five).getByText('41 of 41 rostered')).toBeInTheDocument()
+    expect(within(five).getByText('12 of 30 rostered')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Grade 6' })).getByText('Not marked')).toBeInTheDocument()
     expect(screen.queryByText('Closed room')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Class 5 A/ })).toHaveAttribute('href', '/academics/classrooms/a?tab=progress&mode=attendance')
     expect(getSectionAttendanceByDate).not.toHaveBeenCalled()
     expect(getSectionRoster).not.toHaveBeenCalled()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('leaves the students-marked figure out without the school summary, never a roster sum', () => {
+    todaySummary = undefined
+    wrap()
+    expect(screen.getByText('1 of 3 classrooms taken')).toBeInTheDocument()
+    expect(screen.queryByTestId('figure-marked')).not.toBeInTheDocument()
+    expect(screen.queryByText(/of 91/)).not.toBeInTheDocument()
   })
 
   it('shows the monthly report as one row per grade with the month’s rate', async () => {

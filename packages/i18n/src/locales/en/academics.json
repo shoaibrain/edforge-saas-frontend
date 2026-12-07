@@ -712,11 +712,12 @@
         "back": "Attendance",
         "listLabel": "Classrooms",
         "summary": "{{marked}} of {{enrolled}} marked · {{taken}} of {{total}} classrooms taken",
-        "marked": "{{recorded}} of {{total}} marked",
+        "marked": "{{recorded}} of {{total}} rostered",
         "notTaken": "Not marked",
         "noSchool": "The school calendar marks this day off.",
         "noGrade": "No grade",
-        "monthly": "Monthly report"
+        "monthly": "Monthly report",
+        "classroomsTaken": "{{taken}} of {{total}} classrooms taken"
       },
       "report": {
         "change": "Change the month. Now showing {{month}}",
@@ -5089,7 +5090,7 @@
         "off": "No class"
       },
       "tileAria": "{{name}}: {{state}}. Open Take attendance",
-      "tilesNote": "A tile opens that classroom's Take attendance step for this date. Until meeting days are set, every open classroom is expected each school day.",
+      "tilesNote": "A tile counts the students rostered in that classroom; the headline counts every student enrolled at the school. A tile opens that classroom's Take attendance step for this date. Until meeting days are set, every open classroom is expected each school day.",
       "recent": "Recent: last {{count}} school days",
       "recentSub": "Share of students at school each day.",
       "noRecent": "No school days recorded yet this year.",
@@ -5113,7 +5114,8 @@
       "absentCount_other": "{{count}} absent",
       "absentToday": "Absent today",
       "absentFailed": "Couldn't load who is absent.",
-      "noReasonYet": "No reason yet"
+      "noReasonYet": "No reason yet",
+      "rostered": "rostered"
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",

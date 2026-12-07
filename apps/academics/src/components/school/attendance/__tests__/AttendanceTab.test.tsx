@@ -16,6 +16,8 @@ let canEditCalendar = true
 const DAY_ROWS = [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]
 let dayRows: Array<Record<string, unknown>> = DAY_ROWS
 let breakdowns: Record<string, unknown> | undefined
+// The school's day: 5 enrolled, of whom the two classrooms roster 3 (#976 QA P0-2).
+let todaySummary: Record<string, unknown> | undefined
 const dataOptions: unknown[] = []
 
 vi.mock('@tanstack/react-router', () => ({
@@ -45,6 +47,7 @@ vi.mock('../../../../hooks/useAttendance', async () => ({
       ],
       dayOfWeekPattern: { Sunday: { avgRate: 95, avgAbsent: 1 }, Friday: { avgRate: 89.5, avgAbsent: 3 }, Saturday: { avgRate: 50, avgAbsent: 9 } },
       breakdowns,
+      todaySummary,
     },
   }),
 }))
@@ -96,6 +99,7 @@ beforeEach(() => {
   canEditCalendar = true
   dayRows = DAY_ROWS
   breakdowns = undefined
+  todaySummary = { totalStudents: 5, totalRecorded: 2, present: 1, absent: 1, late: 1, excused: 0 }
   dataOptions.length = 0
   navigate.mockClear()
   backendPending.mockClear()
@@ -109,8 +113,23 @@ describe('AttendanceTab', () => {
     const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
     expect(within(hero).getByText('1 of 2')).toBeInTheDocument()
     expect(within(hero).getByText('50%')).toBeInTheDocument()
-    expect(within(hero).getByText('2 of 3 students marked')).toBeInTheDocument()
+    expect(within(hero).getByText('2 of 5 students marked')).toBeInTheDocument()
     expect(within(hero).getByText('1 absent · 1 tardy, counted present')).toBeInTheDocument()
+  })
+
+  it("counts students marked of the school's enrolled, as Academics and Students do, and calls tile counts rostered (#976 QA P0-2)", () => {
+    wrap()
+    expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '2/5')
+    expect(screen.queryByText('2 of 3 students marked')).not.toBeInTheDocument()
+    const tiles = screen.getByRole('region', { name: 'Classrooms today' })
+    expect(within(tiles).getAllByText('rostered')).toHaveLength(2)
+  })
+
+  it('leaves the students-marked figure out without the school summary', () => {
+    todaySummary = undefined
+    wrap()
+    expect(screen.queryByTestId('figure-marked')).not.toBeInTheDocument()
+    expect(screen.queryByText(/students marked/)).not.toBeInTheDocument()
   })
 
   it('reads every classroom from the one sections summary: no register, roster or gradebook read per classroom (S4-03)', () => {
