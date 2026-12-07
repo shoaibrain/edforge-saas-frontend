@@ -106,3 +106,10 @@ ticket's commit fills it in.
 | S5-10 follow-up | #883 | b764988 | done: Close the year sits in the planner header (desktop button, phone status row) for a current year, shown to people who can promote (`grades:edit`) or close enrollment (`enrollment:edit`), per HQ |
 | e2e | — | a1b98b9 | every e2e test starts in English unless it asks for Nepali (the mocked workspace locale is ne-NP, and the language read raced it) |
 | e2e | — | 7c1bd34 | phone planner and periods specs follow S5; the sign-out read polls past its redirects. attendance-phone and marks-phone also fail on the S4 tip (0b3abaf), so they are not S5; they go to the e2e repair track |
+
+**HQ decisions on #976 (pre-merge fixes)**
+
+| Item | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| Decision 4a | — | 308748a | done: Payments search, desktop and phone, finds a payment by every invoice it paid (family payments matched only "2 invoices" before) |
+| Decision 4b | — | 2088a2f | done: the Gregorian date field is 16px on phones (no iOS zoom) and its label points at it |
