@@ -111,7 +111,7 @@ describe('what the profile shows of the record (HQ QA P2)', () => {
   })
 
   it('names the year, not its generated slug', async () => {
-    const base = mock(apiGet).getMockImplementation()!
+    const base = mock(apiGet).getMockImplementation() as (url: string, ...rest: unknown[]) => unknown
     mock(apiGet).mockImplementation(async (url: string, ...rest: unknown[]) =>
       url === '/schools/school-hill/academic-years/current'
         ? { yearId: '2083-academic-year', schoolId: 'school-hill', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' }
