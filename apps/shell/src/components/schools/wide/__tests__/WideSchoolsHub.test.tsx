@@ -271,3 +271,66 @@ describe('Each school’s figures are Finance’s and Today’s (S12-03, L-21, L
     expect(within(again).getByText('80 + 60 + 80')).toBeInTheDocument()
   })
 })
+
+describe('Districts from the schools, the association from the archetype (S12-04, L-25, L-26)', () => {
+  const at = (district: string, province = 'Bagmati Province') => ({ address: { street1: '', city: '', state: '', postalCode: '', country: 'NPL', district, province } })
+  const placed = () => [
+    { ...SCHOOLS[0], ...at('Lalitpur') },
+    { ...SCHOOLS[1], ...at('Bhaktapur') },
+    { ...SCHOOLS[2], ...at('Kathmandu') },
+  ]
+
+  it('counts and names the districts when every school has one, in the header and on Organization', () => {
+    state.schools = placed()
+    show()
+    const band = screen.getByRole('region', { name: 'Suryodaya Education Group' })
+    expect(within(band).getByText('3 schools in 3 districts: Bhaktapur, Kathmandu, Lalitpur')).toBeInTheDocument()
+    const group = screen.getByRole('region', { name: 'The group' })
+    expect(within(group).getByText('3 schools in 3 districts · in Settings')).toBeInTheDocument()
+  })
+
+  it('counts a shared district once', () => {
+    state.schools = placed().map((s) => ({ ...s, ...at('Kathmandu') }))
+    show()
+    expect(screen.getByText('3 schools in 1 district: Kathmandu')).toBeInTheDocument()
+  })
+
+  it('claims no district count when a school has none', () => {
+    state.schools = [...placed().slice(0, 2), SCHOOLS[2]]
+    show()
+    const band = screen.getByRole('region', { name: 'Suryodaya Education Group' })
+    expect(within(band).getByText('3 schools')).toBeInTheDocument()
+    expect(within(band).queryByText(/district/)).not.toBeInTheDocument()
+  })
+
+  it('a PABSON tenant’s group is a member of PABSON, with the province the schools share', () => {
+    state.schools = placed()
+    show()
+    const group = screen.getByRole('region', { name: 'The group' })
+    const row = within(group).getByText('Association').closest('li')!
+    expect(row).toHaveTextContent('PABSON · Bagmati Province')
+    expect(row).toHaveTextContent('Member')
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('names no province when the schools are in more than one', () => {
+    state.schools = [{ ...SCHOOLS[0], ...at('Lalitpur') }, { ...SCHOOLS[1], ...at('Chitwan', 'Bagmati Province') }, { ...SCHOOLS[2], ...at('Kaski', 'Gandaki Province') }]
+    show()
+    const row = within(screen.getByRole('region', { name: 'The group' })).getByText('Association').closest('li')!
+    expect(row).toHaveTextContent('PABSON')
+    expect(row).not.toHaveTextContent('Province')
+  })
+
+  it.each(['GENERIC', 'NAIS_US', null])('a %s tenant shows no association', (archetype) => {
+    state.archetype = archetype
+    state.schools = placed()
+    show()
+    expect(within(screen.getByRole('region', { name: 'The group' })).queryByText('Association')).not.toBeInTheDocument()
+  })
+
+  it('never shows an education authority: nothing on the page reads one', () => {
+    state.schools = placed()
+    show()
+    expect(screen.queryByText(/authority|department of education|https?:\/\//i)).not.toBeInTheDocument()
+  })
+})

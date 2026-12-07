@@ -10,7 +10,13 @@
  * - One row per school, needs you first, then by name: card rows on a
  *   tablet, a table on a desktop. A row makes that school active and opens
  *   its Academics, as on the phone.
- * - The group: Organization (Settings keeps the organization's settings).
+ * - The group: Organization (Settings keeps the organization's settings),
+ *   then the association the tenant's archetype belongs to, if any.
+ *
+ * The header counts districts from the school records and names them only
+ * when every school has one (S12-04, L-25). The association comes from the
+ * archetype alone, never from seeded organization or authority data, so a
+ * foreign education authority can never appear here (L-26).
  *
  * Figures come from the hub's one reader (useSchoolPulses: the reads Today
  * makes, under the same keys, one gate of four, at most ten schools), so a
@@ -20,7 +26,7 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Building2, ChevronRight, Clock, Plus } from 'lucide-react'
+import { Building2, ChevronRight, Clock, Landmark, Plus } from 'lucide-react'
 import type { School } from '@edforge/types'
 import { GroupedList, ListRow, OfflineBanner, PulseBand, PulseSection, Ring, Sparkline, StackBar, StatusBadge, useConstrainedNetwork } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
@@ -34,7 +40,7 @@ import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hoo
 import { useTenant } from '../../../lib/shell-context'
 import { cn } from '../../../lib/utils'
 import { Monogram } from '../../layout/SchoolSwitcher'
-import { attendanceLine, groupTotals, orderSchools, pulseNeedsYou, shortNames } from '../hub'
+import { associationFor, attendanceLine, districtsOf, groupTotals, orderSchools, pulseNeedsYou, sharedProvince, shortNames } from '../hub'
 
 const ADD_SCHOOL = '/settings/organization/schools/new'
 const ORGANIZATION = '/settings/organization'
@@ -389,7 +395,7 @@ function SchoolTable({ schools, pulses, figures, disabled, onOpen }: RowsProps) 
  * The group: Organization keeps the organization's settings (schools,
  * districts, admins); schools still setting up fold into one row there.
  */
-function GroupPanel({ schoolsLine, settingUp }: { schoolsLine: string; settingUp: School[] }) {
+function GroupPanel({ schoolsLine, settingUp, association, province }: { schoolsLine: string; settingUp: School[]; association: string | null; province: string | null }) {
   const { t, i18n } = useTranslation('dashboard')
   const navigate = useNavigate()
   const n = settingUp.length
@@ -412,6 +418,16 @@ function GroupPanel({ schoolsLine, settingUp }: { schoolsLine: string; settingUp
         href={ORGANIZATION}
         onPress={() => void navigate({ to: ORGANIZATION })}
       />
+      {association && (
+        <ListRow
+          icon={Landmark}
+          iconTone="violet"
+          title={t('phone.schools.wide.association')}
+          subtitle={[association, province].filter(Boolean).join(' · ')}
+          value={t('phone.schools.wide.member')}
+          accessory="none"
+        />
+      )}
     </GroupedList>
   )
 }
@@ -422,7 +438,7 @@ export function WideSchoolsHub() {
   const navigate = useNavigate()
   const layout = useShellLayout()
   const canSeeMoney = useCanAccess('billing')
-  const { tenantName } = useTenant()
+  const { tenantName, archetype } = useTenant()
   const { date } = useHomeGreeting()
   const { schools, activeSchoolId, isTransitioning, choose } = useSchoolChoices()
   const num = (n: number) => localDigits(n, i18n.language)
@@ -442,7 +458,12 @@ export function WideSchoolsHub() {
     void navigate({ href: OPEN_SCHOOL })
   }
 
-  const schoolsLine = t('phone.schools.wide.schoolCount', { count: running.length, n: num(running.length) })
+  const count = t('phone.schools.wide.schoolCount', { count: running.length, n: num(running.length) })
+  const districts = districtsOf(running)
+  const schoolsLine = districts.complete
+    ? t('phone.schools.wide.inDistricts', { count: districts.names.length, schools: count, d: num(districts.names.length) })
+    : count
+  const headLine = districts.complete ? t('phone.schools.wide.districtList', { line: schoolsLine, names: districts.names.join(', ') }) : schoolsLine
   const group = tenantName || t('phone.schools.wide.group')
   const rows = { schools: ordered, pulses, figures, disabled: isTransitioning, onOpen: open }
 
@@ -479,7 +500,7 @@ export function WideSchoolsHub() {
             <b className="font-semibold text-[rgb(var(--text-primary))]">{group}</b>
             <span>
               <span aria-hidden="true">· </span>
-              {schoolsLine}
+              {headLine}
             </span>
           </>
         }
@@ -493,7 +514,7 @@ export function WideSchoolsHub() {
         )}
       </div>
 
-      <GroupPanel schoolsLine={schoolsLine} settingUp={settingUp} />
+      <GroupPanel schoolsLine={schoolsLine} settingUp={settingUp} association={associationFor(archetype)} province={sharedProvince(running)} />
     </div>
   )
 }
