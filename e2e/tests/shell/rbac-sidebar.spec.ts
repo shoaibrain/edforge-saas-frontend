@@ -12,6 +12,7 @@ import { can } from '../../../packages/abac/src/engine'
 import type { Action, Resource } from '../../../packages/abac/src/permissions'
 import { E2E_ROLES, E2E_TENANT, ROLE_USERS } from '../../fixtures/role-data.mjs'
 import type { E2ERole } from '../../fixtures/role-data.mjs'
+import { mockFinanceApi, pinSchoolDay } from '../../fixtures/finance'
 
 const HOME_NAV_ITEMS: Array<{ label: string; action: Action; resource: Resource }> = [
   { label: 'Academics', action: 'view', resource: 'students' },
@@ -147,13 +148,18 @@ for (const role of E2E_ROLES as E2ERole[]) {
     test.use({ role })
 
     test(`${role} typing /finance/invoices is ${FINANCE_STAFF.has(role) ? 'let in' : 'refused'} @smoke`, async ({ page }) => {
+      // The Invoices list shows the current academic year by month: the finance
+      // mocks serve the year, and the day is pinned inside it.
+      await pinSchoolDay(page)
+      await mockFinanceApi(page)
       await page.goto('/finance/invoices')
       await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
 
       const denied = page.getByRole('heading', { name: 'Access Denied' })
       if (FINANCE_STAFF.has(role)) {
         // The finance module itself rendered, not merely "no denial yet".
-        await expect(page.getByRole('button', { name: 'All sources', exact: true })).toBeVisible()
+        await expect(page.getByRole('region', { name: 'Invoices by month' })).toBeVisible()
+        await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'All', exact: true })).toBeVisible()
         await expect(denied).toHaveCount(0)
       } else {
         await expect(denied).toBeVisible()

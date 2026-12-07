@@ -98,7 +98,8 @@ test.describe('Exams wave 4 — Principal before B1', () => {
 
   test('is refused with plain words and no exam controls', async ({ page }) => {
     await mockAcademicsApi(page)
-    await mockExamsApi(page)
+    // Before B1 the server refuses school roles on exams (403); the role's own grants do not.
+    await mockExamsApi(page, { refuse: true })
     await page.goto('/academics/exams')
     await expect(page.getByText('Exams are not turned on for your role yet')).toBeVisible()
     await expect(page.getByText('Create exam')).toHaveCount(0)

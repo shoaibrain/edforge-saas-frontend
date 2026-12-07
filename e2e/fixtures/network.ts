@@ -241,6 +241,21 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
     ),
   )
 
+  // Owed now (AdminCommandCenter → useStudentAccountSummary) for roles that can view billing.
+  // Without it the catch-all's {} reached the KPI band and the Home route errored.
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json({
+        totalAccounts: 42,
+        accountsWithBalance: 12,
+        accountsFullyPaid: 30,
+        totalOutstanding: 360000,
+        totalPaid: 1200000,
+        truncated: false,
+      }),
+    ),
+  )
+
   await page.route('**/api/academics/attendance/alerts**', (route) =>
     route.fulfill(json({ alerts: [], totalAtRiskCount: 0 })),
   )

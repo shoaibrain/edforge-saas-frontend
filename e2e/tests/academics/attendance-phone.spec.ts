@@ -4,10 +4,10 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
+import { mockAcademicsApi, ACADEMICS_ROSTER, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
-const SECTION_ID = 'sec-grade9-math'
+const SECTION_ID = ACADEMICS_SECTION_ID
 const URL = `/academics/classrooms/${SECTION_ID}?tab=progress&mode=attendance`
 
 async function mockRollCall(page: Page, locks: unknown[] = []): Promise<{ bulkSaves: Array<{ records: Array<{ studentId: string; status: string; excuseReason?: string }> }> }> {
@@ -21,7 +21,8 @@ async function mockRollCall(page: Page, locks: unknown[] = []): Promise<{ bulkSa
     r.fulfill(json({ sectionId: SECTION_ID, students: ACADEMICS_ROSTER.map((s, i) => ({ studentId: s.studentId, studentName: s.fullName, studentNumber: s.studentNumber, rollNumber: String(i + 1) })) })),
   )
   await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
-  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
+  // Another classroom can only hold a student's day under daily presence; the roll reads locks in that mode alone (useRollCall).
+  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: locks.length ? 'daily_presence' : 'per_section_granular' })))
   await page.route('**/api/academics/attendance/presence-locks**', (r) => r.fulfill(json({ locks })))
   await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
   return captured

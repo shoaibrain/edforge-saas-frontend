@@ -3,10 +3,10 @@
 // requires served remotes.
 
 import { test, expect } from '../../fixtures/test'
-import { mockAcademicsApi } from '../../fixtures/academics'
+import { mockAcademicsApi, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
 import { expectNoHorizontalOverflow, expectNoTable } from '../../fixtures/hig'
 
-const SECTION = 'sec-grade9-math'
+const SECTION = ACADEMICS_SECTION_ID
 
 test.describe('Classrooms on a phone', () => {
   test('the list has rows, no grid and no per-classroom reads @phone', async ({ page }) => {
