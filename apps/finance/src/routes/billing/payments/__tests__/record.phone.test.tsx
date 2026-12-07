@@ -145,7 +145,7 @@ describe('the phone counter', () => {
     render(<RecordPaymentPage />)
     type('4000')
     fireEvent.click(screen.getByRole('button', { name: 'Bank transfer' }))
-    const record = screen.getByRole('button', { name: 'Record payment' }) as HTMLButtonElement
+    const record = screen.getByRole('button', { name: 'Take a payment' }) as HTMLButtonElement
     expect(record.disabled).toBe(true)
     expect(screen.getByText('Type the bank reference')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Bank reference'), { target: { value: 'TXN-77' } })

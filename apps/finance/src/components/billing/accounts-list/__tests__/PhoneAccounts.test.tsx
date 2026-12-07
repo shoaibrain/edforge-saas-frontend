@@ -145,16 +145,16 @@ describe('PhoneAccounts', () => {
     const row = (name: string) => screen.getByText(name).closest('a') as HTMLElement
     // Partly overdue: the balance stays neutral, the overdue part beneath it in danger ink.
     expect(within(row('Student Alpha')).getByText('NPR 12,500').className).not.toMatch(/danger/)
-    expect(within(row('Student Alpha')).getByText('NPR 1,800 overdue').className).toMatch(/danger/)
+    expect(within(row('Student Alpha')).getByText('NPR 1,800 late').className).toMatch(/danger/)
     expect(within(row('Student Alpha')).getByText('Grade 5 · 2 invoices')).toBeTruthy()
     // All overdue: the balance itself in danger ink, as board F3 draws it, and read out as overdue.
     expect(within(row('Student Beta')).getByText('NPR 9,600').className).toMatch(/danger/)
-    expect(row('Student Beta').textContent).toContain('NPR 9,600 overdue')
+    expect(row('Student Beta').textContent).toContain('NPR 9,600 late')
     expect(within(row('Student Beta')).getByText('Grade 8 · 1 invoice')).toBeTruthy()
     // Nothing overdue: neutral, as today.
     expect(within(row('Student Gamma')).getByText('NPR 4,000').className).not.toMatch(/danger/)
-    expect(row('Student Gamma').textContent).not.toContain('overdue')
-    expect(row('Student Delta').textContent).not.toMatch(/invoice|overdue/)
+    expect(row('Student Gamma').textContent).not.toContain(' late')
+    expect(row('Student Delta').textContent).not.toMatch(/invoice|late/)
     unmount()
 
     // On its side a row is as before.
@@ -162,7 +162,7 @@ describe('PhoneAccounts', () => {
     try {
       render(<PhoneAccounts schoolId="s-1" search={{}} />)
       expect(within(row('Student Beta')).getByText('NPR 9,600').className).not.toMatch(/danger/)
-      expect(row('Student Alpha').textContent).not.toMatch(/invoice|overdue/)
+      expect(row('Student Alpha').textContent).not.toMatch(/invoice|late/)
     } finally {
       setPhone()
     }
@@ -174,7 +174,7 @@ describe('PhoneAccounts', () => {
     const row = screen.getByText('Student Alpha').closest('a') as HTMLElement
     expect(within(row).getByText('NPR 12,500').className).not.toMatch(/danger/)
     expect(within(row).getByText('Grade 5')).toBeTruthy()
-    expect(row.textContent).not.toMatch(/invoice|overdue/)
+    expect(row.textContent).not.toMatch(/invoice|late/)
   })
 
   it('searches the server from two letters', () => {

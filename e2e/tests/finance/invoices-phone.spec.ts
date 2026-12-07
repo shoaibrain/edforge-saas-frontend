@@ -40,7 +40,7 @@ test.describe('Invoices on a phone', () => {
 
     await page.getByRole('button', { name: 'Filters' }).click()
     const sheet = page.getByRole('dialog', { name: 'Filters' })
-    await sheet.getByRole('group', { name: 'Status' }).getByRole('checkbox', { name: 'Overdue' }).check()
+    await sheet.getByRole('group', { name: 'Status' }).getByRole('checkbox', { name: 'Late' }).check()
     await sheet.getByRole('button', { name: 'Show 1 result' }).click()
 
     await expect(page).toHaveURL(/filters=/)

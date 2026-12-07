@@ -206,10 +206,10 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = screen.getByRole('dialog', { name: 'Filters' })
-    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue', 'Paid'])
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Late', 'Paid'])
     expect(within(within(sheet).getByRole('radiogroup', { name: 'Month' })).getAllByRole('radio').map((c) => c.textContent)).toEqual(['November 2026', 'December 2026'])
     expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
-    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Overdue' }))
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Late' }))
     expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Issued' }))
     expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeTruthy()
@@ -224,7 +224,7 @@ describe('PhoneInvoices', () => {
     const { unmount } = render(<InvoicesPage />)
     // Late first, the latest first.
     expect(names().map((n) => n.match(/Pratik Sah|Bina Rana|Nisha|Dev|Esha/)?.[0])).toEqual(['Pratik Sah', 'Bina Rana'])
-    expect(screen.getByRole('button', { name: 'Remove filter Overdue' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove filter Late' })).toBeTruthy()
     unmount()
     h.search = { flag: 'drafts' }
     render(<InvoicesPage />)
@@ -263,7 +263,7 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     expect(names()).toHaveLength(4)
     expect(names().every((n) => n.includes('Student Over'))).toBe(true)
-    expect(screen.getByRole('button', { name: 'Remove filter Late more than 30 days' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove filter Late 31+ days' })).toBeTruthy()
   })
 
   it("a row opens the student's account", () => {
