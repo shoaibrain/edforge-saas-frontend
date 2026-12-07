@@ -34,7 +34,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { downloadCsv, gradesLabel } from '../../../lib/school/classrooms'
-import { classroomsToday, isTaken } from '../../../lib/school/attendance'
+import { classroomsToday, isTaken, schoolMarked } from '../../../lib/school/attendance'
 import { useAttendanceOverview, useCalendarDate } from '../../../hooks/useAttendance'
 import { flattenSectionPages, useSections } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
@@ -125,6 +125,8 @@ export function PhoneAttendanceBoard() {
   if (!years.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
   const counts = classroomsToday(rows.map((r) => ({ studentCount: r.total, recordedCount: r.recorded, isComplete: r.taken })))
+  // Students marked of the school's enrolled students (the same figure as Academics and Students), not a sum of rosters.
+  const headline = schoolMarked(overview.data?.todaySummary)
   const dateText = formatSchoolDate(day, 'weekday', { calendar, language })
   const n = (v: number) => formatNumber(v)
 
@@ -153,9 +155,11 @@ export function PhoneAttendanceBoard() {
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
           {!loading && !noSchool && counts.classrooms > 0 && (
-            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]" {...figureAttrs('marked', `${counts.marked}/${counts.enrolled}`)}>
+            <p className="m-0 text-sm text-[rgb(var(--text-secondary))]" {...(headline ? figureAttrs('marked', `${headline.marked}/${headline.enrolled}`) : {})}>
               <Figure name="classroomsTaken" value={`${counts.classroomsTaken}/${counts.classrooms}`}>
-                {t('attendance.phone.board.summary', { marked: n(counts.marked), enrolled: n(counts.enrolled), taken: n(counts.classroomsTaken), total: n(counts.classrooms) })}
+                {headline
+                  ? t('attendance.phone.board.summary', { marked: n(headline.marked), enrolled: n(headline.enrolled), taken: n(counts.classroomsTaken), total: n(counts.classrooms) })
+                  : t('attendance.phone.board.classroomsTaken', { taken: n(counts.classroomsTaken), total: n(counts.classrooms) })}
               </Figure>
             </p>
           )}

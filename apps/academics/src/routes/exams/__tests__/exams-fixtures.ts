@@ -41,18 +41,28 @@ export const EXAMS = [
 export const BUCKET_EXAMS = [
   exam({ examId: 'd-empty', examName: 'Monthly Test', examType: 'unit_test', status: 'draft', startDate: day(30), endDate: day(30), papersTotal: 0 }),
   exam({ examId: 'd-full', examName: 'Final Exam', examType: 'final', status: 'draft', startDate: day(40), endDate: day(45), papersTotal: 4 }),
-  exam({ examId: 'c-built-1', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 3 }),
-  exam({ examId: 'c-built-2', examName: 'Unit Test 3', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-16), endDate: day(-14), papersTotal: 3 }),
+  exam({ examId: 'c-built-1', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 3, resultCardsDraftCount: 3, resultCardsPublishedCount: 0 }),
+  exam({ examId: 'c-built-2', examName: 'Unit Test 3', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-16), endDate: day(-14), papersTotal: 3, resultCardsDraftCount: 2, resultCardsPublishedCount: 1 }),
   exam({ examId: 'c-pending', examName: 'Unit Test 4', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'pending', startDate: day(-12), endDate: day(-11), updatedAt: new Date().toISOString(), papersTotal: 3 }),
-  exam({ examId: 'pub', examName: 'First Terminal Exam', status: 'published', resultGenerationStatus: 'generated', startDate: day(-25), endDate: day(-22), publishedAt: `${day(-21)}T06:00:00.000Z`, papersTotal: 5 }),
+  exam({ examId: 'pub', examName: 'First Terminal Exam', status: 'published', resultGenerationStatus: 'generated', startDate: day(-25), endDate: day(-22), publishedAt: `${day(-21)}T06:00:00.000Z`, papersTotal: 5, resultCardsDraftCount: 0, resultCardsPublishedCount: 5 }),
   exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', papersTotal: 2 }),
 ]
 
 const BUCKET_DRAFT_CARDS: Record<string, number> = { 'c-built-1': 3, 'c-built-2': 2 }
 
-/** Serves BUCKET_EXAMS on one page and each built exam's draft cards. */
-export function bucketsApi(url: string, params?: Record<string, unknown>) {
-  if (url === '/academics/exams') return { items: BUCKET_EXAMS, hasMore: false }
+/** BUCKET_EXAMS as an older server lists them: no result-card counts on the items. */
+export const BUCKET_EXAMS_UNCOUNTED = BUCKET_EXAMS.map((e) => {
+  const { resultCardsDraftCount: _d, resultCardsPublishedCount: _p, ...rest } = e as typeof e & { resultCardsDraftCount?: number; resultCardsPublishedCount?: number }
+  return rest
+})
+
+/**
+ * Serves BUCKET_EXAMS on one page, their draft-card counts on the items
+ * (#976 QA P1-1). It still answers a result-cards read, so a read the list
+ * should not make shows up in `examReads`.
+ */
+export function bucketsApi(url: string, params?: Record<string, unknown>, exams: readonly unknown[] = BUCKET_EXAMS) {
+  if (url === '/academics/exams') return { items: exams, hasMore: false }
   if (url === '/academics/result-cards') {
     const examId = String(params?.examId)
     const items = Array.from({ length: BUCKET_DRAFT_CARDS[examId] ?? 0 }, (_, i) => ({ cardId: `${examId}-card-${i}`, examId, schoolId: 'school-1', status: 'draft' }))

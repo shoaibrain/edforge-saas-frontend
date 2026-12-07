@@ -28,6 +28,7 @@ import { termContaining } from '../lib/exams/dates'
 import { termOf } from '../lib/exams/list-view'
 import { readyToPublish } from '../lib/exams/buckets'
 import { useAcademicsI18n } from '../lib/i18n'
+import { schoolMarked } from '../lib/school/attendance'
 import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export function OverviewToday() {
@@ -43,8 +44,8 @@ export function OverviewToday() {
   const canSeeCourses = usePermission('view', 'courses', ctx.schoolId)
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => (ctx.perms.view ? (year.data?.items ?? []) : null), [ctx.perms.view, year.data])
-  // Each publish card says how many result cards it holds (S4-05: the only result-card reads here).
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.schoolId, ctx.perms, { countCards: true })
+  // Each publish card says how many result cards it holds, from the exam list (no result-card reads, #976 QA P1-1).
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.perms)
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
 
@@ -54,9 +55,11 @@ export function OverviewToday() {
   const weekday = formatSchoolDate(ctx.today, 'weekday', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
   const subtitle = [weekday, term ? k('termWeek', { term: term.name, week: weekOfTerm(term, ctx.today) }) : ''].filter(Boolean).join(' · ')
   const summary = data.overview.todayAttendanceSummary
+  // The school's enrolled count, as Classrooms › Attendance and Students show it (#976 QA P0-2).
+  const marked = schoolMarked(summary)
   const feed = buildTodoFeed({
     today: ctx.today,
-    attendance: data.canViewAttendance && summary ? { recorded: summary.totalRecorded ?? 0, total: summary.totalStudents } : null,
+    attendance: data.canViewAttendance && marked ? { recorded: marked.marked, total: marked.enrolled } : null,
     exams,
     draftCards,
     atRisk: data.canViewAttendance ? data.alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD) : null,
@@ -72,7 +75,7 @@ export function OverviewToday() {
       case 'publish':
         return { id: item.id, tone: item.tone, title: k('todo.publishTitle', { name: v.name }), body: v.count === null ? k('todo.publishBodyUncounted') : k('todo.publishBody', { count: v.count as number, plus: v.capped ? '+' : '' }), cta: k('todo.publishCta'), onClick: () => openExam(item.examId!, 'cards') }
       case 'attendance':
-        return { id: item.id, tone: item.tone, title: k('todo.attendanceTitle'), body: k('todo.attendanceBody', { recorded: formatNumber(v.recorded as number), total: formatNumber(v.total as number) }), cta: k('todo.attendanceCta'), onClick: () => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never }) }
+        return { id: item.id, tone: item.tone, title: k('todo.attendanceTitle'), body: <Figure name="marked" value={`${v.recorded}/${v.total}`}>{k('todo.attendanceBody', { recorded: formatNumber(v.recorded as number), total: formatNumber(v.total as number) })}</Figure>, cta: k('todo.attendanceCta'), onClick: () => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never }) }
       case 'atRisk':
         return { id: item.id, tone: item.tone, title: k('todo.atRiskTitle', { count: v.count as number }), body: (v.more as number) > 0 ? k('todo.atRiskBodyMore', { names: v.names, count: v.more as number }) : k('todo.atRiskBody', { names: v.names }), cta: k('todo.atRiskCta'), onClick: () => navigate({ to: '/students', search: {} as never }) }
     }

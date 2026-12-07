@@ -184,6 +184,8 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByText('60')).toBeInTheDocument()
     expect(within(hero).getByText('present · 1 absent · 1 late')).toBeInTheDocument()
     expect(within(hero).getByText('199 of 261 not marked yet')).toBeInTheDocument()
+    // The school's enrolled count, as Classrooms › Attendance and Academics show it (#976 QA P0-2).
+    expect(within(hero).getByTestId('figure-marked')).toHaveAttribute('data-value', '62/261')
     expect(within(hero).getByRole('button', { name: '2below 90% attendance · this term' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1in no classroom' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1look like test records' })).toBeInTheDocument()

@@ -59,6 +59,19 @@ export function insideTerm(start: string, end: string, term: Pick<Term, 'startDa
   return term.startDate <= start && end <= term.endDate
 }
 
+/**
+ * Where an exam's last day stands against the school's today (#976 QA P1-7):
+ * "ends today" only on the day itself, "ended" once it has passed (shown with
+ * the date, in the school's calendar), "ends" before it. Both dates are ISO
+ * days in the school's time zone (`ctx.today` is `schoolToday`).
+ */
+export type EndState = 'ends' | 'endsToday' | 'ended'
+
+export function endState(endDate: string, today: string): EndState {
+  const end = endDate.slice(0, 10)
+  return end === today ? 'endsToday' : end < today ? 'ended' : 'ends'
+}
+
 export type WhenNote = { kind: 'endsToday' } | { kind: 'ended'; days: number } | { kind: 'startsToday' } | { kind: 'inDays'; days: number }
 
 /**

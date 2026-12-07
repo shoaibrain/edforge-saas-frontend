@@ -10,6 +10,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
+import { expectNoHorizontalOverflow } from '../../fixtures/hig'
 
 async function submitSingleGenerate(page: Page) {
   await page.goto('/finance/invoices/generate?studentId=stu-aarav&studentName=Aarav%20Sharma')
@@ -84,5 +85,34 @@ test.describe('Invoice generate — override is gated to billing:manage', () => 
     await expect(conflict.getByRole('button', { name: 'Override & generate' })).toHaveCount(0)
     // Escape hatch stays available.
     await expect(conflict.getByRole('button', { name: 'Keep agreement' })).toBeVisible()
+  })
+})
+
+// #976 QA P1-3: at 375 px the intro squeezed to a word a line, the sticky
+// dock covered a third of the screen and its hint read "Pick w…".
+test.describe('Bill students on a 375 px phone', () => {
+  test.use({ role: 'Accountant', viewport: { width: 375, height: 812 } })
+
+  test('the intro reads in lines, the dock stays compact and its hint is whole @phone', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone-portrait', 'phone held upright only')
+    test.setTimeout(60_000)
+    await mockFinanceApi(page)
+    await page.goto('/finance/invoices/generate')
+    await expect(page.getByRole('heading', { level: 1, name: 'Bill students' })).toBeVisible()
+    const dock = page.getByTestId('bill-dock')
+    await expect(dock).toBeVisible()
+
+    const intro = await page.getByTestId('bill-intro').boundingBox()
+    expect(intro?.width ?? 0, 'the intro keeps room for its sentence').toBeGreaterThanOrEqual(180)
+
+    const dockBox = await dock.boundingBox()
+    expect((dockBox?.height ?? 812) / 812, 'the pinned dock covers under a quarter of the screen').toBeLessThan(0.25)
+
+    const note = page.getByTestId('bill-dock-note')
+    await expect(note).toBeVisible()
+    const cut = await note.evaluate((el) => el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis')
+    expect(cut, 'the hint is shown whole').toBe(false)
+    await expect(page.getByTestId('bill-dock-settings')).toBeAttached()
+    await expectNoHorizontalOverflow(page)
   })
 })

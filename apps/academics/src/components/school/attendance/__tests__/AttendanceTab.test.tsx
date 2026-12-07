@@ -16,7 +16,10 @@ let canEditCalendar = true
 const DAY_ROWS = [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]
 let dayRows: Array<Record<string, unknown>> = DAY_ROWS
 let breakdowns: Record<string, unknown> | undefined
+// The school's day: 5 enrolled, of whom the two classrooms roster 3 (#976 QA P0-2).
+let todaySummary: Record<string, unknown> | undefined
 const dataOptions: unknown[] = []
+let viewDay = '2026-11-18'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -45,6 +48,7 @@ vi.mock('../../../../hooks/useAttendance', async () => ({
       ],
       dayOfWeekPattern: { Sunday: { avgRate: 95, avgAbsent: 1 }, Friday: { avgRate: 89.5, avgAbsent: 3 }, Saturday: { avgRate: 50, avgAbsent: 9 } },
       breakdowns,
+      todaySummary,
     },
   }),
 }))
@@ -64,7 +68,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
       { sectionId: 'a', studentCount: 2, attendance: { recordedCount: 2, byStatus: { late: 1, absent: 1 }, state: 'complete' }, gradebook: null },
       { sectionId: 'b', studentCount: 1, attendance: { recordedCount: 0, byStatus: {}, state: 'not_started' }, gradebook: null },
     ],
-    day: '2026-11-18',
+    day: viewDay,
     today: '2026-11-18',
     todayKind: 'school',
     calendarSystem: 'gregorian',
@@ -96,7 +100,9 @@ beforeEach(() => {
   canEditCalendar = true
   dayRows = DAY_ROWS
   breakdowns = undefined
+  todaySummary = { totalStudents: 5, totalRecorded: 2, present: 1, absent: 1, late: 1, excused: 0 }
   dataOptions.length = 0
+  viewDay = '2026-11-18'
   navigate.mockClear()
   backendPending.mockClear()
   get.mockReset()
@@ -109,8 +115,40 @@ describe('AttendanceTab', () => {
     const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
     expect(within(hero).getByText('1 of 2')).toBeInTheDocument()
     expect(within(hero).getByText('50%')).toBeInTheDocument()
-    expect(within(hero).getByText('2 of 3 students marked')).toBeInTheDocument()
+    expect(within(hero).getByText('2 of 5 students marked')).toBeInTheDocument()
     expect(within(hero).getByText('1 absent · 1 tardy, counted present')).toBeInTheDocument()
+  })
+
+  it("counts students marked of the school's enrolled, as Academics and Students do, and calls tile counts rostered (#976 QA P0-2)", () => {
+    wrap()
+    expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '2/5')
+    expect(screen.queryByText('2 of 3 students marked')).not.toBeInTheDocument()
+    const tiles = screen.getByRole('region', { name: 'Classrooms today' })
+    expect(within(tiles).getAllByText('rostered')).toHaveLength(2)
+  })
+
+  it('leaves the students-marked figure out without the school summary', () => {
+    todaySummary = undefined
+    wrap()
+    expect(screen.queryByTestId('figure-marked')).not.toBeInTheDocument()
+    expect(screen.queryByText(/students marked/)).not.toBeInTheDocument()
+  })
+
+  it('says today on today, and names the day on a past one (#976 QA P2)', () => {
+    const view = wrap()
+    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(hero).getByText('Taken today')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Classrooms today' })).toBeInTheDocument()
+    view.unmount()
+
+    viewDay = '2026-11-16'
+    wrap()
+    const past = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(past).queryByText('Taken today')).not.toBeInTheDocument()
+    expect(within(past).getByText('Taken')).toBeInTheDocument()
+    expect(within(past).getByText('At school')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Classrooms today' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Classrooms on .*16/ })).toBeInTheDocument()
   })
 
   it('reads every classroom from the one sections summary: no register, roster or gradebook read per classroom (S4-03)', () => {

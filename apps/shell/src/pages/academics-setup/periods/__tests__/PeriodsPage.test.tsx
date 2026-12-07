@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { startAccountTrip } from '@edforge/config/account-sheet'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
-import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS } from './fixtures'
+import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS, FRI } from './fixtures'
 
 const perms = vi.hoisted(() => ({ edit: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
@@ -106,12 +106,23 @@ describe('desktop (N5)', () => {
     expect(screen.getByRole('img', { name: 'Upper: 10:00 to 4:00. Periods solid, breaks hatched.' })).toBeInTheDocument()
   })
 
-  it('names the no-set group\'s classes without a set', async () => {
+  it('names a class by the name the school saved, not its place (#976 QA P2)', async () => {
     nav.search = { set: 'set:' }
     renderPage()
     const table = await screen.findByRole('table', { name: 'No set periods' })
-    expect(within(table).getByText('Period 1')).toBeInTheDocument()
+    expect(within(table).getByText('Club hour')).toBeInTheDocument()
+    expect(within(table).queryByText('Period 1')).not.toBeInTheDocument()
     expect(within(table).getByText('Assembly')).toBeInTheDocument()
+  })
+
+  it('shows a new period by its saved name, and "Period N" only for a bare or missing name', async () => {
+    const [p1, p2] = FRI
+    serve({ periods: [{ ...p1, classPeriodName: '' }, { ...p2, classPeriodName: 'Computer lab' }, { ...FRI[2], classPeriodName: 'Period 8' }] })
+    nav.search = { set: 'set:Fri' }
+    renderPage()
+    const table = await screen.findByRole('table', { name: 'Fri periods' })
+    const names = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent)
+    expect(names).toEqual(['Fri P1', 'Computer lab', 'Period 8'])
   })
 
   it('picks a set through the URL', async () => {

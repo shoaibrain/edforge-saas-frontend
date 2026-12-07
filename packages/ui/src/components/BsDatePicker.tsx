@@ -242,7 +242,8 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
             commitTyped(true)
           }}
           onBlur={() => { if (typed.trim() && (!valueBs || typed.trim() !== bsTypedText(valueBs))) commitTyped() }}
-          className={`w-full px-2.5 py-1.5 rounded-lg border bg-[rgb(var(--background-secondary))] text-sm font-mono tabular-nums text-[rgb(var(--text-primary))] ${typedError ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary))]'} ${focusRingInset}`}
+          // 16px and 44px tall on phones, so iOS Safari does not zoom into the field.
+          className={`w-full px-2.5 py-1.5 rounded-lg border bg-[rgb(var(--background-secondary))] text-sm phone:min-h-11 phone:text-base font-mono tabular-nums text-[rgb(var(--text-primary))] ${typedError ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--border-primary))]'} ${focusRingInset}`}
         />
         <p id={hintId} className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">
           {tr('typedHint', 'YYYY/MM/DD, e.g. {{example}}', { example })}
@@ -469,21 +470,26 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
       ? (() => { try { const bs = gregorianToBs(value); return `${bs.day} ${bsMonthName(bs.month, bsLocale)} ${bs.year}` } catch { return value } })()
       : ''
 
+    const labelId = `${fieldId}-label`
+    const shownId = `${fieldId}-shown`
+    const withLabel = !!label && !compact
     return (
       <div className={className}>
-        {label && !compact && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+        {withLabel && <label id={labelId} htmlFor={fieldId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
         <button
-          id={id}
+          id={fieldId}
           ref={triggerRef}
           type="button"
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={showPicker}
           aria-label={compact && label ? `${label}: ${displayValue || placeholder || 'Select date (BS)'}` : undefined}
+          // Named by its label and the date it shows ("Received on 12 Mangsir 2083").
+          aria-labelledby={withLabel ? `${labelId} ${shownId}` : undefined}
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
             w-full flex items-center text-left transition-all border bg-[rgb(var(--background-secondary))]
-            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap' : 'gap-2 px-3 py-2 rounded-xl text-sm'}
+            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap' : 'gap-2 px-3 py-2 rounded-xl text-sm phone:min-h-11 phone:text-base'}
             ${showPicker
               ? 'border-[rgb(var(--border-focus))] ring-2 ring-[rgb(var(--border-focus)/0.24)]'
               : 'border-[rgb(var(--border-primary))] hover:border-[rgb(var(--border-secondary))]'
@@ -497,7 +503,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
           ) : (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[rgb(var(--text-tertiary))] flex-shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
           )}
-          <span className={`${compact ? 'min-w-0 flex-1 truncate font-medium ' : ''}${displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+          <span id={shownId} className={`${compact ? 'min-w-0 flex-1 truncate font-medium ' : ''}${displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
             {displayValue || placeholder || 'Select date (BS)'}
           </span>
           {value && !disabled ? (

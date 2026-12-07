@@ -6,6 +6,7 @@
  * today; the server's `isOverdue` flag is never read, because it also flags
  * drafts and compares against the UTC date.
  */
+import { localDigits } from '@edforge/date-utils'
 import { monthKey, monthOf, type CalendarKind } from './calendar'
 
 export type InvoiceStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' | 'written_off'
@@ -144,6 +145,11 @@ export function figuresByMonth(invoices: readonly InvoiceFigures[], view: MonthV
     addTo(f, inv)
   }
   return { months, all }
+}
+
+/** A share (0–100) for a caption: one decimal, in the UI language's digits ("2.7", "२.७"). */
+export function percentLabel(rate: number, language?: string | null): string {
+  return localDigits((Math.round(rate * 10) / 10).toFixed(1), language)
 }
 
 /** Share collected, 0–100, rounded; 0 when nothing was billed. */

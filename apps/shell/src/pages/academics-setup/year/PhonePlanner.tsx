@@ -27,7 +27,6 @@ import {
 } from './plan'
 import { monthName, yearName, type PlannerProps } from './view'
 import { holidayLine } from './YearLists'
-import { kindOf } from './holidays'
 
 export function PhonePlanner(props: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -125,7 +124,7 @@ export function PhonePlanner(props: PlannerProps) {
     >
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
-      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.closeYear) && (
+      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.nextPlanning || props.closeYear) && (
         <GroupedList aria-label={t('year.open.status')}>
           {props.write?.openYear && (
             <ListRow
@@ -142,6 +141,13 @@ export function PhonePlanner(props: PlannerProps) {
               title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.start', { year: props.write.startNext.name })}</span>}
               subtitle={t('year.next.notSetUp', { year: props.write.startNext.name })}
               onPress={props.write.startNext.start}
+            />
+          )}
+          {props.nextPlanning && (
+            <ListRow
+              title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.goTo', { year: props.nextPlanning.name })}</span>}
+              subtitle={t('year.next.inPlanning', { year: props.nextPlanning.name })}
+              onPress={props.nextPlanning.show}
             />
           )}
         </GroupedList>
@@ -201,13 +207,13 @@ export function PhonePlanner(props: PlannerProps) {
         </GroupedList>
       </div>
 
-      <GroupedList header={t('year.holidays.title')} footer={props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
+      <GroupedList header={t('year.holidays.title')} footer={props.holidaysRead && props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
         {props.holidays.map((holiday) => (
           <ListRow
             key={holiday.holidayId}
             title={holiday.name}
             subtitle={holidayLine(holiday, calendar, language, t)}
-            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${kindOf(holiday.holidayType)}`) }}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${holiday.kind}`) }}
             onPress={props.write ? () => props.write!.editHoliday(holiday.holidayId) : undefined}
           />
         ))}

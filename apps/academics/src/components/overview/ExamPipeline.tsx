@@ -10,6 +10,7 @@ import { ExamStatusChip } from '../exams/ExamStatusChip'
 import { EXAM_STATUSES } from '../../lib/exams/status'
 import { gradeListLabel } from '../../lib/exams/grades'
 import { mayHaveStopped } from '../../lib/exams/list-view'
+import { endState } from '../../lib/exams/dates'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { ExamsContext } from '../../hooks/useExamsContext'
 
@@ -23,8 +24,10 @@ export function ExamPipeline({ ctx, exams, draftsWithoutPapers, onOpen }: { ctx:
         return { text: `${k('grades', { grades: gradeListLabel(e.gradeLevels ?? [], ctx.gradeOrder, ctx.gradeLabel) })}${draftsWithoutPapers.has(e.examId) ? ` · ${k('noSubjects')}` : ''}` }
       case 'scheduled':
         return { text: k('starts', { date: day(e.startDate) }) }
-      case 'in_progress':
-        return { text: e.endDate <= ctx.today ? k('endsToday') : k('ends', { date: day(e.endDate) }), warn: e.endDate <= ctx.today }
+      case 'in_progress': {
+        const end = endState(e.endDate, ctx.today)
+        return { text: end === 'endsToday' ? k('endsToday') : end === 'ended' ? k('ended', { date: day(e.endDate) }) : k('ends', { date: day(e.endDate) }), warn: end !== 'ends' }
+      }
       case 'closed':
         return e.resultGenerationStatus === 'failed' || mayHaveStopped(e) ? { text: k('failed'), warn: true } : e.resultGenerationStatus === 'generated' ? { text: k('ready') } : { text: k('building') }
       case 'published':

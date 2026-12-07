@@ -48,15 +48,28 @@ export function usePeriodsBack() {
   return useAccountBack({ label: t('periods.back'), href: '/academics' })
 }
 
+/** A saved name that only says the class's place: "Period 3", "P3" or the localized "Period 3", for the third class. */
+export function isSlotName(saved: string, number: number, localized: readonly string[] = []): boolean {
+  if (localized.includes(saved)) return true
+  const m = /^(?:period|p)\s*0*(\d+)$/i.exec(saved)
+  return !!m && Number(m[1]) === number
+}
+
 export function usePeriodText() {
   const { t, i18n } = useTranslation('calendar')
   const language = i18n.language
   const n = (v: number | string) => localDigits(String(v), language)
   const clock = (minutes: number) => n(periodClock(clockOf(minutes)))
   const setName = (set: Pick<PeriodSet, 'label'>) => set.label ?? t('periods.noSet')
+  /** A class's place in its set: "Upper P3", or "Period 3" with no set. */
+  const slotName = (set: Pick<PeriodSet, 'label' | 'source'>, row: SetRow) =>
+    set.label && set.source === 'periods' ? t('periods.name', { set: set.label, n: n(row.number) }) : t('periods.nameNoSet', { n: n(row.number) })
   const rowName = (set: Pick<PeriodSet, 'label' | 'source'>, row: SetRow) => {
     if (row.kind === 'class') {
-      return set.label && set.source === 'periods' ? t('periods.name', { set: set.label, n: n(row.number) }) : t('periods.nameNoSet', { n: n(row.number) })
+      // The name the school saved ("Club hour") shows as saved (#976 QA P2). Only a bare
+      // "Period 3" for the third class, or no name, reads as its place in the set.
+      const saved = row.name?.trim() ?? ''
+      return !saved || isSlotName(saved, row.number, [t('periods.nameNoSet', { n: row.number }), t('periods.nameNoSet', { n: n(row.number) })]) ? slotName(set, row) : saved
     }
     if (row.periodType === 'recess') return t('periods.recess')
     if (row.periodType === 'lunch') return t('periods.lunch')
@@ -80,9 +93,9 @@ export function usePeriodText() {
       .join(' · ')
   const overlap = (o: PossibleOverlap) =>
     t('periods.overlaps.line', {
-      a: rowName({ label: o.a.set, source: 'periods' }, o.a.row),
+      a: slotName({ label: o.a.set, source: 'periods' }, o.a.row),
       aRange: range(o.a.row.start, o.a.row.end),
-      b: rowName({ label: o.b.set, source: 'periods' }, o.b.row),
+      b: slotName({ label: o.b.set, source: 'periods' }, o.b.row),
       bRange: range(o.b.row.start, o.b.row.end),
     })
   return { t, language, n, clock, setName, rowName, range, minutes, days, summary, overlap }

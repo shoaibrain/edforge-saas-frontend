@@ -4,11 +4,12 @@
  * and the exam pipeline; without exams:view the exam items are absent.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { bucketsApi, examReads, examsApi, userAs } from '../exams/__tests__/exams-fixtures'
+import { bucketsApi, day, exam, examReads, examsApi, userAs, BUCKET_EXAMS_UNCOUNTED } from '../exams/__tests__/exams-fixtures'
+import { formatSchoolDate } from '@edforge/date-utils'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({}) }))
@@ -48,6 +49,27 @@ describe('Overview today (wave 4)', () => {
     expect(screen.getAllByRole('button', { name: /Take attendance/ }).length).toBeGreaterThan(0)
   })
 
+  it("says students marked of the school's enrolled, the figure Classrooms › Attendance and Students show (#976 QA P0-2)", async () => {
+    renderAs()
+    expect(await screen.findByText('1 of 3 students marked so far today.')).toBeInTheDocument()
+    expect(screen.getByTestId('figure-marked')).toHaveAttribute('data-value', '1/3')
+  })
+
+  it('says "Ended <date>" for an exam whose last day has passed, never "Ends today" (#976 QA P1-7)', async () => {
+    const ended = day(-120)
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'old', examName: 'First Terminal', status: 'in_progress', startDate: day(-125), endDate: ended })], hasMore: false } : overviewApi(url))))
+    renderAs()
+    const column = await screen.findByRole('region', { name: 'In progress' })
+    expect(await within(column).findByText(`Ended ${formatSchoolDate(ended, 'monthDay', { calendar: 'gregorian', language: 'en' })}`)).toBeInTheDocument()
+    expect(within(column).queryByText('Ends today')).not.toBeInTheDocument()
+  })
+
+  it('says "Ends today" on the last day itself', async () => {
+    renderAs()
+    const column = await screen.findByRole('region', { name: 'In progress' })
+    expect(await within(column).findByText('Ends today')).toBeInTheDocument()
+  })
+
   it('leaves exam items out for a role without exams:view', async () => {
     renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['attendance:view,create', 'students:view'])
     expect(await screen.findByRole('heading', { name: /Ram/ })).toBeInTheDocument()
@@ -68,13 +90,22 @@ describe('Overview today (wave 4)', () => {
     expect(screen.queryByRole('button', { name: 'Curriculum' })).not.toBeInTheDocument()
   })
 
-  it('reads result cards only for closed exams with results built, and no papers (S4-05)', async () => {
+  it('counts draft cards from the exam list: no result-card read per exam, and no papers (#976 QA P1-1)', async () => {
     apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params) ?? overviewApi(url)))
     const { container } = renderAs()
     // One publish card per ready exam, each with its draft cards counted; the section carries the shared figure.
     expect(await screen.findByText('3 result cards are ready to review.')).toBeInTheDocument()
     expect(screen.getByText('2 result cards are ready to review.')).toBeInTheDocument()
     expect(container.querySelector('[data-testid="figure-readyToPublish"]')).toHaveAttribute('data-value', '2')
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: ['c-built-1', 'c-built-2'] })
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
+  })
+
+  it('leaves the card count out when an older server lists no counts, and still reads no cards', async () => {
+    apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params, BUCKET_EXAMS_UNCOUNTED) ?? overviewApi(url)))
+    const { container } = renderAs()
+    await waitFor(() => expect(container.querySelector('[data-testid="figure-readyToPublish"]')).toHaveAttribute('data-value', '2'))
+    expect(screen.queryByText(/result cards? (is|are) ready to review/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^0 result cards/)).not.toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 })

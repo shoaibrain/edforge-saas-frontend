@@ -224,7 +224,7 @@ describe('a bell set', () => {
 
   it('edits a period: PATCH /bell-schedules/:id with the whole list in clock order', async () => {
     mock(apiPatch).mockResolvedValue(BELL_EXAM)
-    const panel = await openRow('Period 2')
+    const panel = await openRow('Sitting 2')
     expect(field(panel, 'Name')).toHaveValue('Sitting 2')
     fireEvent.change(field(panel, 'Ends'), { target: { value: '14:00' } })
     const before = reads(BELLS)
@@ -257,7 +257,7 @@ describe('a bell set', () => {
 
   it('moves a period to another bell set: adds it there, then takes it out here', async () => {
     mock(apiPatch).mockResolvedValue(BELL_EXAM)
-    const panel = await openRow('Period 2')
+    const panel = await openRow('Sitting 2')
     await userEvent.click(within(panel).getByRole('button', { name: /Bell set/ }))
     expect(screen.queryByRole('option', { name: 'Upper' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: /^Regular day/ }))
@@ -276,7 +276,7 @@ describe('a bell set', () => {
 
   it('deletes a period by saving the set without it', async () => {
     mock(apiPatch).mockResolvedValue(BELL_EXAM)
-    const panel = await openRow('Period 2')
+    const panel = await openRow('Sitting 2')
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete period' }))
     fireEvent.click(within(within(panel).getByRole('group', { name: 'Delete period' })).getByRole('button', { name: 'Delete period' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`${BELLS}/bell-exam`, { classPeriods: [sitting(0, 'Sitting 1', '10:00', '13:00')] }, QUIET))
@@ -284,7 +284,7 @@ describe('a bell set', () => {
 
   it("won't delete a bell set's last period", async () => {
     serve([{ ...BELL_EXAM, classPeriods: [BELL_EXAM.classPeriods[0]] }, BELL_ACADEMIC])
-    const panel = await openRow('Period 1')
+    const panel = await openRow('Sitting 1')
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete period' }))
     fireEvent.click(within(within(panel).getByRole('group', { name: 'Delete period' })).getByRole('button', { name: 'Delete period' }))
     expect(await within(panel).findByRole('alert')).toHaveTextContent('A bell set keeps at least one period. Delete the bell set instead.')
