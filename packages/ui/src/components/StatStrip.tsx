@@ -92,7 +92,7 @@ function StatTile({ label, value, subtitle, icon, iconBgColor, iconColor, loadin
               onClick={onRetry}
               className="text-xs font-medium px-1.5 py-0.5 rounded bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]"
             >
-              Retry
+              Try again
             </button>
           )}
         </div>

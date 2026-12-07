@@ -159,7 +159,7 @@ describe('the admin (T1)', () => {
     const attendance = card('Attendance')
     // One sentence (S3-03, L-2): no share present until every classroom is taken.
     expect(within(attendance).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
-    expect(within(attendance).getByText('38 of 40 classrooms taken · 2 still to mark')).toBeInTheDocument()
+    expect(within(attendance).getByText('38 of 40 classrooms marked · 2 still to mark')).toBeInTheDocument()
     expect(within(attendance).queryByText(/present/)).not.toBeInTheDocument()
     expect(within(attendance).getByRole('link', { name: 'See the 2 classes' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
     expect(within(card('Fees today')).getByText(/1,?84,?500/)).toBeInTheDocument()
@@ -186,13 +186,13 @@ describe('the admin (T1)', () => {
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance'])
   })
 
-  it('names the accounts late more than 30 days after sign-ins (#1610), and never to someone who may not see billing', () => {
+  it('names the accounts late 31+ days after sign-ins (#1610), and never to someone who may not see billing', () => {
     data.finance = { accountsOver30: 4 }
     show('admin')
     expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
       ['6 staff can’t sign in', '/people'],
-      ['4 accounts late more than 30 days', '/finance/accounts'],
+      ['4 accounts late 31+ days', '/finance/accounts'],
       ['2 exams ready to publish', '/academics/exams'],
     ])
   })
@@ -263,7 +263,7 @@ describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => 
       recentPayments: [],
     }
     refresh()
-    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue'])
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Late'])
   })
 })
 
@@ -273,7 +273,7 @@ describe('one denominator per figure (T-1)', () => {
   it('a per-period school counts every classroom expected today', () => {
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
-    expect(within(card('Attendance')).getByText('2 of 7 classrooms taken · 5 still to mark')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('2 of 7 classrooms marked · 5 still to mark')).toBeInTheDocument()
     expect(within(card('Attendance')).getByRole('link', { name: 'See the 5 classes' })).toBeInTheDocument()
   })
 
@@ -282,7 +282,7 @@ describe('one denominator per figure (T-1)', () => {
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
     const attendance = card('Attendance')
-    expect(within(attendance).getByText('2 of 3 classrooms taken · 1 still to mark')).toBeInTheDocument()
+    expect(within(attendance).getByText('2 of 3 classrooms marked · 1 still to mark')).toBeInTheDocument()
     expect(within(attendance).getByRole('link', { name: 'See the 1 class' })).toBeInTheDocument()
     expect(within(card('Not marked yet')).getByText('1 class')).toBeInTheDocument()
     expect(needs()[0]).toHaveTextContent('1 class hasn’t taken attendance')
@@ -293,14 +293,14 @@ describe('one denominator per figure (T-1)', () => {
     data.policy = 'per_section_granular'
     data.detail = { ...data.detail, sections: MIXED }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classrooms taken/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 7 classrooms marked/)).toBeInTheDocument()
   })
 
   it("the overview's effectiveMode wins over the inferred policy (#1611 T-1)", () => {
     // Inferred per-period (GENERIC, no setting); the server says once a day.
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'daily_presence' }
     show('principal')
-    expect(within(card('Attendance')).getByText('2 of 3 classrooms taken · 1 still to mark')).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText('2 of 3 classrooms marked · 1 still to mark')).toBeInTheDocument()
   })
 
   it("the overview's per-period mode wins over a once-a-day setting", () => {
@@ -308,14 +308,14 @@ describe('one denominator per figure (T-1)', () => {
     data.policy = 'daily_presence'
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'per_section_granular' }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classrooms taken/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 7 classrooms marked/)).toBeInTheDocument()
   })
 
   it('without effectiveMode (an older server) the inferred policy stands', () => {
     data.archetype = 'PABSON'
     data.detail = { ...data.detail, sections: MIXED, effectiveMode: undefined }
     show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 3 classrooms taken/)).toBeInTheDocument()
+    expect(within(card('Attendance')).getByText(/2 of 3 classrooms marked/)).toBeInTheDocument()
   })
 
   it('under the server’s daily_presence with no register classroom, the class count stays unknown', () => {
@@ -344,7 +344,7 @@ describe('the attendance sentence once the day is complete (S3-03, L-2)', () => 
     show('admin')
     const attendance = card('Attendance')
     expect(within(attendance).getByText(figure('610 of 610 marked'))).toBeInTheDocument()
-    expect(within(attendance).getByText('94% present · 37 absent · all 40 classrooms taken')).toBeInTheDocument()
+    expect(within(attendance).getByText('94% present · 37 absent · all 40 classrooms marked')).toBeInTheDocument()
   })
 })
 
@@ -434,7 +434,7 @@ describe('the teacher (T3)', () => {
 
   it('Needs you names only the classes that have begun; the day lists the timetable with its pills', () => {
     show('teacher')
-    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B attendance not taken'])
+    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B roll call not taken'])
     const day = within(screen.getByRole('region', { name: 'Your day' })).getAllByRole('listitem')
     expect(day.map((li) => li.textContent)).toEqual([
       '10:00Class 6 A · EnglishRoom 8Taken',
@@ -475,7 +475,7 @@ describe('the teacher (T3)', () => {
   it('a teacher with no classes yet is told so', () => {
     data.teacherSections = []
     show('teacher')
-    expect(within(card('Up next')).getByText('No classes yet')).toBeInTheDocument()
+    expect(within(card('Up next')).getByText('No classrooms yet')).toBeInTheDocument()
   })
 })
 
@@ -496,12 +496,12 @@ describe('the accountant (T4)', () => {
 
   it('leads with Take a payment, then collected and overdue; the day lists today’s payments only', () => {
     show('accountant')
-    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue'])
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Late'])
     expect(within(card('Take a payment')).getByText('23 today')).toBeInTheDocument()
     expect(within(card('Take a payment')).getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', '/finance/accounts?focus=search')
-    expect(within(card('Overdue')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
+    expect(within(card('Late')).getByText('NPR 8.4 lakh')).toBeInTheDocument()
     // No account count from this server: the invoices alone, never a count summed from the buckets.
-    expect(within(card('Overdue')).getByText('46 invoices')).toBeInTheDocument()
+    expect(within(card('Late')).getByText('46 invoices')).toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['12 invoices not issued yet'])
     // It opens the place it names: Invoices filtered to Draft (A-1).
     expect(needs()[0]).toHaveAttribute('href', '/finance/invoices?filters=status:draft')
@@ -513,8 +513,8 @@ describe('the accountant (T4)', () => {
   it('the parity school shows the same late as Finance and Student accounts (S3-08)', () => {
     data.finance = { ...data.finance, owed: owedSummary(paritySummary()) }
     show('accountant')
-    expect(within(card('Overdue')).getByText('NPR 31.4 lakh')).toBeInTheDocument()
-    expect(within(card('Overdue')).getByText('295 invoices')).toBeInTheDocument()
+    expect(within(card('Late')).getByText('NPR 31.4 lakh')).toBeInTheDocument()
+    expect(within(card('Late')).getByText('295 invoices')).toBeInTheDocument()
   })
 
   it('leaves the late card out when the year\'s figures do not add up', () => {
@@ -523,18 +523,18 @@ describe('the accountant (T4)', () => {
     expect(cardNames()).toEqual(['Take a payment', 'Collected today'])
   })
 
-  it('counts accounts, not invoices, late more than 30 days, and shows what falls due this week (#1610, #1611)', () => {
+  it('counts accounts, not invoices, late 31+ days, and shows what falls due this week (#1610, #1611)', () => {
     data.finance = {
       ...data.finance,
       accountsOver30: 9,
       dueNext7Days: { from: '2026-12-07', to: '2026-12-13', count: 14, accountCount: 12, amount: 96000 },
     }
     show('accountant')
-    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Overdue', 'Due this week'])
-    expect(within(card('Overdue')).getByText('46 invoices · 9 accounts late more than 30 days')).toBeInTheDocument()
+    expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Late', 'Due this week'])
+    expect(within(card('Late')).getByText('46 invoices · 9 accounts late 31+ days')).toBeInTheDocument()
     expect(within(card('Due this week')).getByText('From 12 accounts · 14 invoices')).toBeInTheDocument()
     expect(within(card('Due this week')).getByRole('link', { name: 'See invoices' })).toHaveAttribute('href', '/finance/invoices')
-    expect(needs().map((a) => a.textContent)).toEqual(['9 accounts late more than 30 days', '12 invoices not issued yet'])
+    expect(needs().map((a) => a.textContent)).toEqual(['9 accounts late 31+ days', '12 invoices not issued yet'])
     expect(needs()[0]).toHaveAttribute('href', '/finance/accounts')
   })
 
@@ -564,7 +564,7 @@ describe('the accountant (T4)', () => {
   it('before the first payment the brand card says none yet and the collected card is left out', () => {
     data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 } }
     show('accountant')
-    expect(cardNames()).toEqual(['Take a payment', 'Overdue'])
+    expect(cardNames()).toEqual(['Take a payment', 'Late'])
     expect(within(card('Take a payment')).getByText('None yet')).toBeInTheDocument()
   })
 })

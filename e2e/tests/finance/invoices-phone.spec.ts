@@ -1,6 +1,6 @@
 // #717 A3 (M3): Invoices on a phone: the year's summary, days late amber
 // under 60 days, and a row that pushes the student's account. All / Late /
-// Paid became the Filters sheet's Status (#756 §6.5): Late is "Overdue", and
+// Paid became the Filters sheet's Status (#756 §6.5): Late is its own status, and
 // an older ?late=true link opens as that filter. Runs in the phone projects
 // (@phone). Remote route — requires served remotes.
 
@@ -33,7 +33,7 @@ test.describe('Invoices on a phone', () => {
     await expectNoTable(page)
   })
 
-  test('Overdue narrows the list and a row pushes the account @phone', async ({ page }) => {
+  test('Late narrows the list and a row pushes the account @phone', async ({ page }) => {
     await mockFinanceApi(page, { invoices })
     await page.goto('/finance/invoices?month=all')
     await expect(page.getByRole('link', { name: /Sita Sharma/ })).toBeVisible()

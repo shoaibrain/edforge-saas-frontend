@@ -7,7 +7,7 @@ import type {
 export const DEFAULT_DATA_TABLE_LABELS: DataTableLabels = {
   errorTitle: 'Failed to load data',
   errorDescription: 'An unexpected error occurred.',
-  retry: 'Retry',
+  retry: 'Try again',
   clearSearch: 'Clear search',
   clearFilters: 'Clear filters',
   clearActiveFilters: (count) => `Clear (${count})`,

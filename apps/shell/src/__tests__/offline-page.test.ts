@@ -37,6 +37,6 @@ describe('offline.html (S1-15)', () => {
   })
 
   it('retries with a plain GET of the same address', () => {
-    expect(html).toMatch(/<form method="get">\s*<button type="submit">Retry/)
+    expect(html).toMatch(/<form method="get">\s*<button type="submit">Try again/)
   })
 })
