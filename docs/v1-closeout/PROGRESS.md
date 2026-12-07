@@ -176,3 +176,23 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S10-02 | #927 | 871684f3 | done: Finance overview with the owed hero and money bar from `owedSummary()`; a malformed summary leaves owed out; reads 5 → 3. "Paid twice?" and "Never paid" left out (no count fields) |
 | S10-03 | #928 | accfb0b1 | done: People staff room; In today links `/people/attendance`; no "Coming soon" stand-ins left on desktop People |
 | S10-04 | #929 | f5a4b0a9 | done: Curriculum and Agreements with a visible head and a back link to their overview |
+
+**Close-out integration on #978.** p2u, p2a and p2f-final were cherry-picked; #977 was merged in (bringing #976 and #980); #982, #979 and #981 were folded in.
+
+| Item | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| p2f-final | #853 | 64cc51a9 | done: Student accounts default to enrolled students (S3-10 above was skipped; now done) |
+| p2f-final | #854 | b842e957 | done: the desktop counter shows the payer's last 10 payments |
+| p2f-final | #871 | 11620a07 | done: Fee structures billed per fee; Bill students drafts notice from the server |
+| p2f-final | #872, #909 | 337dc4c2, c3e47a52 | done: Invoices month strip, Due/Issued, chip counts and the month filter from `invoices/totals` (S4-08 and S8-04 partials closed) |
+| p2a | #867 | a63a3e16 | done: Gradebook from the sections summary; `?tab=gradebook` budget 16/16/16 replaces `?tab=attendance` (pre-approved) |
+| p2a | #873 | 73efb529 | done: the ledger brings its blocks and day names (/calendar 21/17/17 → 16/14/14) |
+| p2a | #921, #928 | 405a826e | done: staff count on Today; pending status change on the profile |
+| Loose end | — | d2eb6cd6 | done: the Leave quick look shows a real staff ID, never the record UUID |
+| Loose end | #921 | 90c5caf7 | done: the phone profile shows a pending status change |
+| Loose end | — | bb7ef0d1 | done: All year stays in view at 820 (the month strip's All cell is pinned) |
+| Loose end | — | — | backend-bound: Payments drains the school's payments in pages of 200 (`useSchoolPaymentHistory`). The list API has no date range, and the month strip, day groups, method chips and twin check are counted from every payment. Needs `from`/`to` on `GET /finance/schools/:s/payments` plus month and method totals |
+| Merge fixes | #976 QA P1-1, P1-3, P1-7 | e0bf69be, 846bbe7a, 9b0c3cb1 | done: #980's fixes carried onto #978's components |
+| S11 (#982) | #930–#935 | 771fbbf0 … 4a45b41b | folded. HQ audit: one "Mark for <student>" key (`examModule.marks.cellAriaWhole`, `formatNumber(full)`); `p5.marks.cellAria` deleted (b076f07d) |
+| S12 (#979) | #936–#941 | 61004b91 … 20634544 | folded. HQ audit: `/schools` shows a loading state, never null (1aa2bf31) |
+| S13/S14 (#981) | #946–#949, #953, #957, #967, #968 | a6d6f23d … c2fc7ff7 | folded |
