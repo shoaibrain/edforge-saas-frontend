@@ -84,6 +84,11 @@ export function setLandscapePhone(): void {
   install(LANDSCAPE_PHONE)
 }
 
+/** An 820 × 1180 tablet held upright (or another tablet width, 768–1023). */
+export function setTablet(size: Partial<Viewport> = {}): void {
+  install({ width: 820, height: 1180, ...size })
+}
+
 /** A 1024 px desktop, the size desktop tests assume (or a wider one). */
 export function setDesktop(size: Partial<Viewport> = {}): void {
   install({ ...DESKTOP, ...size })

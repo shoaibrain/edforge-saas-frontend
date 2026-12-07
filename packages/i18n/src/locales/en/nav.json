@@ -126,7 +126,8 @@
     "this-school": "THIS SCHOOL",
     "organization": "ORGANIZATION",
     "activity": "ACTIVITY",
-    "setup": "SETUP"
+    "setup": "SETUP",
+    "also-finance": "Also in Finance"
   },
   "module": {
     "home": "Home",
@@ -314,5 +315,6 @@
     "failed": "This page didn't open",
     "failedBody": "Reload to try again, or go to Today.",
     "today": "Go to Today"
-  }
+  },
+  "backToToday": "Back to Today"
 }

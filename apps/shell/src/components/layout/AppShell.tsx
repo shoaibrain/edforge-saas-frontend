@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useKeyboardOpen } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
+import { IconRail } from './IconRail'
 import { Header } from './Header'
 import { PhoneCompactBar, PhoneHeader } from './PhoneHeader'
 import { TabBar } from './TabBar'
@@ -118,7 +119,7 @@ export function AppShell({ children }: AppShellProps) {
       ) : (
         <>
           <Header rail={rail} />
-          <Sidebar rail={rail} />
+          {rail ? <IconRail /> : <Sidebar />}
         </>
       )}
       <div
