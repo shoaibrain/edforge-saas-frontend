@@ -42,6 +42,7 @@ import {
   needsYouRows,
   todayDeck,
   type DeckCard,
+  type DeckId,
   type NeedRow,
   type UpNextCard,
 } from '../../lib/today-cards'
@@ -68,6 +69,8 @@ export interface LeaderContent extends TodayContent {
   rooms: ScaleRoom[] | null
   /** The year's open classrooms and the students enrolled, for the band's head row; null when not known. */
   facts: { classrooms: number | null; students: number | null }
+  /** Columns shown for information only: the principal has no Finance place, so fees today opens nothing. */
+  readOnly: DeckId[]
 }
 
 /** The teacher's strip: today's periods in timetable order. Null while unknown or on a day off. */
@@ -135,12 +138,16 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     mode,
   })
   const paid = fees.data ? fees.data.completed.count + fees.data.partiallyRefunded.count : 0
-  const cards = todayDeck(persona, {
-    attendance,
-    feesToday: fees.data ? { collected: fees.data.netCollected, payments: paid } : null,
-    staffCantSignIn: canStaff ? staff : null,
-    examResults: exams.data ?? null,
-  })
+  const cards = todayDeck(
+    persona,
+    {
+      attendance,
+      feesToday: fees.data ? { collected: fees.data.netCollected, payments: paid } : null,
+      staffCantSignIn: canStaff ? staff : null,
+      examResults: exams.data ?? null,
+    },
+    { wide },
+  )
   const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading && !finance.isLoading
   const needs = settled
     ? needsYouRows(persona, {
@@ -192,6 +199,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     abilities,
     rooms,
     facts: { classrooms: detail.classroomsInYear, students: detail.students?.enrolled ?? null },
+    readOnly: persona === 'principal' ? ['fees'] : [],
   }
 }
 

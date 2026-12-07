@@ -458,6 +458,10 @@
     "paymentsSince_other": "{{time}} देखि {{n}} भुक्तानी, प्रत्येकको एउटा ब्लक, पुरानो पहिले",
     "paymentsLatest": "{{total}} मध्ये पछिल्ला {{n}} भुक्तानी, प्रत्येकको एउटा ब्लक, पुरानो पहिले",
     "paymentsToday_one": "भुक्तानी आज",
-    "paymentsToday_other": "भुक्तानी आज"
+    "paymentsToday_other": "भुक्तानी आज",
+    "classrooms_one": "{{n}} कक्षाकोठा",
+    "classrooms_other": "{{n}} कक्षाकोठा",
+    "students_one": "{{n}} विद्यार्थी",
+    "students_other": "{{n}} विद्यार्थी"
   }
 }

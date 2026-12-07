@@ -14,11 +14,11 @@ import type { ReactNode } from 'react'
 import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PulseBand, PulseSection, type PulseTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhonePersona } from '../../lib/phone-persona'
-import type { DeckCard, NeedRow } from '../../lib/today-cards'
+import type { DeckCard, DeckId, NeedRow } from '../../lib/today-cards'
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
 import { useNeedView, type DayItem } from '../home/phone/TodayLists'
-import { useGo } from '../home/phone/hooks'
+import { useGo, useNum } from '../home/phone/hooks'
 import { useAccountantToday, useLeaderToday, useTeacherToday } from './useTodayContent'
 import { ClassroomStrip, PaymentStrip, PeriodStrip } from './TodayStrips'
 
@@ -33,7 +33,7 @@ const TONE: Record<CardView['variant'], PulseTone> = {
 }
 
 /** One of the phone's cards as a band column: its label, its figure, its caption and its button. */
-function Column({ view }: { view: CardView }) {
+function Column({ view, readOnly = false }: { view: CardView; readOnly?: boolean }) {
   const label = typeof view.eyebrow === 'string' ? view.eyebrow : ''
   return (
     <PulseSection
@@ -42,7 +42,7 @@ function Column({ view }: { view: CardView }) {
       value={view.figure?.value ?? view.title}
       unit={view.figure?.unit}
       caption={view.subtitle}
-      go={view.action ? { label: view.action.label, href: view.action.href, onClick: view.action.onPress } : undefined}
+      go={view.action && !readOnly ? { label: view.action.label, href: view.action.href, onClick: view.action.onPress } : undefined}
     />
   )
 }
@@ -71,10 +71,12 @@ interface BandProps {
   /** What the head row adds after the date: "10 classrooms", "272 students". */
   facts?: string[]
   strip?: ReactNode
+  /** Columns drawn without their go link. */
+  readOnly?: readonly DeckId[]
 }
 
 /** The T band: head row, picture strip, figure columns. */
-export function TodayBand({ cards, settled = true, abilities, facts = [], strip }: BandProps) {
+export function TodayBand({ cards, settled = true, abilities, facts = [], strip, readOnly = [] }: BandProps) {
   const { t } = useTranslation('nav')
   const { date } = useHomeGreeting()
   const view = useCardView(abilities)
@@ -84,7 +86,7 @@ export function TodayBand({ cards, settled = true, abilities, facts = [], strip 
     ? []
     : cards.flatMap((card) => {
         const v = view(card)
-        return v === null || v === 'loading' ? [] : [<Column key={card.id} view={v} />]
+        return v === null || v === 'loading' ? [] : [<Column key={card.id} view={v} readOnly={readOnly.includes(card.id)} />]
       })
   return (
     <PulseBand
@@ -179,10 +181,26 @@ export function TodayFrame({ band, needs, side }: { band: ReactNode; needs: Reac
 }
 
 function LeaderWide({ persona, schoolId }: { persona: 'admin' | 'principal'; schoolId: string }) {
+  const { t } = useTranslation('dashboard')
+  const num = useNum()
   const content = useLeaderToday(persona, schoolId, { wide: true })
+  const { classrooms, students } = content.facts
+  const facts = [
+    classrooms ? t('todayWide.classrooms', { count: classrooms, n: num(classrooms) }) : null,
+    students ? t('todayWide.students', { count: students, n: num(students) }) : null,
+  ].filter((f): f is string => f !== null)
   return (
     <TodayFrame
-      band={<TodayBand cards={content.cards} settled={content.settled} abilities={content.abilities} strip={content.rooms && <ClassroomStrip rooms={content.rooms} />} />}
+      band={
+        <TodayBand
+          cards={content.cards}
+          settled={content.settled}
+          abilities={content.abilities}
+          facts={facts}
+          readOnly={content.readOnly}
+          strip={content.rooms && <ClassroomStrip rooms={content.rooms} />}
+        />
+      }
       needs={<NeedsPanel rows={content.needs} />}
     />
   )

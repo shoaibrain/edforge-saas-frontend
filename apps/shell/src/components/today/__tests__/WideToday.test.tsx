@@ -133,6 +133,15 @@ describe('the frame', () => {
     expect(within(band()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
     expect(within(band()).getByText('Monday 7 December')).toBeInTheDocument()
   })
+
+  it("names the school's classrooms and students after the day, and leaves out what it can't count", () => {
+    show('admin')
+    expect(within(band()).getByText('10 classrooms')).toBeInTheDocument()
+    expect(within(band()).getByText('272 students')).toBeInTheDocument()
+    data.detail = { ...data.detail, students: null, classroomsInYear: null }
+    show('principal')
+    expect(within(screen.getAllByRole('region', { name: 'Today' })[1]).queryByText(/students$/)).not.toBeInTheDocument()
+  })
 })
 
 describe('the admin', () => {
@@ -174,7 +183,15 @@ describe('the principal', () => {
     show('principal')
     expect(within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')).toHaveLength(10)
     expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(needs()[0]).toBe('6 classes haven’t taken attendance')
+    expect(needs()).toEqual(['6 classes haven’t taken attendance', '2 exams ready to publish', '3 staff can’t sign in'])
+  })
+
+  it('shows fees today where the phone names the classes not marked, for information: it opens nothing (no Finance place)', () => {
+    show('principal')
+    expect(within(band()).getByText('NPR 1,10,700')).toBeInTheDocument()
+    expect(within(band()).queryByText('Not marked yet')).not.toBeInTheDocument()
+    expect(columns()).toEqual(['See the 6 classes', 'Review'])
+    expect(data.feesEnabled).toContain(true)
   })
 })
 

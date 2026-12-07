@@ -196,6 +196,16 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
   accountant: ['takePayment', 'collected', 'overdue', 'dueWeek'],
 }
 
+/**
+ * The wide band's columns where they differ from the phone's cards (P-1, round 4):
+ * the strip already names the classrooms not marked, so the principal's band
+ * shows today's fees in that place; "Coming up" is a panel, not a column.
+ */
+export const WIDE_ORDER: Partial<Record<PhonePersona, readonly DeckId[]>> = {
+  admin: ['attendance', 'fees', 'signIns', 'exams'],
+  principal: ['attendance', 'fees', 'exams', 'staffAway'],
+}
+
 /** Today's collection as cash and bank (every gateway but cash: bank transfer, cheque, wallets). */
 export interface CashBankSplit {
   cash: number
@@ -290,9 +300,10 @@ function candidate(id: DeckId, input: DeckInput): DeckCard | null {
   }
 }
 
-/** The role's card row: its cards in order, the brand card always first, the rest only with data. */
-export function todayDeck(persona: PhonePersona, input: DeckInput): DeckCard[] {
-  return DECK_ORDER[persona].flatMap((id) => {
+/** The role's card row (or, `wide`, its band columns): its cards in order, the brand card always first, the rest only with data. */
+export function todayDeck(persona: PhonePersona, input: DeckInput, { wide = false }: { wide?: boolean } = {}): DeckCard[] {
+  const order = (wide && WIDE_ORDER[persona]) || DECK_ORDER[persona]
+  return order.flatMap((id) => {
     const card = candidate(id, input)
     return card ? [card] : []
   })

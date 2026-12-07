@@ -458,6 +458,10 @@
     "paymentsSince_other": "{{n}} payments since {{time}}, one block each, oldest first",
     "paymentsLatest": "The latest {{n}} of {{total}} payments, one block each, oldest first",
     "paymentsToday_one": "payment today",
-    "paymentsToday_other": "payments today"
+    "paymentsToday_other": "payments today",
+    "classrooms_one": "{{n}} classroom",
+    "classrooms_other": "{{n}} classrooms",
+    "students_one": "{{n}} student",
+    "students_other": "{{n}} students"
   }
 }
