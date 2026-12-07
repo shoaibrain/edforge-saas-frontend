@@ -215,9 +215,11 @@ export async function getStudentAccounts(
  */
 export async function getStudentAccountSummary(
   schoolId: string,
+  params?: Pick<StudentAccountListParams, 'enrollment'>,
 ): Promise<StudentAccountSummary> {
   return apiGet<StudentAccountSummary>(
     `/finance/schools/${schoolId}/student-accounts/summary`,
+    params?.enrollment ? { enrollment: params.enrollment } : undefined,
   )
 }
 

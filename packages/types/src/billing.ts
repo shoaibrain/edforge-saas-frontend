@@ -166,6 +166,8 @@ export interface StudentAccount {
   // unreachable, so always fall back to `studentName` / render grade as "—".
   studentFullName?: string
   gradeLevel?: string
+  /** The student's academics status (`active`, `graduated`, `withdrawn`, …); list only, absent when the roster lacks the student. */
+  studentStatus?: string
   // List only, read-time from the school's open invoices (edforge#1612).
   // `overdueAmount`: the part of the open invoices past due today (school
   // timezone); `openInvoiceCount`: invoices that still owe money. Previous

@@ -199,6 +199,8 @@ export interface AccountsSearch {
   chip?: (typeof ACCOUNT_CHIPS)[number]
   flag?: (typeof ACCOUNT_FLAGS)[number]
   grade?: string
+  /** Absent: the accounts of enrolled students (the roster's `active`). `all`: every account, whatever the student's status. */
+  status?: 'all'
   sort?: 'owed' | 'late' | 'name' | 'last'
   group?: 'family'
   sel?: string
@@ -216,6 +218,7 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     chip: oneOf(raw.chip, ACCOUNT_CHIPS),
     flag: oneOf(raw.flag, ACCOUNT_FLAGS),
     grade: str(raw.grade),
+    status: oneOf(raw.status, ['all'] as const),
     sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
     group: oneOf(raw.group, ['family'] as const),
     sel: str(raw.sel),

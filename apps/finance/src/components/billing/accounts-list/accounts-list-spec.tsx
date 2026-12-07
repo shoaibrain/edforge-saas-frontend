@@ -12,7 +12,7 @@
 import type { ReactNode } from 'react'
 import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
-import type { AccountRow } from './accounts-view'
+import { namedStudentStatus, type AccountRow } from './accounts-view'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -45,7 +45,9 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
             <RowLink href={searchHref({ sel: r.account.studentId })} onOpen={() => c.onOpen(r)} data-row-id={r.account.studentId} className="block truncate font-bold text-[rgb(var(--text-primary))]">
               {r.name || k('table.unnamed')}
             </RowLink>
-            {r.grade && <span className="text-xs text-[rgb(var(--text-tertiary))]">{c.gradeLabel(r.grade)}</span>}
+            {(r.grade || namedStudentStatus(r.account)) && (
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">{[r.grade ? c.gradeLabel(r.grade) : null, statusLabel(c.t, r)].filter(Boolean).join(' · ')}</span>
+            )}
           </span>
         </span>
       ),
@@ -105,6 +107,12 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
     quickLook: { width: 400 },
     empty: { title: c.empty },
   }
+}
+
+/** "Graduated", "Withdrawn", …: the student's roster status when it is not active; null otherwise. */
+export function statusLabel(t: Translate, r: Pick<AccountRow, 'account'>): string | null {
+  const s = namedStudentStatus(r.account)
+  return s ? t(`accountsList.studentStatus.${s}`) : null
 }
 
 /** The table's columns: card-only fields never become columns; Quick look keeps priority 1. */

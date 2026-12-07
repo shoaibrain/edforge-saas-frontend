@@ -26,6 +26,7 @@ const h = vi.hoisted(() => ({
   hasMore: false,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
+  summaryArgs: [] as unknown[][],
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -34,7 +35,7 @@ vi.mock('@edforge/finance-services', async () => ({
     h.listArgs.push(args)
     return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
   },
-  useStudentAccountSummary: () => ({ data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
+  useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
   useDashboardSummary: () => ({ data: h.dashboard }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useStudentPayables: (...args: unknown[]) => {
@@ -69,6 +70,7 @@ beforeEach(() => {
   h.dashboard = PARITY_SUMMARY()
   h.listArgs = []
   h.payablesArgs = []
+  h.summaryArgs = []
   h.hasMore = false
 })
 afterEach(cleanup)
@@ -78,7 +80,7 @@ const rows = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getA
 describe('Student accounts', () => {
   it("lists the server's page of who owes, most owed first, with paisa only where there are any", () => {
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true }])
+    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true, enrollment: 'active' }])
     expect(rows()).toHaveLength(3)
     expect(rows()[0]).toContain('Aahil Ansari')
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
@@ -122,9 +124,34 @@ describe('Student accounts', () => {
   it('All reads every account; a chip writes the URL', () => {
     h.search = { chip: 'all' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', {}])
+    expect(h.listArgs[0]).toEqual(['s', { enrollment: 'active' }])
     fireEvent.click(screen.getByRole('button', { name: /accountsList\.chips\.owes/ }))
     expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ chip: undefined })
+  })
+
+  it('defaults to enrolled students: the list and the summary both ask for enrollment=active (B-5)', () => {
+    render(<Page />)
+    expect(h.summaryArgs[0]).toEqual(['s', { enrollment: 'active' }])
+    expect(screen.getByRole('button', { name: /accountsList\.toolbar\.status/ })).toHaveTextContent('accountsList.toolbar.enrolled')
+  })
+
+  it('Any status drops the filter on the list and the summary, and Status writes the URL', () => {
+    h.search = { status: 'all' }
+    render(<Page />)
+    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true }])
+    expect(h.summaryArgs[0]).toEqual(['s', undefined])
+    expect(screen.getByRole('button', { name: /accountsList\.toolbar\.status/ })).toHaveTextContent('accountsList.toolbar.anyStatus')
+  })
+
+  it("names a student's status on the row when it is not active", () => {
+    ACCOUNTS[2] = { ...ACCOUNTS[2], studentStatus: 'withdrawn' } as unknown as (typeof ACCOUNTS)[number]
+    try {
+      render(<Page />)
+      expect(screen.getByText(/accountsList\.studentStatus\.withdrawn/)).toBeInTheDocument()
+      expect(screen.queryByText(/accountsList\.studentStatus\.active/)).toBeNull()
+    } finally {
+      ACCOUNTS[2] = { ...ACCOUNTS[2], studentStatus: undefined } as unknown as (typeof ACCOUNTS)[number]
+    }
   })
 
   it('a grade narrows the loaded pages and says so while more are left to load', () => {

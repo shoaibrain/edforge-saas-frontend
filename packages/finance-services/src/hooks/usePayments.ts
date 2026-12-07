@@ -454,7 +454,7 @@ export function usePayment(paymentId: string | null, schoolId: string | null) {
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean; enrollment?: 'active' },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {
@@ -477,10 +477,11 @@ export function useStudentAccounts(
  * cursor-paginated, so totals computed from its rows describe only the
  * pages loaded so far and climb as the operator pages through.
  */
-export function useStudentAccountSummary(schoolId: string) {
+export function useStudentAccountSummary(schoolId: string, filters?: { enrollment?: 'active' }) {
+  const enrollment = filters?.enrollment
   return useQuery({
-    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary'] as const,
-    queryFn: () => getStudentAccountSummary(schoolId),
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary', enrollment ?? 'any'] as const,
+    queryFn: () => getStudentAccountSummary(schoolId, enrollment ? { enrollment } : undefined),
     enabled: !!schoolId,
     staleTime: 60_000,
   })
