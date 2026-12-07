@@ -52,6 +52,21 @@ beforeEach(() => {
 })
 
 describe('Agreements page', () => {
+  it('is a linked page: one title, "‹ Finance" back at every width, and New agreement in its head (S10-04)', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.band' })).toBeTruthy()
+    const back = screen.getByRole('link', { name: 'agreementsList.back' })
+    expect(back.getAttribute('href')).toBe('/finance')
+    expect(back.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    fireEvent.click(back)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/' })
+    const news = screen.getAllByRole('button', { name: 'agreementsList.newAgreement' })
+    fireEvent.click(news[0]!)
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/agreements/create' })
+    // The band no longer carries the action: every New agreement is in the head.
+    for (const b of news) expect(b.closest('header')).not.toBeNull()
+  })
+
   it('opens on agreements in force, with chips that count every standing', () => {
     renderPage()
     expect(screen.getByText('Chaudhary siblings')).toBeTruthy()

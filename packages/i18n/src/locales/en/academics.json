@@ -1314,7 +1314,10 @@
         "error": "Coverage could not be loaded.",
         "retry": "Try again"
       }
-    }
+    },
+    "back": "Academics",
+    "count_one": "{{n}} course",
+    "count_other": "{{n}} courses"
   },
   "teachersModule": {
     "roles": {
@@ -1488,11 +1491,6 @@
         "morning": "Good morning",
         "afternoon": "Good afternoon",
         "evening": "Good evening"
-      }
-    },
-    "phone": {
-      "portrait": {
-        "title": "Academics"
       }
     },
     "band": {

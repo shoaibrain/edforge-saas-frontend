@@ -4,12 +4,17 @@
  * toolbar, the standing chips, then the list or the term map with a quick
  * look beside it. Every figure comes from the school's agreements through
  * `lib/finance`; the URL holds the view. Route: /finance/agreements.
+ *
+ * Agreements is a linked page, not a place (P-3 `agreements`, S10-04): it
+ * opens from the Finance overview, its head leads back with "‹ Finance" at
+ * every width and holds New agreement, and the sidebar keeps Overview lit.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef } from 'react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
+import { InlineAlert, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
 import { useAcademicYears, useSchoolAgreements } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
@@ -67,10 +72,20 @@ export default function AgreementsListPage() {
   const open = (r: AgreementRow) => set({ sel: r.agreement.id })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
+  const head = (
+    <PageHero
+      variant="page"
+      className="pb-0 md:pb-0"
+      back={{ label: k('back'), href: '/finance', onClick: () => void navigate({ to: '/' }), everyWidth: true }}
+      title={k('band')}
+      primary={{ label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) }}
+    />
+  )
+
   if (query.isError) {
     return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('band')}</h1>
+      <div className="flex flex-col gap-5 p-6">
+        {head}
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
@@ -83,7 +98,7 @@ export default function AgreementsListPage() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('band')}</h1>
+      {head}
       <AgreementsBand
         view={view}
         search={search}
@@ -91,7 +106,6 @@ export default function AgreementsListPage() {
         money={money}
         loading={!ready}
         onFlag={(flag: AgreementFlag) => set({ flag: search.flag === flag ? undefined : flag, q: undefined, sel: undefined })}
-        onNew={() => void navigate({ to: '/agreements/create' })}
       />
 
       <div className="flex flex-wrap items-center gap-2">

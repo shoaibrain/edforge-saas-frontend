@@ -1,11 +1,11 @@
 /**
  * The Agreements band: what is in force today and for how many children,
  * what the agreements in force are worth and how much of it has come in,
- * and the to-do flags. The page's one action sits in its header row.
+ * and the to-do flags. The page's one action, New agreement, sits in the
+ * page head above it (P-3 `agreements`).
  */
-import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Flag, PulseBand, PulseSection, StackBar, cn } from '@edforge/ui'
+import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import type { AgreementsSearch } from '../../../lib/finance'
 import type { AgreementFlag, AgreementsView } from './agreement-view'
 
@@ -15,7 +15,6 @@ export interface AgreementsBandProps {
   todayLabel: string
   money: (n: number) => string
   onFlag: (flag: AgreementFlag) => void
-  onNew: () => void
   loading?: boolean
 }
 
@@ -27,7 +26,7 @@ const FLAGS: { id: AgreementFlag; tone: 'blue' | 'red' | 'gold' | 'orange' | 'vi
   { id: 'test', tone: 'violet' },
 ]
 
-export function AgreementsBand({ view, search, todayLabel, money, onFlag, onNew, loading }: AgreementsBandProps) {
+export function AgreementsBand({ view, search, todayLabel, money, onFlag, loading }: AgreementsBandProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`agreementsList.${key}`, o)
   const b = view.band
@@ -36,22 +35,9 @@ export function AgreementsBand({ view, search, todayLabel, money, onFlag, onNew,
     <PulseBand
       label={k('band')}
       head={
-        <>
-          <span>
-            <b className="font-semibold text-[rgb(var(--text-primary))]">{k('head')}</b> · {todayLabel}
-          </span>
-          <span className="flex-1" />
-          <button
-            type="button"
-            onClick={onNew}
-            className={cn('inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')}
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--action-primary-fg)/0.18)]">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </span>
-            {k('newAgreement')}
-          </button>
-        </>
+        <span>
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{k('head')}</b> · {todayLabel}
+        </span>
       }
     >
       <PulseSection

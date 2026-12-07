@@ -2639,7 +2639,8 @@
       "next": "Next page",
       "page": "Page {{page}}",
       "nav": "Pages"
-    }
+    },
+    "back": "Finance"
   },
   "agreementPage": {
     "back": "Agreements",
