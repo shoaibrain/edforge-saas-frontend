@@ -103,7 +103,7 @@ function DesktopStudentAccounts() {
 
   // Every row of the list, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
-    const head = ['Student', 'Grade', 'Owed', 'Overdue', 'Previous dues', 'Last payment']
+    const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Last payment']
     const cells = view.rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.account.lastPaymentDate ?? ''])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))

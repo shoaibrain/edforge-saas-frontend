@@ -9,9 +9,9 @@
   },
   "invoices": {
     "title": "Invoices",
-    "outstanding": "Outstanding",
+    "outstanding": "Owed",
     "paid": "Paid",
-    "overdue": "Overdue",
+    "overdue": "Late",
     "all": "All Invoices",
     "invoiceNumber": "Invoice #",
     "status": "Status",
@@ -99,7 +99,7 @@
       "noPaymentsYet": "no payments yet",
       "invoiceCancelled": "invoice cancelled",
       "settledInFull": "settled in full",
-      "outstandingBalance": "outstanding balance",
+      "outstandingBalance": "owed",
       "dueDate": "Due Date",
       "daysLate": "{{days}}d late",
       "chargeReduced": "Charge reduced by {{amount}}"
@@ -128,7 +128,7 @@
     "timeline": {
       "created": "Invoice created",
       "issued": "Issued to student account",
-      "overdue": "Marked overdue",
+      "overdue": "Became late",
       "overdueSub": "Automatic · past due date",
       "payment": "Payment received — {{amount}}",
       "paymentSub": "{{gateway}} · Receipt {{receipt}}",
@@ -232,7 +232,7 @@
     "paymentCancelled": "Payment Cancelled",
     "failedDescription": "Your payment could not be processed. No amount was charged.",
     "cancelledDescription": "You cancelled the payment. No amount was charged.",
-    "tryAgain": "Try Again",
+    "tryAgain": "Try again",
     "returnToInvoices": "Return to Invoices",
     "returnToPayments": "Return to Payments",
     "sessionExpired": "Payment session has expired. Please try again.",
@@ -264,7 +264,7 @@
     "issued": "Issued",
     "partially_paid": "Partially Paid",
     "paid": "Paid",
-    "overdue": "Overdue",
+    "overdue": "Late",
     "cancelled": "Cancelled",
     "written_off": "Written Off",
     "pending": "Pending",
@@ -519,7 +519,7 @@
         "total": "Invoice total",
         "stillDue": "Still due",
         "otherFees": "+ {{amount}} other fees",
-        "footnote": "Billed, collected and outstanding count only the agreement's share of each invoice. Other fees on the same invoice bill at standard rates."
+        "footnote": "Billed, collected and owed count only the agreement's share of each invoice. Other fees on the same invoice bill at standard rates."
       },
       "history": {
         "title": "History",
@@ -670,7 +670,7 @@
     "title": "Payments",
     "gateway": "Gateway",
     "date": "Date",
-    "voidPayment": "Void Payment",
+    "voidPayment": "Void receipt",
     "refundPayment": "Refund Payment",
     "refundPartial": "Refund (Partial)",
     "originalAmount": "Original amount",
@@ -682,7 +682,7 @@
     "exceedsRefundable": "Exceeds refundable amount ({{amount}})",
     "refundAmountUpdated": "What's left to refund is now {{amount}}, so the amount was changed to it.",
     "voidSuccess": "Payment voided successfully",
-    "voidFailed": "Failed to void payment",
+    "voidFailed": "The receipt could not be voided. Try again.",
     "refundSuccess": "Refund initiated successfully",
     "refundFailed": "Failed to create refund",
     "refundConsequence": "The refunded amount becomes due again on the invoice.",
@@ -717,7 +717,7 @@
     }
   },
   "recordPayment": {
-    "title": "Record Payment",
+    "title": "Take a payment",
     "recordFailed": "Failed to record payment",
     "bankReferencePlaceholder": "Bank reference number",
     "chequeReferencePlaceholder": "Cheque number",
@@ -831,7 +831,7 @@
       "customNote": "Custom note",
       "customNotePlaceholder": "e.g. Friendly reminder - please settle before term-end.",
       "willRemind": "Will remind ({{count}})",
-      "noneEligible": "None of the selected invoices have an outstanding balance.",
+      "noneEligible": "Nothing is owed on the selected invoices.",
       "send": "Send {{count}}",
       "jobFailed": "Send-reminders job failed.",
       "failedToStart": "Failed to start send-reminders job."
@@ -855,7 +855,7 @@
       "failedToStart": "Failed to start adjust-balance job."
     },
     "voidPayments": {
-      "title": "Void payments",
+      "title": "Void receipts",
       "warning": "Voiding reverses the ledger entry on each payment and restores the amount due on the linked invoice. Each row is a separate request and partial failures do not roll back.",
       "reason": "Reason for voiding",
       "reasonPlaceholder": "e.g. Duplicate payment, data entry error",
@@ -956,7 +956,7 @@
       "linkExpired": "Download link expired — your files are safe on the server.",
       "whatsInside": "What's inside · {{count}} files",
       "failedBoxTitle": "{{count}} couldn't be generated",
-      "retryFailed": "Retry {{count}} failed",
+      "retryFailed": "Try the {{count}} failed again",
       "failedBoxFoot": "You can still download the {{count}} that succeeded.",
       "completedAt": "Completed {{time}}",
       "took": "took {{seconds}}s",
@@ -992,7 +992,7 @@
     },
     "settingsFailed": {
       "message": "Couldn't load the school's settings, so dates use this device's day.",
-      "retry": "Retry"
+      "retry": "Try again"
     }
   },
   "paymentGateways": {
@@ -1076,10 +1076,10 @@
       }
     },
     "title": "Student Account",
-    "pageTitle": "Student Accounts",
+    "pageTitle": "Student accounts",
     "description": "View student billing accounts, invoices, payments, and ledger history.",
     "selectSchool": "Select a school to view student accounts.",
-    "balance": "Outstanding Balance",
+    "balance": "Owed",
     "totalPaid": "Total Paid",
     "lastPayment": "Last Payment",
     "noTransactions": "No transactions yet",
@@ -1097,7 +1097,7 @@
       "opened": "Opened {{date}}",
       "grade": "Grade {{grade}}",
       "studentProfile": "Student profile",
-      "recordPayment": "Record payment",
+      "recordPayment": "Take a payment",
       "moreActions": "More actions",
       "copyLink": "Copy link",
       "linkCopied": "Link copied",
@@ -1125,7 +1125,7 @@
       "showMore": "Show {{count}} more",
       "showFewer": "Show fewer",
       "total": "Total owed",
-      "nothing": "Nothing owed.",
+      "nothing": "Paid up.",
       "mismatch": "These add up to {{amount}}; the account balance is {{balance}}.",
       "loadFailed": "Couldn't load the open invoices.",
       "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
@@ -1292,7 +1292,7 @@
       "allocation": "This student's allocation",
       "billed": "Billed so far",
       "paid": "Paid",
-      "outstanding": "Outstanding",
+      "outstanding": "Owed",
       "notYetBilled": "Not yet billed",
       "notACharge": "An agreement does not change the balance until an invoice is issued.",
       "viewInvoices": "View invoices",
@@ -1324,7 +1324,7 @@
     "saving": "Saving...",
     "close": "Close",
     "back": "Back",
-    "retry": "Retry"
+    "retry": "Try again"
   },
   "filters": {
     "academicYear": "Academic Year"
@@ -1339,7 +1339,7 @@
     "receiptForbidden": "You don't have permission to view this receipt."
   },
   "headerZone": {
-    "region": "Needs attention",
+    "region": "Needs you",
     "selection": {
       "aria": "Selection actions",
       "selected": "{{count}} selected",
@@ -1410,7 +1410,7 @@
       "title": "Paid against",
       "item": "Item",
       "thisPayment": "This payment",
-      "owedNow": "Owed now",
+      "owedNow": "Owed",
       "status": "Status",
       "total": "Total"
     },
@@ -1500,7 +1500,7 @@
     "refundAdjustmentSingleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Refund it without lowering the charge.",
     "chargeAdjustmentsDisabled": "Lowering charges is not turned on for this school yet.",
     "adjustmentExceedsAmountDue": "That is more than is still due on the invoice. Enter a smaller amount.",
-    "invoiceNotAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+    "invoiceNotAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or late invoice can.",
     "creditNoteNotActive": "This credit note is no longer active, so it cannot be applied.",
     "creditNoteBalanceExceeded": "That is more than the credit note has left.",
     "creditNoteStudentMismatch": "A credit note applies only to its own student's invoices.",
@@ -1512,7 +1512,7 @@
     "creditNoteTypeNotApplicable": "This kind of credit note cannot be applied to an invoice.",
     "approverRequiredFor": {
       "write_off": "Writing off an invoice needs the school's Principal or a tenant administrator.",
-      "cancel_overdue": "Cancelling an overdue invoice needs the school's Principal or a tenant administrator.",
+      "cancel_overdue": "Cancelling a late invoice needs the school's Principal or a tenant administrator.",
       "charge_adjustment": "Adjusting a charge needs the school's Principal or a tenant administrator.",
       "price_reduced_refund": "A refund that lowers the charge needs the school's Principal or a tenant administrator.",
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
@@ -1542,7 +1542,7 @@
     "loading": "Loading…",
     "empty": "No audit records yet.",
     "loadError": "The audit trail could not be loaded.",
-    "invalidCursor": "The list moved on since it was opened, so the next page could not be read. Retry reloads it from the start.",
+    "invalidCursor": "The list moved on since it was opened, so the next page could not be read. Try again reloads it from the start.",
     "retry": "Try again",
     "loadMore": "Load more",
     "unknownUser": "a staff member",
@@ -1613,7 +1613,7 @@
     },
     "refused": {
       "exceeds": "That is more than is still due on this invoice ({{amount}}). Enter a smaller amount.",
-      "notAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+      "notAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or late invoice can.",
       "disabled": "Adjusting charges is not turned on for this school yet, so the action has been removed.",
       "approverRequired": "Adjusting a charge needs the school's Principal or a tenant administrator.",
       "keyReused": "This adjustment was already sent with different details. Close the dialog and start again.",
@@ -2018,7 +2018,7 @@
       "send": "Send to guardian",
       "open": "Open the receipt",
       "refund": "Refund",
-      "void": "Void payment",
+      "void": "Void receipt",
       "twice": "{{receipt}} and {{other}} paid the same amount on the same invoice within minutes. Void one if the family paid once.",
       "refundedLine": "Refunded",
       "voidedLine": "Voided · nothing kept"
@@ -2317,7 +2317,7 @@
       "number": "No. {{number}}",
       "payer": "Who is paying",
       "someoneElse": "Someone else",
-      "paidUp": "Nothing owed",
+      "paidUp": "Paid up",
       "late_one": "{{amount}} late · {{count}} day",
       "late_other": "{{amount}} late · {{count}} days",
       "paidToday": "A payment was already recorded for {{name}} today. Check this is new money, not the same payment again.",
@@ -2341,7 +2341,7 @@
       "note": "Note",
       "giveBack": "Give back {{amount}} in change",
       "stillOwed": "Still owed after this: {{amount}}",
-      "recordIdle": "Record payment",
+      "recordIdle": "Take a payment",
       "record_cash": "Record {{amount}} in cash",
       "record_bank_transfer": "Record {{amount}} by bank transfer",
       "record_cheque": "Record {{amount}} by cheque",
@@ -2578,7 +2578,7 @@
       "fee": "Replaces",
       "anyFee": "Any fee",
       "sort": "Sort",
-      "sortStanding": "Needs attention first",
+      "sortStanding": "Needs you first",
       "sortOwed": "Most owed",
       "sortEnds": "Ends soonest",
       "sortNewest": "Newest",
@@ -2792,7 +2792,7 @@
       "owedSub": "Collect it, or open the invoice to lower or write off the charge. An agreement does not end with its own debt open.",
       "take": "Take {{amount}}",
       "openInvoice": "Open invoice",
-      "owedNone": "Nothing owed under it",
+      "owedNone": "Paid up under it",
       "owedNoneSub": "Every invoice it priced is paid.",
       "ahead": "{{amount}} paid for days after {{date}}",
       "aheadSub": "Refund it, or keep it if the letter says fees are not returned.",
@@ -3069,8 +3069,8 @@
       "search": "Search by name or student number",
       "inCredit": "In credit {{amount}}",
       "paidUp": "Paid up",
-      "overdue": "overdue",
-      "overdueAmount": "{{amount}} overdue",
+      "overdue": "late",
+      "overdueAmount": "{{amount}} late",
       "openInvoices_one": "{{n}} invoice",
       "openInvoices_other": "{{n}} invoices",
       "owedYear": "{{amount}} owed this year",
@@ -3096,7 +3096,7 @@
     "export": "Export",
     "pay": "Take a payment",
     "owed": {
-      "label": "Owed now",
+      "label": "Owed",
       "unit_one": "by {{count}} of {{total}} children",
       "unit_other": "by {{count}} of {{total}} children",
       "notDue": "Not due",
@@ -3161,7 +3161,7 @@
       "oldest": "Oldest first",
       "previous": "Previous dues, from before EdForge",
       "due": "due {{date}}",
-      "nothing": "Nothing owed.",
+      "nothing": "Paid up.",
       "family": "{{name}} family",
       "onlyChild": "No brother or sister at this school"
     },
@@ -3182,7 +3182,7 @@
       "label": "This account at a glance",
       "head": "Account",
       "credit": "In credit",
-      "owed": "Owed now",
+      "owed": "Owed",
       "late_one": "{{amount}} late, the oldest {{count}} day",
       "late_other": "{{amount}} late, the oldest {{count}} days",
       "noneLate": "none of it late",
@@ -3214,7 +3214,7 @@
     "family": {
       "title": "{{name}} family",
       "this": "(this account)",
-      "nothing": "Nothing owed",
+      "nothing": "Paid up",
       "agreement": "On {{title}}",
       "with": "{{name}} family:"
     },
@@ -3712,8 +3712,8 @@
         "unit_other": "invoices",
         "over60_one": "{{count}} over 60 days",
         "over60_other": "{{count}} over 60 days",
-        "accountsOver30_one": "{{count}} account over 30 days",
-        "accountsOver30_other": "{{count}} accounts over 30 days",
+        "accountsOver30_one": "{{count}} account late 31+ days",
+        "accountsOver30_other": "{{count}} accounts late 31+ days",
         "go": "See them"
       },
       "drafts": {
@@ -4233,8 +4233,8 @@
         "paid_other": "{{count}} hold a payment",
         "otherFees_one": "{{count}} also bills another fee",
         "otherFees_other": "{{count}} also bill other fees",
-        "approver_one": "{{count}} overdue, needs a principal",
-        "approver_other": "{{count}} overdue, need a principal",
+        "approver_one": "{{count}} late, needs a principal",
+        "approver_other": "{{count}} late, need a principal",
         "none": "None"
       }
     },
@@ -4261,8 +4261,8 @@
       "holdPaidSub": "Void or refund the payment on the account first.",
       "holdOtherFees": "Stays: also bills {{fees}}",
       "holdOtherFeesSub": "Cancelling would take that away too. Lower the charge on the invoice instead.",
-      "holdApprover": "Stays: overdue",
-      "holdApproverSub": "Cancelling an overdue invoice needs the Principal or a tenant administrator."
+      "holdApprover": "Stays: late",
+      "holdApproverSub": "Cancelling a late invoice needs the Principal or a tenant administrator."
     },
     "selection": {
       "region": "Selected copies",
@@ -4369,8 +4369,8 @@
       "status": "Status",
       "issued": "Issued",
       "draft": "Draft",
-      "overdue": "Overdue",
-      "over30": "Late more than 30 days",
+      "overdue": "Late",
+      "over30": "Late 31+ days",
       "paid": "Paid",
       "written_off": "Written off",
       "month": "Month"
