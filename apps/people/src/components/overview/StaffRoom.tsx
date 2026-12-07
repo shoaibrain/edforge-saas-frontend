@@ -54,7 +54,7 @@ function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: bo
         )}
       >
         {initialsOf(row.name)}
-        {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--crayon-red))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
+        {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
       </a>
     </li>
   )

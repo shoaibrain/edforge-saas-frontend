@@ -21,6 +21,7 @@ import { ArchiveStaffDialog, EmploymentStatusDialog, GiveLoginDialog } from '../
 import { usePerson, useStatusLine } from './person'
 import { usePush } from './push'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
+import { SOFT } from '../../components/people-ui/tones'
 
 const READY_ORDER: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const RECORDS: ProfileTab[] = ['work', 'leave', 'records', 'access', 'history']
@@ -109,7 +110,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>
           {status && (
-            <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold', status.tone === 'danger' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+            <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold', SOFT[status.tone])}>
               {status.text}
             </span>
           )}

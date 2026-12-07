@@ -19,10 +19,11 @@ export function getStatusI18nKey(status: string): string {
   return STATUS_I18N_KEY[status] || status
 }
 
-const STATUS_TONE: Record<EmploymentStatus, StatusTone> = {
+/** One tone per status on every width (S13-02, audit §10.3): suspended is danger, on leave neutral, as on the phone. */
+export const STATUS_TONE: Record<EmploymentStatus, StatusTone> = {
   active: 'success',
-  on_leave: 'warning',
-  suspended: 'warning',
+  on_leave: 'neutral',
+  suspended: 'danger',
   terminated: 'danger',
   retired: 'neutral',
   resigned: 'neutral',
