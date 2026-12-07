@@ -19,6 +19,7 @@ let breakdowns: Record<string, unknown> | undefined
 // The school's day: 5 enrolled, of whom the two classrooms roster 3 (#976 QA P0-2).
 let todaySummary: Record<string, unknown> | undefined
 const dataOptions: unknown[] = []
+let viewDay = '2026-11-18'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -67,7 +68,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
       { sectionId: 'a', studentCount: 2, attendance: { recordedCount: 2, byStatus: { late: 1, absent: 1 }, state: 'complete' }, gradebook: null },
       { sectionId: 'b', studentCount: 1, attendance: { recordedCount: 0, byStatus: {}, state: 'not_started' }, gradebook: null },
     ],
-    day: '2026-11-18',
+    day: viewDay,
     today: '2026-11-18',
     todayKind: 'school',
     calendarSystem: 'gregorian',
@@ -101,6 +102,7 @@ beforeEach(() => {
   breakdowns = undefined
   todaySummary = { totalStudents: 5, totalRecorded: 2, present: 1, absent: 1, late: 1, excused: 0 }
   dataOptions.length = 0
+  viewDay = '2026-11-18'
   navigate.mockClear()
   backendPending.mockClear()
   get.mockReset()
@@ -130,6 +132,23 @@ describe('AttendanceTab', () => {
     wrap()
     expect(screen.queryByTestId('figure-marked')).not.toBeInTheDocument()
     expect(screen.queryByText(/students marked/)).not.toBeInTheDocument()
+  })
+
+  it('says today on today, and names the day on a past one (#976 QA P2)', () => {
+    const view = wrap()
+    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(hero).getByText('Taken today')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Classrooms today' })).toBeInTheDocument()
+    view.unmount()
+
+    viewDay = '2026-11-16'
+    wrap()
+    const past = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(past).queryByText('Taken today')).not.toBeInTheDocument()
+    expect(within(past).getByText('Taken')).toBeInTheDocument()
+    expect(within(past).getByText('At school')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Classrooms today' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Classrooms on .*16/ })).toBeInTheDocument()
   })
 
   it('reads every classroom from the one sections summary: no register, roster or gradebook read per classroom (S4-03)', () => {

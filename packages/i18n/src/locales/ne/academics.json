@@ -5118,7 +5118,11 @@
       "absentToday": "आज अनुपस्थित",
       "absentFailed": "को अनुपस्थित छन् देखाउन सकिएन।",
       "noReasonYet": "कारण अझै छैन",
-      "rostered": "रोलमा"
+      "rostered": "रोलमा",
+      "takenPast": "लिइयो",
+      "atSchoolPast": "विद्यालयमा",
+      "classroomsOn": "{{date}} का कक्षाकोठा",
+      "absentOn": "{{date}} मा अनुपस्थित"
     },
     "report": {
       "incomplete": "प्रतिवेदन अझै तयार छैन। केही बेरपछि फेरि प्रयास गर्नुहोस्।",

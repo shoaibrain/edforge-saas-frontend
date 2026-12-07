@@ -147,6 +147,12 @@ function DesktopAttendanceTab() {
   const adShort = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
   const excusedCounts = policy?.excusedTreatment === 'present_for_rate'
   const tiles = groupTiles(data.rows, group, sortGradeCodes)
+  // A past day reads as that day, not as today (#976 QA P2).
+  const isToday = day === today
+  const dayText = longDate(day, calendarSystem)
+  const takenLabel = isToday ? t('school.attendance.taken') : t('school.attendance.takenPast')
+  const atSchoolLabel = isToday ? t('school.attendance.atSchool') : t('school.attendance.atSchoolPast')
+  const absentLabel = isToday ? t('school.attendance.absentToday') : t('school.attendance.absentOn', { date: dayText })
 
   if (!data.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
@@ -236,7 +242,7 @@ function DesktopAttendanceTab() {
         {todayKind === 'school' ? (
           <PulseSection
             tone="blue"
-            label={t('school.attendance.taken')}
+            label={takenLabel}
             value={<Figure name="classroomsTaken" value={`${totals.taken}/${totals.expected}`}>{t('school.classrooms.hero.ofExpected', { taken: totals.taken, expected: totals.expected })}</Figure>}
             unit={t('school.attendance.expected')}
             caption={[t('school.classrooms.hero.notTaken', { count: totals.notTaken }), t('school.classrooms.hero.inProgress', { count: totals.inProgress })].join(' · ')}
@@ -252,11 +258,11 @@ function DesktopAttendanceTab() {
             />
           </PulseSection>
         ) : (
-          <PulseSection tone="blue" label={t('school.attendance.taken')} value={todayKind === 'no_school' ? t('school.classrooms.hero.noSchool') : '—'} caption={todayKind === 'no_school' ? t('school.classrooms.hero.noSchoolCaption') : t('school.classrooms.hero.yearClosed')} />
+          <PulseSection tone="blue" label={takenLabel} value={todayKind === 'no_school' ? t('school.classrooms.hero.noSchool') : '—'} caption={todayKind === 'no_school' ? t('school.classrooms.hero.noSchoolCaption') : t('school.classrooms.hero.yearClosed')} />
         )}
         <PulseSection
           tone="teal"
-          label={t('school.attendance.atSchool')}
+          label={atSchoolLabel}
           value={!dayKnown || school.rateSoFar === null ? '—' : `${school.rateSoFar}%`}
           unit={dayKnown && headline ? <Figure name="marked" value={`${headline.marked}/${headline.enrolled}`}>{t('school.attendance.marked', { marked: headline.marked, total: headline.enrolled })}</Figure> : undefined}
           caption={dayKnown && school.marked > 0 ? [t('school.attendance.absentCount', { count: school.absent }), t('school.attendance.tardyPresent', { count: school.tardy })].join(' · ') : undefined}
@@ -274,7 +280,7 @@ function DesktopAttendanceTab() {
       </PulseBand>
 
       {showAbsent && dayKnown && school.absent > 0 && (
-        <section aria-label={t('school.attendance.absentToday')} aria-busy={absentees.isLoading} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
+        <section aria-label={absentLabel} aria-busy={absentees.isLoading} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
           {absentees.isError ? (
             <div className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--state-danger-fg))]">
               <span role="alert">{t('school.attendance.absentFailed')}</span>
@@ -306,7 +312,7 @@ function DesktopAttendanceTab() {
         <div className="flex min-w-0 flex-col gap-4">
           <section aria-labelledby="attendance-tiles" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 id="attendance-tiles" className="flex-1 text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.classroomsToday')}</h3>
+              <h3 id="attendance-tiles" className="flex-1 text-base font-bold text-[rgb(var(--text-primary))]">{isToday ? t('school.attendance.classroomsToday') : t('school.attendance.classroomsOn', { date: dayText })}</h3>
               <SegmentedControl
                 aria-label={t('school.attendance.groupLabel')}
                 value={group}

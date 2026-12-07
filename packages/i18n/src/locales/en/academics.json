@@ -5118,7 +5118,11 @@
       "absentToday": "Absent today",
       "absentFailed": "Couldn't load who is absent.",
       "noReasonYet": "No reason yet",
-      "rostered": "rostered"
+      "rostered": "rostered",
+      "takenPast": "Taken",
+      "atSchoolPast": "At school",
+      "classroomsOn": "Classrooms on {{date}}",
+      "absentOn": "Absent on {{date}}"
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",
