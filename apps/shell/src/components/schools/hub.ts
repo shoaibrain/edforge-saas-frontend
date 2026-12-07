@@ -9,6 +9,11 @@ import type { SchoolPulse } from '../../hooks/useSchoolPulses'
 
 const byName = (a: School, b: School) => a.name.localeCompare(b.name)
 
+/** The Schools hub's own path: nothing there belongs to one school (no lit place, no module badges, the switcher reads All schools). */
+export function isSchoolsHub(pathname: string): boolean {
+  return pathname === '/schools' || pathname.startsWith('/schools/')
+}
+
 /** The school's figures need the admin: attendance still open, or marks due. */
 export function pulseNeedsYou(pulse: SchoolPulse | undefined): boolean {
   return !!pulse?.moment && needsYou(pulse.moment)
