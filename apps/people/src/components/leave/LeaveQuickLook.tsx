@@ -19,7 +19,6 @@ import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { daysAgo } from '../staff-list/quick-action'
 import { useBackLabel } from '../people-ui/back'
 import { Chip } from '../people-ui/parts'
-import { Pending } from '../people-ui/kit'
 
 const H3 = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const OUTLINE = 'inline-flex h-10 items-center rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
@@ -186,9 +185,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
               </div>
             ))}
           </dl>
-        )}
-        <p className="flex flex-wrap items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.look.policyLeft')} <Pending>{t('profile.needsPolicy')}</Pending></p>
-      </section>
+        )}      </section>
     </QuickLookPanel>
   )
 }

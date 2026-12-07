@@ -1,42 +1,11 @@
 /**
- * What the People overview lists, from the same roster rows as Staff: the
- * things that need the operator, who is away today, and what is coming up.
+ * What the People overview lists, from the same roster rows as Staff: who
+ * is away today, what is coming up, and the week's leave.
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { dayStatusOf, type RegisterLine } from './attendance'
-import { isTaken, isWaiting } from './leave'
-import { hasFlag, type PersonRow, type StaffFlag } from './roster'
-
-export type NeedKind = 'requests' | StaffFlag
-
-export interface Need {
-  kind: NeedKind
-  count: number
-  /** Up to three names, for the line under the count. */
-  names: string[]
-}
-
-const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
-
-/** Someone who left but can still sign in is a danger; everything else waits for an answer. */
-export function needTone(kind: NeedKind): 'danger' | 'warning' {
-  return kind === 'leftlogin' ? 'danger' : 'warning'
-}
-
-/** Most urgent first: dangers ahead of the rest, otherwise in the usual order. */
-export function byUrgency(needs: readonly Need[]): Need[] {
-  return needs.slice().sort((a, b) => Number(needTone(b.kind) === 'danger') - Number(needTone(a.kind) === 'danger'))
-}
-
-export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
-  const byFlag = (f: StaffFlag) => rows.filter((r) => hasFlag(r, f))
-  const waiting = leaves.filter((l) => isWaiting(l.status))
-  return NEED_ORDER.map((kind): Need => {
-    if (kind === 'requests') return { kind, count: waiting.length, names: waiting.slice(0, 3).map((l) => l.staffName) }
-    const people = byFlag(kind)
-    return { kind, count: people.length, names: people.slice(0, 3).map((r) => r.name) }
-  }).filter((n) => n.count > 0)
-}
+import { isTaken } from './leave'
+import type { PersonRow } from './roster'
 
 export interface ComingUp {
   kind: 'leaveStarts' | 'returns' | 'starts'
@@ -105,35 +74,43 @@ export function awayPeople(rows: readonly PersonRow[], lines: readonly RegisterL
   ]
 }
 
-export type PhoneNeedKind = 'signIn' | 'requests' | 'leftlogin' | 'noroom' | 'nophone'
-
-export interface PhoneNeed {
-  kind: PhoneNeedKind
-  count: number
+export interface WeekLeaveItem {
+  kind: 'away' | 'leaveStarts' | 'returns'
+  name: string
+  staffId: string
+  leave?: LeaveRequestResponseDto
 }
 
-const PHONE_NEED_ORDER: PhoneNeedKind[] = ['signIn', 'requests', 'leftlogin', 'noroom', 'nophone']
+export interface WeekLeaveDay {
+  date: string
+  items: WeekLeaveItem[]
+}
 
 /**
- * The phone overview's Needs you (#756 §6.4, board E1), one line each. Staff
- * who can't sign in lead, since they can't take attendance or enter marks
- * (PE-1); `cantSignIn` is the dock's Staff badge figure, so the two agree.
- * Then leave to answer, people who left but can still sign in, teachers
- * without a classroom (only once the classrooms are read: before that every
- * teacher would look roomless) and phone numbers to add. A row whose count
- * is unknown or zero is left out.
+ * The week's leave as a timeline (P-3 People board, "Leave this week"):
+ * today, who is away; then each day of the next `days` on which approved
+ * leave starts or someone comes back. Days with nothing are left out; at
+ * most `limit` days, soonest first.
  */
-export function phoneNeeds(needs: readonly Need[], cantSignIn: number | undefined, classroomsKnown: boolean): PhoneNeed[] {
-  const of = (kind: NeedKind) => needs.find((n) => n.kind === kind)?.count ?? 0
-  const counts: Record<PhoneNeedKind, number | undefined> = {
-    signIn: cantSignIn,
-    requests: of('requests'),
-    leftlogin: of('leftlogin'),
-    noroom: classroomsKnown ? of('noroom') : undefined,
-    nophone: of('nophone'),
+export function weekLeave(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], today: string, days = 7, limit = 4): WeekLeaveDay[] {
+  const out: WeekLeaveDay[] = []
+  const away = awayToday(rows)
+  if (away.length > 0) {
+    out.push({
+      date: today,
+      items: away.map((r) => ({ kind: 'away' as const, name: r.name, staffId: r.id, leave: r.today.kind === 'leave' || r.today.kind === 'long' ? r.today.leave : undefined })),
+    })
   }
-  return PHONE_NEED_ORDER.flatMap((kind) => {
-    const count = counts[kind]
-    return count ? [{ kind, count }] : []
-  })
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + (days - 1) * 86_400_000).toISOString().slice(0, 10)
+  for (const c of comingUp(rows, leaves, today, until)) {
+    if (c.kind === 'starts') continue
+    const date = c.date.slice(0, 10)
+    let day = out.find((d) => d.date === date)
+    if (!day) {
+      day = { date, items: [] }
+      out.push(day)
+    }
+    day.items.push({ kind: c.kind, name: c.name, staffId: c.staffId, leave: c.leave })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit)
 }

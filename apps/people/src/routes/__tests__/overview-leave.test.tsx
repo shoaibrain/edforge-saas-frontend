@@ -1,7 +1,7 @@
 /**
  * People overview and Leave board: one roster and one school-leave read feed
- * both; Needs you counts what Staff flags; a waiting request is approved
- * inline; Record leave creates then approves.
+ * both; the staff room band counts what Staff counts (S10-03); a waiting
+ * request is approved inline; Record leave creates then approves.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -19,6 +19,7 @@ vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
   useSearch: () => route.search,
+  useRouter: () => ({ buildLocation: (o: { to: string }) => ({ publicHref: `/people${o.to}` }) }),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
@@ -63,32 +64,48 @@ beforeEach(() => {
   })
 })
 
-describe('People overview', () => {
-  it('lists what needs the operator, worst first, linked to the list it counts', async () => {
+describe('People overview (S10-03)', () => {
+  it('draws the staff room: who works today and who is away, who cannot sign in and the leave to decide', async () => {
     renderUi(<Overview />)
-    const needs = await screen.findByRole('region', { name: 'Needs you' })
-    await waitFor(() => expect(within(needs).getAllByRole('listitem')).toHaveLength(3))
-    const items = within(needs).getAllByRole('listitem').map((li) => li.textContent)
-    expect(items[0]).toContain('1 leave request is waiting')
-    expect(items[1]).toContain('bibhuti Rai left but can still sign in')
-    expect(items[2]).toContain('prakash Rai has no login')
-    expect(within(screen.getByRole('region', { name: 'Away today' })).getByText('anita Rai')).toBeInTheDocument()
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(within(band).getByRole('list', { name: 'Staff on staff today' }).children).toHaveLength(2)
+    expect(within(band).getByRole('link', { name: 'anita Rai, away' })).toHaveAttribute('href', '/people/staff')
+    expect(within(band).getByText('anita Rai (sick)')).toBeInTheDocument()
+    expect(within(band).getByText('Leave to decide')).toBeInTheDocument()
+    expect(within(band).getByText('prakash Rai · 2026-12-09–2026-12-10')).toBeInTheDocument()
+    expect(within(band).getByRole('link', { name: /Decide/ })).toHaveAttribute('href', '/people/leave')
+    expect(within(screen.getByRole('region', { name: 'Leave this week' })).getAllByText('anita Rai').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
   })
 
-  it('has no Staff attendance link while the school has staff attendance off (S2-16)', async () => {
+  it('has no In today column and no attendance link while the school has staff attendance off', async () => {
     renderUi(<Overview />)
-    const away = await screen.findByRole('region', { name: 'Away today' })
-    await within(away).findByText('anita Rai')
-    expect(within(away).queryByRole('link', { name: 'Staff attendance' })).not.toBeInTheDocument()
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(within(band).queryByText('In today')).not.toBeInTheDocument()
+    expect(within(band).queryByRole('link', { name: /attendance/i })).not.toBeInTheDocument()
   })
 
-  it('opens the staff attendance day list from Away today when the school has it on (S2-16)', async () => {
+  it('shows In today, linked to the staff attendance day list, when the school keeps it', async () => {
     const base = api.apiGet.getMockImplementation()!
-    api.apiGet.mockImplementation(async (url: string) => (url === `/schools/${SCHOOL}/configuration` ? { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: true } } : base(url)))
+    api.apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: true } }
+      if (url === `/schools/${SCHOOL}/staff-attendance`) return { enabled: true, days: [] }
+      return base(url, ...rest)
+    })
     renderUi(<Overview />)
-    const away = await screen.findByRole('region', { name: 'Away today' })
-    expect(await within(away).findByRole('link', { name: 'Staff attendance' })).toHaveAttribute('href', '/attendance')
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('In today')
+    expect(within(band).getByText('Not taken')).toBeInTheDocument()
+    expect(within(band).getByRole('link', { name: /Take attendance/ })).toHaveAttribute('href', '/people/attendance')
     expect(api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/configuration`)).toHaveLength(1)
+  })
+
+  it('has no "Coming soon" or "Not set up yet" marker', async () => {
+    renderUi(<Overview />)
+    await screen.findByText('Working today')
+    expect(screen.queryByText(/Coming soon|Not set up yet/)).not.toBeInTheDocument()
   })
 })
 
@@ -101,11 +118,12 @@ describe('when the school leave cannot be read', () => {
     })
   })
 
-  it('says leave could not be loaded on the overview instead of "everyone is in"', async () => {
+  it('says leave could not be loaded on the overview instead of "no one is on leave"', async () => {
     renderUi(<Overview />)
-    const away = await screen.findByRole('region', { name: 'Away today' })
-    await waitFor(() => expect(within(away).getByText("Couldn't load leave.")).toBeInTheDocument())
-    expect(within(away).queryByText('Everyone is in today.')).not.toBeInTheDocument()
+    const week = await screen.findByRole('region', { name: 'Leave this week' })
+    await waitFor(() => expect(within(week).getByText("Couldn't load leave.")).toBeInTheDocument())
+    expect(within(week).queryByText('No one is on leave this week.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Leave to decide')).not.toBeInTheDocument()
   })
 
   it('shows no zero waiting and no empty-state copy on the Leave board', async () => {

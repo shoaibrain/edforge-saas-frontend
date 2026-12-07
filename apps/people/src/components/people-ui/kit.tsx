@@ -67,11 +67,6 @@ export function Legend({ items }: { items: ReadonlyArray<LegendItem> }) {
   )
 }
 
-/** A dashed "needs backend" / "needs policy" marker: the figure waits on something the server doesn't give yet. */
-export function Pending({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-dashed border-[rgb(var(--border-primary))] px-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{children}</span>
-}
-
 /** A carded section: a header row (title, quiet caption, a link on the right) over its rows. */
 export function PCard({ title, caption, aside, tint, children, className, bodyClassName }: {
   title: ReactNode

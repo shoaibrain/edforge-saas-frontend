@@ -2,7 +2,7 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// Only while the school has it on: the People overview's Away today card links
+// Only while the school has it on: the People overview's In today column links
 // to the day list (it is not a sidebar place, S2-16), approved leave proposes
 // On leave, and Save sends the whole day in one PUT.
 
@@ -22,7 +22,7 @@ test.describe('People › Attendance, turned on', () => {
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schoolId: 's', date: 'd', entries: [], markedBy: 'u', markedAt: new Date().toISOString(), version: 1 }) })
     })
     await page.goto('/people')
-    await page.getByRole('region', { name: 'Away today' }).getByRole('link', { name: 'Staff attendance', exact: true }).click()
+    await page.getByRole('region', { name: 'The staff room today' }).getByRole('link', { name: /Take attendance/ }).click()
     await expect(page).toHaveURL(/\/people\/attendance$/)
     await page.getByRole('button', { name: 'Take attendance' }).click()
     await expect(page).toHaveURL(/\/people\/attendance\?mode=mark$/)

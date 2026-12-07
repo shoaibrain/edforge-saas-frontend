@@ -15,7 +15,7 @@ import { Avatar, cn } from '@edforge/ui'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, Tile } from '../people-ui/parts'
-import { HeadLink, Legend, PCard, Pending, SeriesBar } from '../people-ui/kit'
+import { HeadLink, Legend, PCard, SeriesBar } from '../people-ui/kit'
 import { eventText } from '../people-ui/audit'
 import { SERIES_FILL, SOFT } from '../people-ui/tones'
 
@@ -166,13 +166,13 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
         >
           <SeriesBar
             label={[...byType].map(([k, v]) => `${typeName(k)} ${v}`).join(', ') || t('profile.summary.noLeave')}
-            parts={[...[...byType].map(([k, v]) => ({ value: v, fill: SERIES_FILL[leaveSeries(k)] })), { value: total > 0 ? Math.max(total * 2, 1) : 0, fill: '' }]}
+            parts={[...byType].map(([k, v]) => ({ value: v, fill: SERIES_FILL[leaveSeries(k)] }))}
           />
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Legend items={[...[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) })), { tone: 'rest' as const, label: t('profile.leaveCard.allowed') }]} />
-            <Pending>{t('profile.needsPolicy')}</Pending>
-          </span>
-          <p className="text-xs text-[rgb(var(--text-secondary))]">{total === 0 ? t('profile.summary.noLeave') : t('profile.leaveCard.note')}</p>
+          {total === 0 ? (
+            <p className="text-xs text-[rgb(var(--text-secondary))]">{t('profile.summary.noLeave')}</p>
+          ) : (
+            <Legend items={[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) }))} />
+          )}
         </PCard>
       </div>
 
