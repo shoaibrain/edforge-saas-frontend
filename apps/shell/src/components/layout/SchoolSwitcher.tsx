@@ -9,21 +9,29 @@
  * Tablet and desktop: a menu in the header. Phones: the school row of the
  * account sheet (#717 §10.3), which shows the same `SchoolChoiceList`.
  *
+ * An organization admin with two or more schools gets "All schools" first
+ * (P-6 board 2): it opens the Schools hub at /schools, where the trigger
+ * reads All schools and picking a school also opens its Academics.
+ *
  * Rows carry no school-year state: there is no per-school summary endpoint,
  * so it would take one call per row.
  */
 
 import { useState, Fragment, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { localDigits } from '@edforge/date-utils'
 import { StatusBadge, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
+import { isSchoolsHub } from '../schools/hub'
 
 const SEARCH_ABOVE = 3
+/** Where a school opens from the hub: its Academics overview (P-6 board 2), the module's splat route. */
+const OPEN_SCHOOL: string = '/academics'
 
 export function Monogram({ name, className }: { name?: string; className?: string }) {
   return (
@@ -39,13 +47,34 @@ export function Monogram({ name, className }: { name?: string; className?: strin
   )
 }
 
+/** The number of schools in place of a school's monogram, for All schools. */
+function CountMark({ n, className }: { n: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))] text-xs font-bold tabular-nums text-[rgb(var(--crayon-gold-ink))]', className)}
+    >
+      {n}
+    </span>
+  )
+}
+
+/** The current path, and whether the hub opens from the switcher: an organization admin with two or more schools. */
+function useHubChoice() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { schools, isTenantAdmin } = useSchoolChoices()
+  const hasHub = isTenantAdmin && schools.length >= 2
+  return { hasHub, onHub: hasHub && isSchoolsHub(pathname) }
+}
+
 /**
  * The list of schools with search, used by the header menu (`asMenu`, rows are
  * menu items) and by the phone account sheet (plain buttons).
  */
 export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?: () => void }) {
-  const { t } = useTranslation('nav')
+  const { t, i18n } = useTranslation('nav')
   const { schools, activeSchoolId, isTenantAdmin, isTransitioning, roleLabel, choose } = useSchoolChoices()
+  const { hasHub, onHub } = useHubChoice()
   const [query, setQuery] = useState('')
   const sheetNav = useSheetNavigation()
   const leave = sheetNav.replace ? sheetNav.closeForNavigation : onDone
@@ -61,9 +90,13 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
       <Fragment key={key}>{node}</Fragment>
     )
 
+  const count = localDigits(schools.length, i18n.language)
+  const rowClass =
+    'grid min-h-13 w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-1.5 text-left text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))] data-[disabled]:opacity-60 disabled:opacity-60'
+
   return (
     <>
-      {schools.length > SEARCH_ABOVE && (
+      {(hasHub || schools.length > SEARCH_ABOVE) && (
         <label className="m-2.5 flex h-11 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-2.5 text-[rgb(var(--text-tertiary))]">
           <Search className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">{t('schoolSwitcher.find')}</span>
@@ -78,9 +111,33 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
           />
         </label>
       )}
+      {hasHub && !needle && (
+        <div className="pb-1">
+          {rowWrap(
+            'all',
+            <Link
+              to="/schools"
+              replace={sheetNav.replace}
+              aria-current={onHub ? 'page' : undefined}
+              onClick={() => {
+                setQuery('')
+                leave?.()
+              }}
+              className={rowClass}
+            >
+              <CountMark n={count} />
+              <span className="min-w-0">
+                <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{t('schoolSwitcher.allSchools')}</b>
+                <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{t('schoolSwitcher.schoolCount', { count: schools.length, n: count })}</span>
+              </span>
+              <span className="flex items-center">{onHub && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}</span>
+            </Link>,
+          )}
+        </div>
+      )}
       {asMenu && (
         <div className="px-3.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-          {isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')}
+          {hasHub ? t('schoolSwitcher.schools') : isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')}
         </div>
       )}
       <div className={cn('pb-1', asMenu && 'max-h-72 overflow-y-auto')}>
@@ -88,7 +145,40 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
           <p className="px-3.5 py-5 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('schoolSwitcher.noneFound')}</p>
         ) : (
           filtered.map((school) => {
-            const isSelected = school.id === activeSchoolId
+            // On the hub no single school is current: All schools is.
+            const isSelected = !onHub && school.id === activeSchoolId
+            const body = (
+              <>
+                <Monogram name={school.name} />
+                <span className="min-w-0">
+                  <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
+                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {school.status === 'setup' && <StatusBadge tone="neutral">{t('schoolSwitcher.settingUp')}</StatusBadge>}
+                  {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
+                </span>
+              </>
+            )
+            // From the hub, picking a school makes it active and opens its Academics (P-6 board 2).
+            if (onHub) {
+              return rowWrap(
+                school.id,
+                <Link
+                  to={OPEN_SCHOOL}
+                  replace={sheetNav.replace}
+                  onClick={() => {
+                    if (school.id !== activeSchoolId) choose(school.id)
+                    setQuery('')
+                    leave?.()
+                  }}
+                  className={rowClass}
+                >
+                  {body}
+                </Link>,
+                isTransitioning,
+              )
+            }
             return rowWrap(
               school.id,
               <button
@@ -100,17 +190,9 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
                   setQuery('')
                   onDone?.()
                 }}
-                className="grid min-h-13 w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-1.5 text-left data-[focus]:bg-[rgb(var(--background-primary))] data-[disabled]:opacity-60 disabled:opacity-60"
+                className={rowClass}
               >
-                <Monogram name={school.name} />
-                <span className="min-w-0">
-                  <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
-                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
-                </span>
-                <span className="flex items-center gap-2">
-                  {school.status === 'setup' && <StatusBadge tone="neutral">{t('schoolSwitcher.settingUp')}</StatusBadge>}
-                  {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
-                </span>
+                {body}
               </button>,
               isTransitioning,
             )
@@ -152,9 +234,10 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
 
 /** The header menu (tablet and desktop). `compact` shows only the monogram, for the tablet rail. */
 export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
-  const { t } = useTranslation('nav')
+  const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { onHub } = useHubChoice()
 
   if (!user) return null
 
@@ -208,8 +291,14 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
     )
   }
 
-  const triggerSub = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : (activeSchool && roleLabel(activeSchool.id)) || activeSchool?.code
-  const triggerLabel = t('schoolSwitcher.label', { school: activeSchool?.name ?? '' })
+  const count = localDigits(schools.length, i18n.language)
+  const triggerName = onHub ? t('schoolSwitcher.allSchools') : activeSchool?.name
+  const triggerSub = onHub
+    ? t('schoolSwitcher.schoolCount', { count: schools.length, n: count })
+    : isTenantAdmin
+      ? tSettings('usersAccess.globalRole.TenantAdmin')
+      : (activeSchool && roleLabel(activeSchool.id)) || activeSchool?.code
+  const triggerLabel = t('schoolSwitcher.label', { school: triggerName ?? '' })
 
   return (
     <Menu as="div" className="relative">
@@ -217,11 +306,11 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label={triggerLabel}
         className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
-        <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />
+        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />}
         {!compact && (
           <span className="min-w-0 leading-tight">
-            <b title={activeSchool?.name} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
-              {activeSchool?.name || t('schoolSwitcher.choose')}
+            <b title={triggerName} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
+              {triggerName || t('schoolSwitcher.choose')}
             </b>
             <span className="block max-w-48 truncate text-xs text-[color:var(--shell-school-code)]">
               {isTransitioning ? t('schoolSwitcher.switching') : triggerSub}
