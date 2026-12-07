@@ -27,6 +27,7 @@ import {
   parityPage,
   paritySummary,
 } from '../../test-utils/fixtures/parity-school'
+import { bsOf, bsRange } from '@edforge/date-utils'
 import { ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { schoolDay } from './school-day'
@@ -410,9 +411,48 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const status = params.get('status')
     const studentId = params.get('studentId')
     let rows = PARITY_INVOICES as readonly (typeof PARITY_INVOICES)[number][]
-    if (status) rows = rows.filter((i) => i.status === status)
+    if (status) rows = rows.filter((i) => status.split(',').includes(i.status))
     if (studentId) rows = rows.filter((i) => i.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
+  }))
+  // The invoice totals (#872): the parity invoices summed, by status, open, late and BS month.
+  await page.route(api('/finance/schools/*/invoices/totals'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    const status = params.get('status')
+    const monthBy = params.get('monthBy') === 'issued' ? 'issued' : 'due'
+    const rows = status ? PARITY_INVOICES.filter((i) => status.split(',').includes(i.status)) : PARITY_INVOICES
+    const open = (i: (typeof PARITY_INVOICES)[number]) => new Set<string>(['issued', 'partially_paid', 'overdue']).has(i.status)
+    const sum = (list: readonly (typeof PARITY_INVOICES)[number][]) => ({
+      count: list.length,
+      billed: list.reduce((n, i) => n + i.grandTotal, 0),
+      collected: list.reduce((n, i) => n + i.amountPaid, 0),
+      owed: list.filter(open).reduce((n, i) => n + i.amountDue, 0),
+    })
+    const months = new Map<string, (typeof PARITY_INVOICES)[number][]>()
+    for (const i of rows) {
+      const bs = bsOf(monthBy === 'due' ? i.dueDate : i.issuedDate)
+      if (!bs) continue
+      const key = `${bs.year}-${String(bs.month).padStart(2, '0')}`
+      months.set(key, [...(months.get(key) ?? []), i])
+    }
+    const byMonth = [...months.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([month, list]) => {
+      const range = bsRange(Number(month.slice(0, 4)), Number(month.slice(5, 7)))
+      return { month, startDate: range?.start ?? '', endDate: range?.end ?? '', ...sum(list) }
+    })
+    const statuses = ['draft', 'issued', 'partially_paid', 'overdue', 'paid', 'cancelled', 'written_off'] as const
+    return r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      asOf: today(),
+      calendarSystem: 'bikram_sambat',
+      monthBy,
+      ...sum(rows),
+      byStatus: statuses.map((st) => ({ status: st, ...sum(rows.filter((i) => i.status === st)) })),
+      open: sum(rows.filter(open)),
+      late: sum(rows.filter((i) => open(i) && i.dueDate < today())),
+      byMonth,
+      byPeriod: [],
+      truncated: false,
+    }))
   }))
   await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({

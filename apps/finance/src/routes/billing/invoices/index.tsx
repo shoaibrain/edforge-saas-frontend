@@ -1,13 +1,17 @@
 /**
  * Invoices: the school's year of invoices.
  *
- * One band (the year, what is still owed, late across the school by age, the
- * drafts to issue), then the kit's ListToolbar, the status chips, the drafts
- * tray while drafts are shown, and the list. S4-08 (L-19): the list is the server's,
- * 50 at a time, filtered by the list API (year, one status, grade, search,
- * agreement); the band's figures are the year's dashboard summary through
- * the owed model, never a sum of loaded rows. What the list API cannot
- * filter (Open, a term, a To do flag) narrows the loaded rows and says so.
+ * One band (the year, Due or Issued, the months, what is still owed, late
+ * across the school by age, the drafts to issue), then the kit's
+ * ListToolbar, the status chips with their counts, the drafts tray while
+ * drafts are shown, and the list. S4-08 (L-19): the list is the server's,
+ * 50 at a time, filtered by the list API (year, status or Open's status
+ * list, grade, search, agreement); owed and late are the year's dashboard
+ * summary through the owed model; the months and the chip counts are the
+ * server's invoice totals for the same filters (`invoices/totals`), never a
+ * sum of loaded rows, and left out when the totals are missing or partial.
+ * What the list API cannot filter (a term, a To do flag) narrows the loaded
+ * rows and says so.
  * The URL holds the view. Route: /finance/invoices. Phones get PhoneInvoices
  * (#717 A3, M3).
  */
@@ -25,7 +29,9 @@ import {
   useExportInvoicesCsv,
   useFeeStructures,
   useGradingPeriods,
+  useInvoiceTotals,
   useInvoicesInfinite,
+  type InvoiceTotalsParams,
 } from '@edforge/finance-services'
 import type { Invoice, InvoiceFilterDto, InvoiceStatus } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -37,13 +43,13 @@ import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, dayLabel, isListed, looksLikeTest, termsOf, withPageReset, type InvoicesSearch, type StatusChip } from '../../../lib/finance'
+import { calendarKind, dayLabel, isListed, looksLikeTest, monthKey, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type MonthView, type StatusChip } from '../../../lib/finance'
 import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
 import { lateText } from '../../../components/shared/late-tone'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
 import { INVOICE_SORT_COLUMN, invoiceColumns, invoicesListSpec } from '../../../components/billing/invoices-month/invoices-list-spec'
-import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
+import { bandMonths, buildInvoicesView, wholeTotals, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
@@ -54,6 +60,8 @@ import { PhoneInvoices } from './phone/PhoneInvoices'
 const PAGE = 50
 /** The status chips, in the board's order. */
 const STATUS_CHIPS: ReadonlyArray<StatusChip | 'all'> = ['all', 'draft', 'open', 'paid', 'written_off']
+/** Open, as the list API's status list. */
+const OPEN_STATUSES: InvoiceStatus[] = ['issued', 'partially_paid', 'overdue']
 
 export default function InvoicesPage() {
   const isPhone = useIsPhone()
@@ -72,7 +80,7 @@ function DesktopInvoices() {
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { formatWhole, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const calendar = calendarKind(settings.calendarSystem)
 
   const set = (patch: Partial<InvoicesSearch>) =>
@@ -88,19 +96,38 @@ function DesktopInvoices() {
   // The band: the year's totals from the dashboard summary, through the owed model.
   const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
   const owed = yearSummary.data ? owedSummary(yearSummary.data) : null
-  // The list: the server's pages, filtered by what the list API filters. It takes one status.
+  // The list: the server's pages, filtered by what the list API filters. Open is its status list.
   const query = search.q?.trim() ?? ''
   const searching = query.length >= 2
-  const status: InvoiceStatus | undefined =
+  const status: InvoiceStatus | InvoiceStatus[] | undefined =
     search.status ??
-    (search.flag === 'drafts' || search.chip === 'draft' ? 'draft' : search.chip === 'paid' ? 'paid' : search.chip === 'written_off' ? 'written_off' : search.late ? 'overdue' : undefined)
+    (search.flag === 'drafts' || search.chip === 'draft'
+      ? 'draft'
+      : search.chip === 'paid'
+        ? 'paid'
+        : search.chip === 'written_off'
+          ? 'written_off'
+          : search.late
+            ? 'overdue'
+            : search.chip === 'open'
+              ? OPEN_STATUSES
+              : undefined)
   const filters: InvoiceFilterDto = search.agreementChainId
     ? { agreementChainId: search.agreementChainId }
     : { academicYear: year?.name, ...(status && { status }), ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }) }
-  const invoicesQuery = useInvoicesInfinite(schoolId, filters, { limit: PAGE, enabled: !!search.agreementChainId || !!year?.name })
+  const listEnabled = !!search.agreementChainId || !!year?.name
+  const invoicesQuery = useInvoicesInfinite(schoolId, filters, { limit: PAGE, enabled: listEnabled })
+  // The server's totals for the list's filters without the status, so every chip has its count; the months by due or issue month.
+  const by: MonthView = search.by ?? 'due'
+  const totalsParams: InvoiceTotalsParams = search.agreementChainId
+    ? { agreementChainId: search.agreementChainId, monthBy: by }
+    : { academicYear: year?.name, ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }), monthBy: by }
+  const totalsQuery = useInvoiceTotals(schoolId, totalsParams, { enabled: listEnabled })
+  const totals = wholeTotals(totalsQuery.data)
   // Never paint amounts in the fallback currency while settings resolve: a placeholder is never short.
   const ready = settingsReady
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
+  const short = (amount: number) => (ready ? formatCompact(amount) : '—')
   // A search finds nothing this year: look in every year.
   const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
   const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
@@ -119,8 +146,23 @@ function DesktopInvoices() {
     [allInvoices, effective, calendar, schoolToday, signals],
   )
   const more = invoicesQuery.hasMore
-  // Narrowed past what the server filters (Open, a term, a To do flag): only the loaded rows are looked at.
-  const narrowedHere = search.chip === 'open' || !!search.term || search.flag === 'same_fee' || search.flag === 'test'
+  // Narrowed past what the server filters (a term, a To do flag): only the loaded rows are looked at.
+  const narrowedHere = !!search.term || search.flag === 'same_fee' || search.flag === 'test'
+  // The months on the strip: the year's twelve in the totals' calendar; the school's month today.
+  const months = useMemo(() => bandMonths(totals, (kind) => (year?.startDate ? yearMonths(year.startDate, kind) : [])), [totals, year?.startDate])
+  const currentMonthKey = monthKey(monthOf(schoolToday, months?.calendar ?? calendar))
+  // The chip counts from the totals (cancelled is never listed); none without whole totals.
+  const statusCount = (s: InvoiceStatus) => totals?.byStatus.find((r) => r.status === s)?.count ?? 0
+  const chipCount: Record<StatusChip | 'all', number> | null = totals
+    ? {
+        all: totals.count - statusCount('cancelled'),
+        draft: statusCount('draft'),
+        open: totals.open.count,
+        paid: statusCount('paid'),
+        written_off: statusCount('written_off'),
+      }
+    : null
+  const lateCount = totals ? totals.late.count : null
   const elsewhere: Invoice[] = useMemo(
     () => (lookElsewhere ? (serverQuery.items as Invoice[]).filter((i) => isListed(i) && i.academicYear !== year?.name) : []),
     [lookElsewhere, serverQuery.items, year?.name],
@@ -274,11 +316,17 @@ function DesktopInvoices() {
           <InvoicesBand
             owed={owed}
             drafts={yearSummary.data?.draftTotals?.count ?? null}
+            months={months}
             years={yearOptions(years)}
             yearId={year?.yearId ?? ''}
             yearName={yearLabel}
             onYear={(yearId) => set({ year: yearId, month: undefined, sel: undefined })}
-            search={effective}
+            by={by}
+            onBy={(next) => set({ by: next === 'due' ? undefined : next, month: undefined })}
+            currentMonthKey={currentMonthKey}
+            onMonth={(key) => set({ month: key ?? undefined })}
+            short={short}
+            search={search}
             onLate={() => set({ late: true, month: undefined, chip: undefined, status: undefined, flag: undefined, sel: undefined })}
             onFlag={(flag) => set({ flag, month: undefined, late: undefined, chip: undefined, status: undefined, sel: undefined })}
             money={money}
@@ -335,7 +383,7 @@ function DesktopInvoices() {
                     </>
                   }
                 />
-                {/* The status chips (no counts: the list API gives no totals) and the Late toggle; the showing line at the end. */}
+                {/* The status chips and the Late toggle, counted by the server's totals; the showing line at the end. */}
                 <div className="flex flex-wrap items-center gap-2">
                   <div role="group" aria-label={k('chips.label')} className="flex flex-wrap items-center gap-2">
                     {STATUS_CHIPS.map((id) => {
@@ -349,6 +397,7 @@ function DesktopInvoices() {
                           onClick={() => set({ chip: id === 'all' ? undefined : id, status: undefined, sel: undefined })}
                         >
                           {k(`chips.${id}`)}
+                          {chipCount && <b className="font-semibold tabular-nums opacity-80">{chipCount[id]}</b>}
                         </button>
                       )
                     })}
@@ -367,6 +416,7 @@ function DesktopInvoices() {
                   >
                     <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-warning-mark))]" />
                     {k('chips.late')}
+                    {lateCount !== null && <b className="font-semibold tabular-nums">{lateCount}</b>}
                   </button>
                   <span className="flex-1" />
                   <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>

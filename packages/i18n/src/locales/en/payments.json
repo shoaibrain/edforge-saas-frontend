@@ -1704,7 +1704,10 @@
     "period": {
       "month": "{{month}} {{year}}",
       "allYear": "All of {{year}}",
-      "today": "Today, {{date}}"
+      "today": "Today, {{date}}",
+      "inProgress": "in progress",
+      "closed": "closed",
+      "notStarted": "not started"
     },
     "actions": {
       "export": "Export",
@@ -1715,7 +1718,13 @@
       "billedTwice": "Fees billed twice"
     },
     "due": {
-      "report": "Month report"
+      "report": "Month report",
+      "label": "Due in {{month}}",
+      "labelIssued": "Billed in {{month}}",
+      "caption": "{{collected}} collected · {{percent}}% · {{owed}} still owed",
+      "bar": "{{percent}}% collected",
+      "invoices_one": "on {{count}} invoice",
+      "invoices_other": "on {{count}} invoices"
     },
     "owed": {
       "label": "Still owed in {{year}}",
@@ -1848,6 +1857,24 @@
       "title_other": "{{count}} extra copies of fees already billed",
       "body": "Review repeats lays out each student and fee billed more than once, the copy kept, and the unpaid copies you can cancel.",
       "open": "Review repeats"
+    },
+    "strip": {
+      "label": "Due in month",
+      "now": "Now",
+      "allYear": "All year",
+      "aria": "Due in {{month}}: {{billed}}, {{percent}}% collected",
+      "allAria": "All year: {{billed}} billed, {{percent}}% collected",
+      "fallsDue": "Due in the month",
+      "issuedKey": "Billed in the month",
+      "collected": "Collected on it",
+      "percent": "% collected",
+      "labelIssued": "Billed in month",
+      "ariaIssued": "Billed in {{month}}: {{billed}}, {{percent}}% collected"
+    },
+    "view": {
+      "label": "Place each invoice by",
+      "due": "Due",
+      "issued": "Issued"
     }
   },
   "paymentsMonth": {

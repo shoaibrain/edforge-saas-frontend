@@ -22,6 +22,7 @@
 
 import type { Page, Route } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { bsOf, bsRange } from '@edforge/date-utils'
 
 export const SCHOOL_ID = E2E_TENANT.schoolId
 const AY_NAME = E2E_TENANT.academicYearName
@@ -905,6 +906,47 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     const path = url.pathname
     record(route)
 
+    // GET /invoices/totals (#872): the fixture's invoices summed, by status, open, late and BS month.
+    if (path.endsWith('/invoices/totals')) {
+      const status = url.searchParams.get('status')
+      const monthBy = url.searchParams.get('monthBy') === 'issued' ? 'issued' : 'due'
+      const rows = status ? invoices.filter((i) => status.split(',').includes(String(i.status))) : invoices
+      const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+      const isOpen = (i: Dict) => i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
+      const sum = (list: Dict[]) => ({
+        count: list.length,
+        billed: list.reduce((n, i) => n + num(i.grandTotal ?? i.totalAmount), 0),
+        collected: list.reduce((n, i) => n + num(i.amountPaid), 0),
+        owed: list.filter(isOpen).reduce((n, i) => n + num(i.amountDue), 0),
+      })
+      const asOf = new Date().toISOString().slice(0, 10)
+      const months = new Map<string, Dict[]>()
+      for (const i of rows) {
+        const bs = bsOf(String((monthBy === 'due' ? i.dueDate : i.issuedDate) ?? ''))
+        if (!bs) continue
+        const key = `${bs.year}-${String(bs.month).padStart(2, '0')}`
+        months.set(key, [...(months.get(key) ?? []), i])
+      }
+      const byMonth = [...months.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([month, list]) => {
+        const range = bsRange(Number(month.slice(0, 4)), Number(month.slice(5, 7)))
+        return { month, startDate: range?.start ?? '', endDate: range?.end ?? '', ...sum(list) }
+      })
+      const statuses = ['draft', 'issued', 'partially_paid', 'overdue', 'paid', 'cancelled', 'written_off']
+      return route.fulfill(json({
+        schoolId: 'school-e2e',
+        asOf,
+        calendarSystem: 'bikram_sambat',
+        monthBy,
+        ...sum(rows),
+        byStatus: statuses.map((st) => ({ status: st, ...sum(rows.filter((i) => i.status === st)) })),
+        open: sum(rows.filter(isOpen)),
+        late: sum(rows.filter((i) => isOpen(i) && String(i.dueDate ?? '') < asOf)),
+        byMonth,
+        byPeriod: [],
+        truncated: false,
+      }))
+    }
+
     const sub = path.match(/\/invoices\/([^/]+)(?:\/(provenance|payments|issue|pdf))?$/)
 
     // POST /invoices — single generate (FB-3.10 AGREEMENT_ACTIVE guard)
@@ -931,7 +973,7 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       // Take a payment reads each child's own invoices.
       const studentId = url.searchParams.get('studentId')
       if (studentId) items = items.filter((i) => i.studentId === studentId)
-      if (status) items = items.filter((i) => i.status === status)
+      if (status) items = items.filter((i) => status.split(',').includes(String(i.status)))
       if (billingSource === 'agreement') items = items.filter((i) => i.feeOverrideMode === 'agreement')
       if (billingSource === 'standard') items = items.filter((i) => i.feeOverrideMode !== 'agreement')
       return route.fulfill(json({ items, hasMore: false }))

@@ -8,6 +8,7 @@
 // Services
 export {
   getInvoices,
+  getInvoiceTotals,
   getInvoice,
   getInvoiceProvenance,
   generateInvoice,
@@ -33,6 +34,9 @@ export {
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
+  InvoiceTotals,
+  InvoiceTotalsFigure,
+  InvoiceTotalsParams,
   BulkGenerateInvoiceResponse,
   BulkSkippedStudent,
   BulkGenerateInvoiceDto,
@@ -238,6 +242,7 @@ export {
   useInvoicePayments,
   usePaymentsOfStudents,
   usePayerPayments,
+  useInvoiceTotals,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,

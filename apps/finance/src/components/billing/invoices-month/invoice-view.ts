@@ -4,6 +4,7 @@
  * computed from the year's invoices through `lib/finance`, so the band, the
  * chips and the list can never disagree.
  */
+import type { InvoiceTotals, InvoiceTotalsFigure } from '@edforge/finance-services'
 import type { FeeStructure, Invoice } from '@edforge/types'
 import { isoDateInTimeZone } from '@edforge/date-utils'
 import {
@@ -202,4 +203,43 @@ export function groupByStudent(rows: readonly Invoice[]): StudentGroup[] {
     map.set(inv.studentId, g)
   }
   return [...map.values()].sort((a, b) => b.owed - a.owed || a.studentName.localeCompare(b.studentName))
+}
+
+/** The year's months with the server's figures; null when there are no whole totals. */
+export interface BandMonths {
+  months: ReadonlyArray<{ key: string; month: CalendarMonth; figures: InvoiceTotalsFigure }>
+  year: InvoiceTotalsFigure
+  calendar: CalendarKind
+}
+
+/**
+ * The totals when they are whole: none while they load, when the read
+ * failed or answered without its figures, or when `truncated` says every
+ * figure is partial.
+ */
+export function wholeTotals(totals: InvoiceTotals | null | undefined): InvoiceTotals | null {
+  if (!totals || totals.truncated !== false) return null
+  if (typeof totals.count !== 'number' || !totals.open || !totals.late || !Array.isArray(totals.byStatus) || !Array.isArray(totals.byMonth)) return null
+  return totals
+}
+
+/**
+ * The year's twelve months in the totals' calendar, each with its `byMonth`
+ * row (a month the totals leave out has no invoices). Null without totals or
+ * when they are partial (`truncated`): no figure rather than a short one.
+ */
+export function bandMonths(totals: InvoiceTotals | null | undefined, months: (calendar: CalendarKind) => readonly CalendarMonth[]): BandMonths | null {
+  if (!wholeTotals(totals) || !totals) return null
+  const calendar: CalendarKind = totals.calendarSystem === 'bikram_sambat' ? 'bs' : 'ad'
+  const rows = new Map(totals.byMonth.map((m) => [m.month, m]))
+  const none: InvoiceTotalsFigure = { count: 0, billed: 0, collected: 0, owed: 0 }
+  return {
+    calendar,
+    year: { count: totals.count, billed: totals.billed, collected: totals.collected, owed: totals.owed },
+    months: months(calendar).map((month) => {
+      const key = monthKey(month)
+      const row = rows.get(key)
+      return { key, month, figures: row ? { count: row.count, billed: row.billed, collected: row.collected, owed: row.owed } : none }
+    }),
+  }
 }

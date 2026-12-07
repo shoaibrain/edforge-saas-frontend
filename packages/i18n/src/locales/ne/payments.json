@@ -1704,7 +1704,10 @@
     "period": {
       "month": "{{month}} {{year}}",
       "allYear": "पूरा {{year}}",
-      "today": "आज, {{date}}"
+      "today": "आज, {{date}}",
+      "inProgress": "चलिरहेको",
+      "closed": "बन्द",
+      "notStarted": "सुरु भएको छैन"
     },
     "actions": {
       "export": "निर्यात",
@@ -1715,7 +1718,13 @@
       "billedTwice": "दुई पटक बिल भएका शुल्क"
     },
     "due": {
-      "report": "मासिक प्रतिवेदन"
+      "report": "मासिक प्रतिवेदन",
+      "label": "{{month}} मा बुझाउनुपर्ने",
+      "labelIssued": "{{month}} मा बिल गरिएको",
+      "caption": "{{collected}} उठेको · {{percent}}% · {{owed}} बाँकी",
+      "bar": "{{percent}}% उठेको",
+      "invoices_one": "{{count}} बिलमा",
+      "invoices_other": "{{count}} बिलमा"
     },
     "owed": {
       "label": "{{year}} मा अझै बाँकी",
@@ -1848,6 +1857,24 @@
       "title_other": "पहिल्यै बिल भएका शुल्कका {{count}} थप प्रति",
       "body": "दोहोरो बिल जाँचमा एकभन्दा बढीपटक बिल भएका हरेक विद्यार्थी र शुल्क, राखिने प्रति, र रद्द गर्न मिल्ने नतिरिएका प्रति देखिन्छन्।",
       "open": "दोहोरो बिल जाँच्नुहोस्"
+    },
+    "strip": {
+      "label": "बुझाउनुपर्ने महिना",
+      "now": "अहिले",
+      "allYear": "पूरा वर्ष",
+      "aria": "{{month}} मा बुझाउनुपर्ने: {{billed}}, {{percent}}% उठेको",
+      "allAria": "पूरा वर्ष: {{billed}} बिल गरिएको, {{percent}}% उठेको",
+      "fallsDue": "महिनामा बुझाउनुपर्ने",
+      "issuedKey": "महिनामा बिल गरिएको",
+      "collected": "उठेको",
+      "percent": "% उठेको",
+      "labelIssued": "बिल गरिएको महिना",
+      "ariaIssued": "{{month}} मा बिल गरिएको: {{billed}}, {{percent}}% उठेको"
+    },
+    "view": {
+      "label": "प्रत्येक बिल यसअनुसार राख्नुहोस्",
+      "due": "बुझाउने मिति",
+      "issued": "जारी मिति"
     }
   },
   "paymentsMonth": {
