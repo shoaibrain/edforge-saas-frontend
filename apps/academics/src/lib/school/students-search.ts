@@ -23,6 +23,10 @@ export interface StudentsModuleSearch {
   year?: string
   /** The phone list's filters, one parameter (`encodeFilters`). */
   filters?: string
+  /** The desktop list's page, from 2 (page 1 is left out). */
+  page?: number
+  /** Rows a page, 50 or 100 (25 is the default and is left out). */
+  size?: 50 | 100
 }
 
 const SEARCH_MAX = 100
@@ -42,5 +46,7 @@ export function parseStudentsSearch(search: Record<string, unknown>): StudentsMo
     stage: opt(z.enum(['pending', 'enrolled', 'left', 'finished', 'noshow']), search.stage),
     year: opt(z.string().min(1).max(64), search.year),
     filters: opt(z.string().min(1).max(500), search.filters),
+    page: opt(z.coerce.number().int().min(2).max(10_000), search.page),
+    size: opt(z.coerce.number().pipe(z.union([z.literal(50), z.literal(100)])), search.size) as 50 | 100 | undefined,
   }
 }

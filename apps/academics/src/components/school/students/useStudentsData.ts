@@ -215,7 +215,7 @@ export function useStudentsData(schoolId: string): StudentsData {
     return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
   }, [summary])
 
-  // This year's classrooms by title, for "Put in a classroom" (one read; the rows carry who is in which).
+  // This year's classrooms by title, for "Add to a classroom" (one read; the rows carry who is in which).
   const { sections: yearSections } = useAllSchoolSections(schoolId, yearId ?? undefined)
   const sectionRefs = useMemo<ClassroomRef[]>(
     () =>

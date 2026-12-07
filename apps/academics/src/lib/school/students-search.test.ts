@@ -24,4 +24,9 @@ describe('parseStudentsSearch', () => {
     expect(parseStudentsSearch({ q: 9841 }).q).toBe('9841')
     expect(parseStudentsSearch({ q: 'a'.repeat(101) }).q).toBeUndefined()
   })
+  it('keeps the page from 2 and a 50 or 100 page size; the defaults stay out of the URL (S8-02)', () => {
+    expect(parseStudentsSearch({ page: '3', size: '50' })).toMatchObject({ page: 3, size: 50 })
+    expect(parseStudentsSearch({ page: 1, size: 25 })).toMatchObject({ page: undefined, size: undefined })
+    expect(parseStudentsSearch({ page: 'x', size: 30 })).toMatchObject({ page: undefined, size: undefined })
+  })
 })

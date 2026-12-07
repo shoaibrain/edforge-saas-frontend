@@ -5796,7 +5796,7 @@
       "reports": "Reports",
       "addStudent": "Add student",
       "heroLabel": "Where your students stand",
-      "year": "Academic year {{year}}",
+      "year": "Year {{year}}",
       "gradeCount": "{{count}} grade",
       "gradeCount_other": "{{count}} grades",
       "hero": {
@@ -5807,16 +5807,16 @@
         "noYear": "Set the current academic year to count enrollments.",
         "notAllowed": "Enrollment counts aren't shown for your role.",
         "bands": "Pre-primary and Grades 1–5 {{primary}} · 6–8 {{lower}} · 9–12 {{upper}}",
-        "today": "Here today",
-        "todayUnit": "present · {{absent}} absent · {{late}} late",
+        "today": "Today",
         "noMarks": "no attendance marked yet today",
         "notMarked": "{{n}} of {{total}} not marked yet",
         "todayBar": "{{marked}} of {{total}} students marked today",
-        "openAttendance": "Open attendance",
+        "openAttendance": "Attendance",
         "toCheck": "To check",
         "checkFlags": "Show students to check",
-        "pickFlag": "Pick one to show those students",
-        "nothingToCheck": "Nothing to check"
+        "nothingToCheck": "Nothing to check",
+        "ofMarked": "of {{total}} marked",
+        "presentAbsent": "{{present}} present · {{absent}} absent"
       },
       "searchPlaceholder": "Name, student ID or guardian name",
       "searchLabel": "Search students",
@@ -5837,7 +5837,6 @@
       "showingScopeAll": "{{total}} {{scope}}",
       "showingScope": "Showing {{shown}} of {{total}} {{scope}}",
       "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
-      "recordsNote": "Filters count student records, not this year's enrollments",
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",
@@ -5865,8 +5864,7 @@
       "selectedCount": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
       "messageGuardians": "Message guardians",
-      "putInClassroom": "Put in a classroom",
-      "exportThese": "Export these",
+      "putInClassroom": "Add to a classroom",
       "clear": "Clear",
       "selectAllShown": "Select all shown",
       "select": "Select {{name}}",
@@ -6795,7 +6793,6 @@
         "unmarked": "{{name}} counts again."
       },
       "emptyTitleOwn": "You have no students in your classrooms yet",
-      "emptyBodyOwn": "Students show here once they join a classroom you teach.",
       "move": {
         "action": {
           "transfer": "Move to another school",
@@ -6874,7 +6871,29 @@
         "next": "Next page",
         "page": "Page {{page}}",
         "nav": "Student list pages"
-      }
+      },
+      "fix": {
+        "low_attendance": "Below {{pct}}%",
+        "no_classroom": "Not in a classroom",
+        "no_phone": "No guardian phone",
+        "duplicate": "Possible duplicates",
+        "test": "Look like test records"
+      },
+      "cause": {
+        "low_attendance": "those below {{pct}}% this term",
+        "no_classroom": "those not in a classroom",
+        "no_phone": "those with no guardian phone",
+        "duplicate": "possible duplicates",
+        "test": "possible test records"
+      },
+      "clearSearch": "Clear search",
+      "allGrades": "All",
+      "showingRange": "Showing {{from}}–{{to}} of {{total}} {{scope}}",
+      "keyAttendance": "Attendance",
+      "listNoun": "students",
+      "continuesOn": "continues on page {{page}}",
+      "selectionLabel": "Selected students",
+      "activeToday": "{{count}} active · {{date}}"
     },
     "promotionRules": {
       "title": "Promotion rules",

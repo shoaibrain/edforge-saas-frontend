@@ -25,6 +25,8 @@ import {
   studentsToCsv,
   type GuardianLike,
   type StudentLike,
+  showGroupRows,
+  statusCounts,
 } from './students'
 
 function g(first: string, last: string, rel = 'father', extra: Partial<GuardianLike> = {}): GuardianLike {
@@ -226,20 +228,28 @@ describe('pageOfGroups (NET-4)', () => {
     { key: '7', kind: 'grade' as const, label: null, students: Array.from({ length: 50 }, (_, i) => kid(`b${i}`, '7')) },
   ]
 
-  it('cuts the grouped list into pages of 50, the groups keeping their whole counts', () => {
+  it('cuts the grouped list into pages of 25 by default, a group that runs on naming the next page', () => {
     const first = pageOfGroups(groups, 1)
+    expect(first).toMatchObject({ page: 1, pages: 5, from: 1, to: 25, total: 120 })
+    expect(first.groups.map((g) => [g.key, g.students.length, g.count, g.continuesOn])).toEqual([['6', 25, 70, 2]])
+    expect(pageOfGroups(groups, 3, 25).groups.map((g) => [g.key, g.continuesOn])).toEqual([['6', null], ['7', 4]])
+  })
+
+  it('cuts the grouped list into pages of 50, the groups keeping their whole counts', () => {
+    const first = pageOfGroups(groups, 1, 50)
     expect(first).toMatchObject({ page: 1, pages: 3, from: 1, to: 50, total: 120 })
     expect(first.groups.map((g) => [g.key, g.students.length, g.count])).toEqual([['6', 50, 70]])
-    const second = pageOfGroups(groups, 2)
+    const second = pageOfGroups(groups, 2, 50)
     expect(second.groups.map((g) => [g.key, g.students.length, g.count])).toEqual([['6', 20, 70], ['7', 30, 50]])
     expect(second.groups[1].students[0].studentId).toBe('b0')
   })
 
   it('clamps the page to the pages there are, and finds the page of a student', () => {
-    expect(pageOfGroups(groups, 9)).toMatchObject({ page: 3, from: 101, to: 120 })
+    expect(pageOfGroups(groups, 9, 50)).toMatchObject({ page: 3, from: 101, to: 120 })
     expect(pageOfGroups([], 1)).toMatchObject({ page: 1, pages: 1, from: 0, to: 0, total: 0, groups: [] })
-    expect(pageOfStudent(groups, 'a49')).toBe(1)
-    expect(pageOfStudent(groups, 'b0')).toBe(2)
+    expect(pageOfStudent(groups, 'a49', 50)).toBe(1)
+    expect(pageOfStudent(groups, 'b0', 50)).toBe(2)
+    expect(pageOfStudent(groups, 'a25')).toBe(2)
     expect(pageOfStudent(groups, 'nobody')).toBeNull()
   })
 })
@@ -257,5 +267,18 @@ describe('studentsListModel — one "N active" (S3-04, L-15)', () => {
     expect(DEFAULT_STUDENT_STATUS).toBe('active')
     expect(STATUS_FILTERS[0]).toBe('active')
     expect(STATUS_FILTERS).toEqual(expect.arrayContaining(['pending', 'suspended', 'left', 'active_pending', 'all']))
+  })
+})
+
+describe('statusCounts and showGroupRows (S8-02)', () => {
+  it('counts what each Status choice would show', () => {
+    const c = statusCounts([{ status: 'active' }, { status: 'active' }, { status: 'pending' }, { status: 'withdrawn' }, { status: 'graduated' }])
+    expect(c).toMatchObject({ active: 2, pending: 1, left: 2, suspended: 0, active_pending: 3, all: 5 })
+  })
+
+  it('drops grade group rows under a page of 25, keeps family groups', () => {
+    expect(showGroupRows('grade', 24)).toBe(false)
+    expect(showGroupRows('grade', 25)).toBe(true)
+    expect(showGroupRows('family', 3)).toBe(true)
   })
 })

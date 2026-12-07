@@ -112,7 +112,9 @@ describe('Students on a phone', () => {
       const records = screen.getByRole('region', { name: 'अभिलेख' })
       expect(within(records).getByText('४')).toBeInTheDocument()
       expect(within(records).getByText('३ पर्खिँदै')).toBeInTheDocument()
-      expect(screen.getByText(/२७६/)).toBeInTheDocument()
+      expect(screen.getByText('२७६ सक्रिय विद्यार्थी')).toBeInTheDocument()
+      // The kit's phone pager says how many of the 276 show, in the same digits (S8-02).
+      expect(screen.getAllByText(/२७६/)).toHaveLength(2)
       expect(screen.getByRole('region', { name: 'कक्षा ५' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'थप २५ देखाउनुहोस्' })).toBeInTheDocument()
       expect(document.body.textContent).not.toMatch(/[0-9]/)

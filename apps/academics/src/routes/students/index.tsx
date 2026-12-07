@@ -5,7 +5,7 @@
  * components/school/students.
  */
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
@@ -26,6 +26,8 @@ import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useStudentTotal } from '../../hooks/useStudents'
 import { useEnrolledThisYear } from '../../hooks/useAcademicsOverview'
+import { schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 
 function NoSchoolGuard() {
   const { t } = useAcademicsI18n()
@@ -69,6 +71,10 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
   const active = search.tab ?? 'students'
+  // The page head's "272 active · Sunday 21 Mangsir" (S8-02): the Students tab reports its active count once the roster is in.
+  const [activeCount, setActiveCount] = useState<number | null>(null)
+  const { format } = useSchoolDate()
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
 
   const tabs = [
@@ -84,6 +90,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
         <PageHero
           variant="page"
           title={t('school.students.title')}
+          description={active === 'students' && activeCount !== null ? t('school.students.activeToday', { count: activeCount, date: format(today, 'weekday') }) : undefined}
           menu={
             perms.create && (
               <PageActions
@@ -140,7 +147,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>
-                <StudentsTab />
+                <StudentsTab onActiveCount={setActiveCount} />
               </TabErrorBoundary>
             )}
           </motion.div>

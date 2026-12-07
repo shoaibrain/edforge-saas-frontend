@@ -329,8 +329,27 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
-/** NET-4 / A11Y-1 (#752): the desktop list shows this many rows a page, so the page stays small. */
-export const STUDENTS_PAGE_SIZE = 50
+/** The desktop list's rows a page by default (25 / 50 / 100, the list board); NET-4 / A11Y-1 keep the page small. */
+export const STUDENTS_PAGE_SIZE = 25
+
+/** The rows a page the Rows per page menu offers. */
+export const STUDENTS_PAGE_SIZES = [25, 50, 100] as const
+
+/**
+ * Group rows only from a full page up: a list shorter than a page reads as
+ * one list, without a heading per grade (P-2 "group rows dropped under 25").
+ * Families stay grouped, since the family is the point of that view.
+ */
+export function showGroupRows(kind: StudentGroup<StudentLike>['kind'], shown: number): boolean {
+  return kind === 'family' || shown >= STUDENTS_PAGE_SIZE
+}
+
+/** How many students each Status choice would show, every other filter left as it is. */
+export function statusCounts(students: readonly { status?: string | null }[]): Record<StatusFilter, number> {
+  const out = Object.fromEntries(STATUS_FILTERS.map((f) => [f, 0])) as Record<StatusFilter, number>
+  for (const s of students) for (const f of STATUS_FILTERS) if (matchesStatus(s.status ?? '', f)) out[f]++
+  return out
+}
 
 export interface GroupPage<S extends StudentLike> {
   /** The page, from 1, clamped to the pages there are. */
@@ -340,8 +359,8 @@ export interface GroupPage<S extends StudentLike> {
   from: number
   to: number
   total: number
-  /** Each group with rows on the page, with its whole count for the heading. */
-  groups: (StudentGroup<S> & { count: number })[]
+  /** Each group with rows on the page, with its whole count for the heading, and the page it goes on to (null when it ends here). */
+  groups: (StudentGroup<S> & { count: number; continuesOn: number | null })[]
 }
 
 /** One page of the grouped list: the groups keep their order and their full counts. */
@@ -358,7 +377,7 @@ export function pageOfGroups<S extends StudentLike>(groups: readonly StudentGrou
     at += g.students.length
     const lo = Math.max(start, first)
     const hi = Math.min(end, at)
-    if (lo < hi) out.push({ ...g, students: g.students.slice(lo - first, hi - first), count: g.students.length })
+    if (lo < hi) out.push({ ...g, students: g.students.slice(lo - first, hi - first), count: g.students.length, continuesOn: at > end ? current + 1 : null })
   }
   return { page: current, pages, from: total ? start + 1 : 0, to: Math.min(end, total), total, groups: out }
 }

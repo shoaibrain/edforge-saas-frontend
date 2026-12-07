@@ -5796,7 +5796,7 @@
       "reports": "रिपोर्ट",
       "addStudent": "विद्यार्थी थप्नुहोस्",
       "heroLabel": "विद्यार्थीहरूको अवस्था",
-      "year": "शैक्षिक वर्ष {{year}}",
+      "year": "वर्ष {{year}}",
       "gradeCount": "{{count}} कक्षा",
       "gradeCount_other": "{{count}} कक्षा",
       "hero": {
@@ -5807,16 +5807,16 @@
         "noYear": "भर्ना गन्न चालु शैक्षिक वर्ष तोक्नुहोस्।",
         "notAllowed": "तपाईंको भूमिकामा भर्ना सङ्ख्या देखाइँदैन।",
         "bands": "पूर्व-प्राथमिक र कक्षा १–५ {{primary}} · ६–८ {{lower}} · ९–१२ {{upper}}",
-        "today": "आज उपस्थित",
-        "todayUnit": "उपस्थित · {{absent}} अनुपस्थित · {{late}} ढिलो",
+        "today": "आज",
         "noMarks": "आज अहिलेसम्म हाजिरी गरिएको छैन",
         "notMarked": "{{total}} मध्ये {{n}} को हाजिरी बाँकी",
         "todayBar": "आज {{total}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो",
-        "openAttendance": "हाजिरी खोल्नुहोस्",
+        "openAttendance": "हाजिरी",
         "toCheck": "जाँच्नुपर्ने",
         "checkFlags": "जाँच्नुपर्ने विद्यार्थी देखाउनुहोस्",
-        "pickFlag": "ती विद्यार्थी देखाउन एउटा छान्नुहोस्",
-        "nothingToCheck": "जाँच्नुपर्ने केही छैन"
+        "nothingToCheck": "जाँच्नुपर्ने केही छैन",
+        "ofMarked": "{{total}} मध्ये हाजिरी गरिएको",
+        "presentAbsent": "{{present}} उपस्थित · {{absent}} अनुपस्थित"
       },
       "searchPlaceholder": "नाम, विद्यार्थी आईडी वा अभिभावकको नाम",
       "searchLabel": "विद्यार्थी खोज्नुहोस्",
@@ -5837,7 +5837,6 @@
       "showingScopeAll": "{{total}} {{scope}}",
       "showingScope": "{{total}} {{scope}} मध्ये {{shown}} देखाइँदै",
       "loadingSome": "दर्तामा रहेका {{total}} अभिलेखमध्ये {{loaded}} लोड हुँदैछन्…",
-      "recordsNote": "फिल्टरले विद्यार्थीका अभिलेख गन्छ, यो वर्षको भर्ना होइन",
       "showAll": "सबै देखाउनुहोस्",
       "emptyTitle": "अहिलेसम्म विद्यार्थी छैनन्",
       "emptyBody": "एक-एक गरी विद्यार्थी थप्नुहोस्, वा सूची आयात गर्नुहोस्।",
@@ -5865,8 +5864,7 @@
       "selectedCount": "{{count}} छानिएको",
       "selectedCount_other": "{{count}} छानिएका",
       "messageGuardians": "अभिभावकलाई सन्देश",
-      "putInClassroom": "कक्षाकोठामा राख्नुहोस्",
-      "exportThese": "यिनलाई निर्यात",
+      "putInClassroom": "कक्षाकोठामा थप्नुहोस्",
       "clear": "हटाउनुहोस्",
       "selectAllShown": "देखाइएका सबै छान्नुहोस्",
       "select": "{{name}} छान्नुहोस्",
@@ -6795,7 +6793,6 @@
         "unmarked": "{{name}} फेरि गनिन्छ।"
       },
       "emptyTitleOwn": "तपाईंका कक्षाकोठामा अहिलेसम्म विद्यार्थी छैनन्",
-      "emptyBodyOwn": "तपाईंले पढाउने कक्षाकोठामा विद्यार्थी थपिएपछि यहाँ देखिन्छन्।",
       "move": {
         "action": {
           "transfer": "अर्को विद्यालयमा सार्नुहोस्",
@@ -6874,7 +6871,29 @@
         "next": "अर्को पाना",
         "page": "पाना {{page}}",
         "nav": "विद्यार्थी सूचीका पानाहरू"
-      }
+      },
+      "fix": {
+        "low_attendance": "{{pct}}% भन्दा कम",
+        "no_classroom": "कक्षाकोठामा छैनन्",
+        "no_phone": "अभिभावकको फोन छैन",
+        "duplicate": "दोहोरिएका हुन सक्छन्",
+        "test": "परीक्षण रेकर्ड जस्ता"
+      },
+      "cause": {
+        "low_attendance": "यो सत्रमा {{pct}}% भन्दा कम भएका",
+        "no_classroom": "कक्षाकोठामा नभएका",
+        "no_phone": "अभिभावकको फोन नभएका",
+        "duplicate": "दोहोरिएका हुन सक्ने",
+        "test": "परीक्षण रेकर्ड जस्ता"
+      },
+      "clearSearch": "खोज हटाउनुहोस्",
+      "allGrades": "सबै",
+      "showingRange": "{{total}} {{scope}} मध्ये {{from}}–{{to}} देखाइँदै",
+      "keyAttendance": "हाजिरी",
+      "listNoun": "विद्यार्थी",
+      "continuesOn": "पृष्ठ {{page}} मा जारी",
+      "selectionLabel": "छानिएका विद्यार्थी",
+      "activeToday": "{{count}} सक्रिय · {{date}}"
     },
     "promotionRules": {
       "title": "कक्षा चढाउने नियम",

@@ -111,7 +111,7 @@ describe('EnrollmentsTab', () => {
     const aahil = screen.getAllByRole('row').find((r) => r.textContent?.includes('Aahil')) as HTMLElement
     expect(aahil).toHaveTextContent('Returning')
     expect(aahil).toHaveTextContent('No classroom')
-    expect(within(aahil).getByRole('link', { name: 'Put in a classroom' })).toHaveAttribute('href', '/classrooms?grade=2')
+    expect(within(aahil).getByRole('link', { name: 'Add to a classroom' })).toHaveAttribute('href', '/classrooms?grade=2')
   })
 
   it('left rows show the exit reason; a stage click sets the URL', async () => {

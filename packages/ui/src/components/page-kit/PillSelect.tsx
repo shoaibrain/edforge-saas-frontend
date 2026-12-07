@@ -13,6 +13,8 @@ import type { PulseTone } from './Pulse'
 export interface PillSelectOption {
   value: string
   label: string
+  /** How many rows the option would show, right-aligned in the menu (P-2 "Filters"); never on the pill. */
+  count?: number | string
 }
 
 export interface PillSelectProps {
@@ -72,7 +74,8 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
                 {({ selected: isSelected }) => (
                   <>
                     <Check className={cn('h-4 w-4', isSelected ? 'text-[rgb(var(--action-primary-bg))]' : 'invisible')} aria-hidden="true" />
-                    {o.label}
+                    <span className="flex-1">{o.label}</span>
+                    {o.count !== undefined && <span className="pl-6 text-xs tabular-nums text-[rgb(var(--text-tertiary))]">{o.count}</span>}
                   </>
                 )}
               </ListboxOption>

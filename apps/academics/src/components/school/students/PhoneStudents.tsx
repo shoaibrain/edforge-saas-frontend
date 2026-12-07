@@ -16,10 +16,11 @@
  * classes instead (board A6, `TeacherStudents`); one who teaches no class
  * sees this list.
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import {
   Button,
+  CursorPager,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -34,6 +35,7 @@ import {
   sameFilters,
   useIsPhonePortrait,
   useListFilters,
+  cardSlots,
   type FilterValue,
 } from '@edforge/ui'
 import { House, Plus, UserPlus } from 'lucide-react'
@@ -47,7 +49,7 @@ import { examGradeChoices } from '../../../lib/exams/grades'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
 import { legacyStudentStatus, studentGroups, studentServerFilters } from '../../../lib/phone-list-filters'
-import { fullName } from '../../../lib/school/students'
+import { studentName, studentsListSpec } from './studentsListSpec'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { gradeName } from '../curriculum/labels'
 import { FAMILY_LIST } from './phone/PhoneFamilies'
@@ -132,7 +134,9 @@ function SchoolStudents() {
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
   }
   const familyCount = families.data ? `${formatNumber(families.data.items.length)}${families.data.hasMore ? '+' : ''}` : undefined
-  const gradeLabel = (code: string) => (code ? digits(gradeName(code, t)) : t('studentsModule.phone.noGrade'))
+  const gradeLabel = useCallback((code: string) => (code ? digits(gradeName(code, t)) : t('studentsModule.phone.noGrade')), [digits, t])
+  // The list board's one spec (S8-02): the card's title and meta are the table's Student cell.
+  const spec = useMemo(() => studentsListSpec({ t, gradeLabel, rowHref: (s) => `/students/${s.studentId}` }), [t, gradeLabel])
 
   const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
@@ -192,29 +196,24 @@ function SchoolStudents() {
         byGrade.map((g, i) => (
           <GroupedList key={`${g.grade}-${i}`} header={gradeLabel(g.grade)}>
             {g.rows.map((s) => {
-              const name = fullName(s)
-              return (
-                <MobileCardRow
-                  key={s.studentId}
-                  leading={<RowInitials name={name} />}
-                  title={name}
-                  meta={[gradeLabel(s.currentGradeLevel ?? ''), s.studentNumber ? t('studentsModule.phone.number', { number: s.studentNumber }) : ''].filter(Boolean).join(' · ')}
-                  {...open(s.studentId)}
-                />
-              )
+              const slots = cardSlots(spec.fields, s)
+              return <MobileCardRow key={s.studentId} leading={<RowInitials name={studentName(s)} />} title={slots.title} meta={slots.meta} {...open(s.studentId)} />
             })}
           </GroupedList>
         ))
       )}
-      {state === 'ready' && list.hasNextPage && (
-        <button
-          type="button"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-          className="min-h-12 rounded-xl border-0 bg-[rgb(var(--background-secondary))] px-4 text-base font-semibold text-[rgb(var(--tint))] disabled:opacity-60"
-        >
-          {list.isFetchingNextPage ? t('studentsModule.phone.loading') : t('studentsModule.phone.more', { count: PAGE, replace: { count: formatNumber(PAGE) } })}
-        </button>
+      {state === 'ready' && (
+        <CursorPager
+          variant="more"
+          size={PAGE}
+          hasPrev={false}
+          hasNext={!!list.hasNextPage}
+          onPrev={() => undefined}
+          onNext={() => void list.fetchNextPage()}
+          loading={list.isFetchingNextPage}
+          shown={students.length}
+          total={total ?? undefined}
+        />
       )}
 
       <FilterSheet
