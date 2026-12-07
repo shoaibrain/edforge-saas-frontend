@@ -122,7 +122,7 @@ export function OverviewBand(p: {
           )}
           <span className="flex flex-col">
             <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{L || !b ? '—' : p.money(b.billed)}</b>
-            {!L && b && <span className="text-sm text-[rgb(var(--text-secondary))]">{k('billed.unit', { count: b.invoices })}</span>}
+            {!L && b && b.invoices !== null && <span className="text-sm text-[rgb(var(--text-secondary))]">{k('billed.unit', { count: b.invoices })}</span>}
           </span>
         </span>
       </PulseSection>
