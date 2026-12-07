@@ -169,3 +169,10 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S9-05 | #923 | 414c94f5 | done: done state only when every roll is complete; 90 % line from the shared attendance target |
 | S9-06 | #924 | a5dcd3ad | done: staff navigation says Today; students and parents keep Home |
 | S9-07 | #925 | 2f203c3b | done: staff dashboards and their widget set deleted (130 keys; dead keys stay at 1819) |
+
+| S10 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S10-01 | #926 | 37162efa, b7d7a1c4 | done: one Academics overview at every width (tiles up to 12, grade square rows above); the Classrooms Attendance tab redirects to it; 3 blocking reads |
+| S10-02 | #927 | 871684f3 | done: Finance overview with the owed hero and money bar from `owedSummary()`; a malformed summary leaves owed out; reads 5 → 3. "Paid twice?" and "Never paid" left out (no count fields) |
+| S10-03 | #928 | accfb0b1 | done: People staff room; In today links `/people/attendance`; no "Coming soon" stand-ins left on desktop People |
+| S10-04 | #929 | f5a4b0a9 | done: Curriculum and Agreements with a visible head and a back link to their overview |
