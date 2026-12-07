@@ -828,6 +828,30 @@ export function accountSheetGroups(persona: PhonePersona | null): NavItemGroup[]
   })
 }
 
+// ============================================================================
+// ACCOUNT MENU - the avatar menu on tablet and desktop (P-4, S7-06): Settings'
+// own groups, You / This school / Organization (the activity log closes
+// Organization), then "Set up in their module": one row per module whose
+// Setup group the person may open. Like the sheet, it adds no link of its own.
+// ============================================================================
+
+export type AccountMenuGroupId = 'you' | 'this-school' | 'organization'
+
+const settingsGroup = (id: string) => settingsModule.groups.find((g) => g.id === id)?.items ?? []
+
+/** You / This school / Organization, before the ABAC filter. The dev-only Auth Debug page stays in Settings. */
+export const ACCOUNT_MENU_GROUPS: NavItemGroup[] = [
+  { id: 'you', items: settingsGroup('you') },
+  { id: 'this-school', items: settingsGroup('this-school') },
+  { id: 'organization', items: [...settingsGroup('organization'), ...settingsGroup('activity')].filter((i) => i.id !== 'auth-debug') },
+]
+
+/** One group per module with a Setup group; the menu links its first item the person may open. */
+export const ACCOUNT_MENU_SETUP: NavItemGroup[] = (['academics', 'finance'] as const).map((module) => ({
+  id: module,
+  items: SIDEBAR_MODULES[module].groups.find((g) => g.id === 'setup')?.items ?? [],
+}))
+
 /**
  * Get module config by ID
  */

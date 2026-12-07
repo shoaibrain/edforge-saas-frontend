@@ -277,7 +277,9 @@
       "school-setup": "School setup",
       "finance-setup": "Finance setup",
       "organization": "Organization",
-      "you": "You"
+      "you": "You",
+      "this-school": "This school",
+      "set-up": "Set up in their module"
     },
     "rows": {
       "academics-year": "School year and terms",
@@ -304,7 +306,8 @@
       "iosTitle": "Add EdForge to your Home Screen",
       "iosShare": "Tap Share in Safari's toolbar",
       "iosAdd": "Choose Add to Home Screen"
-    }
+    },
+    "setupMore": "{{list}}…"
   },
   "themeSystem": "This device",
   "routeError": {

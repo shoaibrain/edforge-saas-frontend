@@ -1,6 +1,6 @@
 /**
- * The avatar menu (SS1): the role in words, Your profile and All settings,
- * and a language choice that is applied now, kept on the device and saved to
+ * The avatar menu (SS1, S7-06): the role in words; You / This school /
+ * Organization and "Set up in their module", filtered by ABAC; and a language choice that is applied now, kept on the device and saved to
  * the person's account.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
+import { ABACContext } from '@edforge/abac'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS } from '@/test/personas'
 
@@ -49,7 +50,9 @@ function renderMenu(user: UserIdentity, activeSchoolId: string | null = SCHOOLS.
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
-      <UserMenu />
+      <ABACContext.Provider value={{ user, activeSchoolId }}>
+        <UserMenu />
+      </ABACContext.Provider>
     </QueryClientProvider>,
   )
   fireEvent.click(screen.getByRole('button', { name: `Your account, ${user.displayName}` }))
@@ -78,11 +81,40 @@ describe('UserMenu', () => {
     expect(screen.getByText('Principal · Scoggins Middle School')).toBeInTheDocument()
   })
 
-  it('opens Your profile at /settings/account and All settings at /settings', () => {
+  const group = (name: string) => screen.queryByRole('region', { name })
+  const rows = (name: string) => within(group(name)!).getAllByRole('link').map((a) => a.textContent)
+
+  it('a teacher sees You, linking into Settings, and no school, organization or setup rows', () => {
     renderMenu(PERSONAS.teacher)
+    expect(rows('You')).toEqual(['Your profile', 'Preferences', 'Sign-in & security'])
     expect(screen.getByRole('link', { name: 'Your profile' })).toHaveAttribute('href', '/settings/account')
     expect(screen.getByRole('link', { name: 'Sign-in & security' })).toHaveAttribute('href', '/settings/security')
-    expect(screen.getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
+    expect(group('Organization')).toBeNull()
+    expect(group('Set up in their module')).toBeNull()
+  })
+
+  it('an organization admin sees You, This school, Organization and both modules to set up', () => {
+    renderMenu(PERSONAS.orgAdmin)
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['You', 'This school', 'Organization', 'Set up in their module'])
+    expect(rows('This school')).toEqual(['School profile', 'Attendance policy', 'Branding'])
+    expect(rows('Organization')).toEqual(['Workspace', 'Organization', 'Users & access', 'Roles & permissions', 'Activity log'])
+    const setUp = within(group('Set up in their module')!)
+    expect(setUp.getByRole('link', { name: /^Academics/ })).toHaveAttribute('href', '/academics/setup/year')
+    expect(setUp.getByRole('link', { name: /^Academics/ })).toHaveTextContent('School year, Periods and bells…')
+    expect(setUp.getByRole('link', { name: /^Finance/ })).toHaveAttribute('href', '/finance/configuration/fee-structures')
+    expect(setUp.getByRole('link', { name: /^Finance/ })).toHaveTextContent('Fee structures, Discount rules')
+  })
+
+  it('a principal sees This school and the activity log, not the organization admin pages', () => {
+    renderMenu(PERSONAS.principal)
+    expect(rows('This school')).toContain('School profile')
+    expect(rows('Organization')).toEqual(['Activity log'])
+    expect(within(group('Set up in their module')!).getByRole('link', { name: /^Academics/ })).toBeInTheDocument()
+  })
+
+  it('every row is a 44px target', () => {
+    renderMenu(PERSONAS.orgAdmin)
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('min-h-11')
   })
 
   it('switches to Nepali now, keeps it on the device and saves it to the account', async () => {

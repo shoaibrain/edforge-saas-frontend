@@ -97,6 +97,32 @@ test.describe('Persona sidebar — inside a module and pushed screens (1280)', (
   })
 })
 
+// The avatar menu (P-4, S7-06): Settings regrouped, You / This school /
+// Organization, then "Set up in their module", each row ABAC-filtered.
+const MENU_GROUPS: Partial<Record<E2ERole, string[]>> = {
+  TenantAdmin: ['You', 'This school', 'Organization', 'Set up in their module'],
+  Teacher: ['You'],
+}
+for (const [role, groups] of Object.entries(MENU_GROUPS) as Array<[E2ERole, string[]]>) {
+  for (const size of WIDTHS) {
+    test.describe(`Account menu — ${role} (${size.width})`, () => {
+      test.use({ role, viewport: { width: size.width, height: size.height } })
+
+      test(`${role}'s avatar menu reads ${groups.join(' / ')}`, async ({ page }) => {
+        await page.goto('/home')
+        await page.getByRole('banner').getByRole('button', { name: /^Your account/ }).click()
+        const menu = page.getByRole('dialog', { name: /^Your account/ })
+        await expect(menu.getByRole('link', { name: 'Your profile' })).toHaveAttribute('href', '/settings/account')
+        expect(await menu.getByRole('region').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(groups)
+        for (const link of await menu.getByRole('link').all()) {
+          await link.scrollIntoViewIfNeeded()
+          expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        }
+      })
+    })
+  }
+}
+
 test.describe('Persona sidebar — a teacher stays on their places inside Academics (1280)', () => {
   test.use({ role: 'Teacher', viewport: { width: 1280, height: 800 } })
 

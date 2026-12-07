@@ -277,7 +277,9 @@
       "school-setup": "विद्यालय सेटअप",
       "finance-setup": "वित्त सेटअप",
       "organization": "संस्था",
-      "you": "तपाईं"
+      "you": "तपाईं",
+      "this-school": "यो विद्यालय",
+      "set-up": "आफ्नै मोड्युलमा सेटअप"
     },
     "rows": {
       "academics-year": "शैक्षिक वर्ष र सत्र",
@@ -304,7 +306,8 @@
       "iosTitle": "EdForge लाई होम स्क्रिनमा राख्नुहोस्",
       "iosShare": "Safari को टुलबारमा Share थिच्नुहोस्",
       "iosAdd": "Add to Home Screen छान्नुहोस्"
-    }
+    },
+    "setupMore": "{{list}}…"
   },
   "themeSystem": "यो उपकरण",
   "routeError": {
