@@ -76,7 +76,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     )
   }
 
-  const draftCount = summary.data?.draftTotals.count ?? 0
+  // A summary without draft totals (an older server) shows no drafts link, never a crash.
+  const draftCount = summary.data?.draftTotals?.count ?? 0
   const quick: { token: WhoToken; label: string }[] = [
     ...(p.who.grades.length > 1 ? p.who.grades.map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: `${gradeLabel(g.grade)} · ${g.count}` })).filter((o) => p.one?.grade === (o.token as { grade: string }).grade) : []),
     ...(family.data?.family ? [{ token: { kind: 'family', familyId: family.data.family.id, name: family.data.family.name } as WhoToken, label: k('who.familyOf', { name: family.data.family.name, count: family.data.siblings.length }) }] : []),
@@ -115,13 +116,14 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   }
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-5 py-4">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--background-primary))]">
+    <div className="flex flex-col gap-6 px-6 pt-6 phone:gap-5 phone:px-4 phone:pt-4">
+      {/* The intro keeps at least 12rem, so on a phone the period, drafts and Cancel wrap below it instead of squeezing it to a word a line. */}
+      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-5 py-4 phone:gap-3 phone:px-4 phone:py-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--background-primary))] phone:h-10 phone:w-10">
           <FilePlus2 className="h-6 w-6" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
+        <div className="min-w-0 grow basis-48" data-testid="bill-intro">
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))] phone:text-xl">{k('title')}</h1>
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
         </div>
         {firstLabel && (
