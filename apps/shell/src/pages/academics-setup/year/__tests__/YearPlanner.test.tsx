@@ -142,6 +142,8 @@ describe('desktop planner (N4)', () => {
     }
     expect(within(timeline).getByText('Dashain')).toBeInTheDocument()
     expect(within(timeline).getByText('Summer vacation')).toBeInTheDocument()
+    // The whole name shows, wrapped in its month's column, never cut to "Sum…" (HQ QA).
+    expect(within(timeline).getByText('Summer vacation')).not.toHaveClass('truncate')
     expect(within(timeline).getByText('25–31')).toBeInTheDocument()
     expect(within(timeline).getByText('Today')).toBeInTheDocument()
   })

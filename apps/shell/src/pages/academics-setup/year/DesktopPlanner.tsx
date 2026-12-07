@@ -214,8 +214,8 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
                   on ? 'bg-[rgb(var(--cal-selected-fill))] ring-2 ring-[rgb(var(--cal-selected-ring))]' : 'bg-[rgb(var(--cal-track))]',
                 )}
               >
-                <b className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{term.name}</b>
-                <span className="truncate text-sm text-[rgb(var(--text-secondary))]">
+                <b className="hyphens-auto text-sm font-semibold text-[rgb(var(--text-primary))] wrap-break-word">{term.name}</b>
+                <span className="text-sm text-[rgb(var(--text-secondary))] wrap-break-word">
                   {[termMonths(months, term, calendar, language), days === null ? '' : t('schoolDays', { count: days, n: n(days) })].filter(Boolean).join(' · ')}
                 </span>
               </button>
@@ -251,7 +251,8 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
               return (
                 <span key={m.key} style={col(i)} className="flex flex-wrap items-center gap-1 px-1" aria-label={t('year.timeline.closedDays', { month: monthName(m, calendar, language), n: n(c.days) })}>
                   {c.named.map((g) => (
-                    <span key={g.name} className="max-w-full truncate rounded-md bg-[rgb(var(--cal-closed-fill))] px-1.5 py-0.5 text-sm font-medium text-[rgb(var(--text-primary))]" title={g.name}>
+                    // The whole name, wrapped (and hyphenated) inside the month's column: "Summer vacation", never "Sum…" (HQ QA).
+                    <span key={g.name} className="max-w-full hyphens-auto rounded-md bg-[rgb(var(--cal-closed-fill))] px-1 py-0.5 text-xs font-medium leading-tight text-[rgb(var(--text-primary))] wrap-anywhere" title={g.name}>
                       {g.name}
                     </span>
                   ))}
