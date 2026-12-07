@@ -129,3 +129,17 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S6-09 | #892 | 6ec50a8 | done: one ListState for loading, empty, error, filtered-empty and no permission. axe-core (dev only, HQ-approved) now runs on every state and page-kit part in 2248988 |
 | S6-10 | #893 | b3553e8 | done: overview kit: the band is the hero, column actions, panels, link rows |
 | S6-11 | #894 | 6dd265f | done: scale strip: tiles to 12, grade rows of squares above |
+
+| S7 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S7-01 | #895 | b15a49a5 | done: one persona-places config feeds the dock, the rail and the sidebar |
+| S7-02 | #896 | e91b0011 | done: 768–1023 px shell: top bar and a 68 px icon rail of the persona's places |
+| S7-03 | #897 | d1c3f24b | done: tablet lists drop priority-3 columns; secondary actions sit behind More |
+| S7-04 | #898 | 64810352 | done: edits open as a right-side panel from 768 px and a sheet on phones; confirmations stay centred |
+| S7-05 | #899 | b061ccbf | done: desktop sidebar per persona with lit-item rules; the principal has no Finance place |
+| S7-06 | #900 | 20c91d78 | done: account menu in three groups: You / This school / Organization |
+| S7-07 | #901 | a687581b | done: the breadcrumb replaces the in-page back link from 768 px |
+| S7-08 | #902 | 8f89cc6f | done: one visible h1 on every core page at 375, 820 and 1280 (new @smoke spec) |
+| S7-09 | #903 | 57abb2e3 | done: Needs you badges on the rail and the sidebar |
+| S7-10 | #904 | e08e5c16, a75430ce | done: Classrooms everywhere; the admin's four-place Academics dock keeps Classes, which is the only label that fits at 375 px |
+| S7-11 | #905 | 51a53650 | done: Settings hub and Calendar chrome in the new shell |
