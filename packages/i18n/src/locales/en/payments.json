@@ -2502,6 +2502,14 @@
       "failed": "Today's total didn't load.",
       "retry": "Try again",
       "short": "May be short: the server stopped counting early."
+    },
+    "recent": {
+      "title": "Last 10 payments",
+      "titleFamily": "The family's last 10 payments",
+      "loading": "Loading the last payments…",
+      "failed": "The last payments could not be loaded.",
+      "retry": "Try again",
+      "none": "No payments yet."
     }
   },
   "agreementsList": {

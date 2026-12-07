@@ -1,7 +1,8 @@
 /**
  * S3-11 (W2-D1, Q9): picking a payer at the counter reads the payer's
  * account once, with what they owe, and "already paid today" comes from it;
- * the school's payment list is never read.
+ * the school's payment list is never read. The desktop reads the payer's
+ * last 10 payments with one filtered read (#854); the phone reads none.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -42,11 +43,25 @@ beforeEach(() => {
 afterEach(() => server.events.removeListener('request:start', record))
 
 describe('useTakePayment reads (S3-11)', () => {
-  it('on the desktop, a picked payer reads their account once and no payment list', async () => {
+  it("on the desktop, a picked payer reads their account once and only their last 10 payments", async () => {
+    const pay = (id: string, paidAt: string) => ({ id, amount: 1000, gateway: 'cash', status: 'completed', paidAt, createdAt: paidAt, receiptNumber: `RCP-${id}`, metadata: {}, refunds: [] })
+    server.use(http.get('*/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [pay('a', '2026-11-01'), pay('b', '2026-12-06')], hasMore: true })))
     const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
     await waitFor(() => expect(result.current.paidTodayOnAccount).toBe(true))
+    await waitFor(() => expect(result.current.history.payments).toHaveLength(2))
     expect(paths.filter((p) => p.includes('/finance/schools/sch-1/student-accounts?'))).toEqual([expect.stringMatching(/\/finance\/schools\/sch-1\/student-accounts\?studentId=stu-1$/)])
-    expect(paths.some((p) => /\/payments(\?|$)/.test(p))).toBe(false)
+    const payments = paths.filter((p) => /\/payments(\?|$)/.test(p))
+    expect(payments).toHaveLength(1)
+    expect(payments[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?studentId=stu-1&limit=10$/)
+    // Newest first, whatever order the page came in.
+    expect(result.current.history.payments?.map((p) => p.id)).toEqual(['b', 'a'])
+    expect(result.current.history.family).toBe(false)
+  })
+
+  it("a family payer's last 10 payments are the family's, in one read", async () => {
+    renderHook(() => useTakePayment('sch-1', { familyId: 'fam-1' } as never), { wrapper })
+    await waitFor(() => expect(paths.filter((p) => /\/payments(\?|$)/.test(p))).toHaveLength(1))
+    expect(paths.filter((p) => /\/payments(\?|$)/.test(p))[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?familyId=fam-1&limit=10$/)
   })
 
   it('says nothing was paid today when the account last paid another day', async () => {
@@ -54,7 +69,8 @@ describe('useTakePayment reads (S3-11)', () => {
     const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
     await waitFor(() => expect(result.current.payerAccount?.studentId).toBe('stu-1'))
     expect(result.current.paidTodayOnAccount).toBe(false)
-    expect(paths.some((p) => /\/payments(\?|$)/.test(p))).toBe(false)
+    // Never the school's whole list: every payments read is filtered to the payer.
+    expect(paths.filter((p) => /\/payments(\?|$)/.test(p)).every((p) => p.includes('studentId=stu-1'))).toBe(true)
   })
 
   it('on a phone, the same one account read and no payment list', async () => {

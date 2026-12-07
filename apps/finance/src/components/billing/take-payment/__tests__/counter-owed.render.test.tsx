@@ -62,6 +62,7 @@ const p = {
   today: '2026-12-06',
   paidToday: null,
   paidTodayOnAccount: null,
+  history: { payments: [] as unknown[], loading: false, failed: false, retry: vi.fn(), family: false },
   discounts: new Map(),
   discountsDisabled: true,
   tokens: [],
@@ -127,6 +128,39 @@ describe('one late total on both counters (S3-11, W2-D1)', () => {
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
     expect(screen.getAllByRole('note').some((n) => n.textContent?.includes('takePayment.money.paidToday'))).toBe(true)
     p.paidTodayOnAccount = null
+  })
+})
+
+describe("the desktop counter's last 10 payments (#854, Q9)", () => {
+  afterEach(() => {
+    p.history = { ...p.history, payments: [], family: false }
+  })
+
+  it("lists the payer's payments with the receipt, the method and the amount; a voided one says so", () => {
+    p.history = {
+      ...p.history,
+      family: true,
+      payments: [
+        { id: 'p2', amount: 2500, gateway: 'cash', status: 'completed', paidAt: '2026-12-01', createdAt: '2026-12-01T05:00:00Z', receiptNumber: 'RCP-0042', studentName: 'Aarav Sharma', metadata: {}, refunds: [] },
+        { id: 'p1', amount: 900, gateway: 'cash', status: 'cancelled', paidAt: '2026-11-01', createdAt: '2026-11-01T05:00:00Z', receiptNumber: 'RCP-0031', studentName: 'Aarav Sharma', metadata: { voidedAt: '2026-11-02' }, refunds: [] },
+      ],
+    }
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const list = screen.getByRole('region', { name: 'takePayment.recent.titleFamily' })
+    expect(list.textContent).toContain('RCP-0042')
+    expect(list.textContent).toContain('Rs 2500')
+    expect(list.textContent).toContain('Aarav Sharma')
+    expect(list.textContent).toContain('paymentsMonth.status.cancelled')
+  })
+
+  it('says when the payer has no payments yet', () => {
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.recent.none')).toBeInTheDocument()
+  })
+
+  it('the phone counter shows no history', () => {
+    render(<PhoneCounter schoolId="sch-1" search={{} as never} />)
+    expect(screen.queryByText(/takePayment\.recent\./)).toBeNull()
   })
 })
 
