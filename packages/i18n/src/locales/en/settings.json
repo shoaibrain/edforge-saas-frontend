@@ -1036,7 +1036,7 @@
     }
   },
   "usersAccess": {
-    "title": "Users & Access",
+    "title": "Users & access",
     "pulse": {
       "label": "Accounts at a glance",
       "people": "People",
@@ -1184,7 +1184,7 @@
       "retry": "Try again"
     },
     "denied": {
-      "title": "You can't see Users & Access",
+      "title": "You can't see Users & access",
       "body": "Only an organization admin can see who has an account and change their access."
     },
     "csv": {
