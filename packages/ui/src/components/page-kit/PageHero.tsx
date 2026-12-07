@@ -3,6 +3,8 @@
  * line, the state chip with one sentence, an optional five-step progress, and
  * on the right one primary action, secondary actions and a ⋯ menu. A blocked
  * primary stays visible, disabled, with the reason written beneath it.
+ * The back link is the phone's only: from 768 px the shell's breadcrumb is
+ * the way back (P-4, S7-07).
  *
  * `variant="page"` is the round-4 page head (`.hd` on a phone, `.lhd` from
  * 768 px): the page's visible <h1> at every width. On a phone the title is
@@ -84,7 +86,7 @@ function DetailHero({ back, title, subtitle, state, steps, primary, secondary, m
           <a
             href={back.href ?? '#'}
             onClick={back.onClick ? (e) => { e.preventDefault(); back.onClick?.() } : undefined}
-            className={cn('mb-1 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-[rgb(var(--text-secondary))] no-underline hover:text-[rgb(var(--text-primary))]', focusRing)}
+            className={cn('mb-1 hidden w-fit items-center gap-1.5 rounded-md text-sm phone:inline-flex font-medium text-[rgb(var(--text-secondary))] no-underline hover:text-[rgb(var(--text-primary))]', focusRing)}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {back.label}
@@ -174,7 +176,7 @@ function PageHead({ variant, back, eyebrow, title, description, summary, primary
         <a
           href={back.href ?? '#'}
           onClick={back.onClick ? (e) => { e.preventDefault(); back.onClick?.() } : undefined}
-          className={cn('mb-1 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-[rgb(var(--text-secondary))] no-underline hover:text-[rgb(var(--text-primary))]', focusRing)}
+          className={cn('mb-1 hidden w-fit items-center gap-1.5 rounded-md text-sm phone:inline-flex font-medium text-[rgb(var(--text-secondary))] no-underline hover:text-[rgb(var(--text-primary))]', focusRing)}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {back.label}

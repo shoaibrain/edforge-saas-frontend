@@ -91,6 +91,14 @@ describe('PageHero variant="page"', () => {
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute('href', '/payments')
   })
 
+  it('keeps the back link to the phone; from 768 px the breadcrumb is the way back (S7-07)', () => {
+    const { unmount } = render(<PageHero variant="page" title="NPR 24,000" back={{ label: 'Payments', href: '/payments' }} />)
+    expect(screen.getByRole('link', { name: 'Payments' })).toHaveClass('hidden', 'phone:inline-flex')
+    unmount()
+    render(<PageHero title="Mid-term exam" back={{ label: 'Exams', href: '/academics/exams' }} />)
+    expect(screen.getByRole('link', { name: 'Exams' })).toHaveClass('hidden', 'phone:inline-flex')
+  })
+
   it('leaves the detail header as it was', () => {
     render(<PageHero title="Mid-term exam" primary={{ label: 'Start', onClick: vi.fn() }} />)
     const h1 = screen.getByRole('heading', { level: 1, name: 'Mid-term exam' })

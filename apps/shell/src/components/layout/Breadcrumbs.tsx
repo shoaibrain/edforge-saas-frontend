@@ -13,6 +13,11 @@
  * - Smooth animations on route changes
  * - Accessible with proper ARIA attributes
  * - i18n localized via @edforge/i18n nav namespace
+ * - Staff trails start at "Today" and name a crumb by the persona's place
+ *   (P-4, S7-07): a teacher reads "Today › Classrooms › Grade 7 A" and an
+ *   accountant "Today › Student accounts", with no module crumb, since they
+ *   have no module level. On tablet and desktop the trail replaces the
+ *   in-page back link.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -21,6 +26,11 @@ import { ChevronRight } from 'lucide-react'
 import { useOptionalShell } from '@/lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
+import { useAuthStore } from '../../stores/auth.store'
+import { useAppStore } from '../../stores/app.store'
+import { phonePersona } from '../../lib/phone-persona'
+import { hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
+import type { PhonePersona } from '../../lib/phone-persona'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -213,11 +223,36 @@ function useCrumbLabels(): Record<string, string> {
   return labels
 }
 
+/** Module roots a persona without a module level never sees as a page of their own. */
+const MODULE_ROOTS = new Set(['/academics', '/finance', '/people'])
+
+/**
+ * A staff persona's trail (P-4): "Today" first; a crumb that is one of the
+ * persona's places takes the place's name; a teacher or accountant skips the
+ * module crumb. Students and parents keep their portal trail.
+ */
+function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
+  if (!persona || trail.length === 0) return trail
+  const places = wideNavGroups(persona)[0]?.items ?? []
+  const moduleLevel = hasModuleLevel(persona)
+  return trail
+    .filter((crumb) => moduleLevel || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
+    .map((crumb, i) => {
+      if (i === 0) return { ...crumb, label: t('phoneTabs.today') }
+      const place = places.find((p) => p.href?.split('?')[0] === crumb.path)
+      if (!place || crumb.isDynamic) return crumb
+      return { ...crumb, label: place.labelKey ? t(place.labelKey) : t(`sidebar.${place.id}`, { defaultValue: place.label }) }
+    })
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
   const schoolName = useOptionalShell()?.activeSchool?.name ?? null
   const named = useCrumbLabels()
+  const user = useAuthStore((s) => s.user)
+  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const persona = phonePersona(user, activeSchoolId)
 
   /**
    * Translate a URL segment to a localized label.
@@ -252,7 +287,7 @@ export function Breadcrumbs() {
       paramKey.charAt(0).toUpperCase() + paramKey.slice(1).replace(/Id$/, ' Details')
   }
 
-  const breadcrumbs = useMemo<BreadcrumbItem[]>(() => {
+  const trail = useMemo<BreadcrumbItem[]>(() => {
     if (!matches || matches.length === 0) return []
 
     const currentMatch = matches[matches.length - 1]
@@ -352,6 +387,8 @@ export function Breadcrumbs() {
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, schoolName, named])
+
+  const breadcrumbs = useMemo(() => personaTrail(trail, persona, tNav), [trail, persona, tNav])
 
   if (breadcrumbs.length === 0) {
     return null

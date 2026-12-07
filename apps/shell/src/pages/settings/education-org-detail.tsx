@@ -362,7 +362,7 @@ export default function EducationOrgDetailPage() {
         {/* Back Button */}
         <button
           onClick={() => navigate({ to: '/settings/organization' })}
-          className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] transition-colors"
+          className="hidden phone:inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           {t('organization.detail.backToOrganizations')}

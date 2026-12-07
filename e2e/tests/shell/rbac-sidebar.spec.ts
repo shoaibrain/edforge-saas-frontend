@@ -123,6 +123,29 @@ for (const [role, groups] of Object.entries(MENU_GROUPS) as Array<[E2ERole, stri
   }
 }
 
+// The breadcrumb is the way back from 768 px (P-4, S7-07): staff trails start
+// at Today, and a persona without a module level has no module crumb.
+const TRAILS: Array<{ role: E2ERole; path: string; trail: Array<string | RegExp> }> = [
+  { role: 'TenantAdmin', path: '/academics/students', trail: ['Today', 'Academics', 'Students'] },
+  { role: 'Teacher', path: '/academics/classrooms', trail: ['Today', /^Class(es|rooms)$/] },
+  { role: 'Accountant', path: '/finance/accounts', trail: ['Today', 'Student accounts'] },
+]
+for (const { role, path, trail } of TRAILS) {
+  for (const size of WIDTHS) {
+    test.describe(`Breadcrumb — ${role} (${size.width})`, () => {
+      test.use({ role, viewport: { width: size.width, height: size.height } })
+
+      test(`${role} on ${path} reads ${trail.join(' › ')}`, async ({ page }) => {
+        await page.goto(path)
+        const crumbs = page.getByRole('banner').getByRole('navigation', { name: 'Breadcrumb navigation' }).getByRole('listitem')
+        await expect(crumbs).toHaveCount(trail.length)
+        await expect(crumbs).toHaveText(trail)
+        await expect(crumbs.first().getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+      })
+    })
+  }
+}
+
 test.describe('Persona sidebar — a teacher stays on their places inside Academics (1280)', () => {
   test.use({ role: 'Teacher', viewport: { width: 1280, height: 800 } })
 

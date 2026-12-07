@@ -104,7 +104,7 @@ export default function FinanceReceiptPage() {
     <Link
       to="/invoices/$invoiceId"
       params={{ invoiceId: fromInvoiceId }}
-      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+      className="hidden items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] phone:inline-flex print:hidden"
     >
       <ArrowLeft className="h-4 w-4" />
       {t('receiptDetail.backToInvoice')}
@@ -112,7 +112,7 @@ export default function FinanceReceiptPage() {
   ) : (
     <Link
       to="/payments"
-      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+      className="hidden items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] phone:inline-flex print:hidden"
     >
       <ArrowLeft className="h-4 w-4" />
       {t('receiptDetail.backToPayments')}

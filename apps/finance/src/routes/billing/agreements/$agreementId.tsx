@@ -268,7 +268,7 @@ export default function AgreementDetailPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
-      <nav aria-label={t('agreementPage.back')} className="text-sm text-[rgb(var(--text-secondary))] print:hidden">
+      <nav aria-label={t('agreementPage.back')} className="hidden text-sm phone:block text-[rgb(var(--text-secondary))] print:hidden">
         <Link to="/agreements" className="inline-flex items-center gap-1.5 font-medium hover:text-[rgb(var(--text-primary))]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t('agreementPage.back')}
