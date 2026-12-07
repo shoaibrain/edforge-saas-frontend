@@ -159,3 +159,32 @@ export function roleSwitchSnippet(role) {
     `sessionStorage.setItem('edforge-session-invalidated', 'true'); location.href = '/home';`
   )
 }
+
+/**
+ * The second school of the two-school persona (#522, S12-06): a basic school
+ * in another district of the same province, so the Schools hub has two rows,
+ * a district count and a shared province to show.
+ */
+export const E2E_SECOND_SCHOOL = {
+  schoolId: 'school-e2e-2',
+  schoolName: 'EdForge E2E Basic School',
+  schoolCode: 'E2E-02',
+  schoolType: 'basic',
+  academicYearId: 'ay-2082-2083-b',
+  academicYearName: E2E_TENANT.academicYearName,
+}
+
+/** The two-school persona's addresses, by school id (district and province only). */
+export const E2E_SCHOOL_ADDRESSES = {
+  [E2E_TENANT.schoolId]: { district: 'Kathmandu', province: 'Bagmati' },
+  [E2E_SECOND_SCHOOL.schoolId]: { district: 'Lalitpur', province: 'Bagmati' },
+}
+
+/** The organization admin of the two-school persona: TenantAdmin, assigned to both schools. */
+export const TWO_SCHOOL_ADMIN = {
+  ...ROLE_USERS.TenantAdmin,
+  assignments: {
+    [E2E_TENANT.schoolId]: 'Principal',
+    [E2E_SECOND_SCHOOL.schoolId]: 'Principal',
+  },
+}
