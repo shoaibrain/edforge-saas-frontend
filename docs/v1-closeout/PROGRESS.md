@@ -106,3 +106,19 @@ ticket's commit fills it in.
 | S5-10 follow-up | #883 | b764988 | done: Close the year sits in the planner header (desktop button, phone status row) for a current year, shown to people who can promote (`grades:edit`) or close enrollment (`enrollment:edit`), per HQ |
 | e2e | — | a1b98b9 | every e2e test starts in English unless it asks for Nepali (the mocked workspace locale is ne-NP, and the language read raced it) |
 | e2e | — | 7c1bd34 | phone planner and periods specs follow S5; the sign-out read polls past its redirects. attendance-phone and marks-phone also fail on the S4 tip (0b3abaf), so they are not S5; they go to the e2e repair track |
+
+S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is stacked on #976.
+
+| S6 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S6-01 | #884 | 8e5e83f | done: page kit band, summary line and the visible page title |
+| S6-02 | #885 | 4e94e7b | done: one To fix column; each item applies its filter, and a flag with an unknown count is hidden |
+| S6-03 | #886 | 1eb34b8 | done: ListSpec / FieldSpec map one list onto card slots and table columns |
+| S6-04 | #887 | 29c12f4 | done: list state lives in the URL; a new search aborts the read in flight |
+| S6-05 | #888 | 985c303 | done: list rows are real links (Exams, Invoices, Accounts) |
+| S6-06 | #889 | 491c05a | done: 25-row pager with 25 / 50 / 100, Show 25 more on the phone (opt-in) |
+| S6-07 | #890 | e755fad | done: Quick look beside the table from 1280 px, above it below; Payments uses it |
+| S6-08 | #891 | 18862f5 | done: selection: page first, then Select all N, sent as a scope on server-paged lists |
+| S6-09 | #892 | 6ec50a8 | done: one ListState for loading, empty, error, filtered-empty and no permission. axe-core is not a dependency (adding it needs owner OK), so the tests check names and roles by hand |
+| S6-10 | #893 | b3553e8 | done: overview kit: the band is the hero, column actions, panels, link rows |
+| S6-11 | #894 | 6dd265f | done: scale strip: tiles to 12, grade rows of squares above |
