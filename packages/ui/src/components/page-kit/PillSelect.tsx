@@ -46,7 +46,7 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
         <ListboxButton
           aria-label={selected ? `${label}: ${selected.label}` : label}
           className={cn(
-            'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors duration-150',
+            'inline-flex h-10 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors duration-150',
             focusRing,
             active
               ? ACTIVE[hue]

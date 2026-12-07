@@ -47,10 +47,10 @@ export function pagerSlots(page: number, pages: number): (number | null)[] {
 }
 
 const STEP =
-  'inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-8 min-w-8 touch:h-11 touch:min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40'
 const IDLE = 'text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-primary))]'
 const SELECT =
-  'h-8 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] pl-3 pr-7 text-sm font-semibold text-[rgb(var(--text-primary))]'
+  'h-8 touch:h-11 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] pl-3 pr-7 text-sm font-semibold text-[rgb(var(--text-primary))]'
 const MORE =
   'flex min-h-12 w-full items-center justify-center rounded-xl border-0 bg-transparent px-4 text-base font-semibold text-[rgb(var(--tint))] active:bg-[rgb(var(--background-tertiary))] disabled:opacity-60'
 

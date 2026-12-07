@@ -14,7 +14,7 @@ export interface FilterChip {
   pressed: boolean
 }
 
-const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm'
+const CHIP = 'inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border px-3 text-sm'
 const OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const ON = 'border-transparent bg-[rgb(var(--crayon-gold-soft))] font-semibold text-[rgb(var(--crayon-gold-ink))]'
 
