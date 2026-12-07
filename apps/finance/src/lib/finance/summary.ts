@@ -51,14 +51,24 @@ export function monthsPeriod(
 export interface YearBilled {
   billed: number
   paid: number
-  invoices: number
+  /**
+   * Null when the summary can't count each invoice once: without
+   * `invoicesByStatus`, or without `pastDuePartiallyPaid` (the overlap of
+   * `overdue` and `partially_paid`), a count would be a guess.
+   */
+  invoices: number | null
 }
 
 /** Invoices issued and not cancelled, each counted once, with what they bill and what has been paid on them. */
-export function yearBilledOf(s: Pick<DashboardSummary, 'totalInvoiced' | 'totalCollected' | 'invoicesByStatus' | 'pastDuePartiallyPaid'>): YearBilled {
+export function yearBilledOf(
+  s: Pick<DashboardSummary, 'totalInvoiced' | 'totalCollected'> & Partial<Pick<DashboardSummary, 'invoicesByStatus' | 'pastDuePartiallyPaid'>>,
+): YearBilled {
   const n = s.invoicesByStatus
-  const counted = (n.issued ?? 0) + (n.partially_paid ?? 0) + (n.paid ?? 0) + (n.overdue ?? 0)
-  return { billed: roundMoney(s.totalInvoiced), paid: roundMoney(s.totalCollected), invoices: Math.max(0, counted - s.pastDuePartiallyPaid.count) }
+  const overlap = s.pastDuePartiallyPaid?.count
+  const invoices = n && typeof overlap === 'number'
+    ? Math.max(0, (n.issued ?? 0) + (n.partially_paid ?? 0) + (n.paid ?? 0) + (n.overdue ?? 0) - overlap)
+    : null
+  return { billed: roundMoney(s.totalInvoiced), paid: roundMoney(s.totalCollected), invoices }
 }
 
 export interface FeeGroupFigures {

@@ -301,7 +301,6 @@
       "noSchoolCaption": "विद्यालय पात्रोमा बिदा वा सप्ताहान्त",
       "owedNow": "अहिले बाँकी",
       "owedOn": "{{total}} मध्ये {{accounts}} खातामा",
-      "owedPartial": "आंशिक जोड। विद्यार्थी खाता खोल्नुहोस्।",
       "noYear": "चालु शैक्षिक वर्ष छैन",
       "loadFailed": "ल्याउन सकिएन",
       "collected": "{{rate}}% सङ्कलित",
@@ -317,7 +316,12 @@
       "notMarkedYet": "अझै हाजिरी लिइएको छैन",
       "notMarkedSub_one": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
       "notMarkedSub_other": "आज {{total}} कक्षाकोठामा हाजिरी लिइएको छैन",
-      "overdueLine": "{{year}} मा {{amount}} म्याद नाघेको"
+      "overdueLine": "{{year}} मा {{amount}} म्याद नाघेको",
+      "owedUnknown": {
+        "mismatch": "अङ्क मिलेनन्। वित्त खोल्नुहोस्।",
+        "truncated": "आंशिक जोड। वित्त खोल्नुहोस्।",
+        "incomplete": "सबै अङ्क आएनन्। वित्त खोल्नुहोस्।"
+      }
     },
     "alerts": {
       "unableToLoad": "अलर्टहरू लोड गर्न असमर्थ",

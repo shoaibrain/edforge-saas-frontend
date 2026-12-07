@@ -6,7 +6,7 @@
  * Single-card mutations always pass enrollmentId (Invariant 3).
  */
 
-import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { ResultCardListResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { readAllPages } from '../lib/exams/paging'
@@ -57,25 +57,6 @@ export function useAllResultCards(examId: string, schoolId: string, enabled = tr
     queryFn: () => fetchAllResultCards(examId, schoolId),
     enabled: enabled && !!examId && !!schoolId,
     staleTime: 30 * 1000,
-  })
-}
-
-/**
- * Draft-card counts for closed, generated exams on the list and overview:
- * up to 5 pages of 100 each; past the cap the count reads "{n}+".
- */
-export function useDraftCardCounts(examIds: readonly string[], schoolId: string, enabled = true) {
-  return useQueries({
-    queries: examIds.map((examId) => ({
-      queryKey: [...resultCardKeys.lists(), 'draft-count', examId, schoolId] as const,
-      queryFn: async () => {
-        const r = await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 5)
-        return { drafts: r.items.filter((c) => c.status === 'draft').length, capped: !r.complete }
-      },
-      enabled: enabled && !!schoolId,
-      staleTime: 60 * 1000,
-    })),
-    combine: (results) => new Map(examIds.map((id, i) => [id, results[i]?.data])),
   })
 }
 

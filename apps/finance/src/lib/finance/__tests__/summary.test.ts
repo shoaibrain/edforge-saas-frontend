@@ -41,6 +41,21 @@ describe('yearBilledOf', () => {
     })
     expect(yearBilledOf(s)).toEqual({ billed: 19000, paid: 11000, invoices: 16 })
   })
+
+  it('leaves the count out, instead of throwing or overcounting, when the summary has no past-due partly paid overlap', () => {
+    const { pastDuePartiallyPaid: _omit, ...rest } = summaryOf({
+      totalInvoiced: 19000,
+      totalCollected: 11000,
+      invoicesByStatus: { draft: 4, issued: 5, partially_paid: 3, paid: 7, overdue: 2, cancelled: 1 },
+    })
+    expect(() => yearBilledOf(rest)).not.toThrow()
+    expect(yearBilledOf(rest)).toEqual({ billed: 19000, paid: 11000, invoices: null })
+  })
+
+  it('leaves the count out when the summary has no status counts', () => {
+    const { invoicesByStatus: _omit, ...rest } = summaryOf({ totalInvoiced: 500, totalCollected: 0 })
+    expect(yearBilledOf(rest)).toEqual({ billed: 500, paid: 0, invoices: null })
+  })
 })
 
 describe('feeGroupsOf', () => {

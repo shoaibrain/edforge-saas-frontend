@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atSchool, classroomToday, classroomsToday, isTaken, summaryDay, summarySchoolDay } from './attendance'
+import { atSchool, classroomToday, classroomsToday, isTaken, schoolMarked, summaryDay, summarySchoolDay } from './attendance'
 import { PARITY, PARITY_CLASSROOMS } from '../../../../../test-utils/fixtures/parity-school'
 
 describe('classroomToday', () => {
@@ -125,5 +125,21 @@ describe('summarySchoolDay — the Attendance tab from one sections summary (S4-
     const excused = [{ studentCount: 2, attendance: { recordedCount: 2, byStatus: { present: 1, excused: 1 }, state: 'complete' } }]
     expect(summarySchoolDay(excused).rateSoFar).toBe(50)
     expect(summarySchoolDay(excused, { excusedTreatment: 'present_for_rate' }).rateSoFar).toBe(100)
+  })
+})
+
+describe('schoolMarked (#976 QA P0-2)', () => {
+  it('counts students marked of the school enrolled, not of the classroom rosters', () => {
+    // 269 enrolled at the school; the classrooms roster 139 of them. The headline is 20 of 269.
+    expect(schoolMarked({ totalStudents: 269, totalRecorded: 20, present: 18, absent: 2, excused: 0 })).toEqual({ marked: 20, enrolled: 269 })
+  })
+
+  it('falls back to present + absent + excused when the summary has no recorded count', () => {
+    expect(schoolMarked({ totalStudents: 50, present: 30, absent: 4, excused: 1 })).toEqual({ marked: 35, enrolled: 50 })
+  })
+
+  it('is null without a summary: no figure is guessed', () => {
+    expect(schoolMarked(undefined)).toBeNull()
+    expect(schoolMarked(null)).toBeNull()
   })
 })

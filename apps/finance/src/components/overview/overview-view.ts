@@ -40,7 +40,8 @@ export interface BilledFigures {
   billed: number
   paid: number
   percent: number
-  invoices: number
+  /** Null when the summary can't count invoices once (see `yearBilledOf`). */
+  invoices: number | null
 }
 
 export interface OverviewFigures {

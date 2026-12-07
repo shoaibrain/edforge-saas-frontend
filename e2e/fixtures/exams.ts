@@ -239,7 +239,12 @@ export async function mockExamsApi(page: Page, opts: ExamsMockOptions = {}): Pro
     if (opts.refuse) return r.fulfill(json({ statusCode: 403, message: 'Forbidden resource' }, 403))
     const cursor = new URL(r.request().url()).searchParams.get('cursor')
     // List items carry their paper count, as the server's do (#1612).
-    const listed = state.exams.map((e) => ({ ...e, papersTotal: (state.papers[e.examId] ?? []).length }))
+    // ...and, once results are built, their result-card counts by status (#976 QA P1-1).
+    const cardCounts = (examId: string) => {
+      const cards = state.cards.filter((c) => c.examId === examId)
+      return { resultCardsDraftCount: cards.filter((c) => c.status === 'draft').length, resultCardsPublishedCount: cards.filter((c) => c.status === 'published').length }
+    }
+    const listed = state.exams.map((e) => ({ ...e, papersTotal: (state.papers[e.examId] ?? []).length, ...(e.resultGenerationStatus === 'generated' ? cardCounts(e.examId) : {}) }))
     // Two pages: the first short page must not end the read.
     return cursor ? r.fulfill(json({ items: listed.slice(3), hasMore: false })) : r.fulfill(json({ items: listed.slice(0, 3), hasMore: true, lastEvaluatedKey: 'page-2' }))
   })

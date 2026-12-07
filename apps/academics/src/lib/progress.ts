@@ -25,15 +25,22 @@ export interface ProgressPeriod {
   gradesDueDate?: string
 }
 
-/** The term to show first: the current one, else the one holding today, else the latest started, else the first. */
+/** A period's date as YYYY-MM-DD, or '' when the period has none (a term saved without dates). */
+const day = (d: string | undefined | null) => (d ?? '').slice(0, 10)
+
+/**
+ * The term to show first: the current one, else the one holding today, else
+ * the latest started, else the first. A term without dates never holds today
+ * and never counts as started.
+ */
 export function pickTerm(periods: readonly ProgressPeriod[], today: string): string | null {
   if (periods.length === 0) return null
   const sorted = sortPeriods(periods)
   const current = sorted.find((p) => p.isCurrent)
   if (current) return periodId(current)
-  const holding = sorted.find((p) => p.startDate.slice(0, 10) <= today && today <= p.endDate.slice(0, 10))
+  const holding = sorted.find((p) => day(p.startDate) !== '' && day(p.startDate) <= today && today <= day(p.endDate))
   if (holding) return periodId(holding)
-  const started = sorted.filter((p) => p.startDate.slice(0, 10) <= today)
+  const started = sorted.filter((p) => day(p.startDate) !== '' && day(p.startDate) <= today)
   return periodId(started[started.length - 1] ?? sorted[0])
 }
 
@@ -42,7 +49,7 @@ export function periodId(p: Pick<ProgressPeriod, 'termId' | 'periodId'>): string
 }
 
 export function sortPeriods<P extends ProgressPeriod>(periods: readonly P[]): P[] {
-  return [...periods].sort((a, b) => a.sequence - b.sequence || a.startDate.localeCompare(b.startDate))
+  return [...periods].sort((a, b) => a.sequence - b.sequence || day(a.startDate).localeCompare(day(b.startDate)))
 }
 
 export interface ProgressAssignment {

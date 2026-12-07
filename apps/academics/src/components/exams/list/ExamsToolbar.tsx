@@ -62,7 +62,7 @@ export function ExamsToolbar({ search, set, view, termOptions, gradeOptions, typ
         items={[
           <>
             <ListKeyTerm>{k('key.late')}</ListKeyTerm>
-            <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('table.endsToday')}</b>
+            <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('key.lateSample')}</b>
             {k('key.lateText')}
           </>,
         ]}

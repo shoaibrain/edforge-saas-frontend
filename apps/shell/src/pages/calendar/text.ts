@@ -63,6 +63,8 @@ export function usePageText() {
       bsDay,
       bsSpan,
       monthYear: (year: number, month: number) => `${bsMonthName(month, lang)} ${n(year)}`,
+      /** "Term 2 and Term 3". */
+      list: (items: readonly string[]) => new Intl.ListFormat(ne ? 'ne' : 'en', { type: 'conjunction' }).format(items),
       weekday: (iso: string, form: 'long' | 'short' = 'short') => weekdayName(weekdayOf(iso), lang, form),
     }
   }, [t, lang])

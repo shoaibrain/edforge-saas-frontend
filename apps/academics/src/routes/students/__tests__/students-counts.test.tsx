@@ -72,4 +72,15 @@ describe('Students page counts', () => {
     expect(within(tab).getByText('50')).toBeInTheDocument()
     expect(studentCalls()).toEqual([{ schoolId: 'school-1', status: 'pending', limit: 1, total: true }])
   })
+
+  it('renders when the families read answers without an items list (no count on the tab)', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, query?: Record<string, unknown>) =>
+      url === '/academics/schools/school-1/families' ? {} : base(url, query),
+    )
+    renderPage()
+    const tab = await screen.findByRole('tab', { name: /Families/ })
+    expect(tab).toHaveTextContent(/^Families$/)
+    expect(await screen.findByRole('tab', { name: /Students\s*261/ })).toBeInTheDocument()
+  })
 })

@@ -276,6 +276,7 @@
     },
     "next": {
       "notSetUp": "{{year}} isn't set up yet",
+      "inPlanning": "{{year}} is being set up",
       "starts": "Starts {{date}}",
       "start": "Start {{year}}",
       "title": "Start {{year}}",

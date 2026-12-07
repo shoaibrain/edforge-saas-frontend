@@ -7,11 +7,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import type { Holiday } from '@/services/tenant.service'
 import { Button, GroupedList, ListRow } from '@edforge/ui'
 import { schoolDaysBetween, type PlanTerm } from './plan'
 import type { PlannerProps } from './view'
-import { kindOf, spanDays } from './holidays'
+import { spanDays, type PlanHoliday } from './holidays'
 
 export function ListSection({ id, title, actions, children }: { id: string; title: string; actions?: ReactNode; children: ReactNode }) {
   return (
@@ -69,14 +68,14 @@ export function TermsList({ terms, ledger, calendar, language, write, search, se
 }
 
 /** "15 Ashwin to 2 Kartik · 15 days". */
-export function holidayLine(holiday: Holiday, calendar: PlannerProps['calendar'], language: string, t: (key: string, o?: Record<string, unknown>) => string): string {
+export function holidayLine(holiday: PlanHoliday, calendar: PlannerProps['calendar'], language: string, t: (key: string, o?: Record<string, unknown>) => string): string {
   const end = holiday.endDate && holiday.endDate.slice(0, 10) !== holiday.date.slice(0, 10) ? holiday.endDate : null
   const dates = end ? formatSchoolDateRange(holiday.date, end, 'monthDay', { calendar, language }) : formatSchoolDate(holiday.date, 'monthDay', { calendar, language })
   const days = spanDays(holiday.date, end ?? undefined)
   return `${dates} · ${t('year.terms.days', { count: days, n: localDigits(String(days), language) })}`
 }
 
-export function HolidaysList({ holidays, calendar, language, write }: PlannerProps) {
+export function HolidaysList({ holidays, holidaysRead, calendar, language, write }: PlannerProps) {
   const { t } = useTranslation('calendar')
   return (
     <ListSection
@@ -97,13 +96,13 @@ export function HolidaysList({ holidays, calendar, language, write }: PlannerPro
         )
       }
     >
-      <GroupedList footer={holidays.length === 0 ? t('year.holidays.none') : undefined}>
+      <GroupedList footer={holidaysRead && holidays.length === 0 ? t('year.holidays.none') : undefined}>
         {holidays.map((holiday) => (
           <ListRow
             key={holiday.holidayId}
             title={holiday.name}
             subtitle={holidayLine(holiday, calendar, language, t)}
-            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${kindOf(holiday.holidayType)}`) }}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${holiday.kind}`) }}
             onPress={write ? () => write.editHoliday(holiday.holidayId) : undefined}
           />
         ))}

@@ -7,7 +7,10 @@
  * - Today's attendance ← attendance/overview over the year's open classrooms
  *   (the Classrooms set, not its old homeroom rows): classrooms taken, and the
  *   share present among the students marked once someone is marked.
- * - Owed now ← student-accounts/summary, as on the Finance overview.
+ * - Owed now ← the owed model (`owedSummary`) of the year's dashboard summary,
+ *   the figure Finance's overview, Student accounts and Invoices show and the
+ *   financial overview card repeats; student-accounts/summary (every account's
+ *   balance, previous dues and earlier years included) only counts accounts.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -114,8 +117,20 @@ const DEFAULTS: Record<string, unknown> = {
   '/academics/attendance/trend': [],
   '/academics/attendance/alerts': { alerts: [], totalAtRiskCount: 0 },
   '/academics/sections': { items: CLASSROOMS, hasMore: false },
-  '/finance/schools/school-1/student-accounts/summary': { totalAccounts: 292, accountsWithBalance: 140, accountsFullyPaid: 100, totalOutstanding: 2600000, totalPaid: 900000, truncated: false },
-  '/finance/schools/school-1/dashboard/summary': { totalInvoiced: 3000000, totalCollected: 384000, outstanding: 2616000, overdue: 0, collectionRate: 12.8, byFeeType: [], recentPayments: [] },
+  // Every account's balance: this year's invoices, previous dues and earlier years' — not "owed now".
+  '/finance/schools/school-1/student-accounts/summary': { totalAccounts: 292, accountsWithBalance: 140, accountsFullyPaid: 100, totalOutstanding: 2730000, totalPaid: 900000, truncated: false },
+  '/finance/schools/school-1/dashboard/summary': {
+    totalInvoiced: 3000000,
+    totalCollected: 384000,
+    outstanding: 2616000,
+    overdue: 0,
+    collectionRate: 12.8,
+    previousBalanceOutstanding: 86000,
+    previousBalanceAccounts: 4,
+    agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 200, amount: 2616000 }],
+    byFeeType: [],
+    recentPayments: [],
+  },
 }
 
 function serve(overrides: Record<string, unknown> = {}) {
@@ -255,22 +270,51 @@ describe("Home: Today's attendance", () => {
 })
 
 describe('Home: Owed now', () => {
-  it('uses the student accounts summary, the Finance overview source, not the invoice dashboard', async () => {
+  const SUMMARY = '/finance/schools/school-1/dashboard/summary'
+  const summary = (patch: Record<string, unknown>) => ({ ...(DEFAULTS[SUMMARY] as object), ...patch })
+
+  it("is the owed model's figure, as on Finance — not every account's balance", async () => {
     renderHome()
-    const owed = await tile('Owed now: NPR 2,600,000')
+    const owed = await tile('Owed now: NPR 2,616,000')
     expect(owed).toHaveTextContent('on 140 of 292 accounts')
-    expect(mockGet).toHaveBeenCalledWith('/finance/schools/school-1/student-accounts/summary')
-    expect(screen.queryByRole('status', { name: 'Owed now: NPR 2,616,000' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Owed now: NPR 2,730,000' })).not.toBeInTheDocument()
+    expect(mockGet).toHaveBeenCalledWith(SUMMARY, { academicYear: '2082' })
   })
 
-  it('does not present a cut-short scan as the total', async () => {
-    serve({ '/finance/schools/school-1/student-accounts/summary': { ...(DEFAULTS['/finance/schools/school-1/student-accounts/summary'] as object), truncated: true } })
+  it('shows the same owed and late on the tile and on the financial overview card (figure parity)', async () => {
+    serve({
+      [SUMMARY]: summary({
+        agingReport: [
+          { label: 'Current', minDays: 0, maxDays: 0, count: 180, amount: 2500000 },
+          { label: '1-30', minDays: 1, maxDays: 30, count: 20, amount: 116000 },
+        ],
+      }),
+    })
+    const { container } = renderHome()
+    const owed = await tile('Owed now: NPR 2,616,000')
+    expect(owed).toHaveTextContent('NPR 116,000 overdue in 2082')
+    await waitFor(() => expect(container.querySelectorAll('[data-testid="figure-owed"]').length).toBe(2))
+    const values = (name: string) => [...container.querySelectorAll(`[data-testid="figure-${name}"]`)].map((el) => el.getAttribute('data-value'))
+    expect(new Set(values('owed'))).toEqual(new Set(['2616000']))
+    expect(values('late')).toEqual(['116000'])
+  })
+
+  it('does not present a cut-short read as the total, on the tile or the card', async () => {
+    serve({ [SUMMARY]: summary({ truncated: true }) })
     renderHome()
-    await tileSays('Owed now: —', 'Partial total. Open Student accounts.')
+    await tileSays('Owed now: —', 'Partial total. Open Finance.')
+    expect(screen.queryByText('NPR 2,616,000')).not.toBeInTheDocument()
+  })
+
+  it('leaves owed out, never 0 and never a crash, when the summary comes back partial', async () => {
+    serve({ [SUMMARY]: { totalInvoiced: 3000000, agingReport: 'n/a' } })
+    renderHome()
+    await tileSays('Owed now: —', 'Not all figures came back. Open Finance.')
+    expect(screen.queryByText('NPR 0')).not.toBeInTheDocument()
   })
 
   it('shows a plain failure when the summary is refused', async () => {
-    serve({ '/finance/schools/school-1/student-accounts/summary': refusal(403, 'FINANCE_STAFF_REQUIRED') })
+    serve({ [SUMMARY]: refusal(403, 'FINANCE_STAFF_REQUIRED') })
     renderHome()
     await tileSays('Owed now: —', "Couldn't load")
   })
@@ -282,6 +326,7 @@ describe('Home: Owed now', () => {
     expect(screen.queryByText('Owed now')).not.toBeInTheDocument()
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/academics/attendance/overview', expect.anything()))
     expect(mockGet).not.toHaveBeenCalledWith('/finance/schools/school-1/student-accounts/summary')
+    expect(mockGet).not.toHaveBeenCalledWith(SUMMARY, expect.anything())
   })
 })
 
@@ -332,7 +377,8 @@ describe('Home: academic reads the role is refused (finance roles)', () => {
     await tileSays('Enrolled this year: —', 'Not shown for your role')
     expect(screen.getByRole('status', { name: 'Active classrooms: —' })).toHaveTextContent('Not shown for your role')
     expect(screen.getByRole('status', { name: "Today's attendance: —" })).toHaveTextContent('Not shown for your role')
-    await tile('Owed now: NPR 2,600,000')
+    // Owed is the school year's: without the year there is no figure to show.
+    await tileSays('Owed now: —', 'Not shown for your role')
     expect(mockGet.mock.calls.filter(([url]) => url === '/schools/school-1/academic-years/current')).toHaveLength(1)
   })
 
@@ -340,7 +386,7 @@ describe('Home: academic reads the role is refused (finance roles)', () => {
     canViewAttendance = false
     serve(yearRefused)
     renderHome()
-    await tile('Owed now: NPR 2,600,000')
+    await tileSays('Owed now: —', 'Not shown for your role')
     expect(screen.queryByText('Attendance trend')).not.toBeInTheDocument()
     expect(screen.queryByText(/No attendance data recorded yet/)).not.toBeInTheDocument()
     expect(screen.queryByText('Classroom attendance')).not.toBeInTheDocument()

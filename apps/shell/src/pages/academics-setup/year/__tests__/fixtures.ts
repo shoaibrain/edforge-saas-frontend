@@ -33,11 +33,11 @@ function closureOn(iso: string) {
 }
 
 export function ledger2083() {
-  const days: { date: string; weekday: number; calendarDate: string; isInstructionalDay: boolean; reason?: string; source: 'calendar' | 'week' }[] = []
+  const days: { date: string; weekday: number; calendarDate: string; isInstructionalDay: boolean; reason?: string; source: 'calendar' | 'week'; name?: string }[] = []
   for (let d = YEAR.start; d <= YEAR.end; d = addDays(d, 1)) {
     const weekday = new Date(`${d}T00:00:00Z`).getUTCDay()
     const closure = closureOn(d)
-    if (closure) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: closure.reason, source: 'calendar' })
+    if (closure) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: closure.reason, source: 'calendar', name: closure.name })
     else if (weekday === 6) days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: false, reason: 'weekend', source: 'week' })
     else days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: true, source: 'week' })
   }
@@ -75,6 +75,18 @@ export const PERIODS = [
   { id: 'gp-4', name: 'Term 4', sequence: 4, startDate: range(2083, 11).start, endDate: range(2083, 12).end },
 ]
 
+/**
+ * Four terms where a short one sits inside Bhadra between its neighbours
+ * (#976 QA P1-5): Term 1 ends 15 Bhadra, the short term runs 16–25 Bhadra
+ * and Term 2 starts 26 Bhadra, so three bands share the Bhadra column.
+ */
+export const PERIODS_WITH_SHORT = [
+  { id: 'gp-1', name: 'Term 1', sequence: 1, startDate: range(2083, 1).start, endDate: bs(2083, 5, 15) },
+  { id: 'gp-short', name: 'Bridge term', sequence: 2, startDate: bs(2083, 5, 16), endDate: bs(2083, 5, 25) },
+  { id: 'gp-2', name: 'Term 2', sequence: 3, startDate: bs(2083, 5, 26), endDate: range(2083, 9).end },
+  { id: 'gp-3', name: 'Term 3', sequence: 4, startDate: range(2083, 10).start, endDate: range(2083, 12).end },
+]
+
 export function calendarDates2083() {
   const items: { date: string; calendarEvents: { eventType: string; description: string }[] }[] = []
   for (const c of CLOSURES) {
@@ -83,20 +95,31 @@ export function calendarDates2083() {
   return { items, hasMore: false }
 }
 
-/** The year's holidays as `GET …/holidays` lists them (S5-02). */
-export function holidays2083() {
-  return CLOSURES.map((c) => ({
-    holidayId: `hol-${c.name.toLowerCase().replace(/\s+/g, '-')}`,
-    yearId: YEAR_ID,
-    schoolId: SCHOOL,
-    name: c.name,
-    date: c.from,
-    ...(c.to !== c.from ? { endDate: c.to } : {}),
-    holidayType: c.reason === 'vacation' ? ('break' as const) : ('federal' as const),
-    affectsStudents: true,
-    affectsStaff: true,
-    createdAt: '2026-03-01T00:00:00Z',
-  }))
+/**
+ * The year's holidays and breaks as `GET /calendar-blocks` lists them
+ * (S5-02, #976 QA P1-4), with an exam week block that is not a holiday.
+ */
+export function blocks2083() {
+  return [
+    ...CLOSURES.map((c) => ({
+      blockId: `hol-${c.name.toLowerCase().replace(/\s+/g, '-')}`,
+      blockName: c.name,
+      blockDescriptor: c.reason === 'vacation' ? ('school_vacation' as const) : ('religious_festival' as const),
+      startDate: c.from,
+      endDate: c.to,
+      childEventType: c.reason === 'vacation' ? ('break' as const) : ('holiday' as const),
+      childDateCount: Math.round((Date.parse(c.to) - Date.parse(c.from)) / 86_400_000) + 1,
+    })),
+    {
+      blockId: 'blk-exams-3',
+      blockName: 'Term 3 exams',
+      blockDescriptor: 'exam_block' as const,
+      startDate: bs(2083, 10, 24),
+      endDate: bs(2083, 10, 29),
+      childEventType: 'exam_window' as const,
+      childDateCount: 6,
+    },
+  ]
 }
 
 /** 16 Mangsir 2083. */

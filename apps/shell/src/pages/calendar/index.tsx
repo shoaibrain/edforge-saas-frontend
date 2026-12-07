@@ -48,7 +48,7 @@ import {
   writeStoredLayers,
 } from '../../lib/calendar/layers'
 import { formatBsDay, formatLayers, parseBsDay, parseLayers, type CalendarPageView, type CalendarSearch, type LayerId } from '../../lib/calendar/search'
-import { termFor, type LayeredEvent } from '../../lib/calendar/source'
+import { termFor, termsIn, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
 import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
@@ -149,7 +149,9 @@ export default function CalendarPage() {
   const first = view === 'year' ? yearRead.data : calendar.data[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
-  const term = first && span ? termFor(first.terms, view === 'month' || view === 'schedule' ? today : span.start, span) : undefined
+  const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
+  // Month names the terms that cover the month shown (two across a term change, none outside the terms).
+  const termName = view === 'month' ? (first && span ? text.list(termsIn(first.terms, span).map((x) => x.name)) || undefined : undefined) : term?.name
   const loading = calendar.isLoading || yearRead.isLoading
   const failed = calendar.isError || yearRead.isError
 
@@ -188,7 +190,7 @@ export default function CalendarPage() {
     group: 'school',
   }))
   const footer = t('layers.footer')
-  const subtitle = [term?.name, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
+  const subtitle = [termName, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
     .filter(Boolean)
     .join(' · ')
 
@@ -203,9 +205,9 @@ export default function CalendarPage() {
           : text.monthYear(month.year, month.month)
   const headingLine =
     view === 'week'
-      ? [text.adSpan(week[0], week[6]), term?.name].filter(Boolean).join(' · ')
+      ? [text.adSpan(week[0], week[6]), termName].filter(Boolean).join(' · ')
       : view === 'day'
-        ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), term?.name].filter(Boolean).join(' · ')
+        ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), termName].filter(Boolean).join(' · ')
         : view === 'year' && yearRange
           ? text.adSpan(yearRange.start, yearRange.end)
           : undefined
@@ -424,7 +426,7 @@ export default function CalendarPage() {
             month={view === 'month' ? month : undefined}
             title={view === 'month' ? undefined : heading}
             subtitle={headingLine}
-            term={term?.name}
+            term={termName}
             schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
             onToday={() => go({ date: formatBsDay(todayBs) })}
             onPrevious={() => step(-1)}

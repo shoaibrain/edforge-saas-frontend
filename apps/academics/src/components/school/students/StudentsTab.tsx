@@ -53,7 +53,7 @@ import type { StudentWave1 } from '../../../types/wave1'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianCell } from '../../students/cells/GuardianCell'
-import { Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from '@edforge/ui'
+import { Figure, Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { StudentQuickLook, type StudentAction } from './StudentQuickLook'
@@ -305,7 +305,7 @@ export function StudentsTab() {
           label={t('school.students.hero.today')}
           value={marks ? String(marks.present) : '—'}
           unit={marks ? t('school.students.hero.todayUnit', { absent: marks.absent, late: marks.late }) : t('school.students.hero.noMarks')}
-          caption={marks ? t('school.students.hero.notMarked', { n: notMarked, total: marks.total }) : undefined}
+          caption={marks ? <Figure name="marked" value={`${marks.marked}/${marks.total}`}>{t('school.students.hero.notMarked', { n: notMarked, total: marks.total })}</Figure> : undefined}
           action={
             <button type="button" className={GO} onClick={() => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never })}>
               {t('school.students.hero.openAttendance')}
