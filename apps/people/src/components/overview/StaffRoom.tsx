@@ -47,13 +47,13 @@ function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: bo
         {...anchor(link)}
         aria-label={label}
         title={row.name}
+        data-initials={initialsOf(row.name)}
         className={cn(
-          'relative grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))] no-underline',
+          'relative grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))] no-underline before:content-[attr(data-initials)]',
           away && 'bg-transparent text-[rgb(var(--crayon-orange-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
           focusRing,
         )}
       >
-        {initialsOf(row.name)}
         {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
       </a>
     </li>

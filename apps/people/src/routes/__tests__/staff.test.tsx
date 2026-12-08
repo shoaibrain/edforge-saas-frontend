@@ -244,7 +244,7 @@ describe('People › Staff', () => {
       withMany()
       search.value = { page: 2 }
       renderPage()
-      const link = await screen.findByRole('link', { name: 'p29 Rai' })
+      const link = await screen.findByRole('link', { name: /^p29 Rai/ })
       expect(link.getAttribute('href')).toContain('sel=p29')
       fireEvent.click(link)
       expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ sel: 'p29', page: 2 })

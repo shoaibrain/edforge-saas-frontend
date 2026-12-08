@@ -143,7 +143,7 @@ export function StaffList(p: {
                   {fields.map((f, i) => (
                     <td key={f.id} className={cn(TD, f.priority === 3 && TABLET_HIDDEN)}>
                       {i === 0 ? (
-                        <RowLink href={href(r)} onOpen={() => p.onOpen(r)} data-row-id={r.id} aria-label={r.name} className="block">
+                        <RowLink href={href(r)} onOpen={() => p.onOpen(r)} data-row-id={r.id} className="block">
                           {f.value(r)}
                         </RowLink>
                       ) : (

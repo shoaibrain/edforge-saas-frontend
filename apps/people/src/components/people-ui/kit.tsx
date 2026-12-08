@@ -39,7 +39,7 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
 /** A share bar of chart series (`SERIES_FILL`, People's own data), named for screen readers. */
 export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: number; fill: string }>; label: string }) {
   return (
-    <span role="img" aria-label={label} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.fill)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
     </span>
   )

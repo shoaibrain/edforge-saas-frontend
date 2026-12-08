@@ -32,7 +32,7 @@ export function PersonCell({ row, size = 'md', sub }: { row: Pick<PersonRow, 'id
     <span className="flex min-w-0 items-center gap-3">
       <Avatar name={row.name || '?'} size={size} />
       <span className="min-w-0">
-        <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</b>
+        <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</b>{' '}
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-[rgb(var(--text-tertiary))]">
           <span className="truncate">{line}</span>
           {row.sameName > 0 && <span className="shrink-0 font-mono">{row.staff.staffUniqueId}</span>}

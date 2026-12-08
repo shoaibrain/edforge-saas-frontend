@@ -286,7 +286,7 @@ function DesktopLeave() {
             const on = !searching && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ f: c === 'wait' ? undefined : c, q: undefined, sel: undefined })}>
-                {t(`leaveBoard.chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? board.chips[c] : '—'}</b>
+                {t(`leaveBoard.chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? board.chips[c] : '—'}</b>
               </button>
             )
           })}
