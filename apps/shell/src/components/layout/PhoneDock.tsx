@@ -169,7 +169,7 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
           ? 'pointer-events-none h-11 max-w-0 flex-none overflow-hidden px-0 opacity-0'
           : active
             ? // The one place that gives way: its name truncates before the dock leaves the screen.
-              cn('min-w-0 max-w-42.5 gap-1.5 bg-[rgb(var(--tint-soft))] px-3 text-[rgb(var(--tint-ink))]', condensed ? 'h-11' : 'h-12.5')
+              cn('min-w-0 max-w-42.5 gap-1 bg-[rgb(var(--tint-soft))] px-2.75 text-[rgb(var(--tint-ink))]', condensed ? 'h-11' : 'h-12.5')
             : 'h-12.5 min-w-11.5 max-w-16 flex-none px-2.75 text-[rgb(var(--text-secondary))]',
       )}
     >

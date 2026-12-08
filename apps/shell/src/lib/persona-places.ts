@@ -96,7 +96,7 @@ export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
   academics: [
     { id: 'academics:overview', labelKey: 'overview', href: '/academics', icon: LayoutGrid, permission: STUDENTS_VIEW, sidebarId: 'academics-home' },
     { id: 'academics:students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true, sidebarId: 'students' },
-    { id: 'academics:classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
+    { id: 'academics:classes', labelKey: 'classrooms', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
     { id: 'academics:exams', labelKey: 'exams', href: '/academics/exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true, sidebarId: 'exams' },
   ],
   finance: [

@@ -174,11 +174,11 @@ describe('Level 1', () => {
 })
 
 describe('Level 2', () => {
-  it('an admin in Academics: the lead circle, then Overview, Students, Classes, Exams', () => {
+  it('an admin in Academics: the lead circle, then Overview, Students, Classrooms, Exams', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
-    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes, 3 need you', 'Exams'])
+    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classrooms, 3 need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
     expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
