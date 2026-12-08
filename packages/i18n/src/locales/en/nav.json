@@ -324,5 +324,9 @@
     "failedBody": "Reload to try again, or go to Today.",
     "today": "Go to Today"
   },
-  "backToToday": "Back to Today"
+  "backToToday": "Back to Today",
+  "sidebarToggle": {
+    "hide": "Hide sidebar",
+    "show": "Show sidebar"
+  }
 }

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { OfflineBanner, useKeyboardOpen } from '@edforge/ui'
+import { OfflineBanner, useKeyboardOpen, useMediaQuery } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { Header } from './Header'
@@ -13,6 +13,8 @@ import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
+import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
+import { WIDE_DESKTOP_PX, isSidebarShortcut, sidebarCollapsed } from '../../lib/sidebar-collapse'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useShellLayout } from '../../hooks/useShellLayout'
 import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
@@ -52,6 +54,25 @@ export function AppShell({ children }: AppShellProps) {
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
   const chrome = usePhoneChrome()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const wide = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
+  const choice = useSidebarCollapseStore((s) => s.collapsed)
+  const setCollapsed = useSidebarCollapseStore((s) => s.setCollapsed)
+  const desktop = layout === 'desktop'
+  const collapsed = desktop && sidebarCollapsed(choice, pathname, wide)
+  const toggleSidebar = () => setCollapsed(!collapsed)
+
+  // ⌘\ or Ctrl+\ folds and opens the desktop sidebar (Round 4 C-10). A modifier chord, so typing is never caught.
+  useEffect(() => {
+    if (!desktop) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSidebarShortcut(e)) return
+      e.preventDefault()
+      setCollapsed(!collapsed)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [desktop, collapsed, setCollapsed])
 
   // Accessibility: Focus management on route changes
   useRouteFocus()
@@ -109,7 +130,8 @@ export function AppShell({ children }: AppShellProps) {
 
   // One tree for every layout, so crossing a breakpoint (a resize, a tablet
   // turning) keeps the page mounted and its form state (#752 LAY-11).
-  const rail = layout === 'tablet'
+  // The tablet always has the rail; a desktop has it when the sidebar is folded.
+  const rail = layout === 'tablet' || collapsed
   return (
     <div
       className={isPhone ? 'relative flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
@@ -120,7 +142,7 @@ export function AppShell({ children }: AppShellProps) {
         showHeader && <PhoneHeader landscape={landscape} showTabs={showTabs} chrome={chrome} />
       ) : (
         <>
-          <Header rail={rail} />
+          <Header rail={rail} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />
           {rail ? <IconRail /> : <Sidebar />}
         </>
       )}

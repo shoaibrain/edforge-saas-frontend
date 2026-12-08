@@ -27,3 +27,22 @@ describe('desktop header at tablet width (L-06)', () => {
     expect(screen.getByText('Tuesday, 16 Mangsir 2083')).toHaveClass('text-xs', 'md:max-lg:text-[0.8125rem]')
   })
 })
+
+describe('the desktop sidebar toggle (Round 4 C-10)', () => {
+  it('names the action and its state, and calls back on press', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const onToggle = vi.fn()
+    const { rerender } = render(<Header sidebar={{ collapsed: false, onToggle }} />)
+    const button = screen.getByRole('button', { name: 'sidebarToggle.hide' })
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(button)
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    rerender(<Header rail sidebar={{ collapsed: true, onToggle }} />)
+    expect(screen.getByRole('button', { name: 'sidebarToggle.show' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('a tablet header has no toggle', () => {
+    render(<Header rail />)
+    expect(screen.queryByRole('button', { name: /sidebarToggle/ })).not.toBeInTheDocument()
+  })
+})

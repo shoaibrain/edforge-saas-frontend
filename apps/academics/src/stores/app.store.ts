@@ -23,17 +23,12 @@ interface AppStore {
   activeSchoolId: string | null
   activeSchoolStatus: string | null
 
-  // Sidebar state
-  sidebarCollapsed: boolean
-
   // Theme (for future use)
   theme: 'light' | 'dark' | 'system'
 
   // Actions
   setActiveSchoolId: (schoolId: string | null) => void
   setActiveSchoolStatus: (status: string | null) => void
-  toggleSidebar: () => void
-  setSidebarCollapsed: (collapsed: boolean) => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
 }
 
@@ -42,7 +37,6 @@ export const useAppStore = create<AppStore>()(
     (set) => ({
       activeSchoolId: null,
       activeSchoolStatus: null,
-      sidebarCollapsed: false,
       theme: 'light',
 
       setActiveSchoolId: (schoolId) => {
@@ -55,14 +49,6 @@ export const useAppStore = create<AppStore>()(
 
       setActiveSchoolStatus: (status) => {
         set({ activeSchoolStatus: status })
-      },
-
-      toggleSidebar: () => {
-        set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }))
-      },
-
-      setSidebarCollapsed: (collapsed) => {
-        set({ sidebarCollapsed: collapsed })
       },
 
       setTheme: (theme) => {
@@ -101,4 +87,3 @@ export const useAppStore = create<AppStore>()(
 
 export const useActiveSchoolId = () => useAppStore((s) => s.activeSchoolId)
 export const useActiveSchoolStatus = () => useAppStore((s) => s.activeSchoolStatus)
-export const useSidebarCollapsed = () => useAppStore((s) => s.sidebarCollapsed)
