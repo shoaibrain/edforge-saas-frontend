@@ -180,6 +180,25 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/academics/courses?**', (r) =>
     r.fulfill(json({ items: courses, hasMore: false, lastEvaluatedKey: undefined, total: courses.length })),
   )
+  // The year's use of each course (Courses tab). Without it the shell catch-all
+  // answered with no `items` and the tab fell to its error screen (S14-06).
+  await page.route('**/api/academics/courses/usage?**', (r) =>
+    r.fulfill(
+      json({
+        academicYearId: AY_ID,
+        items: courses.map((c) => {
+          const mine = sections.filter((s) => s.courseId === c.courseId)
+          return {
+            courseId: c.courseId,
+            offeringCount: mine.length,
+            activeSectionCount: mine.filter((s) => s.isActive).length,
+            teacherCount: new Set(mine.map((s) => s.primaryTeacherId)).size,
+            enrolledStudentCount: mine.reduce((n, s) => n + s.currentEnrollment, 0),
+          }
+        }),
+      }),
+    ),
+  )
 
   // Grading policies + grades overview (classrooms gradebook/policies tabs).
   await page.route('**/api/academics/grading-policies**', (r) => r.fulfill(json({ items: [] })))
