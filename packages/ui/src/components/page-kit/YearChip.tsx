@@ -66,8 +66,8 @@ export function YearChip({ years, value, onChange, labels, hue = 'violet', size 
           size === 'md' ? 'h-11' : 'h-8 touch:h-11',
         )}
       >
-        {labels.label}
-        <b className="font-bold tabular-nums text-[rgb(var(--text-primary))]">{selected.name}</b>
+        {labels.label}{' '}
+        <b className="font-bold tabular-nums text-[rgb(var(--text-primary))]">{selected.name}</b>{' '}
         <span
           className={cn(
             'inline-flex h-5 items-center rounded-md px-1.5 text-xs font-semibold',

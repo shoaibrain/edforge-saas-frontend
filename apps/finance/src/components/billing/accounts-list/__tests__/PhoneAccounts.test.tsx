@@ -113,7 +113,7 @@ describe('PhoneAccounts', () => {
     expect(screen.getByText('NPR 12,500')).toBeTruthy()
     expect(screen.getByText('Paid up')).toBeTruthy()
     expect(screen.getByText('In credit NPR 500')).toBeTruthy()
-    expect(screen.getByText('AT').getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('[data-initials="AT"]')?.getAttribute('aria-hidden')).toBe('true')
     expect(document.querySelector('table')).toBeNull()
   })
 

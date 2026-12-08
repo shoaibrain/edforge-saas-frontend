@@ -223,7 +223,7 @@ describe('AvatarStack + TodayCard', () => {
     render(<AvatarStack people={[{ name: 'Ann Bee' }, { name: 'Cal Dee' }, { name: 'Eve Fox' }]} max={2} total={41} label="41 students" />)
     const stack = screen.getByRole('img', { name: '41 students' })
     expect(stack).toHaveTextContent('+39')
-    expect(stack).toHaveTextContent('AB')
+    expect(stack.querySelector('[data-initials="AB"]')).not.toBeNull()
   })
 
   it('draws crayon faces in order on the page, ringed in the page colour', () => {

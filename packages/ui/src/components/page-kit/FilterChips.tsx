@@ -24,7 +24,7 @@ export function FilterChips({ chips, onPick, label, className }: { chips: readon
       {chips.map((c) => (
         <button key={c.id} type="button" aria-pressed={c.pressed} className={cn(CHIP, focusRing, c.pressed ? ON : OFF)} onClick={() => onPick(c.id)}>
           {c.label}
-          {c.count !== undefined && <b className="font-semibold tabular-nums opacity-80">{c.count}</b>}
+          {c.count !== undefined && <b className="font-semibold tabular-nums">{c.count}</b>}
         </button>
       ))}
     </div>

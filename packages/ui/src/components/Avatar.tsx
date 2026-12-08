@@ -76,9 +76,9 @@ export function Avatar({
           {...props}
         />
       ) : (
-        <span className="font-semibold text-[rgb(var(--text-secondary))]">
-          {initials || '?'}
-        </span>
+        // Initials are the person's picture, not a text label: drawn as CSS content so the
+        // control's name (e.g. "Your account, …") is what its text says (WCAG 2.5.3, S14-02).
+        <span aria-hidden="true" data-initials={initials || '?'} className="font-semibold text-[rgb(var(--text-secondary))] before:content-[attr(data-initials)]" />
       )}
     </div>
   )

@@ -167,16 +167,16 @@ function initialsOf(name: string): string {
  */
 export function RowInitials({ name, className }: { name: string; className?: string }) {
   return (
+    // Drawn as CSS content: a picture of the person, not words in the row's name (WCAG 2.5.3).
     <span
       aria-hidden="true"
+      data-initials={initialsOf(name)}
       className={cn(
-        'grid h-10 w-10 flex-none select-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
+        'grid h-10 w-10 flex-none select-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))] before:content-[attr(data-initials)]',
         'phone-portrait:h-9 phone-portrait:w-9 phone-portrait:text-phone-footnote phone-portrait:font-bold',
         className,
       )}
-    >
-      {initialsOf(name)}
-    </span>
+    />
   )
 }
 

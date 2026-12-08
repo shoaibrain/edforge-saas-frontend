@@ -77,7 +77,7 @@ describe('ScaleStrip at 10 classrooms', () => {
     expect(list).toHaveClass('grid-cols-5', 'xl:grid-cols-10')
     const tiles = within(list).getAllByRole('link')
     expect(tiles).toHaveLength(10)
-    expect(tiles[0]).toHaveTextContent('1 A29 of 30')
+    expect(tiles[0]).toHaveTextContent('1 A 29 of 30')
     expect(tiles[0]).not.toHaveTextContent('Grade 1 A')
     expect(tiles[0]).toHaveAttribute('title', 'Grade 1 A')
     expect(tiles[0]).toHaveAttribute('href', '/classrooms/g1a')
@@ -91,7 +91,7 @@ describe('ScaleStrip at 10 classrooms', () => {
     expect(taken).toHaveClass('bg-[rgb(var(--crayon-teal-soft))]')
     expect(taken.querySelector('i')).toHaveStyle({ width: '97%' })
     const notMarked = screen.getByRole('link', { name: 'Grade 2 A: not marked yet, 28 students' })
-    expect(notMarked).toHaveTextContent('2 ANot marked')
+    expect(notMarked).toHaveTextContent('2 A Not marked')
     expect(notMarked).toHaveClass('shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold))]')
   })
 
@@ -214,7 +214,7 @@ describe('the target line and a roll whose attendees are not counted (S9-05)', (
   it('a taken roll whose attendees the server does not count reads Taken, with no count or bar', () => {
     render(<ScaleStrip rooms={[{ ...TEN[0], present: null, taken: true }]} />)
     const tile = screen.getByRole('link', { name: 'Grade 1 A: taken, 30 students' })
-    expect(tile).toHaveTextContent('1 ATaken')
+    expect(tile).toHaveTextContent('1 A Taken')
     expect(scaleCounts([{ ...TEN[0], present: null, taken: true }])).toMatchObject({ taken: 1, notMarked: 0 })
   })
 })

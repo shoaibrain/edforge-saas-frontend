@@ -53,7 +53,8 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
               : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:border-[rgb(var(--border-primary)/0.75)]',
           )}
         >
-          <span>{label}</span>
+          {/* Spaced so its words read apart: the name "Type: Any type" holds them (WCAG 2.5.3). */}
+          <span>{label}</span>{' '}
           <b className={cn('font-semibold', active ? 'text-current' : 'text-[rgb(var(--text-primary))]')}>{selected?.label}</b>
           <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
         </ListboxButton>

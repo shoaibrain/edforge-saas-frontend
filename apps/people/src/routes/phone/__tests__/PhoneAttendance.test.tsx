@@ -201,7 +201,7 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     expect(within(rows[3]).getByText('Absent')).toHaveClass('bg-[rgb(var(--state-danger-bg))]')
     expect(rows[4]).toHaveTextContent('On leave')
     expect(within(rows[4]).getByText('Leave')).toHaveClass('bg-[rgb(var(--state-warning-bg))]')
-    expect(within(rows[0]).getByText('S0')).toHaveAttribute('aria-hidden', 'true')
+    expect(rows[0]!.querySelector('[data-initials="S0"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
     expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, true)

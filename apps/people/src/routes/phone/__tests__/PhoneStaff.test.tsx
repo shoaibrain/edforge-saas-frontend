@@ -64,7 +64,7 @@ describe('Staff on a phone (P2)', () => {
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveTextContent('On leave')
     expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent("Can't sign in")
-    expect(within(teachers).getByText('AG')).toHaveAttribute('aria-hidden', 'true')
+    expect(teachers.querySelector('[data-initials="AG"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('region', { name: 'Office · 1' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

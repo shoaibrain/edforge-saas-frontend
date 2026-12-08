@@ -421,7 +421,7 @@ html[lang='ne'] .ef-hig-section-header {
   --cal-closed-fill: var(--background-tertiary);
   --cal-closed-text: var(--text-tertiary);
   --cal-day-off-text: var(--text-tertiary);
-  --cal-outside-text: var(--text-disabled);
+  --cal-outside-text: var(--text-tertiary); /* dimmer than the month, still 4.5:1 (S14-02) */
   /* Structure. */
   --cal-term-band: var(--level-2);
   --cal-track: var(--track);

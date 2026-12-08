@@ -245,11 +245,13 @@ describe('rows (F9, F10)', () => {
         <ListRow title="No name" initials="" />
       </GroupedList>,
     )
-    expect(screen.getByText('A')).toBeInTheDocument()
-    expect(screen.getByText('?')).toBeInTheDocument()
+    // Initials are drawn as CSS content (WCAG 2.5.3, S14-02), read from data-initials.
+    const initials = (s: string) => document.querySelector(`[data-initials="${s}"]`) as HTMLElement
+    expect(initials('A')).toBeInTheDocument()
+    expect(initials('?')).toBeInTheDocument()
     // A row's subtitle is 13 in tertiary ink upright, as on the boards.
     expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
-    const circle = screen.getByText('BT')
+    const circle = initials('BT')
     expect(circle).toHaveAttribute('aria-hidden', 'true')
     expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote', 'phone-portrait:font-bold')
     expect(circle).toHaveClass('rounded-full', 'bg-[rgb(var(--background-tertiary))]')

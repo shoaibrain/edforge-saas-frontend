@@ -81,7 +81,7 @@ describe('Students on a phone', () => {
     expect(screen.getByText('42 active students')).toBeInTheDocument()
     const five = screen.getByRole('region', { name: 'Grade 5' })
     expect(within(five).getByText('Asha Rai')).toBeInTheDocument()
-    expect(within(five).getAllByText('BR')[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(five.querySelector('[data-initials="BR"]')).toHaveAttribute('aria-hidden', 'true')
     expect(within(five).getByText('Grade 5 · No. 001')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Chandra Rai/ })).toHaveAttribute('href', '/academics/students/3')
     expect(screen.getByRole('button', { name: 'Show 25 more' })).toBeInTheDocument()

@@ -165,9 +165,9 @@ describe('the admin', () => {
     const tiles = within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')
     expect(tiles).toHaveLength(10)
     expect(tiles[0]).toHaveAccessibleName('Grade 1 A: 29 of 30 present')
-    expect(tiles[0]).toHaveTextContent('1 A29 of 30')
+    expect(tiles[0]).toHaveTextContent('1 A 29 of 30')
     expect(tiles[0]).toHaveAttribute('href', '/academics/classrooms/s1')
-    expect(tiles[4]).toHaveTextContent('5 ANot marked')
+    expect(tiles[4]).toHaveTextContent('5 A Not marked')
     expect(tiles[4]).toHaveAttribute('href', '/academics/classrooms/s5?tab=progress&mode=attendance')
   })
 
@@ -188,7 +188,7 @@ describe('the admin', () => {
     data.attendanceItems = (data.attendanceItems as Array<Record<string, unknown>>).map(({ presentCount: _p, ...r }) => r)
     show('admin')
     const tiles = within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')
-    expect(tiles[0]).toHaveTextContent('1 ATaken')
+    expect(tiles[0]).toHaveTextContent('1 A Taken')
     expect(tiles[0]).toHaveAccessibleName('Grade 1 A: taken, 30 students')
   })
 })
@@ -350,7 +350,7 @@ describe('the accountant', () => {
   it('lists the latest payments beside Needs you, newest first, each opening its receipt', () => {
     show('accountant')
     const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('link')
-    expect(rows.map((a) => a.textContent)).toEqual(['BTBibek T.Bank transfer · 10:45NPR 9,000', 'AKAsha K.Cash · 10:12NPR 12,500'])
+    expect(rows.map((a) => a.textContent)).toEqual(['Bibek T.Bank transfer · 10:45NPR 9,000', 'Asha K.Cash · 10:12NPR 12,500'])
     expect(rows[1]).toHaveAttribute('href', '/finance/payments/p1/receipt')
   })
 

@@ -68,7 +68,7 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(screen.getByPlaceholderText('Search leave')).toBeInTheDocument()
     const rows = screen.getAllByRole('button', { name: /Dipesh Maharjan|Anita Gurung/ })
     expect(rows.map((r) => r.textContent?.match(/Dipesh Maharjan|Anita Gurung/)?.[0])).toEqual(['Dipesh Maharjan', 'Anita Gurung'])
-    expect(within(rows[0]).getByText('DM')).toHaveAttribute('aria-hidden', 'true')
+    expect(rows[0]!.querySelector('[data-initials="DM"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('button', { name: /Waiting · 1/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Days of the month' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

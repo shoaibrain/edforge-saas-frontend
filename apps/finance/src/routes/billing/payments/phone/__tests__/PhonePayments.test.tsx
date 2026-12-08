@@ -157,7 +157,7 @@ describe('PhonePayments', () => {
     expect(within(today).getByRole('heading').textContent).toBe('Today')
     expect(today.textContent).not.toMatch(/NPR 15,500/)
     expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
-    expect(within(today).getByText('RS').getAttribute('aria-hidden')).toBe('true')
+    expect(today.querySelector('[data-initials="RS"]')?.getAttribute('aria-hidden')).toBe('true')
     const line = receiptPart(today, 'R-1182').parentElement as HTMLElement
     expect(line.textContent).toBe('Grade 6 · R-1182 · Cash')
     // The method always shows whole (#777 QA 4); a long receipt number gives way first, the grade last (A-3).

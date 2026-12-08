@@ -137,7 +137,7 @@ export function ScaleStrip({ rooms, onOpen, target, className }: ScaleStripProps
                   : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--crayon-gold-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold))]',
               )}
             >
-              <b className="truncate text-phone-body leading-5 text-[rgb(var(--text-primary))]">{room.code}</b>
+              <b className="truncate text-phone-body leading-5 text-[rgb(var(--text-primary))]">{room.code}</b>{' '}
               {room.present === null ? (
                 <span>{room.taken ? t('pageKit.scale.keyTaken', { defaultValue: 'Taken' }) : notMarked}</span>
               ) : (

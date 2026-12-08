@@ -59,14 +59,14 @@ describe('<Avatar>', () => {
 
     rerender(<Avatar name="Sita Rai" src={avatarUrl('staff', 'Sita Rai')} />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('SR')
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
   })
 
   it('falls back to initials on a load error, and retries for a new src', () => {
     const { container, rerender } = render(<Avatar name="Sita Rai" src={avatarUrl('staff', STAFF)} />)
     fireEvent.error(container.querySelector('img')!)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('SR')
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
 
     rerender(<Avatar name="Sita Rai" src={avatarUrl('student', STUDENT)} />)
     expect(container.querySelector('img')).not.toBeNull()
@@ -75,6 +75,6 @@ describe('<Avatar>', () => {
   it('<IdentityCell> without avatarSrc renders initials', () => {
     const { container } = render(<IdentityCell name="Bikash Thapa" />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('BT')
+    expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
   })
 })
