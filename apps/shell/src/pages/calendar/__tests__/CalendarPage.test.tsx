@@ -228,12 +228,13 @@ describe('on desktop', () => {
     }
   })
 
-  it('shows Month (N1): the toolbar title and term, closed days named, and the layers in the sidebar', async () => {
+  it('shows Month (N1): the toolbar title and term, closed days named, and the layers behind Calendars', async () => {
     show()
     expect(screen.getByRole('heading', { level: 1, name: 'Mangsir 2083' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/Term 3 · \d+ school days/)).toBeInTheDocument())
     expect(screen.getByText('Bibah Panchami · closed')).toBeInTheDocument()
-    const sidebar = screen.getByRole('complementary', { name: 'Calendar sidebar' })
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox').map((c) => c.textContent)).toEqual([
       'School events',
       'Closures and holidays',
@@ -275,7 +276,8 @@ describe('the permission matrix reaches the page', () => {
     setDesktop({ width: 1440 })
     state.user = person(role)
     show()
-    const sidebar = screen.getByRole('complementary', { name: 'Calendar sidebar' })
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox')).toHaveLength(count)
     expect(can(state.user as UserIdentity, { action: 'view', resource: 'calendar', schoolId: SCHOOL })).toBe(true)
   })
@@ -489,12 +491,12 @@ describe('the keyboard (CA-10)', () => {
 })
 
 describe('layout by width (§10.4)', () => {
-  it('768–1023: the Calendars sidebar sits behind a toolbar button and Week shows as the agenda (N12)', async () => {
+  it('768–1023: the calendars sit behind the Calendars button and Week shows as the agenda (N12)', async () => {
     setDesktop({ width: 900 })
     show({ view: 'week', date: '2083-08-15' })
-    expect(screen.queryByRole('complementary', { name: 'Calendar sidebar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
-    const popover = screen.getByRole('dialog', { name: 'Calendar sidebar' })
+    expect(screen.queryByRole('dialog', { name: 'Month and calendars' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const popover = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(popover).getAllByRole('checkbox').length).toBeGreaterThan(0)
     expect(screen.queryByRole('group', { name: 'All day' })).toBeNull()
     expect(screen.getByRole('listitem', { name: 'Friday 18 Mangsir 2083' })).toBeInTheDocument()

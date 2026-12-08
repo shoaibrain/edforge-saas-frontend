@@ -18,10 +18,9 @@
     "year": "Year",
     "schedule": "Schedule"
   },
-  "sidebar": {
-    "show": "Show sidebar",
-    "hide": "Hide sidebar",
-    "label": "Calendar sidebar"
+  "panel": {
+    "button": "Calendars",
+    "label": "Month and calendars"
   },
   "layers": {
     "title": "Calendars",

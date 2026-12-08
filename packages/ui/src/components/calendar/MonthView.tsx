@@ -184,10 +184,13 @@ export function MonthView({
               key={c.weekday}
               role="columnheader"
               aria-label={text.weekday(c.weekday, 'long')}
-              className="truncate px-3 py-2 text-start text-sm font-medium text-[rgb(var(--text-secondary))]"
+              className={cn(
+                'truncate px-3 py-2 text-start text-sm font-medium',
+                off ? 'text-[rgb(var(--cal-day-off-text))]' : 'text-[rgb(var(--text-secondary))]',
+              )}
             >
+              {/* The day off reads in each of its cells ("Day off"), so the header keeps to the weekday's name. */}
               {text.weekday(c.weekday)}
-              {off && <span className="text-[rgb(var(--text-tertiary))]"> · {text.t('month.dayOff', 'Day off')}</span>}
             </div>
           )
         })}
@@ -219,7 +222,7 @@ export function MonthView({
                     data-provisional={closure?.provisional ? '' : undefined}
                     onClick={() => c.inMonth && onSelectDay?.(c.ad, c)}
                     className={cn(
-                      'flex min-h-[7.5rem] min-w-0 flex-col gap-1 border-b border-[rgb(var(--cal-separator))] px-1.5 pb-1.5 pt-1',
+                      '@container flex min-h-[7.5rem] min-w-0 flex-col gap-1 border-b border-[rgb(var(--cal-separator))] px-1.5 pb-1.5 pt-1',
                       i > 0 && 'border-s',
                       isSelected
                         ? 'outline outline-2 -outline-offset-2 outline-[rgb(var(--cal-selected-ring))] bg-[rgb(var(--cal-selected-fill))]'
@@ -260,12 +263,20 @@ export function MonthView({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'pt-1.5 tabular-nums',
+                          'whitespace-nowrap pt-1.5 tabular-nums',
                           small,
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}
                       >
-                        {!c.inMonth && c.bs.day === 1 ? text.month(c.bs.month) : text.adDay(c.ad)}
+                        {!c.inMonth && c.bs.day === 1 ? (
+                          text.month(c.bs.month)
+                        ) : (
+                          <>
+                            {/* A narrow cell keeps the AD day on one line: its number alone, the month only on the 1st. */}
+                            <span className="hidden @min-[6.5rem]:inline">{text.adDay(c.ad)}</span>
+                            <span className="@min-[6.5rem]:hidden">{c.ad.endsWith('-01') ? text.adDay(c.ad) : text.n(Number(c.ad.slice(8, 10)))}</span>
+                          </>
+                        )}
                       </span>
                     </div>
                     {/* allow-presentation-style: room for this week's all-day lanes, drawn in the overlay below */}

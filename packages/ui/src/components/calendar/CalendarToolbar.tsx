@@ -5,6 +5,10 @@
  * when it is not 30 or 31 days ("Dec 17, 2027 – Jan 14, 2028 · 29 days",
  * §10.2); `title`/`subtitle` override them for other views. Search goes in
  * the `search` slot. The page announces changes in its own live region.
+ *
+ * Two rows (Round 4 C-09): the title and its line at their own width, with
+ * search beside them; then Calendars, Today, ‹ › and the view switcher, which
+ * wrap rather than squeeze the title. Nothing in the toolbar truncates.
  */
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -12,6 +16,7 @@ import { cn, focusRingInset } from '../../utils'
 import { SegmentedControl } from '../Tabs'
 import { getDaysInBSMonth } from '@edforge/date-utils'
 import { useCalendarKitText, type CalendarView } from './kit'
+import { useCalendarPanelTrigger } from './panel-context'
 
 export interface CalendarToolbarProps {
   /** The BS month shown; builds the default title and AD range. */
@@ -70,42 +75,45 @@ export function CalendarToolbar({
     'flex h-10 w-10 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
     focusRingInset,
   )
+  const trigger = useCalendarPanelTrigger()
   return (
-    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', className)}>
-      {leading}
-      <button
-        type="button"
-        onClick={onToday}
-        className={cn(
-          'h-10 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
-          focusRingInset,
-        )}
-      >
-        {text.t('today', 'Today')}
-      </button>
-      <div className="flex items-center">
-        <button type="button" onClick={onPrevious} aria-label={text.t('previous', 'Previous')} className={navButton}>
-          <ChevronLeft aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
-        </button>
-        <button type="button" onClick={onNext} aria-label={text.t('next', 'Next')} className={navButton}>
-          <ChevronRight aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
-        </button>
+    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-col gap-3', className)}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          {heading && <h1 className="m-0 text-2xl font-bold leading-tight text-[rgb(var(--text-primary))]">{heading}</h1>}
+          {line && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
+        </div>
+        {search}
       </div>
-      <div className="min-w-0 flex-1">
-        {heading && (
-          <h1 className="m-0 truncate text-2xl font-bold leading-tight text-[rgb(var(--text-primary))]">
-            {heading}
-          </h1>
-        )}
-        {line && <p className="m-0 truncate text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {trigger}
+        {leading}
+        <button
+          type="button"
+          onClick={onToday}
+          className={cn(
+            'h-10 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+            focusRingInset,
+          )}
+        >
+          {text.t('today', 'Today')}
+        </button>
+        <div className="flex items-center">
+          <button type="button" onClick={onPrevious} aria-label={text.t('previous', 'Previous')} className={navButton}>
+            <ChevronLeft aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
+          </button>
+          <button type="button" onClick={onNext} aria-label={text.t('next', 'Next')} className={navButton}>
+            <ChevronRight aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
+          </button>
+        </div>
+        <SegmentedControl
+          className="ms-auto"
+          aria-label={text.t('views.label', 'View')}
+          tabs={views.map((v) => ({ id: v, label: text.view(v) }))}
+          value={view}
+          onChange={(v) => onViewChange(v as CalendarView)}
+        />
       </div>
-      {search}
-      <SegmentedControl
-        aria-label={text.t('views.label', 'View')}
-        tabs={views.map((v) => ({ id: v, label: text.view(v) }))}
-        value={view}
-        onChange={(v) => onViewChange(v as CalendarView)}
-      />
     </div>
   )
 }

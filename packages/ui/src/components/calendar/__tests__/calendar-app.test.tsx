@@ -53,7 +53,8 @@ describe('MonthView', () => {
     render(<MonthView year={2083} month={8} today={TODAY} selected="2026-12-11" events={MANGSIR} />)
     const grid = screen.getByRole('grid', { name: 'Mangsir 2083' })
     const headers = within(grid).getAllByRole('columnheader').map((h) => h.textContent)
-    expect(headers).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat · Day off'])
+    // The day off reads in its cells; the header is the weekday alone (Round 4 C-09).
+    expect(headers).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
     expect(within(grid).getAllByRole('row')).toHaveLength(6)
 
     const today = within(grid).getByRole('button', { name: /Tuesday, 15 Mangsir 2083 · Dec 1, 2026/ })
@@ -248,26 +249,41 @@ describe('CalendarShell', () => {
     </CalendarShell>
   )
 
-  it('desktop: a collapsible sidebar beside the toolbar and view', () => {
+  it('desktop: the view takes the whole width; Calendars opens the month and the calendars in a popover', () => {
     setDesktop({ width: 1440, height: 900 })
     render(shell())
-    expect(screen.getByRole('complementary', { name: 'Calendar sidebar' })).toHaveTextContent('Sidebar')
-    expect(screen.getByText('Toolbar')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Hide sidebar' }))
     expect(screen.queryByRole('complementary')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Show sidebar' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Toolbar')).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Calendars' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('dialog', { name: 'Month and calendars' })).toHaveTextContent('Sidebar')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('iPad portrait: the sidebar opens as a popover and Esc closes it', () => {
+  it('iPad portrait: the same popover, and Esc closes it and returns focus', () => {
     setDesktop({ width: 820, height: 1180 })
     render(shell())
-    expect(screen.queryByRole('complementary')).toBeNull()
-    const toggle = screen.getByRole('button', { name: 'Show sidebar' })
+    const toggle = screen.getByRole('button', { name: 'Calendars' })
     fireEvent.click(toggle)
-    expect(screen.getByRole('dialog', { name: 'Calendar sidebar' })).toHaveTextContent('Sidebar')
+    expect(screen.getByRole('dialog', { name: 'Month and calendars' })).toHaveTextContent('Sidebar')
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(toggle)
+  })
+
+  it('the toolbar draws the Calendars button first in its controls, and never truncates the title', () => {
+    setDesktop({ width: 1024, height: 768 })
+    render(
+      <CalendarShell sidebar={<p>Sidebar</p>} toolbar={<CalendarToolbar month={{ year: 2083, month: 8 }} view="month" onViewChange={() => {}} onToday={() => {}} onPrevious={() => {}} onNext={() => {}} />} phoneView="schedule" onPhoneViewChange={() => {}}>
+        <p>View</p>
+      </CalendarShell>,
+    )
+    const toolbar = screen.getByRole('toolbar')
+    const buttons = within(toolbar).getAllByRole('button').map((b) => b.textContent)
+    expect(buttons.slice(0, 2)).toEqual(['Calendars', 'Today'])
+    const title = within(toolbar).getByRole('heading', { level: 1, name: 'Mangsir 2083' })
+    expect(title.className).not.toMatch(/truncate/)
   })
 
   it('phone: a large title, then Schedule | Day | Month, and no sidebar', () => {
