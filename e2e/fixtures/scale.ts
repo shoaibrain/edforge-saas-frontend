@@ -27,6 +27,7 @@ import {
   parityPage,
   paritySummary,
 } from '../../test-utils/fixtures/parity-school'
+import { LARGE_GRADES, LARGE_ROOMS, LARGE_STUDENTS, type LargeRoom } from '../../test-utils/fixtures/large-school'
 import { bsOf, bsRange } from '@edforge/date-utils'
 import { ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
@@ -89,24 +90,96 @@ const YEAR = {
   terms: [],
 }
 
-export const SCALE_SECTIONS = PARITY_CLASSROOMS.map(([name, size], i) => ({
+/** The parity school's ten homerooms, in the large school's room shape. */
+const PARITY_ROOMS: readonly LargeRoom[] = PARITY_CLASSROOMS.map(([name, students, present], i) => ({
   sectionId: `sec-${i + 1}`,
-  id: `sec-${i + 1}`,
-  schoolId: SCHOOL_ID,
-  academicYearId: AY_ID,
-  sectionName: name,
-  name,
-  gradeLevel: name.replace('Grade ', '').replace(' A', ''),
-  sectionNumber: 'A',
   courseId: `course-${i + 1}`,
+  courseName: `${name} core`,
+  name,
+  sectionNumber: 'A',
+  grade: name.replace('Grade ', '').replace(' A', ''),
+  students,
+  present,
+  homeroom: true,
   primaryTeacherId: `staff-${String(i + 1).padStart(3, '0')}`,
-  currentEnrollment: size,
-  maxEnrollment: 35,
-  isActive: true,
-  status: 'active',
-  meetings: [],
-  staff: [],
 }))
+
+/** `parity`: the 272-student figure-parity school. `large`: 13 grades, 116 classrooms, 610 students. */
+export type ScaleSize = 'parity' | 'large'
+
+function sectionRow(r: LargeRoom, size: ScaleSize) {
+  return {
+    sectionId: r.sectionId,
+    id: r.sectionId,
+    schoolId: SCHOOL_ID,
+    academicYearId: AY_ID,
+    sectionName: r.name,
+    name: r.name,
+    // The section contract has no grade: only the parity rows keep the legacy field their baselines were taken with.
+    ...(size === 'parity' ? { gradeLevel: r.grade } : { courseName: r.courseName }),
+    sectionNumber: r.sectionNumber,
+    courseId: r.courseId,
+    primaryTeacherId: r.primaryTeacherId,
+    currentEnrollment: r.students,
+    maxEnrollment: 35,
+    isActive: true,
+    status: 'active',
+    meetings: [],
+    staff: [],
+  }
+}
+
+function dataset(size: ScaleSize) {
+  const rooms = size === 'large' ? LARGE_ROOMS : PARITY_ROOMS
+  const students = size === 'large' ? LARGE_STUDENTS : PARITY_STUDENTS
+  const grades: string[] = size === 'large' ? [...LARGE_GRADES] : PARITY_ROOMS.map((r) => r.grade)
+  const homerooms = rooms.filter((r) => r.homeroom)
+  const marked = homerooms.filter((r) => r.present !== null)
+  const byGrade = grades.map((grade) => {
+    const g = homerooms.filter((r) => r.grade === grade)
+    const total = g.reduce((a, r) => a + r.students, 0)
+    const recordedCount = g.reduce((a, r) => a + (r.present === null ? 0 : r.students), 0)
+    const present = g.reduce((a, r) => a + (r.present ?? 0), 0)
+    return { grade, total, recordedCount, present }
+  })
+  return {
+    rooms,
+    students,
+    grades,
+    enrolled: students.length,
+    sections: rooms.map((r) => sectionRow(r, size)),
+    courses: rooms.map((r, i) => ({
+      courseId: r.courseId,
+      id: r.courseId,
+      schoolId: SCHOOL_ID,
+      name: r.courseName,
+      courseName: r.courseName,
+      courseCode: `CORE-${i + 1}`,
+      subjectArea: 'general',
+      courseType: 'core',
+      creditType: 'standard',
+      gradeLevel: r.grade,
+      isActive: true,
+    })),
+    families: [...new Set(students.map((s) => s.familyId))].sort().map((familyId) => ({
+      familyId,
+      id: familyId,
+      schoolId: SCHOOL_ID,
+      name: `Family ${familyId.slice(4)}`,
+      primaryContact: { name: `Guardian ${familyId.slice(4)}`, relationship: 'parent', hasPhone: true },
+      studentIds: students.filter((s) => s.familyId === familyId).map((s) => s.id),
+      guardians: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+    })),
+    taken: marked.length,
+    present: marked.reduce((a, r) => a + (r.present ?? 0), 0),
+    recorded: marked.reduce((a, r) => a + r.students, 0),
+    byGrade,
+  }
+}
+
+export const SCALE_SECTIONS = dataset('parity').sections
 
 export const SCALE_STAFF = PARITY_STAFF.map((p) => ({
   staffId: p.staffId,
@@ -153,43 +226,17 @@ const SCALE_USERS = SCALE_STAFF.filter((s) => s.userId).map((s) => ({
   updatedAt: NOW,
 }))
 
-const FAMILIES = [...new Set(PARITY_STUDENTS.map((s) => s.familyId))].sort().map((familyId) => ({
-  familyId,
-  id: familyId,
-  schoolId: SCHOOL_ID,
-  name: `Family ${familyId.slice(4)}`,
-  primaryContact: { name: `Guardian ${familyId.slice(4)}`, relationship: 'parent', hasPhone: true },
-  studentIds: PARITY_STUDENTS.filter((s) => s.familyId === familyId).map((s) => s.id),
-  guardians: [],
-  createdAt: NOW,
-  updatedAt: NOW,
-}))
-
-const COURSES = PARITY_CLASSROOMS.map(([name], i) => ({
-  courseId: `course-${i + 1}`,
-  id: `course-${i + 1}`,
-  schoolId: SCHOOL_ID,
-  name: `${name} core`,
-  courseName: `${name} core`,
-  courseCode: `CORE-${i + 1}`,
-  subjectArea: 'general',
-  courseType: 'core',
-  creditType: 'standard',
-  gradeLevel: name.replace('Grade ', '').replace(' A', ''),
-  isActive: true,
-}))
-
 const FEE_STRUCTURES = [
   { id: 'fee-tuition', feeStructureId: 'fee-tuition', schoolId: SCHOOL_ID, name: 'Tuition Fee', feeType: 'tuition', amount: 10_500, currency: 'NPR', frequency: 'monthly', isActive: true, academicYearId: AY_ID, gradeLevels: [], createdAt: NOW, updatedAt: NOW },
   { id: 'fee-exam', feeStructureId: 'fee-exam', schoolId: SCHOOL_ID, name: 'Exam Fee', feeType: 'exam', amount: 1_500, currency: 'NPR', frequency: 'one_time', isActive: true, academicYearId: AY_ID, gradeLevels: [], createdAt: NOW, updatedAt: NOW },
 ]
 
 /** A student row as `?include=` answers it: the grade's classroom, and a rate (`null` with no recorded day). */
-function withIncludes(s: Record<string, unknown>, include: string[]): Record<string, unknown> {
+function withIncludes(s: Record<string, unknown>, include: string[], rooms: readonly LargeRoom[]): Record<string, unknown> {
   const out = { ...s }
   if (include.includes('sections')) {
-    const sec = SCALE_SECTIONS.find((x) => x.gradeLevel === s.currentGradeLevel)
-    out.sections = sec ? [{ sectionId: sec.sectionId, sectionName: sec.sectionName, sectionNumber: sec.sectionNumber, courseId: sec.courseId }] : []
+    const sec = rooms.find((x) => x.homeroom && x.name === s.sectionName)
+    out.sections = sec ? [{ sectionId: sec.sectionId, sectionName: sec.name, sectionNumber: sec.sectionNumber, courseId: sec.courseId }] : []
   }
   if (include.includes('attendanceRate')) {
     const id = String(s.id ?? s.studentId)
@@ -221,7 +268,7 @@ const SCALE_EXAMS = [
   tenantId: TENANT_ID,
   academicYearId: AY_ID,
   examType: examType as string,
-  gradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')),
+  gradeLevels: [] as string[],
   status: 'closed',
   resultGenerationStatus: 'generated',
   startDate: startDate as string,
@@ -234,9 +281,6 @@ const SCALE_EXAMS = [
   updatedAt: `${endDate}T09:00:00.000Z`,
 }))
 
-const marked = PARITY_CLASSROOMS.filter(([, , p]) => p !== null)
-const present = marked.reduce((a, [, , p]) => a + (p ?? 0), 0)
-const recorded = marked.reduce((a, [, n]) => a + n, 0)
 
 /**
  * Install the production-scale layer. `role` is the signed-in persona, so the
@@ -244,20 +288,27 @@ const recorded = marked.reduce((a, [, n]) => a + n, 0)
  * `today` pins the day the attendance reads answer for; pin the page clock to
  * the same day (figure parity pins both to PARITY_TODAY).
  */
-export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin', { today: day }: { today?: string } = {}): Promise<void> {
+export async function mockSchoolAtScale(
+  page: Page,
+  role: E2ERole = 'TenantAdmin',
+  { today: day, size = 'parity' }: { today?: string; size?: ScaleSize } = {},
+): Promise<void> {
   const today = () => day ?? realToday()
+  const data = dataset(size)
+  const { present, recorded } = data
+  const rate = recorded === 0 ? 0 : Math.round((present / recorded) * 100)
   const user = ROLE_USERS[role]
 
   // ── Per-user reads the shell makes on boot ─────────────────────────────────
   await page.route(api('/users/*/security/sessions'), (r) => r.fulfill(json({ ok: true }, 201)))
   await page.route(api('/users/*/preferences'), get((r) => r.fulfill(json({ tenantId: TENANT_ID, userId: user.id, theme: 'system', language: 'en' }))))
   await page.route(api(`/users/${user.id}`), get((r) =>
-    r.fulfill(json({ id: user.id, email: user.email, name: user.name, firstName: user.firstName, lastName: user.lastName, displayName: user.displayName, tenantId: TENANT_ID, globalRole: user.globalRole, status: 'active', createdAt: NOW, updatedAt: NOW })),
+    r.fulfill(json({ id: user.id, email: user.email, name: user.name, firstName: user.firstName, lastName: user.lastName, displayName: user.displayName, tenantId: TENANT_ID, globalRole: user.globalRole, ...(user.staffId ? { staffId: user.staffId } : {}), status: 'active', createdAt: NOW, updatedAt: NOW })),
   ))
   await page.route(api('/users/*/display-name'), get((r) => r.fulfill(json({ displayName: user.displayName }))))
 
   // ── School, year, configuration ────────────────────────────────────────────
-  const school = { schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: PARITY_CLASSROOMS.map(([n]) => n.replace('Grade ', '').replace(' A', '')) }
+  const school = { schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: data.grades }
   // The boot school list carries the same grades as the school's record (finance reads its grades from the list).
   await page.route(api('/schools'), get((r) => r.fulfill(json({ items: [{ ...school, schoolCode: 'E2E-01', schoolType: 'secondary' }], hasMore: false }))))
   await page.route(api(`/schools/${SCHOOL_ID}`), get((r) => r.fulfill(json(school))))
@@ -274,34 +325,37 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const params = new URL(r.request().url()).searchParams
     const status = params.get('status')
     const search = (params.get('search') ?? '').toLowerCase()
-    let rows: Record<string, unknown>[] = status && status !== 'active' ? [] : PARITY_STUDENTS.map((s) => ({ ...s }))
+    let rows: Record<string, unknown>[] = status && status !== 'active' ? [] : data.students.map((s) => ({ ...s }))
     if (search) rows = rows.filter((s) => String(s.fullName).toLowerCase().includes(search))
     // A1 (edforge#1615): `include=sections,attendanceRate` adds this year's classrooms and the rate.
     const include = (params.get('include') ?? '').split(',')
-    if (include.includes('sections') || include.includes('attendanceRate')) rows = rows.map((s) => withIncludes(s, include))
+    if (include.includes('sections') || include.includes('attendanceRate')) rows = rows.map((s) => withIncludes(s, include, data.rooms))
     return paged(r, rows, 20)
   }))
   await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // NET-2: `includeMembers=true` lists each family's member ids, so the Students list needs no per-family read.
   await page.route(api('/academics/schools/*/families'), get((r) => {
     const withMembers = new URL(r.request().url()).searchParams.get('includeMembers') === 'true'
-    return paged(r, withMembers ? FAMILIES.map((f) => ({ ...f, memberStudentIds: f.studentIds })) : FAMILIES, 100)
+    return paged(r, withMembers ? data.families.map((f) => ({ ...f, memberStudentIds: f.studentIds })) : data.families, 100)
   }))
   // The family's students (Students list guardian column, sibling discounts): `{ items }` of members.
   await page.route(api('/academics/schools/*/families/*/members'), get((r) => {
     const familyId = new URL(r.request().url()).pathname.split('/').at(-2)
-    const items = PARITY_STUDENTS.filter((s) => s.familyId === familyId).map((s) => ({ familyId, studentId: s.id, studentName: s.fullName, addedBy: 'user-e2e-admin', createdAt: NOW }))
+    const items = data.students.filter((s) => s.familyId === familyId).map((s) => ({ familyId, studentId: s.id, studentName: s.fullName, addedBy: 'user-e2e-admin', createdAt: NOW }))
     return r.fulfill(json({ items }))
   }))
-  await page.route(api('/academics/sections'), get((r) => paged(r, SCALE_SECTIONS, 200)))
+  await page.route(api('/academics/sections'), get((r) => {
+    // `teacherId` is the staff id of the classroom's teacher of record (the server filters on primaryTeacherId).
+    const teacherId = new URL(r.request().url()).searchParams.get('teacherId')
+    return paged(r, teacherId ? data.sections.filter((s) => s.primaryTeacherId === teacherId) : data.sections, 200)
+  }))
   // A classroom's register for the day, read only on "See who": a marked classroom has a record for every student (present, then absent).
   await page.route(api('/academics/section-attendance'), get((r) => {
     const params = new URL(r.request().url()).searchParams
-    const i = SCALE_SECTIONS.findIndex((sec) => sec.sectionId === params.get('sectionId'))
-    const p = i < 0 ? null : PARITY_CLASSROOMS[i][2]
-    if (i < 0 || p === null || params.get('date') !== today()) return r.fulfill(json({ items: [], hasMore: false }))
-    const sec = SCALE_SECTIONS[i]
-    const items = PARITY_STUDENTS.filter((st) => st.sectionName === sec.sectionName).map((st, k) => ({
+    const sec = data.rooms.find((x) => x.sectionId === params.get('sectionId'))
+    const p = sec?.present ?? null
+    if (!sec || p === null || params.get('date') !== today()) return r.fulfill(json({ items: [], hasMore: false }))
+    const items = data.students.filter((st) => st.sectionName === sec.name).map((st, k) => ({
       sectionAttendanceId: `att-${sec.sectionId}-${st.studentId}`,
       studentId: st.studentId,
       studentName: st.fullName,
@@ -317,8 +371,8 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     const params = new URL(r.request().url()).searchParams
     const date = params.get('date') ?? today()
     const termId = params.get('termId')
-    const items = SCALE_SECTIONS.map((sec, i) => {
-      const [, n, p] = PARITY_CLASSROOMS[i]
+    const items = data.sections.map((sec, i) => {
+      const { students: n, present: p } = data.rooms[i]
       const marked = date === today() && p !== null
       const teacher = SCALE_STAFF.find((s) => s.staffId === sec.primaryTeacherId)
       return {
@@ -339,13 +393,13 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
     return r.fulfill(json({ schoolId: SCHOOL_ID, date, termId, isSchoolDay, items }))
   }))
   await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
-  await page.route(api('/academics/courses'), get((r) => paged(r, COURSES, 100)))
+  await page.route(api('/academics/courses'), get((r) => paged(r, data.courses, 100)))
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
   await page.route(api('/academics/grades/section/*'), get((r) => r.fulfill(json([]))))
   await page.route(api('/academics/grading-policies'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // The year's exams as production lists them: eight with results built, each item carrying its result-card
   // counts (#976 QA P1-1), so no surface reads result cards per exam to count them.
-  await page.route(api('/academics/exams'), get((r) => r.fulfill(json({ items: SCALE_EXAMS, hasMore: false, total: SCALE_EXAMS.length }))))
+  await page.route(api('/academics/exams'), get((r) => r.fulfill(json({ items: SCALE_EXAMS.map((e) => ({ ...e, gradeLevels: data.grades })), hasMore: false, total: SCALE_EXAMS.length }))))
   // A result-cards read still has a real answer, so a fan-out shows up in the request count, not as unmocked.
   await page.route(api('/academics/result-cards'), get((r) => {
     const examId = new URL(r.request().url()).searchParams.get('examId') ?? ''
@@ -355,36 +409,55 @@ export async function mockSchoolAtScale(page: Page, role: E2ERole = 'TenantAdmin
   }))
   await page.route(api('/academics/exams/exam-pattern'), get((r) => r.fulfill(json({ archetype: 'PABSON', examPattern: ['unit_test', 'terminal', 'send_up', 'pre_board', 'final'] }))))
   await page.route(api('/schools/*/staff'), get((r) => paged(r, SCALE_STAFF, 100)))
+  const enrolled = data.enrolled
   await page.route(api('/academics/dashboard/overview'), get((r) =>
     r.fulfill(json({
-      enrollment: { totalEnrolled: PARITY.enrolled, byGradeLevel: Object.fromEntries(PARITY_CLASSROOMS.map(([n, c]) => [n.replace('Grade ', '').replace(' A', ''), c])), byStatus: { active: PARITY.enrolled } },
-      activeSectionsCount: PARITY.classrooms,
-      attendance: { date: today(), totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: Math.round((present / recorded) * 100) },
+      enrollment: { totalEnrolled: enrolled, byGradeLevel: Object.fromEntries(data.byGrade.map((g) => [g.grade, g.total])), byStatus: { active: enrolled } },
+      activeSectionsCount: data.rooms.length,
+      attendance: { date: today(), totalStudents: enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: rate },
     })),
   ))
   await page.route(api('/academics/attendance/overview'), get((r) =>
     r.fulfill(json({
       schoolId: SCHOOL_ID,
       date: today(),
-      totalStudents: PARITY.enrolled,
+      totalStudents: enrolled,
       totalRecorded: recorded,
-      attendanceRate: Math.round((present / recorded) * 100),
-      // The school's day (the live contract): the enrolled count every "X of N marked" headline reads (#976 QA P0-2).
-      todaySummary: { date: today(), schoolId: SCHOOL_ID, totalStudents: PARITY.enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, halfDay: 0, attendanceRate: Math.round((present / recorded) * 100) },
+      attendanceRate: rate,
+      // The school's day (the live contract): the enrolled count every "X of N marked" headline reads (#976 QA P0-2),
+      // and each grade's day, so a by-grade view needs no per-classroom read.
+      todaySummary: {
+        date: today(),
+        schoolId: SCHOOL_ID,
+        totalStudents: enrolled,
+        totalRecorded: recorded,
+        present,
+        absent: recorded - present,
+        late: 0,
+        excused: 0,
+        halfDay: 0,
+        attendanceRate: rate,
+        byGradeLevel: Object.fromEntries(
+          data.byGrade.map((g) => [
+            g.grade,
+            { total: g.total, present: g.present, absent: g.recordedCount - g.present, rate: g.recordedCount === 0 ? 0 : Math.round((g.present / g.recordedCount) * 100), recordedCount: g.recordedCount },
+          ]),
+        ),
+      },
       sectionCompletion: {
-        totalSections: PARITY.classrooms,
-        sectionsWithAttendance: PARITY.classroomsTaken,
-        sections: PARITY_CLASSROOMS.map(([name, n, p], i) => ({
-          sectionId: `sec-${i + 1}`,
-          sectionNumber: 'A',
-          courseName: name,
-          studentCount: n,
-          recordedCount: p === null ? 0 : n,
-          ...(p === null ? {} : { presentCount: p, takenBy: 'Class teacher', takenAt: `${today()}T03:30:00.000Z` }),
-          isComplete: p !== null,
+        totalSections: data.rooms.filter((x) => x.homeroom).length,
+        sectionsWithAttendance: data.taken,
+        sections: data.rooms.map((x) => ({
+          sectionId: x.sectionId,
+          sectionNumber: x.sectionNumber,
+          courseName: x.name,
+          studentCount: x.students,
+          recordedCount: x.present === null ? 0 : x.students,
+          ...(x.present === null ? {} : { presentCount: x.present, takenBy: 'Class teacher', takenAt: `${today()}T03:30:00.000Z` }),
+          isComplete: x.present !== null,
           meetsToday: true,
-          keepsDailyRegister: true,
-          expected: true,
+          keepsDailyRegister: x.homeroom,
+          expected: x.homeroom,
         })),
       },
     })),

@@ -54,7 +54,7 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         userId: user.id,
         globalRole: user.globalRole,
         isFullAccess: user.globalRole === 'TenantAdmin',
-        schools: Object.entries(user.assignments).map(([schoolId, role]) => ({ schoolId, schoolName: E2E_TENANT.schoolName, roles: [role], permissions: [] })),
+        schools: Object.entries(user.assignments).map(([schoolId, role]) => ({ schoolId, schoolName: E2E_TENANT.schoolName, roles: user.schoolRoles?.[schoolId] ?? [role], permissions: [] })),
         schoolPermissions: [],
       }),
     ),
@@ -75,6 +75,8 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
           schoolId,
           schoolName: E2E_TENANT.schoolName,
           role: r,
+          // Every role at the school, as /users/me lists them (assignments[].roles).
+          ...(user.schoolRoles?.[schoolId] ? { roles: user.schoolRoles[schoolId] } : {}),
         })),
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',

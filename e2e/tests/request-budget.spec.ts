@@ -123,3 +123,27 @@ test.describe('request budget @smoke', () => {
     }
   })
 })
+
+/**
+ * The same budgets at real scale (Round 4): 13 grades, 116 classrooms, 610
+ * students. A page that reads per classroom or drains more pages as the school
+ * grows fails here first. Same budget file; it never gets a row of its own.
+ */
+test.describe('request budget at real scale', () => {
+  for (const route of BUDGET_ROUTES) {
+    test(`${route} stays within its request budget with 116 classrooms`, async ({ page, captured }) => {
+      await freezeSchoolDay(page)
+      await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY, size: 'large' })
+      const over: string[] = []
+      for (const size of Object.keys(VIEWPORTS) as Size[]) {
+        await page.setViewportSize(VIEWPORTS[size])
+        await page.goto('about:blank')
+        const { count, paths } = await countRequests(page, route)
+        const budget = budgets[route]?.[size]
+        if (budget === undefined || count > budget) over.push(`${size}: ${count} requests, budget ${budget ?? 'none'}\n  ${paths.join('\n  ')}`)
+      }
+      expect([...new Set(captured.unmocked)], 'API calls only the catch-all answered (add them to e2e/fixtures/scale.ts)').toEqual([])
+      expect(over, `Over budget on ${route} at real scale (e2e/request-budgets.json only goes down)`).toEqual([])
+    })
+  }
+})

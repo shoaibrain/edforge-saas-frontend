@@ -74,8 +74,32 @@ function buildUser(role) {
   }
 }
 
+/**
+ * The multi-role user (Round 4): Principal AND Teacher at the E2E school, with
+ * the staff record that teaches three classrooms in the large school
+ * (test-utils/fixtures/large-school.ts). Not in E2E_ROLES: the per-role specs
+ * stay one role per user; specs that need several jobs name it directly.
+ */
+export const MULTI_ROLES = ['PrincipalTeacher']
+
+function buildMultiRoleUser() {
+  return {
+    ...buildUser('Principal'),
+    id: 'e2e-principal-teacher',
+    email: 'e2e-principal-teacher@e2e.edforge.local',
+    name: 'E2E PrincipalTeacher',
+    displayName: 'E2E PrincipalTeacher',
+    lastName: 'PrincipalTeacher',
+    schoolRoles: { [E2E_TENANT.schoolId]: ['Principal', 'Teacher'] },
+    staffId: 'staff-001',
+  }
+}
+
 /** role → UserIdentity-shaped object (matches packages/types/src/auth.ts). */
-export const ROLE_USERS = Object.fromEntries(E2E_ROLES.map((r) => [r, buildUser(r)]))
+export const ROLE_USERS = {
+  ...Object.fromEntries(E2E_ROLES.map((r) => [r, buildUser(r)])),
+  PrincipalTeacher: buildMultiRoleUser(),
+}
 
 export const AUTH_STORAGE_KEY = 'edforge-auth'
 

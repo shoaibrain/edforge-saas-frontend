@@ -12,6 +12,8 @@ export type E2ERole =
   | 'Nurse'
   | 'Student'
   | 'Parent'
+  /** Principal + Teacher at the E2E school (MULTI_ROLES; not in E2E_ROLES). */
+  | 'PrincipalTeacher'
 
 export interface E2ETenant {
   tenantId: string
@@ -36,12 +38,17 @@ export interface E2EUser {
   tenantId: string
   globalRole: 'TenantAdmin' | 'StandardUser'
   assignments: Record<string, string>
+  /** Every role per school, when the user holds more than one. */
+  schoolRoles?: Record<string, string[]>
+  /** The linked staff record (GET /users/:id staffId). */
+  staffId?: string
   childrenIds?: string[]
 }
 
 export declare const E2E_TENANT: E2ETenant
 export declare const SCHOOL_ROLES: readonly E2ERole[]
 export declare const E2E_ROLES: readonly E2ERole[]
+export declare const MULTI_ROLES: readonly E2ERole[]
 export declare const ROLE_USERS: Record<E2ERole, E2EUser>
 export declare function roleSlug(role: E2ERole): string
 export declare const AUTH_STORAGE_KEY: 'edforge-auth'
