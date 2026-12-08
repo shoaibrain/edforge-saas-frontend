@@ -41,6 +41,8 @@ test.describe('core routes visual baselines', () => {
             await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
             await expect(page).not.toHaveURL(/\/login/)
             await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+            // No skeleton left: a slower runner can still be loading at network idle.
+            await expect(page.locator('.animate-pulse:visible')).toHaveCount(0, { timeout: 20_000 })
             // Let entrance motion and late images settle.
             await page.waitForTimeout(800)
             await expect(page).toHaveScreenshot(`${routeSlug(route)}--${size}--${theme}.png`, {
