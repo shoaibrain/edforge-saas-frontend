@@ -196,3 +196,35 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S11 (#982) | #930–#935 | 771fbbf0 … 4a45b41b | folded. HQ audit: one "Mark for <student>" key (`examModule.marks.cellAriaWhole`, `formatNumber(full)`); `p5.marks.cellAria` deleted (b076f07d) |
 | S12 (#979) | #936–#941 | 61004b91 … 20634544 | folded. HQ audit: `/schools` shows a loading state, never null (1aa2bf31) |
 | S13/S14 (#981) | #946–#949, #953, #957, #967, #968 | a6d6f23d … c2fc7ff7 | folded |
+
+| S13 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S13-01 | #942 | 72703eff | done: one tone per status for attendance and exams |
+| S13-02 | #943 | 41e46af3 | done: one tone per staff status on every width |
+| S13-03 | #944 | a88de99a | done: an overdue invoice is danger on a phone held either way |
+| S13-04 | #945 | b0822acb | done: the phone school status is the shared StatusBadge |
+| S13-05 … S13-08 | #946–#949 | (folded from #981) | done |
+| S13-09 | #950 | a1486009 | done: missing error and empty states |
+| S13-10 | #951 | f9e81f75 | done: `presentation="auto"` on the shell dialogs |
+| S13-11 | #952 | 7740124e | done: `presentation="auto"` on the finance dialogs. Follow-up: 12 hand-rolled finance dialogs keep their own frame (not on Modal); listed for V1.1 |
+| S13-12 | #953 | 519c1431 | done (folded): in-app ConfirmSheet replaces `window.confirm` |
+| S13-13 | #954 | e8cc6a6a | done: phone gaps on school attendance and Access (cards by default on a phone) |
+| S13-14 | #955 | 1516613c | done: student search waits 300 ms and cancels stale reads |
+| S13-15 | #956 | 589a61ee | done: no fixed widths on phone forms and search pills |
+| S13-16 | #957 | 281ee46d | done (folded): Nepali copy for the previous-dues refusals |
+| S13-17 | #958 | 8bb8b451 | done: StickySaveBar on staff attendance, the staff form and MoneyPanel |
+| S13-18 | #959 | 09849e8f, 1de937dd | done: a phone invoice row opens the invoice |
+
+| S14 | Issue | Commit | Status |
+| --- | --- | --- | --- |
+| S14-01 | #960 | b31c1714 | done: axe ratchet on 16 core routes at 375 and 1280; seeded at 142 label-content-name-mismatch and 14 color-contrast nodes |
+| S14-02 | #961 | f5896d53, 85f99712, a173441a, fee56d3f, ab3b4a1c, 18534d6b | done: baseline empty (0 nodes). Initials drawn as CSS content, words kept apart in names ("11 Below 90%"), chip counts at full contrast, outside-month days on `--text-tertiary` |
+| S14-03 | #962 | 8de78842 | done: 13 `ne` academics strings in Devanagari digits; a test fails on ASCII digits outside placeholders and a 22-key reviewed allowlist |
+| S14-04 | #963 | c527bbde | done: reduced transparency drops every blur; the a11y ratchet runs in dark too (one finding fixed, baseline empty in light and dark) |
+| S14-05 | #964 | ae452814 | done: 56 visual baselines (14 routes × 375/1280 × light/dark); `visual-regression.yml` builds the mocked e2e bundle |
+| S14-06 | #965 | 697bf36f | done: 68 smokes (17 core routes × 4 personas); the curriculum Courses mock (`courses/usage`) added |
+| S14-07 | #966 | 065dd0a8 | done: `pnpm bundle:budget`. 89 chunks, 2219 KB gzipped (main: 2302.7 KB), largest 370.3 KB, 5 over 150 KB (recharts + SheetJS now one 209 KB chunk; SheetJS was in three) |
+| S14-08 | #967 | 0e40dc9e | done (folded) |
+| S14-09 | #968 | c2fc7ff7 | done (folded) |
+| S14-10 | #969 | this commit | done: [RELEASE.md](RELEASE.md) (what changed, legacy URLs, backend gaps, baseline vs now, final crawl). Live internal-dev crawl: PENDING OWNER / BROWSER QA. #978 stays Draft; the owner marks it ready |
+| Escalation | X5 | — | open for HQ: the root frame's trailing upright vs the approved #756 §5 / #759 rule (see #978) |
