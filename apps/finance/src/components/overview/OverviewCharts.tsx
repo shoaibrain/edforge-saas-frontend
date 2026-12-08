@@ -76,8 +76,8 @@ export function MethodsChart({ data }: { data: FinanceOverview }) {
     <ChartFigure
       className={PHONE_SURFACE}
       title={c('methods.title')}
-      takeaway={data.payments !== null ? t('overviewPage.hero.collectedPanel.note', vals({ count: data.payments })) : t('overviewPage.hero.collectedPanel.noteYear')}
-      more={{ label: t('overviewPage.hero.collectedPanel.more'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }) }}
+      takeaway={data.payments !== null ? c('methods.note', { count: data.payments }) : c('methods.noteYear')}
+      more={{ label: c('methods.more'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }) }}
       table={{
         caption: c('methods.title'),
         head: [c('methods.method'), c('methods.amount'), c('methods.share')],

@@ -3722,12 +3722,6 @@
         "unit_other": "खाता",
         "go": "हेर्नुहोस्"
       },
-      "collectedPanel": {
-        "note_one": "यो वर्ष · {{count}} भुक्तानी",
-        "note_other": "यो वर्ष · {{count}} भुक्तानी",
-        "noteYear": "यो वर्ष",
-        "more": "भुक्तानी"
-      },
       "todayPanel": {
         "title": "आज {{amount}}",
         "label": "आज",
@@ -3768,7 +3762,11 @@
         "title": "भुक्तानी माध्यम अनुसार",
         "method": "माध्यम",
         "amount": "उठेको",
-        "share": "हिस्सा"
+        "share": "हिस्सा",
+        "note_one": "यो वर्ष · {{count}} भुक्तानी",
+        "note_other": "यो वर्ष · {{count}} भुक्तानी",
+        "noteYear": "यो वर्ष",
+        "more": "भुक्तानी"
       }
     }
   },

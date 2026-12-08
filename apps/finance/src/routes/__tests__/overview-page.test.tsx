@@ -196,10 +196,10 @@ describe('Finance overview (S10-02)', () => {
   it('charts the year by method: amounts and shares, the payments that brought them, and a link to Payments', () => {
     render(<Overview />)
     const methods = screen.getByRole('figure', { name: 'overviewPage.charts.methods.title' })
-    expect(text(methods)).toMatch(/overviewPage\.hero\.collectedPanel\.note:\{"count":6\}/)
+    expect(text(methods)).toMatch(/overviewPage\.charts\.methods\.note:\{"count":6\}/)
     expect(within(methods).getByRole('row', { name: /overviewPage\.methods\.cash .*9,000 75%/ })).toBeInTheDocument()
     expect(within(methods).getByRole('row', { name: /overviewPage\.methods\.bank_transfer .*3,000 25%/ })).toBeInTheDocument()
-    expect(within(methods).getByRole('link', { name: /collectedPanel\.more/ })).toHaveAttribute('href', '/finance/payments')
+    expect(within(methods).getByRole('link', { name: /methods\.more/ })).toHaveAttribute('href', '/finance/payments')
   })
 
   it('leaves Paid by method out when the server sends no split, never a 0', () => {

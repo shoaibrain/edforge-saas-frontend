@@ -3722,12 +3722,6 @@
         "unit_other": "accounts",
         "go": "See them"
       },
-      "collectedPanel": {
-        "note_one": "this year · {{count}} payment",
-        "note_other": "this year · {{count}} payments",
-        "noteYear": "this year",
-        "more": "Payments"
-      },
       "todayPanel": {
         "title": "Today {{amount}}",
         "label": "Today",
@@ -3768,7 +3762,11 @@
         "title": "Paid by method",
         "method": "Method",
         "amount": "Collected",
-        "share": "Share"
+        "share": "Share",
+        "note_one": "this year · {{count}} payment",
+        "note_other": "this year · {{count}} payments",
+        "noteYear": "this year",
+        "more": "Payments"
       }
     }
   },
