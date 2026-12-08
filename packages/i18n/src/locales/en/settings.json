@@ -114,9 +114,6 @@
         "BR": "Brazil",
         "NP": "Nepal"
       },
-      "railTitle": "How others see you",
-      "railSub": "On rosters, messages and receipts",
-      "changePhoto": "Change photo",
       "yourRoles": "Your roles",
       "everySchool": "every school",
       "yourAccount": "Your account",
@@ -133,7 +130,13 @@
       "stateOrProvince": "State or province",
       "nameInvalid": "Use letters, spaces, apostrophes, dots or hyphens.",
       "nameRequired": "Enter a name.",
-      "nameTooLong": "Keep it under 50 characters."
+      "nameTooLong": "Keep it under 50 characters.",
+      "editName": "Edit name",
+      "editContact": "Edit contact",
+      "editAddress": "Edit address",
+      "fullName": "Full name",
+      "notAdded": "Not added",
+      "sameAsName": "Same as your name"
     }
   },
   "security": {

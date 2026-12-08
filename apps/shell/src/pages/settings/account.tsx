@@ -1,22 +1,24 @@
 /**
- * Your profile (/settings/account): name, contact and address on the left;
- * how others see you, your roles, last sign-in and two-step on the right.
+ * Your profile (/settings/account, C-02): one screen of read-only inset
+ * groups (Name, Contact, Address, Your roles, Your account). Name, Contact
+ * and Address each edit in a side panel (a sheet on a phone); only the
+ * fields that changed are sent.
  *
  * The address follows the archetype. PABSON maps Province → state,
- * Municipality → city and Street or tole → street; District and Ward wait
- * for BA4 and nothing is packed into street2. GENERIC keeps street, city,
- * state, postal code and country.
+ * Municipality → city and Street or tole → street; District, Ward and the
+ * photo are left out until the server keeps them (R4B-6), and nothing is
+ * packed into street2. GENERIC keeps street, city, state, postal code and
+ * country.
  */
 
-import { useEffect, useMemo } from 'react'
-import { useForm, FormProvider, useWatch } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useForm, FormProvider, useWatch, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { Link } from '@tanstack/react-router'
-import { Copy } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Button, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { Avatar, Button, GroupedList, ListRow, Modal, ModalFooter, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -28,87 +30,11 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import type { UserProfileFormValues } from '@/schemas/person.schema'
 import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profileFormSchema, profilePatch } from '@/lib/settings/profile'
 import { rolesAt } from '@/lib/shell-people'
-import {
-  SettingsCard,
-  SettingsEyebrow,
-  SettingsFrame,
-  SettingsFrameSkeleton,
-  SettingsLine,
-  SettingsSplit,
-  UnsavedChangesBar,
-} from '@/components/settings/SettingsShared'
+import { SettingsCard, SettingsFrame, SettingsFrameSkeleton } from '@/components/settings/SettingsShared'
 import { useSetupBack } from './phone/shared'
 import { usersService, type UpdateUserDto, type UserResponseDto } from '@/services/users.service'
 
-function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownName: string }) {
-  const { t, i18n } = useTranslation('settings')
-  const user = useAuthStore((s) => s.user)
-  const { availableSchools } = useShell()
-  const settings = useSchoolSettings()
-  const { format } = useSchoolDate()
-  const mfa = useMfaPreference()
-  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name ?? t('root.unknownSchool')
-
-  const lastSignIn = profile.lastLoginAt
-    ? `${format(profile.lastLoginAt, 'medium')}, ${formatSchoolTime(profile.lastLoginAt, { timeZone: settings?.timezone, language: i18n.language })}`
-    : t('account.page.neverSignedIn')
-
-  const copyAccountId = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.userId)
-      toast.success(t('account.page.accountIdCopied'))
-    } catch {
-      toast.error(t('serverErrors.failed'))
-    }
-  }
-
-  return (
-    <SettingsCard as="aside" title={t('account.page.railTitle')} description={t('account.page.railSub')}>
-      <div className="flex items-center gap-3.5">
-        <Avatar decorative size="xl" shape="circle" src={userAvatarSrc(profile)} name={shownName} alt="" />
-        <span className="min-w-0">
-          <b className="block truncate text-base font-semibold">{shownName}</b>
-          <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-2.5 border-t border-[rgb(var(--border-secondary))] pt-3.5">
-        <SettingsEyebrow>{t('account.page.yourRoles')}</SettingsEyebrow>
-        {profile.globalRole === 'TenantAdmin' ? (
-          <SettingsLine label={t('usersAccess.globalRole.TenantAdmin')}>{t('account.page.everySchool')}</SettingsLine>
-        ) : (
-          Object.keys(user?.assignments ?? {}).map((schoolId) => (
-            <SettingsLine key={schoolId} label={rolesAt(user!, schoolId).map((role) => t(`usersAccess.schoolRole.${role}`)).join(', ')}>
-              {schoolName(schoolId)}
-            </SettingsLine>
-          ))
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2.5 border-t border-[rgb(var(--border-secondary))] pt-3.5">
-        <SettingsEyebrow>{t('account.page.yourAccount')}</SettingsEyebrow>
-        <SettingsLine label={t('account.page.lastSignIn')}>{lastSignIn}</SettingsLine>
-        <SettingsLine label={t('account.page.twoStep')}>
-          {mfa.isSuccess ? (
-            isTotpOn(mfa.data) ? (
-              t('account.page.twoStepOn')
-            ) : (
-              <Link to="/settings/security" className="font-semibold text-[rgb(var(--tint-ink))]">
-                {t('account.page.twoStepOff')}
-              </Link>
-            )
-          ) : (
-            '—'
-          )}
-        </SettingsLine>
-        <Button type="button" variant="ghost" size="sm" className="self-start" onClick={copyAccountId}>
-          <Copy className="h-4 w-4" aria-hidden="true" />
-          {t('account.page.copyAccountId')}
-        </Button>
-      </div>
-    </SettingsCard>
-  )
-}
+type Group = 'name' | 'contact' | 'address'
 
 function AddressFields() {
   const { t } = useTranslation('settings')
@@ -159,21 +85,28 @@ function AddressFields() {
   )
 }
 
-export default function AccountPage() {
+/** The saved address as one line, in the archetype's own order; empty parts are left out. */
+function useAddressLine(values: UserProfileFormValues): string {
   const { t } = useTranslation('settings')
-  const back = useSetupBack(t('root.back'), '/settings')
+  const archetype = useArchetype()
+  const a = values.address ?? {}
+  const province = a.state && (PROVINCES as readonly string[]).includes(a.state) ? t(`account.page.provinces.${a.state}`) : a.state
+  const country = a.country && (COUNTRIES as readonly string[]).includes(a.country) ? t(`account.page.countries.${a.country}`) : a.country
+  const parts =
+    archetype === 'PABSON' ? [a.street, a.city, province]
+    : archetype === 'GENERIC' ? [a.street, a.city, a.state, a.postalCode, country]
+    : [a.street, a.city, a.state]
+  return parts.filter((part): part is string => !!part && part.trim() !== '').join(', ')
+}
+
+function EditPanel({ group, loaded, onClose }: { group: Group; loaded: UserProfileFormValues; onClose: () => void }) {
+  const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
-  const { data: profile, isLoading, isError, refetch } = useCurrentUserProfile()
-  const { format } = useSchoolDate()
-  const isAdmin = (profile?.globalRole ?? user?.globalRole) === 'TenantAdmin'
-
-  const loaded = useMemo(() => formValuesOf(profile), [profile])
+  const isAdmin = user?.globalRole === 'TenantAdmin'
   const schema = useMemo(() => profileFormSchema(t), [t])
   const methods = useForm<UserProfileFormValues>({ resolver: zodResolver(schema), defaultValues: loaded })
-  const { handleSubmit, reset, formState, control } = methods
-  useEffect(() => reset(loaded), [loaded, reset])
-  const watched = useWatch({ control })
+  const watched = useWatch({ control: methods.control })
   const shownName = displayNameOf({ ...loaded, ...watched } as UserProfileFormValues)
 
   const save = useMutation({
@@ -181,10 +114,12 @@ export default function AccountPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['user', user?.id] })
       toast.success(t('account.profileUpdated'))
+      onClose()
     },
     onError: (err: unknown) => {
       if (isVersionConflict(err)) {
         void onVersionConflict(queryClient, [['user', user?.id]], t('serverErrors.conflict'))
+        onClose()
         return
       }
       toast.error(serverErrorMessage(err, t))
@@ -193,8 +128,149 @@ export default function AccountPage() {
 
   const onSubmit = (values: UserProfileFormValues) => {
     const patch = profilePatch(loaded, values)
-    if (Object.keys(patch).length > 0) save.mutate(patch)
+    if (Object.keys(patch).length === 0) return onClose()
+    save.mutate(patch)
   }
+  // A field this panel doesn't show can still fail (a name saved before the
+  // rules existed): say so rather than leave Save doing nothing.
+  const onInvalid = (errors: FieldErrors<UserProfileFormValues>) => {
+    const visible = group === 'name' ? ['firstName', 'lastName', 'displayName'] : group === 'contact' ? ['phone'] : ['address']
+    const hidden = Object.entries(errors).find(([field]) => !visible.includes(field))
+    if (hidden) toast.error(String((hidden[1] as { message?: string } | undefined)?.message ?? t('serverErrors.failed')))
+  }
+
+  const titles: Record<Group, string> = { name: t('account.page.editName'), contact: t('account.page.editContact'), address: t('account.page.editAddress') }
+  return (
+    <Modal
+      presentation="panel"
+      open
+      onClose={() => !save.isPending && onClose()}
+      title={titles[group]}
+      description={group === 'name' ? t('account.page.saveMessage', { name: shownName }) : undefined}
+      size="md"
+    >
+      <FormProvider {...methods}>
+        <form id="profile-edit" onSubmit={methods.handleSubmit(onSubmit, onInvalid)} noValidate className="flex flex-col gap-3.5">
+          {group === 'name' && (
+            <>
+              <TextField name="firstName" label={t('account.firstName')} required autoComplete="given-name" />
+              <TextField name="lastName" label={t('account.lastName')} required autoComplete="family-name" />
+              <TextField name="displayName" label={t('account.displayName')} helperText={t('account.page.displayNameHelp')} />
+            </>
+          )}
+          {group === 'contact' && (
+            <>
+              <TextField name="email" type="email" label={t('account.email')} readOnly helperText={isAdmin ? t('account.page.emailHelpAdmin') : t('account.page.emailHelp')} />
+              <TextField name="phone" type="tel" label={t('account.page.mobile')} autoComplete="tel" />
+            </>
+          )}
+          {group === 'address' && <AddressFields />}
+        </form>
+      </FormProvider>
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={save.isPending}>
+          {t('common.cancel')}
+        </Button>
+        <Button type="submit" form="profile-edit" isLoading={save.isPending}>
+          {t('common.save')}
+        </Button>
+      </ModalFooter>
+    </Modal>
+  )
+}
+
+function ProfileGroups({ profile, loaded, onEdit }: { profile: UserResponseDto; loaded: UserProfileFormValues; onEdit: (group: Group) => void }) {
+  const { t, i18n } = useTranslation('settings')
+  const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const { availableSchools } = useShell()
+  const settings = useSchoolSettings()
+  const { format } = useSchoolDate()
+  const mfa = useMfaPreference()
+  const addressLine = useAddressLine(loaded)
+  const shownName = displayNameOf(loaded)
+  const fullName = [loaded.firstName, loaded.lastName].filter(Boolean).join(' ')
+  const schoolName = (id: string) => availableSchools.find((s) => s.id === id)?.name ?? t('root.unknownSchool')
+  const notAdded = t('account.page.notAdded')
+
+  const lastSignIn = profile.lastLoginAt
+    ? `${format(profile.lastLoginAt, 'medium')}, ${formatSchoolTime(profile.lastLoginAt, { timeZone: settings?.timezone, language: i18n.language })}`
+    : t('account.page.neverSignedIn')
+
+  const copyAccountId = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.userId)
+      toast.success(t('account.page.accountIdCopied'))
+    } catch {
+      toast.error(t('serverErrors.failed'))
+    }
+  }
+
+  const twoStepOn = mfa.isSuccess && isTotpOn(mfa.data)
+  return (
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div className="flex flex-col gap-5">
+        <SettingsCard label={t('account.page.detailsLabel')}>
+          <div className="flex items-center gap-3.5">
+            <Avatar decorative size="xl" shape="circle" src={userAvatarSrc(profile)} name={shownName} alt="" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <b className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                {shownName}
+                <StatusBadge tone="info">{t(`usersAccess.globalRole.${profile.globalRole}`)}</StatusBadge>
+              </b>
+              <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('account.page.memberSince', { date: format(profile.createdAt, 'long', { secondary: true }) })}</span>
+            </span>
+          </div>
+        </SettingsCard>
+        <GroupedList header={t('account.page.name')}>
+          <ListRow title={t('account.page.fullName')} value={fullName || notAdded} />
+          <ListRow title={t('account.displayName')} value={loaded.displayName || t('account.page.sameAsName')} />
+          <ListRow title={t('account.page.editName')} onPress={() => onEdit('name')} />
+        </GroupedList>
+        <GroupedList header={t('account.page.contact')}>
+          <ListRow title={t('account.email')} value={profile.email} />
+          <ListRow title={t('account.page.mobile')} value={loaded.phone || notAdded} />
+          <ListRow title={t('account.page.editContact')} onPress={() => onEdit('contact')} />
+        </GroupedList>
+      </div>
+      <div className="flex flex-col gap-5">
+        <GroupedList header={t('account.address')}>
+          <ListRow title={addressLine || notAdded} />
+          <ListRow title={t('account.page.editAddress')} onPress={() => onEdit('address')} />
+        </GroupedList>
+        <GroupedList header={t('account.page.yourRoles')}>
+          {profile.globalRole === 'TenantAdmin' ? (
+            <ListRow title={t('usersAccess.globalRole.TenantAdmin')} subtitle={t('account.page.everySchool')} />
+          ) : (
+            Object.keys(user?.assignments ?? {}).map((schoolId) => (
+              <ListRow key={schoolId} title={schoolName(schoolId)} subtitle={rolesAt(user!, schoolId).map((role) => t(`usersAccess.schoolRole.${role}`)).join(', ')} />
+            ))
+          )}
+        </GroupedList>
+        <GroupedList header={t('account.page.yourAccount')}>
+          <ListRow title={t('account.page.lastSignIn')} value={lastSignIn} />
+          {mfa.isSuccess && (
+            <ListRow
+              title={t('account.page.twoStep')}
+              value={twoStepOn ? t('account.page.twoStepOn') : t('account.page.twoStepOff')}
+              href={twoStepOn ? undefined : '/settings/security'}
+              onPress={twoStepOn ? undefined : () => void navigate({ to: '/settings/security' })}
+            />
+          )}
+          <ListRow title={t('account.page.copyAccountId')} onPress={() => void copyAccountId()} accessory="none" />
+        </GroupedList>
+      </div>
+    </div>
+  )
+}
+
+export default function AccountPage() {
+  const { t } = useTranslation('settings')
+  const back = useSetupBack(t('root.back'), '/settings')
+  const { data: profile, isLoading, isError, refetch } = useCurrentUserProfile()
+  const loaded = useMemo(() => formValuesOf(profile), [profile])
+  const [editing, setEditing] = useState<Group | null>(null)
 
   if (isLoading) return <SettingsFrameSkeleton title={t('account.page.title')} back={back} />
 
@@ -212,61 +288,8 @@ export default function AccountPage() {
 
   return (
     <SettingsFrame title={t('account.page.title')} lead={t('account.page.lead')} back={back}>
-      <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4.5">
-          <SettingsSplit rail={<ProfileRail profile={profile} shownName={shownName} />}>
-            <SettingsCard
-              label={t('account.page.detailsLabel')}
-              title={
-                <>
-                  {displayNameOf(loaded)}
-                  <StatusBadge tone="info">{t(`usersAccess.globalRole.${profile.globalRole}`)}</StatusBadge>
-                </>
-              }
-              description={t('account.page.memberSince', { date: format(profile.createdAt, 'long', { secondary: true }) })}
-            >
-              <section className="flex flex-col gap-3">
-                <SettingsEyebrow>{t('account.page.name')}</SettingsEyebrow>
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
-                  <TextField name="firstName" label={t('account.firstName')} required autoComplete="given-name" />
-                  <TextField name="lastName" label={t('account.lastName')} required autoComplete="family-name" />
-                  <TextField
-                    name="displayName"
-                    label={t('account.displayName')}
-                    helperText={t('account.page.displayNameHelp')}
-                    className="2xl:col-span-2"
-                  />
-                </div>
-              </section>
-              <section className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
-                <SettingsEyebrow>{t('account.page.contact')}</SettingsEyebrow>
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
-                  <TextField
-                    name="email"
-                    type="email"
-                    label={t('account.email')}
-                    readOnly
-                    helperText={isAdmin ? t('account.page.emailHelpAdmin') : t('account.page.emailHelp')}
-                  />
-                  <TextField name="phone" type="tel" label={t('account.page.mobile')} autoComplete="tel" />
-                </div>
-              </section>
-              <section className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
-                <SettingsEyebrow>{t('account.address')}</SettingsEyebrow>
-                <AddressFields />
-              </section>
-            </SettingsCard>
-          </SettingsSplit>
-
-          <UnsavedChangesBar
-            isDirty={formState.isDirty}
-            onReset={() => reset(loaded)}
-            onSave={() => void handleSubmit(onSubmit)()}
-            isSaving={save.isPending}
-            message={t('account.page.saveMessage', { name: shownName })}
-          />
-        </form>
-      </FormProvider>
+      <ProfileGroups profile={profile} loaded={loaded} onEdit={setEditing} />
+      {editing && <EditPanel group={editing} loaded={loaded} onClose={() => setEditing(null)} />}
     </SettingsFrame>
   )
 }
