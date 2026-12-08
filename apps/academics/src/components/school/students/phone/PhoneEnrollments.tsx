@@ -72,7 +72,7 @@ export function PhoneEnrollments() {
     return (
       <ListRow
         key={e.enrollmentId}
-        leading={<Avatar name={e.studentName ?? ''} size="md" className="ring-0" />}
+        leading={<Avatar decorative name={e.studentName ?? ''} size="md" className="ring-0" />}
         title={e.studentName || t('school.students.enrollments.unknownStudent')}
         subtitle={what}
         {...push({ to: '/students/$studentId', params: { studentId: e.studentId } })}
@@ -125,7 +125,7 @@ export function PhoneEnrollments() {
                   {pending.map((s) => (
                     <ListRow
                       key={s.studentId}
-                      leading={<Avatar name={fullName(s)} size="md" className="ring-0" />}
+                      leading={<Avatar decorative name={fullName(s)} size="md" className="ring-0" />}
                       title={fullName(s)}
                       subtitle={[s.currentGradeLevel ? gradeName(s.currentGradeLevel, t) : '', s.createdAt ? k('applied', { date: format(s.createdAt, 'monthDay') }) : ''].filter(Boolean).join(' · ')}
                       {...(perms.edit ? { onPress: () => setAdmitting(s) } : push({ to: '/students/$studentId', params: { studentId: s.studentId } }))}

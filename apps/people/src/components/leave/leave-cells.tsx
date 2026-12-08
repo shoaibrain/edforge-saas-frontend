@@ -19,7 +19,7 @@ export function LeavePerson({ row }: { row: LeaveRow }) {
   const l = row.leave
   return (
     <span className="flex items-center gap-3">
-      <Avatar name={l.staffName || '?'} size="sm" />
+      <Avatar decorative name={l.staffName || '?'} size="sm" />
       <span className="min-w-0">
         <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{l.staffName}</b>
         {l.reason && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">“{l.reason}”</span>}

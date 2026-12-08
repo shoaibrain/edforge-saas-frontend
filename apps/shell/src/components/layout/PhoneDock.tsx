@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { Check, ChevronLeft, MoreHorizontal, type LucideIcon } from 'lucide-react'
-import { IconChip, Sheet, cn } from '@edforge/ui'
+import { IconChip, Monogram, Sheet, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -279,11 +279,10 @@ function AccountCircle({ condensed, account }: { condensed: boolean; account: Ac
       onClick={account.onOpen}
       className={cn(CIRCLE, 'ef-dock-account ml-auto')}
     >
-      {/* The initials are drawn as CSS content, so "Account" names the button alone (WCAG 2.5.3). */}
-      <span
-        aria-hidden="true"
-        data-initials={monogramOf(user.displayName || user.name)}
-        className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))] before:content-[attr(data-initials)]"
+      {/* Drawn initials (Monogram), so "Account" names the button alone (WCAG 2.5.3). */}
+      <Monogram
+        text={monogramOf(user.displayName || user.name)}
+        className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]"
       />
     </button>
   )

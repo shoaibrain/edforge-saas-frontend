@@ -83,7 +83,7 @@ function AccountPanel({ close }: { close: () => void }) {
   return (
     <>
       <div className="flex items-center gap-3 p-3.5">
-        <Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />
+        <Avatar decorative name={user.name} src={avatarSrc} size="lg" shape="circle" />
         <span className="min-w-0">
           <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</b>
           <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{user.email}</span>
@@ -165,7 +165,7 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
   const label = t('userMenu.label', { name: user.displayName || user.name })
   const avatar = (
     <span className="h-8 w-8 overflow-hidden rounded-full">
-      <Avatar name={user.name} src={avatarSrc} size="sm" shape="circle" />
+      <Avatar decorative name={user.name} src={avatarSrc} size="sm" shape="circle" />
     </span>
   )
 

@@ -23,7 +23,7 @@ import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/r
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { StatusBadge, useSheetNavigation } from '@edforge/ui'
+import { Monogram as UiMonogram, StatusBadge, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
@@ -33,13 +33,13 @@ const SEARCH_ABOVE = 3
 /** Where a school opens from the hub: its Academics overview (P-6 board 2), the module's splat route. */
 const OPEN_SCHOOL: string = '/academics'
 
+/** A school's monogram: the shared Monogram in the switcher's rounded square. */
 export function Monogram({ name, className }: { name?: string; className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      data-initials={monogramOf(name)}
+    <UiMonogram
+      text={monogramOf(name)}
       className={cn(
-        'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))] before:content-[attr(data-initials)]',
+        'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))]',
         className,
       )}
     />
@@ -49,10 +49,9 @@ export function Monogram({ name, className }: { name?: string; className?: strin
 /** The number of schools in place of a school's monogram, for All schools. */
 function CountMark({ n, className }: { n: string; className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      data-initials={n}
-      className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))] text-xs font-bold tabular-nums text-[rgb(var(--crayon-gold-ink))] before:content-[attr(data-initials)]', className)}
+    <UiMonogram
+      text={n}
+      className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))] text-xs font-bold tabular-nums text-[rgb(var(--crayon-gold-ink))]', className)}
     />
   )
 }

@@ -85,7 +85,7 @@ export function PhoneRecordLeave() {
           value={
             person ? (
               <span className="inline-flex items-center gap-2 text-base text-[rgb(var(--text-primary))]">
-                <Avatar name={person.name} size="sm" className="ring-0" />
+                <Avatar decorative name={person.name} size="sm" className="ring-0" />
                 {person.name}
               </span>
             ) : (

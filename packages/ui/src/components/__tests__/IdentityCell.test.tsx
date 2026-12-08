@@ -46,9 +46,12 @@ describe('IdentityCell', () => {
         avatarSrc="data:image/svg+xml;base64,Zm9v"
       />,
     )
-    const img = screen.getByRole('img') as HTMLImageElement
+    // The name is written beside it, so the picture is decorative: read once.
+    const img = document.querySelector('img') as HTMLImageElement
     expect(img.src).toContain('data:image/svg+xml;base64,Zm9v')
-    expect(img.alt).toBe('Pemba Sherpa')
+    expect(img.alt).toBe('')
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getByText('Pemba Sherpa')).toBeInTheDocument()
   })
 
   it('applies dimmed styling to the outer cluster', () => {

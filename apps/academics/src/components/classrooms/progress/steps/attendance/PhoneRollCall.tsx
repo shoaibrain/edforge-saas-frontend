@@ -293,7 +293,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                   const e = entries[s.studentId]
                   const tone = e.status === 'absent' ? 'danger' : e.status === 'excused' || e.status === 'remote' ? 'info' : 'warning'
                   const label = [t(`attendance.status.${e.status}.label`), e.reason ? t(`classrooms.progress.roll.reason.${e.reason}`) : ''].filter(Boolean).join(' · ')
-                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar name={s.name} size="md" className="ring-0" />} status={{ tone, label }} />
+                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar decorative name={s.name} size="md" className="ring-0" />} status={{ tone, label }} />
                 })}
               </GroupedList>
             )}
@@ -444,7 +444,7 @@ function RollAvatar({ name, status }: { name: string; status: RollStatus | null 
   const dot = status ? DOT[status] : undefined
   return (
     <span className="relative block">
-      <Avatar name={name} size="md" className="ring-0" />
+      <Avatar decorative name={name} size="md" className="ring-0" />
       {dot && <span aria-hidden="true" className={cn('absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-[rgb(var(--background-secondary))]', dot)} />}
     </span>
   )

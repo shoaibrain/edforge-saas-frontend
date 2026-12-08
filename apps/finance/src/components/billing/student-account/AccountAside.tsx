@@ -125,7 +125,7 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <Avatar name={name} size="sm" />
+          <Avatar decorative name={name} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</p>
             {account.gradeLevel && (

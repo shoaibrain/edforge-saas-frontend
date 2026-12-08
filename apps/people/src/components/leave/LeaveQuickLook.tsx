@@ -77,7 +77,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
       returnFocus={returnFocus}
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar name={l.staffName || '?'} size="xl" />
+          <Avatar decorative name={l.staffName || '?'} size="xl" />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{l.staffName}</b>
             {person && (

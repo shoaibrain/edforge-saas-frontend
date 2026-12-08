@@ -94,7 +94,7 @@ export function InvoiceDetailHeader({
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {invoice.studentName && (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar name={invoice.studentName} size="xs" />
+              <Avatar decorative name={invoice.studentName} size="xs" />
               {invoice.studentName}
             </span>
           )}

@@ -41,7 +41,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar name={row.name || '?'} size="md" />
+            <Avatar decorative name={row.name || '?'} size="md" />
             <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
               {row.grade ? gradeLabel(row.grade) : ''}
             </span>

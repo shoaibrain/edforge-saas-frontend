@@ -37,6 +37,7 @@ export {
   type AvatarProps,
   type AvatarGroupProps,
 } from './components/Avatar'
+export { Monogram, initialsOf, type MonogramProps } from './components/Monogram'
 export {
   IdentityCell,
   type IdentityCellProps,

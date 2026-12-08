@@ -168,7 +168,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableRow key={e.enrollmentId} className="hover:bg-transparent">
                     <TableCell className="px-3 py-2.5">
                       <span className="flex items-center gap-2.5">
-                        <Avatar name={name} size="sm" />
+                        <Avatar decorative name={name} size="sm" />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
                           <span className="block text-xs text-[rgb(var(--text-secondary))]">

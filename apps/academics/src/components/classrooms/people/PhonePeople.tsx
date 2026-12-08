@@ -49,7 +49,7 @@ export function PhonePeople({ rows, loading, canAdd, canNumber, onStep }: PhoneP
         header={rows.length > 0 ? t('classrooms.phone.studentsCount', { count: rows.length, value: formatNumber(rows.length) }) : undefined}
         renderRow={(r) => (
           <MobileCardRow
-            leading={<Avatar name={r.name} size="md" className="ring-0" />}
+            leading={<Avatar decorative name={r.name} size="md" className="ring-0" />}
             title={r.name}
             meta={r.number ? t('classrooms.phone.number', { number: r.number }) : undefined}
             trailing={TODAY_TONE[r.today] ? <StatusBadge tone={TODAY_TONE[r.today]}>{t(`attendance.status.${r.today === 'partial' ? 'half_day' : r.today}.label`)}</StatusBadge> : undefined}

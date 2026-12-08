@@ -1,6 +1,7 @@
 import { useState, type ImgHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../utils'
+import { Monogram, initialsOf } from './Monogram'
 
 const avatarVariants = cva(
   'inline-flex items-center justify-center overflow-hidden select-none ring-1 ring-[rgb(var(--border-primary))] transition-all duration-200',
@@ -35,6 +36,12 @@ export interface AvatarProps
   name?: string
   /** Image source, e.g. `avatarUrl(kind, id)` from `@edforge/ui/avatar`. Without it, or on a load error, initials render. */
   src?: string
+  /**
+   * The person's name is already written beside the avatar (a row, a header):
+   * the avatar is then silent, so the name is not read twice. Without it the
+   * avatar is an image named for the person, with or without a photo.
+   */
+  decorative?: boolean
 }
 
 export function Avatar({
@@ -44,18 +51,15 @@ export function Avatar({
   shape,
   className,
   alt,
+  decorative,
   ...props
 }: AvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | undefined>()
   const hasError = !!src && failedSrc === src
 
-  // Get initials for fallback
-  const initials = name
-    ?.split(' ')
-    .map((n) => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
+  const silent = decorative || alt === '' || props['aria-hidden'] === true || props['aria-hidden'] === 'true'
+  const label = alt || name || undefined
+  const showImage = !!src && !hasError
 
   return (
     <div
@@ -64,11 +68,12 @@ export function Avatar({
         'bg-[rgb(var(--background-tertiary))]',
         className
       )}
+      {...(!showImage && (silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {}))}
     >
-      {src && !hasError ? (
+      {showImage ? (
         <img
           src={src}
-          alt={alt || name || 'Avatar'}
+          alt={silent ? '' : alt || name || 'Avatar'}
           onError={() => setFailedSrc(src)}
           loading="lazy"
           decoding="async"
@@ -76,9 +81,8 @@ export function Avatar({
           {...props}
         />
       ) : (
-        // Initials are the person's picture, not a text label: drawn as CSS content so the
-        // control's name (e.g. "Your account, …") is what its text says (WCAG 2.5.3, S14-02).
-        <span aria-hidden="true" data-initials={initials || '?'} className="font-semibold text-[rgb(var(--text-secondary))] before:content-[attr(data-initials)]" />
+        // The initials are drawn (Monogram); the wrapper carries the name (R1).
+        <Monogram text={initialsOf(name) || '?'} className="font-semibold text-[rgb(var(--text-secondary))]" />
       )}
     </div>
   )

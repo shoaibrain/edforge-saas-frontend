@@ -3,15 +3,15 @@
  *
  * Shared atom for the avatar+name stack repeated across every list view
  * (finance Accounts/Payments, people Staff, academics Students, plus
- * future consumers). Composes the existing `<Avatar>` primitive so it
+ * future consumers). Composes the existing `<Avatar decorative>` primitive so it
  * inherits initials fallback, ring, and size variants for free.
  *
  * **Avatar source:** pass `avatarSrc`, the same-origin URL that
  * `avatarUrl(kind, id)` from `@edforge/ui/avatar` builds from an opaque id.
  * Without it the cell shows initials. The URL flows through
- * `<Avatar src={avatarSrc}>`, so the image-error → initials fallback applies.
+ * `<Avatar decorative src={avatarSrc}>`, so the image-error → initials fallback applies.
  *
- * **Why not just `<Avatar>` + ad-hoc layout?**
+ * **Why not just `<Avatar decorative>` + ad-hoc layout?**
  * The cell layout — name on top, optional secondary (email / ID /
  * grade / balance) below, optional trailing badge for inline status —
  * had drifted into 4 hand-rolled variants by sweep time. Centralising
@@ -72,6 +72,7 @@ export function IdentityCell({
   return (
     <div className={cn('flex items-center gap-2.5 min-w-0', dimmed && 'opacity-60', className)}>
       <Avatar
+        decorative
         name={hasName ? trimmedName : undefined}
         src={avatarSrc}
         size={size}

@@ -101,7 +101,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
                 >
                   <td className={TD}>
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Avatar name={name || '?'} size="sm" />
+                      <Avatar decorative name={name || '?'} size="sm" />
                       <span className="min-w-0">
                         <span className={cn('block truncate font-semibold', live ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>{name ?? k('table.unnamed')}</span>
                         <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{n.description}</span>

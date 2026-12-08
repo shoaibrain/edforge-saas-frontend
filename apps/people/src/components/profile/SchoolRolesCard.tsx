@@ -139,7 +139,7 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
       onClose={() => !mutation.isPending && onClose()}
       title={t('profile.rolesCard.addTitle', { name })}
       description={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
-      icon={<Avatar name={name || '?'} size="lg" />}
+      icon={<Avatar decorative name={name || '?'} size="lg" />}
       footer={
         <>
           <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>

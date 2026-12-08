@@ -171,7 +171,7 @@ export function PhoneAttendance() {
               key={l.row.id}
               leading={
                 <span className="relative block">
-                  <Avatar name={l.row.name || '?'} size="md" className="ring-0" />
+                  <Avatar decorative name={l.row.name || '?'} size="md" className="ring-0" />
                   {l.status === 'absent' && !l.leave && <i aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 block h-3.5 w-3.5 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-danger-mark))]" />}
                 </span>
               }

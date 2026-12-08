@@ -38,7 +38,7 @@ export function PhoneProgressStudents({ rows, people, loading, formatNumber, t }
         const rate = people.get(r.studentId)?.attendance?.rate
         return (
           <MobileCardRow
-            leading={<Avatar name={r.name} size="md" className="ring-0" />}
+            leading={<Avatar decorative name={r.name} size="md" className="ring-0" />}
             title={r.name}
             meta={rate != null ? t('classrooms.phone.attendanceRate', { rate: formatNumber(Math.round(rate)) }) : undefined}
             trailing={

@@ -58,7 +58,7 @@ export function Payer(p: PayerProps) {
           const on = !p.left.has(c.studentId)
           return (
             <label key={c.studentId} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm', on ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.6)]' : 'border-[rgb(var(--border-primary)/0.5)] opacity-70')}>
-              <Avatar name={c.name} size="sm" />
+              <Avatar decorative name={c.name} size="sm" />
               <span>
                 <b className="block text-[rgb(var(--text-primary))]">{c.name}</b>
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{[c.grade ? p.gradeLabel(c.grade) : '', k('collect', { amount: p.money(p.toCollect(c.studentId)) })].filter(Boolean).join(' · ')}</span>

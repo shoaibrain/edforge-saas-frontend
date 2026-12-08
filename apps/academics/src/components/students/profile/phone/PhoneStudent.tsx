@@ -80,7 +80,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
     <MobilePageFrame
       title={student.fullName}
       subtitle={line}
-      leading={<Avatar name={student.fullName} size="xl" className="ring-0" />}
+      leading={<Avatar decorative name={student.fullName} size="xl" className="ring-0" />}
       chrome="pushed"
       back={back}
       trailing={more.length ? <MoreMenu label={k('more')} items={more} /> : undefined}

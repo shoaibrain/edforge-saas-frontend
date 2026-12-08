@@ -109,7 +109,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
               return (
                 <ListRow
                   key={c.studentId}
-                  leading={<Avatar name={c.name} size="md" className="ring-0" />}
+                  leading={<Avatar decorative name={c.name} size="md" className="ring-0" />}
                   title={c.name}
                   subtitle={[c.grade ? gradeName(c.grade, t) : '', c.number ? t('studentsModule.phone.number', { number: c.number }) : ''].filter(Boolean).join(' · ') || undefined}
                   status={group === 'left' || group === 'pending' || group === 'suspended' ? { tone: group === 'suspended' ? 'danger' : group === 'pending' ? 'warning' : 'neutral', label: t(`school.students.status.${group}`) } : undefined}
@@ -123,7 +123,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
             {guardians.map((g) => (
               <ListRow
                 key={g.key}
-                leading={<Avatar name={g.name} size="md" className="ring-0" />}
+                leading={<Avatar decorative name={g.name} size="md" className="ring-0" />}
                 title={g.name}
                 subtitle={
                   <>

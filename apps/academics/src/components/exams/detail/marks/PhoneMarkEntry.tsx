@@ -302,7 +302,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                   <MobileCardRow
                     key={e.enrollmentId}
                     className={cn(focused === e.enrollmentId && 'bg-[rgb(var(--tint-soft)/0.4)]')}
-                    leading={<Avatar name={name} size="md" className="ring-0" />}
+                    leading={<Avatar decorative name={name} size="md" className="ring-0" />}
                     title={name}
                     meta={meta}
                     control={field}

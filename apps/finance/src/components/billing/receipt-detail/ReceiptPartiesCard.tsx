@@ -51,7 +51,7 @@ export function ReceiptPartiesCard({ receipt, showAccountLink = true }: ReceiptP
 
   const child = (
     <>
-      <Avatar name={receipt.studentName} size="sm" />
+      <Avatar decorative name={receipt.studentName} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{receipt.studentName}</span>
         {receipt.studentNumber && (

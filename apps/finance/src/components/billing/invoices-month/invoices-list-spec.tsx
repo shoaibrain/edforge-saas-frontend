@@ -78,7 +78,7 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
         const notes = [c.signals.repeats.has(inv.id) ? k('table.sameFee') : '', c.signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
         return (
           <span className="flex items-center gap-2.5">
-            <Avatar name={inv.studentName} size="sm" />
+            <Avatar decorative name={inv.studentName} size="sm" />
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">

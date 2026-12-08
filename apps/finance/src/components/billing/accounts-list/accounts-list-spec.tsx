@@ -40,7 +40,7 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
       text: (r) => r.name,
       value: (r) => (
         <span className="flex items-center gap-3">
-          <Avatar name={r.name || '?'} size="md" />
+          <Avatar decorative name={r.name || '?'} size="md" />
           <span className="min-w-0">
             <RowLink href={searchHref({ sel: r.account.studentId })} onOpen={() => c.onOpen(r)} data-row-id={r.account.studentId} className="block truncate font-bold text-[rgb(var(--text-primary))]">
               {r.name || k('table.unnamed')}

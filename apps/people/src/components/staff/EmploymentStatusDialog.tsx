@@ -155,7 +155,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       onClose={close}
       title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
       description={sub}
-      icon={<Avatar name={fullName || '?'} size="lg" />}
+      icon={<Avatar decorative name={fullName || '?'} size="lg" />}
       footer={
         <>
           {note && <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{note}</span>}

@@ -52,7 +52,7 @@ function CounterSearch({ schoolId }: { schoolId: string }) {
             const name = a.studentFullName || a.studentName
             return (
               <MobileCardRow
-                leading={<Avatar name={name} size="md" shape="circle" />}
+                leading={<Avatar decorative name={name} size="md" shape="circle" />}
                 title={name}
                 meta={a.gradeLevel ? t('phoneToday.accountant.grade', { grade: a.gradeLevel }) : undefined}
                 trailing={

@@ -105,7 +105,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar name={row.name || '?'} size="xl" className="ring-0" />}
+      leading={<Avatar decorative name={row.name || '?'} size="xl" className="ring-0" />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>

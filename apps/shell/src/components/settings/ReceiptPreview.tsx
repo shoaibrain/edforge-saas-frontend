@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { StatusBadge } from '@edforge/ui'
+import { StatusBadge, initialsOf } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 
 export interface ReceiptPreviewProps {
@@ -17,15 +17,6 @@ export interface ReceiptPreviewProps {
   /** The sample date, already in the workspace calendar. */
   date?: string
   className?: string
-}
-
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
 }
 
 function channels(color: string): [number, number, number] | null {

@@ -254,7 +254,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   const actor = rows.find((r) => r.staff.userId === e.actor.userId)
                   return (
                     <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar name={actor?.name ?? '?'} size="sm" />
+                      <Avatar decorative name={actor?.name ?? '?'} size="sm" />
                       <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                       <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                     </li>

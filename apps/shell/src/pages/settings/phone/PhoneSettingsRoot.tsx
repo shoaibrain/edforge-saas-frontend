@@ -67,7 +67,7 @@ function Row({ item, preview }: { item: NavItem; preview?: SettingsPreview }) {
     if (!user) return null
     return (
       <ListRow
-        leading={<Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />}
+        leading={<Avatar decorative name={user.name} src={avatarSrc} size="lg" shape="circle" />}
         title={<b className="font-semibold">{user.displayName || user.name}</b>}
         subtitle={preview?.text}
         href={href}
