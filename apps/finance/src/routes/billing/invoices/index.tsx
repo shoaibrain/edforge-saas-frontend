@@ -414,7 +414,7 @@ function DesktopInvoices() {
                           onClick={() => set({ chip: id === 'all' ? undefined : id, status: undefined, sel: undefined })}
                         >
                           {k(`chips.${id}`)}
-                          {chipCount && <b className="font-semibold tabular-nums opacity-80">{chipCount[id]}</b>}
+                          {chipCount && <b className="font-semibold tabular-nums">{chipCount[id]}</b>}
                         </button>
                       )
                     })}

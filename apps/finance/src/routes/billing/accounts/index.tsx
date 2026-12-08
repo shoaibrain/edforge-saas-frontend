@@ -214,7 +214,7 @@ function DesktopStudentAccounts() {
             const count = chipCount(c)
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{count !== null ? num(count) : '—'}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{count !== null ? num(count) : '—'}</b>
               </button>
             )
           })}

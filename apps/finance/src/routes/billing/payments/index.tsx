@@ -298,7 +298,7 @@ function DesktopPayments() {
                     const on = (search.method ?? 'all') === c.id
                     return (
                       <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
-                        {c.label} <b className="font-semibold tabular-nums opacity-80">{view.methods[c.id]}</b>
+                        {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
                       </button>
                     )
                   })}

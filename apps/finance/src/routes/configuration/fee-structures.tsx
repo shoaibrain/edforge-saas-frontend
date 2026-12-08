@@ -192,7 +192,7 @@ export default function FeeStructuresPage() {
             const on = !searching && !search.flag && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? view.chips[c] : '—'}</b>
               </button>
             )
           })}
