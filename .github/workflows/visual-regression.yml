@@ -18,7 +18,10 @@ name: Visual Regression
 # then committed. Once baselines are in, flip the `on:` triggers to `pull_request`
 # to make it a blocking gate (Stream 5 ratchet).
 #
-# Coverage today: the public landing surfaces (render in production, no auth).
+# Coverage: the signed-in core routes (S14-05, e2e/tests/core-routes-visual.spec.ts)
+# with a mocked session and the parity school. Earlier notes on the public
+# landing surfaces (e2e/tests/design-system-visual-regression.spec.ts, run by
+# hand; it has no committed baselines):
 # The design-system showcase (/dev/design-system) and PABSON tenant routes —
 # which exercise the Select/Combobox dropdowns and remote-app grids that broke —
 # require a visual-harness build flag (un-gate the DEV-only showcase) plus the
@@ -61,19 +64,32 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Build production (host + remotes)
-        run: pnpm build:mvp
+      # The same mocked build as screens.yml and the e2e job: the API URL is a
+      # dead localhost port and every call is answered in the browser, so a
+      # visual run never reaches a real backend.
+      - name: Build production (one SPA)
+        env:
+          VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
+          VITE_COGNITO_CLIENT_ID: e2eclient000
+          VITE_COGNITO_DOMAIN: e2e.auth.local
+          VITE_COGNITO_REGION: us-west-2
+          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
+          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
+          VITE_API_URL: http://localhost:9999
+        run: bash scripts/build-deploy.sh
 
-      - name: Serve production preview
-        run: pnpm --filter @edforge/shell preview &
-      - name: Wait for preview
+      - name: Serve the build
+        run: node scripts/e2e/serve-output.mjs output 3000 &
+      - name: Wait for the server
         run: npx wait-on http://localhost:3000 --timeout 120000
 
+      # Signed-in core routes at 375 and 1280, light and dark (S14-05). The
+      # baselines are in e2e/tests/core-routes-visual.spec.ts-snapshots/.
       - name: Run visual regression (production build)
         env:
           VISUAL_REGRESSION: '1'
           PLAYWRIGHT_BASE_URL: http://localhost:3000
-        run: pnpm playwright test --project=chromium e2e/tests/design-system-visual-regression.spec.ts
+        run: pnpm playwright test --project=chromium e2e/tests/core-routes-visual.spec.ts
 
       - name: Upload report + diffs
         if: always()
