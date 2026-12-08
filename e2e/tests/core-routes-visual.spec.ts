@@ -9,7 +9,8 @@
  * build on Linux (.github/workflows/visual-regression.yml).
  *
  *   VISUAL_REGRESSION=1 pnpm playwright test e2e/tests/core-routes-visual.spec.ts --project=chromium
- *   ... --update-snapshots    # after an intended UI change, on Linux
+ *   Baselines are the GitHub runner's renders (fonts rasterise ~2 % apart from
+ *   other Linux hosts): refresh them from the run's *-actual.png artifact.
  */
 
 import { test, expect } from '../fixtures/test'
@@ -43,6 +44,20 @@ test.describe('core routes visual baselines', () => {
             await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
             // No skeleton left: a slower runner can still be loading at network idle.
             await expect(page.locator('.animate-pulse:visible')).toHaveCount(0, { timeout: 20_000 })
+            // Some pages load in stages with no skeleton: wait until the page's
+            // text has held still for a second.
+            await page.waitForFunction(
+              () => {
+                const w = window as unknown as { __vtText?: string; __vtSame?: number }
+                const text = document.querySelector('main')?.textContent ?? ''
+                if (w.__vtText === text) return (w.__vtSame = (w.__vtSame ?? 0) + 1) >= 5
+                w.__vtText = text
+                w.__vtSame = 0
+                return false
+              },
+              undefined,
+              { polling: 200, timeout: 20_000 },
+            )
             // Let entrance motion and late images settle.
             await page.waitForTimeout(800)
             await expect(page).toHaveScreenshot(`${routeSlug(route)}--${size}--${theme}.png`, {
