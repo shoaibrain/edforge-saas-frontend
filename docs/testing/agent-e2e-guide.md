@@ -82,6 +82,7 @@ test.describe('teacher grading', () => {
 pnpm e2e:auth-states                  # regenerate e2e/.auth/<role>.json (10 files)
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:smoke   # PR gate (@smoke only)
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:full    # everything except @seed
+PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (@persona-smoke; in full)
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 

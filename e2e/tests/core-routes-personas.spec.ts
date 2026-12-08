@@ -7,6 +7,10 @@
  * can send them elsewhere; what never happens is a crash: no uncaught page
  * error, no route or module error screen, no bounce to sign-in, and the page
  * it lands on has a visible title.
+ *
+ * Tagged @persona-smoke, not @smoke (Q7): 64 tests would double the local
+ * PR gate. They run in the full suite (the `full` project, nightly on Cloud
+ * Build) and on demand with `pnpm test:e2e:persona`.
  */
 
 import { test, expect } from '../fixtures/test'
@@ -26,7 +30,7 @@ const PERSONAS: Record<string, E2ERole> = {
 const ERROR_SCREEN = /This page didn't open|Something went wrong|We encountered an unexpected error/
 
 for (const [persona, role] of Object.entries(PERSONAS)) {
-  test.describe(`${persona} opens every core route @smoke`, () => {
+  test.describe(`${persona} opens every core route @persona-smoke`, () => {
     test.use({ role })
 
     for (const route of CORE_ROUTES) {
