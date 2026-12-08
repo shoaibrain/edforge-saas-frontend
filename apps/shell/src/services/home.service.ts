@@ -246,6 +246,27 @@ export async function getTeacherSections(
   return apiGet<{ items: TeacherSectionItem[] }>('/academics/sections', params)
 }
 
+/** The staff record linked to the signed-in user (GET /users/:id, self access), or null when there is none. */
+export async function getOwnStaffId(userId: string): Promise<string | null> {
+  const user = await apiGet<{ staffId?: string | null }>(`/users/${encodeURIComponent(userId)}`)
+  return user?.staffId || null
+}
+
+/**
+ * The classrooms the user is teacher of record for this year: one page, filtered
+ * by their staff id on the server (`teacherId` is the classroom's primaryTeacherId).
+ */
+export async function getMySections(schoolId: string, academicYearId: string, staffId: string): Promise<TeacherSectionItem[]> {
+  const page = await apiGet<{ items?: TeacherSectionItem[] }>('/academics/sections', {
+    schoolId,
+    academicYearId,
+    teacherId: staffId,
+    isActive: true,
+    limit: 50,
+  })
+  return page.items ?? []
+}
+
 export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
   return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
 }
