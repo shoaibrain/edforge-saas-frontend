@@ -27,19 +27,19 @@ describe('ExamsBand ready to publish (S3-05, L-23)', () => {
 
   it('counts exams, and names the cards apart once every ready exam is counted', () => {
     band(new Map([['mid', { drafts: 31, capped: false }], ['unit', { drafts: 20, capped: false }], ['done', { drafts: 0, capped: false }]]))
-    expect(screen.getByRole('button', { name: /exams ready to publish/ })).toHaveTextContent('2exams ready to publish · 51 result cards')
+    expect(screen.getByRole('button', { name: /exams ready to publish/ })).toHaveTextContent('2 exams ready to publish · 51 result cards')
   })
 
   it('names no card figure while one is still being counted, never 0', () => {
     band(new Map([['mid', { drafts: 31, capped: false }]]))
     const flag = screen.getByRole('button', { name: /exams ready to publish/ })
-    expect(flag).toHaveTextContent('3exams ready to publish')
+    expect(flag).toHaveTextContent('3 exams ready to publish')
     expect(flag).not.toHaveTextContent('card')
   })
 
   it('says a capped count with a plus', () => {
     band(new Map([['mid', { drafts: 500, capped: true }], ['unit', { drafts: 0, capped: false }], ['done', { drafts: 0, capped: false }]]))
-    expect(screen.getByRole('button', { name: /exam ready to publish/ })).toHaveTextContent('1exam ready to publish · 500+ result cards')
+    expect(screen.getByRole('button', { name: /exam ready to publish/ })).toHaveTextContent('1 exam ready to publish · 500+ result cards')
   })
 })
 

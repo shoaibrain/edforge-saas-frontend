@@ -163,11 +163,11 @@ describe('ClassroomsTab hero', () => {
 
   it('a seat flag filters the classrooms through the URL', async () => {
     const view = render(<ClassroomsTab />)
-    await userEvent.click(screen.getByRole('button', { name: '1full' }))
+    await userEvent.click(screen.getByRole('button', { name: '1 full' }))
     expect(search.focus).toBe('full')
     view.rerender(<ClassroomsTab />)
     expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B'])
-    expect(screen.getByRole('button', { name: '1full' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '1 full' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

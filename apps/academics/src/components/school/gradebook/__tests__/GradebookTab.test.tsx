@@ -108,13 +108,13 @@ describe('GradebookTab', () => {
     expect(screen.getByText('Standard grading · pass mark 35% · A+ – E')).toBeInTheDocument()
     const hero = screen.getByRole('region', { name: 'Where marking stands this term' })
     expect(within(hero).getByText('2 of 3')).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '13blank marks' })).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '2zero on everything' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '13 blank marks' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '2 zero on everything' })).toBeInTheDocument()
   })
 
   it('a To check flag filters the table through the URL', async () => {
     const view = render(<GradebookTab />)
-    await userEvent.click(screen.getByRole('button', { name: '2zero on everything' }))
+    await userEvent.click(screen.getByRole('button', { name: '2 zero on everything' }))
     expect(search.check).toBe('zero')
     view.rerender(<GradebookTab />)
     expect(screen.getByText('Showing 1 of 3 classrooms · classrooms with zero on everything')).toBeInTheDocument()

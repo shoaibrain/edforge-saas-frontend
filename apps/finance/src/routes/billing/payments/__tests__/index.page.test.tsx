@@ -313,7 +313,7 @@ describe('Payments on the list board (S8-01)', () => {
     ]
     renderPage()
     const fix = screen.getByRole('group', { name: 'To fix · Jestha' })
-    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['1Paid twice?', '1Voided'])
+    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 Paid twice?', '1 Voided'])
     fireEvent.click(within(fix).getByRole('button', { name: /Voided/ }))
     expect(lastSearch()).toMatchObject({ flag: 'voided' })
     cleanup()

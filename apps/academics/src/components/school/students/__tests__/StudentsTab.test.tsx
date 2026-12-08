@@ -190,7 +190,7 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByTestId('figure-marked')).toHaveAttribute('data-value', '62/261')
     // To fix: one item per check, in the board's order, each a count and a short label.
     const fix = within(hero).getByRole('group', { name: 'To fix' })
-    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['2Below 90%', '1Not in a classroom', '1No guardian phone', '1Possible duplicates', '1Look like test records'])
+    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['2 Below 90%', '1 Not in a classroom', '1 No guardian phone', '1 Possible duplicates', '1 Look like test records'])
   })
 
   it('waits for the server count, then says when it cannot show one', () => {
@@ -216,11 +216,11 @@ describe('StudentsTab hero', () => {
 
   it('a check flag filters through the URL', async () => {
     const view = render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: '1Not in a classroom' }))
+    await userEvent.click(screen.getByRole('button', { name: '1 Not in a classroom' }))
     expect(search.check).toBe('no_classroom')
     view.rerender(<StudentsTab />)
     expect(screen.getByText('Showing 1 of 6 those not in a classroom')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '1Not in a classroom' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '1 Not in a classroom' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('link', { name: 'Quick look at Aahil Ansari' })).toBeInTheDocument()
   })
 })
@@ -634,7 +634,7 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
       expect(row('Aahil Ansari').querySelector('.rounded-full.h-1\\.5')).not.toBeNull()
       expect(within(row('Chandan Gurung')).getByText('67%')).toBeInTheDocument()
       // 207 (67 %), 102 (85 %) and 016 (0 %); Aatif, unrecorded, is not counted.
-      expect(screen.getByRole('button', { name: '3Below 90%' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '3 Below 90%' })).toBeInTheDocument()
     } finally {
       restore()
     }

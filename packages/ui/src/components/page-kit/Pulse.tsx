@@ -172,7 +172,8 @@ export function Flag({ tone, count, label, pressed, onClick, href }: { tone: Pul
   )
   const body = (
     <>
-      <b className="text-phone-subhead font-bold tabular-nums">{count}</b>
+      {/* "11 Below 90%", not "11Below 90%": the name keeps its words apart (S14-02). */}
+      <b className="text-phone-subhead font-bold tabular-nums">{count}</b>{' '}
       {label}
     </>
   )

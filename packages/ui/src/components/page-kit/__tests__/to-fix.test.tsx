@@ -40,7 +40,7 @@ describe('TodoCards variant="fix"', () => {
     const { container } = render(<Band />)
     const group = screen.getByRole('group', { name: 'To fix' })
     const flags = within(group).getAllByRole('button')
-    expect(flags.map((f) => f.textContent)).toEqual(['11Below 90%', '2Not in a classroom', '5No guardian phone', '2Possible duplicates'])
+    expect(flags.map((f) => f.textContent)).toEqual(['11 Below 90%', '2 Not in a classroom', '5 No guardian phone', '2 Possible duplicates'])
     expect(screen.getByText('To fix')).toBeInTheDocument()
     for (const f of flags) expect(f).toHaveAttribute('aria-pressed', 'false')
     await expectAccessible(container)
@@ -49,19 +49,19 @@ describe('TodoCards variant="fix"', () => {
   it('applies the item’s filter key when pressed: flag= for a flag, check= for a check', () => {
     const onApply = vi.fn()
     render(<Band onApply={onApply} />)
-    fireEvent.click(screen.getByRole('button', { name: '11Below 90%' }))
+    fireEvent.click(screen.getByRole('button', { name: '11 Below 90%' }))
     expect(onApply).toHaveBeenLastCalledWith('flag', 'below90')
-    fireEvent.click(screen.getByRole('button', { name: '2Possible duplicates' }))
+    fireEvent.click(screen.getByRole('button', { name: '2 Possible duplicates' }))
     expect(onApply).toHaveBeenLastCalledWith('check', 'duplicates')
   })
 
   it('shows the filter that is on as pressed, and takes it off when pressed again', () => {
     const onApply = vi.fn()
     render(<Band active={{ check: 'noPhone' }} onApply={onApply} />)
-    const on = screen.getByRole('button', { name: '5No guardian phone' })
+    const on = screen.getByRole('button', { name: '5 No guardian phone' })
     expect(on).toHaveAttribute('aria-pressed', 'true')
     expect(on).toHaveClass('shadow-[inset_0_0_0_1.5px_currentColor]')
-    expect(screen.getByRole('button', { name: '2Possible duplicates' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: '2 Possible duplicates' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(on)
     expect(onApply).toHaveBeenLastCalledWith('check', undefined)
   })
@@ -76,9 +76,9 @@ describe('TodoCards variant="fix"', () => {
     ]
     render(<Band items={items} active={{ flag: 'left' }} />)
     const flags = within(screen.getByRole('group', { name: 'To fix' })).getAllByRole('button')
-    expect(flags.map((f) => f.textContent)).toEqual(['2Possible duplicates', '0Left this week'])
+    expect(flags.map((f) => f.textContent)).toEqual(['2 Possible duplicates', '0 Left this week'])
     expect(screen.queryByText(/Below 90%/)).toBeNull()
-    expect(screen.queryByText(/0Below/)).toBeNull()
+    expect(screen.queryByText(/0 ?Below/)).toBeNull()
   })
 
   it('says "Nothing to fix" when every count is known and zero, and draws nothing when none is known', () => {
@@ -96,13 +96,13 @@ describe('TodoCards variant="fix"', () => {
     const onApply = vi.fn()
     render(<Band onApply={onApply} />)
     const group = screen.getByRole('group', { name: 'मिलाउनुपर्ने' })
-    fireEvent.click(within(group).getByRole('button', { name: '११Below 90%' }))
+    fireEvent.click(within(group).getByRole('button', { name: '११ Below 90%' }))
     expect(onApply).toHaveBeenCalledWith('flag', 'below90')
   })
 
   it('draws the round-4 flag: 34 px high, 13/600 label, 15/700 count in tabular figures', () => {
     render(<Band />)
-    const flag = screen.getByRole('button', { name: '11Below 90%' })
+    const flag = screen.getByRole('button', { name: '11 Below 90%' })
     expect(flag).toHaveClass('h-8.5', 'rounded-[9px]', 'text-phone-footnote', 'font-semibold', 'bg-[rgb(var(--crayon-red-soft))]')
     expect(within(flag).getByText('11')).toHaveClass('text-phone-subhead', 'font-bold', 'tabular-nums')
   })

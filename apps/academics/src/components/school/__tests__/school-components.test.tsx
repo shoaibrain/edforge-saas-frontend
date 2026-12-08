@@ -35,7 +35,7 @@ describe('Pulse', () => {
   it('a flag is a pressed toggle', () => {
     const onClick = vi.fn()
     render(<Flag tone="orange" count={1} label="full" pressed onClick={onClick} />)
-    const btn = screen.getByRole('button', { name: '1full' })
+    const btn = screen.getByRole('button', { name: '1 full' })
     expect(btn).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(btn)
     expect(onClick).toHaveBeenCalled()
