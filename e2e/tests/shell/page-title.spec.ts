@@ -11,9 +11,8 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockSchoolAtScale } from '../../fixtures/scale'
+import { CORE_ROUTES, SCHOOL_DAY, freezeSchoolDay } from '../../fixtures/core-routes'
 
-/** A school day: Monday, mid-morning in Kathmandu (the budget spec's day). */
-const SCHOOL_DAY = '2026-12-07'
 
 const SIZES = {
   phone: { width: 375, height: 812 },
@@ -21,23 +20,6 @@ const SIZES = {
   desktop: { width: 1280, height: 800 },
 } as const
 
-const CORE_ROUTES = [
-  '/home',
-  '/academics',
-  '/academics/students',
-  '/academics/classrooms',
-  '/academics/exams',
-  '/finance',
-  '/finance/payments',
-  '/finance/invoices',
-  '/finance/accounts',
-  '/people',
-  '/people/staff',
-  '/people/leave',
-  '/settings/school',
-  '/academics/setup/year',
-  '/calendar',
-]
 
 /**
  * The words of each h1 a sighted person can see. `toBeVisible` passes a 1 px
@@ -61,7 +43,7 @@ const soft = expect.configure({ soft: true })
 test.describe('page title @smoke', () => {
   for (const route of CORE_ROUTES) {
     test(`${route} shows one visible h1 at 375, 820 and 1280`, async ({ page }) => {
-      await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+      await freezeSchoolDay(page)
       await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
       for (const [size, viewport] of Object.entries(SIZES)) {
         await page.setViewportSize(viewport)

@@ -18,10 +18,10 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/test'
 import { mockSchoolAtScale } from '../fixtures/scale'
+import { CORE_ROUTES, SCHOOL_DAY, freezeSchoolDay, settle } from '../fixtures/core-routes'
 
 const BASELINE_FILE = fileURLToPath(new URL('../a11y-baseline.json', import.meta.url))
 const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
-const SCHOOL_DAY = '2026-12-07'
 
 /** Each width in light, then in dark (S14-04: the dark sweep is the same audit). */
 const SIZES = {
@@ -34,25 +34,6 @@ type Size = keyof typeof SIZES
 type Counts = Record<string, number>
 type Baseline = Record<string, Record<Size, Counts>>
 
-/** The core routes of the request budget (e2e/request-budgets.json). */
-const A11Y_ROUTES = [
-  '/home',
-  '/academics',
-  '/academics/students',
-  '/academics/classrooms',
-  '/academics/exams',
-  '/finance',
-  '/finance/payments',
-  '/finance/invoices',
-  '/finance/accounts',
-  '/finance/configuration/fee-structures',
-  '/finance/payments/record',
-  '/people',
-  '/people/staff',
-  '/settings/school',
-  '/academics/setup/year',
-  '/calendar',
-]
 
 interface AxeViolation {
   id: string
@@ -64,10 +45,8 @@ interface AxeViolation {
 /** Load the route, let it settle, run axe and count the failing nodes per rule. */
 async function audit(page: Page, route: string): Promise<{ counts: Counts; detail: string[] }> {
   await page.goto(route)
-  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
-  await page.locator('main, [role="main"]').first().waitFor({ timeout: 15_000 }).catch(() => undefined)
-  // Let entry animations finish so colour contrast reads the settled colours.
-  await page.waitForTimeout(800)
+  // Settled, not a fixed wait: contrast reads the finished page on any runner (R5).
+  await settle(page)
   await page.addScriptTag({ content: AXE_SOURCE })
   const violations = await page.evaluate(async () => {
     const axe = (window as unknown as { axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: unknown[] }> } }).axe
@@ -99,9 +78,9 @@ test.describe('accessibility ratchet @a11y', () => {
       // The seeded app theme, as the app would remember it.
       test.use({ theme: scheme })
       const sizes = (Object.keys(SIZES) as Size[]).filter((s) => SIZES[s].scheme === scheme)
-      for (const route of A11Y_ROUTES) {
+      for (const route of CORE_ROUTES) {
         test(`${route} has no new accessibility violations (${scheme})`, async ({ page }) => {
-          await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+          await freezeSchoolDay(page)
           await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
           const row = (results[route] ??= {} as Record<Size, Counts>)
           const over: string[] = []
@@ -128,10 +107,10 @@ test.describe('accessibility ratchet @a11y', () => {
   }
 
   test.afterAll(() => {
-    const complete = A11Y_ROUTES.every((r) => (Object.keys(SIZES) as Size[]).every((s) => results[r]?.[s]))
+    const complete = CORE_ROUTES.every((r) => (Object.keys(SIZES) as Size[]).every((s) => results[r]?.[s]))
     if (process.env.E2E_A11Y_WRITE && complete) {
       const next: Baseline = {}
-      for (const r of A11Y_ROUTES) {
+      for (const r of CORE_ROUTES) {
         const sizes = {} as Record<Size, Counts>
         for (const s of Object.keys(SIZES) as Size[]) sizes[s] = Object.fromEntries(Object.entries(results[r][s]).sort(([a], [b]) => a.localeCompare(b)))
         if (Object.values(sizes).some((c) => Object.keys(c).length > 0)) next[r] = sizes

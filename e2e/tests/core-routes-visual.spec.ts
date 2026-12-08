@@ -16,9 +16,8 @@
 import { test, expect } from '../fixtures/test'
 import { mockSchoolAtScale } from '../fixtures/scale'
 import { SCREEN_ROUTES, routeSlug } from '../screens/routes'
+import { SCHOOL_DAY, freezeSchoolDay, settle } from '../fixtures/core-routes'
 
-/** A school day: Monday, mid-morning in Kathmandu (the budget spec's day). */
-const SCHOOL_DAY = '2026-12-07'
 
 const SIZES = {
   phone: { width: 375, height: 812 },
@@ -35,29 +34,12 @@ test.describe('core routes visual baselines', () => {
       for (const route of SCREEN_ROUTES) {
         for (const [size, viewport] of Object.entries(SIZES)) {
           test(`${route} at ${size} (${theme})`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+            await freezeSchoolDay(page)
             await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
             await page.setViewportSize(viewport)
             await page.goto(route)
-            await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
             await expect(page).not.toHaveURL(/\/login/)
-            await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-            // No skeleton left: a slower runner can still be loading at network idle.
-            await expect(page.locator('.animate-pulse:visible')).toHaveCount(0, { timeout: 20_000 })
-            // Some pages load in stages with no skeleton: wait until the page's
-            // text has held still for a second.
-            await page.waitForFunction(
-              () => {
-                const w = window as unknown as { __vtText?: string; __vtSame?: number }
-                const text = document.querySelector('main')?.textContent ?? ''
-                if (w.__vtText === text) return (w.__vtSame = (w.__vtSame ?? 0) + 1) >= 5
-                w.__vtText = text
-                w.__vtSame = 0
-                return false
-              },
-              undefined,
-              { polling: 200, timeout: 20_000 },
-            )
+            await settle(page)
             // Let entrance motion and late images settle.
             await page.waitForTimeout(800)
             await expect(page).toHaveScreenshot(`${routeSlug(route)}--${size}--${theme}.png`, {

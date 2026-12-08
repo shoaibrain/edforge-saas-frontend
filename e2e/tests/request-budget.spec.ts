@@ -23,11 +23,9 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/test'
 import { mockSchoolAtScale } from '../fixtures/scale'
+import { BUDGET_ROUTES, SCHOOL_DAY, freezeSchoolDay } from '../fixtures/core-routes'
 
 const BUDGET_FILE = fileURLToPath(new URL('../request-budgets.json', import.meta.url))
-/** A school day under any school week: Monday, mid-morning in Kathmandu. */
-const SCHOOL_DAY = '2026-12-07'
-
 export const VIEWPORTS = {
   phone: { width: 375, height: 812 },
   tablet: { width: 820, height: 1180 },
@@ -36,31 +34,6 @@ export const VIEWPORTS = {
 type Size = keyof typeof VIEWPORTS
 type Budgets = Record<string, Record<Size, number>>
 
-/**
- * The core routes, then the heavy screens the plan names (Fee structures, Bill students, Calendar, Take a payment).
- * Classrooms › Attendance is a legacy link that lands on /academics since S10-01, so /academics carries its budget.
- * The Gradebook tab reads every classroom from the sections summary (#867), so it has a budget of its own.
- */
-export const BUDGET_ROUTES = [
-  '/home',
-  '/academics',
-  '/academics/students',
-  '/academics/classrooms',
-  '/academics/classrooms?tab=gradebook',
-  '/academics/exams',
-  '/finance',
-  '/finance/payments',
-  '/finance/invoices',
-  '/finance/accounts',
-  '/finance/configuration/fee-structures',
-  '/finance/invoices/generate?mode=batch',
-  '/finance/payments/record',
-  '/people',
-  '/people/staff',
-  '/settings/school',
-  '/academics/setup/year',
-  '/calendar',
-]
 
 const QUIET_MS = 2_500
 const CAP_MS = 20_000
@@ -106,7 +79,7 @@ const results: Budgets = {}
 test.describe('request budget @smoke', () => {
   for (const route of BUDGET_ROUTES) {
     test(`${route} stays within its request budget`, async ({ page, captured }) => {
-      await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+      await freezeSchoolDay(page)
       await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
       const row = {} as Record<Size, number>
       const over: string[] = []
