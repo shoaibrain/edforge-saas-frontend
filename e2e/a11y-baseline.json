@@ -1,0 +1,114 @@
+{
+  "/home": {
+    "phone": {
+      "label-content-name-mismatch": 1
+    },
+    "desktop": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 12
+    }
+  },
+  "/academics": {
+    "phone": {
+      "label-content-name-mismatch": 10
+    },
+    "desktop": {
+      "label-content-name-mismatch": 12
+    }
+  },
+  "/academics/students": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 2
+    }
+  },
+  "/academics/classrooms": {
+    "phone": {},
+    "desktop": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 6
+    }
+  },
+  "/academics/exams": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 6
+    }
+  },
+  "/finance": {
+    "phone": {
+      "label-content-name-mismatch": 1
+    },
+    "desktop": {
+      "label-content-name-mismatch": 3
+    }
+  },
+  "/finance/payments": {
+    "phone": {},
+    "desktop": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 5
+    }
+  },
+  "/finance/invoices": {
+    "phone": {},
+    "desktop": {
+      "color-contrast": 2,
+      "label-content-name-mismatch": 5
+    }
+  },
+  "/finance/accounts": {
+    "phone": {},
+    "desktop": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 4
+    }
+  },
+  "/finance/configuration/fee-structures": {
+    "phone": {
+      "label-content-name-mismatch": 3
+    },
+    "desktop": {
+      "label-content-name-mismatch": 5
+    }
+  },
+  "/finance/payments/record": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 2
+    }
+  },
+  "/people": {
+    "phone": {
+      "label-content-name-mismatch": 24
+    },
+    "desktop": {
+      "label-content-name-mismatch": 26
+    }
+  },
+  "/people/staff": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 9
+    }
+  },
+  "/settings/school": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 2
+    }
+  },
+  "/academics/setup/year": {
+    "phone": {},
+    "desktop": {
+      "label-content-name-mismatch": 2
+    }
+  },
+  "/calendar": {
+    "phone": {},
+    "desktop": {
+      "color-contrast": 8,
+      "label-content-name-mismatch": 2
+    }
+  }
+}
