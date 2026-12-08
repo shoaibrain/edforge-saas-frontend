@@ -227,7 +227,7 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S14-08 | #967 | 0e40dc9e | done (folded) |
 | S14-09 | #968 | c2fc7ff7 | done (folded) |
 | S14-10 | #969 | 363517c4 | done: [RELEASE.md](RELEASE.md) (what changed, legacy URLs, backend gaps, baseline vs now, final crawl). Live internal-dev crawl: PENDING OWNER / BROWSER QA. #978 stays Draft; the owner marks it ready |
-| Escalation | X5 | — | open for HQ: the root frame's trailing upright vs the approved #756 §5 / #759 rule (see #978) |
+| Escalation | X5 | — | accepted as built (HQ visual audit): the root frame keeps its trailing upright, e.g. `[Curriculum]` on Academics |
 
 **Independent review fixes (HQ Q5–Q7).** A fresh-agent review of Phase 3 for quality, maintainability and reuse; HQ chose what to fix now.
 
@@ -243,4 +243,12 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | Test race | f86ba4a8 | done: rbac's invoices check accepts "All" with its count |
 | R6 | — | deferred to V1.1: persona error screens matched by English text (use locale keys or a test id) |
 | R7 | — | deferred to V1.1: one shared debounce hook (finance imports one by a deep path; academics has its own) |
-| X5 | — | held: the owner reviews the root frame's trailing upright in the visual pass |
+| X5 | — | accepted as built (HQ visual audit) |
+
+### Final polish (HQ release-prep pass)
+
+| Item | Commit | Result |
+| --- | --- | --- |
+| Fee structures at 375 px | 3af18df8 | `PulseBand stack`: the band's columns sit one under another below 640 px, so full amounts never collide or clip; the phone head row says only the year (the frame names the screen) |
+| Phone dock "Classes" → "Classrooms" | 4d3fdc6e | Level-2 Academics place reads `phoneTabs.classrooms` (S7-10, #904). "Classrooms" was 1.7 px too wide for a 375 px dock in `en`, so the active pill's sides match an inactive tab's (11 px) and its icon sits 4 px from the name: widest dock now 372.7 px (`PhoneDock.width.test.ts`) |
+| X5 | — | accepted as built (HQ visual audit) |
