@@ -14,7 +14,7 @@ const SETTINGS_ROUTES = [
   '/settings/organization/access',
   '/settings/organization/roles',
   '/settings/security-policies',
-  '/settings/branding',
+  '/settings/school',
 ]
 
 test.describe('Settings navigation', () => {

@@ -2530,7 +2530,61 @@
       "adminOnly": "Only organization admins can change how attendance is taken.",
       "saved": "Attendance is now taken: {{mode}}"
     },
-    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it."
+    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it.",
+    "profile": {
+      "lead": "Who the school is and how it shows on receipts, report cards and other documents.",
+      "groups": {
+        "identity": "Identity",
+        "contact": "Address and contact",
+        "documents": "Contact on documents",
+        "signature": "Principal signature",
+        "day": "School day",
+        "attendance": "Attendance rules"
+      },
+      "rows": {
+        "name": "School name",
+        "nameOnDocuments": "Name on documents",
+        "tagline": "Tagline",
+        "pan": "PAN",
+        "vat": "VAT registration",
+        "logo": "Logo",
+        "colour": "Document colour",
+        "address": "Address",
+        "addressLines": "Address on documents",
+        "signature": "Signature",
+        "staffAttendance": "Staff attendance",
+        "threshold": "A day counts as present from"
+      },
+      "values": {
+        "sameAsName": "Same as the school name",
+        "added": "Added",
+        "notAdded": "Not added",
+        "on": "On",
+        "off": "Off"
+      },
+      "foot": {
+        "adminOnly": "Organization admins change these.",
+        "branding": "Organization admins and the principal change these. New documents use them; documents already sent stay as they were.",
+        "colour": "Receipts, invoices and report cards print in this colour.",
+        "locked": "Locked while {{year}} is open.",
+        "lockedNoName": "Locked while a school year is open.",
+        "formalNameHelp": "Left empty, documents use the school name."
+      },
+      "edit": {
+        "details": "Edit school details",
+        "identity": "Edit how documents show the school",
+        "contact": "Edit address and contact",
+        "documents": "Edit contact on documents",
+        "signature": "Change signature",
+        "day": "Edit school day",
+        "attendance": "Change attendance rules"
+      },
+      "receipt": {
+        "open": "Receipt preview",
+        "title": "Receipt preview",
+        "sub": "How a receipt from this school looks. A sample, not a real receipt."
+      }
+    }
   },
   "staffAttendance": {
     "title": "Staff attendance",

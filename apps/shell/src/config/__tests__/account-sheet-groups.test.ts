@@ -47,7 +47,7 @@ describe('the avatar menu (S7-06)', () => {
   it('is Settings regrouped: You / This school / Organization, the activity log closing Organization', () => {
     expect(ACCOUNT_MENU_GROUPS.map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
       ['you', ['/settings/account', '/settings/preferences', '/settings/security']],
-      ['this-school', ['/settings/school', '/settings/school/attendance', '/settings/branding']],
+      ['this-school', ['/settings/school']],
       [
         'organization',
         ['/settings/workspace', '/settings/organization', '/settings/organization/access', '/settings/organization/roles', '/settings/audit'],

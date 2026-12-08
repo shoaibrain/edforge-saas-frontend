@@ -27,7 +27,7 @@
  * file). Phase 3 needs server support for explicit removal.
  *
  * **Inline (not promoted to `@edforge/forms`):** single consumer
- * today (BrandingForm's 3 slots). Promote when a second consumer
+ * today (the School profile's branding panel). Promote when a second consumer
  * materializes; mirrors the BrandingColorPicker rationale.
  */
 
@@ -384,7 +384,7 @@ function BrandingFileFieldInner({
 
       {/* (Sprint C.1.10, Path E, 2026-05-27 PM) The letterhead-specific
           helper text branch from C.1.9 has been removed alongside the
-          slot itself in BrandingForm. The component remains generic
+          slot itself in the branding panel. The component remains generic
           across logo + signature; letterhead support returns in V1.5
           alongside the C.2 Template Editor. */}
     </div>

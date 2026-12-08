@@ -11,6 +11,7 @@
  * - `keepSearch`: the rest of the query goes along (a filter, an open
  *   person); `when` keys are dropped. Otherwise the query is dropped.
  * - `search`: query the target always gets.
+ * - `hash`: the section of the target page to land on (a School profile group).
  * - `$name` segments in `from` match any one segment and fill the same
  *   `$name` in `to` (a classroom id). A last bare `$` matches the rest of
  *   the path, none included (a deleted area).
@@ -21,6 +22,7 @@ export interface LegacyRedirect {
   to: string
   when?: Readonly<Record<string, string>>
   search?: Readonly<Record<string, string>>
+  hash?: string
   keepSearch?: boolean
 }
 
@@ -33,7 +35,6 @@ const SETTINGS_TABS: Readonly<Record<string, string>> = {
   security: '/settings/security',
   workspace: '/settings/workspace',
   organization: '/settings/organization',
-  branding: '/settings/branding',
   access: '/settings/organization/access',
   users: '/settings/organization/access',
   people: '/settings/organization/access',
@@ -46,6 +47,12 @@ const SETTINGS_TABS: Readonly<Record<string, string>> = {
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // /settings?tab=… (other params go along; the target page drops what it doesn't read)
   ...Object.entries(SETTINGS_TABS).map(([tab, to]) => ({ from: '/settings', when: { tab }, to, keepSearch: true })),
+  { from: '/settings', when: { tab: 'branding' }, to: '/settings/school', hash: 'identity' },
+
+  // One School profile (C-04, C-12, D-3): About, Attendance and Branding are its groups.
+  { from: '/settings/school/about', to: '/settings/school', hash: 'identity' },
+  { from: '/settings/school/attendance', to: '/settings/school', hash: 'attendance' },
+  { from: '/settings/branding', to: '/settings/school', hash: 'identity' },
 
   // Old Settings URLs, keeping the query: access and roles are back under Settings › Organization (S2-14); grades and rooms are in Academics (#711 PR-5).
   { from: '/settings/access', to: '/settings/organization/access', keepSearch: true },
@@ -145,6 +152,7 @@ function matchPath(pattern: string, pathname: string): Record<string, string> | 
 export interface LegacyTarget {
   to: string
   search: Record<string, unknown>
+  hash?: string
 }
 
 /** Where `pathname` with `search` lands, or null when no entry applies. */
@@ -158,7 +166,7 @@ export function legacyTarget(pathname: string, search: Readonly<Record<string, u
       ? Object.fromEntries(Object.entries(search).filter(([k]) => !(entry.when && k in entry.when)))
       : {}
     const to = entry.to.replace(/\$([A-Za-z_]\w*)/g, (m, name: string) => params[name] ?? m)
-    return { to, search: { ...kept, ...entry.search } }
+    return { to, search: { ...kept, ...entry.search }, ...(entry.hash ? { hash: entry.hash } : {}) }
   }
   return null
 }

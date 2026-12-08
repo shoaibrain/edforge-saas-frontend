@@ -97,7 +97,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   const title = t('attendance.phone.title')
   const listName = t('phoneLists.attendance.list')
   if (!isLead || (config.isSuccess && !enabled)) {
-    const settings = '/settings/school/attendance'
+    const settings = '/settings/school#attendance'
     const Frame = ({ children }: { children: ReactNode }) =>
       desktop ? (
         <div className="flex flex-col gap-5 p-6">

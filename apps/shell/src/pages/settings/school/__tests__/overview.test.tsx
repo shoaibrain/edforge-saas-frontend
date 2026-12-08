@@ -1,10 +1,10 @@
 /**
- * School profile (/settings/school, SS16; S2-13) on the header's school:
- * identity in words, the "Get it ready" checklist while setting up, the
- * settings rows, the "Set up in Academics" rows, and "Pause or close this
- * school" with only the allowed moves (Delete only while setting up) for
- * organization admins. No dashboard: no counts, no year strip, and none of
- * the reads they needed.
+ * School profile (/settings/school, SS16; S2-13; C-04, C-12, D-3) on the
+ * header's school: identity in words, the "Get it ready" checklist while
+ * setting up, the read-first groups with a panel editor each, the "Set up in
+ * Academics" rows, and "Pause or close this school" with only the allowed
+ * moves (Delete only while setting up) for organization admins. No
+ * dashboard: no counts, no year strip, and none of the reads they needed.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -16,9 +16,35 @@ import { PERSONAS } from '@/test/personas'
 import { initSchoolPagesI18n } from './school-pages-i18n'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null }))
-const access = vi.hoisted(() => ({ view: true, scheduling: true }))
+const access = vi.hoisted(() => ({ view: true, scheduling: true, branding: true, configureBranding: true }))
 vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'settings:school' ? access.view : resource === 'scheduling' ? access.scheduling : true),
+  usePermission: (action: string, resource: string) =>
+    resource === 'settings:school'
+      ? access.view
+      : resource === 'scheduling'
+        ? access.scheduling
+        : resource === 'branding'
+          ? action === 'configure'
+            ? access.configureBranding
+            : access.branding
+          : true,
+}))
+const brand = vi.hoisted(() => ({
+  data: {
+    branding: { formalName: 'Scoggins Middle School Pvt. Ltd.', panNumber: '601234567', colorPalette: { primary: '#0f766e', accent: '#b45309' }, addressLines: ['Lazimpat, Kathmandu'] },
+    urls: {},
+  } as Record<string, unknown> | undefined,
+  mutate: vi.fn(),
+  read: vi.fn(),
+}))
+vi.mock('@edforge/identity-services', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useSchoolBranding: (id?: string) => {
+    brand.read(id)
+    return { data: id ? brand.data : undefined }
+  },
+  useUpdateBranding: () => ({ mutate: brand.mutate, isPending: false }),
+  usePresignedAssetUpload: () => ({ mutateAsync: vi.fn(), isPending: false, reset: vi.fn() }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
@@ -28,10 +54,16 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => vi.fn(),
+  useLocation: (o?: { select?: (l: { hash: string }) => unknown }) => (o?.select ? o.select({ hash: '' }) : { hash: '' }),
 }))
 vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof DateUtils>()), schoolToday: () => '2026-08-10' }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-sm' }) }))
+vi.mock('@/lib/shell-context', () => ({
+  useActiveSchool: () => ({ activeSchoolId: 'school-sm' }),
+  useShell: () => ({ resolvedSettings: { currency: 'NPR', numberFormat: 'south_asian' } }),
+  useTenant: () => ({ archetype: 'PABSON' }),
+  useWorkspaceSettings: () => undefined,
+}))
 const reads = vi.hoisted(() => ({ hierarchy: vi.fn(() => ({ data: undefined })), stats: vi.fn(() => ({ data: undefined })), dates: vi.fn().mockResolvedValue({ items: [] }) }))
 vi.mock('@/hooks/useEducationOrgs', () => ({ edOrgKeys: { hierarchy: () => ['h'] }, useOrganizationHierarchy: reads.hierarchy }))
 vi.mock('@/hooks/useCalendar', () => ({ calendarKeys: { dates: (id: string) => ['calendar', 'dates', id] }, useCalendarStats: reads.stats }))
@@ -43,6 +75,8 @@ const svc = vi.hoisted(() => ({
   getGradingPeriods: vi.fn(),
   getActivationRequirements: vi.fn(),
   getSchoolConfiguration: vi.fn(),
+  updateSchool: vi.fn(),
+  updateSchoolConfiguration: vi.fn(),
   transitionSchoolStatus: vi.fn(),
   deleteSchool: vi.fn(),
 }))
@@ -57,7 +91,9 @@ const SCHOOL = (status: string) => ({
   code: 'DPPSW',
   status,
   calendarSystem: 'bikram_sambat',
-  address: { municipality: 'Kathmandu', district: 'Kathmandu' },
+  type: 'private',
+  phone: '01-4412345',
+  address: { municipality: 'Kathmandu', district: 'Kathmandu', wardNumber: '2', street1: 'Lazimpat' },
 })
 
 function renderPage(user: UserIdentity, cachedYear?: object) {
@@ -77,6 +113,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   access.view = true
   access.scheduling = true
+  access.branding = true
+  access.configureBranding = true
+  svc.updateSchool.mockResolvedValue({})
   svc.getSchool.mockResolvedValue(SCHOOL('active'))
   svc.getAcademicYears.mockResolvedValue([{ yearId: 'y1', name: '2083-academic-year', status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }])
   svc.getGradingPeriods.mockResolvedValue([
@@ -102,7 +141,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(await screen.findByRole('heading', { name: 'Scoggins Middle School' })).toBeInTheDocument()
     expect(screen.getByText('Open')).toBeInTheDocument()
-    expect(screen.getByText(/DPPSW/)).toBeInTheDocument()
+    expect(screen.getAllByText(/DPPSW/).length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Not available yet')).not.toBeInTheDocument()
     expect(screen.queryByText('Students')).not.toBeInTheDocument()
     expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
@@ -112,6 +151,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     await screen.findByRole('region', { name: 'Set up in Academics' })
     expect(await screen.findByText('Once a day')).toBeInTheDocument()
+    expect(svc.getSchoolConfiguration).toHaveBeenCalledTimes(1)
     expect(reads.hierarchy).not.toHaveBeenCalled()
     expect(reads.stats).not.toHaveBeenCalled()
     expect(reads.dates).not.toHaveBeenCalled()
@@ -120,12 +160,74 @@ describe('School overview', () => {
     expect(svc.getActivationRequirements).not.toHaveBeenCalled()
   })
 
-  it('lists the settings as rows, Change history for organization admins only', async () => {
+  it('reads as groups, each value in words, with Not added where the school gave none', async () => {
     renderPage(PERSONAS.orgAdmin)
-    const areas = await screen.findByRole('region', { name: "This school's settings" })
-    const links = within(areas).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/settings/school/about', '/settings/school/attendance', '/settings/branding', '/settings/audit'])
-    expect(await within(areas).findByText('Once a day')).toBeInTheDocument()
+    for (const name of ['Identity', 'Address and contact', 'Contact on documents', 'Principal signature', 'School day', 'Attendance rules']) {
+      expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
+    }
+    const identity = screen.getByRole('region', { name: 'Identity' })
+    expect(within(identity).getByText('Scoggins Middle School Pvt. Ltd.')).toBeInTheDocument()
+    expect(within(identity).getByText('#0F766E')).toBeInTheDocument()
+    expect(within(identity).queryByText(/accent/i)).not.toBeInTheDocument()
+    const contact = screen.getByRole('region', { name: 'Address and contact' })
+    expect(within(contact).getByText('Lazimpat, Kathmandu Ward 2, Kathmandu')).toBeInTheDocument()
+    expect(within(contact).getByText('Not added')).toBeInTheDocument()
+    expect(await screen.findByText('Once a day')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Change history/ })).toHaveAttribute('href', '/settings/audit')
+  })
+
+  it('opens each group in a panel for an organization admin, and saves only what changed', async () => {
+    renderPage(PERSONAS.orgAdmin)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit address and contact' }))
+    const panel = await screen.findByRole('dialog')
+    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@scoggins.edu.np' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@scoggins.edu.np' }))
+    expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
+  })
+
+  it('offers one document colour and keeps the stored accent when it is saved', async () => {
+    renderPage(PERSONAS.orgAdmin)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit how documents show the school' }))
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getAllByText('Document colour').length).toBeGreaterThan(0)
+    expect(within(panel).queryByText('Accent')).not.toBeInTheDocument()
+    fireEvent.change(within(panel).getByLabelText('Tagline'), { target: { value: 'Learning together' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(brand.mutate).toHaveBeenCalledTimes(1))
+    expect(brand.mutate.mock.calls[0]![0]).toEqual({ tagline: 'Learning together' })
+  })
+
+  it('locks the school day while a year is open: no editor, and says why', async () => {
+    renderPage(PERSONAS.orgAdmin, { yearId: 'y1', name: '2083-academic-year', status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' })
+    const day = await screen.findByRole('region', { name: 'School day' })
+    expect(await within(day).findByText('Locked while 2083 is open.')).toBeInTheDocument()
+    expect(within(day).queryByRole('button', { name: 'Edit school day' })).not.toBeInTheDocument()
+  })
+
+  it('gives a principal the document editors only, and reads the rest', async () => {
+    renderPage(PERSONAS.principal)
+    expect(await screen.findByRole('button', { name: 'Edit how documents show the school' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit contact on documents' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit school details' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit address and contact' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change attendance rules' })).not.toBeInTheDocument()
+  })
+
+  it('reads no branding, and shows none of its groups, for someone who may not view it', async () => {
+    access.branding = false
+    renderPage(PERSONAS.principal)
+    await screen.findByRole('heading', { name: 'Identity' })
+    expect(brand.read).not.toHaveBeenCalledWith('school-sm')
+    expect(screen.queryByRole('heading', { name: 'Contact on documents' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Receipt preview' })).not.toBeInTheDocument()
+  })
+
+  it('shows the sample receipt in a dialog, in the document colour', async () => {
+    renderPage(PERSONAS.orgAdmin)
+    fireEvent.click(await screen.findByRole('button', { name: 'Receipt preview' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Receipt preview' })
+    expect(within(dialog).getByText('Scoggins Middle School Pvt. Ltd.')).toBeInTheDocument()
   })
 
   it('links the school year, grades and rooms to Academics, naming the year from the cache (S2-12, S2-13)', async () => {
@@ -226,8 +328,8 @@ describe('School overview', () => {
 
   it('gives a principal no status actions and no Change history', async () => {
     renderPage(PERSONAS.principal)
-    const areas = await screen.findByRole('region', { name: "This school's settings" })
-    expect(within(areas).queryByText('Change history')).not.toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Identity' })
+    expect(screen.queryByText('Change history')).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Pause or close this school' })).not.toBeInTheDocument()
   })
 })

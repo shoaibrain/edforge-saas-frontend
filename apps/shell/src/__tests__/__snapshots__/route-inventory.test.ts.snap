@@ -112,7 +112,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/account
 /settings/audit
 /settings/auth-debug  → /settings
-/settings/branding
+/settings/branding  → /settings/school
 /settings/general  → /settings/preferences
 /settings/notifications  → /settings/preferences
 /settings/organization
@@ -125,8 +125,8 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/preferences
 /settings/roles  → /settings/organization/roles
 /settings/school
-/settings/school/about
-/settings/school/attendance
+/settings/school/about  → /settings/school
+/settings/school/attendance  → /settings/school
 /settings/school/grades  → /academics/setup/grades
 /settings/school/rooms  → /academics/setup/rooms
 /settings/school/year  → /academics/setup/year

@@ -312,6 +312,8 @@ export async function mockSchoolAtScale(
   // The boot school list carries the same grades as the school's record (finance reads its grades from the list).
   await page.route(api('/schools'), get((r) => r.fulfill(json({ items: [{ ...school, schoolCode: 'E2E-01', schoolType: 'secondary' }], hasMore: false }))))
   await page.route(api(`/schools/${SCHOOL_ID}`), get((r) => r.fulfill(json(school))))
+  // The School profile's document branding (C-04): a formal name and one document colour, no assets.
+  await page.route(api(`/schools/${SCHOOL_ID}/branding`), get((r) => r.fulfill(json({ branding: { formalName: 'EdForge E2E Secondary School Pvt. Ltd.', panNumber: '601234567', colorPalette: { primary: '#0F766E', accent: '#B45309' } }, urls: {} }))))
   await page.route(api('/schools/*/academic-years/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/current')) return r.fulfill(json(YEAR))

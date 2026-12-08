@@ -4,11 +4,13 @@
  * - Identity: a 56px monogram beside the full name (wraps, never cut), and a
  *   status badge · place · code.
  * - A school setting up shows "Get it ready".
- * - About the school: its settings as rows. Set up in Academics: the school
- *   year (for people who may change the schedule), grades and rooms.
+ * - The School profile's groups (`SchoolProfileGroups`, C-04), each edited
+ *   in a sheet, and a Receipt preview. Set up in Academics: the school year
+ *   (for people who may change the schedule), grades and rooms.
  * - "Pause or close this school".
  * No counts and no year meter: they live on their own pages, so the page reads
- * only the school, its configuration and (while setting up) its steps.
+ * only the school, its configuration, its branding and (while setting up) its
+ * steps.
  */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -27,7 +29,9 @@ import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupHref, yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useSchoolPage } from '../school/useSchoolPage'
 import { PhoneSchoolPageFrame, SchoolMonogram } from './shared'
-import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { SchoolProfileGroups } from '@/components/settings/school/profile/SchoolProfileGroups'
+import { useScrollToSection } from '@/components/settings/school/profile/profile-hooks'
+import { ReceiptPreviewButton } from '@/components/settings/school/profile/ReceiptPreviewButton'
 
 /** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
@@ -132,52 +136,13 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
   const language = useLanguage()
   const navigate = useNavigate()
   const canSetUp = usePermission('edit', 'scheduling', schoolId)
-  const canSeeBranding = usePermission('view', 'branding', schoolId)
   const year = useCachedYearLabel(school, schoolId, language)
-  const config = useQuery({
-    queryKey: schoolConfigurationKey(schoolId),
-    queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: SCHOOL_READ_STALE_MS,
-  })
-  const missing = !school.phone
-    ? 'phoneMissing'
-    : !school.email
-      ? 'emailMissing'
-      : !(school.address?.street1 || school.address?.city || school.address?.municipality)
-        ? 'addressMissing'
-        : null
   const grades = school.enabledGradeLevels?.length ?? 0
-  const policy = (config.data as { attendancePolicy?: string } | undefined)?.attendancePolicy
   const go = (to: string, search?: Record<string, string>) => () => void navigate({ to: to as never, search: search as never })
   const academics = tNav('academics')
   return (
     <>
-      <GroupedList header={t('schoolPages.overview.areas.about')}>
-        <ListRow
-          title={t('schoolPages.overview.areas.aboutSub')}
-          value={missing ? <span className="font-medium text-[rgb(var(--state-warning-fg))]">{t(`schoolPages.phone.${missing}`)}</span> : undefined}
-          href="/settings/school/about"
-          onPress={go('/settings/school/about')}
-        />
-        <ListRow
-          title={t('schoolPages.overview.areas.attendance')}
-          subtitle={t('schoolPages.overview.areas.attendanceSub')}
-          value={policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : undefined}
-          href="/settings/school/attendance"
-          onPress={go('/settings/school/attendance')}
-        />
-        {canSeeBranding && (
-          <ListRow title={t('schoolPages.overview.areas.branding')} subtitle={t('schoolPages.overview.areas.brandingSub')} href="/settings/branding" onPress={go('/settings/branding')} />
-        )}
-        {isAdmin && (
-          <ListRow
-            title={t('schoolPages.overview.areas.history')}
-            subtitle={t('schoolPages.overview.areas.historySub')}
-            href={`/settings/audit?school=${schoolId}`}
-            onPress={go('/settings/audit', { school: schoolId })}
-          />
-        )}
-      </GroupedList>
+      <SchoolProfileGroups school={school} schoolId={schoolId} isAdmin={isAdmin} />
       <GroupedList header={t('schoolPages.overview.setUp.title')}>
         {canSetUp && (
           <ListRow
@@ -197,6 +162,16 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
         />
         <ListRow title={t('schoolPages.overview.areas.rooms')} subtitle={t('schoolPages.overview.areas.roomsSub')} value={academics} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
       </GroupedList>
+      {isAdmin && (
+        <GroupedList aria-label={t('schoolPages.overview.areas.history')}>
+          <ListRow
+            title={t('schoolPages.overview.areas.history')}
+            subtitle={t('schoolPages.overview.areas.historySub')}
+            href={`/settings/audit?school=${schoolId}`}
+            onPress={go('/settings/audit', { school: schoolId })}
+          />
+        </GroupedList>
+      )}
     </>
   )
 }
@@ -243,11 +218,13 @@ function PauseOrClose({ school, schoolId }: { school: SchoolRecord; schoolId: st
 
 export function PhoneSchoolOverview() {
   const page = useSchoolPage()
+  useScrollToSection(!!page.school)
   return (
     <PhoneSchoolPageFrame page={page} title={(school) => school.name} frame={(school) => ({ leading: <SchoolMonogram name={school.name} size="lg" /> })}>
       {(school, schoolId) => (
         <>
           <Identity school={school} />
+          <ReceiptPreviewButton school={school} schoolId={schoolId} className="self-start" />
           {school.status === 'setup' && <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} />}
           <Areas school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
           {page.isAdmin && <PauseOrClose school={school} schoolId={schoolId} />}

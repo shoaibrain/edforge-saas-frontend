@@ -33,7 +33,7 @@ export function useUpdateSchoolAttendancePolicy(schoolId: string) {
     mutationFn: (mode: AttendancePolicy) =>
       // The write reuses the identity school-config PATCH; the column on the
       // backend SchoolConfiguration is `attendancePolicy`. Cast matches the
-      // ConfigurationTab convention (frontend SchoolConfiguration type lacks
+      // School profile convention (frontend SchoolConfiguration type lacks
       // this top-level field).
       tenantService.updateSchoolConfiguration(schoolId, { attendancePolicy: mode } as any),
     onSuccess: () => {

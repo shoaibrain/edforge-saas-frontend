@@ -134,4 +134,10 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/settings/account')).toBeNull()
     expect(legacyTarget('/home')).toBeNull()
   })
+  it('lands About, Attendance and Branding on their School profile section (C-04)', () => {
+    expect(legacyTarget('/settings/school/about')).toEqual({ to: '/settings/school', search: {}, hash: 'identity' })
+    expect(legacyTarget('/settings/school/attendance')).toEqual({ to: '/settings/school', search: {}, hash: 'attendance' })
+    expect(legacyTarget('/settings/branding')).toEqual({ to: '/settings/school', search: {}, hash: 'identity' })
+    expect(legacyTarget('/settings', { tab: 'branding' })).toEqual({ to: '/settings/school', search: {}, hash: 'identity' })
+  })
 })

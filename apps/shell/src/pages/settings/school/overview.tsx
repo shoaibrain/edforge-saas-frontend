@@ -1,20 +1,23 @@
 /**
- * School profile (`/settings/school`, SS16; S2-13, D1, L-24): settings, not a
- * dashboard. Who the school is (monogram, name, status, type · place, code),
- * its settings as rows, and "Set up in Academics" rows for the school year,
- * grades and rooms. No student, staff or class counts and no school-year
- * strip: those live on their own pages, so this page reads only the school,
- * its configuration and (while setting up) its activation steps.
+ * School profile (`/settings/school`; SS16, C-04, C-12, D-3): one page for the
+ * school picked in the header. Who the school is (monogram, name, status,
+ * type · place, code) with a Receipt preview, then its settings as read-first
+ * groups, each edited in a side panel (`SchoolProfileGroups`): Identity,
+ * Address and contact, Contact on documents, Principal signature, School day
+ * and Attendance rules. Old links to About the school, Attendance and
+ * Branding land on their section (`#identity`, `#attendance`).
+ * - "Set up in Academics" links the school year, grades and rooms.
  * - A school setting up: "Get it ready", the activation checklist with one
  *   Next button.
  * - "Pause or close this school" at the bottom; Delete only while setting up.
+ * No student, staff or class counts and no school-year strip (S2-13).
  *
- * Phones get the grouped school page in `phone/PhoneSchoolOverview` (G3).
+ * Phones get the same groups in `phone/PhoneSchoolOverview` (G3).
  */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, ClipboardCheck, History, Info, Palette, type LucideIcon } from 'lucide-react'
+import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, History, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
@@ -32,7 +35,9 @@ import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useCachedYearLabel } from '@/lib/settings/cached-year'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
-import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { SchoolProfileGroups } from '@/components/settings/school/profile/SchoolProfileGroups'
+import { useScrollToSection } from '@/components/settings/school/profile/profile-hooks'
+import { ReceiptPreviewButton } from '@/components/settings/school/profile/ReceiptPreviewButton'
 
 /** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
@@ -54,7 +59,7 @@ function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'md' |
   )
 }
 
-function Identity({ school }: { school: SchoolRecord }) {
+function Identity({ school, schoolId }: { school: SchoolRecord; schoolId: string }) {
   const { t } = useTranslation('settings')
   const a = school.address
   const place = [a?.municipality || a?.city, a?.district || a?.state].filter(Boolean).join(', ')
@@ -73,6 +78,7 @@ function Identity({ school }: { school: SchoolRecord }) {
             {[school.code, school.type ? t(`schoolProfile.types.${school.type}`, { defaultValue: '' }) : '', place].filter(Boolean).join(' · ')}
           </p>
         </div>
+        <ReceiptPreviewButton school={school} schoolId={schoolId} />
       </div>
     </SettingsCard>
   )
@@ -187,46 +193,16 @@ function AreaCard({
 const SECTION = 'flex flex-col gap-3'
 const SECTION_HEADING = 'm-0 px-1 text-sm font-semibold text-[rgb(var(--text-secondary))]'
 
-function Settings({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: string; isAdmin: boolean }) {
+function ChangeHistory({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
-  const config = useQuery({
-    queryKey: schoolConfigurationKey(schoolId),
-    queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: SCHOOL_READ_STALE_MS,
-  })
-  const aboutComplete = !!(school.email && school.phone && (school.address?.street1 || school.address?.city || school.address?.municipality))
-  const policy = (config.data as { attendancePolicy?: string } | undefined)?.attendancePolicy
-  const canSeeBranding = usePermission('view', 'branding', schoolId)
   return (
-    <section aria-label={t('schoolPages.overview.areas.label')} className={SECTION}>
-      <h2 className={SECTION_HEADING}>{t('schoolPages.overview.areas.about')}</h2>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <AreaCard
-          to="/settings/school/about"
-          icon={Info}
-          title={t('schoolPages.overview.areas.about')}
-          summary={t('schoolPages.overview.areas.aboutSub')}
-          chip={aboutComplete ? { text: t('schoolPages.overview.chip.complete'), tone: 'done' } : { text: t('schoolPages.overview.chip.missing'), tone: 'todo' }}
-        />
-        <AreaCard
-          to="/settings/school/attendance"
-          icon={ClipboardCheck}
-          title={t('schoolPages.overview.areas.attendance')}
-          summary={t('schoolPages.overview.areas.attendanceSub')}
-          chip={policy ? { text: t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
-        />
-        {canSeeBranding && <AreaCard to="/settings/branding" icon={Palette} title={t('schoolPages.overview.areas.branding')} summary={t('schoolPages.overview.areas.brandingSub')} />}
-        {isAdmin && (
-          <AreaCard
-            to="/settings/audit"
-            search={{ school: schoolId }}
-            icon={History}
-            title={t('schoolPages.overview.areas.history')}
-            summary={t('schoolPages.overview.areas.historySub')}
-          />
-        )}
-      </div>
-    </section>
+    <AreaCard
+      to="/settings/audit"
+      search={{ school: schoolId }}
+      icon={History}
+      title={t('schoolPages.overview.areas.history')}
+      summary={t('schoolPages.overview.areas.historySub')}
+    />
   )
 }
 
@@ -275,14 +251,16 @@ function DesktopSchoolOverview() {
   const { t, i18n } = useTranslation('settings')
   const page = useSchoolPage()
   const language = i18n.language === 'ne' ? 'ne' : 'en'
+  useScrollToSection(!!page.school)
   return (
-    <SchoolPageFrame page={page} title={t('schoolPages.overview.title')}>
+    <SchoolPageFrame page={page} title={t('schoolPages.overview.title')} lead={t('schoolPages.profile.lead')}>
       {(school, schoolId) => (
         <>
-          <Identity school={school} />
+          <Identity school={school} schoolId={schoolId} />
           {school.status === 'setup' && <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} language={language} />}
-          <Settings school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
+          <SchoolProfileGroups school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
           <SetUpInAcademics school={school} schoolId={schoolId} language={language} />
+          {page.isAdmin && <ChangeHistory schoolId={schoolId} />}
           {page.isAdmin && <SchoolStatusActions schoolId={schoolId} name={school.name} status={school.status as SchoolStatus} />}
         </>
       )}

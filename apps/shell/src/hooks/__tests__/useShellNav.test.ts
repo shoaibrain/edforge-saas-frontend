@@ -71,6 +71,6 @@ describe('shellNavActiveId: the lit item', () => {
     expect(lit('/academics/curriculum', ADMIN as never)).toBe('academics-home')
     expect(lit('/finance/agreements/agr-1', ADMIN as never)).toBe('finance-home')
     expect(lit('/finance/accounts/stu-1', at('Principal'))).toBe('student-accounts')
-    expect(lit('/settings/school/attendance', ADMIN as never)).toBe('school-attendance')
+    expect(lit('/settings/school', ADMIN as never)).toBe('school-overview')
   })
 })

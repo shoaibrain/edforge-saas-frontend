@@ -20,6 +20,7 @@ test.describe('Legacy URLs (S2-01)', () => {
       if (entry.keepSearch) expect(search.get('keep')).toBe('1')
       for (const key of Object.keys(entry.when ?? {})) expect(search.has(key)).toBe(false)
       for (const [key, value] of Object.entries(entry.search ?? {})) expect(search.get(key)).toBe(value)
+      if (entry.hash) expect(new URL(page.url()).hash).toBe(`#${entry.hash}`)
     })
   }
 })

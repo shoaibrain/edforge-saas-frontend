@@ -78,15 +78,12 @@ const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/prefer
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
-const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
 const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
 const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
 const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
-const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
-const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
 const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
@@ -544,7 +541,7 @@ const settingsRoute = createRoute({
   beforeLoad: ({ location }) => {
     // Old `/settings?tab=` links (legacy table, S2-01); a child page's own path never matches.
     const hit = legacyTarget(location.pathname, (location.search ?? {}) as Record<string, unknown>)
-    if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, replace: true })
+    if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, hash: hit.hash, replace: true })
   },
 })
 
@@ -605,17 +602,6 @@ const settingsAuthDebugRoute = createRoute({
     ) : null,
 })
 
-// Sprint M2 — Branding read. M3 will extend the same route into a
-// read-or-edit toggle UI (no new route, no new page-shell breadcrumb
-// breakage). Permission gate lives inside the page (mirrors
-// settings/security-policies pattern, not the route `beforeLoad`
-// short-circuit pattern used by /notifications).
-const settingsBrandingRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/branding',
-  component: BrandingSettingsPage,
-})
-
 const settingsOrganizationRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization',
@@ -637,10 +623,8 @@ const settingsEdOrgDetailRoute = createRoute({
   component: EducationOrgDetailPage,
 })
 
-// "This school" (SS14): one page per area, each on the school picked in the header.
+// "This school": one School profile (C-04) on the school picked in the header; its old area pages are legacy entries.
 const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
-const settingsSchoolAboutRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/about', component: SchoolAboutPage })
-const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
 
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({
@@ -983,7 +967,7 @@ function legacyRoute(getParentRoute: () => AnyRoute, path: string) {
     path,
     beforeLoad: ({ location, search }) => {
       const hit = legacyTarget(location.pathname, search as Record<string, unknown>)
-      if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, replace: true })
+      if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, hash: hit.hash, replace: true })
     },
   })
 }
@@ -1023,15 +1007,12 @@ const routeTree = rootRoute.addChildren([
       settingsOrganizationRoute,
       settingsOrgSchoolDetailRoute,
       settingsSchoolRoute,
-      settingsSchoolAboutRoute,
-      settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
       settingsOrgAccessRoute,
       settingsOrgRolesRoute,
       settingsEdOrgDetailRoute,
       settingsAuditRoute,
       settingsAuthDebugRoute,
-      settingsBrandingRoute,
       ...settingsLegacyRoutes,
     ]),
     academicsGradesRoute,

@@ -106,7 +106,7 @@ function DesktopAttendance() {
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('attendance.off.title')}</h2>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('attendance.off.body')}</p>
           {isAdmin ? (
-            <a className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" href={'/settings/school/attendance'}>{t('attendance.off.turnOn')}</a>
+            <a className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" href={'/settings/school#attendance'}>{t('attendance.off.turnOn')}</a>
           ) : (
             <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('attendance.off.askAdmin')}</p>
           )}
