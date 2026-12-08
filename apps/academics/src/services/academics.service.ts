@@ -871,7 +871,7 @@ export async function getAllCourses(
   const all: CourseResponseDto[] = []
   let cursor: string | undefined
   for (let i = 0; i < 50; i++) {
-    const page = await getCourses({ ...params, limit: 100, cursor })
+    const page = await getCourses({ ...params, limit: 200, cursor })
     all.push(...page.items)
     cursor = page.hasMore ? page.lastEvaluatedKey : undefined
     if (!cursor) break

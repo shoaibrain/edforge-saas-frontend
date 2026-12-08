@@ -102,6 +102,9 @@ export interface StudentsData {
 /** NET-5: how long the Students reads stay fresh before a revisit reads again. */
 export const STUDENTS_STALE_MS = 5 * 60 * 1000
 
+/** The roster's page: a 600-student school loads in two pages, not four (students have no server cap). */
+export const STUDENT_PAGE = 500
+
 /**
  * Every student in the school (all pages, every status, in name order), from
  * the same cache entry the Students tabs read. The Reports page needs only
@@ -113,7 +116,7 @@ export function useAllStudents(
   enabled = true,
 ): { students: StudentResponseDto[]; total: number | null; loading: boolean; today: string; error: unknown; retry: () => void } {
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
-  const roster = useStudents({ schoolId, limit: 200, sort: 'name', staleTime: STUDENTS_STALE_MS, view, enabled })
+  const roster = useStudents({ schoolId, limit: STUDENT_PAGE, sort: 'name', staleTime: STUDENTS_STALE_MS, view, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !roster.isFetchNextPageError) void fetchNextPage()

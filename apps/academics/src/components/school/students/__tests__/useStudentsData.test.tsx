@@ -83,7 +83,7 @@ describe('useStudentsData', () => {
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
     expect(rosterArgs).toHaveBeenCalledWith({
       schoolId: 'school-1',
-      limit: 200,
+      limit: 500,
       sort: 'name',
       staleTime: 5 * 60 * 1000,
       view: { include: ['sections', 'attendanceRate'], academicYearId: 'y83', termId: 't2' },

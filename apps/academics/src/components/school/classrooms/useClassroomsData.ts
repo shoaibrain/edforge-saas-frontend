@@ -149,7 +149,7 @@ export function useClassroomsData(
 
   const sectionsQuery = useAllPages(useSections({ schoolId, filters: { academicYearId: yearId }, limit: 200, enabled: !!yearId }))
   const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
-  const coursesQuery = useAllPages(useCourses({ schoolId, limit: 100 }))
+  const coursesQuery = useAllPages(useCourses({ schoolId, limit: 200 }))
   const courseById = useMemo(() => new Map(flattenCoursePages(coursesQuery.data).map((c) => [c.courseId, c])), [coursesQuery.data])
 
   const policies = useGradingPolicies(schoolId)

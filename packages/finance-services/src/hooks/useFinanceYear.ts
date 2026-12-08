@@ -143,7 +143,7 @@ export function useGradingPeriods(schoolId: string, yearId: string | undefined) 
 export function useSchoolFamilies(schoolId: string) {
   return useQuery({
     queryKey: financeYearKeys.families(schoolId),
-    queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
+    queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 200, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
   })

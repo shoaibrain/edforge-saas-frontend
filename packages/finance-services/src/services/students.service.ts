@@ -48,7 +48,7 @@ export async function searchStudents(
   return response?.items ?? []
 }
 
-const ROSTER_PAGE_SIZE = 250
+const ROSTER_PAGE_SIZE = 500
 const ROSTER_MAX_PAGES = 40
 
 /** Every student at the school with the given status, across all pages. */

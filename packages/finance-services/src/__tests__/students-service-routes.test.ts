@@ -58,12 +58,12 @@ describe('students.service route shapes', () => {
     expect(mockApiGet).toHaveBeenNthCalledWith(1, '/academics/students', {
       schoolId: SCHOOL,
       status: 'active',
-      limit: 250,
+      limit: 500,
     })
     expect(mockApiGet).toHaveBeenNthCalledWith(2, '/academics/students', {
       schoolId: SCHOOL,
       status: 'active',
-      limit: 250,
+      limit: 500,
       cursor: 'k1',
     })
   })
