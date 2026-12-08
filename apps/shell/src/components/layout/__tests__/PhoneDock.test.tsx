@@ -143,7 +143,7 @@ describe('Level 1', () => {
     renderDock()
     const account = screen.getByRole('button', { name: 'Account' })
     expect(account).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(account).toHaveTextContent('AA')
+    expect(account.querySelector('[data-initials="AA"]')).not.toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     fireEvent.click(account)
     expect(screen.getByRole('dialog', { name: 'Your account, Asha Admin' })).toBeInTheDocument()

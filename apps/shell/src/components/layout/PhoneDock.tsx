@@ -262,7 +262,6 @@ function Capsule({ label, tabs, activeId, condensed, expand, children }: {
   )
 }
 
-/** The account circle: the person's initials; it opens the account sheet (settings, school, sign out). */
 /** The account circle: it opens the one account sheet the dock keeps mounted (see `PhoneDock`). */
 function AccountCircle({ condensed, account }: { condensed: boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
@@ -280,9 +279,12 @@ function AccountCircle({ condensed, account }: { condensed: boolean; account: Ac
       onClick={account.onOpen}
       className={cn(CIRCLE, 'ef-dock-account ml-auto')}
     >
-      <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]">
-        {monogramOf(user.displayName || user.name)}
-      </span>
+      {/* The initials are drawn as CSS content, so "Account" names the button alone (WCAG 2.5.3). */}
+      <span
+        aria-hidden="true"
+        data-initials={monogramOf(user.displayName || user.name)}
+        className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))] before:content-[attr(data-initials)]"
+      />
     </button>
   )
 }

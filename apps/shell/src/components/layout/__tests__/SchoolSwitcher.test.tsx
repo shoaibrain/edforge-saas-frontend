@@ -132,7 +132,7 @@ describe('SchoolSwitcher', () => {
     it('on the hub the trigger reads All schools, All schools is current, and a school opens its Academics', async () => {
       state.pathname = '/schools'
       const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id, /All schools/)
-      expect(screen.getByRole('button', { name: 'School: All schools. Switch school' })).toHaveTextContent('4 schools')
+      expect(screen.getByRole('button', { name: 'All schools 4 schools Switch school' })).toHaveTextContent('4 schools')
       expect(within(menu).getAllByRole('menuitem')[0]).toHaveAttribute('aria-current', 'page')
       expect(within(menu).getByRole('menuitem', { name: /Scoggins/ })).not.toHaveAttribute('aria-current')
       const goldenGate = within(menu).getByRole('menuitem', { name: /Golden Gate/ })

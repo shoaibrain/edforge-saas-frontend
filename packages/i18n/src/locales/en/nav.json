@@ -224,6 +224,7 @@
   },
   "schoolSwitcher": {
     "label": "School: {{school}}. Switch school",
+    "switch": "Switch school",
     "find": "Find a school",
     "allSchools": "All schools",
     "schools": "Schools",

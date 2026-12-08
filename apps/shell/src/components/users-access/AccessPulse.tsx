@@ -15,7 +15,7 @@ import { COUNT_PAGE_CAP, LIST_PAGE_LIMIT, RECENT_DAYS, type AccountCensus, type 
 function ShareBar({ parts, label }: { parts: { value: number; className: string }[]; label: string }) {
   const total = parts.reduce((n, p) => n + p.value, 0)
   return (
-    <span role="img" aria-label={label} className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {total > 0 &&
         parts
           .filter((p) => p.value > 0)

@@ -37,13 +37,12 @@ export function Monogram({ name, className }: { name?: string; className?: strin
   return (
     <span
       aria-hidden="true"
+      data-initials={monogramOf(name)}
       className={cn(
-        'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))]',
+        'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))] before:content-[attr(data-initials)]',
         className,
       )}
-    >
-      {monogramOf(name)}
-    </span>
+    />
   )
 }
 
@@ -52,10 +51,9 @@ function CountMark({ n, className }: { n: string; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))] text-xs font-bold tabular-nums text-[rgb(var(--crayon-gold-ink))]', className)}
-    >
-      {n}
-    </span>
+      data-initials={n}
+      className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--crayon-gold-soft))] text-xs font-bold tabular-nums text-[rgb(var(--crayon-gold-ink))] before:content-[attr(data-initials)]', className)}
+    />
   )
 }
 
@@ -303,7 +301,8 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
   return (
     <Menu as="div" className="relative">
       <MenuButton
-        aria-label={triggerLabel}
+        // Named by what it shows when it shows words (WCAG 2.5.3), by the label when compact.
+        aria-label={compact ? triggerLabel : undefined}
         className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
         {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />}
@@ -311,11 +310,17 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
           <span className="min-w-0 leading-tight">
             <b title={triggerName} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
               {triggerName || t('schoolSwitcher.choose')}
-            </b>
+            </b>{' '}
             <span className="block max-w-48 truncate text-xs text-[color:var(--shell-school-code)]">
               {isTransitioning ? t('schoolSwitcher.switching') : triggerSub}
             </span>
           </span>
+        )}
+        {!compact && (
+          <>
+            {' '}
+            <span className="sr-only">{t('schoolSwitcher.switch')}</span>
+          </>
         )}
         <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
       </MenuButton>

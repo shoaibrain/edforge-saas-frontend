@@ -22,7 +22,7 @@ function HomeTopbarCenter() {
         {greeting}
       </span>
       <span
-        className="text-xs ml-[10px] pl-[10px] border-l text-[color:var(--shell-text-4)] border-[var(--shell-border-color)] md:max-lg:text-[0.8125rem]"
+        className="text-xs ml-[10px] pl-[10px] border-l text-[color:var(--shell-text-3)] border-[var(--shell-border-color)] md:max-lg:text-[0.8125rem]"
         style={{ transition: "color 0.3s, border-color 0.3s" }}
       >
         {date}
