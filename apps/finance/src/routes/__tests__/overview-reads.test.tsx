@@ -106,7 +106,7 @@ describe('Finance overview reads (S4-06, S10-02)', () => {
 
   it('owed is the owed model of the year summary', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByRole('img', { name: /owedBracket/ })).toBeInTheDocument(), { timeout: 5000 })
-    expect(screen.getByRole('img', { name: /owedBracket/ }).getAttribute('aria-label')).toMatch(/20,000/)
+    await waitFor(() => expect(screen.getByRole('figure', { name: /owedBracket/ })).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByRole('figure', { name: /owedBracket/ })).toHaveTextContent(/20,000/)
   })
 })

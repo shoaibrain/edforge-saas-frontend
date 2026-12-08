@@ -2,10 +2,6 @@
  * The panels under the Finance band (S10-02, P-3 board 2), in the band's
  * surface and head row (`OverviewPanel`):
  *
- * - Collected: what was paid on this year's bills (the owed model's
- *   collected, the band's figure), the payments that brought it and the
- *   split by method, as the year's summary gives them. The board's bars by
- *   month are left out: no summary counts a school month's collections;
  * - Today: today's payments summary (the same read Today makes), the split
  *   by method from `cashToday`, and today's latest payments, each opening
  *   its receipt.
@@ -26,36 +22,6 @@ import { LATEST_PAYMENTS, type FinanceOverview } from './useFinanceOverview'
 import { PHONE_SURFACE } from './overview-view'
 
 const TODAY_FILTERS = encodeFilters({ day: ['today'] })
-
-export function CollectedPanel({ data }: { data: FinanceOverview }) {
-  const { t } = useTranslation('payments')
-  const { num, vals } = useLocalNumbers()
-  const navigate = useNavigate()
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.hero.${key}`, vals(o))
-  const owed = data.owed?.ok ? data.owed : null
-  if (!owed) return null
-  const short = data.currency.formatShort
-  return (
-    <OverviewPanel
-      className={PHONE_SURFACE}
-      title={k('collectedPanel.title', { amount: short(owed.paidSoFar.collected) })}
-      note={data.payments !== null ? k('collectedPanel.note', { count: data.payments }) : k('collectedPanel.noteYear')}
-      more={{ label: k('collectedPanel.more'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }) }}
-    >
-      {data.methods ? (
-        <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {data.methods.map((m) => (
-            <span key={m.method}>
-              {t(`overviewPage.methods.${m.method}`)} <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{num(m.pct)}%</b>
-            </span>
-          ))}
-        </span>
-      ) : (
-        <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{k('collectedPanel.onBills')}</span>
-      )}
-    </OverviewPanel>
-  )
-}
 
 export function TodayPanel({ data }: { data: FinanceOverview }) {
   const { t } = useTranslation('payments')
@@ -110,7 +76,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
   )
 }
 
-export function FinanceLinks({ data, managesBilling }: { data: FinanceOverview; managesBilling: boolean }) {
+export function FinanceLinks({ data }: { data: FinanceOverview }) {
   const { t } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const navigate = useNavigate()
@@ -126,7 +92,7 @@ export function FinanceLinks({ data, managesBilling }: { data: FinanceOverview; 
   })
   const coverage = data.server?.agreementCoverage
   const also: OverviewLink[] = [
-    ...(managesBilling ? [link('agreements', '/agreements', k('links.agreements'), FileSignature, 'teal', typeof coverage?.activeAgreements === 'number' ? coverage.activeAgreements : null)] : []),
+    link('agreements', '/agreements', k('links.agreements'), FileSignature, 'teal', typeof coverage?.activeAgreements === 'number' ? coverage.activeAgreements : null),
     link('creditNotes', '/credit-notes', k('links.creditNotes'), FileMinus, 'orange'),
     link('repeats', '/invoices/repeats', k('links.repeats'), Files, 'violet'),
   ]

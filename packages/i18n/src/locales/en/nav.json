@@ -111,7 +111,8 @@
     "academics-periods": "Periods and bells",
     "school-grades": "Grades and classes",
     "school-rooms": "Rooms",
-    "school-attendance": "Attendance policy"
+    "school-attendance": "Attendance policy",
+    "agreements": "Agreements"
   },
   "group": {
     "main": "MAIN",
@@ -258,7 +259,8 @@
     "invoices": "Invoices",
     "staff": "Staff",
     "leave": "Leave",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "agreements": "Agreements"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",
@@ -280,7 +282,7 @@
     "orgSchools_other": "{{n}} schools in your organization",
     "groups": {
       "school-setup": "School setup",
-      "finance-setup": "Finance setup",
+      "finance-setup": "Finance",
       "organization": "Organization",
       "you": "You",
       "this-school": "This school",

@@ -56,7 +56,7 @@ test.describe('Finance overview on a phone', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Finance' })).toBeVisible()
       const band = page.getByRole('region', { name: "This year's billing and what is owed" })
       // Owed = not due 4.8 lakh + late 2.1 lakh (the 1–30 and 61–90 buckets), from the owed model (S3-08).
-      await expect(band.getByRole('img', { name: /^Owed NPR 6\.9 lakh/ })).toBeVisible()
+      await expect(page.getByRole('figure', { name: /^Owed NPR 6\.9 lakh/ })).toBeVisible()
       // Paid so far by value: 14.6 of 21.5 = 68 %.
       await expect(page.getByTestId('figure-paidSoFar')).toHaveAttribute('data-value', '68')
       // Late: 71 invoices (30 + 41), 41 of them over 60 days.

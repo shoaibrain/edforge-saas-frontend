@@ -1,11 +1,12 @@
 /**
- * Finance overview (S10-02, P-3 board 2, L-1): one page at every width. The
- * band's strip is the year's money with Owed bracketed over not due + late
- * (the owed model, `owedSummary`), previous dues apart; its columns are Late,
- * Not sent and Due this week, each with its action; Collected and Today sit
- * under it as panels; Agreements, Credit notes and Fees billed twice, then
- * Set up, close the page as link rows. A malformed or partial summary gives
- * no owed figure and no Late column, never a 0, and never a crash.
+ * Finance overview (S10-02, Round 4 C-08): one page at every width. The
+ * band's strip is the year's collection against what was billed; its columns
+ * are Late, Not sent and Due this week, each with its action; under it, the
+ * charts Owed by age (the owed model, `owedSummary`, previous dues apart) and
+ * Paid by method sit beside Today; Agreements, Credit notes and Fees billed
+ * twice, then Set up, close the page as link rows. A malformed or partial
+ * summary gives no owed figure and no Late column, never a 0, and never a
+ * crash.
  */
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import type * as UiModule from '@edforge/ui'
@@ -116,16 +117,24 @@ describe('Finance overview (S10-02)', () => {
     expect(text(band())).toContain('overviewPage.hero.definition')
   })
 
-  it('draws the money bar: Owed bracketed over not due + late, from the owed model', () => {
+  it("draws the year's collection against what was billed in the band", () => {
     render(<Overview />)
-    const bar = within(band()).getByRole('img', { name: /owedBracket/ })
-    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.owedBracket:\{"amount":"[^"]*7,500/)
-    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.collected .*11,000/)
-    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.notDue .*5,000/)
-    expect(bar.getAttribute('aria-label')).toMatch(/overviewPage\.hero\.late31 .*2,500/)
-    expect(document.querySelector('[data-testid="figure-owed"]')?.getAttribute('data-value')).toBe('7500')
     // Paid so far: 11,000 of 18,500 = 59 %.
-    expect(document.querySelector('[data-testid="figure-paidSoFar"]')?.getAttribute('data-value')).toBe('59')
+    expect(within(band()).getByTestId('figure-paidSoFar')).toHaveAttribute('data-value', '59')
+    expect(text(band())).toMatch(/overviewPage\.charts\.collected\.start:\{"amount":"[^"]*11,000/)
+    expect(text(band())).toMatch(/overviewPage\.charts\.collected\.end:\{"amount":"[^"]*18,500/)
+  })
+
+  it('charts owed by age from the owed model, with the figures as a table', () => {
+    render(<Overview />)
+    const owed = screen.getByRole('figure', { name: /owedBracket/ })
+    expect(within(owed).getByTestId('figure-owed')).toHaveAttribute('data-value', '7500')
+    // 2,500 of 7,500 is late: 33 %.
+    expect(text(owed)).toMatch(/overviewPage\.charts\.owed\.latePart:\{"pct":"33"\}/)
+    const table = within(owed).getByRole('table')
+    expect(within(table).getByRole('row', { name: /charts\.ages\.notDue .*5,000/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /charts\.ages\.late31 .*2,500/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /charts\.ages\.late60 .*0/ })).toBeInTheDocument()
   })
 
   it('the Late column counts late invoices with their amount, and opens the late accounts', () => {
@@ -155,8 +164,9 @@ describe('Finance overview (S10-02)', () => {
   it('keeps previous dues apart from owed (FIN-2)', () => {
     h.summary = ok({ ...YEAR, previousBalanceOutstanding: 4200, previousBalanceAccounts: 3 })
     render(<Overview />)
-    expect(text(band())).toMatch(/overviewPage\.owedModel\.previous:\{"amount":"[^"]*4,200[^"]*","count":3\}/)
-    expect(within(band()).getByRole('img', { name: /owedBracket/ }).getAttribute('aria-label')).toMatch(/7,500/)
+    const owed = screen.getByRole('figure', { name: /owedBracket/ })
+    expect(text(owed)).toMatch(/overviewPage\.owedModel\.previous:\{"amount":"[^"]*4,200[^"]*","count":3\}/)
+    expect(within(owed).getByTestId('figure-owed')).toHaveAttribute('data-value', '7500')
   })
 
   // Parts that do not add up are a mismatch; a figure missing from the summary is incomplete (#976 QA P0-1).
@@ -166,15 +176,15 @@ describe('Finance overview (S10-02)', () => {
     ['the age buckets are not a list', { agingReport: { Current: 5000 } }, 'incomplete'],
     ['a bucket has no amount', { agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 1 }] }, 'incomplete'],
     ['outstanding is missing', { outstanding: undefined }, 'incomplete'],
-  ])('a malformed or partial summary (%s) shows why, with no bar, no owed and no Late column', (_why, patch, reason) => {
+  ])('a malformed or partial summary (%s) shows why, with no bar, no owed chart and no Late column', (_why, patch, reason) => {
     h.summary = ok({ ...YEAR, ...patch })
     render(<Overview />)
     expect(text(band())).toContain(`overviewPage.owedModel.${reason}`)
-    expect(within(band()).queryByRole('img')).toBeNull()
+    expect(band().querySelector('[data-chart="progress"]')).toBeNull()
+    expect(screen.queryByRole('figure', { name: /owedBracket/ })).toBeNull()
     expect(document.querySelector('[data-testid="figure-late"]')).toBeNull()
     expect(document.querySelector('[data-testid="figure-owed"]')).toBeNull()
     expect(text(band())).not.toContain('hero.late.')
-    expect(screen.queryByRole('region', { name: /collectedPanel/ })).toBeNull()
   })
 
   it('says why owed is not shown when the server stopped reading the year early', () => {
@@ -183,12 +193,19 @@ describe('Finance overview (S10-02)', () => {
     expect(text(band())).toContain('overviewPage.owedModel.truncated')
   })
 
-  it('Collected: what was paid on the year\'s bills, the payments that brought it, and the split by method', () => {
+  it('charts the year by method: amounts and shares, the payments that brought them, and a link to Payments', () => {
     render(<Overview />)
-    const collected = panel(/collectedPanel\.title/)
-    expect(text(collected)).toMatch(/overviewPage\.hero\.collectedPanel\.title:\{"amount":"[^"]*11,000/)
-    expect(text(collected)).toMatch(/overviewPage\.hero\.collectedPanel\.note:\{"count":6\}/)
-    expect(text(collected)).toMatch(/overviewPage\.methods\.cash 75%/)
+    const methods = screen.getByRole('figure', { name: 'overviewPage.charts.methods.title' })
+    expect(text(methods)).toMatch(/overviewPage\.hero\.collectedPanel\.note:\{"count":6\}/)
+    expect(within(methods).getByRole('row', { name: /overviewPage\.methods\.cash .*9,000 75%/ })).toBeInTheDocument()
+    expect(within(methods).getByRole('row', { name: /overviewPage\.methods\.bank_transfer .*3,000 25%/ })).toBeInTheDocument()
+    expect(within(methods).getByRole('link', { name: /collectedPanel\.more/ })).toHaveAttribute('href', '/finance/payments')
+  })
+
+  it('leaves Paid by method out when the server sends no split, never a 0', () => {
+    h.summary = ok({ ...YEAR, paymentsByGatewayAmount: undefined })
+    render(<Overview />)
+    expect(screen.queryByRole('figure', { name: 'overviewPage.charts.methods.title' })).toBeNull()
   })
 
   it("Today: today's payments summary, the split by method, and today's latest payments only", () => {
@@ -226,10 +243,10 @@ describe('Finance overview (S10-02)', () => {
     expect(within(setUp).getByRole('link', { name: /links\.discounts/ })).toHaveAttribute('href', '/finance/configuration/discount-rules')
   })
 
-  it('has no Agreements link for someone who cannot manage billing (S2-15)', () => {
+  it('links Agreements for anyone who views billing (Round 4, C-08)', () => {
     h.manages = false
     render(<Overview />)
-    expect(screen.queryByRole('link', { name: /links\.agreements/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
   })
 
   it('Export audit opens the export dialog; Bill students opens Bill students', () => {
@@ -245,11 +262,12 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 
-  it('a phone shows the same band and panels, with no head actions', () => {
+  it('a phone shows the same band, charts and panels, with no head actions', () => {
     h.phone = true
     h.portrait = true
     render(<Overview />)
-    expect(within(band()).getByRole('img', { name: /owedBracket/ })).toBeInTheDocument()
+    expect(within(band()).getByTestId('figure-paidSoFar')).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: /owedBracket/ })).toBeInTheDocument()
     expect(panel(/todayPanel\.title/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'overviewPage.audit.action' })).toBeNull()
     expect(screen.queryByText('paymentsList.title')).toBeNull()

@@ -111,7 +111,8 @@
     "academics-periods": "घण्टी र बेल",
     "school-grades": "कक्षा र तह",
     "school-rooms": "कोठा",
-    "school-attendance": "हाजिरी नीति"
+    "school-attendance": "हाजिरी नीति",
+    "agreements": "सम्झौताहरू"
   },
   "group": {
     "main": "मुख्य",
@@ -258,7 +259,8 @@
     "invoices": "इनभ्वाइसहरू",
     "staff": "कर्मचारी",
     "leave": "बिदा",
-    "attendance": "हाजिरी"
+    "attendance": "हाजिरी",
+    "agreements": "सम्झौताहरू"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
@@ -280,7 +282,7 @@
     "orgSchools_other": "तपाईंको संस्थामा {{n}} विद्यालय",
     "groups": {
       "school-setup": "विद्यालय सेटअप",
-      "finance-setup": "वित्त सेटअप",
+      "finance-setup": "वित्त",
       "organization": "संस्था",
       "you": "तपाईं",
       "this-school": "यो विद्यालय",

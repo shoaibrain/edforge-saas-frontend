@@ -55,10 +55,10 @@ describe('wideNavGroups: the rail and the sidebar', () => {
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
 
-  it('accountant: their places, "Also in Finance" (Invoices, Fee structures), then Settings', () => {
+  it('accountant: their places, "Also in Finance" (Invoices, Agreements, Fee structures), then Settings', () => {
     expect(wide('accountant')).toEqual([
       ['places', ['/home', '/finance/payments', '/finance/accounts']],
-      ['also-finance', ['/finance/invoices', '/finance/configuration/fee-structures']],
+      ['also-finance', ['/finance/invoices', '/finance/agreements', '/finance/configuration/fee-structures']],
       ['more', ['/settings']],
     ])
     expect(wideNavGroups('accountant').find((g) => g.id === 'also-finance')?.label).toBe('Also in Finance')
@@ -71,6 +71,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       payments: 'phoneTabs.payments',
       accounts: 'sidebar.student-accounts',
       invoices: 'phoneTabs.invoices',
+      agreements: 'sidebar.agreements',
       'fee-structures': 'sidebar.fee-structures',
       settings: 'sidebar.settings',
     })

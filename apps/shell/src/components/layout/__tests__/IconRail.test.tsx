@@ -91,7 +91,7 @@ describe.each([820, 1023])('tablet shell at %i px', (width) => {
     expect(within(rail()).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
     teacher.unmount()
     shell('/finance/accounts', ACCOUNTANT)
-    expect(names()).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Fee structures', 'Settings'])
+    expect(names()).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Agreements', 'Fee structures', 'Settings'])
     expect(within(rail()).getByRole('link', { name: 'Student accounts' })).toHaveAttribute('aria-current', 'page')
   })
 

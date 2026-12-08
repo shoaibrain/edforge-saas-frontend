@@ -13,7 +13,7 @@ describe('accountSheetGroups', () => {
   it('gives school leads School, Finance and People setup, in the board order', () => {
     const lead = [
       ['school-setup', ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']],
-      ['finance-setup', ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']],
+      ['finance-setup', ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']],
       ['organization', ['/settings/organization/access', '/settings/organization/roles']],
     ]
     expect(shape('admin')).toEqual(lead)
@@ -22,7 +22,7 @@ describe('accountSheetGroups', () => {
 
   it('gives an accountant Finance setup and You, a teacher You alone', () => {
     const you = ['you', ['/settings/account', '/settings/security', '/settings/preferences']]
-    expect(shape('accountant')).toEqual([['finance-setup', ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']], you])
+    expect(shape('accountant')).toEqual([['finance-setup', ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']], you])
     expect(shape('teacher')).toEqual([you])
     expect(shape(null)).toEqual([you])
   })

@@ -18,7 +18,7 @@
  * place everywhere.
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import type { PhonePersona } from './phone-persona'
 
@@ -168,6 +168,7 @@ const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
 /** The accountant's "Also in Finance": pages that are not their places but that they open often. */
 const ALSO_IN_FINANCE: PlaceDef[] = [
   { id: 'invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, permission: BILLING_VIEW, requiresActiveSchool: true },
+  { id: 'agreements', labelKey: 'agreements', wideLabelKey: 'sidebar.agreements', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true },
   { id: 'fee-structures', labelKey: 'feeStructures', wideLabelKey: 'sidebar.fee-structures', href: '/finance/configuration/fee-structures', icon: CreditCard, permission: BILLING_MANAGE, requiresActiveSchool: true },
 ]
 

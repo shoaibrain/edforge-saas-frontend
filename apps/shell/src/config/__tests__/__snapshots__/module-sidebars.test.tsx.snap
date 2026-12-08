@@ -6,7 +6,7 @@ exports[`module sidebars (S2-15) > what Accountant sees in each module sidebar 1
     "—: Overview · Students · Calendar",
   ],
   "finance": [
-    "—: Overview · Invoices · Student accounts · Payments",
+    "—: Overview · Invoices · Student accounts · Payments · Agreements",
     "Setup: Fee structures · Discount rules",
   ],
   "people": [
@@ -46,7 +46,7 @@ exports[`module sidebars (S2-15) > what Principal sees in each module sidebar 1`
     "Setup: School year · Periods and bells · Grades and classes · Rooms",
   ],
   "finance": [
-    "—: Overview · Invoices · Student accounts · Payments",
+    "—: Overview · Invoices · Student accounts · Payments · Agreements",
     "Setup: Fee structures · Discount rules",
   ],
   "people": [
@@ -86,7 +86,7 @@ exports[`module sidebars (S2-15) > what TenantAdmin sees in each module sidebar 
     "Setup: School year · Periods and bells · Grades and classes · Rooms",
   ],
   "finance": [
-    "—: Overview · Invoices · Student accounts · Payments",
+    "—: Overview · Invoices · Student accounts · Payments · Agreements",
     "Setup: Fee structures · Discount rules",
   ],
   "people": [
@@ -102,7 +102,7 @@ exports[`module sidebars (S2-15) > what VicePrincipal sees in each module sideba
     "Setup: School year · Periods and bells",
   ],
   "finance": [
-    "—: Overview · Invoices · Student accounts · Payments",
+    "—: Overview · Invoices · Student accounts · Payments · Agreements",
   ],
   "people": [
     "—: Overview · Staff · Leave",

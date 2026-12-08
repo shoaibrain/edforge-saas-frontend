@@ -3,9 +3,10 @@
  *
  * One page at every width, in the overview grammar (S6-10): the search that
  * finds a student to take a payment comes first; then the band, whose strip
- * is the year's money with Owed bracketed over not due + late and whose
- * columns are what to act on; then Collected and Today as panels; then the
- * pages that are links, not places, and Set up, as quiet link rows.
+ * is the year's collection against what was billed and whose columns are
+ * what to act on; then the charts (Owed by age, Paid by method, Round 4
+ * C-08) beside Today; then the pages that are links, not places, and Set up,
+ * as quiet link rows.
  *
  * A phone keeps the large title and the phone frame; from 768 px the page
  * head keeps a visible title (the page-title check, S7-08: the board drew it
@@ -18,11 +19,11 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { usePermission } from '@edforge/abac'
 import { BandAction, Button, GroupedList, InlineAlert, ListRow, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
-import { CollectedPanel, FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
+import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
+import { MethodsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
 import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
 import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
@@ -33,14 +34,13 @@ export function Overview() {
   const portrait = useIsPhonePortrait()
   const navigate = useNavigate()
   const data = useFinanceOverview()
-  const managesBilling = usePermission('manage', 'billing', data.schoolId)
   const [auditOpen, setAuditOpen] = useState(false)
   const p = (key: string) => t(`overviewPage.phone.${key}`)
 
   if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
 
   const search = <SearchBar value="" shape={isPhone ? 'field' : 'pill'} onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={p('search')} />
-  const body = <OverviewBody data={data} managesBilling={managesBilling} />
+  const body = <OverviewBody data={data} />
 
   if (isPhone) {
     const go = (to: string) => () => void navigate({ to })
@@ -96,7 +96,7 @@ export function Overview() {
   )
 }
 
-function OverviewBody({ data, managesBilling }: { data: FinanceOverview; managesBilling: boolean }) {
+function OverviewBody({ data }: { data: FinanceOverview }) {
   const { t } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const navigate = useNavigate()
@@ -147,10 +147,13 @@ function OverviewBody({ data, managesBilling }: { data: FinanceOverview; manages
     <div data-page="finance-overview-body" className="flex flex-col gap-4">
       {band}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
-        <CollectedPanel data={data} />
+        <div className="flex min-w-0 flex-col gap-4">
+          {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
+          <MethodsChart data={data} />
+        </div>
         <TodayPanel data={data} />
       </div>
-      <FinanceLinks data={data} managesBilling={managesBilling} />
+      <FinanceLinks data={data} />
     </div>
   )
 }

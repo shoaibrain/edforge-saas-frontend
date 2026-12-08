@@ -3699,13 +3699,7 @@
       "billed": "Billed this year",
       "definition": "owed = this year's open invoices = not due + late",
       "loading": "Loading this year's figures",
-      "collected": "Collected",
-      "notDue": "Not due",
-      "late1": "Late 1–30 days",
-      "late31": "31–60",
-      "late60": "60+",
       "owedBracket": "Owed {{amount}}",
-      "paidPct": "{{pct}}%",
       "late": {
         "label": "Late",
         "unit_one": "invoice",
@@ -3729,11 +3723,9 @@
         "go": "See them"
       },
       "collectedPanel": {
-        "title": "Collected {{amount}}",
         "note_one": "this year · {{count}} payment",
         "note_other": "this year · {{count}} payments",
         "noteYear": "this year",
-        "onBills": "Paid on this year's bills",
         "more": "Payments"
       },
       "todayPanel": {
@@ -3751,6 +3743,32 @@
         "repeats": "Fees billed twice",
         "fees": "Fee structures",
         "discounts": "Discount rules"
+      }
+    },
+    "charts": {
+      "collected": {
+        "start": "Collected {{amount}}",
+        "end": "of {{amount}} billed this year"
+      },
+      "ages": {
+        "notDue": "Not due",
+        "late1": "1–30 days late",
+        "late31": "31–60 days late",
+        "late60": "60+ days late"
+      },
+      "owed": {
+        "caption": "Owed by how late it is",
+        "age": "How late",
+        "amount": "Owed",
+        "none": "nothing is owed on this year's bills",
+        "noneLate": "none of it is late",
+        "latePart": "{{pct}}% of it is late"
+      },
+      "methods": {
+        "title": "Paid by method",
+        "method": "Method",
+        "amount": "Collected",
+        "share": "Share"
       }
     }
   },

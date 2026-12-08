@@ -14,6 +14,7 @@ import { useMemo, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { InlineAlert, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
 import { useAcademicYears, useSchoolAgreements } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -37,6 +38,8 @@ export default function AgreementsListPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AgreementsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  // Anyone who views billing reads the agreements; only who manages billing starts one (Round 4, C-08).
+  const managesBilling = usePermission('manage', 'billing', schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -78,7 +81,7 @@ export default function AgreementsListPage() {
       className="pb-0 md:pb-0"
       back={{ label: k('back'), href: '/finance', onClick: () => void navigate({ to: '/' }), everyWidth: true }}
       title={k('band')}
-      primary={{ label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) }}
+      primary={managesBilling ? { label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) } : undefined}
     />
   )
 

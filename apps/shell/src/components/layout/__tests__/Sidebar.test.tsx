@@ -61,11 +61,11 @@ describe('Level 1: the persona places', () => {
     expect(lit(nav)).toEqual(['Classrooms'])
   })
 
-  it('accountant: Today, Payments, Student accounts, Also in Finance (Invoices, Fee structures), Settings', () => {
+  it('accountant: Today, Payments, Student accounts, Also in Finance (Invoices, Agreements, Fee structures), Settings', () => {
     const nav = sidebar('/finance/invoices/inv-1', at('Accountant'))
-    expect(names(nav)).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Fee structures', 'Settings'])
+    expect(names(nav)).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Agreements', 'Fee structures', 'Settings'])
     const also = within(nav).getByRole('group', { name: 'Also in Finance' })
-    expect(within(also).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Invoices', 'Fee structures'])
+    expect(within(also).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Invoices', 'Agreements', 'Fee structures'])
     expect(lit(nav)).toEqual(['Invoices'])
   })
 

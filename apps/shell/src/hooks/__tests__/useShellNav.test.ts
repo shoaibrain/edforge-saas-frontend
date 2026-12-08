@@ -69,7 +69,8 @@ describe('shellNavActiveId: the lit item', () => {
   it('Level 2 lights the module place; a page linked from the Overview lights the Overview', () => {
     expect(lit('/academics/classrooms/sec-1', ADMIN as never)).toBe('classrooms')
     expect(lit('/academics/curriculum', ADMIN as never)).toBe('academics-home')
-    expect(lit('/finance/agreements/agr-1', ADMIN as never)).toBe('finance-home')
+    expect(lit('/finance/credit-notes/cn-1', ADMIN as never)).toBe('finance-home')
+    expect(lit('/finance/agreements/agr-1', ADMIN as never)).toBe('agreements')
     expect(lit('/finance/accounts/stu-1', at('Principal'))).toBe('student-accounts')
     expect(lit('/settings/school', ADMIN as never)).toBe('school-overview')
   })

@@ -138,7 +138,7 @@ function groupsOf(sheet: HTMLElement): [string, string[]][] {
 }
 
 const SCHOOL_SETUP = ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']
-const FINANCE_SETUP = ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
+const FINANCE_SETUP = ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
 const PEOPLE_SETUP = ['/settings/organization/access', '/settings/organization/roles']
 const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
 
@@ -176,7 +176,7 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).getByRole('button', { name: 'Switch school' })).toHaveTextContent('Switch')
     expect(groupsOf(sheet)).toEqual([
       ['School setup', SCHOOL_SETUP],
-      ['Finance setup', FINANCE_SETUP],
+      ['Finance', FINANCE_SETUP],
       ['Organization', PEOPLE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: /^School year and terms\s*2083$/ })).toHaveAttribute('href', '/academics/setup/year')
@@ -190,7 +190,7 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).getByText('Principal')).toBeInTheDocument()
     expect(groupsOf(sheet)).toEqual([
       ['School setup', SCHOOL_SETUP],
-      ['Finance setup', FINANCE_SETUP],
+      ['Finance', FINANCE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toBeInTheDocument()
   })
@@ -204,11 +204,11 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
   })
 
-  it('an accountant: Finance setup, then You', async () => {
+  it('an accountant: Finance (Agreements and setup), then You', async () => {
     const sheet = await openSheet(ACCOUNTANT)
     expect(within(sheet).getByText('Accountant')).toBeInTheDocument()
     expect(groupsOf(sheet)).toEqual([
-      ['Finance setup', FINANCE_SETUP],
+      ['Finance', FINANCE_SETUP],
       ['You', YOU],
     ])
     expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
@@ -373,7 +373,7 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
     expect(within(sheet).getByText('तपाईंको संस्थामा ३ विद्यालय')).toBeInTheDocument()
-    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'संस्था'])
+    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त', 'संस्था'])
   })
 })
 

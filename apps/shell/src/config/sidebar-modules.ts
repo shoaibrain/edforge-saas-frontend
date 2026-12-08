@@ -50,6 +50,7 @@ import {
   Shield,
   User,
   Bell,
+  FileSignature,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { CrayonHue } from '@edforge/ui'
@@ -549,11 +550,13 @@ const financeModule: ModuleConfig = {
       id: 'main',
       items: [
         { id: 'finance-home', label: 'Overview', icon: GalleryVerticalEnd, href: '/finance', permission: { action: 'view', resource: 'billing' } },
-        // Agreements, Credit notes and Fees billed twice open from links on the
-        // Overview and Invoices pages (P-4 sidebars board, S2-15).
+        // Credit notes and Fees billed twice open from links on the Overview and
+        // Invoices pages (P-4 sidebars board, S2-15). Family agreements are a
+        // place of their own (Round 4, C-08).
         { id: 'invoices', label: 'Invoices', icon: CreditCard, href: '/finance/invoices', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'student-accounts', label: 'Student accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {
@@ -764,8 +767,8 @@ interface AccountSheetSource {
   tone: CrayonHue
   module: SidebarModule
   group: string
-  /** Item ids of that group, in the sheet's order, each with the sheet's icon. */
-  rows: [itemId: string, icon: LucideIcon][]
+  /** Item ids of that group, in the sheet's order, each with the sheet's icon; a third entry names another group of the module. */
+  rows: [itemId: string, icon: LucideIcon, fromGroup?: string][]
 }
 
 const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
@@ -775,7 +778,8 @@ const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
     group: 'setup',
     rows: [['academics-year', Calendar], ['academics-periods', Clock], ['school-grades', Presentation], ['school-rooms', LayoutGrid]],
   },
-  'finance-setup': { tone: 'gold', module: 'finance', group: 'setup', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
+  // Family agreements open from here on a phone (Round 4, C-08): an accountant upright never lands on the Finance overview.
+  'finance-setup': { tone: 'gold', module: 'finance', group: 'setup', rows: [['agreements', FileSignature, 'main'], ['fee-structures', Coins], ['discount-rules', ReceiptText]] },
   organization: { tone: 'orange', module: 'settings', group: 'organization', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
   you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
 }
@@ -800,11 +804,11 @@ export function accountSheetTone(group: string): CrayonHue {
 export function accountSheetGroups(persona: PhonePersona | null): NavItemGroup[] {
   return (persona ? ACCOUNT_SHEET_GROUPS[persona] : (['you'] as const)).map((id) => {
     const source = ACCOUNT_SHEET_SOURCES[id]
-    const items = SIDEBAR_MODULES[source.module].groups.find((g) => g.id === source.group)?.items ?? []
+    const groupItems = (group: string) => SIDEBAR_MODULES[source.module].groups.find((g) => g.id === group)?.items ?? []
     return {
       id,
-      items: source.rows.flatMap(([itemId, icon]) => {
-        const item = items.find((i) => i.id === itemId)
+      items: source.rows.flatMap(([itemId, icon, fromGroup]) => {
+        const item = groupItems(fromGroup ?? source.group).find((i) => i.id === itemId)
         return item ? [{ ...item, icon }] : []
       }),
     }

@@ -60,7 +60,7 @@ describe('module sidebars (S2-15)', () => {
       ['Setup', ['School year', 'Periods and bells', 'Grades and classes', 'Rooms']],
     ])
     expect(labels('finance')).toEqual([
-      ['', ['Overview', 'Invoices', 'Student accounts', 'Payments']],
+      ['', ['Overview', 'Invoices', 'Student accounts', 'Payments', 'Agreements']],
       ['Setup', ['Fee structures', 'Discount rules']],
     ])
     expect(labels('people')).toEqual([['', ['Overview', 'Staff', 'Leave']]])
@@ -86,8 +86,13 @@ describe('the lit sidebar item (S2-15)', () => {
   it('lights Overview for a page reached by a link from the Overview', () => {
     expect(lit('academics', '/academics/curriculum')).toBe('academics-home')
     expect(lit('academics', '/academics/curriculum/course-1')).toBe('academics-home')
-    expect(lit('finance', '/finance/agreements')).toBe('finance-home')
-    expect(lit('finance', '/finance/agreements/ag-1')).toBe('finance-home')
+    expect(lit('finance', '/finance/credit-notes')).toBe('finance-home')
+    expect(lit('finance', '/finance/credit-notes/cn-1')).toBe('finance-home')
+  })
+
+  it('lights Agreements for an agreement, a place of its own (Round 4, C-08)', () => {
+    expect(lit('finance', '/finance/agreements')).toBe('agreements')
+    expect(lit('finance', '/finance/agreements/ag-1')).toBe('agreements')
     expect(lit('finance', '/finance/credit-notes')).toBe('finance-home')
     expect(lit('people', '/people/attendance')).toBe('people-home')
   })
