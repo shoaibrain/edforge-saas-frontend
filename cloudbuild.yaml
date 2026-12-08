@@ -62,6 +62,7 @@ steps:
         fi
         corepack enable
         bash scripts/build-deploy.sh
+        pnpm bundle:budget
         node scripts/e2e/serve-output.mjs output 3000 &
         SERVER_PID=$!
         trap 'kill $$SERVER_PID 2>/dev/null || true' EXIT

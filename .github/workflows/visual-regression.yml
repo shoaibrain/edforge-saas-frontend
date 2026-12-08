@@ -78,6 +78,12 @@ jobs:
           VITE_API_URL: http://localhost:9999
         run: bash scripts/build-deploy.sh
 
+      # The bundle budget (S14-07, R8): total gzip, largest chunk and chunks over
+      # 150 KB against scripts/bundle-budget.json, which only goes down. It reads
+      # the build above, so it costs no extra build.
+      - name: Bundle budget
+        run: pnpm bundle:budget
+
       - name: Serve the build
         run: node scripts/e2e/serve-output.mjs output 3000 &
       - name: Wait for the server

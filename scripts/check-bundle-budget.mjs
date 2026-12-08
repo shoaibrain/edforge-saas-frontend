@@ -16,7 +16,9 @@
  * the same commit. The budget only goes down.
  *
  *   node scripts/check-bundle-budget.mjs [dir]           check
- *   node scripts/check-bundle-budget.mjs [dir] --write   record this build
+ *   node scripts/check-bundle-budget.mjs [dir] --write   record this build (lower only)
+ *   node scripts/check-bundle-budget.mjs [dir] --write --force   record a raise
+ *                                       (say why in `notes`, in the same commit)
  *   node scripts/check-bundle-budget.mjs [dir] --json    print the numbers
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -66,11 +68,20 @@ console.log(`Over ${LIMIT_KB} KB gzipped: ${measured.over150}`)
 if (args.includes('--write')) {
   const { chunks: _n, ...budget } = measured
   // Notes say why a number is what it is (a chunk over 150 KB needs one); they stay across writes.
-  let notes
+  let previous
   try {
-    notes = JSON.parse(readFileSync(BUDGET_FILE, 'utf8')).notes
+    previous = JSON.parse(readFileSync(BUDGET_FILE, 'utf8'))
   } catch {
-    notes = undefined
+    previous = undefined
+  }
+  const notes = previous?.notes
+  // The budget only goes down: writing a higher number takes --force (R8).
+  const raised = previous
+    ? ['totalGzipKB', 'largestGzipKB', 'over150'].filter((key) => budget[key] > previous[key]).map((key) => `${key} ${previous[key]} → ${budget[key]}`)
+    : []
+  if (raised.length && !args.includes('--force')) {
+    console.error(`Not written: this build would raise the budget (it only goes down):\n  ${raised.join('\n  ')}\nPass --force to raise it, with the reason in "notes".`)
+    process.exit(1)
   }
   writeFileSync(BUDGET_FILE, `${JSON.stringify({ ...budget, ...(notes ? { notes } : {}) }, null, 2)}\n`)
   console.log(`Wrote ${relative(process.cwd(), BUDGET_FILE)}`)
