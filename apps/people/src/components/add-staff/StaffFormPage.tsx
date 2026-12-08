@@ -773,7 +773,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       </div>
 
       <StickySaveBar
-        className="-mx-6 mt-auto px-6 md:flex-row md:items-center md:justify-between md:gap-4 [&>div:first-child]:min-w-0 [&>div:first-child]:flex-1 [&>div:last-child]:flex-none"
+        layout="inline"
+        className="-mx-6 mt-auto px-6"
         summary={
           name || jobName || startsOn ? (
             <span className="block min-w-0 truncate font-normal text-[rgb(var(--text-secondary))]">

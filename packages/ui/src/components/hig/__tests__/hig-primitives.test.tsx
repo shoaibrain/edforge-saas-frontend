@@ -625,6 +625,17 @@ describe('FormSection + StickySaveBar', () => {
     rerender(<StickySaveBar show="dirty" dirty primary={{ label: 'Save' }} />)
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
+
+  it('layout="inline" puts the summary and the buttons on one row from md, stacked by default (R4)', () => {
+    const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
+    const bar = () => container.firstElementChild as HTMLElement
+    expect(bar().className).not.toContain('md:flex-row')
+    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
+    expect(bar().className).toContain('md:flex-row')
+    const [summary, actions] = Array.from(bar().children) as HTMLElement[]
+    expect(summary.className).toContain('md:flex-1')
+    expect(actions.className).toContain('md:flex-none')
+  })
 })
 
 describe('feedback', () => {
