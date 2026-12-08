@@ -228,3 +228,19 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S14-09 | #968 | c2fc7ff7 | done (folded) |
 | S14-10 | #969 | 363517c4 | done: [RELEASE.md](RELEASE.md) (what changed, legacy URLs, backend gaps, baseline vs now, final crawl). Live internal-dev crawl: PENDING OWNER / BROWSER QA. #978 stays Draft; the owner marks it ready |
 | Escalation | X5 | — | open for HQ: the root frame's trailing upright vs the approved #756 §5 / #759 rule (see #978) |
+
+**Independent review fixes (HQ Q5–Q7).** A fresh-agent review of Phase 3 for quality, maintainability and reuse; HQ chose what to fix now.
+
+| Item | Commit | Status |
+| --- | --- | --- |
+| R1, R2 | dab6700b | done: one `initialsOf` and `<Monogram>` in packages/ui (five helpers, six copies gone). A lone Avatar is an image named for the person; `decorative` on the 58 call sites that write the name beside it. axe still 0 in light and dark |
+| R3, R5 | 13a78cf2 | done: `e2e/fixtures/core-routes.ts` (SCHOOL_DAY, BUDGET_ROUTES, CORE_ROUTES = the 16 budgeted pages, `settle()`); every core-route spec reads it. The a11y ratchet settles instead of waiting 800 ms |
+| R3 fallout | 97acc30e | done: Fee structures, newly under the page-title check, gets a visible h1 at 820/1280 (the head row's label; no pixel change) |
+| R4 | d7c5856a | done: StickySaveBar `layout="inline"`; the staff form and staff attendance drop their child-selector overrides |
+| R8 | d9c837f3 | done: `bundle:budget --write` refuses a raise without `--force`. The check runs after the builds CI already makes (ci.yml e2e job, visual workflow, Cloud Build e2e); no PR workflow builds the app on every push today (DR-035) |
+| R9 | cbd0751f | done: a blocked Record button is muted again and described by its reason (StickySaveBar action `tone: 'secondary'`, `describedBy`) |
+| Q7 | 2efc7832 | done: persona smokes tagged `@persona-smoke` (64 = 16 routes × 4); `pnpm test:e2e:persona`; still in the `full` project. Local `@smoke` is 137 |
+| Test race | f86ba4a8 | done: rbac's invoices check accepts "All" with its count |
+| R6 | — | deferred to V1.1: persona error screens matched by English text (use locale keys or a test id) |
+| R7 | — | deferred to V1.1: one shared debounce hook (finance imports one by a deep path; academics has its own) |
+| X5 | — | held: the owner reviews the root frame's trailing upright in the visual pass |
