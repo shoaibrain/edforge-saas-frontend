@@ -101,4 +101,16 @@ describe('MoneyPanel record bar (S13-17)', () => {
     panel({ blocked: 'Pick who to bill' })
     expect(screen.getByRole('button', { name: 'Pick who to bill' }).closest('.sticky')).not.toBeNull()
   })
+
+  it('a blocked button is muted and described by the reason; a ready one is neither (R9)', () => {
+    panel({ blocked: 'Pick who to bill' })
+    const blocked = screen.getByRole('button', { name: 'Pick who to bill' })
+    expect(blocked).toHaveAccessibleDescription('Pick who to bill')
+    expect(blocked.className).toContain('bg-[rgb(var(--background-tertiary))]')
+    cleanup()
+    panel()
+    const ready = screen.getByRole('button', { name: 'takePayment.money.record' })
+    expect(ready).not.toHaveAttribute('aria-describedby')
+    expect(ready.className).not.toContain('bg-[rgb(var(--background-tertiary))]')
+  })
 })

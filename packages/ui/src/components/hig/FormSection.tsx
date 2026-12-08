@@ -61,7 +61,10 @@ export interface StickySaveBarAction {
   busy?: boolean
   /** E.g. "Saving…", announced while busy. */
   busyLabel?: string
-  tone?: 'primary' | 'danger'
+  /** `secondary`: muted while the action is not ready yet (it says what is missing). */
+  tone?: 'primary' | 'secondary' | 'danger'
+  /** The id of an element that explains the action, e.g. why it cannot run yet. */
+  describedBy?: string
 }
 
 export interface StickySaveBarProps {
@@ -142,11 +145,11 @@ export function StickySaveBar({
           type={primary.type ?? 'button'}
           form={primary.form}
           size="lg"
-          variant={primary.tone === 'danger' ? 'danger' : 'primary'}
+          variant={primary.tone ?? 'primary'}
           onClick={primary.onPress}
           disabled={primary.disabled}
           isLoading={primary.busy}
-          aria-describedby={status ? statusId : undefined}
+          aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
           className="min-w-0 flex-1"
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}

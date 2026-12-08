@@ -6,7 +6,7 @@
  * received, the split between children, the receipt it makes, and Record.
  * Cash over what is owed is change to give back; other methods can't over-pay.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Banknote, Building2, Info, Landmark, QrCode, ReceiptText, Smartphone, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { DateInput, Input, StickySaveBar, Textarea, cn } from '@edforge/ui'
@@ -61,6 +61,7 @@ const METHOD_ICON: Record<ManualMethod, typeof Banknote> = {
 
 export function MoneyPanel(p: MoneyPanelProps) {
   const { t } = useTranslation('payments')
+  const blockedId = useId()
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.money.${key}`, o)
   const [noteOpen, setNoteOpen] = useState(!!p.notes)
   const a = p.allocation
@@ -216,9 +217,18 @@ export function MoneyPanel(p: MoneyPanelProps) {
       <StickySaveBar
         className="rounded-b-2xl px-5"
         summary={a.applied > 0 ? <span className="text-xs font-normal text-[rgb(var(--text-secondary))]">{amountInWords(a.applied, p.lang)}</span> : undefined}
-        // Until it can be recorded, the button says what is missing (as before).
-        primary={{ label: p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord }), onPress: p.onRecord, busy: p.busy, disabled: p.busy }}
+        // Until it can be recorded, the button is muted, says what is missing, and is
+        // described by that reason for assistive tech (as before S13-17; R9).
+        primary={{
+          label: p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord }),
+          onPress: p.onRecord,
+          busy: p.busy,
+          disabled: p.busy,
+          tone: p.blocked ? 'secondary' : 'primary',
+          describedBy: p.blocked ? blockedId : undefined,
+        }}
       />
+      {p.blocked && <span id={blockedId} className="sr-only">{p.blocked}</span>}
     </section>
   )
 }
