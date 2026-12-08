@@ -1944,7 +1944,8 @@
       "joinedLeft": "{{joined}} joined · {{left}} left this year",
       "setUp": "Set up",
       "settings": "Users, access and roles are set up in Settings",
-      "signIns": "{{active}} of {{of}} sign in"
+      "signIns": "{{active}} of {{of}} sign in",
+      "whoIn": "Who's in today"
     }
   },
   "leaveBoard": {

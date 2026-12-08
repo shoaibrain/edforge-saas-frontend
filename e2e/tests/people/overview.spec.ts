@@ -25,10 +25,11 @@ test.describe('People overview', () => {
     // presence confirms the remote mounted and the shell recognized the route.
     await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Leave', exact: true })).toBeVisible()
-    // The staff room band (S10-03): Anita is on sick leave today, so her face is marked away.
+    // The staff room band (S10-03) leads with what needs doing; the faces sit
+    // in Who's in today below it. Anita is on sick leave, so she is marked away.
     const band = page.getByRole('region', { name: 'The staff room today' })
     await expect(band.getByText('Working today')).toBeVisible()
-    await expect(band.getByRole('link', { name: 'Anita Gurung, away' })).toBeVisible()
+    await expect(page.getByRole('region', { name: "Who's in today" }).getByRole('link', { name: 'Anita Gurung, away' })).toBeVisible()
     await expect(band.getByText('Leave to decide')).toBeVisible()
     await expect(band.getByText("Can't sign in", { exact: true }).last()).toBeVisible()
     await expect(page.getByRole('region', { name: 'Leave this week' })).toContainText('Anita Gurung')

@@ -30,6 +30,8 @@ vi.mock('@edforge/date-utils', async (orig) => ({
   useSchoolToday: () => TODAY,
   useSchoolDate: () => ({ today: TODAY, calendar: 'gregorian', format: (v: string) => v, formatRange: (a: string, b: string) => `${a}–${b}`, parts: () => null, rangeParts: () => null }),
 }))
+const screenSize = vi.hoisted(() => ({ phone: false }))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useIsPhone: () => screenSize.phone }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { Overview } from '../overview'
@@ -55,6 +57,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   route.search = {}
+  screenSize.phone = false
   api.apiGet.mockImplementation(async (url: string) => {
     if (url === '/staff') return { items: [person('anita'), person('prakash', { accessStatus: 'none' }), person('bibhuti', { employmentStatus: 'terminated' })], hasMore: false }
     if (url === `/schools/${SCHOOL}/leave`) return { items: [leave('a', 'anita'), leave('w', 'prakash', { status: 'pending', leaveType: 'personal', startDate: '2026-12-09', endDate: '2026-12-10' })], truncated: false }
@@ -69,14 +72,26 @@ describe('People overview (S10-03)', () => {
     renderUi(<Overview />)
     const band = await screen.findByRole('region', { name: 'The staff room today' })
     await within(band).findByText('Working today')
-    expect(within(band).getByRole('list', { name: 'Staff on staff today' }).children).toHaveLength(2)
-    expect(within(band).getByRole('link', { name: 'anita Rai, away' })).toHaveAttribute('href', '/people/staff')
+    expect(within(band).queryByRole('list', { name: 'Staff on staff today' })).not.toBeInTheDocument()
+    const columns = within(band).getAllByText(/^(Can't sign in|Leave to decide|Working today|Logins)$/).map((el) => el.textContent)
+    expect(columns.indexOf('Leave to decide')).toBeLessThan(columns.indexOf('Working today'))
+    const whoIn = screen.getByRole('region', { name: "Who's in today" })
+    expect(within(whoIn).getByRole('list', { name: 'Staff on staff today' }).children).toHaveLength(2)
+    expect(within(whoIn).getByRole('link', { name: 'anita Rai, away' })).toHaveAttribute('href', '/people/staff')
     expect(within(band).getByText('anita Rai (sick)')).toBeInTheDocument()
     expect(within(band).getByText('Leave to decide')).toBeInTheDocument()
     expect(within(band).getByText('prakash Rai · 2026-12-09–2026-12-10')).toBeInTheDocument()
     expect(within(band).getByRole('link', { name: /Decide/ })).toHaveAttribute('href', '/people/leave')
     expect(within(screen.getByRole('region', { name: 'Leave this week' })).getAllByText('anita Rai').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
+  })
+
+  it("leaves Who's in today off a phone", async () => {
+    screenSize.phone = true
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(screen.queryByRole('region', { name: "Who's in today" })).not.toBeInTheDocument()
   })
 
   it('has no In today column and no attendance link while the school has staff attendance off', async () => {

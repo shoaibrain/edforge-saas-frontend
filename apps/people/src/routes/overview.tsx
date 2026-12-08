@@ -1,7 +1,8 @@
 /**
- * People overview (/people, S10-03, P-3 board 3), one page at every width:
- * the staff room band (faces, then Working today or In today, Can't sign in,
- * Leave to decide and Logins), Leave this week and the teams under it, and
+ * People overview (/people, S10-03, P-3 board 3; Round 4 C-07): the staff
+ * room band (Can't sign in and Leave to decide first, then Working today or In
+ * today and Logins), Who's in today as faces (not on a phone), Leave this week
+ * and the teams under it, and
  * Set up: users, access and roles live in Settings. On a phone it sits in the
  * root frame; on its side, with no dock, the People places follow as rows.
  * Every figure comes from the roster People › Staff reads.
@@ -10,13 +11,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { BandAction, Button, EmptyState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
-import { PeopleSetUp, StaffRoomBand, TeamsPanel, WeekLeavePanel } from '../components/overview/StaffRoom'
+import { PeopleSetUp, StaffRoomBand, TeamsPanel, WeekLeavePanel, WhoIsInPanel } from '../components/overview/StaffRoom'
 import { usePeopleOverview, type PeopleOverview } from '../components/overview/usePeopleOverview'
 import { usePush } from './phone/push'
 
 function OverviewBody({ data }: { data: PeopleOverview }) {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
+  const isPhone = useIsPhone()
   if (data.ready && data.rows.length === 0) {
     return (
       <EmptyState
@@ -31,6 +33,8 @@ function OverviewBody({ data }: { data: PeopleOverview }) {
     <div data-page="people-overview-body" className="flex flex-col gap-4">
       {data.leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       <StaffRoomBand data={data} />
+      {/* A phone keeps to the figures and actions; the faces need the width. */}
+      {!isPhone && <WhoIsInPanel data={data} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
         <WeekLeavePanel data={data} />
         <TeamsPanel data={data} />
