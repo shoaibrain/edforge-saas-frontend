@@ -46,8 +46,8 @@
   "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
   "unsentOnSignOut": {
-    "title_one": "{{n}} roll call is not sent yet. Sign out anyway?",
-    "title_other": "{{n}} roll calls are not sent yet. Sign out anyway?",
+    "title_one": "Attendance for {{n}} class is not sent yet. Sign out anyway?",
+    "title_other": "Attendance for {{n}} classes is not sent yet. Sign out anyway?",
     "body": "Signing out removes them from this device.",
     "confirm": "Sign out anyway",
     "cancel": "Stay signed in"

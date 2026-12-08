@@ -1,5 +1,5 @@
 /**
- * S1-10: sign-out could not send every roll call, so the shell names what is
+ * S1-10: sign-out could not send every class's attendance, so the shell names what is
  * left and signs out only when told to. en and ne, Nepali digits under ne.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,25 +25,25 @@ afterEach(async () => {
 })
 
 describe('SignOutGuard', () => {
-  it('shows nothing when every roll call went', () => {
+  it('shows nothing when all attendance went', () => {
     const { container } = render(<SignOutGuard />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('names the unsent roll calls; staying keeps the session, signing out anyway signs out', async () => {
+  it('names the classes whose attendance is unsent; staying keeps the session, signing out anyway signs out', async () => {
     state.unsentOnSignOut = 2
     render(<SignOutGuard />)
-    expect(await screen.findByText('2 roll calls are not sent yet. Sign out anyway?')).toBeInTheDocument()
+    expect(await screen.findByText('Attendance for 2 classes is not sent yet. Sign out anyway?')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Stay signed in' }))
     expect(state.cancelSignOut).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }))
     expect(state.logout).toHaveBeenCalledTimes(1)
   })
 
-  it('says one roll call in the singular', async () => {
+  it('says one class in the singular', async () => {
     state.unsentOnSignOut = 1
     render(<SignOutGuard />)
-    expect(await screen.findByText('1 roll call is not sent yet. Sign out anyway?')).toBeInTheDocument()
+    expect(await screen.findByText('Attendance for 1 class is not sent yet. Sign out anyway?')).toBeInTheDocument()
   })
 
   it('asks in Nepali with Nepali digits', async () => {

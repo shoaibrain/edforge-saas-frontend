@@ -325,7 +325,7 @@ describe('MobilePageFrame', () => {
 
   it('upright, marks its bottom bar for the toaster to clear (SH-6); on its side it does not', () => {
     const { unmount } = render(
-      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+      <MobilePageFrame title="Attendance" bottomBar={<div>Save bar</div>}>
         <p>content</p>
       </MobilePageFrame>,
     )
@@ -333,7 +333,7 @@ describe('MobilePageFrame', () => {
     unmount()
     setLandscapePhone()
     render(
-      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+      <MobilePageFrame title="Attendance" bottomBar={<div>Save bar</div>}>
         <p>content</p>
       </MobilePageFrame>,
     )

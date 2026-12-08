@@ -41,7 +41,7 @@ vi.mock('../../../../services/academics.service', async () => ({
 vi.mock('../steps/TakeAttendanceStep', () => ({
   TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
     <div>
-      <p>Roll call for {day}{closed ? ', read-only' : ''}</p>
+      <p>Attendance for {day}{closed ? ', read-only' : ''}</p>
       <button type="button" onClick={onBack}>Back to progress</button>
     </div>
   ),
@@ -319,7 +319,7 @@ describe('ProgressTab', () => {
     await user.click(screen.getAllByRole('button', { name: 'Take attendance' })[0])
     again()
     expect(search).toMatchObject({ mode: 'attendance' })
-    expect(screen.getByText('Roll call for 2026-11-17')).toBeInTheDocument()
+    expect(screen.getByText('Attendance for 2026-11-17')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Back to progress' }))
     expect(search.mode).toBeUndefined()
   })
@@ -408,7 +408,7 @@ describe('ProgressTab', () => {
   it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {
     search = { mode: 'attendance' }
     const { again } = renderTab(true)
-    expect(screen.getByText('Roll call for 2026-11-17, read-only')).toBeInTheDocument()
+    expect(screen.getByText('Attendance for 2026-11-17, read-only')).toBeInTheDocument()
     search = { mode: 'marks' }
     again()
     expect(screen.queryByText(/Record marks step/)).not.toBeInTheDocument()

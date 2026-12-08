@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Take a payment", "short_name": "Payment", "url": "/finance/payments/record", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Take roll call", "short_name": "Roll call", "url": "/academics/classrooms?tab=attendance", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Take attendance", "short_name": "Attendance", "url": "/academics/classrooms?tab=attendance", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Students", "short_name": "Students", "url": "/academics/students", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

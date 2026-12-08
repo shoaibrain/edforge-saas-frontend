@@ -299,7 +299,7 @@
       "loading": "Checking what needs you",
       "classes_one": "{{n}} class hasn’t taken attendance",
       "classes_other": "{{n}} classes haven’t taken attendance",
-      "classAttendance": "{{name}} roll call not taken",
+      "classAttendance": "{{name}} attendance not taken",
       "signIns_one": "{{n}} staff can’t sign in",
       "signIns_other": "{{n}} staff can’t sign in",
       "examsReady_one": "{{n}} exam ready to publish",

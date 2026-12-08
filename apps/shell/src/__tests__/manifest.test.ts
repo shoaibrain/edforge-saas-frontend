@@ -36,10 +36,10 @@ describe('manifest.json (S1-14)', () => {
     expect(pngSize(join(PUBLIC, 'icon-maskable-512.png'))).toEqual([512, 512])
   })
 
-  it('offers Take a payment, Take roll call and Students as shortcuts', () => {
+  it('offers Take a payment, Take attendance and Students as shortcuts', () => {
     expect(manifest.shortcuts.map((s) => [s.name, s.url])).toEqual([
       ['Take a payment', '/finance/payments/record'],
-      ['Take roll call', '/academics/classrooms?tab=attendance'],
+      ['Take attendance', '/academics/classrooms?tab=attendance'],
       ['Students', '/academics/students'],
     ])
   })

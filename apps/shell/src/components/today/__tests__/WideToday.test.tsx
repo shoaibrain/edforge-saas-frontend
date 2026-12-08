@@ -303,7 +303,7 @@ describe('the teacher', () => {
     expect(items.map((li) => li.textContent)).toEqual(['10:00Class 6 ARoom 8', '10:45Lunch10:45 to 11:00', '11:00Class 7 BNot marked'])
     expect(within(items[2]).getByRole('link')).toHaveAttribute('href', '/academics/classrooms/7b?tab=progress&mode=attendance')
     expect(columns()).toEqual(['Take attendance', 'See timetable'])
-    expect(needs()).toEqual(['Class 7 B roll call not taken'])
+    expect(needs()).toEqual(['Class 7 B attendance not taken'])
   })
 
   it('names how many classes the teacher has today after the day; without a timetable, no strip and no count', () => {

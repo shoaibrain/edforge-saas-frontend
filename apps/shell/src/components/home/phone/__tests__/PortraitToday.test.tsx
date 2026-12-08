@@ -434,7 +434,7 @@ describe('the teacher (T3)', () => {
 
   it('Needs you names only the classes that have begun; the day lists the timetable with its pills', () => {
     show('teacher')
-    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B roll call not taken'])
+    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B attendance not taken'])
     const day = within(screen.getByRole('region', { name: 'Your day' })).getAllByRole('listitem')
     expect(day.map((li) => li.textContent)).toEqual([
       '10:00Class 6 A · EnglishRoom 8Taken',
