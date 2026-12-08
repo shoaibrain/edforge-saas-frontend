@@ -283,7 +283,8 @@ for (const role of E2E_ROLES as E2ERole[]) {
       if (FINANCE_STAFF.has(role)) {
         // The finance module itself rendered, not merely "no denial yet".
         await expect(page.getByRole('region', { name: 'Invoices by month' })).toBeVisible()
-        await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'All', exact: true })).toBeVisible()
+        // "All", then "All 2" once the totals load: the count is part of the chip's name.
+        await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: /^All( \d+)?$/ })).toBeVisible()
         await expect(denied).toHaveCount(0)
       } else {
         await expect(denied).toBeVisible()
