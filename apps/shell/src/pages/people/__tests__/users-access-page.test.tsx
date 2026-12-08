@@ -134,7 +134,7 @@ describe('Users & Access page', () => {
       Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
     )
     renderAt('/settings/organization/access')
-    await screen.findByText('This workspace has more than 500 people. Totals will show once the server can count them.')
+    await screen.findByText('This workspace has more than 500 people, so the totals are left out.')
     // Five census pages, and one list page.
     expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5)
     expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
