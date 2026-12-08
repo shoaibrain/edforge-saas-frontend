@@ -105,4 +105,5 @@ jobs:
           path: |
             playwright-report/
             e2e/test-results/
+            e2e/tests/core-routes-visual.spec.ts-snapshots/
           retention-days: 14
