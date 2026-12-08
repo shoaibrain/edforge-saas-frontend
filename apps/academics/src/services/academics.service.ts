@@ -2586,10 +2586,14 @@ export async function getExams(params: ExamListParams): Promise<ExamListResponse
 
 /**
  * Read the tenant archetype's allowed exam types.
- * GET /academics/exams/exam-pattern
+ * GET /academics/exams/exam-pattern?schoolId=
+ *
+ * The academics permission guard answers 400 to every role but TenantAdmin
+ * when `schoolId` is missing (Round 3 P1-2), so a principal or teacher got no
+ * exam types. The handler ignores it once R4B-12 lands.
  */
-export async function getExamPattern(): Promise<{ archetype: string | null; examPattern: string[] }> {
-  return apiGet<{ archetype: string | null; examPattern: string[] }>('/academics/exams/exam-pattern')
+export async function getExamPattern(schoolId: string): Promise<{ archetype: string | null; examPattern: string[] }> {
+  return apiGet<{ archetype: string | null; examPattern: string[] }>('/academics/exams/exam-pattern', { schoolId })
 }
 
 /**

@@ -37,7 +37,7 @@ export const examKeys = {
   list: (params: ExamListParams) => [...examKeys.lists(), params] as const,
   details: () => [...examKeys.all, 'detail'] as const,
   detail: (examId: string, schoolId: string) => [...examKeys.details(), examId, schoolId] as const,
-  pattern: () => [...examKeys.all, 'pattern'] as const,
+  pattern: (schoolId: string) => [...examKeys.all, 'pattern', schoolId] as const,
   year: (schoolId: string, academicYearId: string) => [...examKeys.all, 'year', schoolId, academicYearId] as const,
 }
 
@@ -99,11 +99,11 @@ export function useExam(examId: string, schoolId: string, enabled = true) {
 /**
  * The tenant archetype's allowed exam types (drives the examType dropdown).
  */
-export function useExamPattern(enabled = true) {
+export function useExamPattern(schoolId: string, enabled = true) {
   return useQuery<{ archetype: string | null; examPattern: string[] }, Error>({
-    queryKey: examKeys.pattern(),
-    queryFn: () => getExamPattern(),
-    enabled,
+    queryKey: examKeys.pattern(schoolId),
+    queryFn: () => getExamPattern(schoolId),
+    enabled: enabled && !!schoolId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
