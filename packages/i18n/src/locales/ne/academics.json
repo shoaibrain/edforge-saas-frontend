@@ -940,8 +940,8 @@
       "noSubjectsDescription": "अङ्क प्रविष्ट गर्नुअघि विषयहरू ट्याबमा विषय थप्नुहोस्।",
       "lockedStatus": "परीक्षा {{status}} अवस्थामा हुँदा अङ्क प्रविष्टि लक हुन्छ। अङ्क Scheduled वा In Progress अवस्थामा मात्र प्रविष्ट वा सम्पादन गर्न सकिन्छ।",
       "lockedPermission": "तपाईंसँग अङ्क सम्पादन गर्ने अनुमति छैन।",
-      "invalidRows": "{{count}} पङ्क्ति अमान्य (0–{{max}})",
-      "invalidRows_other": "{{count}} पङ्क्ति अमान्य (0–{{max}})",
+      "invalidRows": "{{count}} पङ्क्ति अमान्य (०–{{max}})",
+      "invalidRows_other": "{{count}} पङ्क्ति अमान्य (०–{{max}})",
       "noChanges": "कुनै परिवर्तन छैन",
       "pendingChanges": "{{count}} परिवर्तन बाँकी",
       "pendingChanges_other": "{{count}} परिवर्तन बाँकी",
@@ -1385,7 +1385,7 @@
       "thisAcademicYear": "यो शैक्षिक वर्ष",
       "activeSections": "सक्रिय सेक्सनहरू",
       "teachers": "{{count}} शिक्षक",
-      "studentSectionRatio": "{{value}}:1 विद्यार्थी-सेक्सन अनुपात",
+      "studentSectionRatio": "{{value}}:१ विद्यार्थी-सेक्सन अनुपात",
       "activeClasses": "सक्रिय कक्षाहरू",
       "todayAttendance": "आजको उपस्थिति",
       "partialData": "आंशिक डाटा",
@@ -1691,7 +1691,7 @@
     },
     "filter": {
       "filteredBy": "Filter:",
-      "clear": "Clear (1)"
+      "clear": "हटाउनुहोस् (१)"
     },
     "summary": {
       "total": "कुल Exam",
@@ -1789,7 +1789,7 @@
       "termLocked": "सिर्जना भएपछि term परिवर्तन गर्न सकिँदैन।",
       "gradeLevelsDescription": "यो exam दिने grade(s) scope गर्नुहोस्। यसले Subjects picker, score roster र Result Card generation चलाउँछ।",
       "gradeLevelsLocked": "Locked: grade levels Draft अवस्थामा मात्र परिवर्तन गर्न सकिन्छ।",
-      "gradeLevelsHelper": "Per-grade exam का लागि एउटा, वा grade-split का लागि धेरै grade छान्नुहोस् (जस्तै Grade 9 + 10)।",
+      "gradeLevelsHelper": "Per-grade exam का लागि एउटा, वा grade-split का लागि धेरै grade छान्नुहोस् (जस्तै Grade ९ + १०)।",
       "scheduleTitle": "तालिका",
       "scheduleDescription": "यो exam कहिले चल्छ?",
       "descriptionDescription": "यस exam बारे optional notes।",
@@ -1819,7 +1819,7 @@
       "removeComponent": "Component हटाउनुहोस्",
       "addComponent": "Component थप्नुहोस्",
       "clearComponents": "Clear (single subject)",
-      "componentsInvalid": "प्रत्येक component मा label, full >= 1, 0 <= pass <= full चाहिन्छ, र full marks को जम्मा Max Marks ({{max}}) हुनुपर्छ।",
+      "componentsInvalid": "प्रत्येक component मा label, full >= १, ० <= pass <= full चाहिन्छ, र full marks को जम्मा Max Marks ({{max}}) हुनुपर्छ।",
       "emptyMutable": "अहिलेसम्म subjects छैनन्। यो exam ले cover गर्ने courses थप्नुहोस्।",
       "emptyReadonly": "अहिलेसम्म subjects छैनन्।",
       "courseFallback": "Course",
@@ -4232,7 +4232,7 @@
         "exportAtRiskCsv": "At-Risk CSV निर्यात गर्नुहोस्"
       },
       "kpis": {
-        "atRiskHint": "60% threshold भन्दा तल"
+        "atRiskHint": "६०% threshold भन्दा तल"
       },
       "completion": {
         "graded": "ग्रेड गरिएको",
@@ -4250,11 +4250,11 @@
         "unclassified": "+{{value}} unclassified (avg {{avg}}%)"
       },
       "distribution": {
-        "a": "A (90–100)",
-        "b": "B (80–89)",
-        "c": "C (70–79)",
-        "d": "D (60–69)",
-        "f": "F (0–59)"
+        "a": "A (९०–१००)",
+        "b": "B (८०–८९)",
+        "c": "C (७०–७९)",
+        "d": "D (६०–६९)",
+        "f": "F (०–५९)"
       },
       "category": {
         "title": "श्रेणी प्रदर्शन",
@@ -4279,7 +4279,7 @@
         "passRate": "Pass %"
       },
       "atRisk": {
-        "subtitle": "कुनै course मा 60% भन्दा तल रहेका विद्यार्थी",
+        "subtitle": "कुनै course मा ६०% भन्दा तल रहेका विद्यार्थी",
         "studentCount": "{{value}} विद्यार्थी",
         "empty": "ग्रेड threshold भन्दा तल विद्यार्थी छैनन्",
         "headers": {
