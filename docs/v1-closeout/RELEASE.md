@@ -151,5 +151,5 @@ Phone 375:
 | axe (WCAG 2.0/2.1 A, AA), 16 core routes × 375/1280 × light/dark | local production build, mocked | 0 violations (baseline was 142 + 14 nodes) |
 | Visual baselines, 16 core routes × 375/1280 × light/dark | CI production build, mocked | 64 baselines from the GitHub runner (Visual Regression on #978) |
 | Bundle budget (`pnpm bundle:budget`) | local production build | 2219 KB gzipped (main 2302.7), largest chunk 370.3 KB, 5 over 150 KB: within budget |
-| Unit (vitest), typecheck, lint | sandbox | 7395 tests green after fixes; typecheck 30/30; lint 0 errors |
+| Unit (vitest), typecheck, lint | sandbox | 7403 / 7403 green; typecheck 30/30; lint 0 errors |
 | Live crawl on the internal-dev preview (signed in, masked) | internal-dev | PENDING OWNER / BROWSER QA |
