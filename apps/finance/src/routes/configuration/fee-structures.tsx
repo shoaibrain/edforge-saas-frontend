@@ -17,7 +17,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn, useIsPhonePortrait } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useFeeStructureUsage, useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
@@ -41,6 +41,8 @@ import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 
 export default function FeeStructuresPage() {
+  // A phone's pushed frame names the screen; wider, the head row's label is the h1.
+  const Title = useIsPhonePortrait() ? 'b' : 'h1'
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -128,7 +130,8 @@ export default function FeeStructuresPage() {
           labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
         />
       )}
-      <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
+      {/* Wider than a phone, the page's visible title (page-title.spec.ts), drawn as the head row's bold label. */}
+      <span><Title className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</Title>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
       <span className="flex-1" />
       <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -138,7 +141,7 @@ export default function FeeStructuresPage() {
   )
 
   return (
-    <SetupFrame title={k('title')}>
+    <SetupFrame title={k('title')} ownTitle>
       <FeesBand
         view={view}
         search={search}

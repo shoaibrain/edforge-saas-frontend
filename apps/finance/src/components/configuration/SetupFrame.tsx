@@ -10,7 +10,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { MobilePageFrame, useAccountBack, useIsPhonePortrait } from '@edforge/ui'
 
-export function SetupFrame({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * `ownTitle`: the page draws its title as a visible h1 itself (e.g. in its
+ * band's head row), so on wider screens the frame adds no hidden one.
+ */
+export function SetupFrame({ title, ownTitle = false, children }: { title: string; ownTitle?: boolean; children: ReactNode }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const phone = useIsPhonePortrait()
@@ -24,7 +28,7 @@ export function SetupFrame({ title, children }: { title: string; children: React
   }
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{title}</h1>
+      {!ownTitle && <h1 className="sr-only">{title}</h1>}
       {children}
     </div>
   )

@@ -69,6 +69,13 @@ describe('Fee structures', () => {
     expect(screen.getByRole('button', { name: /feesPage\.chips\.all/ })).toHaveTextContent('3')
   })
 
+  it("wider than a phone, the head row's label is the page's one h1, visible (page-title)", () => {
+    render(<Page />)
+    const h1s = screen.getAllByRole('heading', { level: 1 })
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]).not.toHaveClass('sr-only')
+  })
+
   it('a grade in the band writes the URL', () => {
     render(<Page />)
     fireEvent.click(screen.getAllByRole("button", { name: /feesPage\.cost\.bar/ })[0])
