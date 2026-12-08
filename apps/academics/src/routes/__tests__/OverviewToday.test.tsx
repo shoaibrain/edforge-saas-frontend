@@ -98,7 +98,7 @@ describe('Academics overview (S10-01)', () => {
   it('shows one visible title, the day and its classrooms, and the four columns with their figures', async () => {
     const { container } = renderAs()
     expect(screen.getByRole('heading', { level: 1, name: 'Academics' })).toBeInTheDocument()
-    expect(await screen.findByText('10 classrooms, Grade 1 A to 10 A')).toBeInTheDocument()
+    expect(await screen.findByText('10 classrooms')).toBeInTheDocument()
     await vi.waitFor(() => expect(figure(container, 'marked')).toHaveAttribute('data-value', '120/200'))
     expect(figure(container, 'classroomsTaken')).toHaveAttribute('data-value', '6/10')
     expect(screen.getByText('6 of 10 classrooms taken')).toBeInTheDocument()
@@ -110,25 +110,41 @@ describe('Academics overview (S10-01)', () => {
     await vi.waitFor(() => expect(figure(container, 'readyToPublish')).not.toBeNull())
   })
 
-  it('draws a tile per classroom up to 12, and a row of squares per grade above that', async () => {
-    const small = renderAs()
-    const tiles = await screen.findByRole('list', { name: /Classrooms today/ })
-    expect(within(tiles).getAllByRole('listitem')).toHaveLength(10)
-    small.unmount()
-
-    apiGet.mockImplementation(routes(school(114, 6, 40)))
+  it('rolls the school up by grade, in grade order, with no read of every classroom (Round 4, Anchor 2)', async () => {
+    const s = school(10, 1, 6)
+    ;(s.overview.todaySummary as Record<string, unknown>).byGradeLevel = {
+      '10': { total: 20, present: 19, absent: 1, rate: 95, recordedCount: 20 },
+      NUR: { total: 18, present: 16, absent: 2, rate: 89 },
+    }
+    apiGet.mockImplementation(routes(s, (url) => (url === '/academics/dashboard/overview' ? { ...DASHBOARD, enrollment: { ...DASHBOARD.enrollment, byGradeLevel: { '2': 30, '10': 20, NUR: 18 } } } : undefined)))
     renderAs()
-    expect(await screen.findByText('114 classrooms in 19 grade groups')).toBeInTheDocument()
-    expect(screen.getByLabelText(/by grade/)).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Classrooms today' })).not.toBeInTheDocument()
+    const byGrade = await screen.findByRole('region', { name: 'By grade' })
+    const rows = within(byGrade).getAllByRole('listitem')
+    expect(rows.map((r) => r.getAttribute('data-grade'))).toEqual(['NUR', '2', '10'])
+    expect(rows[0]).toHaveAccessibleName('Nursery, 18 enrolled, 16 present, 2 absent today')
+    expect(rows[1]).toHaveAccessibleName('Grade 2, 30 enrolled')
+    // The classrooms come from the day's overview; the year's classroom list is not read.
+    expect(apiGet.mock.calls.some(([url]) => url === '/academics/sections')).toBe(false)
+    expect(screen.queryByRole('list', { name: /Classrooms today/ })).not.toBeInTheDocument()
   })
 
-  it('opens a classroom from its tile, and each column from its one link', async () => {
+  it("draws the term's progress as the band's strip, and the year's exams by stage", async () => {
     renderAs()
-    const tiles = await screen.findByRole('list', { name: /Classrooms today/ })
-    fireEvent.click(within(tiles).getAllByRole('link')[0]!)
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId', params: { sectionId: 's0' } }))
+    expect(await screen.findByText('Day 31 of 91')).toBeInTheDocument()
+    expect(screen.getByText('Term 3')).toBeInTheDocument()
+    const exams = await screen.findByRole('region', { name: 'Exams this year' })
+    for (const stage of ['draft', 'underWay', 'built', 'published']) expect(exams.querySelector(`[data-stage="${stage}"]`)).not.toBeNull()
+  })
 
+  it('names a large school by its classrooms, with no tile per classroom', async () => {
+    apiGet.mockImplementation(routes(school(114, 6, 40)))
+    renderAs()
+    expect(await screen.findByText('114 classrooms')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /Classrooms today/ })).not.toBeInTheDocument()
+  })
+
+  it('opens each column from its one link', async () => {
+    renderAs()
     fireEvent.click(await screen.findByRole('link', { name: /Monthly report/ }))
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms', search: { tab: 'attendance', mode: 'report' } })
     fireEvent.click(await screen.findByRole('link', { name: /See them/ }))

@@ -37,8 +37,8 @@ test.describe('Academics students', () => {
     const rows = page.locator('tr[data-student-row]')
     await expect(rows).toHaveCount(25)
     await expect(page.getByText('1–25 of 60 students')).toBeVisible()
-    // The roster is read whole, 200 a read, and paged on the device.
-    expect(limits).toContain('200')
+    // The roster is read whole, 500 a read, and paged on the device.
+    expect(limits).toContain('500')
     const reads = limits.length
 
     await page.getByRole('combobox', { name: 'Rows per page' }).selectOption('50')

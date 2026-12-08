@@ -1510,10 +1510,6 @@
       "failed": "अवलोकन लोड भएन",
       "failedBody": "जडान जाँचेर फेरि प्रयास गर्नुहोस्।",
       "retry": "फेरि प्रयास गर्नुहोस्",
-      "classroomsRange_one": "{{n}} कक्षाकोठा, {{first}}",
-      "classroomsRange_other": "{{n}} कक्षाकोठा, {{first}} देखि {{last}} सम्म",
-      "classroomsGrades_one": "{{grades}} कक्षा समूहमा {{n}} कक्षाकोठा",
-      "classroomsGrades_other": "{{grades}} कक्षा समूहमा {{n}} कक्षाकोठा",
       "attendance": {
         "label": "हाजिरी",
         "unit": "{{n}} मध्ये हाजिरी भएको",
@@ -1557,6 +1553,39 @@
         "periods": "घण्टी र बेल",
         "grades": "कक्षा र तह",
         "rooms": "कोठा"
+      },
+      "classroomsCount_one": "{{n}} कक्षाकोठा",
+      "classroomsCount_other": "{{n}} कक्षाकोठा",
+      "term": {
+        "day": "{{days}} मध्ये {{day}} औँ दिन",
+        "ends": "{{date}} मा सकिन्छ"
+      },
+      "grades": {
+        "title": "कक्षा अनुसार",
+        "note": "यो वर्ष भर्ना र आज",
+        "noteYear": "यो वर्ष भर्ना",
+        "more": "विद्यार्थी",
+        "grade": "कक्षा",
+        "enrolled": "भर्ना",
+        "present": "उपस्थित",
+        "absent": "अनुपस्थित",
+        "marked": "हाजिर गरिएको",
+        "rowEnrolled": "{{n}} भर्ना",
+        "rowToday": "आज {{present}} उपस्थित, {{absent}} अनुपस्थित",
+        "rowNotMarked": "आज हाजिर गरिएको छैन"
+      },
+      "pipeline": {
+        "title": "यो वर्षका परीक्षा",
+        "none": "अहिलेसम्म परीक्षा छैन",
+        "ready_one": "{{n}} प्रकाशन गर्न तयार",
+        "ready_other": "{{n}} प्रकाशन गर्न तयार",
+        "total_one": "{{n}} परीक्षा",
+        "total_other": "{{n}} परीक्षा",
+        "more": "परीक्षा",
+        "draft": "मस्यौदा",
+        "underWay": "चलिरहेको",
+        "built": "नतिजा तयार",
+        "published": "प्रकाशित"
       }
     }
   },

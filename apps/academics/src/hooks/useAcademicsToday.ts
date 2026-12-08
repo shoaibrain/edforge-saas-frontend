@@ -4,9 +4,13 @@
  * place reads nothing twice:
  *
  * - the current year (the shell read it at boot);
- * - the day's attendance overview and the year's classrooms: the picture
- *   strip and the Attendance column (Classrooms and Today read the same);
- * - the dashboard overview: students enrolled this year (the one student count);
+ * - the day's attendance overview: the Attendance column, its classrooms
+ *   and today's figures by grade (Classrooms and Today read the same). The
+ *   year's classroom list is no longer read here (Round 4, Anchor 2): the
+ *   overview names the classrooms expected today;
+ * - the dashboard overview: students enrolled this year (the one student
+ *   count) and by grade, for the grade rollup;
+ * - the year's terms: term progress and the at-risk window;
  * - the at-risk list, term to date (with the year's terms);
  * - the year's exams, and the draft cards of the ones with results built;
  * - the calendar's next blocks, for Coming up.
@@ -25,11 +29,11 @@ import { useAcademicsOverview, useAtRiskStudents } from './useAcademicsOverview'
 import { useAttendanceOverview } from './useAttendance'
 import { schoolMarked } from '../lib/school/attendance'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
-import { useAllSchoolSections } from './useSections'
 import { useYearExams } from './useExams'
 import { useExamBuckets } from './useExamBuckets'
 import { useExamPermissions } from './useExamsContext'
 import { classroomsToday, comingUp, type ComingUpItem } from '../lib/overview/academics-today'
+import { examPipeline, gradeRollup, termProgress, type ExamPipeline, type GradeRollupRow, type TermProgress } from '../lib/overview/academics-rollup'
 
 /** How far ahead Coming up looks. */
 export const COMING_UP_DAYS = 60
@@ -61,6 +65,12 @@ export interface AcademicsToday {
   exams: { ready: number; cards: { count: number; capped: boolean } | null } | null
   /** Students enrolled this year. */
   students: number | null
+  /** One row per grade, in the school's grade order: enrolled and today. Empty when nothing is known. */
+  grades: GradeRollupRow[]
+  /** How far through the current term today is; null outside every term or not known. */
+  term: TermProgress | null
+  /** The year's exams by stage; null while unknown or not the reader's. */
+  pipeline: ExamPipeline | null
   /** The next four dates; null while unknown or not the reader's. */
   comingUp: ComingUpItem[] | null
   can: { students: boolean; exams: boolean; calendar: boolean; courses: boolean; setUpYear: boolean; setUpSchool: boolean }
@@ -79,10 +89,9 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const year = useCurrentAcademicYear(schoolId, !!schoolId)
   const yearId = year.data?.yearId ?? ''
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: canAttendance && !!yearId })
-  const classrooms = useAllSchoolSections(schoolId, canAttendance && yearId ? yearId : undefined)
   const dashboard = useAcademicsOverview(schoolId || null, yearId || undefined)
   const alerts = useAtRiskStudents(schoolId || null, canAttendance ? yearId || undefined : undefined)
-  const periods = useGradingPeriods(schoolId, yearId, canAttendance && !!yearId)
+  const periods = useGradingPeriods(schoolId, yearId, (canAttendance || examPerms.view) && !!yearId)
   const examRead = useYearExams(schoolId, yearId, examPerms.view && !!yearId)
   const exams = examPerms.view ? (examRead.data?.items ?? null) : null
   // Draft card counts come on the exam list (#976 QA P1-1): no result-card read per exam.
@@ -99,11 +108,11 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const rooms = useMemo(
     () =>
       canAttendance
-        ? classroomsToday(overview.data, classrooms.isLoading ? undefined : classrooms.sections, classrooms.isError, (id, taken) =>
+        ? classroomsToday(overview.data, undefined, true, (id, taken) =>
             router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: id }, search: (taken ? {} : { tab: 'progress', mode: 'attendance' }) as never } as never).publicHref,
           )
         : null,
-    [canAttendance, overview.data, classrooms.isLoading, classrooms.sections, classrooms.isError, router],
+    [canAttendance, overview.data, router],
   )
 
   const noSchool = overview.data?.isInstructionalDay === false
@@ -116,12 +125,18 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const termBegun = (periods.data ?? []).some((p) => p.startDate && p.startDate.slice(0, 10) <= today)
   const atRiskKnown = canAttendance && !!yearId && !alerts.isLoading && !periods.isPending
 
-  const settling = !!schoolId && (year.isLoading || (canAttendance && !!yearId && (overview.isLoading || classrooms.isLoading)) || dashboard.isLoading)
+  const settling = !!schoolId && (year.isLoading || (canAttendance && !!yearId && overview.isLoading) || dashboard.isLoading)
 
   const coming = useMemo(
     () => (canCalendar && blocks.isSuccess && (!examPerms.view || examRead.data) ? comingUp(today, blocks.data, exams ?? []) : null),
     [canCalendar, blocks.isSuccess, blocks.data, examPerms.view, examRead.data, exams, today],
   )
+
+  const grades = useMemo(
+    () => gradeRollup(canStudents ? dashboard.enrollmentByGradeLevel : null, canAttendance && !noSchool ? overview.data?.todaySummary?.byGradeLevel : null),
+    [canStudents, dashboard.enrollmentByGradeLevel, canAttendance, noSchool, overview.data],
+  )
+  const pipeline = useMemo(() => (exams && examRead.data ? examPipeline(exams, buckets.readyIds.length) : null), [exams, examRead.data, buckets.readyIds.length])
 
   return {
     schoolId,
@@ -141,6 +156,9 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
     atRisk: atRiskKnown ? { count: alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length, thisTerm: termBegun } : null,
     exams: exams && examRead.data ? { ready: buckets.readyIds.length, cards: buckets.cards } : null,
     students: canStudents ? dashboard.totalEnrolled : null,
+    grades,
+    term: periods.data ? termProgress(periods.data, today) : null,
+    pipeline,
     comingUp: coming,
     can: {
       students: canStudents,

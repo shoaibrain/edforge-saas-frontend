@@ -89,7 +89,9 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await page.goto('/academics')
     await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
     await expect(page.getByTestId('figure-readyToPublish')).toBeVisible()
-    await expect(page.getByText('ready to publish')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Academics today' }).getByText('ready to publish', { exact: true })).toBeVisible()
+    // The exams pipeline under the band names the same ready exams.
+    await expect(page.getByRole('region', { name: 'Exams this year' })).toContainText('ready to publish')
   })
 })
 

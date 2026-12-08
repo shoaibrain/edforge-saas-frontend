@@ -4,12 +4,14 @@
  * → academics indexRoute (/) → routes/overview.tsx → this page.
  *
  * One band, in the list band's T shape: a head row naming the day and the
- * classrooms, the classrooms today as the picture strip (tiles up to 12,
- * a row of squares per grade above that; ScaleStrip), then four figure
- * columns, each with its one link: Attendance, At risk, Exams, Students.
- * Coming up from the calendar sits under it as a panel, and Set up closes the
- * page as a quiet row of links. Curriculum opens from the head (it is a
- * linked page, not a place).
+ * classrooms, the term's progress as its strip, then four figure columns,
+ * each with its one link: Attendance, At risk, Exams, Students. Under it
+ * (Round 4, Anchor 2): By grade (enrolment and today, in the school's grade
+ * order) beside the exams pipeline; then Coming up from the calendar, and
+ * Set up closes the page as a quiet row of links. Curriculum opens from the
+ * head (it is a linked page, not a place). The per-classroom picture strip
+ * is gone: at a large school it drew a tile per classroom and guessed each
+ * one's grade from its name.
  *
  * The school's attendance board lives here now: the Classrooms › Attendance
  * tab is a legacy entry that lands on this page (its monthly report stays,
@@ -22,7 +24,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { BellRing, BookOpen, Building2, CalendarDays, Layers } from 'lucide-react'
 import { navigateApp } from '@edforge/config/school-context-channel'
-import { ATTENDANCE_TARGET, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import {
   Button,
@@ -34,8 +36,6 @@ import {
   PageHero,
   PulseBand,
   PulseSection,
-  SCALE_TILE_LIMIT,
-  ScaleStrip,
   StackBar,
   cn,
   figureAttrs,
@@ -48,6 +48,7 @@ import { useActiveSchoolId } from '../stores/app.store'
 import { COMING_UP_DAYS, useAcademicsToday, type AcademicsToday } from '../hooks/useAcademicsToday'
 import { useAcademicsI18n } from '../lib/i18n'
 import type { ComingUpItem } from '../lib/overview/academics-today'
+import { ByGrade, ExamsPipeline, TermStrip } from '../components/overview/AcademicsRollup'
 
 const MONTHLY_REPORT = { to: '/classrooms', search: { tab: 'attendance', mode: 'report' } }
 
@@ -98,15 +99,11 @@ function BandSkeleton() {
   )
 }
 
-/** "10 classrooms, Grade 1 A to 10 A"; above 12, "114 classrooms in 19 grade groups". */
+/** "10 classrooms": the classrooms expected today, from the day's overview. */
 function classroomsFact(data: AcademicsToday, k: ReturnType<typeof useBandText>['k'], n: (v: number) => string): string | null {
   const rooms = data.rooms
   if (!rooms || rooms.length === 0) return null
-  if (rooms.length > SCALE_TILE_LIMIT) {
-    const grades = new Set(rooms.map((r) => r.grade)).size
-    return k('classroomsGrades', { count: rooms.length, n: n(rooms.length), grades: n(grades) })
-  }
-  return k('classroomsRange', { count: rooms.length, n: n(rooms.length), first: rooms[0].name, last: rooms[rooms.length - 1].code })
+  return k('classroomsCount', { count: rooms.length, n: n(rooms.length) })
 }
 
 function Band({ data }: { data: AcademicsToday }) {
@@ -210,10 +207,7 @@ function Band({ data }: { data: AcademicsToday }) {
           ))}
         </>
       }
-      strip={!data.settling && data.rooms && data.rooms.length > 0 ? <ScaleStrip rooms={data.rooms} target={ATTENDANCE_TARGET} onOpen={(room) => {
-        const taken = room.taken || room.present !== null
-        void navigate({ to: '/classrooms/$sectionId', params: { sectionId: room.id }, search: (taken ? {} : { tab: 'progress', mode: 'attendance' }) as never })
-      }} /> : undefined}
+      strip={!data.settling && data.term ? <TermStrip term={data.term} /> : undefined}
     >
       {data.settling ? <BandSkeleton /> : columns.length > 0 ? columns : undefined}
     </PulseBand>
@@ -282,6 +276,12 @@ export function OverviewToday() {
   ) : (
     <>
       <Band data={data} />
+      {!data.settling && (data.grades.length > 0 || data.pipeline) && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          {data.grades.length > 0 && <ByGrade rows={data.grades} canAttendance={data.attendance.allowed} />}
+          {data.pipeline && <ExamsPipeline pipeline={data.pipeline} />}
+        </div>
+      )}
       {data.comingUp && <ComingUp items={data.comingUp} />}
       <SetUp data={data} />
     </>

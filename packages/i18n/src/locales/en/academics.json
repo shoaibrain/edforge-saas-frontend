@@ -1510,10 +1510,6 @@
       "failed": "The overview did not load",
       "failedBody": "Check your connection and try again.",
       "retry": "Try again",
-      "classroomsRange_one": "{{n}} classroom, {{first}}",
-      "classroomsRange_other": "{{n}} classrooms, {{first}} to {{last}}",
-      "classroomsGrades_one": "{{n}} classroom in {{grades}} grade groups",
-      "classroomsGrades_other": "{{n}} classrooms in {{grades}} grade groups",
       "attendance": {
         "label": "Attendance",
         "unit": "of {{n}} marked",
@@ -1557,6 +1553,39 @@
         "periods": "Periods and bells",
         "grades": "Grades and classes",
         "rooms": "Rooms"
+      },
+      "classroomsCount_one": "{{n}} classroom",
+      "classroomsCount_other": "{{n}} classrooms",
+      "term": {
+        "day": "Day {{day}} of {{days}}",
+        "ends": "ends {{date}}"
+      },
+      "grades": {
+        "title": "By grade",
+        "note": "enrolled this year and today",
+        "noteYear": "enrolled this year",
+        "more": "Students",
+        "grade": "Grade",
+        "enrolled": "Enrolled",
+        "present": "Present",
+        "absent": "Absent",
+        "marked": "Marked",
+        "rowEnrolled": "{{n}} enrolled",
+        "rowToday": "{{present}} present, {{absent}} absent today",
+        "rowNotMarked": "not marked yet today"
+      },
+      "pipeline": {
+        "title": "Exams this year",
+        "none": "no exams yet",
+        "ready_one": "{{n}} ready to publish",
+        "ready_other": "{{n}} ready to publish",
+        "total_one": "{{n}} exam",
+        "total_other": "{{n}} exams",
+        "more": "Exams",
+        "draft": "Draft",
+        "underWay": "Under way",
+        "built": "Results built",
+        "published": "Published"
       }
     }
   },
