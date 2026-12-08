@@ -351,11 +351,12 @@ export function ModalFooter({ children, className }: ModalFooterProps) {
   const inPanel = useContext(InModalPanel)
   if (inPanel) {
     // The panel body pads 24 / 20 px and scrolls: the footer sits flush at its foot and stays there.
+    // Sticky offsets count from inside that padding, so -bottom-5 lets no content show below the footer.
     return (
       <div
         data-modal-footer="panel"
         className={cn(
-          'sticky bottom-0 z-10 flex items-center justify-end gap-3 max-lg:[&_button]:min-h-11',
+          'sticky -bottom-5 z-10 flex items-center justify-end gap-3 max-lg:[&_button]:min-h-11',
           'px-6 py-4 -mx-6 -mb-5 mt-auto',
           'border-t border-[rgb(var(--border-secondary)/0.4)]',
           'bg-surface-primary',

@@ -39,7 +39,7 @@ describe('Modal presentation="panel"', () => {
     expect(screen.getByText('Changes show on every child of this family')).toBeInTheDocument()
     const footer = screen.getByRole('button', { name: 'Save' }).closest('[data-modal-footer]')
     expect(footer).toHaveAttribute('data-modal-footer', 'panel')
-    expect(footer).toHaveClass('sticky', 'bottom-0', 'max-lg:[&_button]:min-h-11')
+    expect(footer).toHaveClass('sticky', '-bottom-5', 'max-lg:[&_button]:min-h-11')
   })
 
   it('is the same side panel on desktop, never narrower than 28 rem', () => {
