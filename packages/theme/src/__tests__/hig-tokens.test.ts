@@ -59,4 +59,10 @@ describe('HIG theme contract', () => {
     expect(css).toContain(`@media ${portrait} { .ef-hig-section-header { text-transform: none; letter-spacing: 0; } }`)
     expect(css).toMatch(/\.ef-hig-section-header \{ text-transform: uppercase; letter-spacing: 0\.04em; \}/)
   })
+  it('drops every blur when the person asks for less transparency (S14-04)', () => {
+    const block = squash(CSS).match(/@media \(prefers-reduced-transparency: reduce\) \{(.*?\} )\}/)?.[1] ?? ''
+    expect(block).toContain(".glass, .overlay, [class*='backdrop-blur'] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }")
+    expect(block).toContain('.ef-glass { background-color: rgb(var(--background-secondary) / 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }')
+    expect(block).toContain('.glass { background-color: rgb(var(--background-secondary)); }')
+  })
 })

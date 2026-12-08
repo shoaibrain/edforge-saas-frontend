@@ -212,7 +212,8 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
         <Row id="year-row-terms" count={count} rows={laneCount} label={t('year.timeline.terms')}>
           <span aria-hidden="true" className="h-full min-h-12 rounded-lg bg-[rgb(var(--cal-track))]" style={{ gridColumn: '2 / -1', gridRow: `1 / span ${laneCount}` }} />
           {terms.length === 0 && (
-            <span className="px-3 text-sm text-[rgb(var(--text-tertiary))]" style={{ gridColumn: '2 / -1', gridRow: 1 }}>
+            // Secondary, not tertiary: it sits on the track, which fails 4.5:1 in dark (S14-04).
+            <span className="px-3 text-sm text-[rgb(var(--text-secondary))]" style={{ gridColumn: '2 / -1', gridRow: 1 }}>
               {t('year.timeline.noTerms')}
             </span>
           )}
