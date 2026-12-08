@@ -3796,7 +3796,7 @@
         "outOf": "Out of",
         "nameRequired": "Give the assessment a name",
         "pointsRequired": "Enter the points it is out of",
-        "fixedLinked": "Name and points come from the classwork item. Changing them after marks are saved waits on the backend.",
+        "fixedLinked": "Name and points come from the classwork item, and stay fixed once marks are saved.",
         "fixedExisting": "To rename it or change its points, use ⋯ on its column in the Marks table.",
         "category": "Category",
         "categoryWeight": "{{name}} · {{weight}}% of the term",

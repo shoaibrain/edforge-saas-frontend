@@ -517,8 +517,7 @@
         "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
         "immutable": "set when the organization was created and can't change.",
         "always_editable": "couldn't be saved. Try again."
-      },
-      "lockDate": "Locked on"
+      }
     }
   },
   "common": {
@@ -1049,7 +1048,7 @@
       "expiredSub": "need a new invite",
       "disabled": "Disabled",
       "disabledSub": "cannot sign in",
-      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them.",
+      "capped": "This workspace has more than {{cap}} people, so the totals are left out.",
       "notCounted": "Not counted",
       "unavailable": "Couldn't count right now.",
       "loading": "Counting…",
@@ -1443,10 +1442,6 @@
         "save": "Save",
         "saved": "Role details saved.",
         "refused": "Only an organization admin or this school's principal can change these details."
-      },
-      "twoStep": {
-        "title": "Two-step sign-in",
-        "state": "Whether it's on"
       }
     }
   },
@@ -1872,7 +1867,6 @@
       "unsaved": "You have changes that aren't saved.",
       "discard": "Discard"
     },
-    "waitingOnBackend": "Waiting on the backend",
     "languages": {
       "ne": "Nepali"
     },

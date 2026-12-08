@@ -31,8 +31,7 @@
     "events": "School events",
     "closures": "Closures and holidays",
     "terms": "Terms and exam weeks",
-    "staff": "Staff days",
-    "footer": "What you see depends on your role. Exams, fee due dates and staff leave join the calendar later."
+    "staff": "Staff days"
   },
   "roles": {
     "event": "School event",

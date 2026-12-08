@@ -2978,8 +2978,8 @@
       "date": "From a day I choose",
       "dateSub": "Bills issued from that day re-price under the new version.",
       "day": "First day of the new version",
-      "billedAfter_one": "{{count}} invoice is already issued from this day; re-pricing it waits on the backend.",
-      "billedAfter_other": "{{count}} invoices are already issued from this day; re-pricing them waits on the backend."
+      "billedAfter_one": "{{count}} invoice is already issued from this day and keeps its price.",
+      "billedAfter_other": "{{count}} invoices are already issued from this day and keep their price."
     },
     "what": {
       "title": "What changes",
@@ -3040,7 +3040,7 @@
       "now": "Ready. It applies from the next bill.",
       "draft": "Ready to save.",
       "ask": "Ready. An admin approves it.",
-      "pending": "Ready, but re-pricing issued bills waits on the backend."
+      "pending": "Ready. Bills already issued keep their price."
     },
     "approve": "Approve version {{version}}",
     "askApprove": "Ask to approve",

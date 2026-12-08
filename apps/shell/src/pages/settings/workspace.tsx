@@ -33,7 +33,7 @@ import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
 import { sampleAmount } from '@/lib/settings/sample-amount'
 import { countedSchools } from '@/lib/settings/school-count'
-import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar, WaitingOnBackend } from '@/components/settings/SettingsShared'
+import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { constrainOptionsByArchetype } from './archetype-options'
 import { CALENDARS, CURRENCIES, DATE_ORDERS, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
 import { PhoneWorkspace } from './phone/PhoneWorkspace'
@@ -189,12 +189,6 @@ function DesktopWorkspace() {
         {form.isLocked ? t('workspace.page.lockLine') : t('workspace.page.unlockedLine')}
         {form.isLocked && holders.length > 0 && (
           <span className="mt-1 block">{t('workspace.page.heldBy', { list: holders.map(holderText).join(', ') })}</span>
-        )}
-        {form.isLocked && (
-          <span className="mt-1 flex flex-wrap items-center gap-2">
-            {t('workspace.page.lockDate')}
-            <WaitingOnBackend item="BA3" />
-          </span>
         )}
       </InlineAlert>
 

@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, InlineAlert, QuickLookBlock, QuickLookPanel } from '@edforge/ui'
+import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
 import { useUser, useUsers } from '@/hooks/useUsers'
 import { accountStatusOf } from '@/lib/person-access'
 import {
@@ -22,7 +22,6 @@ import {
   type SchoolNameOf,
   type Translate,
 } from '@/lib/users-access'
-import { WaitingOnBackend } from '@/components/settings/SettingsShared'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { PersonAccess } from './PersonAccess'
 import { PersonDevices, PersonInvitations, PersonTimeline } from './PersonHistory'
@@ -135,7 +134,6 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
           t={t}
           language={language}
         />
-        {!isSelf && status === 'active' && <TwoStepBlock t={t} />}
         <PersonInvitations
           userId={userId}
           name={name}
@@ -151,22 +149,6 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
         <PersonTimeline userId={userId} t={t} language={language} schoolName={schoolName} />
       </QuickLookPanel>
     </div>
-  )
-}
-
-/**
- * Another person's two-step state isn't readable yet: the server's flag isn't
- * kept in step with Cognito (BA1). No reset control and no lost-phone promise
- * until BA2 is live (plan §3). Your own state is on Sign-in & security.
- */
-function TwoStepBlock({ t }: { t: Translate }) {
-  return (
-    <QuickLookBlock title={t('usersAccess.drawer.twoStep.title')}>
-      <span className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgb(var(--border-primary)/0.3)] p-3.5 text-sm">
-        <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.twoStep.state')}</span>
-        <WaitingOnBackend item="BA1" />
-      </span>
-    </QuickLookBlock>
   )
 }
 

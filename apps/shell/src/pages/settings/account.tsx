@@ -8,7 +8,7 @@
  * state, postal code and country.
  */
 
-import { useEffect, useId, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm, FormProvider, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -16,7 +16,7 @@ import { Link } from '@tanstack/react-router'
 import { Copy } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Button, Input, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { Avatar, Button, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -36,7 +36,6 @@ import {
   SettingsLine,
   SettingsSplit,
   UnsavedChangesBar,
-  WaitingOnBackend,
 } from '@/components/settings/SettingsShared'
 import { useSetupBack } from './phone/shared'
 import { usersService, type UpdateUserDto, type UserResponseDto } from '@/services/users.service'
@@ -71,12 +70,6 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
           <b className="block truncate text-base font-semibold">{shownName}</b>
           <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>
         </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Button type="button" variant="outline" size="sm" disabled>
-          {t('account.page.changePhoto')}
-        </Button>
-        <WaitingOnBackend item="BA5" />
       </div>
 
       <div className="flex flex-col gap-2.5 border-t border-[rgb(var(--border-secondary))] pt-3.5">
@@ -117,20 +110,6 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
   )
 }
 
-/** A field that can't be filled in yet: labelled, disabled, with the waiting note. */
-function WaitingField({ label }: { label: string }) {
-  const id = useId()
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-[rgb(var(--text-secondary))]">
-        {label}
-      </label>
-      <Input id={id} disabled value="" readOnly />
-      <WaitingOnBackend item="BA4" />
-    </div>
-  )
-}
-
 function AddressFields() {
   const { t } = useTranslation('settings')
   const archetype = useArchetype()
@@ -146,9 +125,7 @@ function AddressFields() {
     return (
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
         <SelectField name="address.state" label={t('account.page.province')} options={provinceOptions} />
-        <WaitingField label={t('account.page.district')} />
         <TextField name="address.city" label={t('account.page.municipality')} />
-        <WaitingField label={t('account.page.ward')} />
         <TextField name="address.street" label={t('account.page.streetOrTole')} className="2xl:col-span-2" />
       </div>
     )

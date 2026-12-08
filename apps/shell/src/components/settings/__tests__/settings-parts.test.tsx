@@ -1,6 +1,6 @@
 /**
  * The Settings parts (SS0): page frame, card, row, card-plus-rail, save bar,
- * the waiting-state note, the language picker and the receipt preview.
+ * the language picker and the receipt preview.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -24,16 +24,13 @@ import {
   SettingsRow,
   SettingsSplit,
   UnsavedChangesBar,
-  WaitingOnBackend,
 } from '../SettingsShared'
 import { LanguagePicker } from '../LanguagePicker'
 import { ReceiptPreview } from '../ReceiptPreview'
-import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 afterEach(() => {
-  resetPendingBackendForTest()
   resetViewport()
   vi.restoreAllMocks()
 })
@@ -131,13 +128,6 @@ describe('Settings parts', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'Save for all 6 schools' }))
     expect(onReset).toHaveBeenCalledTimes(1)
     expect(onSave).toHaveBeenCalledTimes(1)
-  })
-
-  it('waiting on the backend: a note, and the endpoint logged by name', () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
-    render(<WaitingOnBackend item="BA5" />)
-    expect(screen.getByText('parts.waitingOnBackend')).toBeInTheDocument()
-    expect(info).toHaveBeenCalledWith(expect.stringContaining('[pending-backend] BA5:'))
   })
 
   it('language picker: English and Nepali only, native name first', () => {

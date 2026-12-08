@@ -189,7 +189,6 @@ export default function CalendarPage() {
     on: shown.includes(id),
     group: 'school',
   }))
-  const footer = t('layers.footer')
   const subtitle = [termName, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
     .filter(Boolean)
     .join(' · ')
@@ -378,7 +377,7 @@ export default function CalendarPage() {
             </button>
           }
         >
-          <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} footer={footer} />
+          <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
         </Sheet>
         {eventSheet}
       </MobilePageFrame>
@@ -418,7 +417,7 @@ export default function CalendarPage() {
               onSelect={(day: string, _cell: CalendarCell) => goDay(day)}
               onMonthChange={goMonth}
             />
-            {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} footer={footer} />}
+            {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
           </>
         }
         toolbar={

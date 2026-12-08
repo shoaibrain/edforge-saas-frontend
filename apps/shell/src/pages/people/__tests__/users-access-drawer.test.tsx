@@ -470,11 +470,11 @@ describe('Users & Access person drawer', () => {
     expect(within(open).getByText("They haven't signed in yet. Cancelling stops their sign-in link.")).toBeInTheDocument()
   })
 
-  it("waits on the backend for another person's two-step state (BA1), with no reset control (BA2)", async () => {
+  it("shows no two-step state for another person until the server keeps it (BA1), and no reset control (BA2)", async () => {
     renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
-    expect(open.querySelector('[data-pending-backend="BA1"]')).not.toBeNull()
-    expect(open.querySelector('[data-pending-backend="BA2"]')).toBeNull()
+    expect(open.querySelector('[data-pending-backend]')).toBeNull()
+    expect(within(open).queryByText(/backend/i)).not.toBeInTheDocument()
     expect(within(open).queryByRole('button', { name: /lost phone/i })).not.toBeInTheDocument()
   })
 

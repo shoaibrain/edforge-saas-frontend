@@ -1,6 +1,7 @@
 /**
- * Your profile (SS3): the address follows the archetype, District and Ward
- * wait for BA4, only changed fields are sent, the photo waits for BA5, the
+ * Your profile (SS3): the address follows the archetype, District, Ward and
+ * the photo are left out until R4B-6 (no developer note), only changed fields
+ * are sent, the
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +13,6 @@ import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import type { UserResponseDto } from '@/services/users.service'
-import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
 
 const state = vi.hoisted(() => ({
   user: null as UserIdentity | null,
@@ -87,7 +87,6 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.clearAllMocks()
-  resetPendingBackendForTest()
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   await i18n.changeLanguage('en')
   state.archetype = 'PABSON'
@@ -102,14 +101,14 @@ describe('Your profile', () => {
     expect(screen.queryByText(/only you/i)).not.toBeInTheDocument()
   })
 
-  it('PABSON: Province, Municipality and Street or tole; District and Ward wait on the backend', () => {
+  it('PABSON: Province, Municipality and Street or tole; District and Ward are left out until the server keeps them', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(screen.getByLabelText('Province')).toHaveTextContent('Bagmati Province')
     expect(screen.getByLabelText('Municipality')).toHaveValue('Kathmandu Metropolitan City')
     expect(screen.getByLabelText('Street or tole')).toHaveValue('Lazimpat')
-    expect(screen.getByLabelText('District')).toBeDisabled()
-    expect(screen.getByLabelText('Ward')).toBeDisabled()
-    expect(document.querySelectorAll('[data-pending-backend="BA4"]')).toHaveLength(2)
+    expect(screen.queryByLabelText('District')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Ward')).not.toBeInTheDocument()
+    expect(screen.queryByText(/backend/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Postal code/)).not.toBeInTheDocument()
   })
 
@@ -181,10 +180,10 @@ describe('Your profile', () => {
     expect(screen.getByText('How you sign in. Ask an organization admin if it needs to change.')).toBeInTheDocument()
   })
 
-  it('Change photo is disabled and waits on the backend', () => {
+  it('offers no Change photo until uploads exist (R4B-6), and no developer note', () => {
     renderPage(PERSONAS.teacher)
-    expect(screen.getByRole('button', { name: 'Change photo' })).toBeDisabled()
-    expect(document.querySelector('[data-pending-backend="BA5"]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change photo' })).not.toBeInTheDocument()
+    expect(document.querySelector('[data-pending-backend]')).toBeNull()
   })
 
   it('never shows the account ID, and copies it for support', async () => {

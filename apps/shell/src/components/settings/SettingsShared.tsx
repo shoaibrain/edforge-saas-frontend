@@ -7,11 +7,10 @@
 
 import { useId, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { Hourglass, type LucideIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Button, MobilePageFrame, PageHero, useIsPhone, type MobilePageBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
-import { usePendingBackend, type PendingBackendItem } from '@/lib/settings/pending-backend'
 
 // ============================================================================
 // ANIMATION VARIANTS
@@ -401,25 +400,6 @@ export function SettingsLine({ label, children }: { label: ReactNode; children: 
       <span className="text-[rgb(var(--text-secondary))]">{label}</span>
       <span className="text-right text-[rgb(var(--text-primary))]">{children}</span>
     </div>
-  )
-}
-
-// ============================================================================
-// WAITING ON THE BACKEND — the note beside a disabled control whose server
-// side is not built yet. See lib/settings/pending-backend.ts.
-// ============================================================================
-
-export function WaitingOnBackend({ item, className }: { item: PendingBackendItem; className?: string }) {
-  const { t } = useTranslation('settings')
-  usePendingBackend(item)
-  return (
-    <span
-      data-pending-backend={item}
-      className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]', className)}
-    >
-      <Hourglass className="h-3.5 w-3.5" aria-hidden="true" />
-      {t('parts.waitingOnBackend')}
-    </span>
   )
 }
 
