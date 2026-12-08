@@ -39,7 +39,7 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
         { id: 'test' as const, tone: 'blue' as const, count: view.flags.test, label: k('flags.test') },
       ].filter((f) => f.count > 0)
   return (
-    <PulseBand label={k('band')} head={head}>
+    <PulseBand label={k('band')} head={head} stack>
       <PulseSection
         tone="gold"
         label={k('cost.label')}

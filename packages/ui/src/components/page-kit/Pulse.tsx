@@ -39,8 +39,12 @@ const HAIR = 'border-[rgb(var(--border-primary)/0.15)]'
  * strip; `strip` is the padded picture row (`.bx`): the classrooms today, the
  * year's billing, the staff room. A band with no columns is a panel: the
  * same surface and head row over one body (`OverviewPanel`).
+ *
+ * `stack` puts the columns one under another below 640 px, for a band whose
+ * figures are full amounts ("NPR 2,61,00,000") that two narrow phone columns
+ * would run together or cut.
  */
-export function PulseBand({ label, head, lead, strip, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; children?: ReactNode; className?: string }) {
+export function PulseBand({ label, head, lead, strip, stack, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; stack?: boolean; children?: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))]', className)}>
       {head && (
@@ -56,6 +60,7 @@ export function PulseBand({ label, head, lead, strip, children, className }: { l
             'grid grid-cols-2 [&>*:nth-child(even)]:border-l-[0.5px] [&>*:nth-child(n+3)]:border-t-[0.5px] [&>*]:border-[rgb(var(--border-primary)/0.15)]',
             'md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:[&>*+*]:border-l-[0.5px] md:[&>*:nth-child(n+3)]:border-t-0',
             '[&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1',
+            stack && 'max-sm:grid-cols-1 max-sm:[&>*:nth-child(even)]:border-l-0 max-sm:[&>*+*]:border-t-[0.5px] max-sm:[&>*:only-child]:col-span-1',
           )}
         >
           {children}

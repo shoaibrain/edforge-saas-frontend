@@ -124,3 +124,23 @@ describe('OverviewLinks', () => {
     expect(onOpen).toHaveBeenCalledOnce()
   })
 })
+
+describe('PulseBand stack', () => {
+  const grid = (stack?: boolean) => {
+    const { container, unmount } = render(
+      <PulseBand label="Fees" stack={stack}>
+        <PulseSection tone="gold" label="A year at school" value="NPR 1,26,000" />
+        <PulseSection tone="teal" label="Billed" value="NPR 2,61,00,000" />
+      </PulseBand>,
+    )
+    const cls = (container.querySelector('section > div.grid') as HTMLElement).className
+    unmount()
+    return cls
+  }
+
+  it('puts wide figures one under another below 640 px, and two to a row otherwise', () => {
+    expect(grid(true)).toContain('max-sm:grid-cols-1')
+    expect(grid(true)).toContain('max-sm:[&>*:nth-child(even)]:border-l-0')
+    expect(grid()).not.toContain('max-sm:grid-cols-1')
+  })
+})

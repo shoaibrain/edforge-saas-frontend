@@ -41,8 +41,9 @@ import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 
 export default function FeeStructuresPage() {
-  // A phone's pushed frame names the screen; wider, the head row's label is the h1.
-  const Title = useIsPhonePortrait() ? 'b' : 'h1'
+  // A phone's pushed frame names the screen, so its head row says only the
+  // year; wider, the head row's label is the h1.
+  const phone = useIsPhonePortrait()
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -131,7 +132,11 @@ export default function FeeStructuresPage() {
         />
       )}
       {/* Wider than a phone, the page's visible title (page-title.spec.ts), drawn as the head row's bold label. */}
-      <span><Title className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</Title>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
+      {phone ? (
+        year && <span className="inline-block first-letter:uppercase">{k('year.for', { year: yearLabel })}</span>
+      ) : (
+        <span><h1 className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h1>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
+      )}
       <span className="flex-1" />
       <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />

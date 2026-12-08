@@ -76,6 +76,19 @@ describe('Fee structures', () => {
     expect(h1s[0]).not.toHaveClass('sr-only')
   })
 
+  it('on a phone held upright, the head row says only the year; the frame names the screen', () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.startsWith('(max-width: 767px)'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      render(<Page />)
+      const band = screen.getByRole('region', { name: 'feesPage.band' })
+      expect(within(band).queryByText('feesPage.title')).toBeNull()
+      expect(within(band).getByText(/^feesPage\.year\.for/)).toBeInTheDocument()
+    } finally {
+      window.matchMedia = real
+    }
+  })
+
   it('a grade in the band writes the URL', () => {
     render(<Page />)
     fireEvent.click(screen.getAllByRole("button", { name: /feesPage\.cost\.bar/ })[0])
