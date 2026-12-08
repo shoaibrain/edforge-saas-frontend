@@ -221,10 +221,10 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | S14-02 | #961 | f5896d53, 85f99712, a173441a, fee56d3f, ab3b4a1c, 18534d6b | done: baseline empty (0 nodes). Initials drawn as CSS content, words kept apart in names ("11 Below 90%"), chip counts at full contrast, outside-month days on `--text-tertiary` |
 | S14-03 | #962 | 8de78842 | done: 13 `ne` academics strings in Devanagari digits; a test fails on ASCII digits outside placeholders and a 22-key reviewed allowlist |
 | S14-04 | #963 | c527bbde | done: reduced transparency drops every blur; the a11y ratchet runs in dark too (one finding fixed, baseline empty in light and dark) |
-| S14-05 | #964 | ae452814 | done: 56 visual baselines (14 routes × 375/1280 × light/dark); `visual-regression.yml` builds the mocked e2e bundle |
+| S14-05 | #964 | ae452814, 0e5da32e, 2e2b6a1c, 714626bb | done: 56 visual baselines (14 routes × 375/1280 × light/dark), rendered on the GitHub runner (fonts rasterise ~2 % apart elsewhere); the spec waits out skeletons and staged loads. `visual-regression.yml` builds the mocked e2e bundle; Visual Regression green on #978 |
 | S14-06 | #965 | 697bf36f | done: 68 smokes (17 core routes × 4 personas); the curriculum Courses mock (`courses/usage`) added |
 | S14-07 | #966 | 065dd0a8 | done: `pnpm bundle:budget`. 89 chunks, 2219 KB gzipped (main: 2302.7 KB), largest 370.3 KB, 5 over 150 KB (recharts + SheetJS now one 209 KB chunk; SheetJS was in three) |
 | S14-08 | #967 | 0e40dc9e | done (folded) |
 | S14-09 | #968 | c2fc7ff7 | done (folded) |
-| S14-10 | #969 | this commit | done: [RELEASE.md](RELEASE.md) (what changed, legacy URLs, backend gaps, baseline vs now, final crawl). Live internal-dev crawl: PENDING OWNER / BROWSER QA. #978 stays Draft; the owner marks it ready |
+| S14-10 | #969 | 363517c4 | done: [RELEASE.md](RELEASE.md) (what changed, legacy URLs, backend gaps, baseline vs now, final crawl). Live internal-dev crawl: PENDING OWNER / BROWSER QA. #978 stays Draft; the owner marks it ready |
 | Escalation | X5 | — | open for HQ: the root frame's trailing upright vs the approved #756 §5 / #759 rule (see #978) |
