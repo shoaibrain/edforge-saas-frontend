@@ -112,6 +112,8 @@ export type SchoolRecord = School & {
   localEducationAgencyId?: string | null
   /** The address exactly as the server sent it, so an edit can send it back whole. */
   rawAddress?: Record<string, unknown> | null
+  /** `/schools/{id}/logo?v={version}` when the school has an uploaded logo (#1628 R4B-7). */
+  logoUrl?: string
 }
 
 // Helper to map API school format to Frontend School interface
@@ -122,6 +124,8 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
     emisSchoolCode: apiSchool.emisSchoolCode,
     localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
     rawAddress: apiSchool.address ?? null,
+    // Only a versioned logo URL: it is the one the API serves and caches (R4B-7).
+    ...(apiSchool.logoVersion && typeof apiSchool.logoUrl === 'string' ? { logoUrl: apiSchool.logoUrl } : {}),
     id: apiSchool.schoolId || apiSchool.id,
     tenantId: apiSchool.tenantId || tenantId || '',
     name: apiSchool.name,
@@ -166,7 +170,7 @@ export interface SchoolListResponse {
 /**
  * Get all schools for a tenant
  */
-export async function getSchools(tenantId: string): Promise<School[]> {
+export async function getSchools(tenantId: string): Promise<SchoolRecord[]> {
   const response = await apiGet<SchoolResponse>(`/schools`, { tenantId })
   // The API returns DynamoDB sort-key (UUID) order — sort by name so
   // "first school" fallbacks and the switcher list are deterministic.

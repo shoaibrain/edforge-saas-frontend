@@ -15,6 +15,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { tenantService } from '../../../services/tenant.service'
 import { Monogram } from '../../layout/SchoolSwitcher'
+import { logoOf } from '../../../lib/school-logo'
 
 export function OneSchool({ school }: { school: School }) {
   const { t, i18n } = useTranslation('dashboard')
@@ -35,7 +36,7 @@ export function OneSchool({ school }: { school: School }) {
       chrome="pushed"
       title={school.name}
       subtitle={school.code ? t('phone.school.code', { code: school.code }) : undefined}
-      leading={<Monogram name={school.name} className="h-14 w-14 rounded-2xl text-lg" />}
+      leading={<Monogram name={school.name} logoUrl={logoOf(school)} className="h-14 w-14 rounded-2xl text-lg" />}
       back={{ label: tNav('phoneTabs.today'), href: '/home', onPress: go('/home') }}
       trailing={
         <a

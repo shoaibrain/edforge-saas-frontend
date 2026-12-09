@@ -28,22 +28,23 @@ import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
 import { isSchoolsHub } from '../schools/hub'
+import { useApiImage } from '../../hooks/useApiImage'
+import { logoOf } from '../../lib/school-logo'
 
 const SEARCH_ABOVE = 3
 /** Where a school opens from the hub: its Academics overview (P-6 board 2), the module's splat route. */
 const OPEN_SCHOOL: string = '/academics'
 
-/** A school's monogram: the shared Monogram in the switcher's rounded square. */
-export function Monogram({ name, className }: { name?: string; className?: string }) {
-  return (
-    <UiMonogram
-      text={monogramOf(name)}
-      className={cn(
-        'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))]',
-        className,
-      )}
-    />
-  )
+const MARK = 'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))]'
+
+/**
+ * A school's mark: its logo when it has one (R4B-7), else the shared Monogram
+ * in the switcher's rounded square. The logo is decorative beside the name.
+ */
+export function Monogram({ name, logoUrl, className }: { name?: string; logoUrl?: string; className?: string }) {
+  const logo = useApiImage(logoUrl)
+  if (logo) return <img src={logo} alt="" className={cn(MARK, 'bg-[rgb(var(--background-primary))] object-contain p-0.5', className)} />
+  return <UiMonogram text={monogramOf(name)} className={cn(MARK, className)} />
 }
 
 /** The number of schools in place of a school's monogram, for All schools. */
@@ -146,7 +147,7 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
             const isSelected = !onHub && school.id === activeSchoolId
             const body = (
               <>
-                <Monogram name={school.name} />
+                <Monogram name={school.name} logoUrl={logoOf(school)} />
                 <span className="min-w-0">
                   <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
                   <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
@@ -266,7 +267,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
   if (isStudentOrParent && activeSchool) {
     return (
       <div className="flex min-h-10 items-center gap-2 px-2">
-        <Monogram name={activeSchool.name} />
+        <Monogram name={activeSchool.name} logoUrl={logoOf(activeSchool)} />
         <span className="min-w-0 leading-tight">
           <b title={activeSchool.name} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">{activeSchool.name}</b>
           <span className="block truncate text-2xs text-[color:var(--shell-school-code)]">{activeSchool.code}</span>
@@ -304,7 +305,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label={compact ? triggerLabel : undefined}
         className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
-        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} className={cn(isTransitioning && 'animate-pulse')} />}
+        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} logoUrl={logoOf(activeSchool)} className={cn(isTransitioning && 'animate-pulse')} />}
         {!compact && (
           <span className="min-w-0 leading-tight">
             <b title={triggerName} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">

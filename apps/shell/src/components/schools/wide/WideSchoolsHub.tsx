@@ -40,6 +40,7 @@ import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hoo
 import { useTenant } from '../../../lib/shell-context'
 import { cn } from '../../../lib/utils'
 import { Monogram } from '../../layout/SchoolSwitcher'
+import { logoOf } from '../../../lib/school-logo'
 import { associationFor, attendanceLine, districtsOf, groupTotals, orderSchools, pulseNeedsYou, sharedProvince, shortNames } from '../hub'
 
 const ADD_SCHOOL = '/settings/organization/schools/new'
@@ -295,7 +296,7 @@ function SchoolCards({ schools, pulses, figures, disabled, onOpen }: RowsProps) 
         return (
           <ListRow
             key={s.id}
-            leading={<Monogram name={s.name} className="h-10 w-10 rounded-xl" />}
+            leading={<Monogram name={s.name} logoUrl={logoOf(s)} className="h-10 w-10 rounded-xl" />}
             title={
               <>
                 <span className="block font-semibold">{s.name}</span>
@@ -352,7 +353,7 @@ function SchoolTable({ schools, pulses, figures, disabled, onOpen }: RowsProps) 
               >
                 <td className="py-2.5 pl-4 pr-3">
                   <span className="flex items-center gap-3">
-                    <Monogram name={s.name} className="h-9 w-9 rounded-full" />
+                    <Monogram name={s.name} logoUrl={logoOf(s)} className="h-9 w-9 rounded-full" />
                     <a
                       href={OPEN_SCHOOL}
                       aria-disabled={disabled || undefined}
