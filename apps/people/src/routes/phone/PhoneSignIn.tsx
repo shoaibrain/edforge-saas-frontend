@@ -92,7 +92,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
             ) : undefined
           }
         />
-        {userId && security.isSuccess && <ListRow title={t('profile.phone.signIn.twoStep')} value={security.data.mfaEnabled ? t('profile.phone.on') : t('profile.phone.off')} />}
+        {userId && security.isSuccess && typeof security.data.mfaEnabled === 'boolean' && <ListRow title={t('profile.phone.signIn.twoStep')} value={security.data.mfaEnabled ? t('profile.phone.on') : t('profile.phone.off')} />}
       </GroupedList>
 
       <GroupedList header={t('profile.phone.atSchool')} footer={t('profile.phone.atSchoolFooter')}>

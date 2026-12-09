@@ -77,7 +77,8 @@ export interface PersonRow {
 export interface AccountInfo {
   lastInvitedAt?: string
   lastLoginAt?: string
-  mfaEnabled?: boolean
+  /** R4B-6: null when the sign-in service could not say. */
+  mfaEnabled?: boolean | null
   roles: string[]
 }
 

@@ -100,6 +100,15 @@ describe('One person on a phone (P3, P4)', () => {
     expect(screen.queryByRole('link', { name: 'Record leave' })).not.toBeInTheDocument()
   })
 
+  it('leaves two-step sign-in out when the sign-in service could not say (R4B-6)', async () => {
+    h.security.mockResolvedValue({ mfaEnabled: null, lastLoginAt: null })
+    h.search = { tab: 'access' }
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign-in and roles' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByText('Two-step sign-in')).not.toBeInTheDocument()
+  })
+
   it('separates the job from the sign-in roles and sends the invite again', async () => {
     const user = userEvent.setup()
     h.search = { tab: 'access' }

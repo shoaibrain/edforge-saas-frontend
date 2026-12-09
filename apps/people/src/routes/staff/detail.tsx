@@ -505,7 +505,10 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                         <div className="space-y-0">
                             <div className="flex items-center justify-between py-2.5 border-b border-[rgb(var(--border-secondary))]">
                                 <span className="text-sm text-[rgb(var(--text-secondary))]">MFA Status</span>
-                                {security?.mfaEnabled ? (
+                                {security?.mfaEnabled == null ? (
+                                    // R4B-6: the sign-in service could not say.
+                                    <span className="text-sm text-[rgb(var(--text-tertiary))]">—</span>
+                                ) : security.mfaEnabled ? (
                                     <span className="flex items-center gap-1.5 text-sm text-[rgb(var(--state-success-fg))] ">
                                         <CheckCircle2 className="w-3.5 h-3.5" />
                                         Enabled
@@ -878,7 +881,7 @@ function SecurityTab({
                                             Two-Factor Auth
                                         </p>
                                         <p className={`text-xs ${security?.mfaEnabled ? 'text-[rgb(var(--state-success-fg))] ' : 'text-[rgb(var(--state-warning-fg))]'}`}>
-                                            {security?.mfaEnabled ? `Enabled (${security.mfaMethod || 'TOTP'})` : 'Not Enabled'}
+                                            {security?.mfaEnabled == null ? '—' : security.mfaEnabled ? `Enabled (${security.mfaMethod || 'TOTP'})` : 'Not Enabled'}
                                         </p>
                                     </div>
                                 </div>

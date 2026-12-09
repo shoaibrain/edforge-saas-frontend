@@ -222,7 +222,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
               {row.login === 'active' && (
                 <Line label={t('ready.fact.login')}>
                   {row.account?.lastLoginAt ? t('profile.loginCard.active', { when: daysAgo(t, row.account.lastLoginAt, today, i18n.language) }) : t('profile.loginCard.activeNoDate')}
-                  {row.account?.mfaEnabled !== undefined && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
+                  {typeof row.account?.mfaEnabled === 'boolean' && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
                 </Line>
               )}
               {s.email && <Line label={t('profile.loginCard.email')}><span className="break-all">{s.email}</span></Line>}

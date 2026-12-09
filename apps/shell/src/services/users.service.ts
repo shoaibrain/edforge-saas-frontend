@@ -61,7 +61,8 @@ export interface UserResponseDto {
   accountStatus?: AccountStatus
   lastInvitedAt?: string
   lastLoginAt?: string
-  mfaEnabled?: boolean
+  /** R4B-6: from the sign-in service; null when it could not say. */
+  mfaEnabled?: boolean | null
   mfaMethod?: 'totp' | 'sms' | null
   createdAt: string
   updatedAt: string
@@ -360,7 +361,8 @@ export interface LoginHistoryEntry {
  * Security overview
  */
 export interface SecurityOverview {
-  mfaEnabled: boolean
+  /** R4B-6: from the sign-in service; null when it could not say. */
+  mfaEnabled: boolean | null
   mfaMethod?: 'totp' | 'sms' | null
   /** Server field (shared-types securityOverviewSchema); absent when no change is on record. */
   passwordLastChangedAt?: string

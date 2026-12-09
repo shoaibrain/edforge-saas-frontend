@@ -142,7 +142,8 @@ interface UserRow {
   userId: string
   lastInvitedAt?: string
   lastLoginAt?: string
-  mfaEnabled?: boolean
+  /** R4B-6: null when the sign-in service could not say. */
+  mfaEnabled?: boolean | null
   schoolRoles?: Array<{ schoolId: string; roles?: string[]; role?: string }>
 }
 

@@ -219,7 +219,7 @@ describe('buildRoster and rosterCounts', () => {
   })
 
   it('leaves 2-step unknown unless an account says whether it is on', () => {
-    const withAccounts = (mfa?: boolean) =>
+    const withAccounts = (mfa?: boolean | null) =>
       rosterCounts(
         buildRoster({
           staff: [{ ...teacher, userId: 'u1' }],
@@ -232,6 +232,8 @@ describe('buildRoster and rosterCounts', () => {
     expect(withAccounts()).toBeNull()
     expect(withAccounts(true)).toBe(1)
     expect(withAccounts(false)).toBe(0)
+    // R4B-6: null is the sign-in service not knowing, not off.
+    expect(withAccounts(null)).toBeNull()
   })
 
   it('filters by chip, flag, search and job, and sorts', () => {
