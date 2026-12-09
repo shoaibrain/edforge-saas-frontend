@@ -9,7 +9,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
-import type { ContactListPageDto } from '@aibrains/shared-types'
+import type { AttendanceBacklogResponseDto, ContactListPageDto } from '@aibrains/shared-types'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -1307,6 +1307,16 @@ export interface DailyAttendanceSummary {
 
 /** `attendanceRate` is null when no day in the range has a mark. */
 export type StudentAttendanceSummary = StudentAttendanceSummaryDto
+
+/**
+ * #1628 R4B-4: the past school days (the school's `attendanceBacklogDays`)
+ * with the classrooms that owed attendance and have none.
+ * GET /academics/attendance/summary?schoolId=&view=backlog
+ * A 503 ATTENDANCE_BACKLOG_UNAVAILABLE means the window could not be read.
+ */
+export async function getAttendanceBacklog(schoolId: string, signal?: AbortSignal): Promise<AttendanceBacklogResponseDto> {
+  return apiGet<AttendanceBacklogResponseDto>('/academics/attendance/summary', { schoolId, view: 'backlog' }, { signal })
+}
 
 /**
  * Get daily attendance summary for a school

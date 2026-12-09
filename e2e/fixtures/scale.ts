@@ -437,6 +437,15 @@ export async function mockSchoolAtScale(
       attendance: { date: today(), totalStudents: enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: rate },
     })),
   ))
+  // #1628 R4B-4: the past school days with classrooms not marked: yesterday, the first two classrooms.
+  await page.route(api('/academics/attendance/summary'), get((r) => {
+    if (new URL(r.request().url()).searchParams.get('view') !== 'backlog') return r.fallback()
+    const d = new Date(`${today()}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() === 0 ? 2 : 1))
+    const yesterday = d.toISOString().slice(0, 10)
+    const sections = data.sections.slice(0, 2).map((sec) => ({ sectionId: sec.sectionId, sectionName: sec.sectionName, primaryTeacherId: sec.primaryTeacherId }))
+    return r.fulfill(json({ schoolId: SCHOOL_ID, view: 'backlog', windowDays: 5, from: yesterday, to: yesterday, days: [{ date: yesterday, sections }], missingCount: sections.length }))
+  }))
   await page.route(api('/academics/attendance/overview'), get((r) =>
     r.fulfill(json({
       schoolId: SCHOOL_ID,

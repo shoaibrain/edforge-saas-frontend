@@ -14,6 +14,9 @@ import { bucketsApi, day, examReads, examsApi, userAs } from '../exams/__tests__
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  Link: ({ to, params, search, children, ...rest }: { to: string; params?: Record<string, string>; search?: Record<string, string>; children: ReactNode }) => (
+    <a href={`${to.replace('$sectionId', params?.sectionId ?? '')}?${new URLSearchParams(search ?? {}).toString()}`} {...rest}>{children}</a>
+  ),
   useRouter: () => ({ buildLocation: ({ params }: { params: { sectionId: string } }) => ({ publicHref: `/academics/classrooms/${params.sectionId}` }) }),
   useSearch: () => ({}),
   useParams: () => ({}),
@@ -93,6 +96,66 @@ beforeEach(() => {
 })
 
 const figure = (container: HTMLElement, name: string) => container.querySelector(`[data-testid="figure-${name}"]`)
+
+describe('Past days not marked (R4B-4)', () => {
+  const backlog = {
+    schoolId: 'school-1', view: 'backlog', windowDays: 5, from: day(-6), to: day(-1), missingCount: 3,
+    days: [
+      { date: day(-3), sections: [{ sectionId: 's9', sectionName: 'Grade 9 A', teacherName: 'Hari KC' }] },
+      { date: day(-1), sections: [{ sectionId: 's2', courseName: 'Grade 2', sectionNumber: 'B' }, { sectionId: 's1', sectionName: 'Grade 1 A' }] },
+      { date: day(-2), sections: [] },
+    ],
+  }
+  const asked = (url: string, params?: Record<string, unknown>) => url === '/academics/attendance/summary' && params?.view === 'backlog'
+
+  it('lists the days with classrooms not marked, newest first, each opening its attendance on that day', async () => {
+    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? backlog : undefined)))
+    renderAs()
+    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
+    expect(within(panel).getByText('3 classrooms over the last 5 school days')).toBeInTheDocument()
+    const days = within(panel).getAllByRole('listitem')
+    expect(days).toHaveLength(2)
+    expect(within(days[0]!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Grade 1 A', 'Grade 2 B'])
+    const room = within(days[1]!).getByRole('link', { name: 'Grade 9 A' })
+    expect(room).toHaveAttribute('href', `/classrooms/s9?tab=progress&mode=attendance&date=${day(-3)}`)
+    expect(room).toHaveAttribute('title', 'Class teacher: Hari KC')
+    expect(apiGet).toHaveBeenCalledWith('/academics/attendance/summary', { schoolId: 'school-1', view: 'backlog' }, expect.anything())
+  })
+
+  it('names the first eight classrooms of a day and counts the rest', async () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ sectionId: `r${i}`, sectionName: `Grade ${i + 1} A` }))
+    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? { ...backlog, missingCount: 11, days: [{ date: day(-1), sections: many }] } : undefined)))
+    renderAs()
+    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
+    expect(within(panel).getAllByRole('link')).toHaveLength(8)
+    expect(within(panel).getByText('and 3 more')).toBeInTheDocument()
+  })
+
+  it('says when the window cannot be read, rather than that nothing is missing', async () => {
+    const down = Object.assign(new Error('unavailable'), { response: { status: 503, data: { code: 'ATTENDANCE_BACKLOG_UNAVAILABLE', message: 'x' } } })
+    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? down : undefined)))
+    renderAs()
+    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
+    expect(within(panel).getByText("Past days can't be checked right now. Try again later.")).toBeInTheDocument()
+  })
+
+  it('is left out when every classroom is marked, on a server without the view, and without attendance', async () => {
+    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? { ...backlog, missingCount: 0, days: [] } : undefined)))
+    const { unmount } = renderAs()
+    await screen.findByText('10 classrooms')
+    expect(screen.queryByRole('region', { name: 'Past days not marked' })).not.toBeInTheDocument()
+    unmount()
+    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? Object.assign(new Error('no'), { response: { status: 400, data: { code: 'VALIDATION_ERROR' } } }) : undefined)))
+    const second = renderAs()
+    await screen.findByText('10 classrooms')
+    expect(screen.queryByRole('region', { name: 'Past days not marked' })).not.toBeInTheDocument()
+    second.unmount()
+    apiGet.mockClear()
+    renderAs({ ...userAs('Accountant'), name: 'Ram' }, [])
+    await screen.findByRole('heading', { level: 1, name: 'Academics' })
+    expect(apiGet.mock.calls.some(([url, params]) => asked(url as string, params as Record<string, unknown>))).toBe(false)
+  })
+})
 
 describe('Academics overview (S10-01)', () => {
   it('shows one visible title, the day and its classrooms, and the four columns with their figures', async () => {

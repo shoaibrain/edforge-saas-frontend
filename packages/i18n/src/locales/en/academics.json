@@ -1586,6 +1586,15 @@
         "underWay": "Under way",
         "built": "Results built",
         "published": "Published"
+      },
+      "backlog": {
+        "title": "Past days not marked",
+        "note_one": "{{n}} classroom over the last {{days}} school days",
+        "note_other": "{{n}} classrooms over the last {{days}} school days",
+        "more_one": "and {{n}} more",
+        "more_other": "and {{n}} more",
+        "teacher": "Class teacher: {{name}}",
+        "unavailable": "Past days can't be checked right now. Try again later."
       }
     }
   },

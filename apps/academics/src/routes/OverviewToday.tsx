@@ -6,7 +6,7 @@
  * One band, in the list band's T shape: a head row naming the day and the
  * classrooms, the term's progress as its strip, then four figure columns,
  * each with its one link: Attendance, At risk, Exams, Students. Under it
- * (Round 4, Anchor 2): By grade (enrolment and today, in the school's grade
+ * (Round 4, Anchor 2): the past days with classrooms not marked (R4B-4), By grade (enrolment and today, in the school's grade
  * order) beside the exams pipeline; then Coming up from the calendar, and
  * Set up closes the page as a quiet row of links. Curriculum opens from the
  * head (it is a linked page, not a place). The per-classroom picture strip
@@ -49,6 +49,7 @@ import { COMING_UP_DAYS, useAcademicsToday, type AcademicsToday } from '../hooks
 import { useAcademicsI18n } from '../lib/i18n'
 import type { ComingUpItem } from '../lib/overview/academics-today'
 import { ByGrade, ExamsPipeline, TermStrip } from '../components/overview/AcademicsRollup'
+import { AttendanceBacklog } from '../components/overview/AttendanceBacklog'
 
 const MONTHLY_REPORT = { to: '/classrooms', search: { tab: 'attendance', mode: 'report' } }
 
@@ -276,6 +277,7 @@ export function OverviewToday() {
   ) : (
     <>
       <Band data={data} />
+      <AttendanceBacklog schoolId={schoolId} enabled={data.attendance.allowed} />
       {!data.settling && (data.grades.length > 0 || data.pipeline) && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           {data.grades.length > 0 && <ByGrade rows={data.grades} canAttendance={data.attendance.allowed} />}
