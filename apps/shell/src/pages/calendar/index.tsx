@@ -16,7 +16,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Layers } from 'lucide-react'
+import { CalendarPlus, Layers } from 'lucide-react'
 import {
   CalendarShell,
   CalendarToolbar,
@@ -53,6 +53,7 @@ import { termFor, termsIn, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
 import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
+import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
 
 const MonthPane = lazy(() => import('./MonthPane'))
@@ -103,6 +104,7 @@ export default function CalendarPage() {
   const check = usePermissionCheck()
   const [query, setQuery] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [subscribeOpen, setSubscribeOpen] = useState(false)
   const [help, setHelp] = useState({ open: false, peek: false })
   const [live, setLive] = useState('')
   const viewRef = useRef<HTMLDivElement>(null)
@@ -252,6 +254,18 @@ export default function CalendarPage() {
     onPeek: (showing) => setHelp((h) => (showing ? (h.open ? h : { open: true, peek: true }) : h.peek ? { open: false, peek: false } : h)),
   })
 
+  // Subscribe (R4B-9): the feeds are read only when the dialog opens.
+  const subscribeButton = schoolId && permitted.length > 0 && (
+    <button
+      type="button"
+      onClick={() => setSubscribeOpen(true)}
+      className="mt-3 inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--background-tertiary))]"
+    >
+      <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+      {t('subscribe.button')}
+    </button>
+  )
+  const subscribeDialog = subscribeOpen && schoolId && <SubscribeDialog schoolId={schoolId} formatDay={(iso) => text.bsDay(iso)} onClose={() => setSubscribeOpen(false)} />
   // A layer the server could not read (R4B-9) is named, never drawn as empty.
   const unavailable = [...new Set((view === 'year' ? [yearRead.data] : calendar.data).flatMap((d) => d?.unavailable ?? []))]
   const unavailableNote = !failed && unavailable.length > 0 && (
@@ -387,7 +401,9 @@ export default function CalendarPage() {
           }
         >
           <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
+          {subscribeButton}
         </Sheet>
+        {subscribeDialog}
         {eventSheet}
       </MobilePageFrame>
     )
@@ -427,6 +443,7 @@ export default function CalendarPage() {
               onMonthChange={goMonth}
             />
             {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
+            {subscribeButton}
           </>
         }
         toolbar={
@@ -450,6 +467,7 @@ export default function CalendarPage() {
         {viewBox}
       </CalendarShell>
       {overlays}
+      {subscribeDialog}
       {eventSheet}
     </div>
   )

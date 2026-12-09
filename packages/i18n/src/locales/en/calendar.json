@@ -484,5 +484,28 @@
     "count_other": "{{n}} on leave",
     "named": "On leave: {{names}}"
   },
-  "unavailable": "Some of this month could not load: {{layers}}. Try again later."
+  "unavailable": "Some of this month could not load: {{layers}}. Try again later.",
+  "subscribe": {
+    "button": "Subscribe in your calendar app",
+    "title": "Subscribe to the school calendar",
+    "description": "See the school's calendar in your phone or computer calendar app. It updates on its own and is read only.",
+    "loading": "Checking your calendar link…",
+    "loadFailed": "Your calendar link could not be checked.",
+    "retry": "Try again",
+    "forbidden": "Your role cannot subscribe to the school calendar.",
+    "link": "Calendar link",
+    "onceOnly": "This is the only time the link is shown. Copy it now.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "open": "Open in calendar app",
+    "private": "Anyone with this link can see the school calendar. Keep it to yourself; get a new link if it is shared by mistake.",
+    "on": "Your calendar link is on (made {{date}}). It was shown once, when it was made.",
+    "off": "You have no calendar link for this school yet.",
+    "make": "Make a link",
+    "replace": "Get a new link",
+    "turnOff": "Turn off",
+    "done": "Done",
+    "failed": "That did not work. Try again.",
+    "badLink": "The link that came back could not be used. Try again."
+  }
 }
