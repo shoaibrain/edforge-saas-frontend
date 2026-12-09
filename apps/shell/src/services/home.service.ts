@@ -7,7 +7,7 @@
  */
 
 import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
-import type { AttendancePolicy, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AttendanceListResponseDto, AttendancePolicy, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -258,6 +258,21 @@ export function classroomsWithoutClasswork(rooms: readonly YearClassroom[] | und
   if (known.length === 0) return null
   return known.filter((r) => r.classwork!.hasAnyThisTerm === false).length
 }
+
+/**
+ * #1628 R4B-3: today's absent and late records with the guardian to call,
+ * first page only (Today names the first hundred and says when there are more).
+ * GET /academics/attendance?schoolId=&date=&status=absent,late&include=guardianContact
+ */
+export async function getFollowUps(schoolId: string, date: string, signal?: AbortSignal): Promise<AttendanceListResponseDto> {
+  return apiGet<AttendanceListResponseDto>(
+    '/academics/attendance',
+    { schoolId, date, status: 'absent,late', include: 'guardianContact', limit: FOLLOW_UPS_PAGE },
+    signal ? { signal } : undefined,
+  )
+}
+
+export const FOLLOW_UPS_PAGE = 100
 
 export async function getTeacherSections(
   schoolId: string,

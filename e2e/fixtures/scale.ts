@@ -437,6 +437,18 @@ export async function mockSchoolAtScale(
       attendance: { date: today(), totalStudents: enrolled, totalRecorded: recorded, present, absent: recorded - present, late: 0, excused: 0, attendanceRate: rate },
     })),
   ))
+  // #1628 R4B-3: today's absent and late records with the guardian to call (Today's "Students to follow up").
+  await page.route(api('/academics/attendance'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    if (params.get('status') !== 'absent,late') return r.fallback()
+    const withContact = (params.get('include') ?? '').split(',').includes('guardianContact')
+    const items = data.students.slice(0, 3).map((st, i) => ({
+      attendanceId: `att-${st.id}`, studentId: st.id, studentName: st.fullName, schoolId: SCHOOL_ID, date: params.get('date') ?? today(),
+      status: i === 2 ? 'late' : 'absent', attendanceType: 'daily', classroomName: st.sectionName, parentNotified: false, locationVerified: false, createdAt: NOW, updatedAt: NOW,
+      ...(withContact && { guardianContact: i === 1 ? null : { name: `Guardian of ${st.fullName}`, relationship: 'Mother', phone: `+977 98000000${i}`, source: 'contact' } }),
+    }))
+    return r.fulfill(json({ items, hasMore: false }))
+  }))
   // #1628 R4B-4: the past school days with classrooms not marked: yesterday, the first two classrooms.
   await page.route(api('/academics/attendance/summary'), get((r) => {
     if (new URL(r.request().url()).searchParams.get('view') !== 'backlog') return r.fallback()

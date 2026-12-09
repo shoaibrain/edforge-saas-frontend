@@ -424,6 +424,24 @@
     },
     "yourClasses": "Your classes today",
     "coveredBy": "Covered by {{name}}",
-    "covered": "Covered"
+    "covered": "Covered",
+    "followUp": {
+      "title": "Students to follow up",
+      "absent_one": "{{n}} absent",
+      "absent_other": "{{n}} absent",
+      "show": "Show who",
+      "loading": "Reading today's absences…",
+      "failed": "The list did not load.",
+      "retry": "Try again",
+      "none": "No one is absent or late today.",
+      "statusAbsent": "Absent",
+      "statusLate": "Late",
+      "first": "The first {{n}} students. See the rest in Classrooms.",
+      "named": "{{name}} ({{relationship}})",
+      "guardian": "Guardian",
+      "call": "Call {{name}} about {{student}}",
+      "noPhone": "No phone number",
+      "noGuardian": "No guardian on file"
+    }
   }
 }
