@@ -26,6 +26,28 @@ in [OPERATOR-NOTES.md](OPERATOR-NOTES.md).
 | S13 | #797 | Parity and polish: one tone per status, error and empty states, dialogs as sheets on a phone, search that waits and cancels, no fixed widths on phone forms, sticky save bars, in-app confirm |
 | S14 | #798 | V1 stable: axe clean on the core routes in light and dark, Devanagari digits under `ne`, the reduced-transparency fallback, signed-in visual baselines, a smoke per core route and persona, a bundle budget |
 
+### Round 4 (live review, backend #1628)
+
+- **Today** is built from what the person does at the active school (lead,
+  teach, money, staff), not one persona. "Your classes today" reads the dated
+  timetable, with times and cover.
+- **Sidebar** folds to the icon rail (⌘\ or Ctrl+\); the calendar folds it
+  by default below 1280 px.
+- **Settings**: Your profile and School profile are each one read-first page
+  with a panel editor per group. The profile adds a photo and the Nepal
+  address (province, district, municipality, ward, landmark). School profile
+  adds the attendance backlog window. Organization adds archive, restore and
+  a delete that shows what would go first.
+- **Finance**: the overview has charts (owed by age, with due today apart;
+  collected by school month; paid by method). Student accounts has Late:
+  the late families ranked by the server, with who to call. Family
+  agreements is a place in the sidebar.
+- **Academics**: the overview by grade, term progress and the exams
+  pipeline; one Families tab.
+- **Calendar**: the month takes the full width; exams, fee due dates and
+  staff leave are layers; Subscribe gives a link for a calendar app.
+- **Schools** show their logos.
+
 ## Legacy URLs
 
 Every old URL keeps working and lands on its new place
@@ -110,6 +132,9 @@ a field or endpoint on the backend; none blocks V1.
 | Today, accountant; Finance overview | "May be paid twice", "Never paid" | Count fields on the dashboard summary |
 | Today, admin and principal | Principal "Staff away", Coming up | A source among Today's reads |
 | Today, teacher | "Marks to enter", "Your students" | Per-teacher endpoints |
+| Today (Round 4) | Teaching summary (R4B-2), students to follow up (R4B-3), attendance backlog items (R4B-4) | Live on the backend; phone `/home` has no request headroom, so each waits for a read to be removed or merged |
+| Leave | A substitute on approval (LEAVE_SUBSTITUTE_INVALID) | No substitute picker in the UI yet |
+| Scheduling (not built on the backend) | Part-day cover, future-dated changes, the staff-exit handover, the student clash check, the student and parent timetable (403 TIMETABLE_STAFF_ONLY) | Backend work |
 
 ## Baseline vs now
 

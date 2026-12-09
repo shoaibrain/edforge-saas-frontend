@@ -252,3 +252,56 @@ S6 onwards goes on a follow-up PR (HQ decision 3), stacked on #977, which is sta
 | Fee structures at 375 px | 3af18df8 | `PulseBand stack`: the band's columns sit one under another below 640 px, so full amounts never collide or clip; the phone head row says only the year (the frame names the screen) |
 | Phone dock "Classes" → "Classrooms" | 4d3fdc6e | Level-2 Academics place reads `phoneTabs.classrooms` (S7-10, #904). "Classrooms" was 1.7 px too wide for a 375 px dock in `en`, so the active pill's sides match an inactive tab's (11 px) and its icon sits 4 px from the name: widest dock now 372.7 px (`PhoneDock.width.test.ts`) |
 | X5 | — | accepted as built (HQ visual audit) |
+
+## Round 4 (CEO live review C-01..C-12, D-1..D-4; backend shoaibrain/edforge#1628)
+
+Contracts: `@aibrains/shared-types ^0.114.2` (zod stays `~3.24.4`). Every new
+field is feature-detected: a missing figure is left out, `null` reads as
+unknown ("—"), never 0. Request budgets went down or held; one new row,
+`/home#principal-teacher`.
+
+### Phase 0 and Batch A
+
+| Item | Commit | Status |
+| --- | --- | --- |
+| Round 3 P1-2 exam types send the school | bbd65317 | done |
+| "Attendance", never "roll call" | a51ea22e | done (storage keys kept, so offline drafts survive) |
+| No developer notes in the UI | c00e9949 | done, with a grep test that fails if they return |
+| Bigger list pages | 85d58081 | done |
+| Real-scale fixture (13 grades, 116 classrooms, 610 students) + PrincipalTeacher | 1ec2fa98 | done; budgets checked at both sizes |
+| Today's jobs model | 6ba4b928 | done |
+| A1 C-10 sidebar folds | dbb5c132 | done |
+| A9 C-09, D-2 calendar full width | 5f0acf7d | done |
+| A8 C-07 People overview | 84a19c42 | done |
+| A6 C-02 Your profile | 2d8a5d79, 5dfff0e0, c3b47dbf | done |
+| A7 C-04, C-12, D-3 School profile | 4e64909c | done |
+| A4 C-08 Finance charts, Family agreements | 23cd0525, a2661b55 | done |
+| shared-types 0.114.2 | 44d80701 | done |
+| A3 Academics overview by grade | 8950e6b4 | done |
+| A2 C-01 Today from jobs | 5f845ad9 | done; `/home#principal-teacher` budget row |
+| A5 Families unified | 8ece7191 | done (`source: 'contact'` and `'projection'` guardians; FAMILY_CONTACT_REQUIRED) |
+
+### Batch B (R4B stories)
+
+| Story | Commit | Status |
+| --- | --- | --- |
+| R4B-1, R4B-11 dated timetable with cover | 6b0f50f7 | done: "Your classes today" from `sections?view=timetable&teacher=me`; times and cover from the dated bell |
+| R4B-2 teaching summary | — | not wired: phone `/home` has no request headroom |
+| R4B-3 absent + guardian contact | — | not wired: phone `/home` has no request headroom |
+| R4B-4 backlog window | efacecb9 | done: School profile › Attendance rules (admin and Principal). The Today backlog items wait on headroom |
+| R4B-5 money | d8444a6e, 9a7048c6 | done: Collected by school month (only from a school-month server), due later / due today, and Late (families to contact) on Student accounts in place of the list read |
+| R4B-6 profile | 17a68410, d4bde627, ca4871d8 | done: two-step unknown, Nepal address + landmark, photo (presign → PUT → complete, remove) |
+| R4B-7 logos | d741857a | done: fetched with auth and `Accept: image/*`, object URL revoked on unmount, cached by `?v=`; Monogram on 404 |
+| R4B-8 archive / purge | 4121e34e | done: archive, restore, archived list, delete after the dry-run counts |
+| R4B-9 calendar | ad8b2434, 35bc1d71 | done: exams, fee due dates and staff leave from the one ledger read (`null` layer named as not loaded); subscribe dialog (link shown once, new link, turn off) |
+| R4B-10 document colour | — | backend only |
+| R4B-12 exam types without `schoolId` | — | nothing to do (bbd65317 already sends it) |
+| Error codes | f3f5b003 | done: BELL_SCHEDULE_IN_USE, CLASS_PERIOD_IN_USE, CONTACT_REPEATED_ON_STUDENT, FAMILY_CONTACT_REQUIRED (with SCHOOL_ARCHIVED, SCHOOL_PURGE_REQUIRES_SETUP, CONFIG_* and CALENDAR_FEED_FORBIDDEN in their stories). LEAVE_SUBSTITUTE_INVALID and ATTENDANCE_BACKLOG_UNAVAILABLE have no caller yet |
+| e2e mock + schools order race | dccf40b0 | done |
+| Round 4 docs | this commit | done |
+
+Checks at dccf40b0: typecheck and lint clean; vitest 890 files, 7473 tests;
+e2e 435 passed locally (request budget at both sizes, a11y, finance, shell,
+people, academics, personas, parity, legacy URLs); `bundle:budget` within
+(83 chunks, 2221.4 KB gzipped); `pnpm install --frozen-lockfile` clean.
+Signed-in baselines: refreshed in one CI run (see #978).
